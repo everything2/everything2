@@ -265,6 +265,58 @@ is($archdemon_level->{level}, -10, "Level -10 present");
 is($archdemon_level->{title}, 'Archdemon', "Level -10 is Archdemon");
 ok($archdemon_level->{xp} < 0, "Archdemon has negative XP requirement");
 
+#############################################################################
+# Test: Level values must be whole numbers within range, in order
+#############################################################################
+
+sub levels_with
+{
+    my ($target, %params) = @_;
+    no warnings 'redefine';
+    local *MockRequest::param = sub { my ($self, $name) = @_; return $params{$name} };
+    my $out = eval {
+        local $SIG{ALRM} = sub { die "timed out\n" };
+        alarm 5;
+        my $r = $target->();
+        alarm 0;
+        $r;
+    };
+    alarm 0;
+    return $out || { died => $@ };
+}
+
+for my $case (
+    [ '1e20', '1e20' ], [ '0', '1e20' ], [ '99999', '100000' ], [ '-99999', '-99990' ],
+    [ '1.5', '3' ], [ 'abc', '5' ], [ '5', '0x10' ],
+) {
+    my ($first, $second) = @$case;
+    my $res = levels_with(sub { $api->get_levels($request) }, first_level => $first, second_level => $second);
+    ok(ref $res eq 'ARRAY' && $res->[0] == $api->HTTP_OK && !$res->[1]{success},
+        "levels $first to $second are refused") or diag explain $res;
+}
+
+my $backwards = levels_with(sub { $api->get_levels($request) }, first_level => 10, second_level => 2);
+ok(!$backwards->[1]{success}, 'a second level below the first is refused');
+like($backwards->[1]{error}, qr/greater than or equal/, 'with a message saying so');
+
+my $blank = levels_with(sub { $api->get_levels($request) }, first_level => '', second_level => '');
+is(scalar(@{$blank->[1]{levels}}), 13, 'blank levels give the default range');
+
+my $edges = levels_with(sub { $api->get_levels($request) }, first_level => 9900, second_level => 9999);
+is(scalar(@{$edges->[1]{levels}}), 100, 'the highest levels can be listed');
+
+# The help page reads its own fstlevel/sndlevel parameters and shows the default range for any the API would refuse
+require Everything::Page::the_everything2_voting_experience_system;
+my $page = Everything::Page::the_everything2_voting_experience_system->new();
+for my $case ([ '1e20', '1e20' ], [ '1e20', '0' ], [ '7', '3' ]) {
+    my ($first, $second) = @$case;
+    my $data = levels_with(sub { $page->buildReactData($request) }, fstlevel => $first, sndlevel => $second);
+    ok(ref $data eq 'HASH' && $data->{first_level} == 0 && $data->{second_level} == 12,
+        "the help page shows the default range for $first to $second") or diag explain $data;
+}
+my $chosen = levels_with(sub { $page->buildReactData($request) }, fstlevel => 3, sndlevel => 8);
+is(scalar(@{$chosen->{levels}}), 6, 'and the range asked for when it is valid');
+
 done_testing();
 
 =head1 NAME

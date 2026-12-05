@@ -11,6 +11,18 @@ API for retrieving user level information.
 
 =cut
 
+my $MAX_LEVEL = 9999;
+
+# A level from a request parameter: the default when it is missing or blank, the whole number
+# when it is one within +/- $MAX_LEVEL, otherwise undef
+sub level_param
+{
+    my ($value, $default) = @_;
+    return $default unless defined $value && length $value;
+    return unless $value =~ /\A-?[0-9]+\z/ && abs($value) <= $MAX_LEVEL;
+    return int($value);
+}
+
 sub routes
 {
     return {
@@ -37,8 +49,21 @@ sub get_levels
     my $USER = $REQUEST->user->NODEDATA;
 
     # Get level range parameters (default to 0-12)
-    my $fstLvl = int($REQUEST->param('first_level') || 0);
-    my $sndLvl = int($REQUEST->param('second_level') || 12);
+    my $fstLvl = level_param($REQUEST->param('first_level'), 0);
+    my $sndLvl = level_param($REQUEST->param('second_level'), 12);
+
+    unless (defined $fstLvl && defined $sndLvl) {
+        return [$self->HTTP_OK, {
+            success => 0,
+            error => "Levels must be whole numbers between -$MAX_LEVEL and $MAX_LEVEL."
+        }];
+    }
+    if ($sndLvl < $fstLvl) {
+        return [$self->HTTP_OK, {
+            success => 0,
+            error => 'Second level must be greater than or equal to first level.'
+        }];
+    }
 
     # Limit to 100 levels max
     if (($sndLvl - $fstLvl) > 99) {
