@@ -144,6 +144,93 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
     is($gp->($sheriff->{node_id}), $before, 'no GP was staked by any rejected create');
 }
 
+# ---- a bounty pays out once: remove, reward, award and yank need a live bounty ----
+my $post = sub {
+    my ($reward) = @_;
+    my $r = $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => $reward }));
+    BAIL_OUT('could not post a bounty: ' . ($r->[1]{error} // '')) unless $r->[1]{success};
+};
+{
+    $post->(10);
+    my $again = $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 10 }));
+    my $before = $gp->($sheriff->{node_id});
+    is($again->[1]{success}, 0, 'a second bounty cannot be posted while one is live');
+    is($gp->($sheriff->{node_id}), $before, 'and nothing more is staked');
+
+    ok($api->remove_bounty($req->(user => $sheriff))->[1]{success}, 'the bounty is removed');
+    my $after = $gp->($sheriff->{node_id});
+    is($api->remove_bounty($req->(user => $sheriff))->[1]{success}, 0, 'removing it again does nothing');
+    is($gp->($sheriff->{node_id}), $after, 'and returns no more GP');
+
+    ok(!exists $sv->($_)->{$sheriff_title}, "the removed bounty leaves no entry in $_")
+        for 'bounties', 'outlaws', 'bounty comments';
+    ok(!grep({ $_ eq $sheriff_title } values %{ $sv->('bounty order') }), 'or in the bounty order');
+
+    my $wbefore = $gp->($winner->{node_id});
+    for my $action ([ reward => sub { $api->reward_bounty(@_) } ], [ award => sub { $api->award_bounty(@_) } ]) {
+        my $r = $action->[1]->($req->(user => $sheriff, post => { winner => $winner->{title}, prize => 'a C!' }));
+        is($r->[1]{success}, 0, "$action->[0] without a live bounty does nothing");
+    }
+    my $y = $api->yank_bounty($req->(user => $root, post => { removee => $sheriff_title }));
+    is($y->[1]{success}, 0, 'yanking a bounty that is not live does nothing');
+    is($gp->($winner->{node_id}), $wbefore, 'the winner got no GP');
+    is($gp->($sheriff->{node_id}), $after, 'and neither did the sheriff');
+}
+{
+    $post->(10);
+    my $wbefore = $gp->($winner->{node_id});
+    ok($api->reward_bounty($req->(user => $sheriff, post => { winner => $winner->{title} }))->[1]{success},
+        'a live bounty is rewarded');
+    is($api->reward_bounty($req->(user => $sheriff, post => { winner => $winner->{title} }))->[1]{success}, 0,
+        'rewarding it again does nothing');
+    is($gp->($winner->{node_id}), $wbefore + 10, 'the winner was paid once');
+}
+
+# ---- the sheriff is not their own winner, whatever the title's case ----
+{
+    $post->(10);
+    my $before = $gp->($sheriff->{node_id});
+    my $r = $api->reward_bounty($req->(user => $sheriff, post => { winner => uc $sheriff_title }));
+    is($r->[1]{success}, 0, 'the sheriff cannot name themselves as the winner');
+    is($gp->($sheriff->{node_id}), $before, 'and gets no GP');
+    SKIP: {
+        skip 'needs the live-bounty checks', 1 unless Everything::API::bounties->can('_one_at_a_time');
+        my $g = $api->reward_bounty($req->(user => $sheriff, post => { winner => 'Guest User' }));
+        is($g->[1]{success}, 0, 'Guest User cannot be named as the winner');
+    }
+    ok($api->remove_bounty($req->(user => $sheriff))->[1]{success}, 'the bounty is still live to remove');
+}
+
+# ---- requests whose user was loaded before a change see the change ----
+{
+    $post->(10);
+    my $stale = { %{ $DB->getNodeById($sheriff->{node_id}, 'force') } };    # Bounty is live here
+    ok($api->remove_bounty($req->(user => $sheriff))->[1]{success}, 'the bounty is removed');
+    my $after = $gp->($sheriff->{node_id});
+    my $r = $api->remove_bounty($req->(user => $stale));
+    is($r->[1]{success}, 0, 'a request that loaded the user while the bounty was live cannot remove it again');
+    is($gp->($sheriff->{node_id}), $after, 'and returns no GP');
+}
+
+# ---- bounty changes wait for one another ----
+SKIP: {
+    skip 'needs the live-bounty checks', 3 unless Everything::API::bounties->can('_one_at_a_time');
+    $post->(10);
+    my $other = $DB->{dbh}->clone;
+    my ($held) = $other->selectrow_array(q{SELECT GET_LOCK('e2_bounties', 5)});
+    ok($held, 'another change holds the bounty board');
+    my $before = $gp->($sheriff->{node_id});
+    {
+        local $Everything::API::bounties::LOCK_WAIT = 1;
+        my $r = $api->remove_bounty($req->(user => $sheriff));
+        is($r->[1]{success}, 0, 'a remove waits for it, then asks to try again');
+    }
+    is($gp->($sheriff->{node_id}), $before, 'having changed nothing');
+    $other->do(q{SELECT RELEASE_LOCK('e2_bounties')});
+    $other->disconnect;
+    $api->remove_bounty($req->(user => $sheriff));
+}
+
 # cleanup: drop the dedicated sheriff's entries from the shared bounty blobs,
 # then nuke the throwaway users + outlaw node.
 for my $setting ('outlaws', 'bounties', 'bounty comments') {
