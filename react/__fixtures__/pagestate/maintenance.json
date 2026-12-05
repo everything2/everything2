@@ -231,7 +231,7 @@
             "maintain_nodetype": 117,
             "maintaintype": "create",
             "type": "maintenance",
-            "maintain_nodetype_title": null
+            "maintain_nodetype_title": "writeup"
         }
     },
     "lastnode_id": null,
