@@ -21,9 +21,9 @@ const Nodetype = ({ data, user }) => {
     extends_nodetype,
     pages = [],
     maintenances = [],
-    readers = [],
-    writers = [],
-    deleters = [],
+    readers,
+    writers,
+    deleters,
     restrictdupes,
     verify_edits
   } = nodetype
@@ -46,6 +46,32 @@ const Nodetype = ({ data, user }) => {
         <LinkNode nodeId={node.node_id} title={node.title} />
       </React.Fragment>
     ))
+  }
+
+  // A permission: the group (or user) it names, with a group's members. An empty field doesn't
+  // mean no one: canReadNode / canCreateNode allow anyone when nothing is set, and canDeleteNode
+  // allows only admins (gods are always approved), so say that.
+  // Inherited means the field is -1, "same as the parent type"; what's shown is the parent's.
+  const renderPermission = (permission, emptyText) => {
+    const { group, members = [], inherited } = permission || {}
+    const note = inherited ? <span className="nodetype__inherited"> (inherited from parent)</span> : null
+    if (!group) {
+      return <><span className="nodetype__empty">{emptyText}</span>{note}</>
+    }
+    return (
+      <>
+        <LinkNode nodeId={group.node_id} title={group.title} /> ({group.type}){note}
+        {members.length > 0 && (
+          <ul className="nodetype__members">
+            {members.map((member) => (
+              <li key={member.node_id}>
+                <LinkNode nodeId={member.node_id} title={member.title} /> ({member.type})
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    )
   }
 
   return (
@@ -72,7 +98,7 @@ const Nodetype = ({ data, user }) => {
               <FaUsers size={12} /> Authorized Readers
             </div>
             <div className="nodetype__value">
-              {renderNodeList(readers)}
+              {renderPermission(readers, 'anyone')}
             </div>
           </div>
 
@@ -81,7 +107,7 @@ const Nodetype = ({ data, user }) => {
               <FaUserPlus size={12} /> Authorized Creators
             </div>
             <div className="nodetype__value">
-              {renderNodeList(writers)}
+              {renderPermission(writers, 'anyone')}
             </div>
           </div>
 
@@ -90,7 +116,7 @@ const Nodetype = ({ data, user }) => {
               <FaTrash size={12} /> Authorized Deleters
             </div>
             <div className="nodetype__value">
-              {renderNodeList(deleters)}
+              {renderPermission(deleters, 'admins only')}
             </div>
           </div>
         </div>

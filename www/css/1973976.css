@@ -19962,6 +19962,18 @@ a.node-toolset__btn {
   font-size: 13px;
 }
 
+.nodetype__inherited {
+  color: var(--e2-text-muted, #507898);
+  font-style: italic;
+  font-size: 13px;
+}
+
+.nodetype__members {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
 .nodetype__grid {
   display: grid;
   gap: 12px;

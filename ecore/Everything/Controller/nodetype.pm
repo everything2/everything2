@@ -60,9 +60,9 @@ sub display {
     }
 
     # Get group lists for readers, writers, deleters
-    my $readers  = $self->_getGroupMembers( $node_data, 'readers_user' );
-    my $writers  = $self->_getGroupMembers( $node_data, 'writers_user' );
-    my $deleters = $self->_getGroupMembers( $node_data, 'deleters_user' );
+    my $readers  = $self->_permission( $node_data, 'readers_user' );
+    my $writers  = $self->_permission( $node_data, 'writers_user' );
+    my $deleters = $self->_permission( $node_data, 'deleters_user' );
 
     # Build user data
     my $user_data = {
@@ -156,29 +156,44 @@ sub display {
 }
 
 # Helper to get group members
-sub _getGroupMembers {
+# Who a permission field (readers_user / writers_user / deleters_user) names, as the original
+# listgroup htmlcode showed it: the group (or user) itself and, for a group, its direct members.
+# -1 means "same as the parent type"; the derived type (getType) carries the inherited value,
+# which is what the permission checks use. 0, or a node that no longer exists, is no one.
+sub _permission {
     my ( $self, $node, $field_name ) = @_;
+    my $DB = $self->DB;
 
-    return [] unless $node->{$field_name};
-
-    my $group_node = $self->APP->node_by_id( $node->{$field_name} );
-    return [] unless $group_node;
-
-    my $members = [];
-    if ( $group_node->{group} ) {
-        foreach my $member_id ( @{ $group_node->{group} } ) {
-            my $member = $self->APP->node_by_id($member_id);
-            if ($member) {
-                push @$members,
-                  {
-                    node_id => $member->node_id,
-                    title   => $member->title
-                  };
-            }
-        }
+    my $value     = $node->{$field_name} // 0;
+    my $inherited = ( $value eq '-1' ) ? 1 : 0;
+    if ($inherited) {
+        my $derived = $DB->getType( $node->{node_id} );
+        $value = $derived ? ( $derived->{$field_name} // 0 ) : 0;
     }
 
-    return $members;
+    my $permission = { inherited => $inherited, group => undef, members => [] };
+    return $permission unless $value && $value > 0;
+
+    my $group = $DB->getNodeById($value);
+    return $permission unless $group && ref $group->{type} eq 'HASH';
+
+    $permission->{group} = _reference($group);
+    foreach my $member_id ( @{ $group->{group} || [] } ) {
+        my $member = $DB->getNodeById( $member_id, 'light' );
+        push @{ $permission->{members} }, _reference($member)
+          if $member && ref $member->{type} eq 'HASH';
+    }
+
+    return $permission;
+}
+
+sub _reference {
+    my ($node) = @_;
+    return {
+        node_id => int( $node->{node_id} ),
+        title   => $node->{title},
+        type    => $node->{type}{title}
+    };
 }
 
 __PACKAGE__->meta->make_immutable();
