@@ -2066,18 +2066,17 @@ sub canSeeDraft
 
 	return 0 if $this->isGuest($user);
 
-	if(ref $user eq "")
+	# Take a node hashref, a blessed Everything::Node (its row is under NODEDATA; a blessed user
+	# was refused every draft, #4765) or a node id.
+	for my $n ($user, $draft)
 	{
-		$user = $this->{db}->getNodeById($user);
+		$n = $n->NODEDATA if blessed($n) && $n->isa('Everything::Node');
+		$n = $this->{db}->getNodeById($n) if defined $n && ref $n eq "";
 	}
 
-	if(ref $draft eq "")
-	{
-		$draft = $this->{db}->getNodeById($draft);
-	}
-
-	return 0 unless $draft && defined $draft->{author_user};
-	return 0 unless $user && defined $user->{node_id};
+	# getNodeById leaves the -1 superuser sentinel (and an unknown id) as a non-node
+	return 0 unless UNIVERSAL::isa($draft, 'HASH') && defined $draft->{author_user};
+	return 0 unless UNIVERSAL::isa($user, 'HASH') && defined $user->{node_id};
 	return 1 if $user->{node_id} == $draft->{author_user};
 
 	# we may not have a complete node. Get needed info
@@ -4804,9 +4803,12 @@ sub send_message {
 
 }
 
-sub getVars 
+sub getVars
 {
   my ($this, $N) = @_;
+  # A blessed Everything::Node keeps its row under NODEDATA, not in its own hash, so read that
+  # (as getId does); otherwise every blessed node came back with no vars (#4765).
+  $N = $N->NODEDATA if blessed($N) && $N->isa('Everything::Node');
   $this->{db}->getRef($N);
   return if ($N == -1);
   return unless $N;
