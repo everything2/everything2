@@ -22,17 +22,16 @@ ok($DB, "Database connection established");
 ok($APP, "Application object created");
 
 #############################################################################
-# Test Writeups API - Create, Read, Update, Delete
+# Test Writeups API - create route, deletion permissions
 #
-# This test verifies writeup creation, retrieval, deletion, and permissions.
-# It replaces the legacy t/009_writeups.t that used Everything::APIClient.
+# Writeups are made by publishing a draft (POST /api/drafts/:id/publish, covered elsewhere), so
+# the writeups API's inherited create route makes nothing. The writeups these tests delete are
+# inserted directly. It replaces the legacy t/009_writeups.t that used Everything::APIClient.
 #
 # Coverage:
-# - Writeup creation with all fields
-# - Owner vs non-owner field visibility
+# - The create route makes nothing (members and guests)
 # - Permission checks (guest, owner, non-owner, admin)
 # - notnew flag handling
-# - Input validation (missing required fields)
 # - Deletion permissions
 #############################################################################
 
@@ -96,7 +95,7 @@ my $e2node = $DB->getNodeById($e2node_id);
 ok($e2node, "Created test e2node");
 ok($e2node->{node_id} == $e2node_id, "E2node has correct ID");
 
-# Create writeup via API
+# The create route makes nothing
 my $user1_request = MockRequest->new(
   node_id => $normaluser1->{node_id},
   title => $normaluser1->{title},
@@ -110,24 +109,20 @@ my $user1_request = MockRequest->new(
 );
 
 my $result = $writeup_api->create($user1_request);
-is($result->[0], $writeup_api->HTTP_OK, "Writeup creation returns 200");
-ok($result->[1]->{node_id}, "Writeup has node_id");
+is($result->[0], $writeup_api->HTTP_UNIMPLEMENTED, "The writeups create route is not available");
+is($DB->sqlSelect('COUNT(*)', 'writeup', "parent_e2node=$e2node_id"), 0, "and makes no writeup");
 
-# Get writeup from API response (JSON serialized data)
-my $writeup_data = $result->[1];
-ok($writeup_data, "Writeup data returned from API");
+# A writeup to work with, inserted directly
+my $wrtype = $DB->getNode($writeuptype, 'writeuptype');
+sub make_writeup {
+  my (%extra) = @_;
+  my $id = $DB->insertNode("$title ($writeuptype)", 'writeup', $normaluser1,
+    { doctext => $doctext, parent_e2node => $e2node_id, wrtype_writeuptype => $wrtype->{node_id}, %extra }, 1);
+  return $id;
+}
 
-# Validate core writeup fields
-ok(defined($writeup_data->{node_id}), "node_id is defined");
-ok(defined($writeup_data->{title}), "title is defined");
-ok(defined($writeup_data->{doctext}), "doctext is defined");
-ok(defined($writeup_data->{createtime}), "createtime is defined");
-
-# Validate content
-is($writeup_data->{doctext}, $doctext, "Writeup doctext is correct");
-like($writeup_data->{title}, qr/\Q$title\E \(\Q$writeuptype\E\)/, "Writeup title includes writeuptype");
-
-my $writeup_id = $writeup_data->{node_id};
+my $writeup_id = make_writeup();
+ok($writeup_id, "Inserted a writeup to work with");
 
 #############################################################################
 # Test 2: Deletion Permissions
@@ -179,17 +174,8 @@ ok(!$writeup || !$writeup->{node_id}, "Writeup no longer exists after admin dele
 # Test 3: Writeup with notnew=1
 #############################################################################
 
-$user1_request->{postdata} = {
-  title => $title,
-  writeuptype => $writeuptype,
-  doctext => $doctext,
-  notnew => 1
-};
-
-$result = $writeup_api->create($user1_request);
-is($result->[0], $writeup_api->HTTP_OK, "Writeup with notnew=1 created");
-
-my $notnew_writeup_id = $result->[1]->{node_id};
+my $notnew_writeup_id = make_writeup(notnew => 1);
+ok($notnew_writeup_id, "Inserted a notnew writeup");
 my $notnew_writeup = $DB->getNodeById($notnew_writeup_id);
 is($notnew_writeup->{notnew}, 1, "notnew flag is set to 1");
 
@@ -208,34 +194,9 @@ $result = $nodes_api->delete($admin_request, $notnew_writeup_id);
 is($result->[0], 200, "Admin deletes notnew writeup");
 
 #############################################################################
-# Test 4: Input Validation - Missing Required Fields
+# Test 4: Guests cannot use the create route either
 #############################################################################
 
-# Missing title
-$user1_request->{postdata} = {
-  writeuptype => $writeuptype,
-  doctext => $doctext
-};
-$result = $writeup_api->create($user1_request);
-is($result->[0], 400, "Missing title returns 400 Bad Request");
-
-# Missing writeuptype
-$user1_request->{postdata} = {
-  title => $title,
-  doctext => $doctext
-};
-$result = $writeup_api->create($user1_request);
-is($result->[0], 400, "Missing writeuptype returns 400 Bad Request");
-
-# Missing doctext
-$user1_request->{postdata} = {
-  title => $title,
-  writeuptype => $writeuptype
-};
-$result = $writeup_api->create($user1_request);
-is($result->[0], 400, "Missing doctext returns 400 Bad Request");
-
-# Guest cannot create
 $guest_request->{postdata} = {
   title => $title,
   writeuptype => $writeuptype,
@@ -243,6 +204,7 @@ $guest_request->{postdata} = {
 };
 $result = $writeup_api->create($guest_request);
 is($result->[0], 401, "Guest user creation returns 401 Unauthorized");
+is($DB->sqlSelect('COUNT(*)', 'writeup', "parent_e2node=$e2node_id"), 0, "and makes no writeup");
 
 #############################################################################
 # Cleanup

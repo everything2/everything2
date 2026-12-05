@@ -820,14 +820,7 @@ If a user owns it
 
 ### /api/writeups/create
 
-Creates a writeup. Requires several parameters:
-
-* **title** - Title that it is being filed under (an existing e2node title)
-* **writeuptype** - Type of the writeup (place, person, definition, etc)
-* **doctext** - Text of the writeup
-* **notnew** - Whether to hide the writeup from new writeups. Defaults to zero.
-
-Returns 400 if any of title/writeuptype/doctext is missing, the writeup type is unknown, or the e2node doesn't exist. The normal publishing path is the draft flow (`POST /api/drafts/:id/publish`).
+Not available (the inherited create returns 501). Writeups are made by publishing a draft: `POST /api/drafts/:id/publish`.
 
 ### /api/writeups/:id/action/update
 
