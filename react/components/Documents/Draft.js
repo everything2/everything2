@@ -217,6 +217,7 @@ const Draft = ({ data }) => {
           e2nodeTitle={draft.parent_e2node?.title || draft.title}
           initialContent={displayDoctext || ''}
           draftId={draft.node_id}
+          draftAuthor={isAuthor ? null : authorName}
           onSave={(newContent) => {
             if (newContent !== undefined) {
               setCurrentDoctext(newContent)

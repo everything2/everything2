@@ -348,8 +348,8 @@ sub check_suspension {
 
 ### Current Test Structure
 
-`t/` holds ~222 numbered `.t` files (`t/NNN_topic.t`); numbering is roughly chronological, not
-by category, so grep by topic (e.g. `ls t | grep node`). React has ~313 `*.test.js` files under
+`t/` holds ~250 numbered `.t` files (`t/NNN_topic.t`); numbering is roughly chronological, not
+by category, so grep by topic (e.g. `ls t | grep node`). React has ~316 `*.test.js` files under
 `react/`. The devbuild runs Perl tests via `t/run.pl` (handles serial tests).
 
 ### API Test Pattern (Blessed Nodes)

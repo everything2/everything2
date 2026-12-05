@@ -1,6 +1,6 @@
 # Everything2 Quick Reference
 
-**Last verified:** 2026-11-16
+**Last verified:** 2026-12-05
 
 ## 🚀 Quick Start
 
@@ -68,13 +68,13 @@ react/                          # React frontend
 www/                           # Web-accessible files
 ├── css/                       # Stylesheets
 └── react/                     # Compiled React bundles
-t/                             # Perl test suite (NNN_name.t, ~220 files; runner t/run.pl)
+t/                             # Perl test suite (NNN_name.t, ~250 files; runner t/run.pl)
 docs/                          # Documentation (index: docs/README.md)
 cf/                            # CloudFormation template (everything2-production.json)
 cron/                          # Cron job scripts + cron_runner.pl
 docker/                        # Dockerfile, buildspec.yml, devbuild.sh
-ops/                           # Deploy/ops scripts (run-codebuild.rb, cf.rb, ...)
-tools/                         # Development and diagnostic utilities
+ops/                           # Deploy/ops scripts (run-codebuild.rb, cron-runner.rb, ...)
+tools/                         # Dev/diagnostic utilities (also cf-deploy.rb, e2e-demo.sh)
 nodepack/                      # Development seed data (XML)
 ```
 
@@ -276,6 +276,7 @@ npm test                            # Run Jest
 npm run test:watch                  # Watch mode
 npm run test:coverage               # Coverage report
 npm run test:e2e                    # Playwright end-to-end
+./tools/e2e-demo.sh <spec>          # Record a spec as e2e-demos/<spec>.mp4 + stills (dev only; needs ffmpeg)
 ```
 
 ## 🚢 Deployment Checklist
@@ -451,4 +452,4 @@ fields @timestamp, @message
 
 ---
 
-**Last verified:** 2026-11-16
+**Last verified:** 2026-12-05

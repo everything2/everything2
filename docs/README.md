@@ -4,7 +4,7 @@ Technical reference and modernization planning for the Everything2 codebase.
 
 Most docs here describe the **current** state of the system or **active/deferred** forward work. Records of completed migrations are normally retired to git history (PSGI, the SecurityLog decoupling, the inline-styles refactor, etc.); the few still in the tree are grouped under "Historical records" below. For "what shipped recently," run `git log` rather than trusting any status line here.
 
-**Last verified:** 2026-11-16 (every file in `docs/` and `docs/spec/` is listed below)
+**Last verified:** 2026-12-05 (index re-checked: every file in `docs/` and `docs/spec/` is listed below; per-doc "Last verified" lines vary)
 
 ---
 
@@ -32,7 +32,7 @@ Most docs here describe the **current** state of the system or **active/deferred
 ## Infrastructure & operations
 - **[Infrastructure Overview](infrastructure-overview.md)** — AWS/Fargate/RDS/Docker, deploy pipeline, rollback, log groups and alarms
 - **[Health Checks](health-checks.md)** — `Everything::HealthCheck` PSGI app + ECS/ALB health check config
-- **[Maintenance Jobs](maintenance-jobs.md)** — One-off in-VPC Fargate job runner via the `e2-maintenance-jobs` bucket (#4282)
+- **[Maintenance Jobs](maintenance-jobs.md)** — One-off in-VPC Fargate job runner via the `e2-maintenance-jobs` bucket (#4282), plus the current tomb-cleanup jobs
 - **[Cron Sidecar](cron-sidecar.md)** — As-built leader-elected cron runner in the webheads (sitemap stays on EventBridge)
 - **[Cron Sidecar Design](cron-sidecar-design.md)** — Original cost rationale + design (#4246); historical
 

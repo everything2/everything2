@@ -2091,7 +2091,9 @@ sub canSeeDraft
 	my $STATUS = $this->{db}->getNodeById($$draft{publication_status});
 	return 0 if !$STATUS || $$STATUS{type}{title} ne 'publication_status';
 
-        return 1 if ($STATUS->{title} eq "nuked" or $STATUS->{title} eq "removed") && ($this->isAdmin($user) || $this->isEditor($user));
+	# editors may read nuked and removed drafts (2014); editing them is still only for collaborators
+	return 1 if ($STATUS->{title} eq "nuked" or $STATUS->{title} eq "removed") && $disposition ne "edit"
+		&& ($this->isAdmin($user) || $this->isEditor($user));
 
 
 	my $isEditor = $this->isEditor($user);
@@ -2122,8 +2124,9 @@ sub canSeeDraft
 		$_ =~ s/^\s*|\s*$//g;
 		return 1 if lc($_) eq lc($user_title) or lc($_) eq 'everybody';
 		if ($UG = $this->{db}->getNode($_, 'usergroup')){
-			my $collab_ids = { map {$_->{node_id}} @{$this->{db}->selectNodegroupFlat($UG)} };
- 				return 1 if exists $collab_ids->{$$user{node_id}};
+			# every member of a listed usergroup is a collaborator
+			my %collab_ids = map { $_->{node_id} => 1 } @{$this->{db}->selectNodegroupFlat($UG)};
+			return 1 if $collab_ids{$$user{node_id}};
 		}
 	}
 

@@ -2,12 +2,16 @@
 
 **Created:** 2026-07-05 · **Owner:** Jay · **Status:** living recon doc
 
-> **Status (verified 2026-11-16).** The goal tightened after this doc was written: **zero param reads in
+> **Status (verified 2026-11-16; counts re-measured 2026-12-05).** The goal tightened after this doc was written: **zero param reads in
 > Page controllers** (URL params and display-only text move into React; the controller is a pure gate).
 > That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **80 pages are
 > now pure-gate registry entries** in `Everything::PureGates` (#4513; no Page module at all), and the
-> pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 61 Page modules still
-> read params — ~17 feeds/tickers (out of scope) + **44 real pages** (list in Part E status below).
+> pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 60 Page modules still
+> read params — 17 feeds/tickers (out of scope) + **43 real pages** (including `confirm_password`, the
+> auth-token flow). No Page module changed its param reads between 2026-11-16 and 2026-12-05; the earlier
+> 61/44 counted `e2_xml_search_interface` (an `Everything::XMLTicker`) as both a feed and a page. The
+> per-tranche lists below (15 + 15 + 14) still include it. Recount:
+> `grep -lE '\$REQUEST->param|->cgi->param|\$query->param|->param\(' ecore/Everything/Page/*.pm`.
 > Permission follow-ups: #4498, #4463 (both open).
 
 The denominator + classification for the module-by-module controller sweep. Three intertwined
@@ -31,11 +35,11 @@ scope** (legacy APIs, per Jay).
 
 ## Headline numbers
 
-*(2026-07-05 figures, with 2026-11-16 values in brackets.)*
+*(2026-07-05 figures, with 2026-12-05 values in brackets.)*
 
-- **255** Page controllers [**174** Page modules + **80** pure-gate registry entries]. **154** already
-  free of `$query`/`param`/CGI [**113** Page modules + all 80 pure gates]. **~101** touch it [**61**];
-  ~30 of those are feeds/tickers [~17] → **~70 real Page controllers** to sweep [**44**].
+- **255** Page controllers [**175** Page modules + **80** pure-gate registry entries]. **154** already
+  free of `$query`/`param`/CGI [**115** Page modules + all 80 pure gates]. **~101** touch it [**60**];
+  ~30 of those are feeds/tickers [17] → **~70 real Page controllers** to sweep [**43**].
 - **97** API controllers [**133**]. **14** share an exact name with a Page (confirmed twins); many more pair
   semantically via the React Document they render.
 - **4** `Everything::Security::*` mixins [still 4: NoGuest, Permissive, StaffOnly, StaffOrDeveloper].
@@ -425,7 +429,7 @@ proved the vertical pattern: Page drops `$DB`, Page+API share the role, role uni
 
 **Update 2026-11-16:** the forward plan below was overtaken by the pure-gate approach (#4502 reparenter,
 #4504 reputation, #4506 user search, #4508 bestow prefill, #4513 registry, then #4511–#4557 batch
-conversions). The next step is the 44 remaining param-reading pages listed in Part E, converted to pure
+conversions). The next step is the 43 remaining param-reading pages (recount 2026-12-05), converted to pure
 gates with React reading `window.location`; roles are only extracted where real shared SSR logic remains.
 
 **Forward (each module touched once) — 2026-07 plan, historical:**

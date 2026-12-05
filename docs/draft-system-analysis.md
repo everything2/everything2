@@ -3,14 +3,18 @@
 **Created**: 2025-12-19
 **Purpose**: Comprehensive analysis of the draft system for publication workflow implementation
 
-> **Status (verified 2026-11-16):** historical snapshot (Dec 2025) — don't treat it as current
+> **Status (verified 2026-12-05):** historical snapshot (Dec 2025) — don't treat it as current
 > behavior. Since it was written: the `publishdraft`/`unpublishwriteup` htmlcodes are gone (all of
 > `Everything::Delegation::htmlcode` was emptied, #4358); publishing is `POST /api/drafts/:id/publish`
 > (and `/republish`), unpublishing is `Everything::Application::unpublish_writeup` behind the admin API;
 > `Everything::Page::drafts` exists (Recommendation 1); the unified publish API (Recommendation 2) is done.
 > Draft read/visibility checks were revised in Nov 2026, so the visibility sections below are out of
-> date. Read `canSeeDraft` in `Application.pm` and `API/drafts.pm` for current rules. Still open:
-> #4641, #1957, the `draft_update` maintenance hook still reads request params via `$query`.
+> date. Read `canSeeDraft` in `Application.pm` and `API/drafts.pm` for current rules. Since then:
+> findable drafts are readable by other logged-in users again (#4641, closed 2026-12-05) and
+> `canSeeDraft` accepts a blessed node (#4765); collaborator saves through `PUT /api/drafts/:id` are in
+> progress (#4760, uncommitted in the working tree as of 2026-12-05; collaborators are names or usergroups
+> (or `everybody`) in the comma-separated `collaborators` field, matched case-insensitively, not user IDs). Still open:
+> #1957, and the `draft_update` maintenance hook still reads request params via `$query`.
 
 ---
 

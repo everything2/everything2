@@ -18,7 +18,7 @@ left and when it's reachable." The original detail remains in git history.
 | 5 | Mobile-first React frontend | ✅ **Done** — shipped Jan 2026 (PR #4020) |
 | 5.5 | Guest static-page caching (S3) | ❌ **Rejected** — no new cache infrastructure (cost-conscious; PSGI connection-cut is the lever, not a cache tier) |
 | 6 | Message opcode cleanup | ✅ **Done** — all opcodes retired (#4198, #4335) |
-| 7 | Testing infrastructure | ✅ **Done** — 222 `t/` files, 313 jest test files, 39 Playwright e2e specs (Nov 2026) |
+| 7 | Testing infrastructure | ✅ **Done** — 250 `t/` files, 316 jest test files, 63 Playwright e2e specs (2026-12-05) |
 | 8 | PSGI/Plack migration *(dup of #4)* | ✅ Shipped (see #4) |
 | 9 | Code coverage tracking | ✅ Tooling in place (Devel::Cover); #917 caches the perlcritic health check |
 | 10 | Alternative login methods (OAuth) | ⬜ Not started — `epoch:social-login` in the tree (#4343 precursor) |

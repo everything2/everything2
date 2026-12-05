@@ -52,6 +52,8 @@ const parseDraftTitle = (title) => {
  * - writeupId: Optional existing writeup ID (for editing published writeup)
  * - writeupAuthor: Optional author name (for editing - shows "Editing X's writeup")
  * - isOwnWriteup: Optional boolean - true if current user owns this writeup
+ * - draftAuthor: Optional author name when a collaborator edits someone else's draft (#4760).
+ *   They can save it; publishing and deleting stay with the author, so those are hidden.
  * - onPublish: Callback after successful publication
  * - onSave: Callback after successful save (for edit mode)
  * - onCancel: Callback when editor is cancelled
@@ -76,6 +78,7 @@ const InlineWriteupEditor = ({
   writeupId = null,
   writeupAuthor = null,
   isOwnWriteup = false,
+  draftAuthor = null,
   currentWriteuptype = null,
   isEditor = false,
   onPublish = () => {},
@@ -740,7 +743,9 @@ const InlineWriteupEditor = ({
           <h3 className="inline-editor-title">
             {writeupId
               ? (isOwnWriteup ? 'Editing your writeup' : `Editing ${writeupAuthor}'s writeup`)
-              : (initialDraftId ? 'Continue your draft' : 'Add a Writeup')}
+              : draftAuthor
+                ? `Editing ${draftAuthor}'s draft`
+                : (initialDraftId ? 'Continue your draft' : 'Add a Writeup')}
           </h3>
           {!writeupId && (
             <span className="inline-editor-subtitle">
@@ -794,8 +799,8 @@ const InlineWriteupEditor = ({
           </div>
 
           <div className="inline-editor-actions">
-            {/* Delete button for drafts (new writeups) */}
-            {!writeupId && draftId && (
+            {/* Delete button for drafts (new writeups); the author's only */}
+            {!writeupId && draftId && !draftAuthor && (
               <button
                 onClick={() => setShowDeleteConfirm(true)}
                 disabled={publishing || saveStatus === 'saving' || deleting}
@@ -868,8 +873,17 @@ const InlineWriteupEditor = ({
           </div>
         </div>
 
+        {/* A collaborator saves; only the author publishes */}
+        {!writeupId && draftAuthor && (
+          <div className="inline-editor-publish-row">
+            <span className="inline-editor-publish-label">
+              You're a collaborator: your changes are saved to this draft. Only {draftAuthor} can publish it.
+            </span>
+          </div>
+        )}
+
         {/* Second row: Writeuptype selector, hide checkbox, and Publish button (new writeups only) */}
-        {!writeupId && (
+        {!writeupId && !draftAuthor && (
           <div className="inline-editor-publish-row">
             {/* Dynamic title preview that updates with selected writeup type */}
             <span className="inline-editor-publish-label">
