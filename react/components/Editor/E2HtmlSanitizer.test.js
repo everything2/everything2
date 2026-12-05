@@ -1387,6 +1387,15 @@ And some [links] too.`
       expect([...abbr.attributes].map((a) => a.name)).toEqual(['title'])
     })
 
+    it('makes links from text only, leaving brackets in attribute values as they are', () => {
+      const div = render('<p><abbr title="[https://example.com| hover] and [Some Node]">A</abbr> [Some Node]</p>')
+      const abbr = div.querySelector('abbr')
+      expect([...abbr.attributes].map((a) => a.name)).toEqual(['title'])
+      expect(abbr.getAttribute('title')).toBe('[https://example.com| hover] and [Some Node]')
+      expect(div.querySelectorAll('a')).toHaveLength(1)
+      expect(div.querySelector('a').getAttribute('href')).toBe('/title/Some%20Node')
+    })
+
     it('still renders ordinary links unchanged', () => {
       expect(renderE2Content('<p>see [Some Node] and [root[user]]</p>').html).toBe(
         '<p>see <a href="/title/Some%20Node" class="e2-link" title="Some Node">Some Node</a> and <a href="/user/root" class="e2-link" title="root">root</a></p>'

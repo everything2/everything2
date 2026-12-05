@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
+import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 
 /**
  * RecentRegistryEntries - Show recent entries across all registries
@@ -73,8 +74,8 @@ const RecentRegistryEntries = () => {
                     {entry.user.title}
                   </a>
                 </td>
-                <td className="recent-registry-entries__td" dangerouslySetInnerHTML={{ __html: entry.data || '-' }} />
-                <td className="recent-registry-entries__td" dangerouslySetInnerHTML={{ __html: entry.comments || '-' }} />
+                <td className="recent-registry-entries__td" dangerouslySetInnerHTML={{ __html: entry.data ? renderE2Content(entry.data).html : '-' }} />
+                <td className="recent-registry-entries__td" dangerouslySetInnerHTML={{ __html: entry.comments ? renderE2Content(entry.comments).html : '-' }} />
                 <td className="recent-registry-entries__td--center">{entry.in_profile ? 'Yes' : 'No'}</td>
               </tr>
             ))
