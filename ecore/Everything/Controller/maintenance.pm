@@ -27,8 +27,9 @@ sub display
   # Get the nodetype this maintenance operates on
   my $maintain_nodetype_title;
   if ($node_data->{maintain_nodetype}) {
+    # node_by_id gives a blessed node: its fields are behind methods, not hash keys (#4763)
     my $nodetype_node = $APP->node_by_id($node_data->{maintain_nodetype});
-    $maintain_nodetype_title = $nodetype_node->{title} if $nodetype_node;
+    $maintain_nodetype_title = $nodetype_node->title if $nodetype_node;
   }
 
   # Get code preview (first 2000 chars)

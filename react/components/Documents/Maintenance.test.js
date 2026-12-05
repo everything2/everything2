@@ -18,4 +18,17 @@ describe('Maintenance (real pagestate fixture)', () => {
     spy.mockRestore()
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
+
+  // #4763: the nodetype it maintains is linked by name, with the id only as a fallback.
+  it('names the nodetype it maintains', () => {
+    const { container } = render(<Maintenance data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
+    expect(container.textContent).toContain(fixture.contentData.maintenance.maintain_nodetype_title)
+    expect(container.textContent).not.toMatch(/Nodetype \d+/)
+  })
+
+  it('falls back to the id when the nodetype has no title', () => {
+    const data = { ...fixture.contentData, maintenance: { ...fixture.contentData.maintenance, maintain_nodetype_title: null } }
+    const { container } = render(<Maintenance data={data} e2={fixture} user={fixture.user || {}} />)
+    expect(container.textContent).toContain(`Nodetype ${fixture.contentData.maintenance.maintain_nodetype}`)
+  })
 })
