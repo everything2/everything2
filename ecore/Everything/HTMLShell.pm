@@ -208,16 +208,27 @@ sub _render_json_ld {
 
     # The schema.org @graph is built by Everything::PageMetadata (the single source,
     # also surfaced to React via the e2 `meta` key). Here we only serialize + wrap it.
-    my $json_ld_str = encode_json($self->page_metadata->json_ld);
+    my $json_ld_str = script_safe_json(encode_json($self->page_metadata->json_ld));
     return qq{<script type="application/ld+json">$json_ld_str</script>\n};
+}
+
+# JSON placed inside a <script> element: \u-escape <, > and &, and the U+2028/U+2029 line
+# separators. JSON allows these escapes, so the data decodes to the same values.
+sub script_safe_json {
+    my ($json) = @_;
+    $json =~ s/</\\u003c/g;
+    $json =~ s/>/\\u003e/g;
+    $json =~ s/&/\\u0026/g;
+    $json =~ s/\x{2028}/\\u2028/g;
+    $json =~ s/\x{2029}/\\u2029/g;
+    return $json;
 }
 
 sub _render_body {
     my ($self) = @_;
 
-    # All values are system-controlled, no encoding needed
     my $body_class = $self->body_class;
-    my $e2_json = $self->e2_json;
+    my $e2_json = script_safe_json($self->e2_json);
     my $react_bundle = $self->react_bundle;
 
     my $html = qq{<body class="$body_class" itemscope itemtype="http://schema.org/WebPage">\n};
