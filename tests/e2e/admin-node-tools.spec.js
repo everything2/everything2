@@ -5,7 +5,7 @@ const demo = require('./fixtures/demo')
 /**
  * Admin node tools, as an admin uses them:
  *   - basic edit: change a node's title on its basicedit page;
- *   - nodegroups: remove a member in the group's "Edit Members" editor;
+ *   - nodegroups: remove a member in the group's "Edit Members" editor, then search for it there and add it back;
  *   - polls: make a poll current in the Poll Directory, vote, then use the admin "delete vote" control;
  *   - dbtable pages: the table's columns and indexes are listed.
  *
@@ -75,6 +75,23 @@ test('an admin edits a node, prunes a nodegroup, resets a poll vote and views a 
     await expect(list).toContainText(other.title)
     await expect(list).not.toContainText(member.title)
     await demo.step(page, `the group keeps only "${other.title}"`)
+    await demo.show(list)
+
+    // ...and add it back by searching for it in the editor
+    await demo.step(page, `searches the editor for "${member.title}" and adds it back`)
+    await demo.click(page.getByRole('button', { name: /Edit Members/i }))
+    const searched = page.waitForResponse((r) => r.url().includes('/api/node_search') && r.url().includes('scope=nodegroup_addable'))
+    await page.locator('.group-editor__search-input').fill(member.title.slice(0, 20))
+    expect((await (await searched).json()).success, 'the editor search answers').toBeTruthy()
+    const found = page.locator('.group-editor__result', { hasText: member.title }).first()
+    await expect(found, 'the node is offered').toBeVisible({ timeout: 10000 })
+    await demo.show(found)
+    const added = page.waitForResponse((r) => r.url().includes(`/api/nodegroups/${group.node_id}/action/addnode`))
+    await demo.click(found)
+    expect((await (await added).json()).success).toBeTruthy()
+    await page.goto(`/node/${group.node_id}`)
+    await expect(list.locator('.nodegroup__member-item'), 'the group has both again').toHaveCount(2, { timeout: 10000 })
+    await expect(list).toContainText(member.title)
     await demo.show(list)
 
     // 3. Polls: make a throwaway poll current with the Poll Directory's "make current" button,

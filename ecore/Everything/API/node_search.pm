@@ -59,8 +59,12 @@ sub search {
         return $self->_search_site_wide($REQUEST, $search_term, $limit);
     }
 
-    # nodegroup_addable and all_nodes scope - search all node types
+    # nodegroup_addable and all_nodes scope - search all node types. These serve the nodegroup
+    # editor, which only admins use (Everything::API::nodegroups manages groups for admins only).
     if ($scope eq 'nodegroup_addable' || $scope eq 'all_nodes') {
+        unless ($REQUEST->user->is_admin) {
+            return [$self->HTTP_OK, { success => 0, error => 'permission_denied' }];
+        }
         my $group_id = int($query->param('group_id') || 0);
         if ($scope eq 'nodegroup_addable' && !$group_id) {
             return [$self->HTTP_OK, {

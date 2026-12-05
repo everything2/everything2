@@ -4405,7 +4405,7 @@ Remove **another** user's bounty (refunding their staked GP). **Sheriffs or admi
 
 ### GET /api/node_search?q=TERM&scope=SCOPE&limit=N
 
-Title-prefix search used by the site's autocomplete widgets. `q` is required (200 `{success: 0}` without it). `scope` (default `users`) is one of `users`, `usergroups`, `users_and_groups`, `group_addable` (needs `group_id`; excludes current members), `nodegroup_addable` (needs `group_id`), `message_recipients` (users who aren't blocking you, usergroups you may message, and forward aliases such as `c_e`), `e2nodes`, `all_nodes`, and `all` (site-wide; some node types are only included for admins/developers). Returns `{success: 1, results: [...], count, scope}`.
+Title-prefix search used by the site's autocomplete widgets. `q` is required (200 `{success: 0}` without it). `scope` (default `users`) is one of `users`, `usergroups`, `users_and_groups`, `group_addable` (needs `group_id`; excludes current members), `nodegroup_addable` (needs `group_id`; admins only), `message_recipients` (users who aren't blocking you, usergroups you may message, and forward aliases such as `c_e`), `e2nodes`, `all_nodes` (admins only), and `all` (site-wide; some node types are only included for admins/developers). Returns `{success: 1, results: [...], count, scope}`.
 
 ### GET /api/user_search?username=NAME
 
