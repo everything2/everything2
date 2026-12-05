@@ -39,25 +39,25 @@ sub generate_xml {
 
     my $writeupsdata = $self->APP->filtered_newwriteups($USER, $limit);
 
-    my $writeups = '';
+    my @writeups;
     foreach my $wu (@$writeupsdata)
     {
         my $wutype = $wu->{writeuptype} || '';
 
-        my $wu_content = $XG->e2link({node_id => $wu->{node_id}}, $wu->{title});
+        my @wu_content = ($XG->e2link({node_id => $wu->{node_id}}, $wu->{title}));
 
         my $author_content = '';
         $author_content = $XG->e2link({node_id => $wu->{author}->{node_id}}, $wu->{author}->{title}) if $wu->{author};
-        $wu_content .= $XG->author($author_content);
+        push @wu_content, $XG->author($author_content);
 
         my $parent_content = '';
         $parent_content = $XG->e2link({node_id => $wu->{parent}->{node_id}}, $wu->{parent}->{title}) if $wu->{parent};
-        $wu_content .= $XG->parent($parent_content);
+        push @wu_content, $XG->parent($parent_content);
 
-        $writeups .= $XG->wu({wrtype => $wutype}, $wu_content);
+        push @writeups, $XG->wu({wrtype => $wutype}, @wu_content);
     }
 
-    return $self->xml_header() . $XG->newwriteups($writeups);
+    return $self->xml_header() . $XG->newwriteups(@writeups);
 }
 
 __PACKAGE__->meta->make_immutable;

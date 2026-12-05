@@ -56,7 +56,12 @@ like($list, qr/\Q$title\E/, 'with its title');
 
 my $one = ticker(visitnode_id => $angel);
 like($one, qr/not forgotten/, 'asking for one shows its text');
-like($one, qr{<a [^>]*>not forgotten</a>}, 'with its links made');
+# The text is carried as text: its markup comes back once the XML is read
+my ($text) = $one =~ m{<nodeangel[^>]*>(.*)</nodeangel>}s;
+$text //= '';
+for ($text) { s/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&amp;/&/g; }
+like($text, qr{<a [^>]*>not forgotten</a>}, 'with its links made');
+unlike($one, qr{<a [^>]*>not forgotten</a>}, 'and its markup escaped in the XML');
 
 my $raw = ticker(visitnode_id => $angel, links_noparse => 1);
 like($raw, qr/\[not forgotten\]/, 'links_noparse leaves the text as written');

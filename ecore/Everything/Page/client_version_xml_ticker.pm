@@ -31,23 +31,23 @@ sub generate_xml {
     my $csr = $self->DB->sqlSelectMany("node_id", "node",
         "type_nodetype=" . $self->DB->getId($client_type));
 
-    my $clients = '';
+    my @clients;
 
     while(my $r = $csr->fetchrow_hashref())
     {
         my $cl = $self->DB->getNodeById($r);
         my $u = $self->DB->getNodeById($cl->{author_user});
 
-        $clients .= $XG->client(
+        push @clients, $XG->client(
             {client_id => $cl->{node_id}, client_class => $cl->{clientstr}},
-            $XG->version($cl->{version}) .
-            $XG->homepage($cl->{homeurl}) .
-            $XG->download($cl->{dlurl}) .
+            $XG->version($cl->{version}),
+            $XG->homepage($cl->{homeurl}),
+            $XG->download($cl->{dlurl}),
             $XG->maintainer({node_id => $u->{node_id}}, $u->{title})
         );
     }
 
-    return $self->xml_header() . $XG->clientregistry($clients);
+    return $self->xml_header() . $XG->clientregistry(@clients);
 }
 
 __PACKAGE__->meta->make_immutable;

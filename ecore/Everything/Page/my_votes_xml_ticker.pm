@@ -43,20 +43,20 @@ sub generate_xml {
     my $ds = $self->DB->{dbh}->prepare($sql);
     $ds->execute() or return $ds->errstr;
 
-    my $votes = '';
+    my @votes;
     while(my $v = $ds->fetchrow_hashref)
     {
-        $votes .= "  " . $XG->vote(
+        push @votes, "  ", $XG->vote(
             {votetime => $$v{votetime}},
-            "\n    " .
-            $XG->e2link({node_id => $$v{node_id}}, $$v{title}) .
-            "\n    " .
-            $XG->rep({cast => $$v{weight}}, $$v{reputation}) .
+            "\n    ",
+            $XG->e2link({node_id => $$v{node_id}}, $$v{title}),
+            "\n    ",
+            $XG->rep({cast => $$v{weight}}, $$v{reputation}),
             "\n  "
-        ) . "\r\n";
+        ), "\r\n";
     }
 
-    return $self->xml_header() . $XG->votes("\r\n" . $votes);
+    return $self->xml_header() . $XG->votes("\r\n", @votes);
 }
 
 __PACKAGE__->meta->make_immutable;

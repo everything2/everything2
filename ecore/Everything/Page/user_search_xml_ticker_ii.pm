@@ -69,7 +69,7 @@ sub generate_xml {
     my $csr = $self->DB->sqlSelectMany("node_id", "node JOIN writeup ON node_id=writeup_id",
         "author_user=$searchuser->{node_id} $sort $limit");
 
-    my $writeups = '';
+    my @writeups;
 
     while(my $row = $csr->fetchrow_hashref)
     {
@@ -94,21 +94,21 @@ sub generate_xml {
         my $down = $self->DB->sqlSelect("count(*)", "vote",
             "vote_id=$n->{node_id} AND weight=-1");
 
-        my $wu_content = '';
+        my @wu_content;
         if($searchuser->{node_id} == $USER->{node_id}) {
-            $wu_content .= $XG->rep({up => $up, down => $down}, $n->{reputation});
+            push @wu_content, $XG->rep({up => $up, down => $down}, $n->{reputation});
         }
-        $wu_content .= $XG->e2link({node_id => $n->{node_id}}, $n->{title});
-        $wu_content .= $XG->parent(
+        push @wu_content, $XG->e2link({node_id => $n->{node_id}}, $n->{title});
+        push @wu_content, $XG->parent(
             $XG->e2link({node_id => $parent->{node_id}}, $parent->{title})
         );
 
-        $writeups .= $XG->wu(\%attrs, $wu_content);
+        push @writeups, $XG->wu(\%attrs, @wu_content);
     }
 
     return $self->xml_header() . $XG->usersearch(
         {user => $searchuser->{title}, writeupCount => $wuCount},
-        $writeups
+        @writeups
     );
 }
 

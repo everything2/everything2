@@ -3,7 +3,7 @@ package Everything::Page::cool_nodes_xml_ticker;
 use Moose;
 extends 'Everything::Page';
 
-use XML::Generator;
+use Everything::XML;
 
 has 'mimetype' => (default => 'application/xml', is => 'ro');
 
@@ -29,8 +29,8 @@ sub display {
 
     my $cache = $self->DB->stashData("coolnodes");
 
-    my $xml = '';
-    my $XG = XML::Generator->new();
+    my @cooled;
+    my $XG = Everything::XML::generator();
 
     my $count = 15;
     my %used = ();
@@ -38,17 +38,17 @@ sub display {
     foreach my $CW (@$cache) {
         next if exists $used{$$CW{coolwriteups_id}};
         $used{$$CW{coolwriteups_id}} = 1;
-        $xml .="\t".$XG->cooled({node_id => $$CW{coolwriteups_id},
+        push @cooled, "\t", $XG->cooled({node_id => $$CW{coolwriteups_id},
             parent_e2node => $$CW{parentNode},
             author_user => $$CW{wu_author},
             cooledby_user => $$CW{cooluser}},
-            $$CW{parentTitle})."\n";
+            $$CW{parentTitle}), "\n";
         last unless (--$count);
     }
 
-    $xml = $XG->COOLEDNODES(
+    my $xml = $XG->COOLEDNODES(
         $XG->INFO({site => $self->CONF->site_url, sitename => $self->CONF->site_name,  servertime => scalar(localtime(time))}, 'Rendered by the Cool Nodes XML Ticker')
-        . "\n".$xml . "\n");
+, "\n", @cooled, "\n");
 
     return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $xml, {type => $self->mimetype}];
 }

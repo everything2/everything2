@@ -63,27 +63,27 @@ sub generate_xml {
 
     my $csr = $self->DB->sqlSelectMany("node_id, cooledby_user", "node, coolwriteups", "$wherestr $order $limit");
 
-    my $cools = '';
+    my @cools;
     while(my $row = $csr->fetchrow_hashref)
     {
         my $n = $self->DB->getNodeById($$row{node_id});
         my $cooler = $self->DB->getNodeById($$row{cooledby_user});
         my $author = $self->DB->getNodeById($$n{author_user});
 
-        $cools .= $XG->cool(
+        push @cools, $XG->cool(
             $XG->writeup(
                 $XG->e2link({node_id => $$n{node_id}}, $$n{title})
-            ) .
+            ),
             $XG->author(
                 $XG->e2link({node_id => $$author{node_id}}, $$author{title})
-            ) .
+            ),
             $XG->cooledby(
                 $XG->e2link({node_id => $$cooler{node_id}}, $$cooler{title})
             )
-        ) . "\n";
+        ), "\n";
     }
 
-    return $self->xml_header() . $XG->coolwriteups("\n" . $cools);
+    return $self->xml_header() . $XG->coolwriteups("\n", @cools);
 }
 
 __PACKAGE__->meta->make_immutable;

@@ -57,7 +57,7 @@ sub generate_xml {
 
     my $csr = $self->DB->sqlSelectMany('*', 'room', $wherestr, $sortstr);
 
-    my $users = '';
+    my @users;
     while (my $row = $csr->fetchrow_hashref) {
         my $member = $$row{member_user};
         my $u = $self->DB->getNodeById($$row{member_user});
@@ -84,7 +84,7 @@ sub generate_xml {
             $room_xml = $XG->room({node_id => $$r{node_id}}, $$r{title});
         }
 
-        $users .= $XG->user(
+        push @users, $XG->user(
             {
                 e2god => $e2god,
                 committer => $committer,
@@ -94,13 +94,13 @@ sub generate_xml {
                 xp => $xp,
                 borged => $borged
             },
-            "\n" .
-            $XG->e2link({node_id => $$u{node_id}, md5 => $md5}, $$u{title}) .
-            "\n" . $room_xml
-        ) . "\n";
+            "\n",
+            $XG->e2link({node_id => $$u{node_id}, md5 => $md5}, $$u{title}),
+            "\n", $room_xml
+        ), "\n";
     }
 
-    return $self->xml_header() . $XG->otherusers("\n" . $users);
+    return $self->xml_header() . $XG->otherusers("\n", @users);
 }
 
 __PACKAGE__->meta->make_immutable;

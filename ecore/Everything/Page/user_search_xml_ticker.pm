@@ -3,7 +3,7 @@ package Everything::Page::user_search_xml_ticker;
 use Moose;
 extends 'Everything::Page';
 
-use XML::Generator;
+use Everything::XML;
 
 has 'mimetype' => (default => 'application/xml', is => 'ro');
 
@@ -39,27 +39,27 @@ sub display {
     $otherid ||= $uid;
     my $fingerSelf = $otherid == $uid;
 
-    my $XG = XML::Generator->new();
+    my $XG = Everything::XML::generator();
 
     my $csr = $self->DB->sqlSelectMany('*', 'node JOIN writeup ON node_id=writeup_id',
         "author_user=$otherid",
         'order by publishtime desc');
-    my $str = '';
+    my @parts;
     my $U = $self->DB->getNodeById($otherid);
 
-    $str .= $XG->INFO({
+    push @parts, $XG->INFO({
         site => $self->CONF->site_url,
         sitename => $self->CONF->site_name,
         servertime => scalar(localtime(time)),
         experience => $U->{experience}
-    }, 'Rendered by the User Search XML Ticker') . "\n";
+    }, 'Rendered by the User Search XML Ticker'), "\n";
 
     while (my $N = $csr->fetchrow_hashref) {
         my $cooledby_user = '';
         if ($N->{cooled}) {
             ($cooledby_user) = $self->DB->sqlSelect('cooledby_user', 'coolwriteups', 'coolwriteups_id=' . $N->{node_id});
             $cooledby_user = $self->DB->getNodeById($cooledby_user);
-            $cooledby_user = $self->APP->xml_escape($cooledby_user->{title}) if $cooledby_user;
+            $cooledby_user = $cooledby_user->{title} if $cooledby_user;
             $cooledby_user ||= '(a former user)';
         }
         my ($votescast) = $self->DB->sqlSelect('count(*)', 'vote', 'vote_id=' . $N->{node_id});
@@ -81,10 +81,10 @@ sub display {
         $N->{title} =~ s/\[/\&#91\;/g;
         $N->{title} =~ s/\]/\&#93\;/g;
 
-        $str .= $XG->writeup($curwu, $self->APP->xml_escape($N->{title})) . "\n";
+        push @parts, $XG->writeup($curwu, $N->{title}), "\n";
     }
 
-    return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->USERSEARCH($str), {type => $self->mimetype}];
+    return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->USERSEARCH(@parts), {type => $self->mimetype}];
 }
 
 __PACKAGE__->meta->make_immutable;

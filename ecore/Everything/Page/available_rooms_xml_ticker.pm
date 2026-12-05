@@ -44,16 +44,16 @@ sub generate_xml {
         $rooms->{lc($ROW->{title})} = $ROW->{node_id};
     }
 
-    my $roomlinks = '';
+    my @roomlinks;
     foreach my $key (sort(keys %$rooms))
     {
         my $n = $self->DB->getNodeById($rooms->{$key});
-        $roomlinks .= $XG->e2link({node_id => $n->{node_id}}, $n->{title});
+        push @roomlinks, $XG->e2link({node_id => $n->{node_id}}, $n->{title});
     }
 
-    my $roomlist = $XG->roomlist($roomlinks);
+    my $roomlist = $XG->roomlist(@roomlinks);
 
-    return $self->xml_header() . $XG->e2rooms($outside . $roomlist);
+    return $self->xml_header() . $XG->e2rooms($outside, $roomlist);
 }
 
 __PACKAGE__->meta->make_immutable;

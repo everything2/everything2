@@ -714,7 +714,7 @@ class SmokeTest
     # Test critical node types using seed data
     tests = [
       # displaytype=xml tests - uses Everything::XML::node2xml format with <NODE> wrapper
-      {path: '/user/normaluser1/writeups/lazy%20dog?displaytype=xml', name: 'writeup (xml)', must_include: ['<NODE>', '<INFO>rendered by Everything::Node->to_xml()</INFO>', '<title']},
+      {path: '/user/normaluser1/writeups/lazy%20dog?displaytype=xml', name: 'writeup (xml)', must_include: ['<NODE>', '<INFO>rendered by Everything::Node-&gt;to_xml()</INFO>', '<title']},
       {path: '/title/lazy%20dog?displaytype=xml', name: 'e2node (xml)', must_include: ['<NODE>', '<title', 'lazy dog']},
 
       # NB: displaytype=xmltrue was removed (b2069643d "Remove xmltrue type and

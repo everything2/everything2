@@ -40,7 +40,7 @@ sub generate_xml {
 
     $pocgrp = $$pocgrp{group};
 
-    my $selections = '';
+    my @selections;
     foreach(reverse @$pocgrp)
     {
         last if($count >= $countmax);
@@ -59,17 +59,17 @@ sub generate_xml {
         $coolref = $self->DB->getNodeById($$coolref{from_node});
         next unless($coolref);
 
-        $selections .= $XG->edselection(
-            "\n " .
-            $XG->endorsed({node_id => $$cooler{node_id}}, $$cooler{title}) .
-            "\n " .
-            $XG->e2link({node_id => $$coolref{node_id}}, $$coolref{title}) .
+        push @selections, $XG->edselection(
+            "\n ",
+            $XG->endorsed({node_id => $$cooler{node_id}}, $$cooler{title}),
+            "\n ",
+            $XG->e2link({node_id => $$coolref{node_id}}, $$coolref{title}),
             "\n"
-        ) . "\n";
+        ), "\n";
         $csr->finish();
     }
 
-    return qq{<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n} . $XG->editorcools("\n" . $selections);
+    return qq{<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n} . $XG->editorcools("\n", @selections);
 }
 
 __PACKAGE__->meta->make_immutable;

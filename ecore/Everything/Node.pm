@@ -13,7 +13,7 @@ sub _uri_escape_e2 {
 }
 use Everything::Link;
 use Everything::Node::null;
-use XML::Generator;
+use Everything::XML;
 
 with 'Everything::Globals';
 
@@ -384,9 +384,8 @@ sub to_xml
     delete $N->{$_} if /_id$/;
   }
 
-  my $XMLGEN = XML::Generator->new();
-  my $str = "";
-  $str .= $XMLGEN->INFO('rendered by Everything::Node->to_xml()') . "\n";
+  my $XMLGEN = Everything::XML::generator();
+  my @parts = ($XMLGEN->INFO('rendered by Everything::Node->to_xml()'), "\n");
 
   # Get table information for field attributes
   my @tables = Everything::getTables($NODE);
@@ -404,74 +403,70 @@ sub to_xml
   my @keys = sort {$a cmp $b} (keys %$N);
   foreach my $field (@keys) {
     my %attr = (table => $fieldtable{$field});
-    $str .= "\t";
+    push @parts, "\t";
 
     if (ref $N->{$field} eq "ARRAY") {
       # Handle group fields (arrays of node references)
       delete $attr{table};
-      $str .= $self->_group_to_xml($field, $N->{$field}, \%attr, $XMLGEN);
+      push @parts, $self->_group_to_xml($field, $N->{$field}, \%attr, $XMLGEN);
     } elsif ($field eq 'vars') {
       # Handle vars hash
-      $str .= $self->_vars_to_xml($field, Everything::getVars($N), \%attr, $XMLGEN);
+      push @parts, $self->_vars_to_xml($field, Everything::getVars($N), \%attr, $XMLGEN);
     } elsif ($field =~ /_\w+$/ and defined($N->{$field}) and $N->{$field} =~ /^\d+$/) {
       # Handle node references (fields ending with underscore+word that contain numeric IDs)
-      $str .= $self->_noderef_to_xml($field, $N->{$field}, \%attr, $XMLGEN);
+      push @parts, $self->_noderef_to_xml($field, $N->{$field}, \%attr, $XMLGEN);
     } else {
       # Regular field
-      $str .= $self->_gen_tag($field, $N->{$field}, \%attr, 0, $XMLGEN);
+      push @parts, $self->_gen_tag($field, \%attr, $XMLGEN, $N->{$field});
     }
   }
 
-  return $XMLGEN->NODE($str);
+  return $XMLGEN->NODE(@parts);
 }
 
+# One element and a newline, as a list to pass on as content. @content is text or generator
+# output; the generator escapes the text.
 sub _gen_tag
 {
-  my ($self, $tag, $content, $PARAMS, $embedXML, $XMLGEN) = @_;
+  my ($self, $tag, $PARAMS, $XMLGEN, @content) = @_;
   return unless $tag;
   $PARAMS ||= {};
 
-  if (defined($content)) {
-    unless ($embedXML) {
-      $content = $self->APP->xml_escape($content);
-    }
-  }
-
-  return $XMLGEN->$tag($PARAMS, $content) . "\n";
+  return ($XMLGEN->$tag($PARAMS, @content), "\n");
 }
 
 sub _vars_to_xml
 {
   my ($self, $tag, $VARS, $PARAMS, $XMLGEN) = @_;
   $PARAMS ||= {};
-  my $varstr = "";
+  my @vars = ("\n");
 
   foreach my $key (keys %$VARS) {
-    $varstr .= "\t\t";
+    push @vars, "\t\t";
     if ($key =~ /_(\w+)$/ and $VARS->{$key} =~ /^\d+$/) {
       # This is a node reference
-      $varstr .= $self->_noderef_to_xml($key, $VARS->{$key}, {}, $XMLGEN);
+      push @vars, $self->_noderef_to_xml($key, $VARS->{$key}, {}, $XMLGEN);
     } else {
-      $varstr .= $self->_gen_tag($key, $VARS->{$key}, {}, 0, $XMLGEN);
+      push @vars, $self->_gen_tag($key, {}, $XMLGEN, $VARS->{$key});
     }
   }
 
-  return $self->_gen_tag($tag, "\n" . $varstr . "\t", $PARAMS, 1, $XMLGEN);
+  return $self->_gen_tag($tag, $PARAMS, $XMLGEN, @vars, "\t");
 }
 
 sub _group_to_xml
 {
   my ($self, $tag, $group, $PARAMS, $XMLGEN) = @_;
   $PARAMS ||= {};
-  my $ingroup = "";
+  my @ingroup = ("\n");
   my $count = 1;
 
   foreach (@$group) {
     my $localtag = "groupnode" . $count++;
-    $ingroup .= "\t\t" . $self->_noderef_to_xml($localtag, $_, {table => 'nodegroup'}, $XMLGEN);
+    push @ingroup, "\t\t", $self->_noderef_to_xml($localtag, $_, {table => 'nodegroup'}, $XMLGEN);
   }
 
-  return $self->_gen_tag($tag, "\n" . $ingroup . "\t", $PARAMS, 1, $XMLGEN);
+  return $self->_gen_tag($tag, $PARAMS, $XMLGEN, @ingroup, "\t");
 }
 
 sub _noderef_to_xml
@@ -492,7 +487,7 @@ sub _noderef_to_xml
   }
 
   $PARAMS->{type} = $typetitle;
-  return $self->_gen_tag($tag, $title, $PARAMS, 0, $XMLGEN);
+  return $self->_gen_tag($tag, $PARAMS, $XMLGEN, $title);
 }
 
 __PACKAGE__->meta->make_immutable;

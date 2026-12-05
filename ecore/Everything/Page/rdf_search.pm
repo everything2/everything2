@@ -3,7 +3,7 @@ package Everything::Page::rdf_search;
 use Moose;
 extends 'Everything::Page';
 
-use XML::Generator;
+use Everything::XML;
 
 has 'mimetype' => (default => 'application/xml', is => 'ro');
 
@@ -38,23 +38,23 @@ sub display {
 
     my $nodes = $self->APP->searchNodeName($keywords, [$e2ntype], 0, 1);
 
-    my $XG = XML::Generator->new();
+    my $XG = Everything::XML::generator();
 
-    my $xml = '';
+    my @parts;
 
-    $xml .= "\n\t" . $XG->channel("\n\t\t"
-        . $XG->title("RDF Search") . "\n\t\t"
-        . $XG->link("http://everything2.com/?node_id=" . Everything::getId($node->NODEDATA)) . "\n\t\t"
-        . $XG->description("RDF interface to E2 Search.  \"keywords\" parameter should use + delimited words.") . "\n\t");
+    push @parts, "\n\t", $XG->channel("\n\t\t",
+        $XG->title("RDF Search"), "\n\t\t",
+        $XG->link("http://everything2.com/?node_id=" . Everything::getId($node->NODEDATA)), "\n\t\t",
+        $XG->description("RDF interface to E2 Search.  \"keywords\" parameter should use + delimited words."), "\n\t");
 
     foreach (@$nodes) {
-        $xml .= "\n\t" . $XG->item("\n\t\t"
-            . $XG->title($self->APP->xml_escape($_->{title})) . "\n\t\t"
-            . $XG->link("http://everything2.com/?node_id=" . Everything::getId($_)) . "\n\t"
+        push @parts, "\n\t", $XG->item("\n\t\t",
+            $XG->title($_->{title}), "\n\t\t",
+            $XG->link("http://everything2.com/?node_id=" . Everything::getId($_)), "\n\t"
         ) unless $_->{type_nodetype} != $e2ntype;
     }
 
-    $xml = $XG->RDF($xml . "\n");
+    my $xml = $XG->RDF(@parts, "\n");
 
     return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $xml, {type => $self->mimetype}];
 }

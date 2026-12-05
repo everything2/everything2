@@ -3,7 +3,7 @@ package Everything::Page::private_message_xml_ticker;
 use Moose;
 extends 'Everything::Page';
 
-use XML::Generator;
+use Everything::XML;
 
 has 'mimetype' => (default => 'application/xml', is => 'ro');
 
@@ -34,10 +34,10 @@ sub display {
 
     return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n<PRIVATE_MESSAGES></PRIVATE_MESSAGES>}, {type => $self->mimetype}] if $self->APP->isGuest($USER);
 
-    my $str = '';
+    my @parts;
     my $nl = "\n";
     my $UID = Everything::getId($USER) || 0;
-    my $XG = XML::Generator->new();
+    my $XG = Everything::XML::generator();
 
     my $limits = 'for_user=' . $UID;
     my $filterUser = $query->param('fromuser');
@@ -64,17 +64,17 @@ sub display {
         push @msgs, $MSG;
     }
 
-    $str .= $XG->INFO({
+    push @parts, $XG->INFO({
         site => $self->CONF->site_url,
         sitename => $self->CONF->site_name,
         servertime => scalar(localtime(time))
-    }, 'Rendered by the Private Message XML Ticker') . $nl;
+    }, 'Rendered by the Private Message XML Ticker'), $nl;
 
-    $str .= $XG->info({
+    push @parts, $XG->info({
         'for_user' => $UID,
-        'for_username' => $self->APP->xml_escape($USER->{title}),
+        'for_username' => $USER->{title},
         'messagecount' => scalar(@msgs),
-    }) . $nl;
+    }), $nl;
 
     my $UG = undef;
 
@@ -86,7 +86,7 @@ sub display {
             message_id => $MSG->{message_id}
         };
 
-        $msgInfo->{'author'} = (defined $FUSER) ? $self->APP->xml_escape($FUSER->{title}) : '!!! user with node_id of ' . $MSG->{author_user} . ' was deleted !!!';
+        $msgInfo->{'author'} = (defined $FUSER) ? $FUSER->{title} : '!!! user with node_id of ' . $MSG->{author_user} . ' was deleted !!!';
 
         if ($forGroupID) {
             $msgInfo->{for_usergroup_id} = $forGroupID;
@@ -94,10 +94,10 @@ sub display {
             $msgInfo->{for_usergroup} = (defined $UG) ? $UG->{title} : '!!! usergroup with node_id of ' . $forGroupID . ' was deleted !!!';
         }
 
-        $str .= $nl . "\t" . $XG->message($msgInfo, $nl . $self->APP->xml_escape($MSG->{msgtext}));
+        push @parts, $nl . "\t", $XG->message($msgInfo, $nl . $MSG->{msgtext});
     }
 
-    return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->PRIVATE_MESSAGES($str . $nl), {type => $self->mimetype}];
+    return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->PRIVATE_MESSAGES(@parts, $nl), {type => $self->mimetype}];
 }
 
 __PACKAGE__->meta->make_immutable;

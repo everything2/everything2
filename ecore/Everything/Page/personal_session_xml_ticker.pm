@@ -38,11 +38,11 @@ sub generate_xml {
     my $XG = $self->xml_generator;
 
     my $currenttime = time;
-    my $content = $XG->currentuser({user_id => $$USER{user_id}}, $$USER{title}) . "\n" .
-                  $XG->servertime({time => $currenttime}, asctime(localtime($currenttime)));
+    my @content = ($XG->currentuser({user_id => $$USER{user_id}}, $$USER{title}), "\n",
+                  $XG->servertime({time => $currenttime}, asctime(localtime($currenttime))));
 
     if ($self->APP->isGuest($USER)) {
-        return $self->xml_header() . $XG->e2session("\n" . $content . "\n");
+        return $self->xml_header() . $XG->e2session("\n", @content, "\n");
     }
 
     # Inline borgcheck logic - updates borg status
@@ -58,7 +58,7 @@ sub generate_xml {
         }
     }
 
-    $content .= "\n" . $XG->borgstatus(
+    push @content, "\n", $XG->borgstatus(
         {value => ($$VARS{borged} ? "1" : "0")},
         ($$VARS{borged} ? "borged" : "unborged")
     );
@@ -68,15 +68,15 @@ sub generate_xml {
         my $rm = $self->DB->getNodeById($$USER{in_room});
         $room_content = $XG->e2link({node_id => $$rm{node_id}}, $$rm{title}) if $rm;
     }
-    $content .= "\n" . $XG->in_room($room_content);
+    push @content, "\n", $XG->in_room($room_content);
 
     # Personal nodes
-    my $pnodes = '';
+    my @pnodes;
     foreach(split('<br>', $$VARS{personal_nodelet} || '')) {
         next unless $_;
-        $pnodes .= $XG->pn($_);
+        push @pnodes, $XG->pn($_);
     }
-    $content .= "\n" . $XG->personalnodes($pnodes);
+    push @content, "\n", $XG->personalnodes(@pnodes);
 
     # Inline shownewexp logic for XML output
     unless ($$VARS{oldexp}) {
@@ -97,25 +97,25 @@ sub generate_xml {
         my $numwu = $$VARS{numwriteups} || 0;
         my $wrpleft = (exists $$WRPS{$lvl}) ? ($$WRPS{$lvl} - $numwu) : undef;
 
-        $content .= "\n" . $XG->xpinfo(
-            $XG->xpchange({value => $newexp}, $$USER{experience}) .
-            "\n" .
+        push @content, "\n", $XG->xpinfo(
+            $XG->xpchange({value => $newexp}, $$USER{experience}),
+            "\n",
             $XG->nextlevel({experience => $expleft, writeups => $wrpleft}, $lvl)
         );
     }
 
-    $content .= "\n" . $XG->cools($$VARS{cools} || 0);
-    $content .= "\n" . $XG->votesleft($$USER{votesleft});
-    $content .= "\n" . $XG->karma($$USER{karma});
-    $content .= "\n" . $XG->experience($$USER{experience});
-    $content .= "\n" . $XG->numwriteups($$VARS{numwriteups} || 0);
+    push @content, "\n", $XG->cools($$VARS{cools} || 0);
+    push @content, "\n", $XG->votesleft($$USER{votesleft});
+    push @content, "\n", $XG->karma($$USER{karma});
+    push @content, "\n", $XG->experience($$USER{experience});
+    push @content, "\n", $XG->numwriteups($$VARS{numwriteups} || 0);
 
     my $userlock = $self->DB->sqlSelectHashref('*', 'nodelock', "nodelock_node=$$USER{user_id}");
     my $forbiddance = '';
     $forbiddance = $$userlock{nodelock_reason} if $userlock;
-    $content .= "\n" . $XG->forbiddance($forbiddance);
+    push @content, "\n", $XG->forbiddance($forbiddance);
 
-    return $self->xml_header() . $XG->e2session("\n" . $content . "\n");
+    return $self->xml_header() . $XG->e2session("\n", @content, "\n");
 }
 
 __PACKAGE__->meta->make_immutable;
