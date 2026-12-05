@@ -45,6 +45,8 @@ Where:
 - `coolcache` = Cached C!s from deleted content (from `xpHistoryCache`)
 - `NodeHeavenCoolCount` = C!s on content in Node Heaven
 
+The `heaven` table is empty in prod and nothing writes to it any more (deleted writeups go to `tomb`), so both Node Heaven terms are 0 in practice. #4204 retires the table and its readers, including the two queries here (`Page/recalculate_xp.pm` and `API/xp.pm`).
+
 ## Database Tables
 
 ### `xpHistoryCache`

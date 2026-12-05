@@ -1,6 +1,6 @@
 # One-off maintenance jobs (Fargate + single S3 bucket)
 
-**Last verified:** 2026-11-21
+**Last verified:** 2026-12-05
 
 Some maintenance has to run **inside the VPC** (to reach RDS) but we have no direct VPC
 access. This facility (#4282) runs a script inside a one-off Fargate task using the

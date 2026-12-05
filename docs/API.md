@@ -1045,13 +1045,15 @@ curl -X POST https://everything2.com/api/drafts \
 
 Updates an existing draft's content, title, or publication status.
 
+**Who:** the author, or a collaborator the draft lets edit it (`canSeeDraft($user, $draft, 'edit')`: a user named in the draft's `collaborators`, a member of a usergroup named there, or anyone logged in if it says `everybody`, on a shared, public or findable draft). A collaborator may change `doctext` and `title`; `status` is the author's only (#4760).
+
 **URL Parameters:**
 * **id** - The node_id of the draft to update (required)
 
 **Request Body (JSON):**
 
 At least one of the following fields must be provided:
-* **title** - New title (optional, will be cleaned and checked for uniqueness)
+* **title** - New title (optional, will be cleaned and checked for uniqueness among the author's drafts)
 * **doctext** - New content (optional, current version is stashed before update)
 * **status** - New publication status (optional, must be a valid publication_status node name)
 
@@ -1081,7 +1083,7 @@ At least one of the following fields must be provided:
 **Version History:**
 
 When updating `doctext`, the current content is automatically saved to version history before being overwritten:
-- Saved to the `autosave` table with `save_type = 'manual'`
+- Saved to the `autosave` table with `save_type = 'manual'`, filed under the draft's author whoever saves, so the author's history includes text a collaborator replaced
 - Only saved if current content differs from new content
 - Old versions are automatically pruned (keeps last 20)
 
@@ -1097,7 +1099,8 @@ When changing status to "review", a node note is automatically created:
 **Error Responses:**
 
 * **400 Bad Request** - Invalid draft ID or JSON, or node is not a draft (`not_a_draft`)
-* **403 Forbidden** - User doesn't own the draft (author only)
+* **403 Forbidden** - User is neither the author nor a collaborator who may edit it (`permission_denied`)
+* **200 `{success: 0, error: 'permission_denied'}`** - A collaborator tried to change `status`; nothing is saved
 * **404 Not Found** - Draft doesn't exist
 
 **Example Request:**
@@ -1115,7 +1118,7 @@ curl -X PUT https://everything2.com/api/drafts/2213271 \
 - Content updates trigger version history stashing
 - Status changes validate against known publication_status nodes
 - Multiple fields can be updated in a single request
-- Updates use direct SQL (not `updateNode()`) for performance
+- All changed fields are saved with one `updateNode()` (bumping the draft's cache version), skipping the draft_update maintenance hook
 
 ### DELETE /api/drafts/:id
 

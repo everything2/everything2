@@ -2,7 +2,7 @@
 
 **Created**: 2025-12-17 (original)
 **Rewritten**: 2026-05-24 (this revision)
-**Updated**: 2026-11-16 (status verified against code + GH issues: mutation audit, htmlpage, return-based controllers, guest chrome cache, pure-gate controllers all shipped; React router still unbuilt)
+**Updated**: 2026-12-05 ("Where we are" re-verified against code + GH issues: Nov–Dec 2026 hardening, tomb cleanup, node-cache coherency and CFN-tooling work added; counts re-measured; React router still unbuilt)
 **Owner**: Jay Bonci
 **Status**: Living document — strategic priorities + sequencing
 
@@ -18,7 +18,7 @@ The prior version (Dec 2025, 5,281 lines) tried to be both index and per-phase p
 
 **Approach:** Alternating rounds — optimization rounds drive operating cost down, traffic-driving rounds grow revenue. Rinse, repeat. The cost target lowers with each pass; the revenue target rises.
 
-**Baseline** (as of 2026-05-24 — not re-measured in the 2026-11-16 refresh):
+**Baseline** (as of 2026-05-24 — not re-measured in the 2026-11-16 or 2026-12-05 refreshes):
 - AWS spend: ~$345/mo
 - AdSense revenue: ~$140-150/mo (trending up — May running rate is ~$153)
 - Gap: about $200/mo deficit
@@ -32,7 +32,7 @@ The prior version (Dec 2025, 5,281 lines) tried to be both index and per-phase p
 
 ---
 
-## Where we are (verified 2026-11-16)
+## Where we are (verified 2026-12-05)
 
 **Shipped (the gates and the big levers):**
 - ✅ **MySQL 8.4 migration** — done 2026-06-07 (#4226). (Phase 1.)
@@ -58,10 +58,36 @@ The prior version (Dec 2025, 5,281 lines) tried to be both index and per-phase p
   (no Page module); display text and URL params moved into React for those pages.
 - ✅ **TipTap v3** (#4598), dependency/CVE batches, CodeBuild fixes, and a security hardening pass (Nov 2026).
 
+**Shipped since the 2026-11-16 refresh** (see `git log --since=2026-11-16`):
+- ✅ **More security hardening** — a run of generic "Security fix" issues (#4677–#4737), closed.
+- ✅ **Tomb cleanup** (#4715–#4718, #4724, #4726): two one-off maintenance jobs,
+  `tools/jobs/tomb_stale_rows.pl` and `tools/jobs/tomb_strip_credentials.pl` (see
+  [maintenance-jobs.md](maintenance-jobs.md)); resurrection refuses retired/unreadable types; deletes record
+  the real deleter. #4719 (rebuilding Node Heaven on the tomb) was closed as a duplicate of #4204, which
+  retires the `heaven` readers instead (still open).
+- ✅ **Node-cache coherency** — category, poll, nodegroup/usergroup and draft writes now go through
+  version-bumping paths (#4618, #4739, #4720, #4750); two stale-stamp windows in `NodeCache` closed
+  (#4735, regression #4747); signed-in `updateNode` no longer writes back a stale `lasttime` (#4709). See
+  [spec/node-cache-architecture.md](spec/node-cache-architecture.md).
+- ✅ **CloudFormation audit finished** (#4730): `tools/cf-deploy.rb` (change sets, drift, termination
+  protection) is the only stack-update tool; `ops/cf.rb` and `ops/quickcf.rb` are deleted.
+- ✅ **Editor load pipeline** — one shared `react/components/Editor/setEditorContent.js` for every TipTap
+  editor (#4756) plus a destroyed-editor guard (#4639).
+- ✅ **E2E demo recordings** — `tools/e2e-demo.sh` + the `e2e-demo` skill record a Playwright spec as an
+  MP4 with stills (desktop or `E2E_DEMO_DEVICE=mobile`).
+- ✅ Bug fixes: broken preferences (#4659, #4732, #4733), discussion-reply linkage (#4687), nodetype and
+  maintenance node pages (#4762, #4763), findable drafts readable again (#4641), helpers taking blessed nodes
+  (#4765), `node_id=-1` → not-found instead of 500 (#4753), message newlines (#4006), search-excerpt
+  entities (#3893).
+- 🟡 **In the working tree (uncommitted, #4760):** collaborators listed on a draft can save edits through
+  `PUT /api/drafts/:id` (`canSeeDraft(..., 'edit')`; content and title only, version history filed
+  under the author); status changes and publishing stay with the author, delete with the author or an
+  admin.
+
 **Not done yet:** the React client router (nothing in `react/` yet), the maintenance-hook `$query` sweep,
 the CSRF guard (#4301), and everything in the object-model epoch.
 
-**Active GH issue backlog:** ~290 open issues. An `epoch:react-cleanup` tranche (#4580–#4595: shared
+**Active GH issue backlog:** ~310 open issues (2026-12-05). An `epoch:react-cleanup` tranche (#4580–#4595: shared
 Modal/Pagination/Loading, one fetch wrapper, stop full-page reloads after mutations) was filed Nov 2026.
 
 ---
@@ -72,7 +98,8 @@ Modal/Pagination/Loading, one fetch wrapper, stop full-page reloads after mutati
 nav). **Why it's the north star:** it moves the cost+growth curve, is incremental/reversible, and the API
 layer it forces is the seam that de-risks the later ORM epoch. *(The original "end of June 2026" target
 slipped. Most of the prerequisites below shipped June–July 2026; after a break (Aug to mid-Nov), the
-Nov 2026 work went to security, build and dependency fixes.)*
+Nov–Dec 2026 work went to security, build, dependency, tomb and node-cache fixes; no routing-thread
+counts moved.)*
 
 **The unifying theme — kill silent `$query` dependence.** You cannot client-route a page that processes a
 request *server-side*. The end goal is now stricter: **zero `$REQUEST->param` / `->cgi->param` reads in
@@ -87,13 +114,19 @@ display-only text moves into React too. Controllers become pure gates.
    #4493 (post-deploy regen deadlock on the guestchrome datastash).
 3. 🟡 **htmlpage cleanup ✅ (#4361); maintenance-hook `$query` sweep ⬜** — `Everything::Delegation::maintenance`
    (23 subs) still reads ~13 request params through `$query` (writeup/debatecomment/category/draft/node_forward
-   hooks). Next concrete step: move those into `Node::<type>->create`/API params (see orm-migration-plan.md).
+   hooks; unchanged as of 2026-12-05). Next concrete step: move those into `Node::<type>->create`/API params
+   (see orm-migration-plan.md); #4688 tracks dropping the legacy form-submission branches. The other
+   remaining Delegation modules (`achievement` 45 subs, `notification` 37, `room` 4) are reached only through
+   `->can()` dispatch in `Application.pm`, `NodeBase::nodeMaintenance` and one ticker Page.
 4. ✅ **Audit all Pages for mutation (#4298)** — closed.
 5. 🟡 **API test coverage** — 132 of 133 `Everything::API::*` modules are exercised by a `t/` test (breadth
    check, not line coverage; line coverage is unmeasured). CSRF guard **#4301 still open**.
-6. ⬜ **Param-free controllers** — 44 non-feed Page modules still read params (~120 call sites incl. feeds;
-   61 modules with feeds/tickers). Of the 174 remaining Page modules, the rest are param-free; 80 more
-   pages are pure gates. Tracking: [controller-rationalization-inventory.md](controller-rationalization-inventory.md).
+6. ⬜ **Param-free controllers** — 43 non-feed Page modules still read params (60 with the 17 feeds/tickers;
+   134 call sites incl. feeds, 80 in the non-feed pages). Of the 175 remaining Page modules the other 115
+   are param-free; 80 more pages are pure gates. *(Re-measured 2026-12-05 with
+   `grep -lE '\$REQUEST->param|->cgi->param|\$query->param|->param\(' ecore/Everything/Page/*.pm`; no Page
+   module changed its param reads since 2026-11-16; the earlier "44/61/174" counted the
+   `e2_xml_search_interface` ticker twice and missed one Page module, so the change is not progress.)* Tracking: [controller-rationalization-inventory.md](controller-rationalization-inventory.md).
 7. ⬜ **React-based routing** — client router/resolver + `useDocumentMeta` + routing-parity harness + the
    progressive flip. Not started in `react/`. Server-side primitives (pagestate, route recovery,
    `normalize_types`) are done. Related: #4129 (mod_rewrite title hacks), #4355 (login-redirects).
@@ -105,12 +138,12 @@ the node system without rebuilding a node layer on top of it anyway. We already 
 (`Everything::Node::*`); the move is to **finish it, not replace it**, and to **ditch Moose for Object::Pad**
 (the on-ramp to core `class` on perl 5.40), buying real field encapsulation (kills the
 blessed-vs-hashref footgun), lower per-object cost, and a non-bespoke future.
-NodeBase stays as the storage engine (its MTI loader is an asset). **Not started as of 2026-11-16** (no
+NodeBase stays as the storage engine (its MTI loader is an asset). **Not started as of 2026-12-05** (no
 Object::Pad in `ecore/` or `cpanfile`). Cutover sequence:
 1. **`Everything::Globals` / Configuration (#4178, open)** — scoped to *"the controller bases no longer consume a
    Moose role"*.
 2. **Controllers (`Everything::API` + `Everything::Page`)** — mechanical once the role's gone, all test-guarded.
-3. **`Everything::Node::*`** — last, gated on killing hashref access; long pole is `Application.pm` (~9.7K
+3. **`Everything::Node::*`** — last, gated on killing hashref access; long pole is `Application.pm` (~9.9K
    lines, raw `$USER->{title}` by design), not the 59 Node subclasses.
 4. **PluginFactory teardown (#4261)** — the payoff once controllers are plain classes.
 Plus the **deferred htmlcode/maintenance teardown** and **schema versioning (sqitch, Phase 9 — an
@@ -159,7 +192,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 - **Why here:** Finish what the Jan 2026 refactor started while context is fresh; before adding new React features (social login UI)
 - **Scope:**
   - Inline-styles → BEM refactor is resolved; residual theme-level work is tracked in [docs/css-consistency-audit.md](css-consistency-audit.md)
-  - Migrate remaining direct `toLocale*String` callers (~10 Documents components still call them) to the shared `dateFormat` utility from #4056 work
+  - ~~Migrate remaining direct `toLocale*String` callers to the shared `dateFormat` utility~~ — done: the only `toLocaleDateString`/`toLocaleTimeString` calls left outside `dateFormat.js` are EditorBeta's "last saved" time of the viewer's own clock (correct as local time; re-checked 2026-12-05). One date is still formatted with `toLocaleString()`: `MasterControl/NodeNotes.js:103` (#4774). Number formatting via `toLocaleString()` is unaffected.
   - Audit react/components/ for other one-off utilities that should be shared (similar to dateFormat pattern)
   - Drop any unused legacy.js / pre-React holdovers
 - **No deliverable doc yet** — write one when work starts
@@ -189,7 +222,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 - **Compound benefits:** drops Fargate worker count ~5x, halves DB connection count, frees up the "always-on" memory pressure on RDS, removes Apache::DBI dependency
 
 ### Phase 7 — Post-PSGI Fargate right-sizing + 1-year commits 🟡 right-size + autoscaling DONE (June 2026); commits TBD
-- **Window:** ~~February 2027~~ — *right-size to 1vCPU/2GB + 2xx-per-target autoscaling (min2/max6) shipped June 2026; 1-year Savings Plan commit still deferred until the shape settles*
+- **Window:** ~~February 2027~~ — *right-size to 1vCPU/2GB + 2xx-per-target autoscaling shipped June 2026 (now min 2 / max 8, with a CPU target alongside, per `cf/everything2-production.json`); 1-year Savings Plan commit still deferred until the shape settles*
 - **Why here:** PSGI makes the smaller container shape viable; this is when the final cost shape is known and commits make sense
 - **Scope:** drop to 1vCPU/2GB × 3 tasks (from 2vCPU/4GB × 2). Add 1-year all-upfront Compute Savings Plan sized to the new baseline. Evaluate RDS RI on the post-MySQL instance class.
 - **Estimated savings:** additional $50-70/mo on top of Phase 6's PSGI savings; commits add another $30-40/mo

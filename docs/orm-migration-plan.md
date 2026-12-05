@@ -1,6 +1,6 @@
 # Object-Model Plan — DBIx::Class evaluated and REJECTED; finish `Node::*` on Object::Pad
 
-> **Status (verified 2026-11-16):** **DBIx::Class is not the plan.** Decided 2026-06-29: keep NodeBase as the
+> **Status (verified 2026-12-05):** **DBIx::Class is not the plan.** Decided 2026-06-29: keep NodeBase as the
 > storage engine, finish `Everything::Node::*` as the ORM, and move from Moose to Object::Pad. Read the
 > **DECISION** section; everything from "Ground truth" down is the May 2026 evaluation, kept as the record,
 > and its DBIC "recommendations"/"next steps" are superseded. **Nothing started yet:** no Object::Pad in
@@ -57,7 +57,7 @@ The blast-radius math is exactly why this is the answer. Re-counted **2026-06-29
 ## Ground truth (what the codebase actually looked like, 2026-05-24 — historical snapshot)
 
 > Counts below are from May 2026. Since then: `Apache::DBI` is gone (NodeBase uses `connect_cached`),
-> NodeBase has a `transactionWrap` helper, there are 59 `Node::*` subclasses and 222 `t/` files.
+> NodeBase has a `transactionWrap` helper, there are 59 `Node::*` subclasses and 250 `t/` files (2026-12-05).
 
 ### NodeBase
 
@@ -264,7 +264,7 @@ Delegation: **yes**. Delegation target: **the model**, not a type-aware controll
 3. Repeat per type as the domain layer matures (writeup/e2node already carry controller-level logic wanting this).
 4. Optionally add the generic `/api/node/create` dispatcher once a couple of model creators exist.
 
-This is a Path-1-flavored change (modernize the domain layer in place) — `Node::<type>->create` is the right home now that persistence stays on NodeBase. **Status 2026-11-16:** not started; the `<type>_create` hooks in `Everything::Delegation::maintenance` still read request params through `$query`, and `API::category::create` still holds the maintainer rule.
+This is a Path-1-flavored change (modernize the domain layer in place) — `Node::<type>->create` is the right home now that persistence stays on NodeBase. **Status 2026-12-05:** not started; the `<type>_create` hooks in `Everything::Delegation::maintenance` still read request params through `$query`, and `API::category::create` still holds the maintainer rule.
 
 ### Node deletion: the same split
 

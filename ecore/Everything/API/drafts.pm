@@ -31,7 +31,8 @@ Create a new draft.
 
 =head2 PUT /api/drafts/:id
 
-Update an existing draft (content, title, or status).
+Update an existing draft (content, title, or status). The author, or a collaborator the
+draft lets edit it (content and title only).
 
 =head2 POST /api/drafts/:id/publish
 
@@ -515,13 +516,27 @@ sub update_draft {
     return [ $self->HTTP_BAD_REQUEST, { success => 0, error => 'not_a_draft' } ]
       unless $draft->{type}{title} eq 'draft';
 
-    # Check ownership
-    unless ( $draft->{author_user} == $user_id ) {
+    # The author, or a collaborator the draft lets edit it (#4760). Collaborators change the text
+    # and title, as the original draft page let them; status (and publishing, deleting) stays
+    # with the author.
+    my $author_id = $draft->{author_user};
+    my $is_author = $author_id == $user_id;
+    unless ( $is_author
+        || $APP->canSeeDraft( $REQUEST->user->NODEDATA, $draft, 'edit' ) )
+    {
         return [
             $self->HTTP_FORBIDDEN,
             { success => 0, error => 'permission_denied' }
         ];
     }
+    return [
+        $self->HTTP_OK,
+        {
+            success => 0,
+            error   => 'permission_denied',
+            message => q{Only the author can change a draft's status}
+        }
+    ] if exists $data->{status} && !$is_author;
 
     my $updated = {};
     my $notify_review;
@@ -535,16 +550,17 @@ sub update_draft {
             'SELECT doctext FROM document WHERE document_id = ?',
             {}, $draft_id );
 
-        # Only stash if there's existing content and it's different
+        # Only stash if there's existing content and it's different. The history is the
+        # author's, whoever saves, so the author can see and restore what a collaborator replaced.
         if ( defined $current_doctext && $current_doctext ne $data->{doctext} )
         {
             $DB->{dbh}->do(
 'INSERT INTO autosave (author_user, node_id, doctext, createtime, save_type) VALUES (?, ?, ?, NOW(), ?)',
-                {}, $user_id, $draft_id, $current_doctext, 'manual'
+                {}, $author_id, $draft_id, $current_doctext, 'manual'
             );
 
             # Prune old versions - keep last 20
-            $self->_prune_version_history( $user_id, $draft_id );
+            $self->_prune_version_history( $author_id, $draft_id );
         }
 
         $draft->{doctext} = $data->{doctext};
@@ -556,7 +572,7 @@ sub update_draft {
         my $new_title =
           $APP->cleanNodeName( $data->{title} ) || 'untitled draft';
 
-        # Check for duplicates
+        # Check for duplicates among the author's drafts
         my $base_title = $new_title;
         my $count      = 1;
         while (
@@ -565,7 +581,7 @@ sub update_draft {
                 {},
                 $new_title,
                 $draft->{type_nodetype},
-                $user_id,
+                $author_id,
                 $draft_id
             )
           )

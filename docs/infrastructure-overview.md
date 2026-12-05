@@ -1,6 +1,6 @@
 # Everything2 Infrastructure Overview
 
-**Last verified:** 2026-11-16 (against `cf/everything2-production.json`, `docker/`, and live us-west-2 state)
+**Last verified:** 2026-12-05 (template sections re-checked against `cf/everything2-production.json` and `tools/cf-deploy.rb`; live us-west-2 state last checked 2026-11-16)
 
 ## Architecture Summary
 
@@ -102,6 +102,7 @@ The CodeBuild project has no GitHub webhook, so nothing deploys on push. A FAILE
 **Networking:**
 - Application Load Balancer (ALB) — terminates client TLS (TLS 1.2+ policy) and forwards HTTP to port 80
 - Route53 DNS for everything2.com/.org/.net
+- Dual-stack VPC (`AWS::EC2::VPCCidrBlock` adds IPv6). The template carries allow-all IPv6 ingress/egress entries (rule 101) on the VPC's default network ACL (`AppVPCDefaultAclIPv6Ingress`/`Egress`, #4628). Without them the default ACL drops all IPv6, so outbound calls that resolve to IPv6 (e.g. reCAPTCHA verification at signup) hang.
 
 (No CloudFront and no AWS WAF: both were evaluated and rejected at this scale — the ALB terminates TLS and serves the origin directly, and bot traffic is absorbed rather than filtered by a WAF. See the CloudFront/WAF cost-vs-value decisions.)
 

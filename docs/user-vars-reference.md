@@ -2,7 +2,7 @@
 
 This document catalogs all known user VARS (settings) stored in the `setting` table's `vars` field. As we migrate away from this legacy storage format toward JSON-based settings, this reference helps track what can be cleaned up.
 
-**Last Updated**: 2026-11-16
+**Last Updated**: 2026-12-05
 **Last verified: 2026-11-16** — keys cross-checked against literal reads/writes in `ecore/` and `react/` (`$VARS->{…}`, `$$VARS{…}`, `->VARS->{…}`, `$vars->{…}`, preference whitelists). "Files" lists actual readers/writers; the settings UI (`Page/settings.pm` → `Documents/Settings.js` → `POST /api/preferences/set`, whitelist in `API/preferences.pm`) is implied for any key marked **(pref)**. `Everything::Delegation::document`/`opcode` no longer exist, so earlier `document.pm`/`opcode.pm` attributions were removed.
 
 ## Storage Format
@@ -14,7 +14,7 @@ key1=value1&key2=value2&key3=value3
 
 The `setting` table links to users via `setting_id = user.node_id`.
 
-Encoding (`Application::getVarStringFromHash` / `getVarHashFromStringFast`): keys are sorted, values are URL-escaped; `undef` deletes a key; any **false** value (`0`, `''`) is stored as a single space and reads back as `''` — so a stored `0` comes back as empty string, not `"0"`.
+Encoding (`Application::getVarStringFromHash` / `getVarHashFromStringFast`): keys are sorted, values are URL-escaped; `undef` deletes a key; any **false** value (`0`, `''`) is stored as a single space and reads back as `''` — so a stored `0` comes back as empty string, not `"0"`. Both `getVarStringFromHash` and `setVars` work on a copy, so the caller's hash keeps its own values (before #4751 the space substitution leaked back and turned every false setting true for the rest of the request).
 
 ## Access Methods
 
@@ -22,7 +22,7 @@ Encoding (`Application::getVarStringFromHash` / `getVarHashFromStringFast`): key
 # Hashref access (Application.pm, remaining Delegation modules)
 $VARS->{key_name}
 $$VARS{key_name}
-my $VARS = $APP->getVars($USER_hashref);
+my $VARS = $APP->getVars($USER_hashref);   # also accepts a blessed Everything::Node (#4765)
 
 # Blessed object access (Controller/Page/API code) — Everything::Node::helper::setting
 $REQUEST->user->VARS->{key_name}   # lazy, cached on the object
@@ -33,7 +33,7 @@ Everything::setVars($USER_hashref, $VARS);   # merges against a fresh DB read, i
 $user->set_vars($VARS);                      # wraps Everything::setVars($self->NODEDATA, ...)
 ```
 
-`setVars` deletes keys absent from the passed hash, so always pass the full VARS hash. `Everything::Controller::layout` persists in-memory VARS changes at the end of a logged-in page render (e.g. `oldexp`/`oldGP`).
+`setVars` deletes keys absent from the passed hash, so always pass the full VARS hash. To remove a key, `delete` it from the hash: a key that is present with an `undef` value is stored as a blank (`setVars` maps undefined and false values to `" "` before writing, #4751). `Everything::Controller::layout` persists in-memory VARS changes at the end of a logged-in page render (e.g. `oldexp`/`oldGP`).
 
 ---
 

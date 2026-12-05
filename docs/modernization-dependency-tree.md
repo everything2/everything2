@@ -1,6 +1,6 @@
 # Everything2 Modernization — Epoch Tree
 
-**Last updated**: 2026-11-16 (issue states re-checked against GitHub; closed items struck or annotated)
+**Last updated**: 2026-12-05 (issue states re-checked against GitHub; closed items struck or annotated)
 **Maintainer**: Jay Bonci
 
 > **The two hard roots are cleared.** `epoch:mysql-8.4` (migrated 2026-06-07, #4226) and
@@ -147,10 +147,10 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 - #2594 — superdocs render without theme/structure · #2854 — Text Formatter preview broken · #2974 — remove ariaHideApp={false} from Developer nodelet (a11y) · #2988 — Cool Writeups visual glitch
 - #3897 — Personal Links blank for some users · #3903 — progress wheels on admin draft ops · #3911 — fetchWithErrorReporting on all fetches · #3921 — softlink URLs inconsistent w/ other node links *(LinkNode)*
 - ~~#3981 — de-dup React state already on e2.user~~ ✅ closed · #3982 — expand AdminNothingFoundLink to a create-node UI · #3984 — writeup-edit link atop e2nodes (discoverability)
-- #4006 — messages should show newlines · #4007 — mikoyan25-flipped nodelet layout · #4019 — Jukka emulation icons missing *(theme-asset cluster w/ #117)* · #4026 — rich-text editor link behavior · #4030 — lastnode title gone from search box · #4031 — profile pic doesn't update (Android Chrome) *(homenode cluster)*
+- ~~#4006 — messages should show newlines~~ ✅ (closed 2026-11-19) · #4007 — mikoyan25-flipped nodelet layout · #4019 — Jukka emulation icons missing *(theme-asset cluster w/ #117)* · #4026 — rich-text editor link behavior · #4030 — lastnode title gone from search box · #4031 — profile pic doesn't update (Android Chrome) *(homenode cluster)*
 - #4095 — consolidate duplicated React patterns · #4096 — window.confirm → ConfirmActionModal · #4098 — autosuggest on single-entity inputs · #4099 — bulk newline fields → tag/chip inputs · ~~#4108 — {value && JSX} truthy audit~~ ✅ closed
 - **Nov 2026 tranche (#4577–#4595)** — shared Modal (#4584) / Pagination (#4583) / Loading (#4588), one fetch wrapper (#4582, supersedes #3911), `usePolling` consolidation (#4587), stop reloading after mutations (#4586), `window.confirm` → modal (#4585, overlaps #4096), LinkNode for internal hrefs (#4580), stable React keys (#4593), CSS-variable colors (#4594)
-- Also open: #4611 ESLint hooks rules · #4608 lazy-load the rich editor · #4639 TipTap destroyed-editor guard
+- Also open: #4611 ESLint hooks rules · #4608 lazy-load the rich editor · ~~#4639 TipTap destroyed-editor guard~~ ✅ (closed 2026-11-27)
 - **Asset-pipeline remnants** — the DB→S3 CSS migration is **DONE** (#2845/#2846/#2847/#2869 closed); image inlining (#2856) and basesheet-elimination (#2852) also closed (the basesheet *is* Kernel Blue now — themes are thin variable-override zensheets on top; the BEM refactor consolidates structure into it). Remaining nugget: #2832 eliminate customstyle widgetry *(still ~9 files)*
 
 ## epoch:perl-cleanup
@@ -158,6 +158,8 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 - #4178 — Globals/Constants/Configuration detangle **(hub — do first)**
 - #4173 — drop denormalized numwriteups, derive live *(needs sqitch)*
 - #4180 — replace tomb/heaven blob-archive with real soft-delete tombstoning *(needs sqitch)*
+  - #4204 — retire the vestigial, empty `heaven` table and its readers (Node Heaven title search + XML ticker, `recalculate_xp`, `API::xp`, `API::who_killed_what`, a `Delegation::achievement` count). The Nov 2026 tomb cleanup (#4715–#4718, #4724, #4726) is done: stale-row and credential-strip jobs, refused retired-type resurrections, real deleter recorded.
+  - #4749 — replace remaining raw writes to node tables with `updateNode` (cross-worker cache coherency)
 - #4167 — clean up entity-encoded node titles + insertion guards
 - #1 — e2poll/node duplicate `totalvotes` column (schema cleanup; not 8.4-blocking)
 - #24 — `getNode(X,'nodetype')` ≠ `getType(X)` engine semantics (ties to retire-NodeBase)
@@ -190,7 +192,7 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 - #2992 — export prefs as true/false *(→ setting→JSON)* · #3147 — move 'Intro to E2' out of E2Node type · #3271 — cron_clean_cbox 0E0 logging · #3330 — IQM recalc → datastash
 - #3350 — New Logs should show hidden logs · #3390 — inconsistent parent on writeups in API · #3416 — usergroup notifies non-members *(#3887 merged in)* · #3604 — nodegroup-insert race (006_usergroup; ties retire-NodeBase) · #3621 — realign get_html_rules w/ approved tags · #3754 — migrate legacy notes to noter_user format
 - **datastash jobs** — #3763 available rooms · #452 other-users · #3330 IQM recalc *(same 'move heavy work to datastash' pattern)*
-- #3761 — refactor poll-creation out of maintenance ($query) · #3833 — refactor Duplicates-Found overloaded-$NODE hack · #3834 — rework random nodeshells · #3887 — group notifications too wide *(→ #3416)* · #3893 — search excerpts show HTML entities · #3916 — node-note notifications link to wrong URL
+- #3761 — refactor poll-creation out of maintenance ($query) · #3833 — refactor Duplicates-Found overloaded-$NODE hack · #3834 — rework random nodeshells · #3887 — group notifications too wide *(→ #3416)* · ~~#3893 — search excerpts show HTML entities~~ ✅ (closed 2026-11-17) · #3916 — node-note notifications link to wrong URL
 - #3948 — guest ilikeit broken · #3958 — HTML in user messages *(encoding)* · #3988 — lingering invalid_check notification code in DB · #3989 — evaluate whether the schema nodetype is needed *(cf #2939)* · #4009 — ilikeit notifications too wide *(notif-scope cluster w/ #3887/#3416)*
 - #4114 — delete 4 vestigial htmlcode nodes · #4136 — add-to-collection adds parent e2node not the writeup · ~~#4152 — Perl→React int fields as strings~~ ✅ closed (residual: #4386 model-side int coercion, #4383 undo client hack) · #4174 — XP-gain notification races itself (multiple oldexp consumers)
 - #834 — unvotable writeups in writeups API · #844 — DB default collation still latin1_swedish_ci *(tables already utf8mb4)* · #856 — remove dead Everything::cleanLinks

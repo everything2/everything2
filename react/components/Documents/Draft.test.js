@@ -6,7 +6,9 @@ import Draft from './Draft'
 // we can focus on Draft.js's own toolbar behavior (specifically Mark Reviewed,
 // issue 'review feature' / Part 2).
 jest.mock('../WriteupDisplay', () => function MockWriteupDisplay() { return <div data-testid="writeup-display" /> })
-jest.mock('../InlineWriteupEditor', () => function MockInlineEditor() { return <div data-testid="inline-editor" /> })
+jest.mock('../InlineWriteupEditor', () => function MockInlineEditor({ draftAuthor }) {
+  return <div data-testid="inline-editor" data-draft-author={draftAuthor ?? ''} />
+})
 jest.mock('./PublishModal', () => function MockPublishModal() { return null })
 jest.mock('../DraftAdminModal', () => function MockDraftAdminModal() { return null })
 jest.mock('../LinkNode', () => function MockLinkNode({ title }) { return <span>{title}</span> })
@@ -120,5 +122,44 @@ describe('Draft - Mark Reviewed button', () => {
     await waitFor(() => {
       expect(screen.getByText(/Error: offline/i)).toBeInTheDocument()
     })
+  })
+})
+
+describe('Draft - collaborators (#4760)', () => {
+  const sharedDraft = {
+    node_id: 5002,
+    title: 'a shared draft',
+    author: { node_id: 100, title: 'alice' },
+    is_author: false,
+    can_edit: true,
+    publication_status: 'shared',
+    collaborators: 'bob',
+    doctext: 'hello world',
+    createtime: '2026-05-28 10:00:00'
+  }
+  const bob = { node_id: 200, title: 'bob', is_editor: false, is_admin: false }
+
+  it('offers a collaborator Edit, but not Publish or Delete', () => {
+    render(<Draft data={{ draft: sharedDraft, user: bob }} />)
+    expect(screen.getByRole('button', { name: /edit/i })).toHaveAttribute('title', "Edit alice's draft")
+    expect(screen.queryByRole('button', { name: /publish/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
+  })
+
+  it("opens the editor on the author's draft, naming the author", () => {
+    render(<Draft data={{ draft: sharedDraft, user: bob }} />)
+    fireEvent.click(screen.getByRole('button', { name: /edit/i }))
+    expect(screen.getByTestId('inline-editor')).toHaveAttribute('data-draft-author', 'alice')
+  })
+
+  it('opens the editor as their own draft for the author', () => {
+    render(<Draft data={{ draft: { ...sharedDraft, is_author: true }, user: { ...bob, node_id: 100 } }} />)
+    fireEvent.click(screen.getByRole('button', { name: /edit/i }))
+    expect(screen.getByTestId('inline-editor')).toHaveAttribute('data-draft-author', '')
+  })
+
+  it('offers no Edit to a reader who may not edit', () => {
+    render(<Draft data={{ draft: { ...sharedDraft, can_edit: false }, user: bob }} />)
+    expect(screen.queryByRole('button', { name: /edit/i })).not.toBeInTheDocument()
   })
 })

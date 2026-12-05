@@ -2,7 +2,7 @@
 
 This document describes the testing framework and best practices for testing React components in Everything2.
 
-**Last verified: 2026-11-16** — Jest 29 + jsdom, React Testing Library 14 (React 18.3). ~313 `*.test.js` files under `react/` (recount: `find react -name '*.test.js' | wc -l`).
+**Last verified: 2026-11-16** (file count and e2e commands refreshed 2026-12-05) — Jest 29 + jsdom, React Testing Library 14 (React 18.3). ~316 `*.test.js` files under `react/` (recount: `find react -name '*.test.js' | wc -l`).
 
 ## Table of Contents
 
@@ -86,7 +86,14 @@ npm run test:verbose
 
 # Browser end-to-end tests (Playwright, tests/e2e/, dev only)
 npm run test:e2e
+
+# Record one spec as a video + stills for review (needs ffmpeg; specs opt in via tests/e2e/fixtures/demo.js)
+./tools/e2e-demo.sh <spec-name>                         # -> e2e-demos/<spec-name>.mp4 (gitignored)
+E2E_DEMO_DEVICE=mobile ./tools/e2e-demo.sh <spec-name>  # phone resolution
 ```
+
+The procedure for demo recordings (single user by default, one browser per user for multi-user
+features) lives in the `e2e-demo` skill, `.claude/skills/e2e-demo/SKILL.md`.
 
 ### Running Specific Tests
 

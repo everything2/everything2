@@ -1,12 +1,14 @@
 # Test Coverage Worklist — Routing Epoch Readiness
 
 **Created:** 2026-07-05 (overnight session)
-> **Status (verified 2026-11-16):** Gap A (9 specs) and Gap B (signup + password reset) are done; Gap C/D
+> **Status (verified 2026-12-05):** Gap A (9 specs) and Gap B (signup + password reset) are done; Gap C/D
 > landed as `writeups-by-type.spec.js` + `entity-deeplink.spec.js`; the parametric `pagination-parity`
-> spec was never written. Now **39 e2e spec files**, 222 `t/` files, 313 jest test files. Documents
-> components: **235 — 74 with interaction tests, 161 render-only, 0 untested**; **56** render-only
-> components call `fetch(` (list in §3b, recomputed). Page modules still reading params: **61** (44
-> excluding feeds/tickers), down from 80. The client router this net was built for hasn't started.
+> spec was never written. Now **63 e2e spec files**, 250 `t/` files, 316 jest test files (committed; the
+> #4760 working tree adds one e2e spec and one `t/` file). Documents
+> components: **235 — 75 with interaction tests, 160 render-only, 0 untested** (a component counts as
+> interaction-tested when `<Name>.test.js` or `<Name>.*.test.js` uses `fireEvent`/`userEvent`); **55**
+> render-only components call `fetch(` (list in §3b, recomputed). Page modules still reading params: **60**
+> (43 excluding feeds/tickers), down from 80. The client router this net was built for hasn't started.
 
 **Purpose:** The checklist that (a) captures the controller→React-routing gap, (b) builds the
 "before/after" test net that lets us flip pages to the client router fast and safely, and (c)
@@ -127,12 +129,13 @@ that matters for an API-first site). After e2e dedupe the true fetch-gap is **�
 - [x] `UnimplementedPage` (3 tests: identity echo, encoded GitHub issue link, missing-data degrade)
 
 ### 3b. Render-only but calls `fetch(` (untested API interaction) — HIGH
-**Recomputed 2026-11-16** (component has a test file, no `fireEvent`/`userEvent` in it, and the
-component calls `fetch(`): **56**. The set has shifted — many pure-gate conversions moved data loading
+**Recomputed 2026-12-05** (component has a test file, no `fireEvent`/`userEvent` in it or its
+`<Name>.*.test.js` siblings, and the component calls `fetch(`): **55** (`DrNatesSecretLab` gained an
+interaction test since the 2026-11-16 count of 56). The set has shifted — many pure-gate conversions moved data loading
 into React, so report pages now fetch on mount. Current list:
 AltarOfSacrifice, BetweenTheCracks, CajaDeArena, Collaboration, ContentReports, CoolArchive,
 CostumeRemover, CreateRoom, DebatecommentEdit, Decloaker, DisplayCategories, Document,
-DrNatesSecretLab, E2GiftShop, E2clientEdit, EditWeblogMenu, EverythingDataPages,
+E2GiftShop, E2clientEdit, EditWeblogMenu, EverythingDataPages,
 EverythingPollArchive, EverythingPollCreator, EverythingPollDirectory, EverythingSRichestNoders,
 EverythingStatistics, EverythingUserPoll, EverythingsBestUsers, EverythingsBestWriteups,
 EverythingsBiggestStars, HomenodeInspector, KlaprothVanLines, LevelDistribution, MyBigWriteupList,
@@ -170,7 +173,7 @@ Registry, etc. — has since gained interaction tests.)*
 - [x] `Registry` (4, `.interaction.`) — guest gate; submit → `/action/submit`; delete-own (confirm) → `/action/delete`; admin_delete
 - [x] `CategoryEdit` (2, `.interaction.`) — remove_member; update_meta (public → author_user = guest id)
 
-**True remaining jest gap ≈ 39** after this batch *(2026-07-05; see the 2026-11-16 recount above — 56, with a different mix)*. **Next tier:** `NodeParameterEditor`, `CreateRoom`,
+**True remaining jest gap ≈ 39** after this batch *(2026-07-05; see the 2026-12-05 recount above — 55, with a different mix)*. **Next tier:** `NodeParameterEditor`, `CreateRoom`,
 `QuickRename`, `RecalculateXp`, `MagicalWriteupReparenter`, `Collaboration` (single-action), the poll
 family (`EverythingPollCreator`/`EverythingPollArchive`), `SignUp` (jest side — e2e-covered).
 
@@ -250,7 +253,7 @@ signup-confirm e2e; validates client-side gates before the network + the reset-r
 ### Still TODO (documented, not yet written)
 - Gap C: ~~writeups_by_type~~ done; parametric pagination-parity spec (ugma pages, who_killed_what, homenode_inspector…) still open
 - Gap D: ~~reputation_graph?id, show_user_vars?username~~ done; ip_hunter / node_parameter_editor / the_borg_clinic deep-links still open
-- Jest §3b: 56 fetch-driven render-only components (recomputed 2026-11-16, see §3b) (next tier: MessageInbox, Settings, UserEdit,
+- Jest §3b: 55 fetch-driven render-only components (recomputed 2026-12-05, see §3b) (next tier: MessageInbox, Settings, UserEdit,
   E2Poll, SpamCannon — see §3b "Suggested next tier by value")
 - ~~Pre-existing e2e failure: `bookmark-notification.spec.js`~~ **RESOLVED (Jay's call, 2026-07-05):**
   a writeup isn't bookmarkable (writeup/draft nodetypes carry `disable_bookmark=1`), so bookmarking a

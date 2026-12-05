@@ -187,6 +187,14 @@ The API validates that the maintainer is the creator, Guest User ("Any Noder"), 
 
 TinyMCE has been removed site-wide; `settings_useTinyMCE` is deprecated.
 
+### Editing: CategoryEdit.js
+
+The edit page (`?displaytype=edit`) saves the description through `POST /api/category/update` and the
+title/owner settings through `POST /api/category/update_meta`. Both write with `updateNode`, which bumps
+the category's version so every worker reloads it (#4618). `update_meta` returns the cleaned `title`; the
+page shows it in place (and in the page header via an `e2:nodeTitleUpdate` event) instead of reloading, so
+unsaved description or member-order edits survive a title change (#4742).
+
 ---
 
 ## Displaying Category Contents

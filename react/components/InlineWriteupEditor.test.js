@@ -241,6 +241,43 @@ describe('InlineWriteupEditor', () => {
     })
   })
 
+  describe('a collaborator editing someone else\'s draft (#4760)', () => {
+    const collabProps = { ...defaultProps, draftId: 456, draftAuthor: 'alice' }
+
+    it('says whose draft it is', () => {
+      render(<InlineWriteupEditor {...collabProps} />)
+
+      expect(screen.getByText("Editing alice's draft")).toBeInTheDocument()
+    })
+
+    it('keeps Save', () => {
+      render(<InlineWriteupEditor {...collabProps} />)
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+    })
+
+    it('hides Publish and Delete Draft, which are the author\'s', () => {
+      render(<InlineWriteupEditor {...collabProps} />)
+
+      expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Delete Draft' })).not.toBeInTheDocument()
+      expect(screen.getByText(/Only alice can publish it/)).toBeInTheDocument()
+    })
+
+    it('saves to the draft', async () => {
+      render(<InlineWriteupEditor {...collabProps} />)
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      })
+
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/drafts/456',
+        expect.objectContaining({ method: 'POST' })
+      )
+    })
+  })
+
   describe('save status', () => {
     it('shows start typing message for new writeups', () => {
       render(<InlineWriteupEditor {...defaultProps} />)

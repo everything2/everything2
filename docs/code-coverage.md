@@ -13,7 +13,7 @@ Everything2 uses [Devel::Cover](https://metacpan.org/pod/Devel::Cover) for Perl 
 | Perl (statements) | **53.1%** | `coverage/COVERAGE-SUMMARY.md`, last regenerated 2026-06-15 |
 | React (lines) | **55.6%** (statements 54.6%, branches 49.8%, functions 45.8%) | measured 2026-11-16 with `npm test -- --coverage`; the committed badge (17.73%, June 2026) is stale until badges are regenerated |
 
-Suite size (2026-11-16): 222 Perl test files (`t/*.t`), 313 Jest suites / 2789 tests.
+Suite size: 250 Perl test files (`t/*.t`) and 316 Jest test files as of 2026-12-05 (committed); 2789 Jest tests at the 2026-11-16 count.
 
 ### History: how coverage started working (Dec 2025)
 

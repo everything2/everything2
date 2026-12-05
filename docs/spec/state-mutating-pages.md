@@ -1,7 +1,7 @@
 # State-mutating Documents → API migration tracking
 
 **Started:** 2026-06-27 (during the #4390 contentData-dedup sweep)
-**Last verified: 2026-11-16** (grep of `ecore/Everything/Page/*.pm` for `setVars`/`sqlInsert`/`sqlUpdate`/`sqlDelete`/`nukeNode`/`adjustGP`/`updateNode`/`insertNode`/`group_add`/`group_remove` and in-memory `$VARS->{x} =` writes)
+**Last verified: 2026-12-05** (grep of `ecore/Everything/Page/*.pm` for `setVars`/`sqlInsert`/`sqlUpdate`/`sqlDelete`/`nukeNode`/`adjustGP`/`updateNode`/`insertNode`/`group_add`/`group_remove` and in-memory `$VARS->{x} =` writes)
 **Feeds:** roadmap step 2 (skinny controllers → APIs → React) and the React-routing flip.
 
 ## Why this list
@@ -12,7 +12,7 @@ everything_s_most_wanted, #4198). This file tracks which Documents mutate state 
 
 Status legend: ✅ API-driven · — read-only (no mutation).
 
-## Current state (2026-11-16)
+## Current state (2026-12-05; unchanged since 2026-11-16)
 
 The render-time mutation thread is **closed**. The #4416 audit (2026-06-29) found 17 Pages that wrote
 state while rendering; all were moved to APIs between #4416 and #4481 (e.g. `ip_blacklist` #4464,
