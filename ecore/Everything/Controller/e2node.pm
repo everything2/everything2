@@ -135,10 +135,12 @@ sub xml {
     # E2node XML outputs all writeups in the group, excluding reputation
     my $except = ['reputation'];
 
+    return $self->xml_not_readable unless $node->can_read_node($REQUEST->user);
+
     my $xml = "";
     foreach my $writeup_id (@{ $node->NODEDATA->{group} || [] }) {
         my $writeup = $self->APP->node_by_id($writeup_id);
-        next unless $writeup;
+        next unless $writeup && $writeup->can_read_node($REQUEST->user);
         $xml .= $writeup->to_xml($except) . "\n";
     }
 

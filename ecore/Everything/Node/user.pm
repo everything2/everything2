@@ -599,6 +599,14 @@ sub is_ignoring_messages
   }
 }
 
+# A user's xml carries what their homenode shows; these stay private
+sub to_xml
+{
+  my ($self, $except) = @_;
+  return $self->SUPER::to_xml([ @{ $except || [] },
+    qw(realname validemail in_room infected votesleft message_forward_to) ]);
+}
+
 sub in_room
 {
   my ($self) = @_;

@@ -106,10 +106,20 @@ sub xml
 {
   my ($self, $REQUEST, $node) = @_;
 
+  return $self->xml_not_readable unless $node->can_read_node($REQUEST->user);
+
   my $xml = $node->to_xml();
   my $output = qq|<?xml version="1.0" standalone="yes"?>\n$xml|;
 
   return [$self->HTTP_OK, $output, {type => 'application/xml'}];
+}
+
+# The xml view follows the node's own read rule (can_read_node), as its display view does.
+sub xml_not_readable
+{
+  my ($self) = @_;
+  return [$self->HTTP_FORBIDDEN, qq|<?xml version="1.0" standalone="yes"?>\n<error>Permission denied</error>\n|,
+    {type => 'application/xml'}];
 }
 
 # basicedit - Gods-only raw database field editor
