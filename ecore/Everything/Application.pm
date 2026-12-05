@@ -2109,8 +2109,10 @@ sub canSeeDraft
 	# locked users' drafts are private, except removed drafts for editors
 	return 0 if (not $isEditor or $$STATUS{title} ne 'removed') and $this->{db}->sqlSelect('acctlock', 'user', "user_id=$$draft{author_user}");
 
-	return 1 if($status eq 'public' and $disposition ne "edit");
-	return 1 if($status eq 'findable' and $disposition eq "find");;
+	# findable is "visible to all logged-in users": found in searches and readable, like public
+	# (but, like public, not editable -- that's for collaborators). The original canseedraft
+	# htmlcode let anyone logged in read a findable draft; the port made it search-only (#4641).
+	return 1 if(($status eq 'public' or $status eq 'findable') and $disposition ne "edit");
 
 	# shared draft or edit check. Check if this user can see/edit
 	my @collab_names = split ',', ($$draft{collaborators} // '');

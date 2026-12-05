@@ -649,4 +649,28 @@ describe('WriteupDisplay Component', () => {
       expect(screen.getByTitle('Draft tools')).toBeInTheDocument()
     })
   })
+
+  // #4641: the draft footer says who can read the draft, by its publication status.
+  describe('draft notice', () => {
+    const draft = { node_id: 9, title: 'A draft', author: { node_id: 456, title: 'testuser' }, doctext: '<p>Draft</p>', createtime: 1700000000 }
+    const notice = (status) => {
+      const { container, unmount } = render(<WriteupDisplay writeup={draft} user={mockUser} isDraft publicationStatus={status} />)
+      const text = container.querySelector('.writeup-draft-notice')?.textContent
+      unmount()
+      return text
+    }
+
+    it('tells everyone a findable draft is readable by any logged-in user', () => {
+      expect(notice('findable')).toMatch(/Any logged-in user can find and read it/)
+    })
+
+    it('keeps private and shared drafts to the author and collaborators', () => {
+      expect(notice('private')).toMatch(/Only its author and any collaborators/)
+      expect(notice('shared')).toMatch(/Only its author and collaborators/)
+    })
+
+    it('mentions editors for drafts in review', () => {
+      expect(notice('review')).toMatch(/editors can see it/)
+    })
+  })
 })

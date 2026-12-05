@@ -10,6 +10,8 @@ override 'json_display' => sub
 {
   my ($self, $user) = @_;
   my $writeup = $self->single_writeup_display($user);
+  # A draft (which inherits this) usually has no parent e2node yet, nor does an orphaned writeup.
+  return $writeup if UNIVERSAL::isa($self->parent, "Everything::Node::null");
   my $softlinks = $self->parent->softlinks($user);
   if(scalar(@$softlinks))
   {
