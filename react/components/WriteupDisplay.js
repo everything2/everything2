@@ -161,6 +161,19 @@ const CoolTooltip = ({ cools, coolCount, nodeId }) => {
 }
 
 /**
+ * Who can read a draft, by publication status (Application::canSeeDraft decides; this says it).
+ */
+const DRAFT_NOTICES = {
+  findable: 'This is an unpublished draft. Any logged-in user can find and read it.',
+  public: 'This is an unpublished draft. Any logged-in user can read it.',
+  shared: 'This is an unpublished draft. Only its author and collaborators can see it.',
+  review: 'This is an unpublished draft, in review. Its author, collaborators and editors can see it.',
+  removed: 'This draft was removed. Only its author and editors can see it.',
+}
+const draftNotice = (status) =>
+  DRAFT_NOTICES[status] || 'This is an unpublished draft. Only its author and any collaborators can see it.'
+
+/**
  * DraftStatusBadge - Shows the publication status with appropriate styling
  * Used when displaying draft content via WriteupDisplay
  */
@@ -436,7 +449,7 @@ const WriteupDisplay = ({ writeup, user, showVoting = true, showMetadata = true,
                         </button>
                       )}
                       <small className="writeup-draft-notice">
-                        This is an unpublished draft. Only you and any collaborators can see it.
+                        {draftNotice(publicationStatus)}
                       </small>
                     </span>
                   </td>

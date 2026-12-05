@@ -74,6 +74,45 @@ SKIP: {
     unlike( $raw2, qr/\Q$review_text\E/, 'a non-editor does not read a draft in review' );
 }
 
+# Findable drafts are visible to all logged-in users: listed, and readable (not editable) (#4641).
+my $findable_text = "findable draft text $stamp";
+my $findable = make_draft( 'findable', $findable_text );
+SKIP: {
+    skip 'could not create a findable draft', 1 unless $findable;
+    for my $as ( 'normaluser2', 'genericeditor' ) {
+        my ( undef, $json ) = call( $as, 'GET', "/api/drafts/$findable" );
+        is( $json->{draft} && $json->{draft}{doctext}, $findable_text, "$as reads a findable draft" );
+    }
+    my ( $node_code, $node_json ) = call( 'normaluser1', 'GET', "/api/nodes/$findable" );
+    is( $node_code, 200, 'the node API serves a draft with no parent e2node' );
+    ( undef, $node_json ) = call( 'normaluser2', 'GET', "/api/nodes/$findable" );
+    is( $node_json->{doctext}, $findable_text, 'the node API gives it to another logged-in user' );
+    my ( undef, undef, $page ) = call( 'normaluser2', 'GET', "/api/pagestate?node_id=$findable" );
+    like( $page, qr/\Q$findable_text\E/, 'its page shows it to another logged-in user' );
+
+    my $guest = $test->request( HTTP::Request::Common::GET("/api/nodes/$findable") );
+    unlike( $guest->content, qr/\Q$findable_text\E/, 'a guest does not get it' );
+    my $guest_page = $test->request( HTTP::Request::Common::GET("/api/pagestate?node_id=$findable") );
+    unlike( $guest_page->content, qr/\Q$findable_text\E/, 'nor its page' );
+
+    ok( !$APP->canSeeDraft( $DB->getNode( 'normaluser2', 'user' ), $DB->getNodeById($findable), 'edit' ),
+        'another user cannot edit it' );
+    my ( undef, $json ) = call( 'normaluser2', 'POST', '/api/autosave', { node_id => $findable, doctext => "overwrite $stamp" } );
+    ok( !$json->{success}, 'or autosave over it' );
+    ( undef, $json ) = call( 'normaluser2', 'POST', "/api/drafts/$findable", { doctext => "overwrite $stamp" } );
+    ok( !$json->{success}, 'or update it' );
+    is( doctext_of($findable), $findable_text, 'it is unchanged' );
+
+    # A word search (the Findings page) lists it for another member, alongside nothing private.
+    my ( undef, undef, $found ) = call( 'normaluser2', 'GET', "/?node=$stamp" );
+    like( $found, qr/access rules draft findable $stamp/, 'a word search lists it for another logged-in user' );
+    unlike( $found, qr/access rules draft private $stamp/, 'but not a private draft' );
+    my ( undef, undef, $own ) = call( 'normaluser1', 'GET', "/?node=$stamp" );
+    like( $own, qr/access rules draft private $stamp/, 'the author finds their own private draft' );
+    my $guest_search = $test->request( HTTP::Request::Common::GET("/?node=$stamp") );
+    unlike( $guest_search->content, qr/access rules draft findable $stamp/, 'a guest search does not list it' );
+}
+
 # Only drafts come out of the drafts endpoint.
 my $gods_doc = $DB->getNode( 'Server Telemetry', 'oppressor_superdoc' ) || $DB->getNode( 'Edit These E2 Titles', 'oppressor_superdoc' );
 SKIP: {

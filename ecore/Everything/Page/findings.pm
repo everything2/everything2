@@ -29,7 +29,9 @@ sub buildReactData {
 
     my $DB = $self->DB;
     my $APP = $self->APP;
-    my $USER = $REQUEST->user;
+    # The permission helpers below (canReadNode, canSeeDraft, isAdmin, inUsergroup) take the user
+    # hashref; given the blessed user they fail closed, and drafts never made the list (#4641).
+    my $USER = $REQUEST->user->NODEDATA;
     my $NODE = $REQUEST->node;
     # URL params via the transport-agnostic accessor ($REQUEST->param delegates to the
     # Plack-backed query object) so the pagestate API path parses them identically.
@@ -37,7 +39,7 @@ sub buildReactData {
     my $title = $REQUEST->param('node') || '';
     my $lastnode_id = $REQUEST->param('lastnode_id') || 0;
     my $is_admin = $APP->isAdmin($USER);
-    my $is_guest = $USER->is_guest;  # Use blessed object method directly
+    my $is_guest = $REQUEST->user->is_guest;
 
     # If no title, return random node suggestion
     unless ($title) {
