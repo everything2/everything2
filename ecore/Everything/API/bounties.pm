@@ -37,6 +37,8 @@ Bounty data lives in a handful of C<setting> nodes:
 =cut
 
 my $MIN_LEVEL = 3;
+my $BOUNTY_LOCK = 'e2_bounties';
+our $LOCK_WAIT = 10;    # seconds a bounty change waits for another to finish
 
 sub routes {
     return {
@@ -153,15 +155,15 @@ sub _create_bounty {
     my $gate = $self->_require_poster($user);
     return $gate if $gate;
 
-    my $USER    = $user->NODEDATA;
-    my $sheriff = $USER->{title};
-    my $data    = $REQUEST->JSON_POSTDATA || {};
+    my $data = $REQUEST->JSON_POSTDATA || {};
 
     my $outlaw = $APP->encodeHTML($data->{outlaw} // '');
     return $self->_fail('You must specify a node or nodeshell to be filled.') unless $outlaw;
 
     my $reward = $data->{reward} // 0;
     $reward = 0 if $reward eq '' || $reward eq 'N/A';
+    return $self->_fail('You must enter a bounty of 0 or greater.')
+        unless $reward =~ /\A\s*[0-9]+(?:\.[0-9]*)?\s*\z/;
     $reward = int($reward);
 
     my $comment = $APP->encodeHTML($data->{comment} // '');
@@ -170,49 +172,56 @@ sub _create_bounty {
     return $self->_fail("No such node! Your 'Outlaw Node' must be a valid node or nodeshell.")
         unless $DB->getNode($outlaw, 'e2node');
 
-    my $bounty_limit = int(($USER->{GP} || 0) / 10);
-    return $self->_fail('Your bounty is too high! Bounties cannot be greater than 10% of your total GP.')
-        if $reward > $bounty_limit;
-    return $self->_fail('You must enter a bounty of 0 or greater.') if $reward < 0;
+    return $self->_one_at_a_time(sub {
+        my $USER    = $self->_fresh_user($user->node_id);
+        my $sheriff = $USER->{title};
 
-    my $order_node    = $APP->node_by_name('bounty order', 'setting');
-    my $max_node      = $APP->node_by_name('bounty number', 'setting');
-    my $bounties_node = $APP->node_by_name('bounties', 'setting');
-    my $outlaws_node  = $APP->node_by_name('outlaws', 'setting');
-    my $comments_node = $APP->node_by_name('bounty comments', 'setting');
-    return $self->_fail('System error: bounty settings not found.')
-        unless $order_node && $max_node && $bounties_node && $outlaws_node && $comments_node;
+        return $self->_fail('You already have a bounty posted. Remove it before posting another.')
+            if $APP->getVars($USER)->{Bounty};
 
-    # Deduct the staked GP up front.
-    $APP->adjustGP($USER, -$reward) if $reward > 0;
+        my $bounty_limit = int(($USER->{GP} || 0) / 10);
+        return $self->_fail('Your bounty is too high! Bounties cannot be greater than 10% of your total GP.')
+            if $reward > $bounty_limit;
 
-    my $ORDER = $APP->getVars($order_node->NODEDATA) || {};
-    my $MAX   = $APP->getVars($max_node->NODEDATA)   || {};
+        my $order_node    = $self->_fresh_setting('bounty order');
+        my $max_node      = $self->_fresh_setting('bounty number');
+        my $bounties_node = $self->_fresh_setting('bounties');
+        my $outlaws_node  = $self->_fresh_setting('outlaws');
+        my $comments_node = $self->_fresh_setting('bounty comments');
+        return $self->_fail('System error: bounty settings not found.')
+            unless $order_node && $max_node && $bounties_node && $outlaws_node && $comments_node;
 
-    my $bounty_num = ($MAX->{1} || 0) + 1;
-    $MAX->{1} = $bounty_num;
-    $ORDER->{$bounty_num} = $sheriff;
-    setVars($order_node->NODEDATA, $ORDER);
-    setVars($max_node->NODEDATA, $MAX);
+        # Deduct the staked GP up front.
+        $APP->adjustGP($USER, -$reward) if $reward > 0;
 
-    my $vars = $APP->getVars($USER);
-    $vars->{Bounty}       = 1;
-    $vars->{BountyNumber} = $bounty_num;
-    setVars($USER, $vars);
+        my $ORDER = $APP->getVars($order_node) || {};
+        my $MAX   = $APP->getVars($max_node)   || {};
 
-    my $REW = $APP->getVars($bounties_node->NODEDATA) || {};
-    $REW->{$sheriff} = $reward || 'N/A';
-    setVars($bounties_node->NODEDATA, $REW);
+        my $bounty_num = ($MAX->{1} || 0) + 1;
+        $MAX->{1} = $bounty_num;
+        $ORDER->{$bounty_num} = $sheriff;
+        setVars($order_node, $ORDER);
+        setVars($max_node, $MAX);
 
-    my $OUT = $APP->getVars($outlaws_node->NODEDATA) || {};
-    $OUT->{$sheriff} = "[$outlaw]";
-    setVars($outlaws_node->NODEDATA, $OUT);
+        my $vars = $APP->getVars($USER);
+        $vars->{Bounty}       = 1;
+        $vars->{BountyNumber} = $bounty_num;
+        setVars($USER, $vars);
 
-    my $COM = $APP->getVars($comments_node->NODEDATA) || {};
-    $COM->{$sheriff} = $comment;
-    setVars($comments_node->NODEDATA, $COM);
+        my $REW = $APP->getVars($bounties_node) || {};
+        $REW->{$sheriff} = $reward || 'N/A';
+        setVars($bounties_node, $REW);
 
-    return $self->_ok('Your bounty has been posted!');
+        my $OUT = $APP->getVars($outlaws_node) || {};
+        $OUT->{$sheriff} = "[$outlaw]";
+        setVars($outlaws_node, $OUT);
+
+        my $COM = $APP->getVars($comments_node) || {};
+        $COM->{$sheriff} = $comment;
+        setVars($comments_node, $COM);
+
+        return $self->_ok('Your bounty has been posted!');
+    });
 }
 
 sub remove_bounty {
@@ -223,17 +232,18 @@ sub remove_bounty {
     my $gate = $self->_require_poster($user);
     return $gate if $gate;
 
-    my $USER    = $user->NODEDATA;
-    my $sheriff = $USER->{title};
+    return $self->_one_at_a_time(sub {
+        my $USER = $self->_fresh_user($user->node_id);
+        return $self->_fail("You don't have a bounty posted.") unless $APP->getVars($USER)->{Bounty};
 
-    my $reward = $self->_reward_for($sheriff);
+        my $reward = $self->_reward_for($USER->{title});
+        $APP->adjustGP($USER, $reward) if $reward > 0;
+        $self->_clear_bounty($USER);
 
-    $APP->adjustGP($USER, $reward) if $reward > 0;
-    $self->_clear_bounty($USER);
-
-    my $msg = 'Your bounty has been removed';
-    $msg .= ", and the bounty you posted of $reward GP has been returned to your account" if $reward > 0;
-    return $self->_ok("$msg.");
+        my $msg = 'Your bounty has been removed';
+        $msg .= ", and the bounty you posted of $reward GP has been returned to your account" if $reward > 0;
+        return $self->_ok("$msg.");
+    });
 }
 
 sub reward_bounty {
@@ -256,40 +266,47 @@ sub _pay_out {
     my $gate = $self->_require_poster($user);
     return $gate if $gate;
 
-    my $USER    = $user->NODEDATA;
-    my $sheriff = $USER->{title};
-    my $data    = $REQUEST->JSON_POSTDATA || {};
+    my $data = $REQUEST->JSON_POSTDATA || {};
 
     my $winner = $APP->encodeHTML($data->{winner} // '');
     my $prize  = $kind eq 'award' ? $APP->encodeHTML($data->{prize} // '') : '';
 
     return $self->_fail("You must name a winner.") unless $winner;
-    my $target = $DB->getNode($winner, 'user');
-    return $self->_fail("The user '$winner' doesn't exist!") unless $target;
-    return $self->_fail('You cannot reward yourself!') if $sheriff eq $winner;
+    my $found = $DB->getNode($winner, 'user');
+    return $self->_fail("The user '$winner' doesn't exist!") if !$found || $APP->isGuest($found);
+    return $self->_fail('You cannot reward yourself!') if $found->{node_id} == $user->node_id;
 
-    my $reward = $self->_reward_for($sheriff);
-    my $OUT    = $self->_outlaws_vars;
-    my $outlaw = $OUT->{$sheriff} || 'unknown';
+    return $self->_one_at_a_time(sub {
+        my $USER = $self->_fresh_user($user->node_id);
+        return $self->_fail("You don't have a bounty posted.") unless $APP->getVars($USER)->{Bounty};
 
-    $APP->adjustGP($target, $reward) if $reward > 0;
-    $self->_clear_bounty($USER);
+        my $sheriff = $USER->{title};
+        my $target  = $self->_fresh_user($found->{node_id});
+        $winner = $target->{title};
 
-    my ($citation, $msg);
-    if ($kind eq 'award') {
-        $citation = "[$winner] rounded up $outlaw and earned a bounty from [$sheriff] of $prize";
-        $citation .= " and $reward GP" if $reward > 0;
-        $citation .= "!";
-        $msg = "User [$winner] has been awarded a bounty of $prize";
-        $msg .= " and $reward GP" if $reward > 0;
-        $msg .= "!";
-    } else {
-        $citation = "[$winner] tracked down $outlaw and earned $reward GP from [$sheriff]!";
-        $msg = "User [$winner] has been rewarded the bounty of $reward GP.";
-    }
-    $self->_record_justice($citation);
+        my $reward = $self->_reward_for($sheriff);
+        my $outlaws_node = $self->_fresh_setting('outlaws');
+        my $outlaw = ($outlaws_node ? $APP->getVars($outlaws_node)->{$sheriff} : '') || 'unknown';
 
-    return $self->_ok($msg);
+        $APP->adjustGP($target, $reward) if $reward > 0;
+        $self->_clear_bounty($USER);
+
+        my ($citation, $msg);
+        if ($kind eq 'award') {
+            $citation = "[$winner] rounded up $outlaw and earned a bounty from [$sheriff] of $prize";
+            $citation .= " and $reward GP" if $reward > 0;
+            $citation .= "!";
+            $msg = "User [$winner] has been awarded a bounty of $prize";
+            $msg .= " and $reward GP" if $reward > 0;
+            $msg .= "!";
+        } else {
+            $citation = "[$winner] tracked down $outlaw and earned $reward GP from [$sheriff]!";
+            $msg = "User [$winner] has been rewarded the bounty of $reward GP.";
+        }
+        $self->_record_justice($citation);
+
+        return $self->_ok($msg);
+    });
 }
 
 sub yank_bounty {
@@ -307,38 +324,80 @@ sub yank_bounty {
     my $removee = $APP->encodeHTML($data->{removee} // '');
     return $self->_fail('You must name a user.') unless $removee;
 
-    my $target = $DB->getNode($removee, 'user');
-    return $self->_fail("The user '$removee' doesn't exist!") unless $target;
+    my $found = $DB->getNode($removee, 'user');
+    return $self->_fail("The user '$removee' doesn't exist!") unless $found;
 
-    my $refund = $self->_reward_for($removee);
-    $APP->adjustGP($target, $refund) if $refund > 0;
-    $self->_clear_bounty($target);
+    return $self->_one_at_a_time(sub {
+        my $target = $self->_fresh_user($found->{node_id});
+        return $self->_fail("[$removee] doesn't have a bounty posted.") unless $APP->getVars($target)->{Bounty};
 
-    my $msg = "[$removee]'s bounty has been removed";
-    $msg .= " and $refund GP has been returned to their account" if $refund > 0;
-    return $self->_ok("$msg.");
+        my $refund = $self->_reward_for($target->{title});
+        $APP->adjustGP($target, $refund) if $refund > 0;
+        $self->_clear_bounty($target);
+
+        my $msg = "[$removee]'s bounty has been removed";
+        $msg .= " and $refund GP has been returned to their account" if $refund > 0;
+        return $self->_ok("$msg.");
+    });
 }
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-# Clear a user's bounty: drop their Bounty var and remove their slot from the
-# bounty order. $USER is a NODEDATA hashref.
+# Bounty changes move GP, so they run one at a time across workers, under a named
+# database lock, on rows read fresh from the database inside it.
+sub _one_at_a_time {
+    my ($self, $code) = @_;
+    my $dbh = $self->DB->{dbh};
+
+    my ($got) = eval { $dbh->selectrow_array('SELECT GET_LOCK(?, ?)', undef, $BOUNTY_LOCK, $LOCK_WAIT) };
+    return $self->_fail('The bounty board is busy. Please try again in a moment.') unless $got;
+
+    my $result;
+    my $ok    = eval { $result = $code->(); 1 };
+    my $error = $@;
+    eval { $dbh->do('SELECT RELEASE_LOCK(?)', undef, $BOUNTY_LOCK); 1 }
+        or warn "bounties: could not release the bounty lock: $@";
+    die $error unless $ok;
+    return $result;
+}
+
+sub _fresh_user {
+    my ($self, $user_id) = @_;
+    return $self->DB->getNodeById($user_id, 'force');
+}
+
+sub _fresh_setting {
+    my ($self, $name) = @_;
+    my $node = $self->DB->getNode($name, 'setting');
+    return $node ? $self->DB->getNodeById($node->{node_id}, 'force') : undef;
+}
+
+# Clear a user's bounty: drop their Bounty var, their slots in the bounty order and
+# their entries in the bounties, outlaws and comments settings. $USER is a fresh
+# NODEDATA hashref.
 sub _clear_bounty {
     my ($self, $USER) = @_;
-    my $APP = $self->APP;
+    my $APP   = $self->APP;
+    my $title = $USER->{title};
 
-    my $vars       = $APP->getVars($USER);
-    my $bounty_num = $vars->{BountyNumber};
+    my $vars = $APP->getVars($USER);
     $vars->{Bounty} = 0;
     setVars($USER, $vars);
 
-    my $order_node = $APP->node_by_name('bounty order', 'setting');
-    if ($order_node) {
-        my $ORDER = $APP->getVars($order_node->NODEDATA) || {};
-        delete $ORDER->{$bounty_num} if $bounty_num;
-        setVars($order_node->NODEDATA, $ORDER);
+    if (my $order_node = $self->_fresh_setting('bounty order')) {
+        my $ORDER = $APP->getVars($order_node) || {};
+        delete @{$ORDER}{ grep { ($ORDER->{$_} // '') eq $title } keys %$ORDER };
+        setVars($order_node, $ORDER);
+    }
+
+    for my $name ('bounties', 'outlaws', 'bounty comments') {
+        my $node = $self->_fresh_setting($name) or next;
+        my $V = $APP->getVars($node) || {};
+        next unless exists $V->{$title};
+        delete $V->{$title};
+        setVars($node, $V);
     }
     return;
 }
@@ -346,35 +405,28 @@ sub _clear_bounty {
 # The GP reward staked on a sheriff's bounty (0 if none / 'N/A').
 sub _reward_for {
     my ($self, $sheriff) = @_;
-    my $node = $self->APP->node_by_name('bounties', 'setting');
-    my $REW  = $node ? $self->APP->getVars($node->NODEDATA) : {};
-    my $reward = $REW->{$sheriff} || 0;
-    $reward = 0 if $reward eq 'N/A';
-    return $reward;
-}
-
-sub _outlaws_vars {
-    my ($self) = @_;
-    my $node = $self->APP->node_by_name('outlaws', 'setting');
-    return $node ? $self->APP->getVars($node->NODEDATA) : {};
+    my $node = $self->_fresh_setting('bounties');
+    my $REW  = $node ? $self->APP->getVars($node) : {};
+    my $reward = $REW->{$sheriff} // '';
+    return $reward =~ /\A[0-9]+\z/ ? int($reward) : 0;
 }
 
 sub _record_justice {
     my ($self, $citation) = @_;
     my $APP = $self->APP;
 
-    my $justice_node = $APP->node_by_name('justice served', 'setting');
-    my $number_node  = $APP->node_by_name('bounty number', 'setting');
+    my $justice_node = $self->_fresh_setting('justice served');
+    my $number_node  = $self->_fresh_setting('bounty number');
     return unless $justice_node && $number_node;
 
-    my $JUST = $APP->getVars($justice_node->NODEDATA) || {};
-    my $NUM  = $APP->getVars($number_node->NODEDATA)  || {};
+    my $JUST = $APP->getVars($justice_node) || {};
+    my $NUM  = $APP->getVars($number_node)  || {};
 
     my $cites_num = ($NUM->{justice} || 0) + 1;
     $JUST->{$cites_num} = $citation;
     $NUM->{justice} = $cites_num;
-    setVars($justice_node->NODEDATA, $JUST);
-    setVars($number_node->NODEDATA, $NUM);
+    setVars($justice_node, $JUST);
+    setVars($number_node, $NUM);
     return;
 }
 
