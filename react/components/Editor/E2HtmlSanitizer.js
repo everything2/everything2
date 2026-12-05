@@ -336,8 +336,12 @@ export function sanitizeHtml(html, options = {}) {
 
   // Parse E2 links if requested. Link parsing builds markup from user text, so the
   // finished HTML goes through DOMPurify once more before it's returned.
+  // Links are made from text only, as on the server (Application::parseLinks): brackets inside a
+  // tag (in an attribute value) are held as the raw-bracket placeholders, restored below.
   if (parseLinks) {
-    sanitized = DOMPurify.sanitize(parseE2Links(sanitized), LINKED_DOMPURIFY_CONFIG)
+    const textOnly = sanitized.replace(/<[A-Za-z/](?:[^<>"']|"[^"]*"|'[^']*')*>/g, (tag) =>
+      tag.replace(/\[/g, RAW_LEFT_BRACKET_PLACEHOLDER).replace(/\]/g, RAW_RIGHT_BRACKET_PLACEHOLDER))
+    sanitized = DOMPurify.sanitize(parseE2Links(textOnly), LINKED_DOMPURIFY_CONFIG)
   }
 
   // Restore raw-literal placeholders. See the RAW_*_PLACEHOLDER comment block

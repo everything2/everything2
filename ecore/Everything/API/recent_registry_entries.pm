@@ -39,8 +39,9 @@ sub list {
         push @entries, {
             registry   => { node_id => int($registry->{node_id}),  title => $registry->{title} },
             user       => { node_id => int($user_node->{node_id}), title => $user_node->{title} },
-            data       => $APP->parseAsPlainText($ref->{data} || ''),
-            comments   => $APP->parseAsPlainText($ref->{comments} || ''),
+            # Screened HTML; the page renders it (links included) with renderE2Content, as Registry does
+            data       => $APP->htmlScreen($ref->{data} || ''),
+            comments   => $APP->htmlScreen($ref->{comments} || ''),
             in_profile => $ref->{in_user_profile} ? \1 : \0,
             timestamp  => $ref->{tstamp},
         };

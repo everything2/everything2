@@ -4084,6 +4084,11 @@ sub parseLinks {
 
        return "" unless defined($text);
 
+       # Links are made from text only: brackets inside a tag (in an attribute value, say) are
+       # written as entities first, so they stay as they are. A link may still span tags, as a
+       # pipelink's display does with [node|<abbr title="...">text</abbr>].
+       $text =~ s{(<[A-Za-z/](?:[^<>"']|"[^"]*"|'[^']*')*>)}{ $1 =~ s/\[/&#91;/gr =~ s/\]/&#93;/gr }ge;
+
        $text =~ s!\[                         #Open bracket
                   \s*(https?://[^\]\|\[<>"]+) #The URL to match
                   \|\s*                      #The pipe
