@@ -2,14 +2,13 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 
 /**
- * TheOldHookedPole - Editor tool for mass user account management.
+ * TheOldHookedPole - Admin tool for mass user account management (a restricted_superdoc).
  * Styles in CSS: .hooked-pole__*
  *
  * Submits the username list to POST /api/admin/users/cleanup and renders the
- * per-user outcome (deleted / locked / skipped) returned by the API. Only gods
- * can actually delete a user node; for everyone else a "safe to delete" account
- * is locked instead, and the API reports that honestly -- the UI surfaces the
- * exact state per user rather than assuming a deletion happened.
+ * per-user outcome (deleted / locked / skipped) returned by the API. Staff and
+ * the guest account are skipped. The UI surfaces the exact state per user rather
+ * than assuming a deletion happened.
  */
 const ACTION_LABEL = {
   deleted: 'Deleted',
@@ -19,7 +18,7 @@ const ACTION_LABEL = {
 
 const TheOldHookedPole = ({ data, user = {}, e2 }) => {
   const { message, prefill } = data
-  const is_editor = user.editor
+  const is_admin = !!user.admin // the page is a restricted_superdoc
   const node_id = e2?.node?.node_id ?? (typeof window !== 'undefined' ? window.e2?.node?.node_id : undefined)
 
   const [usernames, setUsernames] = useState(prefill || '')
@@ -29,7 +28,7 @@ const TheOldHookedPole = ({ data, user = {}, e2 }) => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  if (!is_editor) {
+  if (!is_admin) {
     return (
       <div className="hooked-pole">
         <p>{message}</p>

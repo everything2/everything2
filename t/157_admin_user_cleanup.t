@@ -24,7 +24,8 @@ use MockRequest;
 # 100+-test t/051 (shared-state contamination, #4267). On a clean process the
 # operations are deterministic. All targets are uniquely-named throwaway users
 # created in setup and nuked in teardown; the only shared seeds touched are the
-# actor identities (root / e2e_editor / e2e_user), which are read, not mutated.
+# actor identities (root / e2e_editor / e2e_user), which are read, not mutated, and one
+# throwaway membership in Content Editors, removed again.
 
 initEverything();
 
@@ -66,64 +67,49 @@ my $mk_user = sub {
     return $uid;
 };
 
-# canDeleteNode = isApproved($USER, user-type deleters_user) -- only gods may
-# delete a user node, so the delete path needs an admin actor; editors can only
-# lock. (The old page reported "deleted" even when a non-god editor's nukeNode
-# no-op'd; the API now falls back to locking and reports it honestly.)
-my $del_name  = "e2e_${suffix}_del";        # safe + god -> deleted
+# canDeleteNode = isApproved($USER, user-type deleters_user): only gods may delete a user node,
+# and the endpoint is admin-only, as its page (a restricted_superdoc) is.
+my $del_name  = "e2e_${suffix}_del";        # safe -> deleted
 my $del_uid   = $mk_user->(title => $del_name);
 my $lock_name = "e2e_${suffix}_lock";       # logged in -> locked
 my $lock_uid  = $mk_user->(title => $lock_name, lasttime => '2020-01-01 12:00:00');
-my $efb_name  = "e2e_${suffix}_efallback";  # safe + editor -> lock fallback
-my $efb_uid   = $mk_user->(title => $efb_name);
 my $bad_name  = "e2e_${suffix}_nosuchuser"; # never created -> skipped
 
-# editor gate: non-editor refused
-{
-    my $req = MockRequest->new(
-        node_id => $regular_user->{node_id}, title => $regular_user->{title},
-        nodedata => $regular_user, is_editor_flag => 0,
-        postdata => { usernames => [$del_name] }
+my $as = sub {
+    my ($actor, %flags) = @_;
+    my $post = delete $flags{post};
+    return MockRequest->new(
+        node_id => $actor->{node_id}, title => $actor->{title}, nodedata => $actor,
+        is_admin_flag => 0, is_editor_flag => 0, %flags, postdata => $post,
     );
-    my $r = $api->cleanup_users($req);
-    is($r->[0], $api->HTTP_OK, 'cleanup: non-editor still HTTP_OK');
-    is($r->[1]{success}, 0, 'cleanup: non-editor refused');
+};
+
+# admin gate: members and editors are refused, and nothing is changed
+{
+    my $r = $api->cleanup_users($as->($regular_user, post => { usernames => [$lock_name] }));
+    is($r->[0], $api->HTTP_OK, 'cleanup: a member still gets HTTP_OK');
+    is($r->[1]{success}, 0, 'cleanup: a member is refused');
+
+    $r = $api->cleanup_users($as->($editor_user, is_editor_flag => 1, post => { usernames => [$lock_name], smite => 1 }));
+    is($r->[1]{success}, 0, 'cleanup: an editor is refused (the page is admin-only)');
+    is($DB->sqlSelect('acctlock', 'user', "user_id=$lock_uid"), 0, 'and the account is not locked');
 }
 
-# god actor: a safe user is actually deleted
+# admin actor: a safe user is deleted, a logged-in one locked, an unknown name skipped
 {
-    my $req = MockRequest->new(
-        node_id => $admin_user->{node_id}, title => $admin_user->{title},
-        nodedata => $admin_user, is_editor_flag => 1,
-        postdata => { usernames => [$del_name] }
-    );
-    my $r = $api->cleanup_users($req);
-    is($r->[1]{success}, 1, 'cleanup: god success');
-    my %by = map { $_->{input} => $_ } @{ $r->[1]{results} };
-    is($by{$del_name}{action}, 'deleted', 'god: safe user deleted');
-    ok(!$DB->getNodeById($del_uid, 'force'), 'god: deleted user gone from node table');
-}
-
-# editor actor: lock logged-in, lock-fallback on safe (can't delete users), skip invalid
-{
-    my $req = MockRequest->new(
-        node_id => $editor_user->{node_id}, title => $editor_user->{title},
-        nodedata => $editor_user, is_editor_flag => 1,
-        postdata => { usernames => [$lock_name, $efb_name, $bad_name] }
-    );
-    my $r = $api->cleanup_users($req);
-    is($r->[0], $api->HTTP_OK, 'cleanup: editor HTTP_OK');
-    is($r->[1]{success}, 1, 'cleanup: editor success');
+    my $r = $api->cleanup_users($as->($admin_user, is_admin_flag => 1, is_editor_flag => 1,
+        post => { usernames => [$del_name, $lock_name, $bad_name] }));
+    is($r->[0], $api->HTTP_OK, 'cleanup: admin HTTP_OK');
+    is($r->[1]{success}, 1, 'cleanup: admin success');
 
     my %by = map { $_->{input} => $_ } @{ $r->[1]{results} };
+    is($by{$del_name}{action}, 'deleted', 'safe user deleted');
+    ok(!$DB->getNodeById($del_uid, 'force'), 'deleted user gone from node table');
     is($by{$lock_name}{action}, 'locked',  'logged-in user locked');
-    is($by{$efb_name}{action},  'locked',  "editor can't delete user -> locked (not false-deleted)");
     is($by{$bad_name}{action},  'skipped', 'invalid username skipped');
     like(join(' ', @{ $by{$bad_name}{reasons} }), qr/isn't a valid user/, 'invalid-user reason');
-
-    ok($DB->getNodeById($efb_uid, 'force'), 'editor-fallback user still present (locked, not deleted)');
-    is($DB->sqlSelect('acctlock', 'user', "user_id=$lock_uid"), $editor_user->{node_id},
-        'locked user acctlock = editor node_id (shared _do_lock_account)');
+    is($DB->sqlSelect('acctlock', 'user', "user_id=$lock_uid"), $admin_user->{node_id},
+        'locked user acctlock = admin node_id (shared _do_lock_account)');
 }
 
 # smite path: homenode blanked + audit nodenote (noter 0, no notification)
@@ -131,12 +117,8 @@ my $bad_name  = "e2e_${suffix}_nosuchuser"; # never created -> skipped
     my $spam_name = "e2e_${suffix}_spam";
     my $spam_uid  = $mk_user->(title => $spam_name, lasttime => '2020-02-02 02:02:02',
                                doctext => 'BUY CHEAP THINGS');
-    my $req = MockRequest->new(
-        node_id => $editor_user->{node_id}, title => $editor_user->{title},
-        nodedata => $editor_user, is_editor_flag => 1,
-        postdata => { usernames => [$spam_name], smite => 1 }
-    );
-    my $r = $api->cleanup_users($req);
+    my $r = $api->cleanup_users($as->($admin_user, is_admin_flag => 1, is_editor_flag => 1,
+        post => { usernames => [$spam_name], smite => 1 }));
     my ($res) = grep { $_->{input} eq $spam_name } @{ $r->[1]{results} };
     is($res->{action}, 'locked', 'smite: spammer locked');
     like(join(' ', @{ $res->{reasons} }), qr/Blanked homenode/, 'smite: homenode blanked');
@@ -145,6 +127,33 @@ my $bad_name  = "e2e_${suffix}_nosuchuser"; # never created -> skipped
     is($DB->sqlSelect('COUNT(*)', 'nodenote',
             "nodenote_nodeid=$spam_uid AND notetext LIKE 'Spammer: smitten%'"), 1,
         'smite: audit nodenote written');
+}
+
+# staff and the guest account are left alone, even with smite
+{
+    my $ce = $DB->getNode('Content Editors', 'usergroup');
+    my $staff_name = "e2e_${suffix}_staff";
+    my $staff_uid  = $mk_user->(title => $staff_name, lasttime => '2020-03-03 03:03:03', doctext => 'my homenode');
+    $DB->insertIntoNodegroup($ce, -1, $staff_uid);
+    $DB->getNodeById($staff_uid, 'force');
+    ok($APP->isEditor($DB->getNodeById($staff_uid)), 'a throwaway member of Content Editors');
+
+    my @names = ($staff_name);
+    push @names, 'Guest User' if Everything::API::admin->can('_cleanup_leaves_alone');   # never touch it on old code
+    my $r = $api->cleanup_users($as->($admin_user, is_admin_flag => 1, is_editor_flag => 1,
+        post => { usernames => \@names, smite => 1 }));
+    my %by = map { $_->{input} => $_ } @{ $r->[1]{results} };
+    is($by{$staff_name}{action}, 'skipped', 'a staff account is skipped');
+    like(join(' ', @{ $by{$staff_name}{reasons} || [] }), qr/Staff accounts are left alone/, 'with the reason');
+    is($DB->sqlSelect('acctlock', 'user', "user_id=$staff_uid"), 0, 'and is not locked');
+    is($DB->sqlSelect('doctext', 'document', "document_id=$staff_uid"), 'my homenode', 'or blanked');
+    SKIP: {
+        skip 'needs the cleanup safeguards', 2 unless $by{'Guest User'};
+        is($by{'Guest User'}{action}, 'skipped', 'the guest account is skipped');
+        is($DB->sqlSelect('acctlock', 'user', "user_id=" . $DB->getNode('Guest User', 'user')->{node_id}), 0,
+            'and is not locked');
+    }
+    $DB->removeFromNodegroup($ce, $staff_uid, -1);
 }
 
 # _blacklist_ip helper (former blacklistIP htmlcode) in isolation

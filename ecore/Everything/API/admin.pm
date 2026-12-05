@@ -1148,12 +1148,12 @@ sub cleanup_users
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  # Editor-gated (preserves the old hooked-pole access level)
-  unless ($user->is_editor)
+  # Admin-gated, as its page (The Old Hooked Pole, a restricted_superdoc) and lock_user are
+  unless ($user->is_admin)
   {
     return [$self->HTTP_OK, {
       success => 0,
-      error => 'Editor access required',
+      error => 'Admin access required',
       message => "You've got other things to snoop on, don't ya."
     }];
   }
@@ -1230,6 +1230,12 @@ $input_table
     if (!$target->{node_id})
     {
       push @reasons, "$target_name isn't a valid user";
+      $safe_to_whack = 0;
+      $safe_to_lock = 0;
+    }
+    elsif (my $why = $self->_cleanup_leaves_alone($target->{node_id}))
+    {
+      push @reasons, $why;
       $safe_to_whack = 0;
       $safe_to_lock = 0;
     }
@@ -1338,6 +1344,18 @@ $input_table
     results => \@results,
     saved_users => \@saved_users
   }];
+}
+
+# The account cleanup never deletes, locks or smites staff or the guest account
+sub _cleanup_leaves_alone
+{
+  my ($self, $user_id) = @_;
+  my $APP = $self->APP;
+  my $TARGET = $self->DB->getNodeById($user_id);
+  return '' unless $TARGET;
+  return 'The guest account is left alone.' if $APP->isGuest($TARGET);
+  return 'Staff accounts are left alone.' if $APP->isEditor($TARGET) || $APP->isAdmin($TARGET);
+  return '';
 }
 
 =head2 basicedit_node
