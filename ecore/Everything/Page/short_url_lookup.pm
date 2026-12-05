@@ -10,7 +10,8 @@ Short URL redirect handler. Decodes a short URL string and issues a 302 redirect
 to the target node. Uses 302 (not 303 or 301) to prevent browser caching.
 
 If the short URL is valid, redirects to the target node.
-If invalid or the node doesn't exist, redirects to the "nothing found" page.
+If invalid, or the node doesn't exist or the viewer can't read it, redirects to the
+"nothing found" page.
 
 =cut
 
@@ -53,14 +54,14 @@ sub display {
     if ($node_id) {
         my $target_node = $self->APP->node_by_id($node_id);
 
-        if ($target_node) {
+        if ($target_node && $target_node->can_read_node($REQUEST->user)) {
             # Valid short URL - return 302 redirect (not cached by browsers)
             my $redirect_url = $target_node->canonical_url;
             return [$self->HTTP_FOUND, '', {'Location' => $redirect_url}];
         }
     }
 
-    # Invalid or node doesn't exist - redirect to nothing found page
+    # Invalid, missing or not readable - redirect to nothing found page
     # Use 302 to prevent browser caching in case the node is created later
     my $not_found_node_id = $Everything::CONF->not_found_node;
     my $not_found_node = $self->APP->node_by_id($not_found_node_id);

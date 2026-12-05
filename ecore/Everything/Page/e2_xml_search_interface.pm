@@ -54,6 +54,8 @@ sub generate_xml {
 
         foreach my $n (@$nodes) {
             next unless ($n->{type_nodetype} // 0) == $e2ntype->{node_id};
+            my $found = $APP->node_by_id($n->{node_id}) or next;
+            next unless $found->can_read_node($REQUEST->user);
             $results .= $XG->e2link({node_id => $n->{node_id}}, $n->{title}) . "\n";
         }
     }
