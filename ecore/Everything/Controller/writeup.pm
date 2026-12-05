@@ -149,6 +149,7 @@ sub xml {
     my ($self, $REQUEST, $node) = @_;
 
     my $user = $REQUEST->user;
+    return $self->xml_not_readable unless $node->can_read_node($user);
 
     # Check if user can update node (determines whether to show reputation)
     # Mirrors the logic from htmlpage::writeup_xml_page
