@@ -171,9 +171,9 @@ sub add_entry {
         }];
     }
 
-    # Get the target node
+    # Get the target node; a node the poster can't read can't go on a weblog
     my $target = $DB->getNodeById($to_node);
-    unless ($target) {
+    unless ($target && $APP->weblog_entry_readable($user, $to_node)) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'Target node not found'
@@ -288,9 +288,10 @@ sub list_entries {
     while (my $row = $sth->fetchrow_hashref()) {
         my $linked_node = $DB->getNodeById($row->{to_node});
 
-        # Skip if node doesn't exist or is a draft (unpublished)
+        # Skip if node doesn't exist, is a draft (unpublished) or the viewer can't read it
         next unless $linked_node;
         next if $linked_node->{type}{title} eq 'draft';
+        next unless $APP->weblog_entry_readable($user, $row->{to_node});
 
         my $linker = $DB->getNodeById($row->{linkedby_user});
         my $author = $linked_node->{author_user}

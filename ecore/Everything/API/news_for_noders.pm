@@ -60,6 +60,7 @@ sub list {
     while (my $row = $csr->fetchrow_hashref) {
         my $node = $DB->getNodeById($row->{to_node}) or next;
         next if $node->{type}{title} eq 'draft';
+        next unless $APP->weblog_entry_readable($user, $node->{node_id});
 
         my $author = $DB->getNodeById($node->{author_user});
         push @entries, {

@@ -91,8 +91,9 @@ sub buildReactData {
             my $node = $DB->getNodeById($row->{to_node});
             next unless $node;
 
-            # Skip drafts
+            # Skip drafts and anything the viewer can't read
             next if $node->{type}{title} eq 'draft';
+            next unless $APP->weblog_entry_readable($USER, $node->{node_id});
 
             # Get author info
             my $author = $DB->getNodeById($node->{author_user});
