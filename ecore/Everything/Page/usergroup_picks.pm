@@ -87,6 +87,7 @@ sub buildReactData {
             $skipped++;
             next;
         }
+        next unless $APP->weblog_entry_readable($USER, $N->{node_id});
 
         my $linker_node = $DB->getNodeById($ref->{linkedby_user});
 

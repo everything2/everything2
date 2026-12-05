@@ -68,6 +68,7 @@ sub list {
     while (my $ref = $csr->fetchrow_hashref) {
         my $N = $DB->getNodeById($ref->{to_node});
         unless ($N) { $skipped++; next; }
+        next unless $APP->weblog_entry_readable($user, $N->{node_id});
         my $linker = $DB->getNodeById($ref->{linkedby_user});
         push @entries, {
             node_id     => int($ref->{to_node}),

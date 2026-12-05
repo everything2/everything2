@@ -260,7 +260,7 @@ sub layout
     my $sourceMap = $self->APP->buildSourceMap($node->NODEDATA, undef);
     $e2->{developerNodelet} = {
       page => {},
-      news => {weblog_id => $edev->node_id, weblogs => $self->APP->weblogs_structure($edev->node_id)},
+      news => {weblog_id => $edev->node_id, weblogs => $self->APP->weblogs_structure($edev->node_id, $REQUEST->user)},
       sourceMap => $sourceMap
     };
   }

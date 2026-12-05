@@ -7513,9 +7513,21 @@ sub display_preferences
   return $prefs;
 }
 
+# A weblog shows a linked node only to a viewer who may read that node. $user may be a
+# blessed user or a user hashref.
+sub weblog_entry_readable
+{
+  my ($this, $user, $node_id) = @_;
+
+  my $node = $this->node_by_id($node_id) or return 0;
+  my $viewer = blessed($user) ? $user : $this->node_by_id(ref $user ? $user->{node_id} : $user);
+  return 0 unless $viewer;
+  return $node->can_read_node($viewer) ? 1 : 0;
+}
+
 sub weblogs_structure
 {
-  my ($this, $weblogid) = @_;
+  my ($this, $weblogid, $user) = @_;
 
   my $csr = $this->{db}->sqlSelectMany("*", "weblog","weblog_id=".int($weblogid)." and removedby_user=0 order by linkedtime DESC limit 10");
   my $structure = [];
@@ -7531,6 +7543,7 @@ sub weblogs_structure
 
     my $weblogged_node = $this->{db}->getNode($row->{to_node});
     next unless $weblogged_node;
+    next unless $this->weblog_entry_readable($user, $row->{to_node});
 
     push @$structure, {node_id => $row->{to_node}, linkedtime => $row->{linkedtime}, linkedby_user => $linker_user_struct, title => $weblogged_node->{title}, type => $weblogged_node->{type}->{title}};
   }
@@ -7684,6 +7697,7 @@ sub buildUsergroupWriteupsData
   {
     my $N = $this->{db}->getNodeById($ref->{to_node});
     next unless $N;
+    next unless $this->weblog_entry_readable($USER, $N->{node_id});
     push @writeups, {
       node_id => $N->{node_id},
       title => $N->{title}
