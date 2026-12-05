@@ -2,7 +2,7 @@ package Everything::Page::podcast_rss_feed;
 
 use Moose;
 use POSIX qw(strftime);
-use XML::Generator;
+use Everything::XML;
 use utf8;
 
 extends 'Everything::Page';
@@ -30,7 +30,7 @@ sub display {
     my ($self, $REQUEST, $node) = @_;
 
     # XML::Generator with namespace support
-    my $XG = XML::Generator->new(':pretty');
+    my $XG = Everything::XML::generator(':pretty');
 
     # Get podcast data
     my $csr = $self->DB->sqlSelectMany(

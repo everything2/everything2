@@ -5,7 +5,7 @@ extends 'Everything::Page';
 
 has 'mimetype' => (default => 'application/xml', 'is' => 'ro');
 
-use XML::Generator;
+use Everything::XML;
 
 #TODO: Remove me
 use Everything::HTML;
@@ -14,8 +14,8 @@ sub display
 {
   my ($self, $REQUEST, $node) = @_;
 
-  my $str = "";
-  my $XG = XML::Generator->new;
+  my @parts;
+  my $XG = Everything::XML::generator();
   my $time=180;
 
   my $curUserID = $REQUEST->user->node_id;
@@ -36,7 +36,7 @@ sub display
     push @users, $N;
   }
 
-  $str.=$XG->INFO({site => $self->CONF->site_url, sitename => $self->CONF->site_name,  servertime => scalar(localtime(time))}, 'Rendered by the Other Users XML Ticker');
+  push @parts, $XG->INFO({site => $self->CONF->site_url, sitename => $self->CONF->site_name,  servertime => scalar(localtime(time))}, 'Rendered by the Other Users XML Ticker');
 
   my %rooms;
   $rooms{0} = 'outside';
@@ -50,11 +50,11 @@ sub display
       $rooms{$N->{room_id}} = $ROOM->title;
     }
 
-    $str.="\n\t".$XG->user({room =>$rooms{$$N{room_id}}, user_id => $$N{member_user},username=>$self->APP->xml_escape($$N{nick})},"\n");
+    push @parts, "\n\t", $XG->user({room =>$rooms{$$N{room_id}}, user_id => $$N{member_user},username=>$$N{nick}},"\n");
 
   }
 
-  return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->OTHER_USERS($str), {"type" => $self->mimetype}];
+  return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->OTHER_USERS(@parts), {"type" => $self->mimetype}];
 
 }
 

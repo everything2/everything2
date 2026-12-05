@@ -40,7 +40,7 @@ use JSON;
 use Time::HiRes ();
 
 # For sitemap_batch_xml
-use XML::Generator;
+use Everything::XML;
 
 # Body-compression backends for optimally_compress_page are loaded LAZILY (see
 # that sub), not here. Under PSGI/Starman the app never compresses the body
@@ -6991,7 +6991,7 @@ sub sitemap_batch_xml
 {
   my ($this, $batch) = @_;
 
-  my $xg = XML::Generator->new(':pretty');
+  my $xg = Everything::XML::generator(':pretty');
   my $sitemap_file = qq|<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">|;
 
@@ -7046,7 +7046,7 @@ sub sitemap_index
 {
   my ($this, $indexes) = @_;
 
-  my $xg = XML::Generator->new(':pretty');
+  my $xg = Everything::XML::generator(':pretty');
   my $indexfile = qq|<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">|;
 

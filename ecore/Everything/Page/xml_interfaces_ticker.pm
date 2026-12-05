@@ -37,19 +37,19 @@ sub generate_xml {
     my $xml_exports = $self->DB->getNode("XML exports", "setting");
     my $ifaces = $self->APP->getVars($xml_exports);
 
-    my $exports = '';
+    my @exports;
     foreach my $iface_key (keys %$ifaces)
     {
         my $iface_node = $self->DB->getNodeById($ifaces->{$iface_key});
         next unless $iface_node;
 
-        $exports .= $XG->xmlexport(
+        push @exports, $XG->xmlexport(
             {iface => $iface_key, node_id => $iface_node->{node_id}},
             $iface_node->{title}
         );
     }
 
-    return $self->xml_header() . $XG->xmlcaps($this . $exports);
+    return $self->xml_header() . $XG->xmlcaps($this, @exports);
 }
 
 __PACKAGE__->meta->make_immutable;

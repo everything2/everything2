@@ -105,21 +105,21 @@ sub generate_xml {
 
     $str .= $XG->imgsrc($fingerUser->{imgsrc}).$nl if (exists $fingerUser->{imgsrc}) and length($fingerUser->{imgsrc});
 
-    my $ug = '';
-    if ($self->APP->isAdmin($fingerID) ) { $ug .= $XG->group({node_id=>114,title=>'gods'}).$nl; }
-    if ($self->APP->isEditor($fingerID) ) { $ug .= $XG->group({node_id=>923653,title=>'Content Editors'}).$nl; }
-    if ($self->APP->isDeveloper($fingerID) ) { $ug .= $XG->group({node_id=>838015,title=>'edev'}).$nl; }
+    my @ug;
+    if ($self->APP->isAdmin($fingerID) ) { push @ug, $XG->group({node_id=>114,title=>'gods'}), $nl; }
+    if ($self->APP->isEditor($fingerID) ) { push @ug, $XG->group({node_id=>923653,title=>'Content Editors'}), $nl; }
+    if ($self->APP->isDeveloper($fingerID) ) { push @ug, $XG->group({node_id=>838015,title=>'edev'}), $nl; }
     my $N=$self->DB->getNode('clientdev','usergroup');
     if (defined $N) {
         foreach(@{$N->{group}}) {
             if ($_==$fingerID) {
-                $ug .= $XG->group({node_id=>$N->{node_id},title=>$N->{title}}).$nl;
+                push @ug, $XG->group({node_id=>$N->{node_id},title=>$N->{title}}), $nl;
                 last;
             }
         }
     }
-    if (length($ug)) {
-        $str .= $XG->usergroups($nl.$ug);
+    if (@ug) {
+        $str .= $XG->usergroups($nl, @ug);
     }
 
     return $self->xml_header() . $str;

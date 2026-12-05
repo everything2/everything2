@@ -43,12 +43,12 @@ sub generate_xml {
 
     # Build search info section
     my $search_info = $XG->searchinfo(
-        $XG->keywords($keywords // '') .
+        $XG->keywords($keywords // ''),
         $XG->search_nodetype({node_id => $e2ntype->{node_id}}, $e2ntype->{title})
     );
 
     # Build search results
-    my $results = '';
+    my @results;
     if ($keywords) {
         my $nodes = $APP->searchNodeName($keywords, [$e2ntype->{node_id}], 0, 1);
 
@@ -56,13 +56,13 @@ sub generate_xml {
             next unless ($n->{type_nodetype} // 0) == $e2ntype->{node_id};
             my $found = $APP->node_by_id($n->{node_id}) or next;
             next unless $found->can_read_node($REQUEST->user);
-            $results .= $XG->e2link({node_id => $n->{node_id}}, $n->{title}) . "\n";
+            push @results, $XG->e2link({node_id => $n->{node_id}}, $n->{title}), "\n";
         }
     }
 
-    my $search_results = $XG->searchresults("\n" . $results);
+    my $search_results = $XG->searchresults("\n", @results);
 
-    return $self->xml_header() . $XG->searchinterface("\n" . $search_info . "\n" . $search_results . "\n");
+    return $self->xml_header() . $XG->searchinterface("\n", $search_info, "\n", $search_results, "\n");
 }
 
 __PACKAGE__->meta->make_immutable;

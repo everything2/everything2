@@ -29,18 +29,18 @@ sub generate_xml {
     my $VARS = $self->APP->getVars($USER);
     my $XG = $self->xml_generator;
 
-    my $keys = '';
+    my @keys;
     unless($self->APP->isGuest($USER)) {
         my $exportable_vars = $self->DB->getNode("exportable vars", "setting");
         my $ev = $self->APP->getVars($exportable_vars);
 
         foreach(keys %$ev) {
             next unless $$VARS{$_};
-            $keys .= $XG->key({name => $_}, $$VARS{$_}) . "\n";
+            push @keys, $XG->key({name => $_}, $$VARS{$_}), "\n";
         }
     }
 
-    return $self->xml_header() . $XG->vars($keys);
+    return $self->xml_header() . $XG->vars(@keys);
 }
 
 __PACKAGE__->meta->make_immutable;

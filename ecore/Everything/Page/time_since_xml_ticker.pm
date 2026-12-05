@@ -57,18 +57,18 @@ sub generate_xml {
         @users = ($USER);
     }
 
-    my $user_list = '';
+    my @user_list;
     foreach(@users){
         next unless($_ and $$_{type}{title} eq "user");
-        $user_list .= $XG->user(
+        push @user_list, $XG->user(
             {lasttime => $$_{lasttime}},
-            "\n" . $XG->e2link({node_id => $$_{node_id}}, $$_{title}) . "\n"
+            "\n", $XG->e2link({node_id => $$_{node_id}}, $$_{title}), "\n"
         );
     }
 
     return $self->xml_header() . $XG->timesince(
-        $XG->now($now) . "\n" .
-        $XG->lasttimes("\n" . $user_list) . "\n"
+        $XG->now($now), "\n",
+        $XG->lasttimes("\n", @user_list), "\n"
     );
 }
 

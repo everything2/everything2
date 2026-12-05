@@ -27,14 +27,14 @@ sub generate_xml {
     my ($self, $REQUEST, $node) = @_;
     my $XG = $self->xml_generator;
 
-    my $links = '';
+    my @links;
     foreach my $n (@{$Everything::CONF->maintenance_nodes})
     {
         my $maint_node = $self->DB->getNodeById($n);
-        $links .= $XG->e2link({node_id => $$maint_node{node_id}}, $$maint_node{title}) . "\n";
+        push @links, $XG->e2link({node_id => $$maint_node{node_id}}, $$maint_node{title}), "\n";
     }
 
-    return $self->xml_header() . $XG->maintenance("\n" . $links);
+    return $self->xml_header() . $XG->maintenance("\n", @links);
 }
 
 __PACKAGE__->meta->make_immutable;

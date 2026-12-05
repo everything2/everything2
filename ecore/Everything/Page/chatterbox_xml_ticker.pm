@@ -3,7 +3,7 @@ package Everything::Page::chatterbox_xml_ticker;
 use Moose;
 extends 'Everything::Page';
 
-use XML::Generator;
+use Everything::XML;
 
 has 'mimetype' => (default => 'application/xml', is => 'ro');
 
@@ -35,8 +35,8 @@ sub display {
     my $room = $USER->{in_room};
     $room ||= 0;
     my $RNODE = $self->DB->getNodeById($room);
-    my $str = '';
-    my $XG = XML::Generator->new();
+    my @parts;
+    my $XG = Everything::XML::generator();
 
     my $oldUA = $query->user_agent();
     if (index($oldUA,'JChatter/0.1.12.1beta')!=-1) {
@@ -61,7 +61,7 @@ sub display {
         $topic = $query->escape($topic);
     }
 
-    $str .= $XG->INFO({
+    push @parts, $XG->INFO({
         site => $self->CONF->site_url,
         sitename => $self->CONF->site_name,
         servertime => scalar(localtime(time)),
@@ -77,7 +77,6 @@ sub display {
 
         $m =~ s/\[([^\]]*?)$/&#91;$1/;
 
-        $m = $self->APP->xml_escape($m);
 
         $mTime = $MSG->{tstamp};
         if ($oldUA) {
@@ -88,13 +87,13 @@ sub display {
             }
         }
 
-        $str .= "\n" . $XG->message({
-            author => $self->APP->xml_escape($FUSER->{title}),
+        push @parts, "\n", $XG->message({
+            author => $FUSER->{title},
             time => $mTime,
         }, "\n" . $m);
     }
 
-    return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->CHATTER($str . "\n"), {type => $self->mimetype}];
+    return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->CHATTER(@parts, "\n"), {type => $self->mimetype}];
 }
 
 __PACKAGE__->meta->make_immutable;

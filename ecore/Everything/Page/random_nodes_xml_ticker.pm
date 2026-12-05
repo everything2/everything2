@@ -39,13 +39,13 @@ sub generate_xml {
 
     my $randomnodes = $self->DB->stashData("randomnodes");
 
-    my $links = '';
+    my @links;
     foreach my $N (@$randomnodes) {
-        $links .= "\n  " . $XG->e2link({node_id => $$N{node_id}}, $$N{title});
+        push @links, "\n  ", $XG->e2link({node_id => $$N{node_id}}, $$N{title});
     }
 
     return qq{<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n} .
-           $XG->randomnodes("\n" . $wit . $links . "\n");
+           $XG->randomnodes("\n", $wit, @links, "\n");
 }
 
 __PACKAGE__->meta->make_immutable;

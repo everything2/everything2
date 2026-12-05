@@ -55,7 +55,7 @@ sub generate_xml {
     my $lvlttl = $self->APP->getVars($lvlttl_node);
     my $lvl;
 
-    my $users = '';
+    my @users;
     while($user_node = $csr->fetchrow_hashref) {
 
         next if(exists $$skip{$$user_node{title}});
@@ -64,22 +64,22 @@ sub generate_xml {
         $lvl = $self->APP->getLevel($user_node);
         my $V = $self->APP->getVars($user_node);
 
-        $users .= $XG->bestuser(
-            "\n " .
-            $XG->experience($$user_node{experience}) .
-            " " .
-            $XG->writeups($$V{numwriteups}) .
-            "\n " .
-            $XG->e2link({node_id => $$user_node{node_id}}, $$user_node{title}) .
-            "\n " .
-            $XG->level({value => $self->APP->getLevel($user_node)}, $$V{level}) .
+        push @users, $XG->bestuser(
+            "\n ",
+            $XG->experience($$user_node{experience}),
+            " ",
+            $XG->writeups($$V{numwriteups}),
+            "\n ",
+            $XG->e2link({node_id => $$user_node{node_id}}, $$user_node{title}),
+            "\n ",
+            $XG->level({value => $self->APP->getLevel($user_node)}, $$V{level}),
             "\n"
-        ) . "\n";
+        ), "\n";
 
         ++$step;
     }
 
-    return qq{<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>\n} . $XG->EBU($users);
+    return qq{<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>\n} . $XG->EBU(@users);
 }
 
 __PACKAGE__->meta->make_immutable;

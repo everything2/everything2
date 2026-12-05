@@ -36,7 +36,7 @@ sub generate_xml {
     my $USER = $REQUEST->user->NODEDATA;
     my $XG = $self->xml_generator;
 
-    my $angels = '';
+    my @angels;
     my $UID = $self->DB->getId($USER) || 0;
 
     if( !$self->APP->isGuest($USER) ) {
@@ -61,7 +61,7 @@ sub generate_xml {
                 }
             }
 
-            $angels .= $XG->nodeangel(
+            push @angels, $XG->nodeangel(
                 {
                     node_id => $$row{node_id},
                     title => $$row{title},
@@ -73,7 +73,7 @@ sub generate_xml {
         }
     }
 
-    return qq{<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>\n} . $XG->nodeheaven("\n" . $angels);
+    return qq{<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>\n} . $XG->nodeheaven("\n", @angels);
 }
 
 __PACKAGE__->meta->make_immutable;

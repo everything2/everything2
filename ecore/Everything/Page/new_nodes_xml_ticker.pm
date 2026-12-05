@@ -3,7 +3,7 @@ package Everything::Page::new_nodes_xml_ticker;
 use Moose;
 extends 'Everything::Page';
 
-use XML::Generator;
+use Everything::XML;
 
 has 'mimetype' => (default => 'application/xml', is => 'ro');
 
@@ -43,14 +43,13 @@ sub display {
     $csr->execute or return [$self->HTTP_INTERNAL_SERVER_ERROR, "Database error", {type => 'text/plain'}];
     my $count = 0;
 
-    my $XG = XML::Generator->new();
+    my $XG = Everything::XML::generator();
 
-    my $str = "";
-    $str .= $XG->INFO({
+    my @parts = ($XG->INFO({
         site => $self->CONF->site_url,
         sitename => $self->CONF->site_name,
         servertime => scalar(localtime(time))
-    }, "Rendered by the New Nodes XML Ticker") . "\n";
+    }, "Rendered by the New Nodes XML Ticker"), "\n");
 
     while (my $N = $csr->fetchrow_hashref) {
         $N = Everything::getNode($N->{node_id});
@@ -58,17 +57,17 @@ sub display {
         my $wrtype_node = $self->DB->getNodeById($N->{wrtype_writeuptype});
         my $author_node = $self->DB->getNodeById($N->{author_user});
 
-        $str .= $XG->node({
+        push @parts, $XG->node({
             createtime => $N->{publishtime} || $N->{createtime},
             e2node_id => $N->{parent_e2node},
             writeuptype => $wrtype_node->{title},
-            author_user => $self->APP->xml_escape($author_node->{title}),
+            author_user => $author_node->{title},
             node_id => Everything::getId($N)
-        }, $self->APP->xml_escape($parent_node->{title}) . "\n");
+        }, $parent_node->{title}, "\n");
     }
     $csr->finish;
 
-    return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->NewNodes($str), {type => $self->mimetype}];
+    return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->NewNodes(@parts), {type => $self->mimetype}];
 }
 
 __PACKAGE__->meta->make_immutable;
