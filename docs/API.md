@@ -4455,7 +4455,7 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 | `POST /api/admin/writeup/:id/remove_vote` | admins | Removes the caller's own vote from the writeup |
 | `POST /api/admin/writeup/:id/remove_cool` | admins | Removes the caller's own C! from the writeup |
 | `POST /api/admin/user/:id/lock` / `unlock` | admins | Lock or unlock an account; returns `{success, message, user}` |
-| `POST /api/admin/users/cleanup` | editors | Mass account review: `{ usernames: [...] or "newline\nseparated", smite? }`. Deletes accounts that are safe to delete (never logged in, no content), locks the rest; returns per-user `results` and `saved_users` |
+| `POST /api/admin/users/cleanup` | admins | Mass account review: `{ usernames: [...] or "newline\nseparated", smite? }`. Deletes accounts that are safe to delete (never logged in, no content), locks the rest, and skips staff and the guest account; returns per-user `results` and `saved_users` |
 
 Related editor tools:
 

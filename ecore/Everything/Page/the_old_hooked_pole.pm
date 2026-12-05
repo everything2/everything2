@@ -5,12 +5,12 @@ extends 'Everything::Page';
 
 =head1 Everything::Page::the_old_hooked_pole
 
-React page for The Old Hooked Pole - editor tool for mass user account management.
+React page for The Old Hooked Pole - admin tool for mass user account management.
 
-This is now a thin read-only scaffold: it just confirms the viewer is an editor
-and hands the React component what it needs to render the form. All the actual
-work (the safety checks + delete/lock/smite) moved to the editor-gated
-POST /api/admin/users/cleanup endpoint, which the component calls on submit.
+This is now a thin read-only scaffold: it just confirms the viewer is an admin (the
+page is a restricted_superdoc) and hands the React component what it needs to render
+the form. All the actual work (the safety checks + delete/lock/smite) moved to the
+admin-gated POST /api/admin/users/cleanup endpoint, which the component calls on submit.
 
 =cut
 
@@ -21,8 +21,8 @@ sub buildReactData
     my $APP  = $self->APP;
     my $USER = $REQUEST->user;
 
-    # Editor check
-    unless ( $APP->isEditor( $USER->NODEDATA ) ) {
+    # Admin check: the page is a restricted_superdoc
+    unless ( $APP->isAdmin( $USER->NODEDATA ) ) {
         return {
             type    => 'the_old_hooked_pole',
             message => "You've got other things to snoop on, don't ya."
