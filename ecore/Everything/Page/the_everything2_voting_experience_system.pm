@@ -3,6 +3,8 @@ package Everything::Page::the_everything2_voting_experience_system;
 use Moose;
 extends 'Everything::Page';
 
+use Everything::API::levels;
+
 =head1 Everything::Page::the_everything2_voting_experience_system
 
 React page for the E2 Voting/Experience System help document.
@@ -19,9 +21,10 @@ sub buildReactData
     my $APP = $self->APP;
     my $USER = $REQUEST->user->NODEDATA;
 
-    # Get level range parameters (default to 0-12)
-    my $fstLvl = int($REQUEST->param('fstlevel') || 0);
-    my $sndLvl = int($REQUEST->param('sndlevel') || 12);
+    # Get level range parameters (default to 0-12; a range the levels API would refuse shows the default)
+    my $fstLvl = Everything::API::levels::level_param($REQUEST->param('fstlevel'), 0);
+    my $sndLvl = Everything::API::levels::level_param($REQUEST->param('sndlevel'), 12);
+    ($fstLvl, $sndLvl) = (0, 12) unless defined $fstLvl && defined $sndLvl && $sndLvl >= $fstLvl;
 
     # Limit to 100 levels max
     if (($sndLvl - $fstLvl) > 99) {
