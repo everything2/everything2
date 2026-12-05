@@ -40,9 +40,47 @@
         },
         "type": "nodetype",
         "nodetype": {
-            "writers": [],
+            "writers": {
+                "inherited": 0,
+                "members": [
+                    {
+                        "title": "e2e_admin",
+                        "node_id": 2213924,
+                        "type": "user"
+                    },
+                    {
+                        "title": "root",
+                        "node_id": 113,
+                        "type": "user"
+                    }
+                ],
+                "group": {
+                    "type": "usergroup",
+                    "node_id": 114,
+                    "title": "gods"
+                }
+            },
             "verify_edits": 1,
-            "readers": [],
+            "readers": {
+                "group": {
+                    "node_id": 838015,
+                    "title": "edev",
+                    "type": "usergroup"
+                },
+                "members": [
+                    {
+                        "node_id": 2213920,
+                        "title": "genericdev",
+                        "type": "user"
+                    },
+                    {
+                        "type": "user",
+                        "title": "e2e_developer",
+                        "node_id": 2213926
+                    }
+                ],
+                "inherited": 0
+            },
             "author": {
                 "title": "root",
                 "node_id": 113,
@@ -58,7 +96,26 @@
                     "title": "nodetype"
                 }
             ],
-            "deleters": [],
+            "deleters": {
+                "inherited": 0,
+                "members": [
+                    {
+                        "type": "user",
+                        "title": "e2e_admin",
+                        "node_id": 2213924
+                    },
+                    {
+                        "title": "root",
+                        "node_id": 113,
+                        "type": "user"
+                    }
+                ],
+                "group": {
+                    "title": "gods",
+                    "node_id": 114,
+                    "type": "usergroup"
+                }
+            },
             "maintenances": [],
             "pages": [
                 {
