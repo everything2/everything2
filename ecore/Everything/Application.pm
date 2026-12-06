@@ -5981,10 +5981,6 @@ sub handleEasterEggCommand
     return { success => 0, error => "You can't use an easter egg on yourself." };
   }
 
-  # Consume egg and award GP
-  $vars->{easter_eggs}--;
-  $this->adjustGP( $recipient, 3 );
-
   # Substitute the action text from the egg commands setting and emit
   # as a /me-style action, so the React chatterbox renders it via the
   # existing /me handler instead of dropping the raw "/cmd target" into
@@ -5997,7 +5993,16 @@ sub handleEasterEggCommand
   } else {
     $msg = "$action_text $target_name";
   }
-  return $this->sendPublicChatter( $user, "/me $msg", $vars );
+
+  # The egg is spent only when the action actually reaches chat
+  # (sendPublicChatter declines repeats and some account states).
+  my $posted = $this->sendPublicChatter( $user, "/me $msg", $vars );
+  return $posted unless $posted;
+
+  $vars->{easter_eggs}--;
+  Everything::setVars( $user, $vars );
+  $this->adjustGP( $recipient, 3 );
+  return $posted;
 }
 
 sub handleMacroCommand
