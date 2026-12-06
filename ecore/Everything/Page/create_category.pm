@@ -40,9 +40,7 @@ sub buildReactData {
 
     # Check if user is locked from creating categories
     my $user_id = $USER->node_id;
-    my $userlock =
-      $DB->sqlSelectHashref( '*', 'nodelock', "nodelock_node=$user_id" );
-    if ($userlock) {
+    if ( $APP->is_node_forbidden($user_id) ) {
         return {
             type      => 'create_category',
             error     => 'You are forbidden from creating categories.',

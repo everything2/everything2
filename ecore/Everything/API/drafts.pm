@@ -1040,6 +1040,17 @@ sub publish_draft {
         ];
     }
 
+    unless ( $APP->can_publish_writeups( $REQUEST->user ) ) {
+        return [
+            $self->HTTP_OK,
+            {
+                success => 0,
+                error   => 'publish_not_allowed',
+                message => 'You are currently not allowed to publish writeups.'
+            }
+        ];
+    }
+
     # Optional "publish as" (canpublishas, #4354): you publish your OWN draft, but
     # an eligible user may cede authorship to a system account (everyone/Virgil/
     # the editor bots). Validate + resolve the target; it becomes the writeup's

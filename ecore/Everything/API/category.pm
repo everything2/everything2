@@ -879,6 +879,10 @@ sub create {
     return [$self->HTTP_FORBIDDEN, { success => 0, error => 'Permission denied' }];
   }
 
+  if ($APP->is_node_forbidden($user)) {
+    return [$self->HTTP_OK, { success => 0, error => 'You are forbidden from creating categories.' }];
+  }
+
   # Resolve + validate the maintainer (author_user). Default to the creator.
   my $guest_user_id = $self->CONF->guest_user;
   my $maint_id = $self->as_id($data->{maintainer}) || $user->node_id;

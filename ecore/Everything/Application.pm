@@ -2579,6 +2579,29 @@ sub logUserIp {
   return;
 }
 
+# Node Forbiddance: an admin-set nodelock row keyed on the user's id (see the Node Forbiddance
+# page). Takes a user node (blessed or hashref) or id; returns true if the user is forbidden.
+sub is_node_forbidden
+{
+  my ($this, $user) = @_;
+  my $user_id = blessed($user) ? $user->node_id : ref($user) ? $user->{node_id} : $user;
+  $user_id = int($user_id || 0);
+  return 0 unless $user_id;
+  return $this->{db}->sqlSelect('nodelock_node', 'nodelock', "nodelock_node=$user_id") ? 1 : 0;
+}
+
+# Whether a user may publish writeups: not on Node Forbiddance and not suspended from writeups.
+# Takes a user node (blessed or hashref).
+sub can_publish_writeups
+{
+  my ($this, $user) = @_;
+  my $USER = blessed($user) ? $user->NODEDATA : $user;
+  return 0 unless ref($USER) eq 'HASH' && $USER->{node_id};
+  return 0 if $this->is_node_forbidden($USER);
+  return 0 if $this->isSuspended($USER, 'writeup');
+  return 1;
+}
+
 #############################################################################
 #	Sub
 #               isSuspended
