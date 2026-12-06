@@ -133,6 +133,9 @@ sub remove_costume {
     }];
 }
 
+# Spends from the member's own balances: one at a time, from fresh values
+around [qw(buy_costume)] => \&Everything::API::one_spend_at_a_time;
+
 __PACKAGE__->meta->make_immutable;
 
 1;

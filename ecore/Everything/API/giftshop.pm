@@ -704,6 +704,9 @@ sub give_egg {
   }];
 }
 
+# Spends from the member's own balances: one at a time, from fresh values
+around [qw(give_star buy_votes give_votes give_ching buy_ching buy_token set_topic buy_eggs give_egg)] => \&Everything::API::one_spend_at_a_time;
+
 __PACKAGE__->meta->make_immutable;
 
 1;

@@ -158,5 +158,8 @@ sub clear_all
 around ['get_all','create'] => \&Everything::API::unauthorized_if_guest;
 around ['clear','clear_all'] => \&Everything::API::unauthorized_if_guest;
 
+# Spends from the member's own balances: one at a time, from fresh values
+around [qw(create)] => \&Everything::API::one_spend_at_a_time;
+
 __PACKAGE__->meta->make_immutable;
 1;
