@@ -21,6 +21,27 @@ Define API routes.
 
 =cut
 
+# Types whose nodes each carry their own read rule (Everything::Node::*::can_read_node); small
+# enough to check row by row.
+my %ROW_CHECKED = map { $_ => 1 } qw(debate debatecomment collaboration);
+
+=head2 hidden_types($user)
+
+The node types List Nodes of Type does not list for this (blessed) user, as a hashref of type
+titles. Shared by the page's type menu and this API.
+
+=cut
+
+sub hidden_types {
+    my ($user) = @_;
+    my %hidden = map { $_ => 1 } qw(user e2node writeup draft);
+    unless ( $user->is_admin ) {
+        $hidden{restricted_superdoc} = 1;
+        $hidden{$_} = 1 for $user->is_editor ? () : qw(oppressor_superdoc debate debatecomment);
+    }
+    return \%hidden;
+}
+
 sub routes {
     return {
         "list" => "list"
@@ -58,10 +79,22 @@ sub list {
     my $sort2 = $REQUEST->param('sort2') || '0';
     my $filter_user = $REQUEST->param('filter_user');
     my $filter_user_not = $REQUEST->param('filter_user_not') ? 1 : 0;
-    my $offset = $REQUEST->param('offset') || 0;
+    my $offset = $REQUEST->param('offset');
+    $offset = ( defined $offset && $offset =~ /\A\d{1,9}\z/ ) ? int($offset) : 0;
 
     # Validate type_id
     unless ($type_id && $type_id =~ /^[1-9]\d*$/) {
+        return [$self->HTTP_OK, {
+            success => 0,
+            error => 'Invalid type ID'
+        }];
+    }
+
+    # Only the types the List Nodes of Type page offers this user
+    my $type_node = $DB->getNodeById($type_id);
+    my $is_type = $DB->sqlSelect( 'nodetype_id', 'nodetype', 'nodetype_id=' . int($type_id) );
+    my $type_title = ( $type_node && $is_type ) ? $type_node->{title} : '';
+    if ( !$type_title || hidden_types($USER)->{$type_title} ) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'Invalid type ID'
@@ -105,19 +138,38 @@ sub list {
         }
     }
 
-    # Get total count
-    my $count_sql = "SELECT COUNT(*) FROM node WHERE type_nodetype = ? $filter_clause";
-    my $sth = $DB->{dbh}->prepare($count_sql);
-    $sth->execute($type_id);
-    my ($total) = $sth->fetchrow;
+    my ( $total, $rows );
+    if ( $ROW_CHECKED{$type_title} && !$is_admin ) {
+        # Nodes of this type each have their own read rule: list and count only those this
+        # user can read
+        my $ids = $DB->{dbh}->selectcol_arrayref(
+            "SELECT node_id FROM node WHERE type_nodetype = ? $filter_clause $sort_clause", {}, $type_id );
+        my @readable = grep { my $n = $self->APP->node_by_id($_); $n && $n->can_read_node($USER) } @{ $ids || [] };
+        $total = scalar @readable;
+        my @page = grep { defined } @readable[ $offset .. $offset + $page_size - 1 ];
+        $rows = [];
+        if (@page) {
+            my %order = map { $page[$_] => $_ } 0 .. $#page;
+            my $sth = $DB->{dbh}->prepare( 'SELECT node_id, title, author_user, createtime FROM node WHERE node_id IN ('
+                . join( ',', map { int } @page ) . ')' );
+            $sth->execute;
+            while ( my $row = $sth->fetchrow_hashref ) { push @$rows, $row }
+            @$rows = sort { $order{ $a->{node_id} } <=> $order{ $b->{node_id} } } @$rows;
+        }
+    }
+    else {
+        my $sth = $DB->{dbh}->prepare("SELECT COUNT(*) FROM node WHERE type_nodetype = ? $filter_clause");
+        $sth->execute($type_id);
+        ($total) = $sth->fetchrow;
 
-    # Get nodes
-    my $query_sql = "SELECT node_id, title, author_user, createtime FROM node WHERE type_nodetype = ? $filter_clause $sort_clause LIMIT ?, ?";
-    $sth = $DB->{dbh}->prepare($query_sql);
-    $sth->execute($type_id, $offset, $page_size);
+        $sth = $DB->{dbh}->prepare("SELECT node_id, title, author_user, createtime FROM node WHERE type_nodetype = ? $filter_clause $sort_clause LIMIT ?, ?");
+        $sth->execute( $type_id, $offset, $page_size );
+        $rows = [];
+        while ( my $row = $sth->fetchrow_hashref ) { push @$rows, $row }
+    }
 
     my @nodes;
-    while (my $row = $sth->fetchrow_hashref) {
+    foreach my $row (@$rows) {
         my $author = $DB->getNodeById($row->{author_user});
 
         push @nodes, {
@@ -129,9 +181,6 @@ sub list {
             can_edit => ($is_admin || ($row->{author_user} == $USER->node_id)) ? 1 : 0
         };
     }
-
-    # Get type info
-    my $type_node = $DB->getNodeById($type_id);
 
     return [$self->HTTP_OK, {
         success => 1,
