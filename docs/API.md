@@ -212,7 +212,7 @@ superbless, teddybear and writeuptypes have since gained tests (t/097, t/098, t/
 
 The node requests form is good for looking up particular node_ids, but does not have actions on it.
 
-Looking up the a node_id under a wrong type API throws a 404 NOT FOUND; for instance, looking up a user under /api/usergroups. An id that doesn't resolve to any node returns 405 (UNIMPLEMENTED) for `/:id`, `/:id/action/update` and `/:id/action/delete`.
+Looking up the a node_id under a wrong type API throws a 404 NOT FOUND; for instance, looking up a user under /api/usergroups. An id that doesn't resolve to any node returns 405 (UNIMPLEMENTED) for `/:id`, `/:id/action/update` and `/:id/action/delete`; `/:id/action/update` answers a wrong-type id with HTTP 200 `{success: 0, error: "not_found"}`.
 
 The same base controller backs `/api/users`, `/api/usergroups`, `/api/writeups`, `/api/e2nodes` and `/api/nodegroups`; each subclass adds its own routes (documented in its section).
 
@@ -251,19 +251,21 @@ On success returns a hash with one key:
 
 ### /api/nodes/:id/action/update
 
-Updates the node if the user has permission to do so
+In-place editing is only available on `/api/writeups/:id/action/update` (the subclass's `UPDATE_ALLOWED` flag; `/api/nodes`, `users`, `usergroups`, `e2nodes` and `nodegroups` have it off). Usergroup descriptions change through `/api/usergroups/:id/action/description`.
 
-Returns 403 FORBIDDEN if the user does not have permission
+Each refusal is HTTP 200 with `{success: 0, error}`:
 
-Returns 405 if the node does not exist
+* `login_required` - signed out
+* `not_supported` - the API has no in-place edit
+* `not_found` - the node isn't of the API's type (e.g. a category id sent to `/api/writeups`)
+
+Returns 403 FORBIDDEN if the user may not edit the node, and 405 if it does not exist.
 
 On success, returns the json display of the newly updated node
 
 The fields that are allowed to be updated work on a whitelist system defined by each node class's `field_whitelist`:
 
-* **document** and types derived from it (users, usergroups, …) - doctext
 * **writeups** - doctext, wrtype_writeuptype, notnew, parent_e2node. A writeup can't be moved by editing it: a changed `parent_e2node` returns `{success: 0, error: "parent_change_not_allowed"}`. Changing to an editor-only writeup type as a non-editor returns `{success: 0, error: "writeuptype_not_allowed"}`; an unknown type id returns `invalid_writeuptype`. A successful type change also retitles the writeup to "<e2node> (<type>)".
-* Other types - nothing (the update is a no-op)
 
 ### /api/nodes/:id/action/clone
 
@@ -824,7 +826,7 @@ Not available (the inherited create returns 501). Writeups are made by publishin
 
 ### /api/writeups/:id/action/update
 
-Inherited node update; see the whitelist notes under `/api/nodes/:id/action/update`.
+The in-place writeup edit (`InlineWriteupEditor`): the writeup's author or an editor; see the field notes under `/api/nodes/:id/action/update`. Test: [t/262_node_updates.t](../t/262_node_updates.t).
 
 ## E2nodes
 

@@ -4,7 +4,6 @@ use Moose;
 extends 'Everything::API::nodes';
 
 has 'CREATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 1);
-has 'UPDATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 1);
 
 around 'routes' => sub {
   my ($orig, $self) = @_;
