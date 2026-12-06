@@ -189,6 +189,7 @@ superbless, teddybear and writeuptypes have since gained tests (t/097, t/098, t/
 | t/076_bouncer_api.t | bouncer | ~15 | Bulk chat room management |
 | t/077_cool_archive_api.t | cool_archive | ~20 | Cool history browsing |
 | t/078_list_nodes_api.t | list_nodes | ~15 | Node type listing |
+| t/269_list_nodes_types.t | list_nodes | 21 | Types offered per role; per-node read rules (real route) |
 | t/079_easter_eggs_api.t | easter_eggs | ~12 | Admin easter egg bestowing |
 | t/080_userinteractions_api.t | userinteractions | 24 | Unified user blocking (hide_writeups, block_messages) |
 | t/081_node_parameter_api.t | node_parameter | 21 | Node parameter CRUD with admin checks |
@@ -4467,7 +4468,7 @@ Related editor tools:
 | `POST /api/writeup_reparent/reparent` | editors | `{ new_e2node_id, writeup_ids: [...] }` — move writeups to another e2node; per-writeup results |
 | `POST /api/nodeshells/delete` | editors | `{ nodeshells: ["title", ...] }` — delete empty e2nodes; per-title results |
 | `POST /api/userimages/approve` / `delete` | editors | `{ userId }` — approve or clear a pending homenode image |
-| `GET /api/list_nodes/list?type_id=&sort1=&sort2=&filter_user=&filter_user_not=&offset=` | editors, developers | Paged node listing by type (page size grows with role) |
+| `GET /api/list_nodes/list?type_id=&sort1=&sort2=&filter_user=&filter_user_not=&offset=` | editors, developers | Paged node listing by type (page size grows with role). Only the types the List Nodes of Type page offers the user (`hidden_types`); for debates, discussion comments and collaborations, only the nodes the user can read, and `total` counts only those |
 
 ## Chatter
 

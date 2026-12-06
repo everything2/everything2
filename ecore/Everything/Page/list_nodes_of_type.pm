@@ -3,6 +3,8 @@ package Everything::Page::list_nodes_of_type;
 use Moose;
 extends 'Everything::Page';
 
+use Everything::API::list_nodes;
+
 =head1 NAME
 
 Everything::Page::list_nodes_of_type - List Nodes of Type tool
@@ -35,9 +37,6 @@ sub buildReactData {
         };
     }
 
-    my $is_admin = $USER->is_admin;
-    my $is_editor = $USER->is_editor;
-
     # The selected-type pref is no longer persisted here on render -- that was a
     # side-effect in buildReactData driven by ?setvars_ListNodesOfType_Type
     # (#4416). The React component owns that deep-link param now: it reads it on
@@ -50,22 +49,14 @@ sub buildReactData {
     );
     $sth->execute();
 
-    # Define skipped types based on user role
-    my %skips;
-    $skips{$_} = 1 for qw(user e2node writeup draft);
-
-    unless ($is_admin) {
-        $skips{$_} = 1 for qw(restricted_superdoc);
-        unless ($is_editor) {
-            $skips{$_} = 1 for qw(oppressor_superdoc debate debatecomment);
-        }
-    }
+    # The types this user may list (shared with the list_nodes API)
+    my $skips = Everything::API::list_nodes::hidden_types($USER);
 
     # Build node types list
     my @node_types;
     while (my $item = $sth->fetchrow_arrayref) {
         my ($title, $node_id) = @$item;
-        next if exists $skips{$title};
+        next if $skips->{$title};
 
         push @node_types, {
             node_id => $node_id,

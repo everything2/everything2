@@ -37,9 +37,9 @@ ok($admin_user, "Got admin user");
 my $guest_user = $DB->getNode("guest user", "user");
 ok($guest_user, "Got guest user");
 
-# Get a type for testing (user type is common)
-my $user_type = $DB->getType('user');
-ok($user_type, "Got user type");
+# Get a type for testing (one the List Nodes page offers; user, e2node, writeup and draft are not listed)
+my $user_type = $DB->getType('nodetype');
+ok($user_type, "Got nodetype type");
 my $user_type_id = $user_type->{node_id};
 
 #############################################################################
