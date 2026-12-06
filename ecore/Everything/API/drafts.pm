@@ -46,7 +46,6 @@ Request body:
   "parent_e2node": 123,
   "wrtype_writeuptype": 456,
   "feedback_policy_id": 0 (optional),
-  "publishtime": "2025-01-01 00:00:00" (optional, defaults to NOW()),
   "notnew": 0 (optional, defaults to 0 - set to 1 to hide from New Writeups)
 }
 
@@ -1221,22 +1220,16 @@ sub publish_draft {
     my $feedback_policy_id = int( $data->{feedback_policy_id} || 0 );
     my $notnew             = $data->{notnew} ? 1 : 0;
 
-    # Build insert hash - use -publishtime for literal SQL
+    # Build insert hash - use -publishtime for literal SQL. A writeup is published now.
     my $writeup_data = {
         writeup_id         => $draft_id,
         parent_e2node      => $parent_e2node_id,
         wrtype_writeuptype => $writeuptype_id,
         notnew             => $notnew,
         cooled             => 0, # Not cooled yet
-        feedback_policy_id => $feedback_policy_id
+        feedback_policy_id => $feedback_policy_id,
+        '-publishtime'     => 'NOW()',
     };
-
-    # Handle publishtime - either user-provided string or NOW()
-    if ($data->{publishtime}) {
-        $writeup_data->{publishtime} = $data->{publishtime};
-    } else {
-        $writeup_data->{'-publishtime'} = 'NOW()';
-    }
 
     $DB->sqlInsert('writeup', $writeup_data);
 

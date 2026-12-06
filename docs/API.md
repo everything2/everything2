@@ -1248,8 +1248,9 @@ Publishes a draft as a writeup, converting it from a draft node to a writeup nod
 * **wrtype_writeuptype** - The writeuptype node ID (required)
 * **feedback_policy_id** - Feedback policy ID (optional, default: 0)
 * **notnew** - Set to 1 to hide from New Writeups (optional, default: 0)
-* **publishtime** - Custom publish timestamp (optional, defaults to NOW())
 * **publish_as** - Optional system account to publish as (one of the titles from `GET /api/drafts/publishas_options`); 403 `cannot_publish_as` if not allowed
+
+The writeup's `publishtime` is always the moment it's published (test: [t/265_publish_time.t](../t/265_publish_time.t)).
 
 **Returns:**
 
