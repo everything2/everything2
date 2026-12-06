@@ -1,0 +1,84 @@
+#!/usr/bin/perl
+# E2 Gift Shop amounts (buy votes, give votes, buy eggs) through the real /api/giftshop routes:
+# only whole numbers in range go through, and whatever is refused leaves balances as they were.
+use strict;
+use warnings;
+use FindBin;
+use lib "$FindBin::Bin/lib";
+use lib qw(/var/everything/ecore /var/libraries/lib/perl5);
+use Test::More;
+use JSON;
+use URI::Escape qw(uri_escape_utf8);
+use Everything;
+use TestSeed;
+
+initEverything 'everything';
+
+my $app = eval { do '/var/everything/app.psgi' };
+plan skip_all => "app.psgi unavailable: $@" unless ref $app eq 'CODE';
+require Plack::Test;
+require HTTP::Request::Common;
+my $test = Plack::Test->create($app);
+
+my $shopper = TestSeed::make_user( $DB, $APP, label => 'gs-shopper', password => 'blah',
+    experience => 50000, numwriteups => 100, GP => 1000, votesleft => 20 );
+my $friend = TestSeed::make_user( $DB, $APP, label => 'gs-friend', votesleft => 10 );
+END { TestSeed::cleanup($DB) if $DB }
+ok( $shopper && $friend, 'a high-level shopper and a friend' );
+
+my $row    = $DB->getNodeById( $shopper->{node_id}, 'force' );
+my $cookie = $Everything::CONF->cookiepass . '=' . uri_escape_utf8("$row->{title}|$row->{passwd}");
+
+sub shop {
+    my ( $route, $body ) = @_;
+    my $res = $test->request( HTTP::Request::Common::POST(
+        "/api/giftshop/$route", Cookie => $cookie, 'Content-Type' => 'application/json',
+        Content => JSON->new->allow_nonref->encode($body) ) );
+    return eval { decode_json( $res->content ) } || {};
+}
+
+sub user_col { my ( $who, $col ) = @_; ( $DB->sqlSelect( $col, 'user', "user_id=$who->{node_id}" ) // 0 ) + 0 }
+sub eggs     { ( $APP->getVars( $DB->getNodeById( $shopper->{node_id}, 'force' ) )->{easter_eggs} || 0 ) + 0 }
+
+sub balances {
+    return join ',', user_col( $shopper, 'GP' ), user_col( $shopper, 'votesleft' ),
+        user_col( $friend, 'votesleft' ), eggs();
+}
+
+my @not_amounts = ( 'nan', 'NaN', 'inf', '-1', '2.5', '3abc', ' 3', '', JSON::true, [3], { n => 3 } );
+
+for my $route (qw(buyvotes givevotes buyeggs)) {
+    for my $bad (@not_amounts) {
+        my $before = balances();
+        my $body   = { amount => $bad };
+        $body->{recipient} = $friend->{title} if $route eq 'givevotes';
+        my $r = shop( $route, $body );
+        my $shown = ref $bad ? JSON->new->canonical->allow_nonref->encode($bad) : "'$bad'";
+        ok( !$r->{success}, "$route with amount $shown is refused" ) or diag explain $r;
+        is( balances(), $before, '  and nothing changes' );
+    }
+}
+
+# Real purchases and gifts
+my $gp = user_col( $shopper, 'GP' );
+my $r  = shop( 'buyvotes', { amount => 3 } );
+ok( $r->{success}, 'buying 3 votes works' ) or diag explain $r;
+is( user_col( $shopper, 'GP' ),        $gp - 3, 'for 3 GP' );
+is( user_col( $shopper, 'votesleft' ), 23,      'adding 3 votes' );
+
+$r = shop( 'givevotes', { recipient => $friend->{title}, amount => 2 } );
+ok( $r->{success}, 'giving 2 votes works' ) or diag explain $r;
+is( user_col( $shopper, 'votesleft' ), 21, 'taking 2 from the giver' );
+is( user_col( $friend,  'votesleft' ), 12, 'and adding 2 for the friend' );
+
+$gp = user_col( $shopper, 'GP' );
+$r  = shop( 'buyeggs', {} );
+ok( $r->{success}, 'buying an egg with no amount buys one' ) or diag explain $r;
+is( eggs(), 1, 'one egg' );
+ok( user_col( $shopper, 'GP' ) < $gp, 'paid for in GP' );
+
+$r = shop( 'buyeggs', { amount => 5 } );
+ok( $r->{success}, 'buying 5 eggs works' ) or diag explain $r;
+is( eggs(), 6, 'six eggs in all' );
+
+done_testing();

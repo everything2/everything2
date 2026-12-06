@@ -45,6 +45,15 @@ sub route {
   return [$self->HTTP_NOT_FOUND, { error => 'Unknown route' }];
 }
 
+# Helper: a whole-number amount from the request (0 if it isn't one), or $default when it's absent
+sub _amount {
+  my ($self, $data, $default) = @_;
+  my $raw = ref($data) eq 'HASH' ? $data->{amount} : undef;
+  return $default // 0 unless defined $raw;
+  return 0 unless !ref($raw) && $raw =~ /\A\d{1,7}\z/;
+  return int($raw);
+}
+
 # Helper: Calculate star cost based on user level
 sub _star_cost {
   my ($self, $level) = @_;
@@ -244,7 +253,7 @@ sub buy_votes {
   }
 
   my $data = $REQUEST->JSON_POSTDATA;
-  my $amount = int($data->{amount} || 0);
+  my $amount = $self->_amount($data);
 
   if ($amount < 1) {
     return [$self->HTTP_OK, { success => 0, error => 'You must specify a positive number of votes.' }];
@@ -293,7 +302,7 @@ sub give_votes {
 
   my $data = $REQUEST->JSON_POSTDATA;
   my $recipient_name = $data->{recipient};
-  my $amount = int($data->{amount} || 0);
+  my $amount = $self->_amount($data);
   my $anonymous = $data->{anonymous} ? 1 : 0;
 
   unless ($recipient_name) {
@@ -603,7 +612,7 @@ sub buy_eggs {
   }
 
   my $data = $REQUEST->JSON_POSTDATA;
-  my $amount = int($data->{amount} || 1);
+  my $amount = $self->_amount($data, 1);
 
   if ($amount < 1 || $amount > 5) {
     return [$self->HTTP_OK, { success => 0, error => 'You can buy between 1 and 5 eggs at a time.' }];

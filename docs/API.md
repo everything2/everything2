@@ -3126,6 +3126,8 @@ Give a star to another user. Costs 25-75 GP based on user level (higher levels p
 
 Buy additional votes with GP.
 
+`amount` must be a whole number (a JSON number or digit string); anything else is refused with `{success: 0, error}`. Test: [t/263_giftshop_amounts.t](../t/263_giftshop_amounts.t).
+
 **Level Requirement:** 2+
 
 **Cost:** 1 GP per vote
@@ -3155,6 +3157,8 @@ Buy additional votes with GP.
 ### POST /api/giftshop/givevotes
 
 Give votes to another user (up to 25 at a time).
+
+`amount` must be a whole number (a JSON number or digit string); anything else is refused with `{success: 0, error}`. Test: [t/263_giftshop_amounts.t](../t/263_giftshop_amounts.t).
 
 **Level Requirement:** 9+
 
@@ -3309,6 +3313,8 @@ Set the room topic using a token.
 ### POST /api/giftshop/buyeggs
 
 Buy easter eggs (1-5 at a time).
+
+`amount` must be a whole number (a JSON number or digit string); anything else is refused with `{success: 0, error}`. Omitting it buys one egg. Test: [t/263_giftshop_amounts.t](../t/263_giftshop_amounts.t).
 
 **Level Requirement:** 7+
 
