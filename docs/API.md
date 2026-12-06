@@ -423,7 +423,7 @@ Returns all of the items returned by /api/nodes/:id for that id, plus the follow
 * **is_online** - Whether the user is online. This is mostly used internally to send ONO messages, but could be used for other features in the future
 * **message_forward_to** - Node reference to message recipient if this is a chatterbox forward
 * **imgsrc** - Homenode image path, if set
-* **acctlock** - Node reference to whoever locked the account, if locked
+* **acctlock** - Node reference to whoever locked the account, if locked; sent to editors and chanops only
 * **hidelastseen** / **hidelastnoded** / **hidemsgme** - The user's display-privacy settings (1/0)
 * **lastnoded** - `{writeup, e2node}` references for the most recent writeup (omitted when the user hides it)
 * **groups** - Node references of usergroup memberships (omitted if none)
