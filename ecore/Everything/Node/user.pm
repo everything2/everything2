@@ -20,8 +20,9 @@ override 'json_display' => sub
   # Bio (doctext from document table)
   $values->{doctext} = $self->NODEDATA->{doctext} || '';
 
-  # Account lock status (for editor display)
-  if ($self->NODEDATA->{acctlock}) {
+  # Account lock status, for the staff who are shown it (editors and chanops, like the other
+  # staff-only profile fields)
+  if ($self->NODEDATA->{acctlock} && blessed($viewer) && $viewer->can("is_chanop") && ($viewer->is_editor || $viewer->is_chanop)) {
     my $locker = $self->APP->node_by_id($self->NODEDATA->{acctlock});
     $values->{acctlock} = $locker ? $locker->json_reference : { node_id => $self->NODEDATA->{acctlock} };
   }
