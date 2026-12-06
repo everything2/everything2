@@ -1297,7 +1297,7 @@ If the draft was already published (e.g., retry after network failure), returns:
   { "success": 0, "error": "invalid_writeuptype", "message": "Invalid writeuptype ID" }
   ```
 
-* **200 with `success: 0`** - The writeup type is editor-only (`writeuptype_not_allowed`), or the target e2node is locked against new writeups (`node_locked`)
+* **200 with `success: 0`** - The publisher is on Node Forbiddance or suspended from writeups (`publish_not_allowed`; test: [t/264_publish_checks.t](../t/264_publish_checks.t)), the writeup type is editor-only (`writeuptype_not_allowed`), or the target e2node is locked against new writeups (`node_locked`)
 
 * **403 Forbidden** - User doesn't own the draft (`permission_denied`), or `publish_as` isn't permitted (`cannot_publish_as`)
   ```json
@@ -3978,7 +3978,7 @@ All category endpoints except `create` follow the 200 convention: every error, i
 
 ### POST /api/category/create
 
-Creates a category. Body: `{ "title": "...", "maintainer": <user or usergroup node_id>, "doctext": "..." }`. `maintainer` defaults to the caller and may only be yourself, the public (Guest User) owner, or a usergroup you belong to. If a category with that title already exists, returns `{success: 1, node_id, existing: 1}` without changing it; otherwise `{success: 1, node_id, maintainer}`. This endpoint uses real statuses for some failures: 401 for guests, 400 for a missing title, 403 for a disallowed maintainer or no create permission.
+Creates a category. Body: `{ "title": "...", "maintainer": <user or usergroup node_id>, "doctext": "..." }`. `maintainer` defaults to the caller and may only be yourself, the public (Guest User) owner, or a usergroup you belong to. If a category with that title already exists, returns `{success: 1, node_id, existing: 1}` without changing it; otherwise `{success: 1, node_id, maintainer}`. This endpoint uses real statuses for some failures: 401 for guests, 400 for a missing title, 403 for a disallowed maintainer or no create permission. A caller on Node Forbiddance gets HTTP 200 `{success: 0, error}` and no category is made.
 
 ### GET /api/category/node_categories?node_id=N
 
