@@ -232,4 +232,7 @@ sub spin {
   }];
 }
 
+# Spends from the member's own balances: one at a time, from fresh values
+around [qw(spin)] => \&Everything::API::one_spend_at_a_time;
+
 1;

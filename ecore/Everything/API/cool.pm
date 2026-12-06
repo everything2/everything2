@@ -485,5 +485,8 @@ sub bookmark_status
   }];
 }
 
+# Spends from the member's own balances: one at a time, from fresh values
+around [qw(award_cool)] => \&Everything::API::one_spend_at_a_time;
+
 __PACKAGE__->meta->make_immutable;
 1;

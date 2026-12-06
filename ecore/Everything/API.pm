@@ -170,6 +170,55 @@ sub unauthorized_if_guest
   return $self->$orig($REQUEST, @_);
 }
 
+# Wrap an endpoint that spends from the member's own balances (GP, C!s, votes, eggs, tokens):
+# one such request per member at a time, each starting from the member's current row and vars
+# rather than this worker's cached copy.
+#   around [qw(spend give)] => \&Everything::API::one_spend_at_a_time;
+my $SPEND_LOCK_WAIT = 10;
+
+sub one_spend_at_a_time
+{
+  my $orig = shift;
+  my $self = shift;
+  my $REQUEST = shift;
+
+  my $user = $REQUEST->user;
+  return $self->$orig($REQUEST, @_)
+    unless Scalar::Util::blessed($user) && $user->isa('Everything::Node::user') && !$user->is_guest;
+
+  my $dbh  = $self->DB->{dbh};
+  my $lock = 'e2_spend_' . int($user->node_id);
+  my ($got) = eval { $dbh->selectrow_array('SELECT GET_LOCK(?, ?)', undef, $lock, $SPEND_LOCK_WAIT) };
+  return [$self->HTTP_OK, { success => 0, error => 'Still working on your last request. Please try again.' }]
+    unless $got;
+
+  my @result;
+  my $ok = eval {
+    $self->refresh_request_user($REQUEST);
+    @result = wantarray ? $self->$orig($REQUEST, @_) : scalar $self->$orig($REQUEST, @_);
+    1;
+  };
+  my $err = $@;
+  eval { $dbh->do('SELECT RELEASE_LOCK(?)', undef, $lock); 1 } or $self->devLog("could not release $lock");
+  die $err unless $ok;
+  return wantarray ? @result : $result[0];
+}
+
+# Reload the request's user row from the database into the hash every holder already has, and
+# drop the cached vars so they rebuild from it.
+sub refresh_request_user
+{
+  my ($self, $REQUEST) = @_;
+  my $user = $REQUEST->user or return;
+  my $fresh = $self->DB->getNodeById($user->node_id, 'force') or return;
+  my $data = $user->NODEDATA;
+  if ($data != $fresh) {
+    $data->{$_} = $fresh->{$_} for keys %$fresh;
+  }
+  $user->clear_VARS if $user->can('clear_VARS');
+  return $user;
+}
+
 sub unauthorized_unless_type
 {
   my $self = shift;

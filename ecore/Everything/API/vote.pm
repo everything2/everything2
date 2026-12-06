@@ -163,5 +163,8 @@ sub cast_vote {
     ];
 }
 
+# Spends from the member's own balances: one at a time, from fresh values
+around [qw(cast_vote)] => \&Everything::API::one_spend_at_a_time;
+
 __PACKAGE__->meta->make_immutable;
 1;
