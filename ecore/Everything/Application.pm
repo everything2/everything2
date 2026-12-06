@@ -8391,8 +8391,9 @@ sub buildNodeInfoStructure
     $e2->{randomNodes} = Everything::PageState->_build_stash($this->{db}, "randomnodes");
   }
 
-  # Neglected Drafts - datastash passthrough via the shared _build_stash builder (#4257 2b)
-  if($nodelets =~ /2051342/)
+  # Neglected Drafts - datastash passthrough via the shared _build_stash builder (#4257 2b).
+  # Drafts up for review are an editor queue (as with For Review below).
+  if($nodelets =~ /2051342/ && $this->isEditor($USER))
   {
     $e2->{neglectedDrafts} = Everything::PageState->_build_stash($this->{db}, "neglecteddrafts");
   }
