@@ -255,7 +255,7 @@ sub nodeName
 				next unless $APP->canSeeDraft($USER, $_, 'find');
 				$draftCount++;
 			} else {
-				next unless canReadNode($USER, $_);
+				next unless $APP->can_read_node_as($_, $USER);
 			}
 			$e2node = $_ if $node_type eq 'e2node';
 			$node_forward = $_ if $node_type eq 'node_forward';
@@ -426,15 +426,16 @@ sub gotoNode
 		}
 	}
 
-	unless (canReadNode($user_id, $NODE)) {
-		$NODE = getNodeById($Everything::CONF->permission_denied);
-	}
-
         if($NODE->{type}->{title} eq "draft" && !$APP->canSeeDraft($user_id, $NODE))
         {
                 # if you can't see a draft, you don't need/want to know it's there
                 $NODE = getNodeById($Everything::CONF->not_found_node);
         }
+
+	# The node's own read rule (Everything::Node::*::can_read_node), not just its type's readers
+	unless ($APP->can_read_node_as($NODE, $user_id)) {
+		$NODE = getNodeById($Everything::CONF->permission_denied);
+	}
 
 	# Fast-path for HEAD requests: return appropriate status without full rendering
 	# This saves significant DB/CPU load from bots checking link existence

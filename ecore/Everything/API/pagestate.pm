@@ -162,11 +162,12 @@ sub _readable_node {
     my $user = $REQUEST->user->NODEDATA;
     my $data = $node->NODEDATA;
 
-    unless ( $self->DB->canReadNode( $user, $data ) ) {
-        return $self->APP->node_by_id( $self->CONF->permission_denied );
-    }
     if ( $data->{type}{title} eq 'draft' && !$self->APP->canSeeDraft( $user, $data ) ) {
         return $self->APP->node_by_id( $self->CONF->not_found_node );
+    }
+    # The node's own read rule (Everything::Node::*::can_read_node), not just its type's readers
+    unless ( $node->can_read_node( $REQUEST->user ) ) {
+        return $self->APP->node_by_id( $self->CONF->permission_denied );
     }
     return $node;
 }

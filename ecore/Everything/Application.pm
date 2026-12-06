@@ -2579,6 +2579,18 @@ sub logUserIp {
   return;
 }
 
+# Whether a user may read a node: the node type's readers plus any per-node rule the node's
+# Everything::Node class adds in can_read_node (drafts, discussions, collaborations). Takes the node
+# and user as blessed nodes, hashrefs or ids.
+sub can_read_node_as
+{
+  my ($this, $node, $user) = @_;
+  my $N = blessed($node) ? $node : $this->node_by_id(ref($node) ? $node->{node_id} : $node);
+  my $U = blessed($user) ? $user : $this->node_by_id(ref($user) ? $user->{node_id} : $user);
+  return 0 unless $N && $U;
+  return $N->can_read_node($U) ? 1 : 0;
+}
+
 # Node Forbiddance: an admin-set nodelock row keyed on the user's id (see the Node Forbiddance
 # page). Takes a user node (blessed or hashref) or id; returns true if the user is forbidden.
 sub is_node_forbidden
