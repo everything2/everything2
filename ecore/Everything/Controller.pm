@@ -107,6 +107,8 @@ sub xml
   my ($self, $REQUEST, $node) = @_;
 
   return $self->xml_not_readable unless $node->can_read_node($REQUEST->user);
+  # A node the user may not read is shown as Permission Denied; as xml that's the error itself.
+  return $self->xml_not_readable if $node->node_id == $self->CONF->permission_denied;
 
   my $xml = $node->to_xml();
   my $output = qq|<?xml version="1.0" standalone="yes"?>\n$xml|;
