@@ -59,10 +59,9 @@ ok($usergroup, "Can retrieve created usergroup");
 is($usergroup->{doctext}, $description, "Description matches what was passed");
 
 #############################################################################
-# Test 2: Update Usergroup Description
+# Test 2: Descriptions change through /action/description (Test 13+), not /action/update
 #############################################################################
 
-$description .= "A second line of text<br>";
 my $update_request = MockRequest->new(
   node_id => $root_user->{node_id},
   title => $root_user->{title},
@@ -70,16 +69,17 @@ my $update_request = MockRequest->new(
   is_guest_flag => 0,
   is_admin_flag => 1,
   postdata => {
-    doctext => $description
+    doctext => $description . "A second line of text<br>"
   }
 );
 
 $result = $api->update($update_request, $usergroup_id);
 is($result->[0], 200, "Result of update is 200 OK");
+is($result->[1]{error}, 'not_supported', "usergroups have no generic in-place edit");
 
 # Refresh usergroup from DB
 $usergroup = $DB->getNodeById($usergroup_id);
-is($usergroup->{doctext}, $description, "Document text got updated properly");
+is($usergroup->{doctext}, $description, "Document text is unchanged");
 
 #############################################################################
 # Test 3: Add Users to Usergroup

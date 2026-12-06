@@ -6,6 +6,9 @@ extends 'Everything::API::nodes';
 # Writeups are made by publishing a draft (POST /api/drafts/:id/publish), never created here
 has 'CREATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 0);
 
+# Authors and editors edit writeups in place (InlineWriteupEditor)
+has 'UPDATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 1);
+
 # Gate in-place writeuptype changes (issue #4224) before the inherited
 # permission wrapper + generic field whitelist run. This only adds the
 # editor-only restriction on 'definition'/'lede'; author/editor edit permission

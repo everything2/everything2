@@ -207,11 +207,27 @@ sub _can_read_okay
 
 sub _can_update_okay
 {
-  my ($orig, $self, $REQUEST, $id) = @_; 
+  my ($orig, $self, $REQUEST, $id) = @_;
+
+  # Editing needs a signed-in user, an API that allows updates (UPDATE_ALLOWED), and a node of
+  # the API's own type: each type's API carries that type's editing rules.
+  if($REQUEST->is_guest)
+  {
+    return [$self->HTTP_OK, {success => 0, error => 'login_required'}];
+  }
+
+  unless($self->UPDATE_ALLOWED)
+  {
+    return [$self->HTTP_OK, {success => 0, error => 'not_supported'}];
+  }
 
   my $output = $self->_can_action_okay($REQUEST, "update", $id);
   if($output->[0])
   {
+    unless($self->node_type eq 'node' or $output->[1]->typeclass eq $self->node_type)
+    {
+      return [$self->HTTP_OK, {success => 0, error => 'not_found'}];
+    }
     return $self->$orig($REQUEST, $output->[1], $output->[2]);
   }else{
     return [$output->[1]];
