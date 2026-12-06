@@ -331,9 +331,6 @@ sub _can_access_bot_inbox
 {
   my ($self, $REQUEST, $bot_user_id) = @_;
 
-  # Admin can access all bot inboxes
-  return 1 if $REQUEST->user->is_admin;
-
   # Must be at least an editor to access bot inboxes
   return 0 unless $REQUEST->user->is_editor;
 
@@ -351,6 +348,9 @@ sub _can_access_bot_inbox
   # Check if this is a configured bot
   my $required_group = $bot_config->{$bot_user->{title}};
   return 0 unless $required_group;
+
+  # Admins can use every configured bot inbox
+  return 1 if $REQUEST->user->is_admin;
 
   # Check if user is in the required group
   my $group_node = $self->DB->getNode($required_group, 'usergroup');
