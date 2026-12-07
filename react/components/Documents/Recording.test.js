@@ -20,3 +20,15 @@ describe('Recording (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+describe('Recording links', () => {
+  const data = (link) => ({ can_edit: false, recording: { node_id: 1, title: 'Episode', link } })
+  it('links the audio file', () => {
+    const { container } = render(<Recording data={data('https://example.com/ep.mp3')} />)
+    expect(container.querySelector('.recording__download-link').getAttribute('href')).toBe('https://example.com/ep.mp3')
+  })
+  it('leaves out a link that is not a web address', () => {
+    const { container } = render(<Recording data={data('javascript:void(0)')} />)
+    expect(container.querySelector('.recording__download-link')).toBeNull()
+  })
+})

@@ -19,3 +19,22 @@ describe('Podcast (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+describe('Podcast links', () => {
+  const data = (link, recLink) => ({
+    can_edit: false,
+    podcast: { node_id: 1, title: 'Show', link, description: '', author: { node_id: 2, title: 'host' } },
+    recordings: [{ node_id: 3, title: 'Episode', link: recLink }]
+  })
+  it('links the download and each recording', () => {
+    const { container } = render(<Podcast data={data('https://example.com/show.mp3', '/audio/ep.mp3')} />)
+    expect(container.querySelector('.podcast__download-link').getAttribute('href')).toBe('https://example.com/show.mp3')
+    expect(container.querySelector('.podcast__recording-download').getAttribute('href')).toBe('/audio/ep.mp3')
+  })
+  it('leaves out a link that is not a web address', () => {
+    const { container } = render(<Podcast data={data('javascript:void(0)', 'data:text/html,hi')} />)
+    expect(container.querySelector('.podcast__download-link')).toBeNull()
+    expect(container.querySelector('.podcast__recording-download')).toBeNull()
+    expect(container.textContent).toContain('Episode')
+  })
+})
