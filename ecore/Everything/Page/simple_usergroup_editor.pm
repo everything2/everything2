@@ -23,9 +23,8 @@ sub buildReactData
     my $is_admin  = $APP->isAdmin( $USER->NODEDATA );
     my $is_editor = $APP->isEditor( $USER->NODEDATA );
 
-    # Staff groups (gods, e2gods, Content Editors) are admin-only: see
-    # Everything::Application::is_admin_managed_usergroup.
-    my $editor_only = $is_editor && !$is_admin;
+    # Staff groups (gods, e2gods, Content Editors) are admin-only, for editors and owners
+    # alike, as in the usergroups API: see Everything::Application::is_admin_managed_usergroup.
 
     # Membership add/remove moved to the usergroups API
     # (POST /api/usergroups/:id/action/{adduser,removeuser}) so rendering this
@@ -45,22 +44,22 @@ sub buildReactData
             'ORDER BY title'
         );
         while ( my $row = $csr->fetchrow_hashref ) {
-            # Skip forbidden groups for non-admin editors
-            next if $editor_only && $APP->is_admin_managed_usergroup( $row->{title} );
+            next if !$is_admin && $APP->is_admin_managed_usergroup( $row->{title} );
             push @usergroups, {
                 node_id => $row->{node_id},
                 title   => $row->{title}
             };
         }
-    } else {
+    } elsif ( !$USER->is_guest ) {
         # Regular users can only edit usergroups they own
         my $csr = $DB->sqlSelectMany(
             'node.node_id, node.title',
             'nodeparam JOIN node on nodeparam.node_id=node.node_id',
-            "paramkey='usergroup_owner' AND paramvalue='$USER->NODEDATA->{node_id}'",
+            "paramkey='usergroup_owner' AND paramvalue='" . int( $USER->node_id ) . "'",
             'ORDER BY node.title'
         );
         while ( my $row = $csr->fetchrow_hashref ) {
+            next if $APP->is_admin_managed_usergroup( $row->{title} );
             push @usergroups, {
                 node_id => $row->{node_id},
                 title   => $row->{title}
@@ -77,7 +76,7 @@ sub buildReactData
     if ($for_usergroup_id) {
         my $usergroup = $DB->getNodeById($for_usergroup_id);
 
-        # Verify user can edit this usergroup
+        # Only a group from the list above can be opened
         my $can_edit = 0;
         foreach my $ug (@usergroups) {
             if ( $ug->{node_id} == $for_usergroup_id ) {
@@ -87,43 +86,37 @@ sub buildReactData
         }
 
         if ( $usergroup && $can_edit ) {
-            # Check forbidden groups again
-            if ( $editor_only && $APP->is_admin_managed_usergroup( $usergroup->{title} ) ) {
-                $can_edit = 0;
+            $selected_usergroup = {
+                node_id => $usergroup->{node_id},
+                title   => $usergroup->{title}
+            };
+
+            # Get members. A group can hold other groups, which have no last-seen time.
+            my $group = $usergroup->{group} || [];
+            foreach my $member_id (@$group) {
+                my $member = $DB->getNodeById($member_id);
+                next unless $member;
+                my $show_lasttime = $member->{lasttime} && $APP->lasttime_visible_to( $member, $USER );
+                push @members, {
+                    node_id  => $member->{node_id},
+                    title    => $member->{title},
+                    lasttime => ( $show_lasttime ? $member->{lasttime} : undef )
+                };
             }
 
-            if ($can_edit) {
-                $selected_usergroup = {
-                    node_id => $usergroup->{node_id},
-                    title   => $usergroup->{title}
+            # Get users ignoring this group
+            my $ignore_csr = $DB->sqlSelectMany(
+                'messageignore_id',
+                'messageignore',
+                'ignore_node=' . $usergroup->{node_id}
+            );
+            while ( my $row = $ignore_csr->fetchrow_hashref ) {
+                my $ignorer = $DB->getNodeById( $row->{messageignore_id} );
+                next unless $ignorer;
+                push @ignoring_users, {
+                    node_id => $ignorer->{node_id},
+                    title   => $ignorer->{title}
                 };
-
-                # Get members
-                my $group = $usergroup->{group} || [];
-                foreach my $member_id (@$group) {
-                    my $member = $DB->getNodeById($member_id);
-                    next unless $member;
-                    push @members, {
-                        node_id  => $member->{node_id},
-                        title    => $member->{title},
-                        lasttime => ( $APP->lasttime_visible_to( $member, $USER ) ? $member->{lasttime} : undef )
-                    };
-                }
-
-                # Get users ignoring this group
-                my $ignore_csr = $DB->sqlSelectMany(
-                    'messageignore_id',
-                    'messageignore',
-                    'ignore_node=' . $for_usergroup_id
-                );
-                while ( my $row = $ignore_csr->fetchrow_hashref ) {
-                    my $ignorer = $DB->getNodeById( $row->{messageignore_id} );
-                    next unless $ignorer;
-                    push @ignoring_users, {
-                        node_id => $ignorer->{node_id},
-                        title   => $ignorer->{title}
-                    };
-                }
             }
         }
     }
