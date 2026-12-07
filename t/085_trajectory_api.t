@@ -62,6 +62,58 @@ subtest 'Authorization: guest users blocked' => sub {
 };
 
 #############################################################################
+# Test: get_data - how the numbers are gathered. First, before any other test fills the
+# remembered counts.
+#############################################################################
+
+my $fetch = sub {
+    my ($back_to_year) = @_;
+    return $api->get_data(MockRequest->new(
+        node_id => $normal_user->{node_id},
+        title => $normal_user->{title},
+        is_guest_flag => 0,
+        nodedata => $normal_user,
+        query_params => { back_to_year => $back_to_year }
+    ))->[1];
+};
+my $this_year = (gmtime)[5] + 1900;
+my $this_month = (gmtime)[4] + 1;
+
+subtest 'get_data: a long report is gathered once, then remembered' => sub {
+    # C!s in a month no other test touches; ids no real row uses
+    my $cleanup = sub { $DB->sqlDelete('coolwriteups', 'coolwriteups_id IN (2000000851, 2000000852)') };
+    $cleanup->();
+    $DB->sqlInsert('coolwriteups', { coolwriteups_id => $_, cooledby_user => 2000000085, tstamp => '2003-05-31 23:59:59' })
+        for (2000000851, 2000000852);
+
+    my $queries = 0;
+    my ($first, $first_queries, $again);
+    {
+        no warnings 'redefine';
+        my ($one, $many) = (\&Everything::NodeBase::sqlSelect, \&Everything::NodeBase::sqlSelectMany);
+        local *Everything::NodeBase::sqlSelect = sub { $queries++; goto &$one };
+        local *Everything::NodeBase::sqlSelectMany = sub { $queries++; goto &$many };
+        $first = $fetch->(1999);
+        ($first_queries, $queries) = ($queries, 0);
+        $again = $fetch->(1999);
+    }
+    $cleanup->();
+
+    my $years = $this_year - 1999 + 1;
+    cmp_ok($first_queries, '<=', 3 * $years + 20, 'three queries a year, plus a few node lookups');
+    cmp_ok($queries, '<=', 5, 'asking again uses the remembered counts');
+    is_deeply($again->{data}, $first->{data}, '... and gives the same report');
+
+    is(scalar(@{ $first->{data} }), ($years - 1) * 12 + $this_month, 'every month from January 1999 to now');
+    is_deeply([ @{ $first->{data}[0] }{qw(year month)} ], [ $this_year, $this_month ], 'newest month first');
+    is_deeply([ @{ $first->{data}[-1] }{qw(year month)} ], [ 1999, 1 ], 'January 1999 last');
+
+    my ($may) = grep { $_->{year} == 2003 && $_->{month} == 5 } @{ $first->{data} };
+    is($may->{cool_count}, 2, 'C!s count in the month they were spent');
+    is($may->{cnw_ratio}, '0.00', 'no writeups, no ratio');
+};
+
+#############################################################################
 # Test: get_data - default parameters
 #############################################################################
 
@@ -155,6 +207,31 @@ subtest 'get_data: data structure validation' => sub {
     ok(exists $first_month->{writeup_count}, 'Month has writeup_count');
     ok(exists $first_month->{user_count}, 'Month has user_count');
     ok(exists $first_month->{cool_count}, 'Month has cool_count');
+};
+
+subtest 'get_data: a finished year matches month-by-month counts' => sub {
+    my $type = $DB->getType('writeup')->{node_id};
+    my $y = $this_year - 1;
+    my %month = map { $_->{month} => $_ } grep { $_->{year} == $y } @{ $fetch->($y)->{data} };
+    for my $m (1 .. 12) {
+        my $from = sprintf('%d-%02d-01', $y, $m);
+        my $in = sub { "$_[0] >= '$from' AND $_[0] < DATE_ADD('$from', INTERVAL 1 MONTH)" };
+        is_deeply(
+            [ @{ $month{$m} }{qw(writeup_count user_count cool_count)} ],
+            [ map { int } (
+                scalar $DB->sqlSelect('COUNT(*)', 'node JOIN writeup ON writeup_id=node_id', "type_nodetype=$type AND " . $in->('publishtime')),
+                scalar $DB->sqlSelect('COUNT(DISTINCT author_user)', 'node', "type_nodetype=$type AND " . $in->('createtime')),
+                scalar $DB->sqlSelect('COUNT(*)', 'coolwriteups', $in->('tstamp')),
+            ) ],
+            "$y-$m"
+        );
+    }
+};
+
+subtest 'get_data: unusual years' => sub {
+    is($fetch->($this_year + 50)->{back_to_year}, $this_year, 'a later year means this year');
+    is(scalar(@{ $fetch->($this_year + 50)->{data} }), $this_month, '... and reports its months');
+    is($fetch->($_)->{back_to_year}, $this_year - 5, "'$_' means the default") for ('', '0', 'nan', 'inf', 'abc');
 };
 
 done_testing();
