@@ -305,4 +305,21 @@ describe('setupGlobalErrorHandlers', () => {
 
     addEventListenerSpy.mockRestore();
   });
+
+  it('reports page errors, but not cross-site or ResizeObserver noise', () => {
+    const addEventListenerSpy = jest.spyOn(window, 'addEventListener');
+    setupGlobalErrorHandlers();
+    const onError = addEventListenerSpy.mock.calls.find(([type]) => type === 'error')[1];
+    addEventListenerSpy.mockRestore();
+
+    onError({ message: 'Script error.' });
+    onError({ message: 'ResizeObserver loop completed with undelivered notifications.' });
+    onError({ message: 'ResizeObserver loop limit exceeded' });
+    expect(fetch).not.toHaveBeenCalled();
+
+    const message = `Script error. in our own code ${Date.now()}`;
+    onError({ message });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetch.mock.calls[0][1].body).message).toBe(message);
+  });
 });
