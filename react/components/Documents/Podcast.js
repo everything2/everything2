@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import { FaPodcast, FaDownload, FaMicrophone, FaUser, FaFileAlt } from 'react-icons/fa'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
+import { linkHref } from '../../utils/linkHref'
 
 /**
  * Podcast - Display podcast information and recordings
@@ -22,9 +23,9 @@ const Podcast = ({ data }) => {
       </div>
 
       {/* Download link */}
-      {podcast.link && (
+      {linkHref(podcast.link) && (
         <div className="podcast__download-section">
-          <a href={podcast.link} className="podcast__download-link" target="_blank" rel="noopener noreferrer">
+          <a href={linkHref(podcast.link)} className="podcast__download-link" target="_blank" rel="noopener noreferrer">
             <FaDownload className="podcast__download-icon" />
             Download MP3
           </a>
@@ -57,8 +58,8 @@ const Podcast = ({ data }) => {
               <div key={recording.node_id} className="podcast__recording-item">
                 <div className="podcast__recording-header">
                   <LinkNode nodeId={recording.node_id} title={recording.title} />
-                  {recording.link && (
-                    <a href={recording.link} className="podcast__recording-download" target="_blank" rel="noopener noreferrer">
+                  {linkHref(recording.link) && (
+                    <a href={linkHref(recording.link)} className="podcast__recording-download" target="_blank" rel="noopener noreferrer">
                       <FaDownload /> audio
                     </a>
                   )}

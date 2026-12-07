@@ -75,7 +75,10 @@ sub update {
 
     # Update homeurl if provided
     if (exists $data->{homeurl}) {
-        my $homeurl = $data->{homeurl} // '';
+        my $homeurl = $self->link_url($data->{homeurl});
+        unless (defined $homeurl) {
+            return [$self->HTTP_OK, {success => 0, error => 'Home URL must be a web address (http:// or https://)'}];
+        }
         if (length($homeurl) > 255) {
             return [$self->HTTP_OK, {success => 0, error => 'Home URL too long (max 255 characters)'}];
         }
@@ -85,7 +88,10 @@ sub update {
 
     # Update dlurl (download URL) if provided
     if (exists $data->{dlurl}) {
-        my $dlurl = $data->{dlurl} // '';
+        my $dlurl = $self->link_url($data->{dlurl});
+        unless (defined $dlurl) {
+            return [$self->HTTP_OK, {success => 0, error => 'Download URL must be a web address (http:// or https://)'}];
+        }
         if (length($dlurl) > 255) {
             return [$self->HTTP_OK, {success => 0, error => 'Download URL too long (max 255 characters)'}];
         }

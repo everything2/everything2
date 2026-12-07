@@ -21,3 +21,21 @@ describe('E2client (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+describe('E2client links', () => {
+  const data = (homeurl, dlurl) => ({
+    can_edit: false,
+    e2client: { node_id: 1, title: 'Client', homeurl, dlurl, author: { node_id: 2, title: 'dev' } }
+  })
+  it('links the home and download addresses', () => {
+    const { container } = render(<E2client data={data('https://example.com', 'irc://irc.example.net/e2')} />)
+    const hrefs = [...container.querySelectorAll('a.e2client__url-link')].map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual(['https://example.com', 'irc://irc.example.net/e2'])
+  })
+  it('shows a link that is not a web address as text', () => {
+    const { container } = render(<E2client data={data('javascript:void(0)', 'none')} />)
+    const hrefs = [...container.querySelectorAll('a.e2client__url-link')].map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual(['none'])
+    expect(container.textContent).toContain('javascript:void(0)')
+  })
+})

@@ -1,6 +1,7 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import { FaMicrophone, FaDownload, FaUser, FaFileAlt, FaPodcast } from 'react-icons/fa'
+import { linkHref } from '../../utils/linkHref'
 
 /**
  * Recording - Display recording information
@@ -24,9 +25,9 @@ const Recording = ({ data }) => {
       </div>
 
       {/* Audio file link */}
-      {recording.link && (
+      {linkHref(recording.link) && (
         <div className="recording__download-section">
-          <a href={recording.link} className="recording__download-link" target="_blank" rel="noopener noreferrer">
+          <a href={linkHref(recording.link)} className="recording__download-link" target="_blank" rel="noopener noreferrer">
             <FaDownload className="recording__download-icon" />
             audio file
           </a>

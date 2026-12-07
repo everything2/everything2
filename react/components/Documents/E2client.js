@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import { FaCode, FaDownload, FaHome, FaUser, FaEdit, FaTerminal } from 'react-icons/fa'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
+import { linkHref } from '../../utils/linkHref'
 
 /**
  * E2client - Display e2client (API client application) information
@@ -55,18 +56,26 @@ const E2client = ({ data }) => {
             <div className="e2client__url-row">
               <FaHome className="e2client__url-icon" />
               <span className="e2client__url-label">Home:</span>
-              <a href={e2client.homeurl} className="e2client__url-link" target="_blank" rel="noopener noreferrer">
-                {e2client.homeurl}
-              </a>
+              {linkHref(e2client.homeurl) ? (
+                <a href={linkHref(e2client.homeurl)} className="e2client__url-link" target="_blank" rel="noopener noreferrer">
+                  {e2client.homeurl}
+                </a>
+              ) : (
+                <span className="e2client__url-link">{e2client.homeurl}</span>
+              )}
             </div>
           )}
           {e2client.dlurl && (
             <div className="e2client__url-row">
               <FaDownload className="e2client__url-icon" />
               <span className="e2client__url-label">Download:</span>
-              <a href={e2client.dlurl} className="e2client__url-link" target="_blank" rel="noopener noreferrer">
-                {e2client.dlurl}
-              </a>
+              {linkHref(e2client.dlurl) ? (
+                <a href={linkHref(e2client.dlurl)} className="e2client__url-link" target="_blank" rel="noopener noreferrer">
+                  {e2client.dlurl}
+                </a>
+              ) : (
+                <span className="e2client__url-link">{e2client.dlurl}</span>
+              )}
             </div>
           )}
         </div>

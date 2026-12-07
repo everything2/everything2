@@ -148,7 +148,11 @@ sub update {
 
     # Update link if provided
     if (exists $data->{link}) {
-        $node->{link} = $data->{link} // '';
+        my $link = $self->link_url($data->{link});
+        unless (defined $link) {
+            return [$self->HTTP_OK, {success => 0, error => 'Link must be a web address (http:// or https://)'}];
+        }
+        $node->{link} = $link;
         push @updated_fields, 'link';
     }
 

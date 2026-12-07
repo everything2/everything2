@@ -267,5 +267,24 @@ sub as_id
   return "$value" =~ /\A\d{1,18}\z/ ? int($value) : 0;
 }
 
+# A link a member typed in for others to follow (a podcast's audio, a client's home page):
+# returns it trimmed, or undef when it can't be stored. Empty is fine (no link). A link with
+# a scheme must use one of these; one without is relative to the site.
+my %LINK_SCHEMES = map { $_ => 1 } qw(http https irc ircs ftp);
+
+sub link_url
+{
+  my ($self, $value) = @_;
+  return '' unless defined $value;
+  return if ref $value;
+  $value =~ s/\A\s+|\s+\z//g;
+  return '' if $value eq '';
+  return if $value =~ /[\x00-\x1f\x7f]/;
+  if (my ($scheme) = $value =~ /\A([A-Za-z][A-Za-z0-9+.\-]*):/) {
+    return unless $LINK_SCHEMES{lc $scheme};
+  }
+  return $value;
+}
+
 __PACKAGE__->meta->make_immutable;
 1;
