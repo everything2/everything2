@@ -1,6 +1,6 @@
 # Code Coverage for Everything2
 
-**Last verified: 2026-11-16**
+**Last verified: 2026-12-07** (numbers and badge script)
 
 ## Overview
 
@@ -10,10 +10,12 @@ Everything2 uses [Devel::Cover](https://metacpan.org/pod/Devel::Cover) for Perl 
 
 | Suite | Coverage | Source |
 |-------|----------|--------|
-| Perl (statements) | **53.1%** | `coverage/COVERAGE-SUMMARY.md`, last regenerated 2026-06-15 |
-| React (lines) | **55.6%** (statements 54.6%, branches 49.8%, functions 45.8%) | measured 2026-11-16 with `npm test -- --coverage`; the committed badge (17.73%, June 2026) is stale until badges are regenerated |
+| Perl (statements) | **69.8%** (branches 51.7%, conditions 42.7%, subroutines 81.2%; 62.2% combined) | `coverage/PERL-MODULE-COVERAGE.md`, 2026-12-07 |
+| React (lines) | **55.95%** (statements 54.96%, branches 50.75%, functions 46.32%) | `coverage/REACT-MODULE-COVERAGE.md`, 2026-12-07 |
 
-Suite size: 250 Perl test files (`t/*.t`) and 316 Jest test files as of 2026-12-05 (committed); 2789 Jest tests at the 2026-11-16 count.
+The Perl figure covers the `ecore/` modules the tests load and leaves out the test files. Figures before 2026-12-07 (such as 53.1% in June 2026) came from Devel::Cover's overall total, which mixes in branches, conditions and any test files it recorded, so they can't be compared directly.
+
+Suite size on 2026-12-07: 274 Perl test files (`t/*.t`), and 318 Jest test files with 2859 tests.
 
 ### History: how coverage started working (Dec 2025)
 
@@ -125,13 +127,13 @@ A text summary is displayed after each coverage run showing:
 
 ## Coverage Goals
 
-### Current (2026-11-16)
-- **Perl**: 53.1% (June 2026 snapshot)
-- **React**: 55.6% lines
+### Current (2026-12-07)
+- **Perl**: 69.8% statements
+- **React**: 55.95% lines
 
 ### Short-term Goals (set for Q1 2026)
 - ✅ **Perl**: 40% — met
-- 🎯 **React**: 60% — close (55.6%)
+- 🎯 **React**: 60% — close (55.95%)
 
 ### Long-term Goals (2026+)
 - 🎯 **Perl**: 70% (full request-path coverage, now unblocked — PSGI migration is done/live as of 2026-06)

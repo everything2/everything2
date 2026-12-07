@@ -1,716 +1,516 @@
 # Perl Module Coverage Report
 
-**Generated**: 2026-06-15 01:22:55
+**Generated**: 2026-12-07 11:02:05
 
-This report shows statement coverage for each Perl module in the codebase.
+Test coverage for each Perl module under `ecore/` that the test suite loads. "All" combines
+statements, branches, conditions and subroutines.
 
 ## Coverage by Module
 
-| Module | Statements | Branches | Conditions | Subroutines | POD | Total |
-|--------|-----------|----------|------------|-------------|-----|-------|
-| ecore/Everything.pm | 48.7 | 27.9 | 6.0 |  |  | 42.8 |
-| ecore/Everything/API.pm | 37.5 | 15.3 | 0.0 |  |  | 36.1 |
-| ecore/Everything/API/admin.pm | 81.2 | 33.3 | 0.0 |  |  | 65.5 |
-| ecore/Everything/API/autosave.pm | 100.0 | 58.3 | 0.2 |  |  | 92.2 |
-| ecore/Everything/API/bouncer.pm | 100.0 | n/a | -0.2 |  |  | 100.0 |
-| ecore/Everything/API/catchall.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/API/category.pm | 69.3 | 28.9 | -0.4 |  |  | 57.8 |
-| ecore/Everything/API/chatroom.pm | 85.7 | n/a | 0.0 |  |  | 80.0 |
-| ecore/Everything/API/chatter.pm | 85.7 | n/a | 0.4 |  |  | 80.0 |
-| ecore/Everything/API/cool.pm | 78.2 | 54.1 | 0.0 |  |  | 69.7 |
-| ecore/Everything/API/costumes.pm | 71.7 | 62.5 | 0.0 |  |  | 69.8 |
-| ecore/Everything/API/documents.pm | 97.1 | 81.8 | 0.0 |  |  | 92.7 |
-| ecore/Everything/API/drafts.pm | 58.0 | 18.6 | 0.0 |  |  | 47.5 |
-| ecore/Everything/API/e2clients.pm | 75.0 | n/a | 0.0 |  |  | 66.6 |
-| ecore/Everything/API/e2node.pm | 69.6 | 40.0 | 0.0 |  |  | 62.3 |
-| ecore/Everything/API/e2nodes.pm | 100.0 | 50.0 | 0.0 |  |  | 88.3 |
-| ecore/Everything/API/easter_eggs.pm | 100.0 | 81.8 | 0.0 |  |  | 94.2 |
-| ecore/Everything/API/favorites.pm | 100.0 | n/a | 0.5 |  |  | 100.0 |
-| ecore/Everything/API/giftshop.pm | 64.9 | 40.0 | 0.0 |  |  | 58.6 |
-| ecore/Everything/API/ilikeit.pm | 23.2 | 11.1 | -0.2 |  |  | 20.7 |
-| ecore/Everything/API/levels.pm | 100.0 | 66.6 | -0.0 |  |  | 92.7 |
-| ecore/Everything/API/list_nodes.pm | 100.0 | 88.8 | -0.2 |  |  | 95.2 |
-| ecore/Everything/API/messages.pm | 75.0 | 22.2 | 0.0 |  |  | 66.0 |
-| ecore/Everything/API/newwriteups.pm | 77.7 | n/a | 0.0 |  |  | 71.4 |
-| ecore/Everything/API/node_search.pm | 89.5 | 77.7 | 0.0 |  |  | 82.3 |
-| ecore/Everything/API/nodebackup.pm | 14.1 | 0.0 | 0.0 |  |  | 12.9 |
-| ecore/Everything/API/nodegroups.pm | 97.8 | 62.5 | 0.0 |  |  | 89.8 |
-| ecore/Everything/API/nodelets.pm | 98.2 | 87.5 | 0.1 |  |  | 96.5 |
-| ecore/Everything/API/nodenotes.pm | 85.7 | n/a | 0.1 |  |  | 80.0 |
-| ecore/Everything/API/nodes.pm | 69.5 | n/a | 0.1 |  |  | 67.4 |
-| ecore/Everything/API/nodeshells.pm | 44.4 | 33.3 | -0.4 |  |  | 42.2 |
-| ecore/Everything/API/nodevars.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/API/pagestate.pm | 27.2 | 0.0 | 0.0 |  |  | 19.2 |
-| ecore/Everything/API/password.pm | 36.2 | 36.8 | 0.0 |  |  | 40.7 |
-| ecore/Everything/API/podcasts.pm | 75.0 | n/a | 0.0 |  |  | 66.6 |
-| ecore/Everything/API/poll.pm | 83.1 | 56.6 | 0.8 |  |  | 74.6 |
-| ecore/Everything/API/polls.pm | 100.0 | 62.9 | 0.7 |  |  | 89.0 |
-| ecore/Everything/API/preferences.pm | 96.1 | n/a | 0.0 |  |  | 91.8 |
-| ecore/Everything/API/recordings.pm | 75.0 | n/a | 0.0 |  |  | 66.6 |
-| ecore/Everything/API/reputation.pm | 95.1 | 77.7 | -0.7 |  |  | 89.3 |
-| ecore/Everything/API/resurrect.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/API/sanctify.pm | 89.7 | 46.1 | 0.0 |  |  | 81.9 |
-| ecore/Everything/API/sessions.pm | 13.9 | 0.0 | 0.0 |  |  | 10.3 |
-| ecore/Everything/API/signup.pm | 39.4 | 37.8 | 0.0 |  |  | 37.9 |
-| ecore/Everything/API/spamcannon.pm | 39.2 | 60.0 | 0.0 |  |  | 39.2 |
-| ecore/Everything/API/superbless.pm | 94.0 | 52.9 | 0.0 |  |  | 80.6 |
-| ecore/Everything/API/suspension.pm | 88.6 | 47.6 | 0.0 |  |  | 78.8 |
-| ecore/Everything/API/teddybear.pm | 100.0 | 50.0 | 0.0 |  |  | 87.6 |
-| ecore/Everything/API/tests.pm | 50.0 | 0.0 | 0.2 |  |  | 38.1 |
-| ecore/Everything/API/trajectory.pm | 100.0 | 66.6 | 0.0 |  |  | 97.9 |
-| ecore/Everything/API/user.pm | 36.2 | 16.9 | 0.0 |  |  | 31.2 |
-| ecore/Everything/API/user_search.pm | 96.1 | 84.0 | 0.0 |  |  | 89.4 |
-| ecore/Everything/API/usergroups.pm | 93.7 | 64.9 | 0.0 |  |  | 84.6 |
-| ecore/Everything/API/userimages.pm | 67.7 | 66.6 | 0.0 |  |  | 71.4 |
-| ecore/Everything/API/users.pm | 100.0 | 100.0 | 0.0 |  |  | 100.0 |
-| ecore/Everything/API/vote.pm | 95.8 | 83.3 | 0.0 |  |  | 90.1 |
-| ecore/Everything/API/weblog.pm | 48.2 | 28.8 | 0.4 |  |  | 38.8 |
-| ecore/Everything/API/weblogmenu.pm | 100.0 | n/a | 0.3 |  |  | 100.0 |
-| ecore/Everything/API/wheel.pm | 26.1 | 9.3 | 0.0 |  |  | 20.7 |
-| ecore/Everything/API/writeups.pm | 77.7 | 100.0 | 0.0 |  |  | 81.2 |
-| ecore/Everything/API/xp.pm | 66.0 | 27.2 | 0.0 |  |  | 53.4 |
-| ecore/Everything/Application.pm | 45.5 | 25.5 | 0.2 |  |  | 38.8 |
-| ecore/Everything/CacheQueue.pm | 80.2 | 80.0 | -0.1 |  |  | 81.9 |
-| ecore/Everything/Configuration.pm | 66.9 | 16.6 | 0.0 |  |  | 57.3 |
-| ecore/Everything/Constants.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Controller.pm | 8.7 | 0.0 | 0.0 |  |  | 6.4 |
-| ecore/Everything/Controller/mail.pm | 15.0 | 0.0 | 0.1 |  |  | 10.2 |
-| ecore/Everything/Controller/page.pm | 37.5 | n/a | -0.1 |  |  | 32.0 |
-| ecore/Everything/Controller/room.pm | 8.1 | 0.0 | 0.0 |  |  | 6.4 |
-| ecore/Everything/Controller/user.pm | 5.0 | 0.0 | 0.0 |  |  | 3.1 |
-| ecore/Everything/Cron/Health.pm | 100.0 | 83.7 | 0.0 |  |  | 95.1 |
-| ecore/Everything/Cron/Runner.pm | 20.6 | 0.0 | 0.0 |  |  | 17.5 |
-| ecore/Everything/Cron/Schedule.pm | 97.3 | 60.0 | 0.0 |  |  | 91.0 |
-| ecore/Everything/Cron/State.pm | 91.6 | 50.0 | 0.0 |  |  | 88.5 |
-| ecore/Everything/DataStash.pm | 44.1 | 0.0 | 0.3 |  |  | 35.0 |
-| ecore/Everything/Delegation/room.pm | 27.2 | 0.0 | 0.0 |  |  | 19.5 |
-| ecore/Everything/Form/username.pm | 20.0 | n/a | 0.0 |  |  | 17.3 |
-| ecore/Everything/Globals.pm | 90.9 | n/a | 0.0 |  |  | 88.8 |
-| ecore/Everything/HTML.pm | 18.5 | 7.4 | 0.0 |  |  | 16.6 |
-| ecore/Everything/HTMLRouter.pm | 7.8 | 0.0 | 0.0 |  |  | 5.6 |
-| ecore/Everything/HTMLShell.pm | 12.0 | n/a | 0.0 |  |  | 12.5 |
-| ecore/Everything/HTTP.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/HealthCheck.pm | 83.8 | 42.8 | 0.0 |  |  | 70.9 |
-| ecore/Everything/Link.pm | 23.0 | n/a | 0.0 |  |  | 21.0 |
-| ecore/Everything/Node.pm | 49.7 | 14.2 | 0.0 |  |  | 45.6 |
-| ecore/Everything/Node/category.pm | 94.4 | 50.0 | 0.0 |  |  | 82.7 |
-| ecore/Everything/Node/container.pm | 100.0 | n/a | 0.3 |  |  | 100.0 |
-| ecore/Everything/Node/datastash.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/dbtable.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/debate.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/document.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/draft.pm | 31.5 | n/a | 0.4 |  |  | 29.6 |
-| ecore/Everything/Node/e2client.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/e2node.pm | 79.6 | 42.8 | 0.0 |  |  | 68.5 |
-| ecore/Everything/Node/e2poll.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/edevdoc.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/fullpage.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/helper/s3.pm | 42.8 | n/a | 0.0 |  |  | 40.0 |
-| ecore/Everything/Node/htmlcode.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/htmlpage.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/image.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/jsonexport.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/license.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/linktype.pm | 23.0 | 0.0 | 0.0 |  |  | 14.8 |
-| ecore/Everything/Node/mail.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/message.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/musicdoc.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/musicnode.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/nodegroup.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/nodelet.pm | 100.0 | n/a | 0.1 |  |  | 100.0 |
-| ecore/Everything/Node/nodetype.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/note.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/null.pm | 50.0 | n/a | 0.0 |  |  | 40.0 |
-| ecore/Everything/Node/opcode.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/patch.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/podcast.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/recording.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/registry.pm | 100.0 | n/a | -0.1 |  |  | 100.0 |
-| ecore/Everything/Node/room.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/schema.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/setting.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/status.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/stylesheet.pm | 60.0 | n/a | 0.0 |  |  | 57.1 |
-| ecore/Everything/Node/superdoc.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/sustype.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/ticker.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/user.pm | 25.8 | 23.0 | 0.0 |  |  | 24.1 |
-| ecore/Everything/Node/useraction.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Node/usergroup.pm | 88.5 | 54.5 | 0.0 |  |  | 76.4 |
-| ecore/Everything/Node/writeup.pm | 89.2 | 50.0 | 0.0 |  |  | 75.0 |
-| ecore/Everything/NodeBase.pm | 77.5 | 56.8 | 1.7 |  |  | 71.7 |
-| ecore/Everything/NodeCache.pm | 78.8 | 47.8 | -0.2 |  |  | 74.9 |
-| ecore/Everything/Page.pm | 85.7 | n/a | -0.2 |  |  | 80.0 |
-| ecore/Everything/Page/25.pm | 20.0 | 0.0 | 0.0 |  |  | 12.9 |
-| ecore/Everything/Page/cache_dump.pm | 4.6 | 0.0 | -0.3 |  |  | 4.1 |
-| ecore/Everything/Page/decloaker.pm | 33.3 | n/a | 0.0 |  |  | 30.7 |
-| ecore/Everything/Page/drafts.pm | 5.6 | 0.0 | 0.0 |  |  | 3.7 |
-| ecore/Everything/Page/e2_bouncer.pm | 15.7 | 0.0 | 0.0 |  |  | 14.8 |
-| ecore/Everything/Page/e2_staff.pm | 11.5 | n/a | 0.0 |  |  | 12.1 |
-| ecore/Everything/Page/e2n.pm | 20.0 | 0.0 | 0.0 |  |  | 12.9 |
-| ecore/Everything/Page/edev_faq.pm | 30.0 | n/a | 0.0 |  |  | 28.5 |
-| ecore/Everything/Page/ekn.pm | 18.7 | 0.0 | 0.0 |  |  | 10.8 |
-| ecore/Everything/Page/enn.pm | 20.0 | 0.0 | 0.0 |  |  | 12.9 |
-| ecore/Everything/Page/enrichify.pm | 37.5 | 0.0 | 0.0 |  |  | 28.5 |
-| ecore/Everything/Page/eqs_nohtml.pm | 37.5 | n/a | 0.0 |  |  | 40.0 |
-| ecore/Everything/Page/faq_editor.pm | 10.7 | 0.0 | -0.3 |  |  | 7.6 |
-| ecore/Everything/Page/feed_edb.pm | 16.6 | 0.0 | 0.1 |  |  | 13.7 |
-| ecore/Everything/Page/findings.pm | 5.0 | 0.0 | 0.0 |  |  | 2.8 |
-| ecore/Everything/Page/gnl.pm | 20.0 | n/a | 0.0 |  |  | 21.0 |
-| ecore/Everything/Page/go_outside.pm | 18.7 | 0.0 | -0.4 |  |  | 13.3 |
-| ecore/Everything/Page/gp_optouts.pm | 13.0 | 0.0 | 0.0 |  |  | 12.1 |
-| ecore/Everything/Page/ip2name.pm | 13.6 | 0.0 | 0.0 |  |  | 11.4 |
-| ecore/Everything/Page/ip_hunter.pm | 7.3 | 0.0 | 0.0 |  |  | 5.1 |
-| ecore/Everything/Page/ipfrom.pm | 50.0 | n/a | 0.0 |  |  | 50.0 |
-| ecore/Everything/Page/login.pm | 13.0 | 0.0 | 0.0 |  |  | 9.5 |
-| ecore/Everything/Page/macro_faq.pm | 15.0 | 0.0 | 0.0 |  |  | 10.2 |
-| ecore/Everything/Page/node_row.pm | n/a | n/a | n/a |  |  | n/a |
-| ecore/Everything/Page/nodeshells.pm | 27.2 | n/a | 0.0 |  |  | 26.6 |
-| ecore/Everything/Page/rdf_search.pm | 31.5 | n/a | -0.3 |  |  | 30.7 |
-| ecore/Everything/Page/settings.pm | 1.7 | 0.0 | 0.0 |  |  | 1.0 |
-| ecore/Everything/Page/sign_up.pm | 50.0 | 0.0 | 0.1 |  |  | 33.3 |
-| ecore/Everything/Page/sql_prompt.pm | 9.6 | 0.0 | 0.6 |  |  | 8.2 |
-| ecore/Everything/Page/superbless.pm | 50.0 | 0.0 | -0.3 |  |  | 40.0 |
-| ecore/Everything/Page/the_oracle.pm | 3.9 | 0.0 | 0.0 |  |  | 2.5 |
-| ecore/Everything/Page/viewvars.pm | 24.3 | 0.0 | 0.0 |  |  | 19.3 |
-| ecore/Everything/Page/zenmastery.pm | 60.0 | n/a | 0.0 |  |  | 57.1 |
-| ecore/Everything/PageMetadata.pm | 98.5 | 57.6 | 0.0 |  |  | 82.4 |
-| ecore/Everything/PageState.pm | 100.0 | 69.2 | 0.0 |  |  | 94.3 |
-| ecore/Everything/PluginFactory.pm | 88.3 | 66.6 | 2.4 |  |  | 85.4 |
-| ecore/Everything/Preference.pm | 100.0 | n/a | -0.0 |  |  | 100.0 |
-| ecore/Everything/Preference/List.pm | 100.0 | n/a | 0.0 |  |  | 100.0 |
-| ecore/Everything/Request.pm | 24.6 | 11.2 | 0.0 |  |  | 20.4 |
-| ecore/Everything/Response.pm | 82.9 | 50.0 | 0.0 |  |  | 72.7 |
-| ecore/Everything/Router.pm | 33.3 | 0.0 | 0.4 |  |  | 25.0 |
-| ecore/Everything/S3.pm | 24.4 | n/a | 8.2 |  |  | 21.0 |
-| ecore/Everything/S3/BucketConfig.pm | 100.0 | n/a | -0.0 |  |  | 100.0 |
-| ecore/Everything/SecurityLog.pm | 100.0 | 50.0 | 0.0 |  |  | 88.4 |
-| ecore/Everything/Serialization.pm | 100.0 | n/a | 0.3 |  |  | 97.9 |
-| ecore/Everything/Timestamp.pm | 70.5 | n/a | -0.0 |  |  | 64.0 |
-| ecore/Everything/XMLTicker.pm | 40.0 | 0.0 | 0.0 |  |  | 34.7 |
-| ecore/Everything.pm |  |  |  |  |  | ecore/Everything.pm |
-| ecore/Everything/API.pm |  |  |  |  |  | ecore/Everything/API.pm |
-| ecore/Everything/API/admin.pm |  |  |  |  |  | ecore/Everything/API/admin.pm |
-| ecore/Everything/API/autosave.pm |  |  |  |  |  | ecore/Everything/API/autosave.pm |
-| ecore/Everything/API/betweenthecracks.pm |  |  |  |  |  | ecore/Everything/API/betweenthecracks.pm |
-| ecore/Everything/API/bouncer.pm |  |  |  |  |  | ecore/Everything/API/bouncer.pm |
-| ecore/Everything/API/catchall.pm |  |  |  |  |  | ecore/Everything/API/catchall.pm |
-| ecore/Everything/API/category.pm |  |  |  |  |  | ecore/Everything/API/category.pm |
-| ecore/Everything/API/chatroom.pm |  |  |  |  |  | ecore/Everything/API/chatroom.pm |
-| ecore/Everything/API/chatter.pm |  |  |  |  |  | ecore/Everything/API/chatter.pm |
-| ecore/Everything/API/client_errors.pm |  |  |  |  |  | ecore/Everything/API/client_errors.pm |
-| ecore/Everything/API/collaborations.pm |  |  |  |  |  | ecore/Everything/API/collaborations.pm |
-| ecore/Everything/API/cool.pm |  |  |  |  |  | ecore/Everything/API/cool.pm |
-| ecore/Everything/API/cool_archive.pm |  |  |  |  |  | ecore/Everything/API/cool_archive.pm |
-| ecore/Everything/API/costumes.pm |  |  |  |  |  | ecore/Everything/API/costumes.pm |
-| ecore/Everything/API/debatecomments.pm |  |  |  |  |  | ecore/Everything/API/debatecomments.pm |
-| ecore/Everything/API/developervars.pm |  |  |  |  |  | ecore/Everything/API/developervars.pm |
-| ecore/Everything/API/documents.pm |  |  |  |  |  | ecore/Everything/API/documents.pm |
-| ecore/Everything/API/drafts.pm |  |  |  |  |  | ecore/Everything/API/drafts.pm |
-| ecore/Everything/API/e2clients.pm |  |  |  |  |  | ecore/Everything/API/e2clients.pm |
-| ecore/Everything/API/e2node.pm |  |  |  |  |  | ecore/Everything/API/e2node.pm |
-| ecore/Everything/API/e2nodes.pm |  |  |  |  |  | ecore/Everything/API/e2nodes.pm |
-| ecore/Everything/API/easter_eggs.pm |  |  |  |  |  | ecore/Everything/API/easter_eggs.pm |
-| ecore/Everything/API/favorites.pm |  |  |  |  |  | ecore/Everything/API/favorites.pm |
-| ecore/Everything/API/giftshop.pm |  |  |  |  |  | ecore/Everything/API/giftshop.pm |
-| ecore/Everything/API/hidewriteups.pm |  |  |  |  |  | ecore/Everything/API/hidewriteups.pm |
-| ecore/Everything/API/ilikeit.pm |  |  |  |  |  | ecore/Everything/API/ilikeit.pm |
-| ecore/Everything/API/levels.pm |  |  |  |  |  | ecore/Everything/API/levels.pm |
-| ecore/Everything/API/list_nodes.pm |  |  |  |  |  | ecore/Everything/API/list_nodes.pm |
-| ecore/Everything/API/messageignores.pm |  |  |  |  |  | ecore/Everything/API/messageignores.pm |
-| ecore/Everything/API/messages.pm |  |  |  |  |  | ecore/Everything/API/messages.pm |
-| ecore/Everything/API/newwriteups.pm |  |  |  |  |  | ecore/Everything/API/newwriteups.pm |
-| ecore/Everything/API/node_parameter.pm |  |  |  |  |  | ecore/Everything/API/node_parameter.pm |
-| ecore/Everything/API/node_search.pm |  |  |  |  |  | ecore/Everything/API/node_search.pm |
-| ecore/Everything/API/nodebackup.pm |  |  |  |  |  | ecore/Everything/API/nodebackup.pm |
-| ecore/Everything/API/nodegroups.pm |  |  |  |  |  | ecore/Everything/API/nodegroups.pm |
-| ecore/Everything/API/nodelets.pm |  |  |  |  |  | ecore/Everything/API/nodelets.pm |
-| ecore/Everything/API/nodenotes.pm |  |  |  |  |  | ecore/Everything/API/nodenotes.pm |
-| ecore/Everything/API/nodes.pm |  |  |  |  |  | ecore/Everything/API/nodes.pm |
-| ecore/Everything/API/nodeshells.pm |  |  |  |  |  | ecore/Everything/API/nodeshells.pm |
-| ecore/Everything/API/nodevars.pm |  |  |  |  |  | ecore/Everything/API/nodevars.pm |
-| ecore/Everything/API/notifications.pm |  |  |  |  |  | ecore/Everything/API/notifications.pm |
-| ecore/Everything/API/page_of_cool.pm |  |  |  |  |  | ecore/Everything/API/page_of_cool.pm |
-| ecore/Everything/API/pagestate.pm |  |  |  |  |  | ecore/Everything/API/pagestate.pm |
-| ecore/Everything/API/password.pm |  |  |  |  |  | ecore/Everything/API/password.pm |
-| ecore/Everything/API/personallinks.pm |  |  |  |  |  | ecore/Everything/API/personallinks.pm |
-| ecore/Everything/API/podcasts.pm |  |  |  |  |  | ecore/Everything/API/podcasts.pm |
-| ecore/Everything/API/poll.pm |  |  |  |  |  | ecore/Everything/API/poll.pm |
-| ecore/Everything/API/poll_creator.pm |  |  |  |  |  | ecore/Everything/API/poll_creator.pm |
-| ecore/Everything/API/polls.pm |  |  |  |  |  | ecore/Everything/API/polls.pm |
-| ecore/Everything/API/preferences.pm |  |  |  |  |  | ecore/Everything/API/preferences.pm |
-| ecore/Everything/API/recordings.pm |  |  |  |  |  | ecore/Everything/API/recordings.pm |
-| ecore/Everything/API/registrations.pm |  |  |  |  |  | ecore/Everything/API/registrations.pm |
-| ecore/Everything/API/reputation.pm |  |  |  |  |  | ecore/Everything/API/reputation.pm |
-| ecore/Everything/API/resurrect.pm |  |  |  |  |  | ecore/Everything/API/resurrect.pm |
-| ecore/Everything/API/sanctify.pm |  |  |  |  |  | ecore/Everything/API/sanctify.pm |
-| ecore/Everything/API/sessions.pm |  |  |  |  |  | ecore/Everything/API/sessions.pm |
-| ecore/Everything/API/signup.pm |  |  |  |  |  | ecore/Everything/API/signup.pm |
-| ecore/Everything/API/spamcannon.pm |  |  |  |  |  | ecore/Everything/API/spamcannon.pm |
-| ecore/Everything/API/superbless.pm |  |  |  |  |  | ecore/Everything/API/superbless.pm |
-| ecore/Everything/API/suspension.pm |  |  |  |  |  | ecore/Everything/API/suspension.pm |
-| ecore/Everything/API/systemutilities.pm |  |  |  |  |  | ecore/Everything/API/systemutilities.pm |
-| ecore/Everything/API/teddybear.pm |  |  |  |  |  | ecore/Everything/API/teddybear.pm |
-| ecore/Everything/API/tests.pm |  |  |  |  |  | ecore/Everything/API/tests.pm |
-| ecore/Everything/API/trajectory.pm |  |  |  |  |  | ecore/Everything/API/trajectory.pm |
-| ecore/Everything/API/user.pm |  |  |  |  |  | ecore/Everything/API/user.pm |
-| ecore/Everything/API/user_search.pm |  |  |  |  |  | ecore/Everything/API/user_search.pm |
-| ecore/Everything/API/usergrouppicks.pm |  |  |  |  |  | ecore/Everything/API/usergrouppicks.pm |
-| ecore/Everything/API/usergroups.pm |  |  |  |  |  | ecore/Everything/API/usergroups.pm |
-| ecore/Everything/API/userimages.pm |  |  |  |  |  | ecore/Everything/API/userimages.pm |
-| ecore/Everything/API/userinteractions.pm |  |  |  |  |  | ecore/Everything/API/userinteractions.pm |
-| ecore/Everything/API/users.pm |  |  |  |  |  | ecore/Everything/API/users.pm |
-| ecore/Everything/API/vote.pm |  |  |  |  |  | ecore/Everything/API/vote.pm |
-| ecore/Everything/API/weblog.pm |  |  |  |  |  | ecore/Everything/API/weblog.pm |
-| ecore/Everything/API/weblogmenu.pm |  |  |  |  |  | ecore/Everything/API/weblogmenu.pm |
-| ecore/Everything/API/wheel.pm |  |  |  |  |  | ecore/Everything/API/wheel.pm |
-| ecore/Everything/API/writeup_reparent.pm |  |  |  |  |  | ecore/Everything/API/writeup_reparent.pm |
-| ecore/Everything/API/writeups.pm |  |  |  |  |  | ecore/Everything/API/writeups.pm |
-| ecore/Everything/API/writeuptypes.pm |  |  |  |  |  | ecore/Everything/API/writeuptypes.pm |
-| ecore/Everything/API/xp.pm |  |  |  |  |  | ecore/Everything/API/xp.pm |
-| ecore/Everything/Application.pm |  |  |  |  |  | ecore/Everything/Application.pm |
-| ecore/Everything/CacheQueue.pm |  |  |  |  |  | ecore/Everything/CacheQueue.pm |
-| ecore/Everything/Configuration.pm |  |  |  |  |  | ecore/Everything/Configuration.pm |
-| ecore/Everything/Constants.pm |  |  |  |  |  | ecore/Everything/Constants.pm |
-| ecore/Everything/Controller.pm |  |  |  |  |  | ecore/Everything/Controller.pm |
-| ecore/Everything/Controller/Role/BasicEdit.pm |  |  |  |  |  | ecore/Everything/Controller/Role/BasicEdit.pm |
-| ecore/Everything/Controller/achievement.pm |  |  |  |  |  | ecore/Everything/Controller/achievement.pm |
-| ecore/Everything/Controller/category.pm |  |  |  |  |  | ecore/Everything/Controller/category.pm |
-| ecore/Everything/Controller/collaboration.pm |  |  |  |  |  | ecore/Everything/Controller/collaboration.pm |
-| ecore/Everything/Controller/container.pm |  |  |  |  |  | ecore/Everything/Controller/container.pm |
-| ecore/Everything/Controller/datastash.pm |  |  |  |  |  | ecore/Everything/Controller/datastash.pm |
-| ecore/Everything/Controller/dbtable.pm |  |  |  |  |  | ecore/Everything/Controller/dbtable.pm |
-| ecore/Everything/Controller/debate.pm |  |  |  |  |  | ecore/Everything/Controller/debate.pm |
-| ecore/Everything/Controller/debatecomment.pm |  |  |  |  |  | ecore/Everything/Controller/debatecomment.pm |
-| ecore/Everything/Controller/document.pm |  |  |  |  |  | ecore/Everything/Controller/document.pm |
-| ecore/Everything/Controller/draft.pm |  |  |  |  |  | ecore/Everything/Controller/draft.pm |
-| ecore/Everything/Controller/e2client.pm |  |  |  |  |  | ecore/Everything/Controller/e2client.pm |
-| ecore/Everything/Controller/e2node.pm |  |  |  |  |  | ecore/Everything/Controller/e2node.pm |
-| ecore/Everything/Controller/e2poll.pm |  |  |  |  |  | ecore/Everything/Controller/e2poll.pm |
-| ecore/Everything/Controller/edevdoc.pm |  |  |  |  |  | ecore/Everything/Controller/edevdoc.pm |
-| ecore/Everything/Controller/fullpage.pm |  |  |  |  |  | ecore/Everything/Controller/fullpage.pm |
-| ecore/Everything/Controller/htmlcode.pm |  |  |  |  |  | ecore/Everything/Controller/htmlcode.pm |
-| ecore/Everything/Controller/htmlpage.pm |  |  |  |  |  | ecore/Everything/Controller/htmlpage.pm |
-| ecore/Everything/Controller/jsonexport.pm |  |  |  |  |  | ecore/Everything/Controller/jsonexport.pm |
-| ecore/Everything/Controller/mail.pm |  |  |  |  |  | ecore/Everything/Controller/mail.pm |
-| ecore/Everything/Controller/maintenance.pm |  |  |  |  |  | ecore/Everything/Controller/maintenance.pm |
-| ecore/Everything/Controller/node_forward.pm |  |  |  |  |  | ecore/Everything/Controller/node_forward.pm |
-| ecore/Everything/Controller/nodegroup.pm |  |  |  |  |  | ecore/Everything/Controller/nodegroup.pm |
-| ecore/Everything/Controller/nodelet.pm |  |  |  |  |  | ecore/Everything/Controller/nodelet.pm |
-| ecore/Everything/Controller/nodetype.pm |  |  |  |  |  | ecore/Everything/Controller/nodetype.pm |
-| ecore/Everything/Controller/notification.pm |  |  |  |  |  | ecore/Everything/Controller/notification.pm |
-| ecore/Everything/Controller/oppressor_document.pm |  |  |  |  |  | ecore/Everything/Controller/oppressor_document.pm |
-| ecore/Everything/Controller/oppressor_superdoc.pm |  |  |  |  |  | ecore/Everything/Controller/oppressor_superdoc.pm |
-| ecore/Everything/Controller/page.pm |  |  |  |  |  | ecore/Everything/Controller/page.pm |
-| ecore/Everything/Controller/podcast.pm |  |  |  |  |  | ecore/Everything/Controller/podcast.pm |
-| ecore/Everything/Controller/recording.pm |  |  |  |  |  | ecore/Everything/Controller/recording.pm |
-| ecore/Everything/Controller/registry.pm |  |  |  |  |  | ecore/Everything/Controller/registry.pm |
-| ecore/Everything/Controller/restricted_superdoc.pm |  |  |  |  |  | ecore/Everything/Controller/restricted_superdoc.pm |
-| ecore/Everything/Controller/room.pm |  |  |  |  |  | ecore/Everything/Controller/room.pm |
-| ecore/Everything/Controller/schema.pm |  |  |  |  |  | ecore/Everything/Controller/schema.pm |
-| ecore/Everything/Controller/setting.pm |  |  |  |  |  | ecore/Everything/Controller/setting.pm |
-| ecore/Everything/Controller/stylesheet.pm |  |  |  |  |  | ecore/Everything/Controller/stylesheet.pm |
-| ecore/Everything/Controller/superdoc.pm |  |  |  |  |  | ecore/Everything/Controller/superdoc.pm |
-| ecore/Everything/Controller/superdocnolinks.pm |  |  |  |  |  | ecore/Everything/Controller/superdocnolinks.pm |
-| ecore/Everything/Controller/ticker.pm |  |  |  |  |  | ecore/Everything/Controller/ticker.pm |
-| ecore/Everything/Controller/user.pm |  |  |  |  |  | ecore/Everything/Controller/user.pm |
-| ecore/Everything/Controller/usergroup.pm |  |  |  |  |  | ecore/Everything/Controller/usergroup.pm |
-| ecore/Everything/Controller/writeup.pm |  |  |  |  |  | ecore/Everything/Controller/writeup.pm |
-| ecore/Everything/Cron/Health.pm |  |  |  |  |  | ecore/Everything/Cron/Health.pm |
-| ecore/Everything/Cron/Runner.pm |  |  |  |  |  | ecore/Everything/Cron/Runner.pm |
-| ecore/Everything/Cron/Schedule.pm |  |  |  |  |  | ecore/Everything/Cron/Schedule.pm |
-| ecore/Everything/Cron/State.pm |  |  |  |  |  | ecore/Everything/Cron/State.pm |
-| ecore/Everything/DataStash.pm |  |  |  |  |  | ecore/Everything/DataStash.pm |
-| ecore/Everything/DataStash/altfrontpagecontent.pm |  |  |  |  |  | ecore/Everything/DataStash/altfrontpagecontent.pm |
-| ecore/Everything/DataStash/bestrecentnodes.pm |  |  |  |  |  | ecore/Everything/DataStash/bestrecentnodes.pm |
-| ecore/Everything/DataStash/coolnodes.pm |  |  |  |  |  | ecore/Everything/DataStash/coolnodes.pm |
-| ecore/Everything/DataStash/creamofthecool.pm |  |  |  |  |  | ecore/Everything/DataStash/creamofthecool.pm |
-| ecore/Everything/DataStash/dayloglinks.pm |  |  |  |  |  | ecore/Everything/DataStash/dayloglinks.pm |
-| ecore/Everything/DataStash/editing_e2nodes_with_duplicate_titles.pm |  |  |  |  |  | ecore/Everything/DataStash/editing_e2nodes_with_duplicate_titles.pm |
-| ecore/Everything/DataStash/editing_invalid_authors.pm |  |  |  |  |  | ecore/Everything/DataStash/editing_invalid_authors.pm |
-| ecore/Everything/DataStash/editing_null_node_titles.pm |  |  |  |  |  | ecore/Everything/DataStash/editing_null_node_titles.pm |
-| ecore/Everything/DataStash/editing_writeups_bad_types.pm |  |  |  |  |  | ecore/Everything/DataStash/editing_writeups_bad_types.pm |
-| ecore/Everything/DataStash/editing_writeups_broken_titles.pm |  |  |  |  |  | ecore/Everything/DataStash/editing_writeups_broken_titles.pm |
-| ecore/Everything/DataStash/editing_writeups_invalid_parents.pm |  |  |  |  |  | ecore/Everything/DataStash/editing_writeups_invalid_parents.pm |
-| ecore/Everything/DataStash/editing_writeups_linkless.pm |  |  |  |  |  | ecore/Everything/DataStash/editing_writeups_linkless.pm |
-| ecore/Everything/DataStash/editing_writeups_under_20_characters.pm |  |  |  |  |  | ecore/Everything/DataStash/editing_writeups_under_20_characters.pm |
-| ecore/Everything/DataStash/editing_writeups_without_formatting.pm |  |  |  |  |  | ecore/Everything/DataStash/editing_writeups_without_formatting.pm |
-| ecore/Everything/DataStash/frontpagenews.pm |  |  |  |  |  | ecore/Everything/DataStash/frontpagenews.pm |
-| ecore/Everything/DataStash/neglecteddrafts.pm |  |  |  |  |  | ecore/Everything/DataStash/neglecteddrafts.pm |
-| ecore/Everything/DataStash/newwriteups.pm |  |  |  |  |  | ecore/Everything/DataStash/newwriteups.pm |
-| ecore/Everything/DataStash/randomnodes.pm |  |  |  |  |  | ecore/Everything/DataStash/randomnodes.pm |
-| ecore/Everything/DataStash/reviewdrafts.pm |  |  |  |  |  | ecore/Everything/DataStash/reviewdrafts.pm |
-| ecore/Everything/DataStash/staffpicks.pm |  |  |  |  |  | ecore/Everything/DataStash/staffpicks.pm |
-| ecore/Everything/DataStash/uservarsstats.pm |  |  |  |  |  | ecore/Everything/DataStash/uservarsstats.pm |
-| ecore/Everything/Delegation/achievement.pm |  |  |  |  |  | ecore/Everything/Delegation/achievement.pm |
-| ecore/Everything/Delegation/htmlcode.pm |  |  |  |  |  | ecore/Everything/Delegation/htmlcode.pm |
-| ecore/Everything/Delegation/maintenance.pm |  |  |  |  |  | ecore/Everything/Delegation/maintenance.pm |
-| ecore/Everything/Delegation/notification.pm |  |  |  |  |  | ecore/Everything/Delegation/notification.pm |
-| ecore/Everything/Delegation/opcode.pm |  |  |  |  |  | ecore/Everything/Delegation/opcode.pm |
-| ecore/Everything/Delegation/room.pm |  |  |  |  |  | ecore/Everything/Delegation/room.pm |
-| ecore/Everything/Form/username.pm |  |  |  |  |  | ecore/Everything/Form/username.pm |
-| ecore/Everything/Globals.pm |  |  |  |  |  | ecore/Everything/Globals.pm |
-| ecore/Everything/HTML.pm |  |  |  |  |  | ecore/Everything/HTML.pm |
-| ecore/Everything/HTMLRouter.pm |  |  |  |  |  | ecore/Everything/HTMLRouter.pm |
-| ecore/Everything/HTMLShell.pm |  |  |  |  |  | ecore/Everything/HTMLShell.pm |
-| ecore/Everything/HTTP.pm |  |  |  |  |  | ecore/Everything/HTTP.pm |
-| ecore/Everything/HealthCheck.pm |  |  |  |  |  | ecore/Everything/HealthCheck.pm |
-| ecore/Everything/Link.pm |  |  |  |  |  | ecore/Everything/Link.pm |
-| ecore/Everything/Node.pm |  |  |  |  |  | ecore/Everything/Node.pm |
-| ecore/Everything/Node/achievement.pm |  |  |  |  |  | ecore/Everything/Node/achievement.pm |
-| ecore/Everything/Node/category.pm |  |  |  |  |  | ecore/Everything/Node/category.pm |
-| ecore/Everything/Node/collaboration.pm |  |  |  |  |  | ecore/Everything/Node/collaboration.pm |
-| ecore/Everything/Node/container.pm |  |  |  |  |  | ecore/Everything/Node/container.pm |
-| ecore/Everything/Node/datastash.pm |  |  |  |  |  | ecore/Everything/Node/datastash.pm |
-| ecore/Everything/Node/dbtable.pm |  |  |  |  |  | ecore/Everything/Node/dbtable.pm |
-| ecore/Everything/Node/debate.pm |  |  |  |  |  | ecore/Everything/Node/debate.pm |
-| ecore/Everything/Node/debatecomment.pm |  |  |  |  |  | ecore/Everything/Node/debatecomment.pm |
-| ecore/Everything/Node/document.pm |  |  |  |  |  | ecore/Everything/Node/document.pm |
-| ecore/Everything/Node/draft.pm |  |  |  |  |  | ecore/Everything/Node/draft.pm |
-| ecore/Everything/Node/e2client.pm |  |  |  |  |  | ecore/Everything/Node/e2client.pm |
-| ecore/Everything/Node/e2node.pm |  |  |  |  |  | ecore/Everything/Node/e2node.pm |
-| ecore/Everything/Node/e2poll.pm |  |  |  |  |  | ecore/Everything/Node/e2poll.pm |
-| ecore/Everything/Node/edevdoc.pm |  |  |  |  |  | ecore/Everything/Node/edevdoc.pm |
-| ecore/Everything/Node/feedback_policy.pm |  |  |  |  |  | ecore/Everything/Node/feedback_policy.pm |
-| ecore/Everything/Node/fullpage.pm |  |  |  |  |  | ecore/Everything/Node/fullpage.pm |
-| ecore/Everything/Node/helper/delegated.pm |  |  |  |  |  | ecore/Everything/Node/helper/delegated.pm |
-| ecore/Everything/Node/helper/group.pm |  |  |  |  |  | ecore/Everything/Node/helper/group.pm |
-| ecore/Everything/Node/helper/s3.pm |  |  |  |  |  | ecore/Everything/Node/helper/s3.pm |
-| ecore/Everything/Node/helper/setting.pm |  |  |  |  |  | ecore/Everything/Node/helper/setting.pm |
-| ecore/Everything/Node/htmlcode.pm |  |  |  |  |  | ecore/Everything/Node/htmlcode.pm |
-| ecore/Everything/Node/htmlpage.pm |  |  |  |  |  | ecore/Everything/Node/htmlpage.pm |
-| ecore/Everything/Node/image.pm |  |  |  |  |  | ecore/Everything/Node/image.pm |
-| ecore/Everything/Node/jsonexport.pm |  |  |  |  |  | ecore/Everything/Node/jsonexport.pm |
-| ecore/Everything/Node/license.pm |  |  |  |  |  | ecore/Everything/Node/license.pm |
-| ecore/Everything/Node/linktype.pm |  |  |  |  |  | ecore/Everything/Node/linktype.pm |
-| ecore/Everything/Node/mail.pm |  |  |  |  |  | ecore/Everything/Node/mail.pm |
-| ecore/Everything/Node/maintenance.pm |  |  |  |  |  | ecore/Everything/Node/maintenance.pm |
-| ecore/Everything/Node/message.pm |  |  |  |  |  | ecore/Everything/Node/message.pm |
-| ecore/Everything/Node/musicdoc.pm |  |  |  |  |  | ecore/Everything/Node/musicdoc.pm |
-| ecore/Everything/Node/musicnode.pm |  |  |  |  |  | ecore/Everything/Node/musicnode.pm |
-| ecore/Everything/Node/node_forward.pm |  |  |  |  |  | ecore/Everything/Node/node_forward.pm |
-| ecore/Everything/Node/nodegroup.pm |  |  |  |  |  | ecore/Everything/Node/nodegroup.pm |
-| ecore/Everything/Node/nodelet.pm |  |  |  |  |  | ecore/Everything/Node/nodelet.pm |
-| ecore/Everything/Node/nodetype.pm |  |  |  |  |  | ecore/Everything/Node/nodetype.pm |
-| ecore/Everything/Node/note.pm |  |  |  |  |  | ecore/Everything/Node/note.pm |
-| ecore/Everything/Node/notification.pm |  |  |  |  |  | ecore/Everything/Node/notification.pm |
-| ecore/Everything/Node/null.pm |  |  |  |  |  | ecore/Everything/Node/null.pm |
-| ecore/Everything/Node/opcode.pm |  |  |  |  |  | ecore/Everything/Node/opcode.pm |
-| ecore/Everything/Node/oppressor_document.pm |  |  |  |  |  | ecore/Everything/Node/oppressor_document.pm |
-| ecore/Everything/Node/oppressor_superdoc.pm |  |  |  |  |  | ecore/Everything/Node/oppressor_superdoc.pm |
-| ecore/Everything/Node/patch.pm |  |  |  |  |  | ecore/Everything/Node/patch.pm |
-| ecore/Everything/Node/podcast.pm |  |  |  |  |  | ecore/Everything/Node/podcast.pm |
-| ecore/Everything/Node/publication_status.pm |  |  |  |  |  | ecore/Everything/Node/publication_status.pm |
-| ecore/Everything/Node/recording.pm |  |  |  |  |  | ecore/Everything/Node/recording.pm |
-| ecore/Everything/Node/registry.pm |  |  |  |  |  | ecore/Everything/Node/registry.pm |
-| ecore/Everything/Node/restricted_superdoc.pm |  |  |  |  |  | ecore/Everything/Node/restricted_superdoc.pm |
-| ecore/Everything/Node/room.pm |  |  |  |  |  | ecore/Everything/Node/room.pm |
-| ecore/Everything/Node/schema.pm |  |  |  |  |  | ecore/Everything/Node/schema.pm |
-| ecore/Everything/Node/setting.pm |  |  |  |  |  | ecore/Everything/Node/setting.pm |
-| ecore/Everything/Node/status.pm |  |  |  |  |  | ecore/Everything/Node/status.pm |
-| ecore/Everything/Node/stylesheet.pm |  |  |  |  |  | ecore/Everything/Node/stylesheet.pm |
-| ecore/Everything/Node/superdoc.pm |  |  |  |  |  | ecore/Everything/Node/superdoc.pm |
-| ecore/Everything/Node/superdocnolinks.pm |  |  |  |  |  | ecore/Everything/Node/superdocnolinks.pm |
-| ecore/Everything/Node/sustype.pm |  |  |  |  |  | ecore/Everything/Node/sustype.pm |
-| ecore/Everything/Node/ticker.pm |  |  |  |  |  | ecore/Everything/Node/ticker.pm |
-| ecore/Everything/Node/ticket_type.pm |  |  |  |  |  | ecore/Everything/Node/ticket_type.pm |
-| ecore/Everything/Node/user.pm |  |  |  |  |  | ecore/Everything/Node/user.pm |
-| ecore/Everything/Node/useraction.pm |  |  |  |  |  | ecore/Everything/Node/useraction.pm |
-| ecore/Everything/Node/usergroup.pm |  |  |  |  |  | ecore/Everything/Node/usergroup.pm |
-| ecore/Everything/Node/writeup.pm |  |  |  |  |  | ecore/Everything/Node/writeup.pm |
-| ecore/Everything/Node/writeup_feedback.pm |  |  |  |  |  | ecore/Everything/Node/writeup_feedback.pm |
-| ecore/Everything/Node/writeuptype.pm |  |  |  |  |  | ecore/Everything/Node/writeuptype.pm |
-| ecore/Everything/NodeBase.pm |  |  |  |  |  | ecore/Everything/NodeBase.pm |
-| ecore/Everything/NodeCache.pm |  |  |  |  |  | ecore/Everything/NodeCache.pm |
-| ecore/Everything/Page.pm |  |  |  |  |  | ecore/Everything/Page.pm |
-| ecore/Everything/Page/25.pm |  |  |  |  |  | ecore/Everything/Page/25.pm |
-| ecore/Everything/Page/_unimplemented.pm |  |  |  |  |  | ecore/Everything/Page/_unimplemented.pm |
-| ecore/Everything/Page/a_year_ago_today.pm |  |  |  |  |  | ecore/Everything/Page/a_year_ago_today.pm |
-| ecore/Everything/Page/about_nobody.pm |  |  |  |  |  | ecore/Everything/Page/about_nobody.pm |
-| ecore/Everything/Page/admin_settings.pm |  |  |  |  |  | ecore/Everything/Page/admin_settings.pm |
-| ecore/Everything/Page/advanced_settings.pm |  |  |  |  |  | ecore/Everything/Page/advanced_settings.pm |
-| ecore/Everything/Page/alphabetizer.pm |  |  |  |  |  | ecore/Everything/Page/alphabetizer.pm |
-| ecore/Everything/Page/altar_of_sacrifice.pm |  |  |  |  |  | ecore/Everything/Page/altar_of_sacrifice.pm |
-| ecore/Everything/Page/ask_everything_do_i_have_the_swine_flu.pm |  |  |  |  |  | ecore/Everything/Page/ask_everything_do_i_have_the_swine_flu.pm |
-| ecore/Everything/Page/available_rooms.pm |  |  |  |  |  | ecore/Everything/Page/available_rooms.pm |
-| ecore/Everything/Page/available_rooms_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/available_rooms_xml_ticker.pm |
-| ecore/Everything/Page/bad_spellings_listing.pm |  |  |  |  |  | ecore/Everything/Page/bad_spellings_listing.pm |
-| ecore/Everything/Page/bestow_cools.pm |  |  |  |  |  | ecore/Everything/Page/bestow_cools.pm |
-| ecore/Everything/Page/bestow_easter_eggs.pm |  |  |  |  |  | ecore/Everything/Page/bestow_easter_eggs.pm |
-| ecore/Everything/Page/between_the_cracks.pm |  |  |  |  |  | ecore/Everything/Page/between_the_cracks.pm |
-| ecore/Everything/Page/blind_voting_booth.pm |  |  |  |  |  | ecore/Everything/Page/blind_voting_booth.pm |
-| ecore/Everything/Page/bounty_hunters_wanted.pm |  |  |  |  |  | ecore/Everything/Page/bounty_hunters_wanted.pm |
-| ecore/Everything/Page/buffalo_generator.pm |  |  |  |  |  | ecore/Everything/Page/buffalo_generator.pm |
-| ecore/Everything/Page/buffalo_haiku_generator.pm |  |  |  |  |  | ecore/Everything/Page/buffalo_haiku_generator.pm |
-| ecore/Everything/Page/cache_dump.pm |  |  |  |  |  | ecore/Everything/Page/cache_dump.pm |
-| ecore/Everything/Page/caja_de_arena.pm |  |  |  |  |  | ecore/Everything/Page/caja_de_arena.pm |
-| ecore/Everything/Page/chatterbox_help_topics.pm |  |  |  |  |  | ecore/Everything/Page/chatterbox_help_topics.pm |
-| ecore/Everything/Page/chatterbox_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/chatterbox_xml_ticker.pm |
-| ecore/Everything/Page/chatterlight.pm |  |  |  |  |  | ecore/Everything/Page/chatterlight.pm |
-| ecore/Everything/Page/chatterlight_classic.pm |  |  |  |  |  | ecore/Everything/Page/chatterlight_classic.pm |
-| ecore/Everything/Page/chatterlighter.pm |  |  |  |  |  | ecore/Everything/Page/chatterlighter.pm |
-| ecore/Everything/Page/client_version_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/client_version_xml_ticker.pm |
-| ecore/Everything/Page/clientdev_home.pm |  |  |  |  |  | ecore/Everything/Page/clientdev_home.pm |
-| ecore/Everything/Page/confirm_password.pm |  |  |  |  |  | ecore/Everything/Page/confirm_password.pm |
-| ecore/Everything/Page/content_reports.pm |  |  |  |  |  | ecore/Everything/Page/content_reports.pm |
-| ecore/Everything/Page/cool_archive.pm |  |  |  |  |  | ecore/Everything/Page/cool_archive.pm |
-| ecore/Everything/Page/cool_archive_atom_feed.pm |  |  |  |  |  | ecore/Everything/Page/cool_archive_atom_feed.pm |
-| ecore/Everything/Page/cool_nodes_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/cool_nodes_xml_ticker.pm |
-| ecore/Everything/Page/cool_nodes_xml_ticker_ii.pm |  |  |  |  |  | ecore/Everything/Page/cool_nodes_xml_ticker_ii.pm |
-| ecore/Everything/Page/costume_remover.pm |  |  |  |  |  | ecore/Everything/Page/costume_remover.pm |
-| ecore/Everything/Page/create_a_registry.pm |  |  |  |  |  | ecore/Everything/Page/create_a_registry.pm |
-| ecore/Everything/Page/create_category.pm |  |  |  |  |  | ecore/Everything/Page/create_category.pm |
-| ecore/Everything/Page/create_node.pm |  |  |  |  |  | ecore/Everything/Page/create_node.pm |
-| ecore/Everything/Page/create_room.pm |  |  |  |  |  | ecore/Everything/Page/create_room.pm |
-| ecore/Everything/Page/database_lag_o_meter.pm |  |  |  |  |  | ecore/Everything/Page/database_lag_o_meter.pm |
-| ecore/Everything/Page/decloaker.pm |  |  |  |  |  | ecore/Everything/Page/decloaker.pm |
-| ecore/Everything/Page/display_categories.pm |  |  |  |  |  | ecore/Everything/Page/display_categories.pm |
-| ecore/Everything/Page/do_you_c_what_i_c.pm |  |  |  |  |  | ecore/Everything/Page/do_you_c_what_i_c.pm |
-| ecore/Everything/Page/dr_nate_s_secret_lab.pm |  |  |  |  |  | ecore/Everything/Page/dr_nate_s_secret_lab.pm |
-| ecore/Everything/Page/drafts.pm |  |  |  |  |  | ecore/Everything/Page/drafts.pm |
-| ecore/Everything/Page/drafts_for_review.pm |  |  |  |  |  | ecore/Everything/Page/drafts_for_review.pm |
-| ecore/Everything/Page/duplicates_found.pm |  |  |  |  |  | ecore/Everything/Page/duplicates_found.pm |
-| ecore/Everything/Page/e2_acceptable_use_policy.pm |  |  |  |  |  | ecore/Everything/Page/e2_acceptable_use_policy.pm |
-| ecore/Everything/Page/e2_bouncer.pm |  |  |  |  |  | ecore/Everything/Page/e2_bouncer.pm |
-| ecore/Everything/Page/e2_collaboration_nodes.pm |  |  |  |  |  | ecore/Everything/Page/e2_collaboration_nodes.pm |
-| ecore/Everything/Page/e2_color_toy.pm |  |  |  |  |  | ecore/Everything/Page/e2_color_toy.pm |
-| ecore/Everything/Page/e2_editor_beta.pm |  |  |  |  |  | ecore/Everything/Page/e2_editor_beta.pm |
-| ecore/Everything/Page/e2_full_text_search.pm |  |  |  |  |  | ecore/Everything/Page/e2_full_text_search.pm |
-| ecore/Everything/Page/e2_gift_shop.pm |  |  |  |  |  | ecore/Everything/Page/e2_gift_shop.pm |
-| ecore/Everything/Page/e2_marble_shop.pm |  |  |  |  |  | ecore/Everything/Page/e2_marble_shop.pm |
-| ecore/Everything/Page/e2_penny_jar.pm |  |  |  |  |  | ecore/Everything/Page/e2_penny_jar.pm |
-| ecore/Everything/Page/e2_rot13_encoder.pm |  |  |  |  |  | ecore/Everything/Page/e2_rot13_encoder.pm |
-| ecore/Everything/Page/e2_source_code_formatter.pm |  |  |  |  |  | ecore/Everything/Page/e2_source_code_formatter.pm |
-| ecore/Everything/Page/e2_sperm_counter.pm |  |  |  |  |  | ecore/Everything/Page/e2_sperm_counter.pm |
-| ecore/Everything/Page/e2_staff.pm |  |  |  |  |  | ecore/Everything/Page/e2_staff.pm |
-| ecore/Everything/Page/e2_word_counter.pm |  |  |  |  |  | ecore/Everything/Page/e2_word_counter.pm |
-| ecore/Everything/Page/e2_xml_search_interface.pm |  |  |  |  |  | ecore/Everything/Page/e2_xml_search_interface.pm |
-| ecore/Everything/Page/e2n.pm |  |  |  |  |  | ecore/Everything/Page/e2n.pm |
-| ecore/Everything/Page/e2node_reparenter.pm |  |  |  |  |  | ecore/Everything/Page/e2node_reparenter.pm |
-| ecore/Everything/Page/edev_documentation_index.pm |  |  |  |  |  | ecore/Everything/Page/edev_documentation_index.pm |
-| ecore/Everything/Page/edev_faq.pm |  |  |  |  |  | ecore/Everything/Page/edev_faq.pm |
-| ecore/Everything/Page/edit_weblog_menu.pm |  |  |  |  |  | ecore/Everything/Page/edit_weblog_menu.pm |
-| ecore/Everything/Page/editor_cools_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/editor_cools_xml_ticker.pm |
-| ecore/Everything/Page/editor_endorsements.pm |  |  |  |  |  | ecore/Everything/Page/editor_endorsements.pm |
-| ecore/Everything/Page/ekn.pm |  |  |  |  |  | ecore/Everything/Page/ekn.pm |
-| ecore/Everything/Page/enn.pm |  |  |  |  |  | ecore/Everything/Page/enn.pm |
-| ecore/Everything/Page/enrichify.pm |  |  |  |  |  | ecore/Everything/Page/enrichify.pm |
-| ecore/Everything/Page/eqs_nohtml.pm |  |  |  |  |  | ecore/Everything/Page/eqs_nohtml.pm |
-| ecore/Everything/Page/everything2_elsewhere.pm |  |  |  |  |  | ecore/Everything/Page/everything2_elsewhere.pm |
-| ecore/Everything/Page/everything2_user_relations_e2contact_and_chanops.pm |  |  |  |  |  | ecore/Everything/Page/everything2_user_relations_e2contact_and_chanops.pm |
-| ecore/Everything/Page/everything_data_pages.pm |  |  |  |  |  | ecore/Everything/Page/everything_data_pages.pm |
-| ecore/Everything/Page/everything_document_directory.pm |  |  |  |  |  | ecore/Everything/Page/everything_document_directory.pm |
-| ecore/Everything/Page/everything_finger.pm |  |  |  |  |  | ecore/Everything/Page/everything_finger.pm |
-| ecore/Everything/Page/everything_i_ching.pm |  |  |  |  |  | ecore/Everything/Page/everything_i_ching.pm |
-| ecore/Everything/Page/everything_new_nodes.pm |  |  |  |  |  | ecore/Everything/Page/everything_new_nodes.pm |
-| ecore/Everything/Page/everything_poll_archive.pm |  |  |  |  |  | ecore/Everything/Page/everything_poll_archive.pm |
-| ecore/Everything/Page/everything_poll_creator.pm |  |  |  |  |  | ecore/Everything/Page/everything_poll_creator.pm |
-| ecore/Everything/Page/everything_poll_directory.pm |  |  |  |  |  | ecore/Everything/Page/everything_poll_directory.pm |
-| ecore/Everything/Page/everything_publication_directory.pm |  |  |  |  |  | ecore/Everything/Page/everything_publication_directory.pm |
-| ecore/Everything/Page/everything_quote_server.pm |  |  |  |  |  | ecore/Everything/Page/everything_quote_server.pm |
-| ecore/Everything/Page/everything_s_best_users.pm |  |  |  |  |  | ecore/Everything/Page/everything_s_best_users.pm |
-| ecore/Everything/Page/everything_s_best_users_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/everything_s_best_users_xml_ticker.pm |
-| ecore/Everything/Page/everything_s_best_writeups.pm |  |  |  |  |  | ecore/Everything/Page/everything_s_best_writeups.pm |
-| ecore/Everything/Page/everything_s_biggest_stars.pm |  |  |  |  |  | ecore/Everything/Page/everything_s_biggest_stars.pm |
-| ecore/Everything/Page/everything_s_most_wanted.pm |  |  |  |  |  | ecore/Everything/Page/everything_s_most_wanted.pm |
-| ecore/Everything/Page/everything_s_obscure_writeups.pm |  |  |  |  |  | ecore/Everything/Page/everything_s_obscure_writeups.pm |
-| ecore/Everything/Page/everything_s_richest_noders.pm |  |  |  |  |  | ecore/Everything/Page/everything_s_richest_noders.pm |
-| ecore/Everything/Page/everything_statistics.pm |  |  |  |  |  | ecore/Everything/Page/everything_statistics.pm |
-| ecore/Everything/Page/everything_user_poll.pm |  |  |  |  |  | ecore/Everything/Page/everything_user_poll.pm |
-| ecore/Everything/Page/everything_user_search.pm |  |  |  |  |  | ecore/Everything/Page/everything_user_search.pm |
-| ecore/Everything/Page/faq_editor.pm |  |  |  |  |  | ecore/Everything/Page/faq_editor.pm |
-| ecore/Everything/Page/feed_edb.pm |  |  |  |  |  | ecore/Everything/Page/feed_edb.pm |
-| ecore/Everything/Page/fezisms_generator.pm |  |  |  |  |  | ecore/Everything/Page/fezisms_generator.pm |
-| ecore/Everything/Page/fiery_teddy_bear_suit.pm |  |  |  |  |  | ecore/Everything/Page/fiery_teddy_bear_suit.pm |
-| ecore/Everything/Page/findings.pm |  |  |  |  |  | ecore/Everything/Page/findings.pm |
-| ecore/Everything/Page/fresh_blood.pm |  |  |  |  |  | ecore/Everything/Page/fresh_blood.pm |
-| ecore/Everything/Page/freshly_bloodied.pm |  |  |  |  |  | ecore/Everything/Page/freshly_bloodied.pm |
-| ecore/Everything/Page/giant_teddy_bear_suit.pm |  |  |  |  |  | ecore/Everything/Page/giant_teddy_bear_suit.pm |
-| ecore/Everything/Page/gnl.pm |  |  |  |  |  | ecore/Everything/Page/gnl.pm |
-| ecore/Everything/Page/go_outside.pm |  |  |  |  |  | ecore/Everything/Page/go_outside.pm |
-| ecore/Everything/Page/golden_trinkets.pm |  |  |  |  |  | ecore/Everything/Page/golden_trinkets.pm |
-| ecore/Everything/Page/gp_optouts.pm |  |  |  |  |  | ecore/Everything/Page/gp_optouts.pm |
-| ecore/Everything/Page/guest_front_page.pm |  |  |  |  |  | ecore/Everything/Page/guest_front_page.pm |
-| ecore/Everything/Page/historical_iron_noder_stats.pm |  |  |  |  |  | ecore/Everything/Page/historical_iron_noder_stats.pm |
-| ecore/Everything/Page/homenode_inspector.pm |  |  |  |  |  | ecore/Everything/Page/homenode_inspector.pm |
-| ecore/Everything/Page/ip2name.pm |  |  |  |  |  | ecore/Everything/Page/ip2name.pm |
-| ecore/Everything/Page/ip_blacklist.pm |  |  |  |  |  | ecore/Everything/Page/ip_blacklist.pm |
-| ecore/Everything/Page/ip_hunter.pm |  |  |  |  |  | ecore/Everything/Page/ip_hunter.pm |
-| ecore/Everything/Page/ipfrom.pm |  |  |  |  |  | ecore/Everything/Page/ipfrom.pm |
-| ecore/Everything/Page/iron_noder_progress.pm |  |  |  |  |  | ecore/Everything/Page/iron_noder_progress.pm |
-| ecore/Everything/Page/is_it_april_fools_day_yet.pm |  |  |  |  |  | ecore/Everything/Page/is_it_april_fools_day_yet.pm |
-| ecore/Everything/Page/is_it_christmas_yet.pm |  |  |  |  |  | ecore/Everything/Page/is_it_christmas_yet.pm |
-| ecore/Everything/Page/is_it_halloween_yet.pm |  |  |  |  |  | ecore/Everything/Page/is_it_halloween_yet.pm |
-| ecore/Everything/Page/is_it_new_year_s_day_yet.pm |  |  |  |  |  | ecore/Everything/Page/is_it_new_year_s_day_yet.pm |
-| ecore/Everything/Page/is_it_new_year_s_eve_yet.pm |  |  |  |  |  | ecore/Everything/Page/is_it_new_year_s_eve_yet.pm |
-| ecore/Everything/Page/klaproth_van_lines.pm |  |  |  |  |  | ecore/Everything/Page/klaproth_van_lines.pm |
-| ecore/Everything/Page/level_distribution.pm |  |  |  |  |  | ecore/Everything/Page/level_distribution.pm |
-| ecore/Everything/Page/list_html_tags.pm |  |  |  |  |  | ecore/Everything/Page/list_html_tags.pm |
-| ecore/Everything/Page/list_nodes_of_type.pm |  |  |  |  |  | ecore/Everything/Page/list_nodes_of_type.pm |
-| ecore/Everything/Page/log_archive.pm |  |  |  |  |  | ecore/Everything/Page/log_archive.pm |
-| ecore/Everything/Page/login.pm |  |  |  |  |  | ecore/Everything/Page/login.pm |
-| ecore/Everything/Page/macro_faq.pm |  |  |  |  |  | ecore/Everything/Page/macro_faq.pm |
-| ecore/Everything/Page/magical_writeup_reparenter.pm |  |  |  |  |  | ecore/Everything/Page/magical_writeup_reparenter.pm |
-| ecore/Everything/Page/maintenance_nodes_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/maintenance_nodes_xml_ticker.pm |
-| ecore/Everything/Page/manna_from_heaven.pm |  |  |  |  |  | ecore/Everything/Page/manna_from_heaven.pm |
-| ecore/Everything/Page/mark_all_discussions_as_read.pm |  |  |  |  |  | ecore/Everything/Page/mark_all_discussions_as_read.pm |
-| ecore/Everything/Page/mass_ip_blacklister.pm |  |  |  |  |  | ecore/Everything/Page/mass_ip_blacklister.pm |
-| ecore/Everything/Page/message_inbox.pm |  |  |  |  |  | ecore/Everything/Page/message_inbox.pm |
-| ecore/Everything/Page/message_outbox.pm |  |  |  |  |  | ecore/Everything/Page/message_outbox.pm |
-| ecore/Everything/Page/my_achievements.pm |  |  |  |  |  | ecore/Everything/Page/my_achievements.pm |
-| ecore/Everything/Page/my_big_writeup_list.pm |  |  |  |  |  | ecore/Everything/Page/my_big_writeup_list.pm |
-| ecore/Everything/Page/my_recent_writeups.pm |  |  |  |  |  | ecore/Everything/Page/my_recent_writeups.pm |
-| ecore/Everything/Page/my_votes_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/my_votes_xml_ticker.pm |
-| ecore/Everything/Page/nate_s_secret_unborg_doc.pm |  |  |  |  |  | ecore/Everything/Page/nate_s_secret_unborg_doc.pm |
-| ecore/Everything/Page/new_nodes_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/new_nodes_xml_ticker.pm |
-| ecore/Everything/Page/new_user_images.pm |  |  |  |  |  | ecore/Everything/Page/new_user_images.pm |
-| ecore/Everything/Page/new_writeups_atom_feed.pm |  |  |  |  |  | ecore/Everything/Page/new_writeups_atom_feed.pm |
-| ecore/Everything/Page/new_writeups_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/new_writeups_xml_ticker.pm |
-| ecore/Everything/Page/news_archives.pm |  |  |  |  |  | ecore/Everything/Page/news_archives.pm |
-| ecore/Everything/Page/news_for_noders_stuff_that_matters.pm |  |  |  |  |  | ecore/Everything/Page/news_for_noders_stuff_that_matters.pm |
-| ecore/Everything/Page/node_backup.pm |  |  |  |  |  | ecore/Everything/Page/node_backup.pm |
-| ecore/Everything/Page/node_forbiddance.pm |  |  |  |  |  | ecore/Everything/Page/node_forbiddance.pm |
-| ecore/Everything/Page/node_heaven_title_search.pm |  |  |  |  |  | ecore/Everything/Page/node_heaven_title_search.pm |
-| ecore/Everything/Page/node_heaven_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/node_heaven_xml_ticker.pm |
-| ecore/Everything/Page/node_notes_by_editor.pm |  |  |  |  |  | ecore/Everything/Page/node_notes_by_editor.pm |
-| ecore/Everything/Page/node_parameter_editor.pm |  |  |  |  |  | ecore/Everything/Page/node_parameter_editor.pm |
-| ecore/Everything/Page/node_row.pm |  |  |  |  |  | ecore/Everything/Page/node_row.pm |
-| ecore/Everything/Page/node_tracker.pm |  |  |  |  |  | ecore/Everything/Page/node_tracker.pm |
-| ecore/Everything/Page/nodelet_settings.pm |  |  |  |  |  | ecore/Everything/Page/nodelet_settings.pm |
-| ecore/Everything/Page/nodes_of_the_year.pm |  |  |  |  |  | ecore/Everything/Page/nodes_of_the_year.pm |
-| ecore/Everything/Page/nodeshells.pm |  |  |  |  |  | ecore/Everything/Page/nodeshells.pm |
-| ecore/Everything/Page/nodetype_changer.pm |  |  |  |  |  | ecore/Everything/Page/nodetype_changer.pm |
-| ecore/Everything/Page/noding_speedometer.pm |  |  |  |  |  | ecore/Everything/Page/noding_speedometer.pm |
-| ecore/Everything/Page/notelet_editor.pm |  |  |  |  |  | ecore/Everything/Page/notelet_editor.pm |
-| ecore/Everything/Page/nothing_found.pm |  |  |  |  |  | ecore/Everything/Page/nothing_found.pm |
-| ecore/Everything/Page/oblique_strategies_garden.pm |  |  |  |  |  | ecore/Everything/Page/oblique_strategies_garden.pm |
-| ecore/Everything/Page/old_writeup_settings.pm |  |  |  |  |  | ecore/Everything/Page/old_writeup_settings.pm |
-| ecore/Everything/Page/online_only_msg.pm |  |  |  |  |  | ecore/Everything/Page/online_only_msg.pm |
-| ecore/Everything/Page/other_users_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/other_users_xml_ticker.pm |
-| ecore/Everything/Page/other_users_xml_ticker_ii.pm |  |  |  |  |  | ecore/Everything/Page/other_users_xml_ticker_ii.pm |
-| ecore/Everything/Page/page_of_cool.pm |  |  |  |  |  | ecore/Everything/Page/page_of_cool.pm |
-| ecore/Everything/Page/permission_denied.pm |  |  |  |  |  | ecore/Everything/Page/permission_denied.pm |
-| ecore/Everything/Page/personal_session_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/personal_session_xml_ticker.pm |
-| ecore/Everything/Page/piercisms_generator.pm |  |  |  |  |  | ecore/Everything/Page/piercisms_generator.pm |
-| ecore/Everything/Page/pit_of_abomination.pm |  |  |  |  |  | ecore/Everything/Page/pit_of_abomination.pm |
-| ecore/Everything/Page/podcast_rss_feed.pm |  |  |  |  |  | ecore/Everything/Page/podcast_rss_feed.pm |
-| ecore/Everything/Page/popular_registries.pm |  |  |  |  |  | ecore/Everything/Page/popular_registries.pm |
-| ecore/Everything/Page/private_message_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/private_message_xml_ticker.pm |
-| ecore/Everything/Page/quick_rename.pm |  |  |  |  |  | ecore/Everything/Page/quick_rename.pm |
-| ecore/Everything/Page/random_nodes_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/random_nodes_xml_ticker.pm |
-| ecore/Everything/Page/random_nodeshells.pm |  |  |  |  |  | ecore/Everything/Page/random_nodeshells.pm |
-| ecore/Everything/Page/raw_vars_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/raw_vars_xml_ticker.pm |
-| ecore/Everything/Page/rdf_search.pm |  |  |  |  |  | ecore/Everything/Page/rdf_search.pm |
-| ecore/Everything/Page/recalculate_xp.pm |  |  |  |  |  | ecore/Everything/Page/recalculate_xp.pm |
-| ecore/Everything/Page/recalculated_users.pm |  |  |  |  |  | ecore/Everything/Page/recalculated_users.pm |
-| ecore/Everything/Page/recent_node_notes.pm |  |  |  |  |  | ecore/Everything/Page/recent_node_notes.pm |
-| ecore/Everything/Page/recent_registry_entries.pm |  |  |  |  |  | ecore/Everything/Page/recent_registry_entries.pm |
-| ecore/Everything/Page/recent_users.pm |  |  |  |  |  | ecore/Everything/Page/recent_users.pm |
-| ecore/Everything/Page/registry_information.pm |  |  |  |  |  | ecore/Everything/Page/registry_information.pm |
-| ecore/Everything/Page/renunciation_chainsaw.pm |  |  |  |  |  | ecore/Everything/Page/renunciation_chainsaw.pm |
-| ecore/Everything/Page/reputation_graph.pm |  |  |  |  |  | ecore/Everything/Page/reputation_graph.pm |
-| ecore/Everything/Page/reputation_graph_horizontal.pm |  |  |  |  |  | ecore/Everything/Page/reputation_graph_horizontal.pm |
-| ecore/Everything/Page/reset_password.pm |  |  |  |  |  | ecore/Everything/Page/reset_password.pm |
-| ecore/Everything/Page/sanctify_user.pm |  |  |  |  |  | ecore/Everything/Page/sanctify_user.pm |
-| ecore/Everything/Page/security_monitor.pm |  |  |  |  |  | ecore/Everything/Page/security_monitor.pm |
-| ecore/Everything/Page/server_telemetry.pm |  |  |  |  |  | ecore/Everything/Page/server_telemetry.pm |
-| ecore/Everything/Page/settings.pm |  |  |  |  |  | ecore/Everything/Page/settings.pm |
-| ecore/Everything/Page/short_url_lookup.pm |  |  |  |  |  | ecore/Everything/Page/short_url_lookup.pm |
-| ecore/Everything/Page/show_user_vars.pm |  |  |  |  |  | ecore/Everything/Page/show_user_vars.pm |
-| ecore/Everything/Page/sign_up.pm |  |  |  |  |  | ecore/Everything/Page/sign_up.pm |
-| ecore/Everything/Page/silver_trinkets.pm |  |  |  |  |  | ecore/Everything/Page/silver_trinkets.pm |
-| ecore/Everything/Page/simple_usergroup_editor.pm |  |  |  |  |  | ecore/Everything/Page/simple_usergroup_editor.pm |
-| ecore/Everything/Page/site_trajectory.pm |  |  |  |  |  | ecore/Everything/Page/site_trajectory.pm |
-| ecore/Everything/Page/site_trajectory_2.pm |  |  |  |  |  | ecore/Everything/Page/site_trajectory_2.pm |
-| ecore/Everything/Page/spam_cannon.pm |  |  |  |  |  | ecore/Everything/Page/spam_cannon.pm |
-| ecore/Everything/Page/sql_prompt.pm |  |  |  |  |  | ecore/Everything/Page/sql_prompt.pm |
-| ecore/Everything/Page/style_defacer.pm |  |  |  |  |  | ecore/Everything/Page/style_defacer.pm |
-| ecore/Everything/Page/super_mailbox.pm |  |  |  |  |  | ecore/Everything/Page/super_mailbox.pm |
-| ecore/Everything/Page/superbless.pm |  |  |  |  |  | ecore/Everything/Page/superbless.pm |
-| ecore/Everything/Page/suspension_info.pm |  |  |  |  |  | ecore/Everything/Page/suspension_info.pm |
-| ecore/Everything/Page/teddisms_generator.pm |  |  |  |  |  | ecore/Everything/Page/teddisms_generator.pm |
-| ecore/Everything/Page/text_formatter.pm |  |  |  |  |  | ecore/Everything/Page/text_formatter.pm |
-| ecore/Everything/Page/the_borg_clinic.pm |  |  |  |  |  | ecore/Everything/Page/the_borg_clinic.pm |
-| ecore/Everything/Page/the_catwalk.pm |  |  |  |  |  | ecore/Everything/Page/the_catwalk.pm |
-| ecore/Everything/Page/the_costume_shop.pm |  |  |  |  |  | ecore/Everything/Page/the_costume_shop.pm |
-| ecore/Everything/Page/the_everything2_voting_experience_system.pm |  |  |  |  |  | ecore/Everything/Page/the_everything2_voting_experience_system.pm |
-| ecore/Everything/Page/the_killing_floor.pm |  |  |  |  |  | ecore/Everything/Page/the_killing_floor.pm |
-| ecore/Everything/Page/the_killing_floor_ii.pm |  |  |  |  |  | ecore/Everything/Page/the_killing_floor_ii.pm |
-| ecore/Everything/Page/the_node_crypt.pm |  |  |  |  |  | ecore/Everything/Page/the_node_crypt.pm |
-| ecore/Everything/Page/the_nodeshell_hopper.pm |  |  |  |  |  | ecore/Everything/Page/the_nodeshell_hopper.pm |
-| ecore/Everything/Page/the_old_hooked_pole.pm |  |  |  |  |  | ecore/Everything/Page/the_old_hooked_pole.pm |
-| ecore/Everything/Page/the_oracle.pm |  |  |  |  |  | ecore/Everything/Page/the_oracle.pm |
-| ecore/Everything/Page/the_oracle_classic.pm |  |  |  |  |  | ecore/Everything/Page/the_oracle_classic.pm |
-| ecore/Everything/Page/the_recommender.pm |  |  |  |  |  | ecore/Everything/Page/the_recommender.pm |
-| ecore/Everything/Page/the_registries.pm |  |  |  |  |  | ecore/Everything/Page/the_registries.pm |
-| ecore/Everything/Page/the_tokenator.pm |  |  |  |  |  | ecore/Everything/Page/the_tokenator.pm |
-| ecore/Everything/Page/the_well_of_cool.pm |  |  |  |  |  | ecore/Everything/Page/the_well_of_cool.pm |
-| ecore/Everything/Page/theme_nirvana.pm |  |  |  |  |  | ecore/Everything/Page/theme_nirvana.pm |
-| ecore/Everything/Page/time_since_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/time_since_xml_ticker.pm |
-| ecore/Everything/Page/topic_archive.pm |  |  |  |  |  | ecore/Everything/Page/topic_archive.pm |
-| ecore/Everything/Page/universal_message_json_ticker.pm |  |  |  |  |  | ecore/Everything/Page/universal_message_json_ticker.pm |
-| ecore/Everything/Page/universal_message_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/universal_message_xml_ticker.pm |
-| ecore/Everything/Page/user_information_xml.pm |  |  |  |  |  | ecore/Everything/Page/user_information_xml.pm |
-| ecore/Everything/Page/user_search_xml_ticker.pm |  |  |  |  |  | ecore/Everything/Page/user_search_xml_ticker.pm |
-| ecore/Everything/Page/user_search_xml_ticker_ii.pm |  |  |  |  |  | ecore/Everything/Page/user_search_xml_ticker_ii.pm |
-| ecore/Everything/Page/user_statistics.pm |  |  |  |  |  | ecore/Everything/Page/user_statistics.pm |
-| ecore/Everything/Page/usergroup_attendance_monitor.pm |  |  |  |  |  | ecore/Everything/Page/usergroup_attendance_monitor.pm |
-| ecore/Everything/Page/usergroup_discussions.pm |  |  |  |  |  | ecore/Everything/Page/usergroup_discussions.pm |
-| ecore/Everything/Page/usergroup_message_archive.pm |  |  |  |  |  | ecore/Everything/Page/usergroup_message_archive.pm |
-| ecore/Everything/Page/usergroup_message_archive_manager.pm |  |  |  |  |  | ecore/Everything/Page/usergroup_message_archive_manager.pm |
-| ecore/Everything/Page/usergroup_picks.pm |  |  |  |  |  | ecore/Everything/Page/usergroup_picks.pm |
-| ecore/Everything/Page/usergroup_press_gang.pm |  |  |  |  |  | ecore/Everything/Page/usergroup_press_gang.pm |
-| ecore/Everything/Page/users_with_infravision.pm |  |  |  |  |  | ecore/Everything/Page/users_with_infravision.pm |
-| ecore/Everything/Page/viewvars.pm |  |  |  |  |  | ecore/Everything/Page/viewvars.pm |
-| ecore/Everything/Page/voting_data.pm |  |  |  |  |  | ecore/Everything/Page/voting_data.pm |
-| ecore/Everything/Page/voting_oracle.pm |  |  |  |  |  | ecore/Everything/Page/voting_oracle.pm |
-| ecore/Everything/Page/websterbless.pm |  |  |  |  |  | ecore/Everything/Page/websterbless.pm |
-| ecore/Everything/Page/welcome_to_everything.pm |  |  |  |  |  | ecore/Everything/Page/welcome_to_everything.pm |
-| ecore/Everything/Page/wharfinger_s_linebreaker.pm |  |  |  |  |  | ecore/Everything/Page/wharfinger_s_linebreaker.pm |
-| ecore/Everything/Page/what_does_what.pm |  |  |  |  |  | ecore/Everything/Page/what_does_what.pm |
-| ecore/Everything/Page/what_to_do_if_e2_goes_down.pm |  |  |  |  |  | ecore/Everything/Page/what_to_do_if_e2_goes_down.pm |
-| ecore/Everything/Page/wheel_of_surprise.pm |  |  |  |  |  | ecore/Everything/Page/wheel_of_surprise.pm |
-| ecore/Everything/Page/who_is_doing_what.pm |  |  |  |  |  | ecore/Everything/Page/who_is_doing_what.pm |
-| ecore/Everything/Page/who_killed_what.pm |  |  |  |  |  | ecore/Everything/Page/who_killed_what.pm |
-| ecore/Everything/Page/word_messer_upper.pm |  |  |  |  |  | ecore/Everything/Page/word_messer_upper.pm |
-| ecore/Everything/Page/writeups_by_type.pm |  |  |  |  |  | ecore/Everything/Page/writeups_by_type.pm |
-| ecore/Everything/Page/xml_interfaces_ticker.pm |  |  |  |  |  | ecore/Everything/Page/xml_interfaces_ticker.pm |
-| ecore/Everything/Page/xp_superbless.pm |  |  |  |  |  | ecore/Everything/Page/xp_superbless.pm |
-| ecore/Everything/Page/your_filled_nodeshells.pm |  |  |  |  |  | ecore/Everything/Page/your_filled_nodeshells.pm |
-| ecore/Everything/Page/your_gravatar.pm |  |  |  |  |  | ecore/Everything/Page/your_gravatar.pm |
-| ecore/Everything/Page/your_ignore_list.pm |  |  |  |  |  | ecore/Everything/Page/your_ignore_list.pm |
-| ecore/Everything/Page/your_insured_writeups.pm |  |  |  |  |  | ecore/Everything/Page/your_insured_writeups.pm |
-| ecore/Everything/Page/your_nodeshells.pm |  |  |  |  |  | ecore/Everything/Page/your_nodeshells.pm |
-| ecore/Everything/Page/zenmastery.pm |  |  |  |  |  | ecore/Everything/Page/zenmastery.pm |
-| ecore/Everything/PageMetadata.pm |  |  |  |  |  | ecore/Everything/PageMetadata.pm |
-| ecore/Everything/PageState.pm |  |  |  |  |  | ecore/Everything/PageState.pm |
-| ecore/Everything/PermissionResult.pm |  |  |  |  |  | ecore/Everything/PermissionResult.pm |
-| ecore/Everything/PermissionResult/OK.pm |  |  |  |  |  | ecore/Everything/PermissionResult/OK.pm |
-| ecore/Everything/PermissionResult/PermissionDenied.pm |  |  |  |  |  | ecore/Everything/PermissionResult/PermissionDenied.pm |
-| ecore/Everything/PermissionResult/RedirectLogin.pm |  |  |  |  |  | ecore/Everything/PermissionResult/RedirectLogin.pm |
-| ecore/Everything/PluginFactory.pm |  |  |  |  |  | ecore/Everything/PluginFactory.pm |
-| ecore/Everything/Preference.pm |  |  |  |  |  | ecore/Everything/Preference.pm |
-| ecore/Everything/Preference/List.pm |  |  |  |  |  | ecore/Everything/Preference/List.pm |
-| ecore/Everything/Preference/String.pm |  |  |  |  |  | ecore/Everything/Preference/String.pm |
-| ecore/Everything/Request.pm |  |  |  |  |  | ecore/Everything/Request.pm |
-| ecore/Everything/Request/PlackQuery.pm |  |  |  |  |  | ecore/Everything/Request/PlackQuery.pm |
-| ecore/Everything/Response.pm |  |  |  |  |  | ecore/Everything/Response.pm |
-| ecore/Everything/Router.pm |  |  |  |  |  | ecore/Everything/Router.pm |
-| ecore/Everything/S3.pm |  |  |  |  |  | ecore/Everything/S3.pm |
-| ecore/Everything/S3/BucketConfig.pm |  |  |  |  |  | ecore/Everything/S3/BucketConfig.pm |
-| ecore/Everything/Security/NoGuest.pm |  |  |  |  |  | ecore/Everything/Security/NoGuest.pm |
-| ecore/Everything/Security/Permissive.pm |  |  |  |  |  | ecore/Everything/Security/Permissive.pm |
-| ecore/Everything/Security/StaffOnly.pm |  |  |  |  |  | ecore/Everything/Security/StaffOnly.pm |
-| ecore/Everything/SecurityLog.pm |  |  |  |  |  | ecore/Everything/SecurityLog.pm |
-| ecore/Everything/Serialization.pm |  |  |  |  |  | ecore/Everything/Serialization.pm |
-| ecore/Everything/Timestamp.pm |  |  |  |  |  | ecore/Everything/Timestamp.pm |
-| ecore/Everything/XMLTicker.pm |  |  |  |  |  | ecore/Everything/XMLTicker.pm |
-| ecore/Everything/dataprovider/base.pm |  |  |  |  |  | ecore/Everything/dataprovider/base.pm |
-| ecore/Everything/dataprovider/links.pm |  |  |  |  |  | ecore/Everything/dataprovider/links.pm |
-| ecore/Everything/dataprovider/nodegroup.pm |  |  |  |  |  | ecore/Everything/dataprovider/nodegroup.pm |
-| ecore/Everything/dataprovider/nodeparam.pm |  |  |  |  |  | ecore/Everything/dataprovider/nodeparam.pm |
-
-| **Total** | **63.0** | **21.2** | **100.0** | **** | **** | **53.1** |
+| Module | Statements | Branches | Conditions | Subroutines | All |
+|--------|-----------|----------|------------|-------------|-----|
+| ecore/Everything.pm | 58.5 | 32.6 | 51.1 | 55.9 | 53.7 |
+| ecore/Everything/API.pm | 94.2 | 75 | 68.2 | 89.5 | 86.8 |
+| ecore/Everything/API/admin.pm | 85.9 | 60.8 | 42.3 | 100 | 72 |
+| ecore/Everything/API/autosave.pm | 100 | 92.9 | 54.5 | 100 | 88.4 |
+| ecore/Everything/API/betweenthecracks.pm | 100 | 88.9 | 75 | 100 | 94.3 |
+| ecore/Everything/API/borgclinic.pm | 100 | 100 | 66.7 | 100 | 94.6 |
+| ecore/Everything/API/bouncer.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/bounties.pm | 83.9 | 51.7 | 39.6 | 92 | 67.6 |
+| ecore/Everything/API/caja_de_arena.pm | 90.2 | 65 | 38.5 | 75 | 74.4 |
+| ecore/Everything/API/catchall.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/category.pm | 81.8 | 57.3 | 49.4 | 100 | 71.2 |
+| ecore/Everything/API/chatroom.pm | 85.7 | n/a | n/a | 66.7 | 80 |
+| ecore/Everything/API/chatter.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/client_errors.pm | 70.9 | 60.7 | 56.5 | 78.6 | 67.9 |
+| ecore/Everything/API/collaborations.pm | 50 | 25 | 0 | 71.4 | 42.9 |
+| ecore/Everything/API/content_reports.pm | 97.4 | 72.2 | 60 | 100 | 88.2 |
+| ecore/Everything/API/cool.pm | 77.7 | 65.5 | 75 | 62.5 | 72.6 |
+| ecore/Everything/API/cool_archive.pm | 100 | 100 | 92.3 | 100 | 97.8 |
+| ecore/Everything/API/costumes.pm | 40 | 25 | 0 | 100 | 38.1 |
+| ecore/Everything/API/create_a_registry.pm | 100 | 73.1 | 50 | 100 | 89.3 |
+| ecore/Everything/API/customstyle.pm | 100 | 100 | n/a | 100 | 100 |
+| ecore/Everything/API/debatecomments.pm | 100 | 75 | 60 | 100 | 91.4 |
+| ecore/Everything/API/developervars.pm | 85.7 | n/a | n/a | 66.7 | 80 |
+| ecore/Everything/API/documents.pm | 97.1 | 94.4 | 81.8 | 80 | 92.8 |
+| ecore/Everything/API/drafts.pm | 82.4 | 67.2 | 45.6 | 81.3 | 71.5 |
+| ecore/Everything/API/e2_penny_jar.pm | 100 | 93.8 | 83.3 | 100 | 95.9 |
+| ecore/Everything/API/e2clients.pm | 75 | n/a | n/a | 50 | 66.7 |
+| ecore/Everything/API/e2node.pm | 69.6 | 55.4 | 40 | 100 | 62.3 |
+| ecore/Everything/API/e2nodes.pm | 100 | 85.7 | 50 | 100 | 88.4 |
+| ecore/Everything/API/easter_eggs.pm | 100 | 87.5 | 81.8 | 100 | 94.2 |
+| ecore/Everything/API/edev_documentation_index.pm | 92.9 | 100 | 66.7 | 75 | 87 |
+| ecore/Everything/API/editor_endorsements.pm | 80.9 | 59.1 | 37.5 | 75 | 70.4 |
+| ecore/Everything/API/everything_data_pages.pm | 100 | 75 | 100 | 100 | 96.7 |
+| ecore/Everything/API/everything_document_directory.pm | 91.5 | 91.3 | 58.3 | 80 | 87.7 |
+| ecore/Everything/API/everything_publication_directory.pm | 97.6 | 57.7 | 57.1 | 80 | 80 |
+| ecore/Everything/API/everything_s_best_users.pm | 72.3 | 39.5 | 40.9 | 80 | 57.7 |
+| ecore/Everything/API/everything_s_best_writeups.pm | 96 | 92.9 | 100 | 75 | 93.3 |
+| ecore/Everything/API/everything_s_biggest_stars.pm | 94.1 | n/a | 50 | 75 | 87 |
+| ecore/Everything/API/everything_s_richest_noders.pm | 97.1 | 75 | 50 | 80 | 89.8 |
+| ecore/Everything/API/everything_statistics.pm | 100 | 75 | 50 | 100 | 85.4 |
+| ecore/Everything/API/favorites.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/feed_edb.pm | 93.5 | 71.4 | 66.7 | 100 | 86.3 |
+| ecore/Everything/API/giftshop.pm | 78.7 | 71.4 | 66.7 | 100 | 77.4 |
+| ecore/Everything/API/hidewriteups.pm | 93.3 | 100 | 100 | 75 | 92.3 |
+| ecore/Everything/API/homenode_inspector.pm | 100 | 70 | 69.2 | 100 | 85.6 |
+| ecore/Everything/API/ilikeit.pm | 23.3 | 15 | 14.3 | 66.7 | 21.6 |
+| ecore/Everything/API/ip_blacklist.pm | 100 | 90 | 60 | 100 | 91.5 |
+| ecore/Everything/API/ip_hunter.pm | 91.7 | 60 | 100 | 100 | 82.5 |
+| ecore/Everything/API/level_distribution.pm | 96.2 | 50 | 50 | 75 | 88.2 |
+| ecore/Everything/API/levels.pm | 100 | 100 | 72.4 | 100 | 94 |
+| ecore/Everything/API/list_nodes.pm | 100 | 88 | 71.4 | 100 | 91.7 |
+| ecore/Everything/API/markdiscussionsread.pm | 96.7 | 70 | 66.7 | 100 | 89.6 |
+| ecore/Everything/API/messageignores.pm | 85.7 | n/a | n/a | 66.7 | 80 |
+| ecore/Everything/API/messages.pm | 76.8 | 64.7 | 22.2 | 85.7 | 68.9 |
+| ecore/Everything/API/my_big_writeup_list.pm | 86.4 | 61.8 | 38.7 | 75 | 68 |
+| ecore/Everything/API/nate_s_secret_unborg_doc.pm | 100 | 100 | n/a | 100 | 100 |
+| ecore/Everything/API/newnodes.pm | 100 | 77.3 | 63.6 | 100 | 86.4 |
+| ecore/Everything/API/news_archives.pm | 95.5 | 72.2 | 83.3 | 100 | 88.5 |
+| ecore/Everything/API/news_for_noders.pm | 100 | 62.5 | 42.9 | 100 | 79.2 |
+| ecore/Everything/API/newwriteups.pm | 77.8 | 50 | n/a | 66.7 | 71.4 |
+| ecore/Everything/API/node.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/node_notes_by_editor.pm | 97.4 | 70 | 57.1 | 75 | 79.8 |
+| ecore/Everything/API/node_parameter.pm | 86.9 | 79.4 | 31.3 | 100 | 80.4 |
+| ecore/Everything/API/node_search.pm | 89.6 | 65.5 | 77.8 | 100 | 82.8 |
+| ecore/Everything/API/node_tracker.pm | 100 | 100 | n/a | 100 | 100 |
+| ecore/Everything/API/nodebackup.pm | 16.3 | 8.3 | 0 | 100 | 14.8 |
+| ecore/Everything/API/nodeforbiddance.pm | 100 | 100 | 66.7 | 100 | 96.1 |
+| ecore/Everything/API/nodegroups.pm | 97.8 | 85 | 62.5 | 100 | 91.1 |
+| ecore/Everything/API/nodelets.pm | 98.2 | 92.9 | 87.5 | 100 | 96.5 |
+| ecore/Everything/API/nodenotes.pm | 85.7 | n/a | n/a | 66.7 | 80 |
+| ecore/Everything/API/nodes.pm | 77.3 | 67.5 | 66.7 | 84.6 | 75 |
+| ecore/Everything/API/nodes_of_the_year.pm | 97 | 83.3 | 75 | 75 | 87.7 |
+| ecore/Everything/API/nodeshells.pm | 44.4 | 31.8 | 33.3 | 100 | 42.3 |
+| ecore/Everything/API/nodetype_changer.pm | 100 | 80 | 60 | 100 | 85.9 |
+| ecore/Everything/API/nodevars.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/noding_speedometer.pm | 96.4 | 66.7 | 60 | 75 | 80.9 |
+| ecore/Everything/API/notelet.pm | 100 | 75 | n/a | 100 | 91.7 |
+| ecore/Everything/API/notifications.pm | 33.3 | 0 | 0 | 50 | 15.1 |
+| ecore/Everything/API/oracle.pm | 100 | 87.5 | 55.6 | 100 | 88.1 |
+| ecore/Everything/API/page_of_cool.pm | 87 | 53.8 | 68.4 | 100 | 76 |
+| ecore/Everything/API/pagestate.pm | 82.5 | 59.1 | 47.6 | 88.9 | 71.6 |
+| ecore/Everything/API/password.pm | 94.7 | 76.9 | 70.6 | 100 | 86.7 |
+| ecore/Everything/API/personallinks.pm | 85.7 | n/a | n/a | 66.7 | 80 |
+| ecore/Everything/API/podcasts.pm | 75 | n/a | n/a | 50 | 66.7 |
+| ecore/Everything/API/poll.pm | 91.2 | 69 | 59 | 100 | 80 |
+| ecore/Everything/API/poll_creator.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/polls.pm | 100 | 80 | 63 | 100 | 88.8 |
+| ecore/Everything/API/popular_registries.pm | 100 | 50 | n/a | 100 | 96.2 |
+| ecore/Everything/API/preferences.pm | 96.2 | 75 | n/a | 85.7 | 91.9 |
+| ecore/Everything/API/randomnode.pm | 68.8 | 25 | 11.1 | 75 | 48.5 |
+| ecore/Everything/API/recent_node_notes.pm | 97.2 | 50 | 42.9 | 100 | 77.6 |
+| ecore/Everything/API/recent_registry_entries.pm | 100 | 83.3 | 57.1 | 100 | 89.2 |
+| ecore/Everything/API/recommendations.pm | 97.1 | 69.4 | 69.2 | 100 | 84.6 |
+| ecore/Everything/API/recordings.pm | 75 | n/a | n/a | 50 | 66.7 |
+| ecore/Everything/API/registrations.pm | 91.5 | 78.6 | 51.9 | 100 | 82.4 |
+| ecore/Everything/API/registry_information.pm | 94.7 | 75 | 50 | 75 | 82.9 |
+| ecore/Everything/API/renunciation.pm | 94.7 | 63.3 | 53.8 | 100 | 82.9 |
+| ecore/Everything/API/reputation.pm | 95.2 | 78.9 | 74.1 | 100 | 87.7 |
+| ecore/Everything/API/resurrect.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/sanctify.pm | 84.6 | 62.5 | 40 | 100 | 76.9 |
+| ecore/Everything/API/sessions.pm | 86 | 79.2 | 33.3 | 85.7 | 81.8 |
+| ecore/Everything/API/signup.pm | 77.3 | 58.8 | 51.7 | 92.9 | 68.6 |
+| ecore/Everything/API/spamcannon.pm | 39.3 | 26.3 | 60 | 100 | 39.3 |
+| ecore/Everything/API/sqlprompt.pm | 89 | 72.7 | 43.8 | 75 | 79 |
+| ecore/Everything/API/superbless.pm | 93.8 | 63.6 | 52.9 | 100 | 80.7 |
+| ecore/Everything/API/suspension.pm | 88.7 | 65.9 | 47.6 | 100 | 78.9 |
+| ecore/Everything/API/systemutilities.pm | 90 | 100 | n/a | 66.7 | 86.7 |
+| ecore/Everything/API/teddybear.pm | 100 | 72.2 | 50 | 100 | 87.7 |
+| ecore/Everything/API/tests.pm | 50 | 0 | 0 | 50 | 38.1 |
+| ecore/Everything/API/the_registries.pm | 100 | 90 | 100 | 100 | 97.1 |
+| ecore/Everything/API/the_tokenator.pm | 100 | 75 | 62.5 | 100 | 88.7 |
+| ecore/Everything/API/trajectory.pm | 100 | 100 | 66.7 | 100 | 98 |
+| ecore/Everything/API/user.pm | 87.2 | 72.1 | 59.6 | 100 | 78.2 |
+| ecore/Everything/API/user_search.pm | 94.8 | 78.3 | 68.2 | 100 | 83.6 |
+| ecore/Everything/API/user_statistics.pm | 95 | 100 | 50 | 75 | 80 |
+| ecore/Everything/API/usergroup_discussions.pm | 98.7 | 63 | 60 | 100 | 83.8 |
+| ecore/Everything/API/usergroup_message_archive.pm | 88.1 | 59.6 | 42.1 | 100 | 73.8 |
+| ecore/Everything/API/usergroup_message_archive_manager.pm | 100 | 66.7 | n/a | 100 | 91.3 |
+| ecore/Everything/API/usergrouppicks.pm | 100 | 100 | 100 | 100 | 100 |
+| ecore/Everything/API/usergroups.pm | 95.4 | 83.3 | 71.2 | 100 | 87.3 |
+| ecore/Everything/API/userimages.pm | 67.7 | 71.4 | 66.7 | 100 | 71.4 |
+| ecore/Everything/API/userinteractions.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/users.pm | 97.9 | 78.9 | 75 | 100 | 87 |
+| ecore/Everything/API/vote.pm | 75 | n/a | n/a | 50 | 66.7 |
+| ecore/Everything/API/voting_data.pm | 97 | 80 | 57.1 | 75 | 87 |
+| ecore/Everything/API/weblog.pm | 82.9 | 58.1 | 47.9 | 100 | 70.1 |
+| ecore/Everything/API/weblogmenu.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/websterbless.pm | 92.9 | 65 | 53.8 | 100 | 80 |
+| ecore/Everything/API/wheel.pm | 54.5 | 0 | 0 | 66.7 | 42.1 |
+| ecore/Everything/API/who_killed_what.pm | 97.2 | 75 | 70 | 75 | 85.7 |
+| ecore/Everything/API/writeup_reparent.pm | 81.9 | 57.9 | 47.4 | 86.7 | 70.9 |
+| ecore/Everything/API/writeups.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/API/writeups_by_type.pm | 93.9 | 50 | 55.6 | 100 | 78.3 |
+| ecore/Everything/API/writeuptypes.pm | 100 | 50 | n/a | 100 | 91.7 |
+| ecore/Everything/API/xp.pm | 93.4 | 43.8 | 47.4 | 100 | 77.5 |
+| ecore/Everything/APIRouter.pm | 94.3 | 75 | 79.3 | 100 | 86.7 |
+| ecore/Everything/Application.pm | 71.4 | 55 | 47.3 | 80 | 63 |
+| ecore/Everything/CacheQueue.pm | 80.3 | 90 | 80 | 85.7 | 81.9 |
+| ecore/Everything/Configuration.pm | 76.7 | 38.5 | 22.2 | 87.5 | 66.7 |
+| ecore/Everything/Constants.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Controller.pm | 83.7 | 56 | 54 | 76.5 | 72.3 |
+| ecore/Everything/Controller/Role/BasicEdit.pm | 60 | n/a | n/a | 50 | 57.1 |
+| ecore/Everything/Controller/achievement.pm | 15.8 | 0 | 0 | 50 | 10.8 |
+| ecore/Everything/Controller/category.pm | 3.3 | 0 | 0 | 33.3 | 2.2 |
+| ecore/Everything/Controller/collaboration.pm | 46.2 | 37.1 | 27.9 | 60 | 40.7 |
+| ecore/Everything/Controller/container.pm | 16.7 | 0 | 0 | 50 | 11.8 |
+| ecore/Everything/Controller/datastash.pm | 28.1 | 0 | 0 | 75 | 23.5 |
+| ecore/Everything/Controller/dbtable.pm | 8.3 | 0 | 0 | 50 | 7 |
+| ecore/Everything/Controller/debate.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Controller/debatecomment.pm | 41.5 | 23.4 | 20.7 | 73.3 | 33.8 |
+| ecore/Everything/Controller/document.pm | 80.8 | 50 | 42.9 | 66.7 | 65.4 |
+| ecore/Everything/Controller/draft.pm | 83.3 | 54.2 | 60 | 75 | 71.3 |
+| ecore/Everything/Controller/e2client.pm | 7.5 | 0 | 0 | 33.3 | 5.1 |
+| ecore/Everything/Controller/e2node.pm | 39.5 | 25 | 25 | 62.5 | 35.6 |
+| ecore/Everything/Controller/e2poll.pm | 10.7 | 0 | 0 | 50 | 6.3 |
+| ecore/Everything/Controller/edevdoc.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Controller/fullpage.pm | 85.4 | 57.1 | 22.2 | 100 | 71.2 |
+| ecore/Everything/Controller/htmlcode.pm | 20.7 | 0 | 0 | 50 | 15.7 |
+| ecore/Everything/Controller/jsonexport.pm | 8.3 | 0 | n/a | 25 | 8.3 |
+| ecore/Everything/Controller/mail.pm | 15 | 0 | 0 | 50 | 10.3 |
+| ecore/Everything/Controller/maintenance.pm | 87.9 | 40 | 37.5 | 100 | 67.2 |
+| ecore/Everything/Controller/node_forward.pm | 10.3 | 0 | 0 | 50 | 7.3 |
+| ecore/Everything/Controller/nodegroup.pm | 10 | 0 | 0 | 50 | 8.3 |
+| ecore/Everything/Controller/nodelet.pm | 10.3 | 0 | 0 | 50 | 6.8 |
+| ecore/Everything/Controller/nodetype.pm | 100 | 78.6 | 63.2 | 100 | 88.5 |
+| ecore/Everything/Controller/notification.pm | 13.6 | 0 | 0 | 50 | 9.5 |
+| ecore/Everything/Controller/oppressor_document.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Controller/oppressor_superdoc.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Controller/page.pm | 62.5 | 25 | n/a | 60 | 56 |
+| ecore/Everything/Controller/podcast.pm | 5.2 | 0 | 0 | 33.3 | 3.5 |
+| ecore/Everything/Controller/recording.pm | 4.5 | 0 | 0 | 33.3 | 3.1 |
+| ecore/Everything/Controller/registry.pm | 9.7 | 0 | 0 | 50 | 7.5 |
+| ecore/Everything/Controller/restricted_superdoc.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Controller/room.pm | 8.8 | 0 | 0 | 33.3 | 7.4 |
+| ecore/Everything/Controller/schema.pm | 14.3 | 0 | 0 | 50 | 9.8 |
+| ecore/Everything/Controller/setting.pm | 22.2 | 0 | 0 | 50 | 19.5 |
+| ecore/Everything/Controller/stylesheet.pm | 13.6 | 0 | 0 | 50 | 9.5 |
+| ecore/Everything/Controller/superdoc.pm | 87.5 | 66.7 | 16.7 | 66.7 | 71.8 |
+| ecore/Everything/Controller/superdocnolinks.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Controller/ticker.pm | 55.6 | 25 | n/a | 75 | 52.1 |
+| ecore/Everything/Controller/user.pm | 59.3 | 43.5 | 35.4 | 62.5 | 49.6 |
+| ecore/Everything/Controller/usergroup.pm | 89.3 | 64.3 | 45.2 | 60 | 73.1 |
+| ecore/Everything/Controller/writeup.pm | 63 | 32.1 | 17.6 | 80 | 48.1 |
+| ecore/Everything/Cron/Health.pm | 100 | 100 | 83.8 | 100 | 95.1 |
+| ecore/Everything/Cron/Schedule.pm | 97.3 | 81.3 | 60 | 100 | 91 |
+| ecore/Everything/Cron/State.pm | 91.7 | 90 | 50 | 90.9 | 88.5 |
+| ecore/Everything/DataStash.pm | 55.9 | 25 | 0 | 54.5 | 45.6 |
+| ecore/Everything/DataStash/altfrontpagecontent.pm | 23.1 | 0 | n/a | 50 | 25 |
+| ecore/Everything/DataStash/bestrecentnodes.pm | 16.7 | 0 | 0 | 66.7 | 11.8 |
+| ecore/Everything/DataStash/coolnodes.pm | 66.7 | n/a | n/a | 66.7 | 66.7 |
+| ecore/Everything/DataStash/creamofthecool.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/dayloglinks.pm | 35.3 | 0 | n/a | 66.7 | 36.4 |
+| ecore/Everything/DataStash/editing_e2nodes_with_duplicate_titles.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/editing_invalid_authors.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/editing_null_node_titles.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/editing_writeups_bad_types.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/editing_writeups_broken_titles.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/editing_writeups_invalid_parents.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/editing_writeups_linkless.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/editing_writeups_under_20_characters.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/editing_writeups_without_formatting.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/frontpagenews.pm | 60 | n/a | n/a | 66.7 | 61.5 |
+| ecore/Everything/DataStash/guestchrome.pm | 94.9 | 62.5 | n/a | 100 | 91.1 |
+| ecore/Everything/DataStash/neglecteddrafts.pm | 11.8 | 0 | 0 | 40 | 9.9 |
+| ecore/Everything/DataStash/newwriteups.pm | 100 | 50 | n/a | 100 | 95 |
+| ecore/Everything/DataStash/randomnodes.pm | 50 | n/a | n/a | 66.7 | 53.3 |
+| ecore/Everything/DataStash/reviewdrafts.pm | 64.3 | n/a | n/a | 75 | 66.7 |
+| ecore/Everything/DataStash/staffpicks.pm | 42.9 | n/a | n/a | 66.7 | 47.1 |
+| ecore/Everything/DataStash/uservarsstats.pm | 31.6 | 0 | 0 | 66.7 | 19.5 |
+| ecore/Everything/Delegation/achievement.pm | 100 | 58.8 | 33.3 | 100 | 88.8 |
+| ecore/Everything/Delegation/htmlcode.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Delegation/maintenance.pm | 54.5 | 26.8 | 9.4 | 75.9 | 44 |
+| ecore/Everything/Delegation/notification.pm | 74.6 | 62.7 | 48.6 | 76.9 | 68.8 |
+| ecore/Everything/Delegation/room.pm | 90.9 | 75 | 40 | 100 | 82.9 |
+| ecore/Everything/Form/username.pm | 20 | 0 | n/a | 50 | 17.4 |
+| ecore/Everything/Globals.pm | 90.9 | n/a | n/a | 85.7 | 88.9 |
+| ecore/Everything/HTML.pm | 64.3 | 51.9 | 42.6 | 87.1 | 59.6 |
+| ecore/Everything/HTMLRouter.pm | 57.5 | 50 | 31.3 | 80 | 51.9 |
+| ecore/Everything/HTMLShell.pm | 92.5 | 62.5 | n/a | 100 | 89.7 |
+| ecore/Everything/HTTP.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/HealthCheck.pm | 86 | 52.5 | 42.9 | 90.9 | 72.7 |
+| ecore/Everything/HomenodeImage.pm | 97.4 | 72.6 | 60 | 100 | 82.1 |
+| ecore/Everything/Link.pm | 23.1 | n/a | n/a | 16.7 | 21.1 |
+| ecore/Everything/Node.pm | 74.9 | 69 | 46.4 | 78 | 71.9 |
+| ecore/Everything/Node/achievement.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/category.pm | 94.4 | 50 | 50 | 100 | 82.8 |
+| ecore/Everything/Node/collaboration.pm | 100 | 75 | 66.7 | 100 | 85.7 |
+| ecore/Everything/Node/container.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/datastash.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/dbtable.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/debate.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/debatecomment.pm | 100 | 75 | 50 | 100 | 83.3 |
+| ecore/Everything/Node/document.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/draft.pm | 47.6 | 33.3 | n/a | 80 | 50 |
+| ecore/Everything/Node/e2client.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/e2node.pm | 93.2 | 69.2 | 35.7 | 100 | 80 |
+| ecore/Everything/Node/e2poll.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/edevdoc.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/feedback_policy.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/fullpage.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/helper/delegated.pm | 16.7 | 0 | n/a | 50 | 18.2 |
+| ecore/Everything/Node/helper/group.pm | 17.5 | 14.3 | n/a | 33.3 | 18.2 |
+| ecore/Everything/Node/helper/s3.pm | 71.4 | n/a | n/a | 66.7 | 70 |
+| ecore/Everything/Node/helper/setting.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/htmlcode.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/htmlpage.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/image.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/jsonexport.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/license.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/linktype.pm | 23.1 | 0 | 0 | 33.3 | 14.8 |
+| ecore/Everything/Node/mail.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/maintenance.pm | 33.3 | n/a | n/a | 25 | 30.8 |
+| ecore/Everything/Node/message.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/musicdoc.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/musicnode.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/node_forward.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/nodegroup.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/nodelet.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/nodetype.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/note.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/notification.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/null.pm | 66.7 | n/a | n/a | 50 | 60 |
+| ecore/Everything/Node/opcode.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/oppressor_document.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/oppressor_superdoc.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/patch.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/podcast.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/publication_status.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/recording.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/registry.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/restricted_superdoc.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/room.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/schema.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/setting.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/status.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/stylesheet.pm | 60 | n/a | n/a | 50 | 57.1 |
+| ecore/Everything/Node/superdoc.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/superdocnolinks.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/sustype.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/ticker.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/ticket_type.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/user.pm | 70.7 | 50 | 63.2 | 76.9 | 66.4 |
+| ecore/Everything/Node/useraction.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/usergroup.pm | 88.6 | 65 | 54.5 | 100 | 76.5 |
+| ecore/Everything/Node/writeup.pm | 94.6 | 67.7 | 48.8 | 100 | 81 |
+| ecore/Everything/Node/writeup_feedback.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Node/writeuptype.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/NodeBase.pm | 82.4 | 70 | 58.7 | 86 | 76 |
+| ecore/Everything/NodeCache.pm | 82 | 65.7 | 57.8 | 81 | 75.4 |
+| ecore/Everything/Page.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Page/_unimplemented.pm | 42.9 | n/a | 0 | 50 | 26.7 |
+| ecore/Everything/Page/a_year_ago_today.pm | 100 | n/a | 90 | 100 | 96.2 |
+| ecore/Everything/Page/admin_settings.pm | 30 | 0 | n/a | 50 | 28.6 |
+| ecore/Everything/Page/advanced_settings.pm | 42.9 | n/a | n/a | 50 | 44.4 |
+| ecore/Everything/Page/alphabetizer.pm | 50 | 0 | 0 | 50 | 25 |
+| ecore/Everything/Page/altar_of_sacrifice.pm | 18.2 | 0 | 0 | 66.7 | 16.7 |
+| ecore/Everything/Page/available_rooms.pm | 16.7 | 0 | n/a | 50 | 18.2 |
+| ecore/Everything/Page/available_rooms_xml_ticker.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Page/bad_spellings_listing.pm | 13 | 0 | n/a | 50 | 11.4 |
+| ecore/Everything/Page/blind_voting_booth.pm | 10 | 0 | 0 | 50 | 6.9 |
+| ecore/Everything/Page/bounty_hunters_wanted.pm | 11.5 | 0 | 0 | 50 | 8.2 |
+| ecore/Everything/Page/buffalo_generator.pm | 50 | 0 | n/a | 50 | 40 |
+| ecore/Everything/Page/buffalo_haiku_generator.pm | 50 | 0 | n/a | 50 | 40 |
+| ecore/Everything/Page/cache_dump.pm | 4.7 | 0 | 0 | 50 | 4.2 |
+| ecore/Everything/Page/chatterbox_help_topics.pm | 42.9 | n/a | n/a | 50 | 44.4 |
+| ecore/Everything/Page/chatterbox_xml_ticker.pm | 90.2 | 37.5 | 50 | 100 | 81.5 |
+| ecore/Everything/Page/chatterlight.pm | 23.1 | 0 | 0 | 50 | 21.1 |
+| ecore/Everything/Page/chatterlight_classic.pm | 50 | n/a | n/a | 50 | 50 |
+| ecore/Everything/Page/chatterlighter.pm | 21.4 | 0 | 0 | 50 | 20 |
+| ecore/Everything/Page/client_version_xml_ticker.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Page/clientdev_home.pm | 97.9 | 59.4 | 41.7 | 100 | 77.7 |
+| ecore/Everything/Page/confirm_password.pm | 12 | 0 | 0 | 50 | 6.1 |
+| ecore/Everything/Page/cool_archive.pm | 100 | 50 | n/a | 100 | 91.7 |
+| ecore/Everything/Page/cool_archive_atom_feed.pm | 88 | 38.9 | 62.5 | 100 | 74.7 |
+| ecore/Everything/Page/cool_nodes_xml_ticker.pm | 100 | 50 | n/a | 100 | 92.3 |
+| ecore/Everything/Page/cool_nodes_xml_ticker_ii.pm | 100 | 50 | 44.4 | 100 | 82.1 |
+| ecore/Everything/Page/costume_remover.pm | 60 | n/a | n/a | 50 | 57.1 |
+| ecore/Everything/Page/create_category.pm | 15 | 0 | n/a | 50 | 14.3 |
+| ecore/Everything/Page/create_node.pm | 18.8 | 0 | 0 | 50 | 18.2 |
+| ecore/Everything/Page/create_room.pm | 21.4 | 0 | 0 | 50 | 13.8 |
+| ecore/Everything/Page/database_lag_o_meter.pm | 10 | 0 | 0 | 50 | 10.3 |
+| ecore/Everything/Page/decloaker.pm | 33.3 | 0 | n/a | 50 | 30.8 |
+| ecore/Everything/Page/display_categories.pm | 10.3 | 0 | 0 | 66.7 | 7.3 |
+| ecore/Everything/Page/dr_nate_s_secret_lab.pm | 25 | 0 | 0 | 50 | 20 |
+| ecore/Everything/Page/drafts.pm | 5.7 | 0 | 0 | 50 | 3.8 |
+| ecore/Everything/Page/drafts_for_review.pm | 10 | 0 | 0 | 50 | 8.3 |
+| ecore/Everything/Page/duplicates_found.pm | 9.4 | 0 | 0 | 50 | 6.3 |
+| ecore/Everything/Page/e2_bouncer.pm | 18.8 | 0 | 0 | 50 | 18.2 |
+| ecore/Everything/Page/e2_collaboration_nodes.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Page/e2_editor_beta.pm | 5.7 | 0 | 0 | 50 | 3.8 |
+| ecore/Everything/Page/e2_full_text_search.pm | 60 | n/a | n/a | 50 | 57.1 |
+| ecore/Everything/Page/e2_gift_shop.pm | 24.5 | 0 | 0 | 57.1 | 20 |
+| ecore/Everything/Page/e2_penny_jar.pm | 17.6 | 0 | 0 | 50 | 13.8 |
+| ecore/Everything/Page/e2_rot13_encoder.pm | 25 | 0 | 0 | 50 | 17.4 |
+| ecore/Everything/Page/e2_sperm_counter.pm | 24 | 0 | n/a | 50 | 25.8 |
+| ecore/Everything/Page/e2_staff.pm | 11.5 | 0 | n/a | 33.3 | 12.1 |
+| ecore/Everything/Page/e2_xml_search_interface.pm | 100 | 90 | 66.7 | 100 | 91.1 |
+| ecore/Everything/Page/e2node_reparenter.pm | 50 | 0 | n/a | 50 | 40 |
+| ecore/Everything/Page/edev_faq.pm | 30 | 0 | n/a | 50 | 28.6 |
+| ecore/Everything/Page/edit_weblog_menu.pm | 14.3 | 0 | 0 | 50 | 10 |
+| ecore/Everything/Page/editor_cools_xml_ticker.pm | 100 | 70 | 50 | 100 | 90.5 |
+| ecore/Everything/Page/eqs_nohtml.pm | 37.5 | n/a | n/a | 50 | 40 |
+| ecore/Everything/Page/everything2_elsewhere.pm | 37.5 | 0 | n/a | 50 | 33.3 |
+| ecore/Everything/Page/everything2_user_relations_e2contact_and_chanops.pm | 11.5 | 0 | 0 | 50 | 7.4 |
+| ecore/Everything/Page/everything_finger.pm | 8.8 | 0 | 0 | 50 | 6.5 |
+| ecore/Everything/Page/everything_i_ching.pm | 11.5 | 0 | 0 | 50 | 9.1 |
+| ecore/Everything/Page/everything_poll_creator.pm | 30 | 0 | 0 | 50 | 23.5 |
+| ecore/Everything/Page/everything_s_best_users_xml_ticker.pm | 100 | 83.3 | 50 | 100 | 94.6 |
+| ecore/Everything/Page/everything_s_most_wanted.pm | 60 | n/a | n/a | 66.7 | 61.5 |
+| ecore/Everything/Page/everything_s_obscure_writeups.pm | 23.1 | 0 | 0 | 50 | 16 |
+| ecore/Everything/Page/feed_edb.pm | 27.3 | 0 | 0 | 50 | 21.1 |
+| ecore/Everything/Page/findings.pm | 84.9 | 55.3 | 48.8 | 100 | 66.5 |
+| ecore/Everything/Page/fresh_blood.pm | 96.6 | 50 | 55.6 | 100 | 82.6 |
+| ecore/Everything/Page/freshly_bloodied.pm | 10.3 | 0 | 0 | 50 | 8 |
+| ecore/Everything/Page/gnl.pm | 20 | 0 | n/a | 50 | 21.1 |
+| ecore/Everything/Page/go_outside.pm | 18.8 | 0 | 0 | 50 | 13.3 |
+| ecore/Everything/Page/golden_trinkets.pm | 69.2 | 33.3 | n/a | 100 | 61.9 |
+| ecore/Everything/Page/gp_optouts.pm | 91.3 | 50 | 50 | 100 | 81.8 |
+| ecore/Everything/Page/guest_front_page.pm | 94 | 50 | 36 | 100 | 69.9 |
+| ecore/Everything/Page/historical_iron_noder_stats.pm | 3.2 | 0 | 0 | 20 | 2.5 |
+| ecore/Everything/Page/ip2name.pm | 13.6 | 0 | 0 | 50 | 11.4 |
+| ecore/Everything/Page/ip_blacklist.pm | 30 | 0 | n/a | 50 | 28.6 |
+| ecore/Everything/Page/ipfrom.pm | 50 | n/a | n/a | 50 | 50 |
+| ecore/Everything/Page/iron_noder_progress.pm | 3.7 | 0 | 0 | 25 | 3 |
+| ecore/Everything/Page/klaproth_van_lines.pm | 27.3 | 0 | n/a | 50 | 23.5 |
+| ecore/Everything/Page/list_html_tags.pm | 50 | n/a | n/a | 50 | 50 |
+| ecore/Everything/Page/list_nodes_of_type.pm | 23.1 | 0 | 0 | 66.7 | 18.2 |
+| ecore/Everything/Page/log_archive.pm | 11.8 | 0 | 0 | 66.7 | 9.3 |
+| ecore/Everything/Page/login.pm | 13 | 0 | 0 | 50 | 9.5 |
+| ecore/Everything/Page/macro_faq.pm | 15 | 0 | 0 | 50 | 12.1 |
+| ecore/Everything/Page/magical_writeup_reparenter.pm | 50 | 0 | n/a | 50 | 40 |
+| ecore/Everything/Page/maintenance_nodes_xml_ticker.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Page/manna_from_heaven.pm | 30 | 0 | 0 | 66.7 | 27.6 |
+| ecore/Everything/Page/mark_all_discussions_as_read.pm | 27.3 | 0 | 0 | 50 | 22.2 |
+| ecore/Everything/Page/mass_ip_blacklister.pm | 30 | 0 | n/a | 50 | 28.6 |
+| ecore/Everything/Page/message_inbox.pm | 4.8 | 0 | 0 | 50 | 3.8 |
+| ecore/Everything/Page/message_outbox.pm | 42.9 | n/a | n/a | 50 | 44.4 |
+| ecore/Everything/Page/my_achievements.pm | 7.7 | 0 | 0 | 33.3 | 6.6 |
+| ecore/Everything/Page/my_recent_writeups.pm | 12 | 0 | n/a | 50 | 12.1 |
+| ecore/Everything/Page/my_votes_xml_ticker.pm | 100 | 50 | 50 | 100 | 90.9 |
+| ecore/Everything/Page/nate_s_secret_unborg_doc.pm | 37.5 | 0 | n/a | 50 | 33.3 |
+| ecore/Everything/Page/new_nodes_xml_ticker.pm | 100 | 50 | 33.3 | 100 | 88.6 |
+| ecore/Everything/Page/new_user_images.pm | 18.8 | 0 | 0 | 50 | 18.2 |
+| ecore/Everything/Page/new_writeups_atom_feed.pm | 100 | 87.5 | n/a | 100 | 97.3 |
+| ecore/Everything/Page/new_writeups_xml_ticker.pm | 100 | 66.7 | 75 | 100 | 91.7 |
+| ecore/Everything/Page/node_backup.pm | 50 | 0 | n/a | 50 | 40 |
+| ecore/Everything/Page/node_forbiddance.pm | 81 | 0 | 0 | 100 | 60 |
+| ecore/Everything/Page/node_heaven_title_search.pm | 8.8 | 0 | 0 | 50 | 7.3 |
+| ecore/Everything/Page/node_heaven_xml_ticker.pm | 100 | 83.3 | 75 | 100 | 94 |
+| ecore/Everything/Page/node_parameter_editor.pm | 9.1 | 0 | 0 | 50 | 8.7 |
+| ecore/Everything/Page/node_tracker.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Page/nodelet_settings.pm | 42.9 | n/a | n/a | 50 | 44.4 |
+| ecore/Everything/Page/nodeshells.pm | 27.3 | 0 | n/a | 50 | 26.7 |
+| ecore/Everything/Page/nodetype_changer.pm | 18.8 | 0 | n/a | 50 | 18.2 |
+| ecore/Everything/Page/notelet_editor.pm | 50 | n/a | n/a | 50 | 50 |
+| ecore/Everything/Page/nothing_found.pm | 15.8 | 0 | 0 | 75 | 10 |
+| ecore/Everything/Page/old_writeup_settings.pm | 42.9 | n/a | n/a | 50 | 44.4 |
+| ecore/Everything/Page/other_users_xml_ticker.pm | 100 | 62.5 | n/a | 100 | 93.5 |
+| ecore/Everything/Page/other_users_xml_ticker_ii.pm | 91.9 | 68.8 | 62.5 | 100 | 82.5 |
+| ecore/Everything/Page/page_of_cool.pm | 6 | 0 | 0 | 50 | 4.1 |
+| ecore/Everything/Page/personal_session_xml_ticker.pm | 78.9 | 42.3 | 40 | 100 | 65.6 |
+| ecore/Everything/Page/pit_of_abomination.pm | 12.5 | 0 | n/a | 50 | 11.1 |
+| ecore/Everything/Page/podcast_rss_feed.pm | 86.8 | 50 | 33.3 | 100 | 82 |
+| ecore/Everything/Page/private_message_xml_ticker.pm | 80 | 38.9 | 33.3 | 100 | 65.3 |
+| ecore/Everything/Page/quick_rename.pm | 60 | n/a | n/a | 50 | 57.1 |
+| ecore/Everything/Page/random_nodes_xml_ticker.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Page/random_nodeshells.pm | 14.3 | 0 | n/a | 50 | 16 |
+| ecore/Everything/Page/raw_vars_xml_ticker.pm | 93.3 | 75 | n/a | 100 | 90.5 |
+| ecore/Everything/Page/rdf_search.pm | 100 | 100 | n/a | 100 | 100 |
+| ecore/Everything/Page/recalculate_xp.pm | 12 | 0 | 0 | 50 | 10 |
+| ecore/Everything/Page/recalculated_users.pm | 15.8 | 0 | 0 | 50 | 16 |
+| ecore/Everything/Page/recent_users.pm | 16.7 | 0 | 0 | 50 | 9.5 |
+| ecore/Everything/Page/renunciation_chainsaw.pm | 14.3 | 0 | 0 | 50 | 10.3 |
+| ecore/Everything/Page/reset_password.pm | 60 | n/a | n/a | 50 | 57.1 |
+| ecore/Everything/Page/sanctify_user.pm | 13.6 | 0 | 0 | 50 | 9.8 |
+| ecore/Everything/Page/security_monitor.pm | 11.1 | 0 | 0 | 50 | 10.5 |
+| ecore/Everything/Page/server_telemetry.pm | 88.3 | 51.5 | 34.7 | 100 | 68.5 |
+| ecore/Everything/Page/settings.pm | 1.8 | 0 | 0 | 50 | 1.1 |
+| ecore/Everything/Page/short_url_lookup.pm | 92.3 | 60 | 50 | 75 | 77.1 |
+| ecore/Everything/Page/show_user_vars.pm | 17 | 0 | 0 | 75 | 12.2 |
+| ecore/Everything/Page/sign_up.pm | 50 | 0 | 0 | 66.7 | 33.3 |
+| ecore/Everything/Page/silver_trinkets.pm | 30 | 0 | n/a | 50 | 25 |
+| ecore/Everything/Page/simple_usergroup_editor.pm | 56 | 27.3 | 14.3 | 100 | 43.8 |
+| ecore/Everything/Page/site_trajectory.pm | 33.3 | 0 | 0 | 50 | 25 |
+| ecore/Everything/Page/site_trajectory_2.pm | 33.3 | 0 | 0 | 50 | 25 |
+| ecore/Everything/Page/sql_prompt.pm | 16.7 | 0 | 0 | 50 | 14.3 |
+| ecore/Everything/Page/style_defacer.pm | 21.4 | 0 | 0 | 50 | 18.2 |
+| ecore/Everything/Page/super_mailbox.pm | 11.5 | 0 | 0 | 50 | 9.5 |
+| ecore/Everything/Page/the_borg_clinic.pm | 12.5 | 0 | 0 | 50 | 10.3 |
+| ecore/Everything/Page/the_catwalk.pm | 5.9 | 0 | 0 | 50 | 4.4 |
+| ecore/Everything/Page/the_costume_shop.pm | 21.4 | 0 | 0 | 50 | 14.3 |
+| ecore/Everything/Page/the_everything2_voting_experience_system.pm | 54.4 | 62.5 | 55.6 | 100 | 57.4 |
+| ecore/Everything/Page/the_node_crypt.pm | 52.4 | 27.8 | 55.6 | 60 | 45.1 |
+| ecore/Everything/Page/the_nodeshell_hopper.pm | 50 | n/a | n/a | 50 | 50 |
+| ecore/Everything/Page/the_old_hooked_pole.pm | 30 | 0 | 0 | 50 | 25 |
+| ecore/Everything/Page/the_oracle.pm | 4.3 | 0 | 0 | 33.3 | 2.6 |
+| ecore/Everything/Page/the_oracle_classic.pm | 75 | n/a | n/a | 50 | 66.7 |
+| ecore/Everything/Page/the_tokenator.pm | 33.3 | 0 | n/a | 50 | 30.8 |
+| ecore/Everything/Page/theme_nirvana.pm | 8.3 | 0 | 0 | 50 | 6.9 |
+| ecore/Everything/Page/time_since_xml_ticker.pm | 96.2 | 62.5 | 33.3 | 100 | 84.6 |
+| ecore/Everything/Page/topic_archive.pm | 37.5 | 0 | 0 | 75 | 31.6 |
+| ecore/Everything/Page/universal_message_json_ticker.pm | 3.3 | 0 | 0 | 25 | 2.2 |
+| ecore/Everything/Page/universal_message_xml_ticker.pm | 90.1 | 52.3 | 50 | 100 | 73.1 |
+| ecore/Everything/Page/user_information_xml.pm | 79.1 | 50 | 45 | 100 | 64.9 |
+| ecore/Everything/Page/user_search_xml_ticker.pm | 89.7 | 60 | 40 | 100 | 80.7 |
+| ecore/Everything/Page/user_search_xml_ticker_ii.pm | 100 | 58.3 | 50 | 100 | 82.4 |
+| ecore/Everything/Page/usergroup_attendance_monitor.pm | 8.3 | 0 | 0 | 50 | 7.5 |
+| ecore/Everything/Page/usergroup_message_archive_manager.pm | 30 | 0 | n/a | 50 | 28.6 |
+| ecore/Everything/Page/usergroup_picks.pm | 90.9 | 63.6 | 62.5 | 100 | 78.6 |
+| ecore/Everything/Page/usergroup_press_gang.pm | 25 | 0 | n/a | 50 | 25 |
+| ecore/Everything/Page/users_with_infravision.pm | 88.9 | 50 | 50 | 100 | 80.8 |
+| ecore/Everything/Page/viewvars.pm | 24.3 | 0 | 0 | 75 | 19.4 |
+| ecore/Everything/Page/voting_oracle.pm | 12.5 | 0 | 0 | 50 | 9.1 |
+| ecore/Everything/Page/websterbless.pm | 42.9 | 0 | n/a | 50 | 36.4 |
+| ecore/Everything/Page/welcome_to_everything.pm | 84.4 | 42.9 | 31.6 | 100 | 63 |
+| ecore/Everything/Page/what_does_what.pm | 12.5 | 0 | 0 | 50 | 9.5 |
+| ecore/Everything/Page/what_to_do_if_e2_goes_down.pm | 60 | n/a | n/a | 50 | 57.1 |
+| ecore/Everything/Page/wheel_of_surprise.pm | 33.3 | 0 | 0 | 50 | 26.7 |
+| ecore/Everything/Page/who_is_doing_what.pm | 10.3 | 0 | 0 | 50 | 8.5 |
+| ecore/Everything/Page/xml_interfaces_ticker.pm | 100 | 100 | n/a | 100 | 100 |
+| ecore/Everything/Page/your_filled_nodeshells.pm | 21.4 | n/a | n/a | 50 | 25 |
+| ecore/Everything/Page/your_gravatar.pm | 21.4 | n/a | 0 | 50 | 22.2 |
+| ecore/Everything/Page/your_ignore_list.pm | 18.8 | 0 | 0 | 50 | 14.8 |
+| ecore/Everything/Page/your_insured_writeups.pm | 30 | 0 | n/a | 50 | 28.6 |
+| ecore/Everything/Page/your_nodeshells.pm | 25 | 0 | n/a | 50 | 25 |
+| ecore/Everything/PageMetadata.pm | 98.5 | 69.4 | 61.5 | 100 | 83.9 |
+| ecore/Everything/PageState.pm | 90.9 | 77.5 | 69.7 | 95.5 | 82.8 |
+| ecore/Everything/PasswordMigration.pm | 100 | 79.3 | 62.1 | 100 | 88.3 |
+| ecore/Everything/PermissionResult.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/PermissionResult/OK.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/PermissionResult/PermissionDenied.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/PermissionResult/RedirectLogin.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/PluginFactory.pm | 95.3 | 83.3 | 66.7 | 90 | 91.9 |
+| ecore/Everything/Preference.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Preference/List.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Preference/String.pm | 100 | n/a | 66.7 | 100 | 94.1 |
+| ecore/Everything/PureGatePage.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/PureGates.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Request.pm | 84.8 | 69.4 | 66.2 | 90.5 | 77.6 |
+| ecore/Everything/Request/PlackQuery.pm | 75.9 | 48.3 | 30.8 | 68.6 | 64 |
+| ecore/Everything/Response.pm | 83 | 68.9 | 51.9 | 77.8 | 73.1 |
+| ecore/Everything/Roles/Bestow.pm | 100 | 100 | 100 | 100 | 100 |
+| ecore/Everything/Roles/IPBlacklist.pm | 94.6 | 59.5 | 44.8 | 100 | 79.7 |
+| ecore/Everything/Roles/NodeTrackerStats.pm | 95.6 | 64.1 | 58.5 | 100 | 76.1 |
+| ecore/Everything/Roles/Notelet.pm | 90.2 | 60 | 60 | 100 | 78.8 |
+| ecore/Everything/Roles/UsergroupArchive.pm | 100 | 68.2 | 50 | 100 | 85.1 |
+| ecore/Everything/Router.pm | 91.5 | 91.7 | 66.7 | 90 | 87.7 |
+| ecore/Everything/S3.pm | 45.5 | 16.7 | 50 | 46.2 | 40.2 |
+| ecore/Everything/S3/BucketConfig.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Security/NoGuest.pm | 100 | 100 | n/a | 100 | 100 |
+| ecore/Everything/Security/Permissive.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/Security/StaffOnly.pm | 100 | 100 | n/a | 100 | 100 |
+| ecore/Everything/SecurityLog.pm | 100 | 83.3 | 50 | 100 | 88.5 |
+| ecore/Everything/Serialization.pm | 100 | 91.7 | n/a | 100 | 98 |
+| ecore/Everything/Timestamp.pm | 70.6 | 0 | n/a | 66.7 | 64 |
+| ecore/Everything/XML.pm | 100 | n/a | n/a | 100 | 100 |
+| ecore/Everything/XMLTicker.pm | 100 | 50 | 50 | 100 | 91.3 |
+| ecore/Everything/dataprovider/base.pm | 61.1 | n/a | 50 | 71.4 | 62.2 |
+| ecore/Everything/dataprovider/links.pm | 75 | 100 | n/a | 83.3 | 78.6 |
+| ecore/Everything/dataprovider/nodegroup.pm | 77.1 | 75 | n/a | 85.7 | 78.3 |
+| ecore/Everything/dataprovider/nodeparam.pm | 72.7 | 50 | n/a | 83.3 | 71.1 |
+| **Total** | **69.8** | **51.7** | **42.7** | **81.2** | **62.2** |
 
 ## How to Improve Coverage
 

@@ -4447,7 +4447,9 @@ sub atomise_node {
   } elsif (ref($input) =~ /DBI/) {
     @input = @{ $input->fetchall_arrayref({}) };
   }
-  return '' unless $db->getRef(@input);
+  $db->getRef(@input);
+  @input = grep { ref } @input;   # leave out any that have been deleted (#4848)
+  return '' unless @input;
 
   my $showanyway = 96;   # too few bytes to bother truncating
   my $HTML = $this->getVars($db->getNode('approved HTML tags', 'setting'));
