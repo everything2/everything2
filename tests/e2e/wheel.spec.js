@@ -1,3 +1,4 @@
+const { execSync } = require('child_process')
 const { test, expect } = require('@playwright/test')
 const { loginAsE2EAdmin } = require('./fixtures/auth')
 
@@ -11,11 +12,8 @@ const { loginAsE2EAdmin } = require('./fixtures/auth')
  * - Sanctify self-service (admin feature)
  *
  * CLEANUP STRATEGY:
- * - Tests use e2e_admin who has 500 GP (seeded in database)
- * - Each spin costs 5 GP
- * - Tests restore GP after spinning via Sanctify (self-service)
- * - Sanctify grants 10 GP, offsetting the 5 GP spin cost
- * - No persistent GP debt left behind
+ * - Each spin costs 5 GP, and Sanctify doesn't win it back (it spends the 10 GP it grants), so
+ *   e2e_admin slowly runs out over many runs. They are topped up to 500 GP before the tests.
  *
  * TEST USER:
  * - e2e_admin (500 GP initial, admin privileges, password: test123)
@@ -23,6 +21,12 @@ const { loginAsE2EAdmin } = require('./fixtures/auth')
  */
 
 test.describe('Wheel of Surprise', () => {
+  test.beforeAll(() => {
+    execSync(`docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e ` +
+      `'initEverything("everything"); my $u = $DB->getNode("e2e_admin", "user", "force"); ` +
+      `if ($u->{GP} < 500) { $u->{GP} = 500; $DB->updateNode($u, -1) }'`)
+  })
+
   /**
    * Test: Display spin result
    *

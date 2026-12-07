@@ -211,6 +211,10 @@ export const fetchWithErrorReporting = async (url, options = {}, action = 'makin
   }
 };
 
+// Messages that say nothing we can act on: "Script error." is all a browser reveals about a
+// failure in another site's script, and the ResizeObserver notices are harmless.
+const NOISE = /^(Script error\.?$|ResizeObserver loop )/;
+
 /**
  * Set up global error handlers for uncaught errors
  * Call this once at app startup
@@ -236,6 +240,10 @@ export const setupGlobalErrorHandlers = () => {
   window.addEventListener('error', (event) => {
     // Don't report errors from cross-origin scripts (like ad networks)
     if (event.filename && !event.filename.includes(window.location.origin)) {
+      return;
+    }
+
+    if (NOISE.test(event.message)) {
       return;
     }
 
