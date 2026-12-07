@@ -83,7 +83,13 @@ sub make_user {
     # Hyphens (not underscores) so the name is /msg-addressable: the /msg command
     # converts underscores to spaces, which would break delivery to these users.
     # Callers can override with title => '...'.
-    my $title = $o{title} // "e2eseed-${label}-${$}-" . $SEQ++;
+    # Skip a name still held by a user that an interrupted run with the same PID left behind.
+    # Keep these names short: some tests copy them into user.nick, which holds 20 characters.
+    my $title = $o{title};
+    until (defined $title) {
+        my $try = "e2eseed-${label}-${$}-" . $SEQ++;
+        $title = $try unless $DB->sqlSelect('COUNT(*)', 'node', 'title=' . $DB->quote($try));
+    }
     my $uid   = $DB->insertNode($title, 'user', $root, undef, 1);
     return undef unless $uid;
     push @CREATED, $uid;

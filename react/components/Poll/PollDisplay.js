@@ -61,7 +61,7 @@ const PollDisplay = ({ poll, showStatus = false, isOwnPage = false, canEdit = fa
       {/* Author */}
       <div className="poll-display__author">
         by <a href={`/user/${poll.poll_author.title}`} className="poll-display__author-link">{poll.poll_author.title}</a>
-        {canEdit && isNew && (
+        {!!canEdit && isNew && (
           <small>
             {' '}(<a href={`/node/${poll.poll_id}?displaytype=edit`} className="poll-display__author-link">edit</a>)
           </small>
@@ -149,7 +149,7 @@ const PollDisplay = ({ poll, showStatus = false, isOwnPage = false, canEdit = fa
       )}
 
       {/* Admin delete vote button */}
-      {isAdmin && hasVoted && showResults && onDeleteVote && (
+      {!!isAdmin && hasVoted && showResults && onDeleteVote && (
         <div className="poll-display__delete-vote">
           <button
             onClick={handleDeleteVote}

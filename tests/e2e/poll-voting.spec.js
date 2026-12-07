@@ -47,6 +47,9 @@ test('a member votes in a poll', async ({ browser }) => {
     await page.goto(`/node/${pollId}`)
     const option = page.locator('.poll-display__option', { hasText: 'Coffee' }).locator('.poll-display__radio')
     await expect(option).toBeVisible({ timeout: 10000 })
+    const author = page.locator('.poll-display__author')
+    await expect(author, 'nothing follows the author (#4846)').toHaveText('by root')
+    await demo.show(author)
 
     await demo.step(page, 'picks Coffee and votes')
     await option.check()
@@ -59,6 +62,9 @@ test('a member votes in a poll', async ({ browser }) => {
     await expect(total, 'the results count their vote').toHaveText('3', { timeout: 10000 })
     const coffee = page.locator('.poll-display__result-row', { hasText: 'Coffee' }).locator('.poll-display__result-cell--votes')
     await expect(coffee, 'Coffee has 2 votes').toHaveText('2')
+    const loose = await page.locator('.poll-display').evaluate((el) =>
+      [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join(''))
+    expect(loose, 'nothing follows the results (#4846)').toBe('')
     await demo.show(page.locator('.poll-display__results-table'))
 
     await demo.step(page, 'reloads the poll')

@@ -60,7 +60,7 @@ const CommentThread = ({ comment, depth = 0, displayMode, canReply }) => {
       {/* Comment actions */}
       {!collapsed && (
         <div className="debate__comment-actions">
-          {canReply && (
+          {!!canReply && (
             <a href={`/?node_id=${comment.node_id}&displaytype=replyto`} className="debate__comment-action-link">
               <FaReply />
               reply
@@ -160,13 +160,13 @@ const Debatecomment = ({ data, user }) => {
           )}
         </div>
         <div className="debate__actions">
-          {can_edit && (
+          {!!can_edit && (
             <a href={`/?node_id=${debatecomment.node_id}&displaytype=edit`} className="debate__action-link">
               <FaEdit />
               edit
             </a>
           )}
-          {can_reply && (
+          {!!can_reply && (
             <a href={`/?node_id=${debatecomment.node_id}&displaytype=replyto`} className="debate__action-link">
               <FaReply />
               reply
@@ -244,7 +244,7 @@ const Debatecomment = ({ data, user }) => {
       {(!children || children.length === 0) && !!is_root && (
         <div className="debate__no-replies">
           <p>No replies yet.</p>
-          {can_reply && (
+          {!!can_reply && (
             <a href={`/?node_id=${debatecomment.node_id}&displaytype=replyto`} className="debate__start-reply-link">
               Be the first to reply
             </a>

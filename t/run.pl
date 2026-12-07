@@ -50,6 +50,7 @@ my %serial_tests = (
     "$dirname/034_poll_api.t" => 1,       # Votes on a poll it makes current; making another poll current (070, 243) closes it
     "$dirname/070_polls_api.t" => 1,      # Makes a poll current, which closes the site's current poll (same class as 034)
     "$dirname/243_poll_changes_all_workers.t" => 1, # Makes a poll current (same class as 034/070)
+    "$dirname/165_guestchrome_cache.t" => 1, # Stashes a stale-build guest chrome, which 166 (asserts a current one) can read
 );
 
 # Separate serial and parallel tests
