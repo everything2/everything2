@@ -1042,7 +1042,7 @@ describe('E2HtmlSanitizer', () => {
       const issues = checkHtmlCompatibility('<p class="test">Text</p>')
       // class is not in approved list for p
       const attrIssues = issues.filter(i => i.type === 'unsupported_attribute')
-      // Note: DOMPurify may not report this as we allow class for e2-link
+      expect(attrIssues).toEqual([{ type: 'unsupported_attribute', tag: 'p', attr: 'class' }])
     })
   })
 
@@ -1400,6 +1400,42 @@ And some [links] too.`
       expect(renderE2Content('<p>see [Some Node] and [root[user]]</p>').html).toBe(
         '<p>see <a href="/title/Some%20Node" class="e2-link" title="Some Node">Some Node</a> and <a href="/user/root" class="e2-link" title="root">root</a></p>'
       )
+    })
+  })
+  describe('class attribute', () => {
+    it('keeps only the classes the renderer writes itself', () => {
+      const { html } = renderE2Content(
+        '<p class="nodelet">one</p><h2 class="user-h1 sidebar">two</h2><table class="x"><tr><td class="y">3</td></tr></table>'
+      )
+      expect(html).not.toMatch(/nodelet|sidebar|class="x"|class="y"/)
+      expect(html).toContain('<p>one</p>')
+      expect(html).toContain('<h2 class="user-h1">two</h2>')
+    })
+
+    it('keeps the link and heading classes', () => {
+      const { html } = renderE2Content('<h1>Head</h1>\n\n<p>[Some Node] and [https://example.com/|out]</p>')
+      expect(html).toContain('<h2 class="user-h1">Head</h2>')
+      expect(html).toContain('class="e2-link"')
+      expect(html).toContain('class="externalLink"')
+    })
+
+    it('drops a class written onto a link', () => {
+      const { html } = renderE2Content('<p>[<b class="modal">Some Node</b>]</p><b class="e2-link">x</b>')
+      expect(html).not.toContain('modal')
+      expect(html).toContain('<b>x</b>')
+    })
+
+    it('reports other classes as unsupported and still filters after reporting', () => {
+      const issues = checkHtmlCompatibility('<p class="nodelet">x</p><h1>ok</h1>')
+      expect(issues.filter(i => i.type === 'unsupported_attribute')).toEqual([
+        { type: 'unsupported_attribute', tag: 'p', attr: 'class' },
+      ])
+      const { html } = renderE2Content('<p class="nodelet">x</p>')
+      expect(html).toBe('<p>x</p>')
+      const mixed = checkHtmlCompatibility('<h2 class="user-h1 sidebar">x</h2>')
+      expect(mixed.filter(i => i.type === 'unsupported_attribute')).toEqual([
+        { type: 'unsupported_attribute', tag: 'h2', attr: 'class' },
+      ])
     })
   })
 })

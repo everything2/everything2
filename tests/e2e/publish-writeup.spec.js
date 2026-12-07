@@ -6,7 +6,8 @@ const demo = require('./fixtures/demo')
  * A member writes a writeup on an e2node page and publishes it.
  *
  * The member opens a new nodeshell, writes in the page's editor, picks a writeup type and clicks
- * Publish. It takes them back to the e2node, where the writeup is there under their name.
+ * Publish. It takes them back to the e2node, where the writeup is there under their name, with its
+ * [link] made into a link.
  *
  * User: normaluser15 (pw "blah"); no other spec uses them. The nodeshell is made through the API
  * as the member, the way "Nothing Found" makes one; the harness removes it and the writeup after.
@@ -20,6 +21,7 @@ test('a member publishes a writeup from an e2node page', async ({ browser }) => 
   const { page } = member
   const title = `Publishing check ${Date.now() % 1e9}` // digits keep the title's search words short
   const text = `A short writeup about publishing, filed under ${title}.`
+  const linked = 'Everything2 Help'
   let e2nodeId
 
   const cleanup = async () => {
@@ -43,7 +45,7 @@ test('a member publishes a writeup from an e2node page', async ({ browser }) => 
     const editor = page.locator('.inline-editor .ProseMirror')
     await editor.waitFor({ timeout: 15000 })
     await editor.click()
-    await page.keyboard.type(text)
+    await page.keyboard.type(`${text} See [${linked}].`)
     const typeSelect = page.locator('.inline-editor-publish-row select.inline-editor-select').first()
     await typeSelect.selectOption({ label: 'thing' })
 
@@ -59,6 +61,8 @@ test('a member publishes a writeup from an e2node page', async ({ browser }) => 
     const writeup = page.locator('.writeup', { hasText: text }).first()
     await expect(writeup, 'their writeup is on the e2node').toBeVisible({ timeout: 15000 })
     await expect(writeup, 'under their name').toContainText('normaluser15')
+    const link = writeup.locator('a.e2-link', { hasText: linked })
+    await expect(link, 'the [link] is a link').toHaveAttribute('href', `/title/${encodeURIComponent(linked)}`)
     await demo.show(writeup)
   }, { cleanup })
 })
