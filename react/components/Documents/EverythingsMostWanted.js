@@ -169,7 +169,7 @@ const EverythingsMostWanted = ({ data }) => {
       </div>
 
       {/* User bounty management section */}
-      {can_post && (
+      {!!can_post && (
         <div className="emw__section">
           <hr className="emw__hr" />
 

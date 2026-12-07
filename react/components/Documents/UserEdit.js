@@ -679,7 +679,7 @@ const UserEdit = ({ data, e2 }) => {
             )}
 
             {/* Upload new image section */}
-            {can_have_image && (
+            {!!can_have_image && (
               <div className={user.imgsrc ? 'user-edit-image-upload user-edit-image-upload--has-current' : 'user-edit-image-upload'}>
                 <p className="user-edit-hint">
                   {!isOwnProfile && viewer?.is_admin ? (

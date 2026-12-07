@@ -340,7 +340,7 @@ const CollaborationEdit = ({ data }) => {
       )}
 
       {/* Members section (admin/CE only) */}
-      {can_manage_members && (
+      {!!can_manage_members && (
         <div className="collab-edit__members">
           <h3 className="collab-edit__section-title">
             <FaUsers />

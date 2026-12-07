@@ -29,7 +29,7 @@ const E2client = ({ data }) => {
             <span className="e2client__version">v{e2client.version}</span>
           )}
         </div>
-        {can_edit && (
+        {!!can_edit && (
           <a
             href={`/?node_id=${e2client.node_id}&displaytype=edit`}
             className="e2client__edit-link"
@@ -105,7 +105,7 @@ const E2client = ({ data }) => {
       {!e2client.doctext && !e2client.homeurl && !e2client.dlurl && !e2client.clientstr && (
         <div className="e2client__empty-state">
           No additional information available for this client.
-          {can_edit && (
+          {!!can_edit && (
             <span> <a href={`/?node_id=${e2client.node_id}&displaytype=edit`}>Add some details?</a></span>
           )}
         </div>
