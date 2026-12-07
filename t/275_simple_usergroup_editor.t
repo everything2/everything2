@@ -61,7 +61,7 @@ sub page_as {
         $headers{Cookie} = $Everything::CONF->cookiepass . '=' . uri_escape_utf8("$row->{title}|$row->{passwd}");
     }
     my $r = $http->get( "$BASE/node/$page_id" . ( $group ? "?for_usergroup=$group" : '' ), { headers => \%headers } );
-    my ($json) = ( $r->{content} // '' ) =~ m{<script id="nodeinfojson">e2 = (.*?)</script>}s;
+    my ($json) = ( $r->{content} // '' ) =~ m{<script id="nodeinfojson"[^>]*>e2 = (.*?)</script>}s;
     return ( eval { decode_json($json) } || {} )->{contentData} || {};
 }
 

@@ -80,6 +80,12 @@ has 'page_class_instance' => (is => "rw");
 # Everything::Response; app.psgi discriminates via ->isa.)
 has 'response' => (is => "rw", default => undef);
 
+# This page's script nonce: the script tags the shell writes carry it, and Everything::Router
+# names it in the page's script policy. Built when the shell first asks, so a response with no
+# shell (an API reply, a redirect) has none.
+has 'script_nonce' => (is => 'ro', isa => 'Str', lazy => 1, predicate => 'has_script_nonce',
+  default => sub { return $_[0]->APP->random_hex(16) });
+
 has 'NODE' => (is => "rw", isa => "HashRef");
 
 # Cache raw STDIN for PUT/PATCH/DELETE requests
@@ -109,7 +115,8 @@ sub POSTDATA
   my $encoding = $ENV{CONTENT_TYPE} || '';
   my $method = uc($ENV{REQUEST_METHOD} || 'GET');
 
-  if($encoding =~ m|^application/json|)
+  # csp-report: the JSON a browser posts to a policy's report-uri
+  if($encoding =~ m{^application/(?:json|csp-report)})
   {
     # For PUT/PATCH/DELETE, use our cached STDIN (read at BUILD time)
     if ($method =~ /^(PUT|PATCH|DELETE)$/) {

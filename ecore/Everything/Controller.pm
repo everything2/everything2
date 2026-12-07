@@ -288,6 +288,7 @@ sub layout
     metadescription => $metadesc,
     body_class => $body_class,
     basehref => $basehref_val,
+    script_nonce => ($REQUEST->can('script_nonce') ? $REQUEST->script_nonce : ''),
   );
 
   # Allow controller overrides (e.g., meta_robots_index, meta_robots_follow, pagetitle)

@@ -45,6 +45,7 @@ for my $case (
     [ 'fetch() from the site',                   { site => 'same-origin', mode => 'cors',        dest => 'empty' } ],
     [ 'same-origin-mode fetch',                  { site => 'same-origin', mode => 'same-origin', dest => 'empty' } ],
     [ 'sendBeacon from the site',                { site => 'same-origin', mode => 'no-cors',     dest => 'empty' } ],
+    [ 'policy report from the browser',          { site => 'same-origin', mode => 'no-cors',     dest => 'report' } ],
     )
 {
     my ( $desc, $fetch ) = @$case;
@@ -61,6 +62,7 @@ for my $case (
     [ 'image tag on the site',           { site => 'same-origin', mode => 'no-cors',  dest => 'image' } ],
     [ 'script tag on the site',          { site => 'same-origin', mode => 'no-cors',  dest => 'script' } ],
     [ 'fetch() from another site',       { site => 'cross-site',  mode => 'cors',     dest => 'empty' } ],
+    [ 'policy report for another site',  { site => 'cross-site',  mode => 'no-cors',  dest => 'report' } ],
     [ 'fetch() from another e2 host',    { site => 'same-site',   mode => 'cors',     dest => 'empty' } ],
     [ 'form posted from another site',   { site => 'cross-site',  mode => 'navigate', dest => 'document' } ],
     )

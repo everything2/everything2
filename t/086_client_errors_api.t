@@ -208,6 +208,38 @@ subtest 'Different error types accepted' => sub {
     }
 };
 
+#############################################################################
+# Test: Policy reports sent by browsers
+#############################################################################
+
+subtest 'Policy reports from browsers' => sub {
+    my @logged;
+    no warnings 'redefine';
+    local *Everything::API::client_errors::_log_to_devlog = sub { push @logged, $_[1]; return };
+    local *Everything::API::client_errors::_is_rate_limited = sub { return 0 };
+
+    my $report = sub {
+        my (%fields) = @_;
+        @logged = ();
+        my $result = $api->report_error(MockRequest->new(
+            node_id => 0, title => 'Guest User', is_guest_flag => 1, nodedata => $guest_user, request_method => 'POST',
+            postdata => { 'csp-report' => { 'effective-directive' => 'script-src-elem', disposition => 'report', %fields } }
+        ));
+        is_deeply($result, [$api->HTTP_OK, { success => 1 }], 'accepted');
+        return $logged[0];
+    };
+
+    my $entry = $report->('blocked-uri' => 'https://cse.google.com/cse.js?cx=1', 'document-uri' => 'https://everything2.com/title/x?token=abc');
+    is($entry->{error_type}, 'policy_violation', 'logged as a policy violation');
+    is($entry->{message}, 'script-src-elem: https://cse.google.com/cse.js', 'with the directive and what it stopped');
+    is($entry->{context}{url}, 'https://everything2.com/title/x', 'and the page, without its query string');
+
+    is($report->('blocked-uri' => 'inline', 'document-uri' => 'about')->{message}, 'script-src-elem: inline', 'a frame with no address of its own');
+    is($report->('blocked-uri' => 'chrome-extension://abc/x.js'), undef, 'an extension script is dropped');
+    is($report->('blocked-uri' => 'inline', 'source-file' => 'moz-extension'), undef, '... and an inline script from one');
+    is($report->('effective-directive' => undef, 'blocked-uri' => { a => 1 })->{message}, 'unknown: unknown', 'odd values are tolerated');
+};
+
 done_testing();
 
 =head1 NAME

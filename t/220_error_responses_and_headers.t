@@ -2,7 +2,8 @@
 #
 # 1. A request that dies gets a generic 500 outside development (no error text, file paths
 #    or line numbers); development keeps the details.
-# 2. Apache adds the framing and HSTS headers to everything it serves.
+# 2. Apache adds the security headers to everything it serves.
+# 3. Pages carry a script policy whose nonce is on every script tag, new on each page.
 #
 use strict;
 use warnings;
@@ -56,9 +57,27 @@ SKIP: {
     for my $path ( '/', '/api/sessions', '/react/main.bundle.js', '/no/such/path/at/all' ) {
         my $res = $ua->get("http://localhost$path");
         is( $res->header('X-Frame-Options'), 'DENY', "$path: X-Frame-Options DENY" );
-        is( $res->header('Content-Security-Policy'), "frame-ancestors 'none'", "$path: frame-ancestors 'none'" );
+        is( $res->header('Content-Security-Policy'), "frame-ancestors 'none'; object-src 'none'; base-uri 'self'", "$path: enforced policy" );
+        is( $res->header('X-Content-Type-Options'), 'nosniff', "$path: nosniff" );
+        is( $res->header('Referrer-Policy'), 'strict-origin-when-cross-origin', "$path: Referrer-Policy" );
         like( $res->header('Strict-Transport-Security') // '', qr/^max-age=\d+$/, "$path: HSTS without includeSubDomains" );
     }
+
+    my %seen;
+    for my $path ( '/', '/', '/title/Login', '/no/such/path/at/all' ) {
+        my $res = $ua->get("http://localhost$path");
+        my ($nonce) = ( $res->header('Content-Security-Policy-Report-Only') // '' ) =~ /^script-src 'nonce-([0-9a-f]{32})' 'strict-dynamic' /;
+        ok( $nonce, "$path: has a script policy" ) or next;
+        ok( !$seen{$nonce}++, '... with a new nonce' );
+        my @tags = grep { !m{application/ld\+json} } $res->decoded_content =~ /(<script\b[^>]*>)/g;
+        cmp_ok( scalar(@tags), '>=', 3, '... and script tags' );
+        is( scalar( grep { !/ nonce="$nonce"/ } @tags ), 0, '... that all carry it' );
+    }
+    my $reporting = grep { ( $ua->get('http://localhost/title/Login')->header('Content-Security-Policy-Report-Only') // '' ) =~ m{; report-uri /api/client_errors$} } 1 .. 80;
+    cmp_ok( $reporting, '>', 0, 'some page loads ask for reports' );
+    cmp_ok( $reporting, '<', 40, '... but most do not' );
+
+    is( $ua->get('http://localhost/api/sessions')->header('Content-Security-Policy-Report-Only'), undef, 'API replies have no script policy' );
 }
 
 done_testing();
