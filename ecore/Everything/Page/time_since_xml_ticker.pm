@@ -61,7 +61,7 @@ sub generate_xml {
     foreach(@users){
         next unless($_ and $$_{type}{title} eq "user");
         push @user_list, $XG->user(
-            {lasttime => $$_{lasttime}},
+            ($self->APP->lasttime_visible_to($_, $USER) ? {lasttime => $$_{lasttime}} : {}),
             "\n", $XG->e2link({node_id => $$_{node_id}}, $$_{title}), "\n"
         );
     }

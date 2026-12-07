@@ -49,7 +49,7 @@ sub single_writeup_display
     my $author_vars = $author->VARS || {};
 
     # Add lasttime (as ISO date)
-    if($author->lasttime)
+    if($author->lasttime && $self->APP->lasttime_visible_to($author, $user))
     {
       $values->{author}{lasttime} = $self->APP->iso_date_format($author->lasttime);
     }

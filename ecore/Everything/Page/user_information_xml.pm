@@ -95,7 +95,7 @@ sub generate_xml {
     $str .= $XG->title($fingerTitle).$nl;
     $str .= $XG->node_id($fingerID).$nl;
     $str .= $XG->createtime($fingerUser->{createtime}).$nl;
-    $str .= $XG->lasttime($fingerUser->{lasttime}).$nl;
+    $str .= $XG->lasttime($fingerUser->{lasttime}).$nl if $self->APP->lasttime_visible_to($fingerUser, $USER);
     $str .= $XG->experience($fingerUser->{experience}).$nl;
 
     $str .= $XG->votes($fingerUser->{votes}).$nl if $isMe;

@@ -1112,6 +1112,23 @@ sub isAdmin
 	return $this->{db}->isGod($user);
 }
 
+# True if this viewer may see when the member was last here: always for the member themselves
+# and for editors; for anyone else, unless the member has "Don't tell anyone when I was last here"
+# (hidelastseen) set. Both arguments are node hashrefs or blessed nodes.
+sub lasttime_visible_to
+{
+  my ($this, $member, $viewer) = @_;
+  $member = $member->NODEDATA if blessed($member) && $member->can('NODEDATA');
+  $viewer = $viewer->NODEDATA if blessed($viewer) && $viewer->can('NODEDATA');
+  return 0 unless ref($member) eq 'HASH' && $member->{node_id};
+  if (ref($viewer) eq 'HASH' && $viewer->{node_id} && !$this->isGuest($viewer)) {
+    return 1 if $viewer->{node_id} == $member->{node_id};
+    return 1 if $this->isEditor($viewer);
+  }
+  my $vars = $this->getVars($member) || {};
+  return $vars->{hidelastseen} ? 0 : 1;
+}
+
 # Usergroups whose membership carries site-wide staff powers. Only admins change their
 # membership or settings; editors and group owners manage every other usergroup. Shared
 # by the usergroups API and the Simple Usergroup Editor page so the two can't drift.
