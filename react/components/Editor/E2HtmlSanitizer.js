@@ -81,8 +81,33 @@ export const APPROVED_TAGS = {
 
 // Build DOMPurify configuration from APPROVED_TAGS
 const ALLOWED_TAGS = Object.keys(APPROVED_TAGS)
-// Include 'class' for user-h1 styling on converted h1→h2
+// 'class' is allowed here so the classes below can pass; keepRendererClasses
+// filters every class value down to them.
 const ALLOWED_ATTR = [...new Set([...Object.values(APPROVED_TAGS).flat(), 'class'])]
+
+// The only classes in rendered content are the ones this renderer writes itself:
+// user-h1 on converted h1s, and the link parser's anchor classes. Any other class
+// value in the source is dropped.
+const RENDERER_CLASSES = {
+  h2: ['user-h1'],
+  a: ['e2-link', 'externalLink'],
+}
+
+function keepRendererClasses(node, data) {
+  if (data.attrName !== 'class') return
+  const allowed = RENDERER_CLASSES[node.nodeName.toLowerCase()] || []
+  const kept = String(data.attrValue || '').split(/\s+/).filter((c) => allowed.includes(c))
+  if (kept.length) {
+    data.attrValue = [...new Set(kept)].join(' ')
+  } else {
+    data.keepAttr = false
+  }
+}
+
+// A DOMPurify instance of our own, so the class filter is always installed and no
+// other caller's hooks (or hook removal) can affect it.
+const purifier = DOMPurify(typeof window !== 'undefined' ? window : undefined)
+purifier.addHook('uponSanitizeAttribute', keepRendererClasses)
 
 // Configuration for the second pass over the finished HTML, after [link] parsing has
 // added anchors: the same tags plus the <a> attributes the link parser writes. DOMPurify
@@ -301,21 +326,25 @@ export function sanitizeHtml(html, options = {}) {
     .replace(/&#62;/g, RAW_GT_PLACEHOLDER)
 
   // Set up hooks to track removed elements if requested
+  const reportHooks = []
   if (reportIssues) {
-    DOMPurify.addHook('uponSanitizeElement', (node, data) => {
+    reportHooks.push(['uponSanitizeElement', (node, data) => {
       if (data.tagName && !ALLOWED_TAGS.includes(data.tagName)) {
         issues.push({
           type: 'unsupported_tag',
           tag: data.tagName,
         })
       }
-    })
+    }])
 
-    DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
+    reportHooks.push(['uponSanitizeAttribute', (node, data) => {
       const tagName = node.tagName?.toLowerCase()
       if (data.attrName && tagName) {
         const allowedForTag = APPROVED_TAGS[tagName] || []
-        if (!allowedForTag.includes(data.attrName) && data.attrName !== 'class') {
+        // Read the class as written: the class filter runs first and may have trimmed attrValue.
+        const allowedClass = data.attrName === 'class' &&
+          String(node.getAttribute('class') || '').split(/\s+/).every((c) => (RENDERER_CLASSES[tagName] || []).includes(c))
+        if (!allowedForTag.includes(data.attrName) && !allowedClass) {
           issues.push({
             type: 'unsupported_attribute',
             tag: tagName,
@@ -323,15 +352,16 @@ export function sanitizeHtml(html, options = {}) {
           })
         }
       }
-    })
+    }])
+    reportHooks.forEach(([entry, fn]) => purifier.addHook(entry, fn))
   }
 
   // Sanitize the HTML
-  let sanitized = DOMPurify.sanitize(processedHtml, DOMPURIFY_CONFIG)
-
-  // Clean up hooks
-  if (reportIssues) {
-    DOMPurify.removeAllHooks()
+  let sanitized
+  try {
+    sanitized = purifier.sanitize(processedHtml, DOMPURIFY_CONFIG)
+  } finally {
+    reportHooks.forEach(([entry, fn]) => purifier.removeHook(entry, fn))
   }
 
   // Parse E2 links if requested. Link parsing builds markup from user text, so the
@@ -341,7 +371,7 @@ export function sanitizeHtml(html, options = {}) {
   if (parseLinks) {
     const textOnly = sanitized.replace(/<[A-Za-z/](?:[^<>"']|"[^"]*"|'[^']*')*>/g, (tag) =>
       tag.replace(/\[/g, RAW_LEFT_BRACKET_PLACEHOLDER).replace(/\]/g, RAW_RIGHT_BRACKET_PLACEHOLDER))
-    sanitized = DOMPurify.sanitize(parseE2Links(textOnly), LINKED_DOMPURIFY_CONFIG)
+    sanitized = purifier.sanitize(parseE2Links(textOnly), LINKED_DOMPURIFY_CONFIG)
   }
 
   // Restore raw-literal placeholders. See the RAW_*_PLACEHOLDER comment block
