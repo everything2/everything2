@@ -44,7 +44,7 @@ for my $path ( '/', "/node/$writeup_id" ) {
     subtest "page $path" => sub {
         my $html = $test->request( HTTP::Request::Common::GET($path) )->content;
 
-        my ($e2) = $html =~ m{<script id="nodeinfojson">e2 = (.*?)</script>}s;
+        my ($e2) = $html =~ m{<script id="nodeinfojson"[^>]*>e2 = (.*?)</script>}s;
         ok( defined $e2, 'has the page data' ) or return;
         unlike( $e2, qr/[<>]/, 'page data has no raw < or >' );
         my $data = eval { JSON->new->decode($e2) };

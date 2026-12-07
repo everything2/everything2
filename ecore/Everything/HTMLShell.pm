@@ -29,6 +29,9 @@ has 'favicon' => (is => 'ro', required => 1);
 # Optional base href (for guest users)
 has 'basehref' => (is => 'ro', default => '');
 
+# Nonce for the script tags below (see Everything::Router::script_policy)
+has 'script_nonce' => (is => 'ro', default => '');
+
 # SEO meta
 has 'metadescription' => (is => 'ro', required => 1);
 has 'meta_robots_index' => (is => 'ro', default => 'index');
@@ -86,6 +89,12 @@ sub render {
     $html .= "</html>\n";
 
     return $html;
+}
+
+# The nonce attribute for a <script> tag, with its leading space
+sub _nonce_attribute {
+    my ($self) = @_;
+    return $self->script_nonce ne '' ? ' nonce="' . $self->script_nonce . '"' : '';
 }
 
 sub _render_doctype {
@@ -188,11 +197,12 @@ sub _render_head {
     }
 
     # Google Analytics
-    $html .= qq{<script async src="https://www.googletagmanager.com/gtag/js?id=G-2GBBBF9ZDK"></script>\n};
+    my $nonce = $self->_nonce_attribute;
+    $html .= qq{<script async src="https://www.googletagmanager.com/gtag/js?id=G-2GBBBF9ZDK"$nonce></script>\n};
 
     # AdSense for guests only
     if ($self->REQUEST->is_guest) {
-        $html .= qq{<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0613380022572506" crossorigin="anonymous"></script>\n};
+        $html .= qq{<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0613380022572506" crossorigin="anonymous"$nonce></script>\n};
     }
 
     # JSON-LD structured data
@@ -230,12 +240,13 @@ sub _render_body {
     my $body_class = $self->body_class;
     my $e2_json = script_safe_json($self->e2_json);
     my $react_bundle = $self->react_bundle;
+    my $nonce = $self->_nonce_attribute;
 
     my $html = qq{<body class="$body_class" itemscope itemtype="http://schema.org/WebPage">\n};
     $html .= qq{<!-- React renders entire page body -->\n};
     $html .= qq{<div id="e2-react-page-root"></div>\n};
-    $html .= qq{<script id="nodeinfojson">e2 = $e2_json</script>\n};
-    $html .= qq{<script src="$react_bundle" type="text/javascript"></script>\n};
+    $html .= qq{<script id="nodeinfojson"$nonce>e2 = $e2_json</script>\n};
+    $html .= qq{<script src="$react_bundle" type="text/javascript"$nonce></script>\n};
     $html .= qq{</body>\n};
 
     return $html;

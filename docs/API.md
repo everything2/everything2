@@ -4667,7 +4667,7 @@ Creates a node of any type by name (replaces the legacy `op=new`). Body: `{ "typ
 
 ### POST /api/client_errors
 
-Browser-side error telemetry. Body: `{ "error_type", "message" (required), "context"?, "stack"?, "user_agent"? }`. Open to guests. Rate-limited per client (a throttled report returns `{success: 1, rate_limited: 1}`). Returns `{success: 1}`; non-POST is 405, and an empty/invalid body or missing message is 400.
+Browser-side error telemetry. Body: `{ "error_type", "message" (required), "context"?, "stack"?, "user_agent"? }`. Open to guests. Rate-limited per client (a throttled report returns `{success: 1, rate_limited: 1}`). Returns `{success: 1}`; non-POST is 405, and an empty/invalid body or missing message is 400. Browsers also post script policy reports here (`application/csp-report`), logged as `policy_violation`; ones from browser extensions are dropped.
 
 ## Tests
 

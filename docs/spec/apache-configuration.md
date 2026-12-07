@@ -168,8 +168,11 @@ TraceEnable Off
 - Prevents cross-site tracing (XST) attacks
 
 **Response headers** (vhost, `Header always set`, needs mod_headers):
-- `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'` (no framing)
+- `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'` (no framing, no plugins, no `<base>` to another site)
+- `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`
 - `Strict-Transport-Security: max-age=86400` (only takes effect over HTTPS, i.e. via the ALB)
+
+Pages also carry `Content-Security-Policy-Report-Only` with a nonce-based `script-src`. The app sends it, not Apache (`Everything::Router::script_policy`), because the nonce changes on every page. On a sample of page loads the browser reports violations to `/api/client_errors`, logged as `policy_violation`; in production they are in the CloudWatch group `/aws/e2/client-errors`.
 
 ### SSL/TLS Architecture
 

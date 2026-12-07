@@ -6,6 +6,7 @@ use namespace::autoclean;
 use Everything;
 use Everything::Request;
 use Everything::Response;
+use Readonly;
 
 with 'Everything::Globals';
 with 'Everything::HTTP';
@@ -81,11 +82,34 @@ sub _build_response_parts
   return ($headers, $body);
 }
 
+# The script policy for a page whose script tags carry $nonce: those scripts run, and so do the
+# ones they load (strict-dynamic: our webpack chunks, the ad and analytics scripts). This is the
+# form Google documents for AdSense. 'unsafe-inline' and https: are only for browsers too old
+# for nonces; the others ignore them.
+#
+# Sent report-only for now (#4182): browsers run everything, and on a sample of page loads they
+# report what the policy would have stopped to /api/client_errors. The browser does the reporting
+# because page code can't see violations inside frames, and frames inherit this policy.
+Readonly my $POLICY_REPORT_RATE => 0.1;
+
+sub script_policy
+{
+  my ($self, $nonce) = @_;
+  my $policy = "script-src 'nonce-$nonce' 'strict-dynamic' 'unsafe-inline' 'unsafe-eval' https: http:";
+  $policy .= '; report-uri /api/client_errors' if rand() < $POLICY_REPORT_RATE;
+  return $policy;
+}
+
 sub output
 {
   my ($self, $REQUEST, $output) = @_;
 
   my ($headers, $body) = $self->_build_response_parts($output);
+
+  if($REQUEST->can('has_script_nonce') && $REQUEST->has_script_nonce)
+  {
+    $headers->{'-Content-Security-Policy-Report-Only'} = $self->script_policy($REQUEST->script_nonce);
+  }
 
   # Return-based page path (#4483, Step 1b): stash the Response on the request instead of
   # printing header+body into the STDOUT capture. This is the single main-body emission point

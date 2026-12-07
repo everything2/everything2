@@ -42,6 +42,11 @@ Request body:
   "user_agent": "browser UA string"
 }
 
+Browsers also post script policy reports here (Everything::Router::script_policy):
+{ "csp-report": { "effective-directive", "blocked-uri", "document-uri", ... } }
+These are logged with the error_type "policy_violation". Ones caused by browser
+extensions are dropped.
+
 =cut
 
 # CloudWatch Logs configuration
@@ -113,6 +118,11 @@ sub report_error {
         ];
     }
 
+    if (ref $data eq 'HASH' && ref $data->{'csp-report'} eq 'HASH') {
+        $data = $self->_from_policy_report($data->{'csp-report'});
+        return [$self->HTTP_OK, { success => 1 }] unless $data;
+    }
+
     # Validate required fields
     my $error_type = $data->{error_type} || 'unknown';
     my $message = $data->{message} || '';
@@ -168,6 +178,33 @@ sub report_error {
         $self->HTTP_OK,
         { success => 1 }
     ];
+}
+
+# A browser's policy report as an error report, or undef if an extension caused it. Addresses
+# are logged without their query strings, which can carry sign-in links.
+sub _from_policy_report {
+    my ($self, $report) = @_;
+
+    my %r;
+    for my $field (qw(effective-directive violated-directive blocked-uri document-uri source-file script-sample line-number disposition)) {
+        my $value = $report->{$field};
+        $r{$field} = defined $value && !ref $value ? substr($value, 0, 300) : '';
+    }
+    s/[?#].*//s for @r{qw(blocked-uri document-uri source-file)};
+    return if grep { /\A[a-z-]+-extension\b/i } @r{qw(blocked-uri source-file)};
+
+    my ($directive) = split(' ', $r{'effective-directive'} || $r{'violated-directive'});
+    return {
+        error_type => 'policy_violation',
+        message => ($directive || 'unknown') . ': ' . ($r{'blocked-uri'} || 'unknown'),
+        context => {
+            url => $r{'document-uri'},
+            source_file => $r{'source-file'},
+            line => $r{'line-number'},
+            sample => $r{'script-sample'},
+            disposition => $r{disposition},
+        },
+    };
 }
 
 sub _is_rate_limited {

@@ -58,7 +58,8 @@ sub dispatcher
 
 # Browsers label every request with Fetch Metadata (Sec-Fetch-Site/-Mode/-Dest). The site's
 # own pages call the API with fetch()/XHR (mode cors or same-origin) or sendBeacon (no-cors,
-# dest empty), always from the same origin. Anything else a browser sends here isn't the site
+# dest empty), and the browser posts policy reports for them (no-cors, dest report), always
+# from the same origin. Anything else a browser sends here isn't the site
 # calling its API: following a link, submitting a form, loading an image or script, or a
 # request from another origin, other everything2.com hosts included. Those are refused.
 # Requests without Fetch Metadata (scripts, curl, API clients, older browsers) are unaffected.
@@ -73,7 +74,7 @@ sub is_site_api_request
   return 1 unless length $site or length $mode;
   return 0 if length $site and $site ne 'same-origin' and $site ne 'none';
   return 0 if $mode eq 'navigate' or $mode eq 'nested-navigate';
-  return 0 if $mode eq 'no-cors' and length $dest and $dest ne 'empty';
+  return 0 if $mode eq 'no-cors' and length $dest and $dest ne 'empty' and $dest ne 'report';
   return 1;
 }
 
