@@ -23,8 +23,8 @@ sub submit_vote
   my $DB = $self->DB;
 
   # Check if user is logged in
-  if (!$user || $user->node_id <= 0) {
-    return [$self->HTTP_FORBIDDEN, { error => "You must be logged in to vote" }];
+  if (!$user || $REQUEST->is_guest || $user->node_id <= 0) {
+    return [$self->HTTP_OK, { success => 0, error => "You must be logged in to vote" }];
   }
 
   # Get POST data
@@ -69,48 +69,22 @@ sub submit_vote
     }];
   }
 
-  # Check if user has already voted (unless multiple voting is allowed)
-  unless ($poll->{multiple}) {
-    my $where = "voter_user=" . $user->node_id . " AND pollvote_id=" . $poll->{node_id};
-    my $vote_count = $DB->sqlSelect('COUNT(*)', 'pollvote', $where);
-
-    if ($vote_count > 0) {
-      my $existing_vote = $DB->sqlSelect('choice', 'pollvote', $where);
-      return [$self->HTTP_BAD_REQUEST, {
-        error => "You have already voted on this poll",
-        previous_vote => $existing_vote
-      }];
-    }
+  # Record the vote. The table holds one row per voter per poll, so only a vote that adds a
+  # row counts.
+  my $added = $DB->{dbh}->do(
+    'INSERT IGNORE INTO pollvote (pollvote_id, voter_user, choice, votetime) VALUES (?, ?, ?, ?)',
+    undef, int($poll->{node_id}), int($user->node_id), int($choice), $APP->convertEpochToDate(time()));
+  unless ($added && $added > 0) {
+    return [$self->HTTP_OK, {
+      success => 0,
+      error => "You have already voted on this poll",
+      previous_vote => $DB->sqlSelect('choice', 'pollvote',
+        'voter_user=' . int($user->node_id) . ' AND pollvote_id=' . int($poll->{node_id})),
+    }];
   }
 
-  # Insert the vote
-  $DB->sqlInsert("pollvote", {
-    pollvote_id => $poll->{node_id},
-    voter_user => $user->node_id,
-    choice => $choice,
-    votetime => $APP->convertEpochToDate(time())
-  });
-
-  # Update vote counts
+  $poll = $self->_retally($poll);
   my @results = split ',', $poll->{e2poll_results} || '';
-
-  # Ensure results array is large enough
-  while (scalar(@results) <= $choice) {
-    push @results, 0;
-  }
-
-  $results[$choice]++;
-  $poll->{e2poll_results} = join(',', @results);
-  $poll->{totalvotes} = ($poll->{totalvotes} || 0) + 1;
-
-  # Update poll node (this will invalidate cache)
-  $DB->updateNode($poll, -1);
-
-  # Refresh poll data
-  $poll = $DB->getNodeById($poll_id);
-
-  # Build response with updated poll data
-  @results = split ',', $poll->{e2poll_results} || '';
   my $author = $DB->getNodeById($poll->{poll_author});
   my $author_name = $author ? $author->{title} : 'Unknown';
 
@@ -191,26 +165,8 @@ sub delete_vote
     $DB->sqlDelete('pollvote', 'pollvote_id=' . $poll->{node_id});
   }
 
-  # Recalculate vote counts
-  my $votes = $DB->sqlSelectMany('choice', 'pollvote',
-    'pollvote_id=' . $poll->{node_id});
-
-  my @options = split /\s*\n\s*/, $poll->{doctext};
-  my @results = (0) x scalar(@options);
-  my $total_votes = 0;
-
-  while (my $row = $votes->fetchrow_hashref()) {
-    my $choice = $row->{choice};
-    if ($choice >= 0 && $choice < scalar(@options)) {
-      $results[$choice]++;
-      $total_votes++;
-    }
-  }
-
-  # Update poll with new counts
-  $poll->{e2poll_results} = join(',', @results);
-  $poll->{totalvotes} = $total_votes;
-  $DB->updateNode($poll, -1);
+  $poll = $self->_retally($poll);
+  my $total_votes = $poll->{totalvotes};
 
   return [$self->HTTP_OK, {
     success => 1,
@@ -219,6 +175,50 @@ sub delete_vote
     poll_id => $poll->{node_id},
     new_total => $total_votes
   }];
+}
+
+# Set the poll's tally from the votes recorded for it, on a fresh copy of the poll, and
+# return that copy. Counting rows rather than adding to a cached total keeps the tally right
+# when votes arrive together.
+sub _retally
+{
+  my ($self, $poll) = @_;
+  my $DB = $self->DB;
+  my $poll_id = int($poll->{node_id});
+  my $dbh = $DB->{dbh};
+
+  # One count-and-write at a time per poll, so an older count is never written over a newer one
+  my $lock = "e2_poll_$poll_id";
+  my ($got) = eval { $dbh->selectrow_array('SELECT GET_LOCK(?, 5)', undef, $lock) };
+  my $ok = eval { $poll = $self->_count_votes($poll_id) || $poll; 1 };
+  my $err = $@;
+  eval { $dbh->do('SELECT RELEASE_LOCK(?)', undef, $lock) if $got; 1 } or $self->devLog("could not release $lock");
+  die $err unless $ok;
+  return $poll;
+}
+
+sub _count_votes
+{
+  my ($self, $poll_id) = @_;
+  my $DB = $self->DB;
+  my $poll = $DB->getNodeById($poll_id, 'force') or return;
+
+  my @options = split /\s*\n\s*/, ($poll->{doctext} // '');
+  my @results = (0) x scalar(@options);
+  my $total_votes = 0;
+  my $rows = $DB->{dbh}->selectall_arrayref(
+    'SELECT choice, COUNT(*) FROM pollvote WHERE pollvote_id = ? GROUP BY choice', undef, $poll_id) || [];
+  foreach my $row (@$rows) {
+    my ($choice, $count) = @$row;
+    next unless $choice >= 0 && $choice < scalar(@options);
+    $results[$choice] = $count;
+    $total_votes += $count;
+  }
+
+  $poll->{e2poll_results} = join(',', @results);
+  $poll->{totalvotes} = $total_votes;
+  $DB->updateNode($poll, -1);
+  return $poll;
 }
 
 1;

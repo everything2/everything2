@@ -108,6 +108,7 @@ package MockRequest {
         return bless \%args, $class;
     }
     sub user { return $_[0]->{user} }
+    sub is_guest { return $_[0]->{user} ? $_[0]->{user}{is_guest_flag} : 1 }
     sub POSTDATA {
         my $self = shift;
         return undef unless $self->{_postdata};
@@ -156,7 +157,7 @@ subtest 'Authorization: guest user cannot vote' => sub {
 
     # Create mock guest user
     my $mock_user = MockUser->new(
-        node_id => 0,
+        node_id => $Everything::CONF->guest_user,
         title => 'Guest User',
         is_guest_flag => 1,
     );
@@ -170,7 +171,7 @@ subtest 'Authorization: guest user cannot vote' => sub {
     );
 
     my $result = $api->submit_vote($mock_request);
-    is($result->[0], 403, "Vote returns HTTP 403 for guest");
+    ok($result->[0] == 200 && !$result->[1]{success}, "Vote is refused for guest");
     like($result->[1]{error}, qr/must be logged in/i, "Error message mentions login required");
 };
 
@@ -362,7 +363,7 @@ subtest 'Prevent duplicate voting' => sub {
     );
 
     my $result = $api->submit_vote($mock_request);
-    is($result->[0], 400, "Returns HTTP 400 for duplicate vote");
+    ok($result->[0] == 200 && !$result->[1]{success}, "A duplicate vote is refused");
     like($result->[1]{error}, qr/already voted/i, "Error mentions already voted");
     ok(exists $result->[1]{previous_vote}, "Response includes previous vote");
 };
