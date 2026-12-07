@@ -332,6 +332,86 @@ subtest 'a failed verification records why' => sub {
   like($details // '', qr/reCAPTCHA verification failed for \Q$name\E: invalid token: EXPIRED/, 'the security log says why');
 };
 
+subtest 'the verdict decides the signup and is recorded' => sub {
+  no warnings 'redefine';
+  local $ENV{HTTP_HOST} = 'development.everything2.com';    # turns reCAPTCHA on outside production
+  my ($verdict, $created);
+  my $root = $DB->getNode('root', 'user');
+  local *Everything::API::signup::verify_recaptcha_token = sub { return $verdict };
+  # Accounts aren't the subject here: count the request and stop short of making one.
+  local *Everything::Application::create_user = sub { $created++; return };
+
+  my $n = 0;
+  my $signup = sub {
+    my ($v, %opt) = @_;
+    ($verdict, $created) = ($v, 0);
+    my $name = 'rv' . substr($$, -5) . '_' . substr(time(), -6) . '_' . $n++;
+    my ($before) = $DB->sqlSelect('MAX(seclog_id)', 'seclog');
+    my @warnings;
+    local $SIG{__WARN__} = sub { push @warnings, @_ };
+    my $r = $api->create_account(MockRequest->new(
+      node_id => 0, title => 'Guest User', is_guest_flag => 1, request_method => 'POST',
+      postdata => JSON::encode_json({ username => $name, password => 'testpass123', email => "$name\@example.com",
+        recaptcha_token => $opt{no_token} ? '' : 'tok' }),
+    ));
+    my ($details) = $DB->sqlSelect('seclog_details', 'seclog',
+      "seclog_id > $before AND seclog_event = " . Everything::SecurityLog::SECLOG_USER_SIGNUP()
+      . " AND seclog_details LIKE " . $DB->{dbh}->quote("%$name%"), 'ORDER BY seclog_id LIMIT 1');
+    is(scalar(grep { /uninitialized/ } @warnings), 0, 'no undefined-value warnings');
+    return ($r->[1]{error}, $details // '', $created);
+  };
+  my %good = (success => 1, score => 0.9, action => 'signup', hostname => 'everything2.com');
+
+  for my $host (qw(everything2.com www.everything2.com development.everything2.com Everything2.com)) {
+    my (undef, undef, $made) = $signup->({ %good, hostname => $host });
+    is($made, 1, "$host: goes on to create the account");
+  }
+
+  for my $case (
+    [ 'another action',   { action => 'login' },                     'unexpected action' ],
+    [ 'no action',        { action => undef },                       'unexpected action' ],
+    [ 'another hostname', { hostname => 'example.com' },             'unexpected hostname' ],
+    [ 'a lookalike',      { hostname => 'noteverything2.com' },      'unexpected hostname' ],
+    [ 'a longer name',    { hostname => 'everything2.com.example' }, 'unexpected hostname' ],
+    [ 'no hostname',      { hostname => undef },                     'unexpected hostname' ],
+    [ 'no score',         { score => undef },                        'no score' ],
+  ) {
+    my ($label, $change, $why) = @$case;
+    my ($error, $details, $made) = $signup->({ %good, %$change });
+    is($error, 'recaptcha_failed', "$label: not verified");
+    is($made, 0, '... and no account is made');
+    like($details, qr/verification failed for \S+ \Q$why\E: score=/, '... and the log says why');
+  }
+
+  my ($error, $details, $made) = $signup->({ %good, score => 0, reasons => ['AUTOMATION', 'TOO_MUCH_TRAFFIC'] });
+  is($error, 'recaptcha_score', 'a zero score is a low score');
+  like($details, qr/score=0, action=signup, hostname=everything2\.com, reasons=AUTOMATION,TOO_MUCH_TRAFFIC/, '... logged with the reasons');
+
+  ($error, $details) = $signup->(undef, no_token => 1);
+  is($error, 'recaptcha_missing', 'no token: refused');
+  like($details, qr/token missing/, '... and logged');
+
+  ($error, $details) = $signup->({ %good, action => '[<b>x</b>]' . ('y' x 300) });
+  unlike($details, qr/[<>\[\]]/, 'logged values are reduced to plain characters');
+  like($details, qr/; IP:/, '... and short enough to keep the rest of the line');
+
+  # An accepted signup records its verdict too.
+  local *Everything::Application::create_user = sub { return $root };
+  local *Everything::Application::set_spam_threshold = sub { return };
+  local *Everything::Application::mail_from_template = sub { return };
+  local *Everything::Application::getTokenLinkParameters = sub { return {} };
+  $verdict = { %good, reasons => ["R$$"] };
+  my ($before) = $DB->sqlSelect('MAX(seclog_id)', 'seclog');
+  my $ok = $api->create_account(MockRequest->new(
+    node_id => 0, title => 'Guest User', is_guest_flag => 1, request_method => 'POST',
+    postdata => JSON::encode_json({ username => "rvok$$", password => 'testpass123', email => "rvok$$\@example.com", recaptcha_token => 'tok' }),
+  ));
+  is($ok->[1]{success}, 1, 'a good verdict signs up');
+  my ($line) = $DB->sqlSelect('seclog_details', 'seclog',
+    "seclog_id > $before AND seclog_details LIKE " . $DB->{dbh}->quote("Created user%R$$%"), 'LIMIT 1');
+  like($line // '', qr/reCAPTCHA score=0\.9, action=signup, hostname=everything2\.com/, '... and the log keeps the verdict');
+};
+
 subtest 'security log details longer than the column are truncated, not lost' => sub {
   my $root = $DB->getNode('root', 'user');
   my ($before) = $DB->sqlSelect('MAX(seclog_id)', 'seclog');

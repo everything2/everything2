@@ -222,6 +222,7 @@ sub create_account {
   my $recaptcha_response;
   if ($use_recaptcha) {
     if (!$recaptcha_token) {
+      $self->security_log("reCAPTCHA token missing for $username");
       return [$self->HTTP_OK, {
         success => 0,
         error => 'recaptcha_missing',
@@ -229,7 +230,7 @@ sub create_account {
       }];
     }
 
-    $recaptcha_response = $self->verify_recaptcha_token($recaptcha_token);
+    $recaptcha_response = $self->_check_recaptcha_verdict($self->verify_recaptcha_token($recaptcha_token));
     if (!$recaptcha_response->{success}) {
       # Record why: Google's verdict was discarded before, which hid a total signup outage.
       $self->security_log("reCAPTCHA verification failed for $username: $recaptcha_response->{reason}");
@@ -241,7 +242,7 @@ sub create_account {
     }
 
     if ($recaptcha_response->{score} < 0.5) {
-      $self->security_log("Spam signup rejected: score=$recaptcha_response->{score}, username=$username");
+      $self->security_log("Spam signup rejected: " . $self->_recaptcha_summary($recaptcha_response) . ", username=$username");
       return [$self->HTTP_OK, {
         success => 0,
         error => 'recaptcha_score',
@@ -262,7 +263,8 @@ sub create_account {
     }];
   }
 
-  $self->security_log("Created user " . $APP->linkNode($new_user));
+  $self->security_log("Created user " . $APP->linkNode($new_user)
+    . ($recaptcha_response ? ' (reCAPTCHA ' . $self->_recaptcha_summary($recaptcha_response) . ')' : ''));
 
   # Send the activation email. In development node2mail keeps it in the dev mail spool
   # (tools/test-password-reset.pl --sent shows it); other environments send nothing.
@@ -312,7 +314,40 @@ sub is_infected {
   return 0;
 }
 
-# Returns { success => 1, score, action, hostname } for a valid token, or
+# A valid token still has to be one our signup form asked for, and to carry a score.
+# Both signup forms (SignUpForm.js, SignUp.js) request the action 'signup'.
+sub _check_recaptcha_verdict {
+  my ($self, $verdict) = @_;
+  return $verdict unless $verdict->{success};
+
+  my $problem;
+  if (($verdict->{action} // '') ne 'signup') {
+    $problem = 'unexpected action';
+  } elsif (($verdict->{hostname} // '') !~ /\A(?:[a-z0-9-]+\.)*everything2\.com\z/i) {
+    $problem = 'unexpected hostname';
+  } elsif (!defined $verdict->{score}) {
+    $problem = 'no score';
+  }
+  return $verdict unless $problem;
+  return { success => 0, reason => "$problem: " . $self->_recaptcha_summary($verdict) };
+}
+
+# Google's verdict as one short line for the security log. The action is chosen by the
+# client, so everything is reduced to plain characters and a bounded length.
+sub _recaptcha_summary {
+  my ($self, $verdict) = @_;
+  my $plain = sub {
+    my ($value) = @_;
+    $value //= '';
+    $value =~ s{[^A-Za-z0-9_./,-]}{}g;
+    return substr($value, 0, 60);
+  };
+  my $summary = join(', ', map { "$_=" . $plain->($verdict->{$_}) } qw(score action hostname));
+  my $reasons = $plain->(join(',', @{ $verdict->{reasons} || [] }));
+  return $reasons eq '' ? $summary : "$summary, reasons=$reasons";
+}
+
+# Returns { success => 1, score, action, hostname, reasons } for a valid token, or
 # { success => 0, reason => '...' } explaining the failure. The reason carries Google's
 # verdict (HTTP status and error, or the token's invalidReason / hostname / action) but
 # never the API key, the request URL or the token.
@@ -399,7 +434,8 @@ sub _verify_recaptcha_enterprise {
       success => 1,
       score => $score,
       action => $props->{action},
-      hostname => $props->{hostname}
+      hostname => $props->{hostname},
+      reasons => $json->{riskAnalysis}{reasons} || []    # why Google scored it low, e.g. AUTOMATION
     };
   }
 
