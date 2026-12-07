@@ -106,7 +106,7 @@ sub buildReactData
                     push @members, {
                         node_id  => $member->{node_id},
                         title    => $member->{title},
-                        lasttime => $member->{lasttime}
+                        lasttime => ( $APP->lasttime_visible_to( $member, $USER ) ? $member->{lasttime} : undef )
                     };
                 }
 

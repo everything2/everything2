@@ -33,13 +33,9 @@ override 'json_display' => sub
     $values->{bookmarks} = $bookmarks;
   }
 
-  foreach my $time("lasttime")
+  if(my $t = $self->lasttime)
   {
-    my $t = $self->$time;
-    if($t)
-    {
-      $values->{$time} = $self->APP->iso_date_format($t);
-    }
+    $values->{lasttime} = $self->APP->iso_date_format($t) if $self->APP->lasttime_visible_to($self, $viewer);
   }
 
   # `numcools` was dropped from this list (#3957) — it duplicated the
