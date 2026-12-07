@@ -45,12 +45,11 @@ sub display {
     $str .= sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", $year + 1900, $mon + 1, $mday, $hour, $min, $sec);
     $str .= "</updated>\n";
 
-    my $node_ids = [];
-    foreach my $wu (@$newwriteups) {
-        push @$node_ids, $wu->{node_id};
-    }
+    # The list is cached, so a writeup on it may have been deleted or unpublished since (#4848)
+    my @writeups = grep { ref && $_->{type}{title} eq 'writeup' }
+        map { scalar $self->DB->getNodeById($_->{node_id}) } @$newwriteups;
 
-    $str .= $self->APP->atomise_node($node_ids);
+    $str .= $self->APP->atomise_node(\@writeups);
 
     my $feed = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://everything2.com">

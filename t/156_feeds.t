@@ -148,6 +148,26 @@ sub parse_feed {
     is($dt->{name}[0], $author->{title}, 'discussion entry author holds the name as text');
     is($dt->{title}[0], $odd, 'discussion entry title holds the text');
 
+    # The New Writeups list is cached, so it can name writeups that have since been deleted or
+    # are no longer writeups (#4848): the feed leaves those out and keeps the rest.
+    {
+        my $gone = $DB->insertNode("Feed Gone $ts", 'document', $root, {}, 1);
+        $DB->nukeNode($DB->getNodeById($gone, 'force'), -1, 1, 1);
+        for my $case ([ 'first', $gone, $wu_id ], [ 'last', $wu_id, $gone ], [ 'alone', $gone ]) {
+            my ($where, @ids) = @$case;
+            my $want = grep { $_ == $wu_id } @ids;
+            my $n = () = $APP->atomise_node([@ids]) =~ /<entry>/g;
+            is($n, $want, "a deleted node listed $where adds no entry and hides none");
+        }
+
+        no warnings 'redefine';
+        local *Everything::Application::filtered_newwriteups =
+            sub { return [ map { { node_id => $_ } } $gone, $e2node_id, $wu_id ] };
+        my $r = Everything::Page::new_writeups_atom_feed->new->display(feed_req());
+        my $t = parse_feed($r->[1], 'a feed whose list is out of date');
+        is_deeply($t->{name}, [ $author->{title} ], 'it has the one writeup still there');
+    }
+
     $DB->nukeNode($DB->getNodeById($wu_id, 'force'), -1, 1)     if $DB->getNodeById($wu_id, 'force');
     $DB->nukeNode($DB->getNodeById($e2node_id, 'force'), -1, 1) if $DB->getNodeById($e2node_id, 'force');
 }

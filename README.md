@@ -73,7 +73,7 @@ See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) for complete development 
 | Mobile Redesign | ✅ Shipped | Bottom-nav layout, mobile audit tooling in `tools/` |
 | Date/Timezone Standardization | ✅ Done | 18 components migrated to `react/utils/dateFormat.js` |
 | Testing Infrastructure | ✅ Stable | Automated via `./docker/devbuild.sh` |
-| Code Coverage | ✅ Tracked | Perl 53.1% / React 17.7% (as of 2026-06-15) |
+| Code Coverage | ✅ Tracked | Perl 69.8% / React 56.0% (as of 2026-12-07) |
 | **MySQL 8.4 Migration** | ✅ Done | Migrated 2026-06-07 (#4226), ahead of the July 2026 RDS deadline |
 | **PSGI/Plack Migration** | ✅ Shipped | Live in prod 2026-06-08; mod_perl removed, Apache on mpm_event, Starman serving |
 | **CGI.pm Removal** | ✅ Done | Request via `Everything::Request::PlackQuery`, response via `Everything::Response`; CGI dropped from deps + vendor cache |
