@@ -24,7 +24,8 @@ Get site trajectory data (monthly writeups, users, cools).
 
 GET /api/trajectory/get_data?back_to_year=2020
 
-Returns monthly statistics from specified year to present.
+Returns monthly statistics from specified year to present. Members only: guests get
+success 0 and an error.
 
 =cut
 
@@ -37,7 +38,8 @@ sub get_data
 
     # Block guest users
     if ($APP->isGuest($USER)) {
-        return [$self->HTTP_FORBIDDEN, {
+        return [$self->HTTP_OK, {
+            success => 0,
             error => 'You must be logged in to view site trajectory data.'
         }];
     }
@@ -69,6 +71,7 @@ sub get_data
     }
 
     return [$self->HTTP_OK, {
+        success => 1,
         data => \@data,
         current_year => int($year),
         back_to_year => int($back_to_year)

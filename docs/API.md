@@ -4646,7 +4646,7 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/recommendations` | anyone | `signal` (`cool`/`bookmark`), `cooluser`, `maxcools` |
 | `/api/registry_information` | logged-in | — |
 | `/api/the_registries` | logged-in | `include_empty` |
-| `/api/trajectory/get_data` | logged-in (403 for guests) | `back_to_year` |
+| `/api/trajectory/get_data` | logged-in (guests get `success: 0`) | `back_to_year` |
 | `/api/user_statistics` | admins | — |
 | `/api/usergroup_discussions` | logged-in (your groups) | `show_ug`, `offset` |
 | `/api/usergroup_message_archive` | logged-in group members | `viewgroup`, `max_show`, `startnum` |

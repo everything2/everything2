@@ -47,7 +47,7 @@ is($routes->{'get_data'}, 'get_data', 'get_data route exists');
 #############################################################################
 
 subtest 'Authorization: guest users blocked' => sub {
-    plan tests => 2;
+    plan tests => 4;
 
     my $guest_request = MockRequest->new(
         node_id => 0,
@@ -57,8 +57,10 @@ subtest 'Authorization: guest users blocked' => sub {
     );
 
     my $result = $api->get_data($guest_request);
-    is($result->[0], $api->HTTP_FORBIDDEN, 'get_data returns 403 for guest');
+    is($result->[0], $api->HTTP_OK, 'get_data answers guests with a 200');
+    is($result->[1]{success}, 0, '... that is not a success');
     like($result->[1]{error}, qr/logged in/i, 'Error mentions login required');
+    ok(!exists $result->[1]{data}, 'No statistics for guests');
 };
 
 #############################################################################
@@ -118,7 +120,7 @@ subtest 'get_data: a long report is gathered once, then remembered' => sub {
 #############################################################################
 
 subtest 'get_data: default parameters' => sub {
-    plan tests => 6;
+    plan tests => 7;
 
     my $request = MockRequest->new(
         node_id => $normal_user->{node_id},
@@ -130,6 +132,7 @@ subtest 'get_data: default parameters' => sub {
 
     my $result = $api->get_data($request);
     is($result->[0], $api->HTTP_OK, 'Returns HTTP 200');
+    is($result->[1]{success}, 1, 'Response is a success');
     ok(exists $result->[1]{data}, 'Response has data array');
     is(ref($result->[1]{data}), 'ARRAY', 'data is an array');
     ok(exists $result->[1]{current_year}, 'Response has current_year');
