@@ -154,6 +154,21 @@ is($result->[1]{success}, 0, "Username match fails");
 like($result->[1]{error}, qr/username/i, "Error mentions username conflict");
 
 #############################################################################
+# Test: buy_costume - member who has opted out of the GP system
+#############################################################################
+
+$result = $api->buy_costume(MockRequest->new(
+    node_id => $normal_user->{node_id},
+    title => $normal_user->{title},
+    is_guest_flag => 0,
+    nodedata => $normal_user,
+    vars => { GPoptout => 1 },
+    postdata => { costume => 'Humble Monk' }
+));
+is($result->[1]{success}, 0, "Opted-out member can't buy a costume");
+like($result->[1]{error}, qr/vow of poverty/i, "Error mentions the vow of poverty");
+
+#############################################################################
 # Test: buy_costume - successful purchase
 #############################################################################
 

@@ -11,7 +11,7 @@ API for the Sanctify feature - allows users to gift GP to other users.
 Requirements:
 - User must be Level 11+ (or Editor)
 - User must have at least 10 GP
-- User must not have GPoptout enabled
+- Neither user may have GPoptout enabled
 - Cannot sanctify yourself (unless admin)
 
 Actions:
@@ -138,6 +138,10 @@ sub give {
   # Can't sanctify yourself (unless admin)
   if ($recipient->{user_id} == $USER->{user_id} && !$is_admin) {
     return [$self->HTTP_OK, { success => 0, error => 'You cannot sanctify yourself.' }];
+  }
+
+  if ($APP->getVars($recipient)->{GPoptout}) {
+    return [$self->HTTP_OK, { success => 0, error => "$recipient->{title} has opted out of the GP system." }];
   }
 
   # Perform the sanctification

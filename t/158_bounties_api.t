@@ -212,6 +212,51 @@ my $post = sub {
     is($gp->($sheriff->{node_id}), $after, 'and returns no GP');
 }
 
+# ---- members who have opted out of the GP system ----
+my $opt_out = sub {
+    my ($who, $out) = @_;
+    my $u = $DB->getNodeById($who->{node_id}, 'force');
+    my $v = $APP->getVars($u);
+    if ($out) { $v->{GPoptout} = 1 } else { delete $v->{GPoptout} }
+    Everything::setVars($u, $v);
+};
+{
+    my $before = $gp->($sheriff->{node_id});
+    $opt_out->($sheriff, 1);
+    my $state = $api->list_or_create(MockRequest->new(node_id => $sheriff->{node_id}, title => $sheriff_title,
+        nodedata => $DB->getNodeById($sheriff->{node_id}, 'force'), request_method => 'GET'));
+    is($state->[1]{bounty_limit}, 0, 'an opted-out sheriff is offered a 0 GP limit');
+    my $r = $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 10 }));
+    is($r->[1]{success}, 0, 'an opted-out sheriff cannot post a GP bounty');
+    like($r->[1]{error} // '', qr/opted out/, 'and is told why');
+    ok(!$APP->getVars($DB->getNodeById($sheriff->{node_id}, 'force'))->{Bounty}, 'no bounty is posted');
+    $api->remove_bounty($req->(user => $sheriff));
+    $post->(0);
+    pass('they can post one with no GP');
+    ok($api->remove_bounty($req->(user => $sheriff))->[1]{success}, 'and remove it');
+    $opt_out->($sheriff, 0);
+    is($gp->($sheriff->{node_id}), $before, 'their GP is unchanged');
+
+    for my $remove ([ 'removing it' => sub { $api->remove_bounty($req->(user => $sheriff)) } ],
+        [ 'a yank' => sub { $api->yank_bounty($req->(user => $root, post => { removee => $sheriff_title })) } ]) {
+        $post->(10);
+        $opt_out->($sheriff, 1);
+        ok($remove->[1]->()->[1]{success}, "a sheriff who opts out later: $remove->[0] works");
+        is($gp->($sheriff->{node_id}), $before, 'and returns the GP they staked');
+        $opt_out->($sheriff, 0);
+    }
+
+    $post->(10);
+    my $wbefore = $gp->($winner->{node_id});
+    $opt_out->($winner, 1);
+    my $p = $api->reward_bounty($req->(user => $sheriff, post => { winner => $winner->{title} }));
+    is($p->[1]{success}, 0, 'an opted-out winner cannot be paid GP');
+    is($gp->($winner->{node_id}), $wbefore, 'their GP is unchanged');
+    $opt_out->($winner, 0);
+    ok($api->remove_bounty($req->(user => $sheriff))->[1]{success}, 'and the bounty is still live');
+    is($gp->($sheriff->{node_id}), $before, 'with its GP');
+}
+
 # ---- bounty changes wait for one another ----
 SKIP: {
     skip 'needs the live-bounty checks', 3 unless Everything::API::bounties->can('_one_at_a_time');

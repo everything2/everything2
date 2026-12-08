@@ -21,6 +21,9 @@ const { loginAsE2EAdmin } = require('./fixtures/auth')
  */
 
 test.describe('Chatterbox', () => {
+  // In order, in one worker: each test clears all chatter first, which would wipe a parallel test's messages
+  test.describe.configure({ mode: 'default' })
+
   test.beforeEach(async ({ page }) => {
     await loginAsE2EAdmin(page)
 

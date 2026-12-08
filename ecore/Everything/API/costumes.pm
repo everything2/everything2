@@ -51,6 +51,9 @@ sub buy_costume {
     my $costume_cost = $user->is_admin ? 0 : 30;
     my $user_gp = int($USER_DATA->{GP} || 0);
 
+    return [$self->HTTP_OK, {success => 0, error => 'Your vow of poverty prevents you from buying costumes.'}]
+        if $costume_cost > 0 && $VARS->{GPoptout};
+
     return [$self->HTTP_OK, {success => 0, error => "Not enough GP. You need $costume_cost GP."}]
         if $user_gp < $costume_cost;
 

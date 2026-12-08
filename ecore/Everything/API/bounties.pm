@@ -116,7 +116,7 @@ sub build_state {
         is_sheriff     => $is_sheriff,
         is_admin       => $is_admin,
         user_gp        => $user_gp,
-        bounty_limit   => int($user_gp / 10),
+        bounty_limit   => $vars->{GPoptout} ? 0 : int($user_gp / 10),
         has_bounty     => $has_bounty,
         current_bounty => $current_bounty,
         gp_optout      => $vars->{GPoptout} ? 1 : 0,
@@ -192,7 +192,8 @@ sub _create_bounty {
             unless $order_node && $max_node && $bounties_node && $outlaws_node && $comments_node;
 
         # Deduct the staked GP up front.
-        $APP->adjustGP($USER, -$reward) if $reward > 0;
+        return $self->_fail('You have opted out of the GP system, so you can only post a bounty of 0 GP.')
+            if $reward > 0 && !$APP->adjustGP($USER, -$reward);
 
         my $ORDER = $APP->getVars($order_node) || {};
         my $MAX   = $APP->getVars($max_node)   || {};
@@ -237,7 +238,7 @@ sub remove_bounty {
         return $self->_fail("You don't have a bounty posted.") unless $APP->getVars($USER)->{Bounty};
 
         my $reward = $self->_reward_for($USER->{title});
-        $APP->adjustGP($USER, $reward) if $reward > 0;
+        $self->_refund($USER, $reward);
         $self->_clear_bounty($USER);
 
         my $msg = 'Your bounty has been removed';
@@ -288,7 +289,8 @@ sub _pay_out {
         my $outlaws_node = $self->_fresh_setting('outlaws');
         my $outlaw = ($outlaws_node ? $APP->getVars($outlaws_node)->{$sheriff} : '') || 'unknown';
 
-        $APP->adjustGP($target, $reward) if $reward > 0;
+        return $self->_fail("$winner has opted out of the GP system, so they can't be paid the $reward GP.")
+            if $reward > 0 && !$APP->adjustGP($target, $reward);
         $self->_clear_bounty($USER);
 
         my ($citation, $msg);
@@ -332,7 +334,7 @@ sub yank_bounty {
         return $self->_fail("[$removee] doesn't have a bounty posted.") unless $APP->getVars($target)->{Bounty};
 
         my $refund = $self->_reward_for($target->{title});
-        $APP->adjustGP($target, $refund) if $refund > 0;
+        $self->_refund($target, $refund);
         $self->_clear_bounty($target);
 
         my $msg = "[$removee]'s bounty has been removed";
@@ -372,6 +374,16 @@ sub _fresh_setting {
     my ($self, $name) = @_;
     my $node = $self->DB->getNode($name, 'setting');
     return $node ? $self->DB->getNodeById($node->{node_id}, 'force') : undef;
+}
+
+# Give a removed bounty's stake back. It is the poster's own GP, so it goes back even if they have
+# opted out of the GP system since. $USER is a fresh NODEDATA hashref.
+sub _refund {
+    my ($self, $USER, $amount) = @_;
+    return unless $amount > 0;
+    $USER->{GP} += $amount;
+    $self->DB->updateNode($USER, -1);
+    return;
 }
 
 # Clear a user's bounty: drop their Bounty var, their slots in the bounty order and
@@ -447,6 +459,9 @@ sub _require_poster {
 
 sub _ok   { return [$_[0]->HTTP_OK, { success => 1, message => $_[1] }]; }
 sub _fail { return [$_[0]->HTTP_OK, { success => 0, error => $_[1] }]; }
+
+# Spends from the member's own balances: one at a time, from fresh values
+around [qw(_create_bounty remove_bounty)] => \&Everything::API::one_spend_at_a_time;
 
 __PACKAGE__->meta->make_immutable;
 
