@@ -100,18 +100,6 @@ const WheelOfSurprise = ({ data, user }) => {
     )
   }
 
-  // Insufficient GP
-  if (!isHalloween && currentGP < spinCost) {
-    return (
-      <div className="wheel-of-surprise">
-        <p>
-          Sorry, you don't have enough GP to spin the wheel. You need {spinCost} GP, but you only have{' '}
-          {currentGP} GP.
-        </p>
-      </div>
-    )
-  }
-
   return (
     <div className="wheel-of-surprise">
       <h3>
@@ -143,15 +131,23 @@ const WheelOfSurprise = ({ data, user }) => {
         </div>
       )}
 
-      <form onSubmit={(e) => { e.preventDefault(); handleSpin(); }}>
-        <button
-          type="submit"
-          disabled={spinning}
-          className="wheel-of-surprise__button"
-        >
-          {spinning ? 'Spinning...' : 'Spin'}
-        </button>
-      </form>
+      {/* Only the button goes: a spin that leaves too little GP for another still shows its prize */}
+      {currentGP < spinCost ? (
+        <p>
+          Sorry, you don't have enough GP to spin the wheel. You need {spinCost} GP, but you only have{' '}
+          {currentGP} GP.
+        </p>
+      ) : (
+        <form onSubmit={(e) => { e.preventDefault(); handleSpin(); }}>
+          <button
+            type="submit"
+            disabled={spinning}
+            className="wheel-of-surprise__button"
+          >
+            {spinning ? 'Spinning...' : 'Spin'}
+          </button>
+        </form>
+      )}
 
       <p className="wheel-of-surprise__gp-info">
         Current GP: {currentGP} | Cost per spin: {spinCost} GP
