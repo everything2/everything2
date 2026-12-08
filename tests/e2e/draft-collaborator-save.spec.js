@@ -20,7 +20,7 @@ test("a collaborator saves an edit to a shared draft and the author sees it", as
   test.setTimeout(demo.DEMO ? 240000 : 90000)
   const author = await demo.actor(browser, 'normaluser7 (author)', '#38495e')
   const collab = await demo.actor(browser, 'normaluser8 (collaborator)', '#2f6f8f')
-  const word = `cx${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  const word = `cx${Date.now() % 1e9}${Math.floor(Math.random() * 1e4)}` // digits: soundex ignores them, so the titles always fit
   const title = `Shared notes ${word}`
   const original = `The author's opening paragraph, ${word}.`
   const added = `A paragraph the collaborator added, ${word}.`

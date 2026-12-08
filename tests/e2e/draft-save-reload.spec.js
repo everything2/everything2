@@ -17,7 +17,7 @@ test('a writer saves a draft and every reload shows the new text', async ({ brow
   test.setTimeout(demo.DEMO ? 180000 : 90000)
   const writer = await demo.actor(browser, 'e2e_user (writer)', '#38495e')
   const { page } = writer
-  const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  const stamp = `${Date.now() % 1e9}${Math.floor(Math.random() * 1e4)}` // digits: soundex ignores them, so the titles always fit
   const before = `First thoughts ${stamp}`
   const after = `Second thoughts ${stamp}`
   let draftId

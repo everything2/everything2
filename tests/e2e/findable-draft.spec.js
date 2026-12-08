@@ -18,7 +18,7 @@ test('another member finds a findable draft in search and reads it', async ({ br
   test.setTimeout(demo.DEMO ? 180000 : 90000)
   const reader = await demo.actor(browser, 'normaluser8 (another member)', '#38495e')
   const { page } = reader
-  const word = `fx${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  const word = `fx${Date.now() % 1e9}${Math.floor(Math.random() * 1e4)}` // digits: soundex ignores them, so the titles always fit
   const title = `Findable notes ${word}`
   const text = `Notes anyone signed in may read, ${word}.`
 

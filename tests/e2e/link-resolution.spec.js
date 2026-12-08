@@ -23,8 +23,16 @@
  *   ... plus emoji, CJK, extended Latin, literal +
  */
 
+const { execFileSync } = require('child_process')
 const { test, expect } = require('@playwright/test')
 const { visitAsGuest } = require('./fixtures/auth')
+
+// Asks the dev database, so a link that resolves wrongly still fails while its node exists.
+const e2nodeExists = (title) =>
+  execFileSync('docker', ['exec', 'e2devapp', 'perl', '-CA', '-I/var/everything/ecore', '-I/var/libraries/lib/perl5', '-MEverything', '-e',
+    'initEverything("development-docker"); print "exists=", $DB->sqlSelect("count(*)", "node", ' +
+    '"title=" . $DB->quote($ARGV[0]) . " and type_nodetype=" . $DB->getType("e2node")->{node_id})',
+    title], { encoding: 'utf8' }).includes('exists=0') === false
 
 // The corpus. Each entry is a seeded fixture in tools/seeds.pl whose
 // title contains a class of character that has historically broken URLs.
@@ -144,12 +152,17 @@ test.describe('Link construction → parse → click-through', () => {
 
     // Click-through each link, verify the landing page is for that title
     // (not Findings, not a 404, not the same page we came from).
+    let checked = 0
     for (const { href, text } of titleLinks) {
       const response = await page.goto(href)
       expect(response.ok(), `LinkNode href ${href} (text "${text}") failed: ${response.status()}`)
         .toBe(true)
 
       const body = await page.content()
+      // Other specs publish and delete writeups while this runs, and New Writeups is cached for a
+      // couple of minutes, so a link can outlive its node. Skip it only if the node is really gone.
+      if (/Here's the stuff we found when you searched/.test(body) && !e2nodeExists(text)) continue
+      checked++
       expect(
         body,
         `LinkNode href ${href} (text "${text}") landed on Findings instead of the node`,
@@ -170,6 +183,7 @@ test.describe('Link construction → parse → click-through', () => {
         ).toContain(firstWord)
       }
     }
+    expect(checked, 'at least one New Writeups link was checked').toBeGreaterThan(0)
   })
 
   // --- D) Loop detection ---

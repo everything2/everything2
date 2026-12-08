@@ -8,9 +8,13 @@ import AdminSectionLinks from '../MasterControl/AdminSectionLinks'
 import NodeNotes from '../MasterControl/NodeNotes'
 
 const MasterControl = (props) => {
-  // Note: Application.pm only builds masterControl data for editors/admins
-  // So if this component renders, user is already authorized
   const isAdmin = Boolean(props.user?.admin)
+
+  // Application.pm only builds masterControl data for editors and admins; other members may
+  // still have the nodelet in their list
+  if (!isAdmin && !props.user?.editor) {
+    return null
+  }
 
   return (
     <NodeletContainer

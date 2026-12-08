@@ -16,7 +16,7 @@ test('an admin edits a node, prunes a nodegroup, resets a poll vote and views a 
   test.setTimeout(demo.DEMO ? 240000 : 90000)
   const admin = await demo.actor(browser, 'e2e_admin', '#38495e')
   const { page } = admin
-  const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+  const stamp = `${Date.now() % 1e9}${Math.floor(Math.random() * 1e4)}` // digits: soundex ignores them, so the titles always fit
   const made = []
   const polls = []
 

@@ -20,7 +20,7 @@ test('a member opens every page with an editor and each one loads', async ({ bro
   test.setTimeout(demo.DEMO ? 240000 : 120000)
   const member = await demo.actor(browser, 'normaluser4 (a member)', '#38495e')
   const { page } = member
-  const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  const stamp = `${Date.now() % 1e9}${Math.floor(Math.random() * 1e4)}` // digits: soundex ignores them, so the titles always fit
   const bio = 'Homenode text for normaluser4'
   let draftId
 
