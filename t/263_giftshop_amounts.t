@@ -1,6 +1,7 @@
 #!/usr/bin/perl
-# E2 Gift Shop amounts (buy votes, give votes, buy eggs) through the real /api/giftshop routes:
-# only whole numbers in range go through, and whatever is refused leaves balances as they were.
+# E2 Gift Shop amounts (buy votes, give votes, buy eggs) and gifts through the real /api/giftshop
+# routes: only whole numbers in range go through, gifts go to another member, and whatever is
+# refused leaves balances as they were.
 use strict;
 use warnings;
 use FindBin;
@@ -80,5 +81,30 @@ ok( user_col( $shopper, 'GP' ) < $gp, 'paid for in GP' );
 $r = shop( 'buyeggs', { amount => 5 } );
 ok( $r->{success}, 'buying 5 eggs works' ) or diag explain $r;
 is( eggs(), 6, 'six eggs in all' );
+
+# Gifts of votes, C!s and eggs go to another member
+sub vars_of { $APP->getVars( $DB->getNodeById( $_[0]{node_id}, 'force' ) ) }
+sub holdings {
+    my ($who) = @_;
+    my $v = vars_of($who);
+    return join ',', user_col( $who, 'votesleft' ), $v->{cools} || 0, $v->{easter_eggs} || 0, user_col( $who, 'sanctity' );
+}
+{
+    my $giver = $DB->getNodeById( $shopper->{node_id}, 'force' );
+    Everything::setVars( $giver, { %{ $APP->getVars($giver) }, cools => 5 } );
+}
+is( holdings($shopper), '21,5,6,0', 'the shopper has votes, C!s and eggs to give' );
+for my $name ( $shopper->{title}, uc $shopper->{title} ) {
+    for my $route (qw(givevotes giveching giveegg)) {
+        $r = shop( $route, { recipient => $name, amount => 1 } );
+        ok( !$r->{success}, "$route needs another member as the recipient" );
+        like( $r->{error}, qr/to yourself/, '  and says so' );
+        is( holdings($shopper), '21,5,6,0', '  and nothing changes' );
+    }
+}
+$r = shop( $_, { recipient => $friend->{title}, amount => 1 } ) and ok( $r->{success}, "$_ to a friend works" )
+    for qw(givevotes giveching giveegg);
+is( holdings($shopper), '20,4,5,0',  'the shopper has one less of each' );
+is( holdings($friend),  '13,1,1,3', 'and the friend has one more of each' );
 
 done_testing();

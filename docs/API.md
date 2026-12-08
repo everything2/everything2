@@ -3158,7 +3158,7 @@ Buy additional votes with GP.
 
 ### POST /api/giftshop/givevotes
 
-Give votes to another user (up to 25 at a time).
+Give votes to another user (up to 25 at a time). The recipient can't be yourself.
 
 `amount` must be a whole number (a JSON number or digit string); anything else is refused with `{success: 0, error}`. Test: [t/263_giftshop_amounts.t](../t/263_giftshop_amounts.t).
 
@@ -3192,7 +3192,7 @@ Give votes to another user (up to 25 at a time).
 
 ### POST /api/giftshop/giveching
 
-Give a C! to another user.
+Give a C! to another user. The recipient can't be yourself.
 
 **Level Requirement:** 4+ (giver), 1+ (recipient)
 
@@ -3343,7 +3343,7 @@ Buy easter eggs (1-5 at a time).
 
 ### POST /api/giftshop/giveegg
 
-Give an easter egg to another user.
+Give an easter egg to another user. The recipient can't be yourself.
 
 **Level Requirement:** 7+
 
@@ -4372,7 +4372,7 @@ Read model for the bounty board.
 
 ### POST /api/bounties
 
-Post a new bounty (the caller becomes the "sheriff"). Requires posting rights. The reward is staked from the caller's GP up front and cannot exceed 10% of their total GP.
+Post a new bounty (the caller becomes the "sheriff"). Requires posting rights. The reward is staked from the caller's GP up front and cannot exceed 10% of their total GP. Members who have opted out of GP can only post a 0 GP bounty.
 
 **Request body (JSON):**
 ```json
@@ -4384,13 +4384,13 @@ Errors (`{ "success": 0, "error": "..." }`): missing/invalid outlaw node, reward
 
 ### POST /api/bounties/remove
 
-Remove the caller's own bounty; any staked GP is refunded. Requires posting rights.
+Remove the caller's own bounty; any staked GP is refunded, even if they have since opted out of GP. Requires posting rights.
 
 ### POST /api/bounties/reward
 
 Pay out the bounty's staked GP to a winner and close it. Requires posting rights.
 
-**Request body (JSON):** `{ "winner": "Username" }` (cannot be yourself).
+**Request body (JSON):** `{ "winner": "Username" }` (cannot be yourself, or a member who has opted out of GP).
 
 ### POST /api/bounties/award
 
@@ -4571,9 +4571,9 @@ All require login and follow the 200 convention.
 | Endpoint | Notes |
 |---|---|
 | `GET /api/sanctify/status` | Eligibility to sanctify (level 11+, or editors) |
-| `POST /api/sanctify/give` | `{ recipient, anonymous? }` — gift 10 GP; notifies via Cool Man Eddie |
+| `POST /api/sanctify/give` | `{ recipient, anonymous? }` — gift 10 GP; notifies via Cool Man Eddie. Neither member may have opted out of GP |
 | `POST /api/e2_penny_jar/give` / `take` | Add a penny to, or take one from, the community GP jar |
-| `POST /api/costumes/buy` | `{ costume }` (≤40 chars, not an existing username) — Halloween only; 30 GP |
+| `POST /api/costumes/buy` | `{ costume }` (≤40 chars, not an existing username) — Halloween only; 30 GP (free for admins), not for members who have opted out of GP |
 | `POST /api/costumes/remove` | **Editors.** `{ username }` — strip someone's costume |
 
 See also **Gift Shop** and **Wheel of Surprise** above.

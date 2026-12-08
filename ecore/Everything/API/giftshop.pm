@@ -322,6 +322,10 @@ sub give_votes {
     return [$self->HTTP_OK, { success => 0, error => "User '$recipient_name' not found." }];
   }
 
+  if ($recipient->{user_id} == $USER->{user_id}) {
+    return [$self->HTTP_OK, { success => 0, error => 'You cannot give votes to yourself.' }];
+  }
+
   # Transfer votes
   $USER->{votesleft} -= $amount;
   $recipient->{votesleft} = ($recipient->{votesleft} || 0) + $amount;
@@ -383,6 +387,10 @@ sub give_ching {
   my $recipient = $DB->getNode($recipient_name, 'user');
   unless ($recipient) {
     return [$self->HTTP_OK, { success => 0, error => "User '$recipient_name' not found." }];
+  }
+
+  if ($recipient->{user_id} == $USER->{user_id}) {
+    return [$self->HTTP_OK, { success => 0, error => 'You cannot give a C! to yourself.' }];
   }
 
   # Note: Legacy code did not enforce recipient level requirements for C! gifts
@@ -677,6 +685,10 @@ sub give_egg {
   my $recipient = $DB->getNode($recipient_name, 'user');
   unless ($recipient) {
     return [$self->HTTP_OK, { success => 0, error => "User '$recipient_name' not found." }];
+  }
+
+  if ($recipient->{user_id} == $USER->{user_id}) {
+    return [$self->HTTP_OK, { success => 0, error => 'You cannot give an easter egg to yourself.' }];
   }
 
   # Transfer egg

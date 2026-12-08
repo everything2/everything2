@@ -399,6 +399,38 @@ subtest "GPoptout blocks sanctification" => sub {
 };
 
 #############################################################################
+# Test 7b: an opted-out recipient
+#############################################################################
+subtest "An opted-out member can't be sanctified" => sub {
+  plan tests => 3;
+
+  boost_test_user_level();
+  $test_user->{GP} = 100;
+  $DB->updateNode($test_user, -1);
+
+  my $recipient = $DB->getNode($recipient_title, 'user');
+  my $vars = $APP->getVars($recipient);
+  $vars->{GPoptout} = 1;
+  Everything::setVars($recipient, $vars);
+  my $balances = sub {
+    join ',', map { $DB->sqlSelect('CONCAT(GP, "/", sanctity)', 'user', "user_id=$_->{node_id}") } $test_user, $recipient
+  };
+  my $before = $balances->();
+
+  my $result = $api->give(MockRequest->new(
+    user => MockUser->new(node_id => $test_user->{node_id}, title => $test_user->{title}, real_user => $test_user),
+    method => 'POST',
+    postdata => { recipient => $recipient_title }
+  ));
+  is($result->[1]->{success}, 0, 'the gift is refused');
+  like($result->[1]->{error}, qr/opted out/i, 'and the giver is told why');
+  is($balances->(), $before, 'nobody\'s GP or sanctity changes');
+
+  delete $vars->{GPoptout};
+  Everything::setVars($recipient, $vars);
+};
+
+#############################################################################
 # Test 8: Successful sanctification
 #############################################################################
 subtest "Successful sanctification" => sub {
