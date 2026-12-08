@@ -19,7 +19,7 @@ test('literal brackets in a usergroup description stay literal through the edito
   test.setTimeout(demo.DEMO ? 180000 : 90000)
   const admin = await demo.actor(browser, 'e2e_admin (manages the usergroup)', '#38495e')
   const { page } = admin
-  const stamp = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  const stamp = `${Date.now() % 1e9}${Math.floor(Math.random() * 1e4)}` // digits: soundex ignores them, so the titles always fit
   const group = `Bracket club ${stamp}`
   const description = '<p>Use &#91;square brackets&#93; for links, like [Everything2].</p>'
   let groupId

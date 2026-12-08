@@ -3,6 +3,8 @@ package Everything::Page::settings;
 use Moose;
 extends 'Everything::Page';
 
+use Everything::Constants;
+
 ## no critic (RegularExpressions RequireExtendedFormatting RequireLineBoundaryMatching RequireDotMatchAnything)
 ## no critic (ValuesAndExpressions ProhibitMagicNumbers)
 
@@ -170,7 +172,14 @@ sub buildReactData
   my $default_style = $DB->getNode($default_style_name, 'stylesheet');
   my $default_style_id = $default_style ? $default_style->{node_id} : 0;
 
-  # Get available nodelets for adding
+  # Get available nodelets for adding. Some only do anything for editors and admins; other
+  # members aren't offered those, but one already in their saved list stays there (#4861).
+  my %staff_nodelets = map { $_ => 1 } (
+    Everything::Constants->NODELET_NEGLECTEDDRAFTS,
+    Everything::Constants->NODELET_FORREVIEW,
+    Everything::Constants->NODELET_MASTERCONTROL
+  );
+  my $is_staff = $user->is_editor || $user->is_admin;
   my $nodelet_type = $DB->getType('nodelet');
   my @available_nodelets;
 
@@ -183,6 +192,7 @@ sub buildReactData
     );
 
     while (my ($id, $title) = $csr->fetchrow_array) {
+      next if $staff_nodelets{$id} && !$is_staff;
       push @available_nodelets, {
         node_id => int($id),
         title => $title

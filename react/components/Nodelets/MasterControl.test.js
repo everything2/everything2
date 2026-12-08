@@ -70,6 +70,13 @@ jest.mock('../MasterControl/NodeToolset', () => {
 })
 
 describe('MasterControl Component', () => {
+  it('renders nothing for members who are neither editors nor admins', () => {
+    const { container, rerender } = render(<MasterControl user={{ editor: false, admin: false }} />)
+    expect(container).toBeEmptyDOMElement()
+    rerender(<MasterControl />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
   describe('editor users (non-admin)', () => {
     const editorUser = { editor: 1, admin: 0 }
 
