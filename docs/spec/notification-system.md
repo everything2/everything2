@@ -279,7 +279,7 @@ would immediately produce a negative value, causing the `HAVING (timeLimit > 0)`
 
 **Fix Applied** (2026-06, #4194 area): `nodepack/notification/voting.xml` and `writeupedit.xml` now carry `<hourLimit>48</hourLimit>` (dev DB confirms 48). Prod needs a direct `UPDATE notification SET hourLimit = 48 WHERE notification_id IN (1961735, 1981770);` since nodepack only affects new node creation — that prod step was recorded as pending; verify with the readonly query Lambda.
 
-**However:** no code currently emits `voting` or `writeupedit` notifications (see the Producer column above), so even with a sane `hourLimit` these two types never appear. Re-enabling them needs producers in the vote path (`Everything::API::vote` / `Application::castVote`) and the editor writeup-edit path.
+**However:** no code currently emits `voting` or `writeupedit` notifications (see the Producer column above), so even with a sane `hourLimit` these two types never appear. Re-enabling them needs producers in the vote path (`Everything::API::vote` / `Application::record_vote`) and the editor writeup-edit path.
 
 ### Issue #5: Regex-Based Permission Checking (FRAGILE)
 

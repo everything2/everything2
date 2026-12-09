@@ -389,7 +389,7 @@ if (@created_writeups && @normalusers) {
                 unless ($existing_vote) {
                     # 80% upvote, 20% downvote
                     my $weight = (rand(100) < 80) ? 1 : -1;
-                    $APP->castVote($writeup, $voter, $weight);
+                    $APP->record_vote($writeup, $voter, $weight) if $voter->{votesleft};
                     $votes_cast++;
                 }
             }

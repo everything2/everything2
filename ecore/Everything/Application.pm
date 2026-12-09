@@ -2896,133 +2896,82 @@ sub hasVoted {
 
 #########################################################################
 #
-#	adjustRepAndVoteCount
+#	record_vote
 #
-#	Sync the cached node.reputation field from the vote table, then adjust
-#	the totalvotes counter by $voteChange. $pts is unused (kept for caller
-#	compatibility — it was the old delta amount).
+#	Record a vote on a writeup, or change one: the vote itself, the voter's
+#	remaining votes, the writeup's totals and the rewards. The caller has
+#	checked that the voter may cast it. $old_weight is the voter's existing
+#	vote on the writeup, if they're changing it; changing a vote uses none.
+#	Returns false if the vote couldn't be saved.
 #
-#	Source-of-truth recompute, not delta math. The historical delta path
-#	accumulated drift any time a sibling code path inserted/deleted a
-#	vote without going through here (#4137 et al). Reconciliation job at
-#	jobs/job_reconcile_rep_and_cools.pl uses the same SUM(weight) shape.
-#
-sub adjustRepAndVoteCount {
-	my ($this, $node, $pts, $voteChange) = @_;
-	$this->{db}->getRef($node);
+sub record_vote {
+	my ($this, $writeup, $voter, $weight, $old_weight) = @_;
+	my $writeup_id = int($this->{db}->getId($writeup));
 
-	$$node{reputation} = $this->{db}->sqlSelect(
-		'COALESCE(SUM(weight),0)', 'vote',
-		'vote_id=' . $this->{db}->getId($node)
-	) // 0;
-	# Rely on updateNode to discard invalid hash entries since
-	#  not all voteable nodes may have a totalvotes column
-	$$node{totalvotes} ||= 0;
-	$$node{totalvotes} += $voteChange;
+	$this->{db}->sqlDelete('vote', 'voter_user=' . int($this->{db}->getId($voter)) . " AND vote_id=$writeup_id")
+		if defined $old_weight;
+	return 0 unless $this->insertVote($writeup, $voter, $weight);
+
+	$this->add_to_user($voter, 'votesleft', -1) unless defined $old_weight;
+	$this->sync_vote_totals($writeup_id);
+	$this->reward_vote($writeup, $voter, $weight, $old_weight);
+	return 1;
+}
+
+#########################################################################
+#
+#	sync_vote_totals
+#
+#	Recount a writeup's stored reputation and vote total from the vote
+#	table, the source of truth (adding to the stored numbers let them drift,
+#	#4137 et al; jobs/job_reconcile_rep_and_cools.pl does the same recount).
+#
+sub sync_vote_totals {
+	my ($this, $writeup_id) = @_;
+	$writeup_id = int($writeup_id);
+
+	# A fresh copy, so updateNode has only these two columns to write. It also
+	# tells the other workers the writeup changed.
+	my $node = $this->{db}->getNodeById($writeup_id, 'force');
+	my ($reputation, $total) = $this->{db}->sqlSelect(
+		'COALESCE(SUM(weight),0), COUNT(*)', 'vote', "vote_id=$writeup_id"
+	);
+	return unless $node && defined $total;
+
+	$$node{reputation} = $reputation;
+	$$node{totalvotes} = $total;
 	return $this->{db}->updateNode($node, -1);
 }
 
-###########################################################################
+#########################################################################
 #
-#	castVote
+#	reward_vote
 #
-#	this function does a number of things -- sees if the user is
-#	allowed to vote, inserts the vote, and allocates exp/rep points
+#	XP and GP for a vote that has just been recorded. $old_weight is the
+#	voter's earlier vote on the writeup, if they're changing it.
 #
-sub castVote {
-  my ($this, $node, $user, $weight, $noxp, $VSETTINGS) = @_;
-  $this->{db}->getRef($node, $user);
+#	The author gains 1 XP for an upvote, and loses it again if the vote is
+#	changed to a downvote. The voter has a chance at 1 GP for a new vote.
+#
+sub reward_vote {
+	my ($this, $writeup, $voter, $weight, $old_weight) = @_;
 
-  my $voteWrap = sub {
+	my $was_up = ($old_weight || 0) > 0;
+	my $xp = $weight > 0 ? ($was_up ? 0 : 1) : ($was_up ? -1 : 0);
+	if ($xp && $$writeup{author_user} && $$writeup{author_user} != $Everything::CONF->guest_user) {
+		my $author = $this->{db}->getNodeById($$writeup{author_user});
+		$this->adjustExp($author, $xp) if $author && $$author{type}{title} eq 'user';
+	}
 
-    my ($voteuser, $localnode, $AUTHOR) = @_;
+	$this->adjustGP($voter, 1) if !defined $old_weight && rand(1.0) < $this->vote_gp_chance;
+	return;
+}
 
-    #return if they don't have any votes left today
-    return unless $$voteuser{votesleft};
-
-    $VSETTINGS ||= Everything::getVars($this->{db}->getNode('vote settings', 'setting'));
-    my @votetypes = split /\s*\,\s*/, $$VSETTINGS{validTypes};
-
-    #if no types are specified, the user can vote on anything
-    #otherwise, they can only vote on "validTypes"
-    return if (@votetypes and not grep { /^$$localnode{type}{title}$/ } @votetypes);
-
-    my $prevweight;
-    $prevweight  = $this->{db}->sqlSelect('weight',
-                                  'vote',
-                                  'voter_user='.$$voteuser{node_id}
-                                  .' AND vote_id='.$$localnode{node_id}
-                                  );
-
-    # If user had already voted, update the table manually, check that the vote is
-    # actually different.
-    my $alreadyvoted = (defined $prevweight && $prevweight != 0);
-    my $voteCountChange = 0;
-    my $action;
-
-    if (!$alreadyvoted) {
-
-      $this->insertVote($localnode, $voteuser, $weight);
-
-      if ($$localnode{type}{title} eq 'poll') {
-         $action = 'votepoll';
-      } elsif ($weight > 0) {
-         $action = 'voteup';
-      } else {
-         $action = 'votedown';
-      }
-
-      $voteCountChange = 1;
-
-    } else {
-
-        $this->{db}->sqlUpdate("vote"
-                       , { -weight => $weight, -revotetime => "NOW()" }
-                       , "voter_user=$$voteuser{node_id}
-                          AND vote_id=$$localnode{node_id}"
-                       )
-          unless $prevweight == $weight;
-
-        if ($weight > 0) {
-           $action = 'voteflipup';
-        } else {
-           $action = 'voteflipdown';
-        }
-
-    }
-
-    $this->adjustRepAndVoteCount($localnode, $weight-$prevweight, $voteCountChange);
-
-    #the node's author gains 1 XP for an upvote or a flipped up
-    #downvote.
-    if ($weight>0 and $prevweight <= 0) {
-      $this->adjustExp($AUTHOR, $weight);
-    }
-    #Revoting down, note the subtle difference with above condition
-    elsif($weight < 0 and $prevweight > 0){
-       $this->adjustExp($AUTHOR, $weight);
-    }
-
-
-    #the voter has a chance of receiving a GP
-    if (rand(1.0) < $$VSETTINGS{voterExpChance} &&  !$alreadyvoted) {
-      $this->adjustGP($voteuser, 1) unless($noxp);
-      #jb says this is for decline vote XP option
-      #we pass this $noxp if we want to skip the XP option
-    }
-
-    $$voteuser{votesleft}-- unless ($alreadyvoted and $weight==$prevweight);
-
-  };
-
-  my $superUser = -1;
-  $this->{db}->updateLockedNode(
-    [ $$user{user_id}, $$node{node_id}, $$node{author_user} ]
-    , $superUser
-    , $voteWrap
-  );
-
-  return 1;
+# How likely a new vote is to earn the voter a GP, from 0 to 1
+sub vote_gp_chance {
+	my ($this) = @_;
+	my $settings = Everything::getVars($this->{db}->getNode('vote settings', 'setting'));
+	return ($settings || {})->{voterExpChance} || 0;
 }
 
 ###################################################################
@@ -3048,38 +2997,67 @@ sub getVotes {
 	return @votes;
 }
 
-###
+##########################################################################
+#	adjustGP
 #
-#       adjust GP
-#
-#       ideally we could optimize this, since its only inc one field.
+#	Add to a user's GP (or take from it). Does nothing for a user who has
+#	opted out of GP, and returns false.
 #
 sub adjustGP {
-        my ($this, $user, $points) = @_;
-        $this->{db}->getRef($user);
-        my $V=Everything::getVars($user);
-        return if ((exists $$V{GPoptout})&&(defined $$V{GPoptout}));
-        $$user{GP} += $points;
-        $this->{db}->updateNode($user,-1);
-        return 1;
+	my ($this, $user, $points) = @_;
+	$this->{db}->getRef($user);
+	my $V = Everything::getVars($user);
+	return if defined $$V{GPoptout};
+	return $this->add_to_user($user, 'GP', $points);
 }
 
 ##########################################################################
-#
 #	adjustExp
 #
-#	adjust experience points
-#
-#	ideally we could optimize this, since its only inc one field.
+#	Add to a user's experience points (or take from them)
 #
 sub adjustExp {
 	my ($this, $user, $points) = @_;
 	$this->{db}->getRef($user);
+	return $this->add_to_user($user, 'experience', $points);
+}
 
-	$$user{experience} += $points;
+##########################################################################
+#	add_to_user
+#
+#	Add $amount to one of a user's numbers (GP, experience, votesleft).
+#
+#	The database does the adding, and no other column is written. updateNode
+#	would write back every column where this worker's copy differs from the
+#	database, and the user being rewarded is often busy elsewhere: it could
+#	undo what they just spent, or lose one of two rewards arriving together.
+#
+#	$user is kept in step with the new value.
+#
+sub add_to_user {
+	my ($this, $user, $column, $amount) = @_;
+	die "add_to_user: not a user number: $column\n" unless $column =~ /\A(?:GP|experience|votesleft)\z/;
+	return 0 unless ref($user);
 
-	# Only update user immediately if we're not in a transaction
-	$this->{db}->updateNode($user, -1);
+	my $db = $this->{db};
+	my $user_id = int($db->getId($user) || 0) or return 0;
+	$amount = int($amount || 0);
+	return 1 unless $amount;
+
+	$db->sqlUpdate('user', { "-$column" => "$column + ($amount)" }, "user_id=$user_id") or return 0;
+	my $now = $db->sqlSelect($column, 'user', "user_id=$user_id");
+	return 0 unless defined $now;
+	$$user{$column} = $now;
+
+	# Every worker reloads the user. This worker keeps its cached copy only if that's the one
+	# updated here.
+	my $cached = $db->{cache}->getCachedNodeById($user_id);
+	if ($cached && $cached == $user) {
+		$db->{cache}->bumpVersionAndRecache($user);
+	} else {
+		$db->{cache}->incrementGlobalVersion($db->getNodeById($user_id, 'light'));
+		$db->{cache}->removeNode($cached) if $cached;
+	}
 	return 1;
 }
 

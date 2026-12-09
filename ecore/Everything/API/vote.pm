@@ -85,57 +85,22 @@ sub cast_vote {
         }
     }
 
- # If changing vote, delete the existing vote first to avoid duplicate key error
-    if ($existing_vote) {
-        $self->DB->sqlDelete( 'vote',
-            'voter_user=' . $user->node_id . ' AND vote_id=' . $writeup_id );
-    }
-
-    # Cast the vote (convert blessed objects to hashrefs for legacy insertVote)
-    my $vote_result =
-      $self->APP->insertVote( $writeup->NODEDATA, $user->NODEDATA, $weight );
-
-    unless ($vote_result) {
+    # The vote, the member's remaining votes, the writeup's totals, XP and GP
+    my $USER = $user->NODEDATA;
+    unless (
+        $self->APP->record_vote(
+            $writeup->NODEDATA, $USER, $weight, $existing_vote ? $existing_vote->{weight} : undef
+        )
+      )
+    {
         return [ $self->HTTP_OK,
             { success => 0, error => 'Failed to cast vote' } ];
-    }
-
-    # Decrement votesleft if this is a new vote (not a vote swap)
-    unless ($existing_vote) {
-        $self->DB->sqlUpdate(
-            'user',
-            { '-votesleft' => 'votesleft - 1' },
-            'user_id=' . $user->node_id
-        );
-    }
-
-    # Recalculate reputation by summing all vote weights — source of truth
-    # rather than delta math. See the reconciliation job at
-    # jobs/job_reconcile_rep_and_cools.pl and the rep cluster (#4137 et al).
-    #
-    # updateNode (rather than raw sqlUpdate on the node table) is required
-    # so NodeCache::incrementGlobalVersion ticks the version table and
-    # other Apache webheads invalidate their cached copy. Without that,
-    # stale rep keeps serving from per-webhead memory until TTL.
-    my $new_reputation =
-      $self->DB->sqlSelect( 'COALESCE(SUM(weight),0)', 'vote',
-                            'vote_id=' . $writeup_id ) // 0;
-    my $WRITEUP = $self->APP->node_by_id($writeup_id);
-    my $NODE    = $WRITEUP ? $WRITEUP->NODEDATA : undef;
-    if ($NODE) {
-        $NODE->{reputation} = $new_reputation;
-        $self->DB->updateNode($NODE, -1);
     }
 
     # Get updated vote counts (these are calculated on-the-fly from vote table)
     my $updated_writeup = $self->APP->node_by_id($writeup_id);
     my $upvotes         = $updated_writeup->upvotes;
     my $downvotes       = $updated_writeup->downvotes;
-
-   # Calculate votes remaining (don't deduct a vote when changing existing vote)
-    my $current_votes_left = $user->votesleft;
-    my $votes_remaining =
-      $existing_vote ? $current_votes_left : ( $current_votes_left - 1 );
 
     # Reveal the author -- only ever returned post-vote, so the blind voting
     # booth (BlindVotingBooth.js) stays blind until the user commits a vote.
@@ -154,8 +119,8 @@ sub cast_vote {
             : 'Vote cast successfully',
             writeup_id      => $writeup_id,
             weight          => $weight,
-            votes_remaining => $votes_remaining,
-            reputation      => $new_reputation,
+            votes_remaining => int( $USER->{votesleft} || 0 ),
+            reputation      => int( $updated_writeup->NODEDATA->{reputation} || 0 ),
             upvotes         => $upvotes,
             downvotes       => $downvotes,
             author          => $author_data

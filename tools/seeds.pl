@@ -1018,7 +1018,7 @@ for my $writeup (keys %$writeup_bank)
       next;
     }
     print STDERR "Casting vote $user->{title} on '$writeupnode->{title}'\n";
-    $APP->castVote($writeupnode, $user, $weight);
+    $APP->record_vote($writeupnode, $user, $weight) if $user->{votesleft};
   }
 }
 

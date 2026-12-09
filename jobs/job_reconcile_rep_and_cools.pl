@@ -6,6 +6,7 @@
 # source-of-truth tables:
 #
 #   node.reputation  = SUM(vote.weight)        WHERE vote_id        = writeup_id
+#   node.totalvotes  = COUNT(vote.*)           WHERE vote_id        = writeup_id
 #   writeup.cooled   = COUNT(coolwriteups.*)   WHERE coolwriteups_id = writeup_id
 #
 # Resolves the rep/cool drift cluster (#4137, #4011, #4072, #4010, #27).
@@ -14,6 +15,8 @@
 #   * the angelToDraft restore path preserving cached rep while clearing vote
 #     rows (#27)
 #   * concurrent updates without locking
+#
+# Vote totals weren't kept from December 2025 until #4865.
 #
 # Going forward, all write paths SUM-rebuild on every vote/cool action so
 # drift can't reaccumulate. This job is the catch-up for historical state.
@@ -66,6 +69,7 @@ print "  batch: $batch_size writeups per fetch\n";
 my $start_time     = time();
 my $total_examined = 0;
 my $rep_off        = 0;
+my $total_off      = 0;
 my $cool_off       = 0;
 my $updated        = 0;
 my $offset         = 0;
@@ -76,7 +80,7 @@ while (1) {
     # the current cursor won't be examined — that's fine; their write
     # paths SUM-rebuild themselves.
     my $rows = $DB->{dbh}->selectall_arrayref(
-        q{SELECT n.node_id, n.reputation, w.cooled
+        q{SELECT n.node_id, n.reputation, n.totalvotes, w.cooled
             FROM node n
             JOIN writeup w ON w.writeup_id = n.node_id
            WHERE n.type_nodetype = ?
@@ -92,26 +96,34 @@ while (1) {
         $total_examined++;
         my $writeup_id  = $row->{node_id};
         my $cached_rep  = $row->{reputation} // 0;
+        my $cached_total = $row->{totalvotes} // 0;
         my $cached_cool = $row->{cooled}     // 0;
 
         # Sources of truth.
-        my $true_rep =
-            $DB->sqlSelect('COALESCE(SUM(weight),0)', 'vote',
-                           "vote_id=$writeup_id") // 0;
+        my ($true_rep, $true_total) =
+            $DB->sqlSelect('COALESCE(SUM(weight),0), COUNT(*)', 'vote',
+                           "vote_id=$writeup_id");
+        unless (defined $true_total) {
+            warn "  writeup $writeup_id: could not count its votes, skipping\n";
+            next;
+        }
         my $true_cool =
             $DB->sqlSelect('COUNT(*)', 'coolwriteups',
                            "coolwriteups_id=$writeup_id") // 0;
 
         my $rep_mismatch  = ($cached_rep  != $true_rep);
+        my $total_mismatch = ($cached_total != $true_total);
         my $cool_mismatch = ($cached_cool != $true_cool);
-        next unless $rep_mismatch || $cool_mismatch;
+        next unless $rep_mismatch || $total_mismatch || $cool_mismatch;
 
         $rep_off++  if $rep_mismatch;
+        $total_off++ if $total_mismatch;
         $cool_off++ if $cool_mismatch;
 
         if ($verbose) {
-            printf "  writeup %d: rep %d->%d  cool %d->%d\n",
+            printf "  writeup %d: rep %d->%d  votes %d->%d  cool %d->%d\n",
                 $writeup_id, $cached_rep, $true_rep,
+                             $cached_total, $true_total,
                              $cached_cool, $true_cool;
         }
 
@@ -126,6 +138,7 @@ while (1) {
             next;
         }
         $NODE->{reputation} = $true_rep;
+        $NODE->{totalvotes} = $true_total;
         $NODE->{cooled}     = $true_cool;
         my $ok = $DB->updateNode($NODE, -1);  # -1 = superuser
         if ($ok) {
@@ -142,7 +155,7 @@ while (1) {
         my $elapsed = time() - $start_time;
         my $rate    = $elapsed > 0 ? int($total_examined / $elapsed) : 0;
         print "  progress: examined=$total_examined "
-            . "rep_off=$rep_off cool_off=$cool_off "
+            . "rep_off=$rep_off total_off=$total_off cool_off=$cool_off "
             . "updated=$updated  elapsed=${elapsed}s rate=${rate}/s\n";
     }
 }
@@ -151,6 +164,7 @@ my $elapsed = time() - $start_time;
 print "\n=== Summary ===\n";
 print "  total writeups examined: $total_examined\n";
 print "  rep mismatches found:    $rep_off\n";
+print "  total mismatches found:  $total_off\n";
 print "  cool mismatches found:   $cool_off\n";
 print "  writeups updated:        $updated\n",
       ($dry_run ? "  (dry run — nothing actually written)\n" : "");
