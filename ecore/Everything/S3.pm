@@ -27,6 +27,9 @@ sub new
 
 	# Suppress DIE handler for Paws calls - internal eval errors shouldn't trigger global handler
 	local $SIG{__DIE__} = sub { };
+	# Paws::S3 warns "not stable / supported" when it loads, which happens inside
+	# Paws->service below; without this the warn handler logs it as an app error.
+	local $ENV{'PAWS_SILENCE_UNSTABLE_WARNINGS'} = 1;
 	$this->{s3} = eval { Paws->service('S3', region => $Everything::CONF->current_region) };
 	return unless defined($this->{s3});
 

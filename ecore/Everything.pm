@@ -84,8 +84,6 @@ sub BEGIN
 		$FACTORY->{lc($plugin)} = Everything::PluginFactory->new("Everything::$plugin");
 		die $FACTORY->{lc($plugin)}->error_string if $FACTORY->{lc($plugin)}->error_string;
 	}
-
-	local $ENV{'PAWS_SILENCE_UNSTABLE_WARNINGS'} = 1;
 }
 
 use vars qw($DB);
