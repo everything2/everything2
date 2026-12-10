@@ -38,11 +38,8 @@ BEGIN {
 # Used by parsetime, parsetimestamp, timesince, giftshop_buyching 
 use Time::Local;
 
-# Used by shownewexp, publishwriteup, hasAchieved, showNewGP, sendPrivateMessage
+# Used by shownewexp, publishwriteup, showNewGP, sendPrivateMessage
 use JSON;
-
-# Used by hasAchieved for achievement delegation
-use Everything::Delegation::achievement;
 
 # Used by Application::getRenderedNotifications for notification rendering
 use Everything::Delegation::notification;

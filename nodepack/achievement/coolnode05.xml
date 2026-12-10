@@ -1,6 +1,5 @@
 <node>
   <achievement_type>cool</achievement_type>
-  <code></code>
   <display>&lt;strong&gt;Cooler Than Cool&lt;/strong&gt;&lt;br /&gt;&lt;i&gt;Writeup with 5 Cools&lt;/i&gt;</display>
   <node_id>1918131</node_id>
   <subtype>wu</subtype>

@@ -7,7 +7,7 @@ use Moose::Role;
 # both need lives here, so the Page stops reaching into storage and the lookup exists once.
 #
 # websterbless is the first member. superbless / xp_superbless fold in next -- they share the
-# "bless a recipient" write (adjustGP + karma + checkAchievementsByType + securityLog, visible
+# "bless a recipient" write (adjustGP + karma + check_achievements + securityLog, visible
 # in Everything::API::superbless), which lands here with that migration.
 #
 # Consumers must provide DB() and APP() (Everything::Page and Everything::API both do, via Globals).
@@ -55,7 +55,7 @@ sub award_karma {
     return $target->{karma} unless $delta;
     $target->{karma} = ($target->{karma} || 0) + $delta;
     $self->DB->updateNode($target, -1);
-    $self->APP->checkAchievementsByType('karma', $target->{user_id});
+    $self->APP->check_achievements($target->{user_id}, 'karma');
     return $target->{karma};
 }
 

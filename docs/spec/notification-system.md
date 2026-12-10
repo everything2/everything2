@@ -57,7 +57,7 @@ The **Producer** column is the code that currently calls `add_notification` for 
 
 | Notification | Pattern | Target Audience | Description | Producer |
 |--------------|---------|-----------------|-------------|----------|
-| achievement | Direct | Achiever | User earned an achievement | `Application` achievement check (opt-in) |
+| achievement | Direct | Achiever | User earned an achievement (shown for two weeks: `hourLimit` 336) | `Everything::Achievements::check` (opt-in), via `Application::check_achievements` |
 | author_removed_writeup | Broadcast | Editors | Author deleted their own writeup | `Application` writeup-removal path (`user_id` 0 → broadcast) |
 | blankedwriteup | Broadcast | Editors | A writeup was blanked | `Delegation::maintenance::writeup_update` |
 | bookmark | — | — | *(retired, #4292; CME private message sent instead by `API::cool::_notify_bookmark`)* | none |

@@ -669,7 +669,7 @@
     },
     "contentData": {
         "achievement": {
-            "code_preview": null,
+            "rule": "best reputation of at least 100",
             "subtype": "wu",
             "type": "achievement",
             "node_id": 1917860,

@@ -104,6 +104,12 @@ await demo.scenario('feature-name', [alice, bob], async () => {
   desktop and phone sizes (`tools/seeds.pl` has the full list). Nodelets:
   `GET/POST /api/nodelets`. Match on unique per-run titles (`Date.now()`) so reruns
   don't collide.
+- **Throwaway members:** when a member needs particular starting numbers (XP, GP, karma,
+  level, user vars, writeups, C!s given), make one with `tools/e2e-member.pl create
+  e2e_tmp_<name> [options]` (pw `blah`; the options are listed at the top of the file) and remove it in
+  `cleanup` with `tools/e2e-member.pl remove`, which clears everything the member made. Then no
+  shared user changes and there's nothing to put back. Names must start with `e2e_tmp_` and fit
+  the 20-character sign-in limit. Example: `achievement-triggers.spec.js`.
 - **Notifications on screen:** `notificationsUI(actor)` (`fixtures/notifications.js`)
   is the desktop nodelet or the phone's bottom-nav Notify drawer. Call `open()`, then
   read `entries`/`panel`, so one spec covers both devices.

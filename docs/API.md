@@ -4578,6 +4578,14 @@ All require login and follow the 200 convention.
 
 See also **Gift Shop** and **Wheel of Surprise** above.
 
+## Achievements
+
+### POST /api/achievements/check
+
+Checks every achievement for the signed-in member and awards any they now qualify for (with the usual achievement notification, if they've turned it on). Returns `{success: 1, awarded: [ids newly earned], achieved: [...], unachieved: [...], achieved_count, total_count}`, where each achievement is `{id, display, type, subtype}`; `achieved` includes retired achievements the member earned, `unachieved` only those still available. The My Achievements page calls this when it opens. Guests get `{success: 0, error}`, and so does any method other than POST.
+
+Achievements are also checked after a vote (the voter's vote achievements, the author's reputation and experience ones), a C! (both members' cool achievements, the author's experience), publishing (writeup and experience), karma from a bless, Wheel of Surprise spins and Gift Shop token and egg purchases (miscellaneous), and joining a usergroup through `POST /api/usergroups/:id/action/adduser`. The `achievements` cron job checks every member seen in the last two days, once a day. The rules are in `Everything::Achievements`.
+
 ## Staff Tools
 
 Unless noted, these follow the 200 convention.

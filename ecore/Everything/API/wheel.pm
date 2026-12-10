@@ -214,7 +214,7 @@ sub spin {
   );
 
   # Check for achievements
-  $APP->checkAchievementsByType('miscellaneous', $USER->{user_id});
+  $APP->check_achievements($USER->{user_id}, 'miscellaneous');
 
   return [$self->HTTP_OK, {
     success => 1,

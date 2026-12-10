@@ -116,8 +116,9 @@ display-only text moves into React too. Controllers become pure gates.
    (23 subs) still reads ~13 request params through `$query` (writeup/debatecomment/category/draft/node_forward
    hooks; unchanged as of 2026-12-05). Next concrete step: move those into `Node::<type>->create`/API params
    (see orm-migration-plan.md); #4688 tracks dropping the legacy form-submission branches. The other
-   remaining Delegation modules (`achievement` 45 subs, `notification` 37, `room` 4) are reached only through
+   remaining Delegation modules (`notification` 37 subs, `room` 4) are reached only through
    `->can()` dispatch in `Application.pm`, `NodeBase::nodeMaintenance` and one ticker Page.
+   `Delegation::achievement` is gone: the rules are data in `Everything::Achievements` (#4866).
 4. ✅ **Audit all Pages for mutation (#4298)** — closed.
 5. 🟡 **API test coverage** — 132 of 133 `Everything::API::*` modules are exercised by a `t/` test (breadth
    check, not line coverage; line coverage is unmeasured). CSRF guard **#4301 still open**.

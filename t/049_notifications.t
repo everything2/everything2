@@ -114,9 +114,17 @@ subtest 'Subscribe root to node note notifications' => sub {
   is($updated_settings->{notifications}->{$nodenote_notification->{node_id}}, 1, 'Subscription value is 1');
 };
 
+# The test makes its own writeup by root: a fresh dev database has none, so finding one
+# depended on other tests having left one behind.
+my ($test_e2node_id, $made_writeup_id);
 subtest 'Find a writeup owned by root' => sub {
   plan tests => 3;
-  my $writeup_id = $DB->sqlSelect('writeup_id', 'writeup JOIN node ON writeup.writeup_id = node.node_id', "node.author_user=$root->{user_id}", 'LIMIT 1');
+  my $title = "Notification test $$";
+  $test_e2node_id = $DB->insertNode($title, 'e2node', $root, {}, 1);
+  $made_writeup_id = $DB->insertNode("$title (thing)", 'writeup', $root,
+    { parent_e2node => $test_e2node_id, doctext => '<p>For notification tests.</p>' }, 1);
+  $DB->insertIntoNodegroup($DB->getNodeById($test_e2node_id, 'force'), -1, $made_writeup_id);
+  my $writeup_id = $made_writeup_id;
   ok($writeup_id, 'Found a writeup by root');
   $test_writeup_id = $writeup_id;
   ok($test_writeup_id, 'Stored writeup_id for testing');
@@ -623,6 +631,10 @@ if ($VARS->{settings}) {
   delete $settings->{notifications}->{$nodenote_notification->{node_id}} if $settings->{notifications};
   $VARS->{settings} = encode_json($settings);
   Everything::setVars($root, $VARS);
+}
+for my $id (grep { $_ } $made_writeup_id, $test_e2node_id) {
+  my $n = $DB->getNodeById($id, 'force') or next;
+  $DB->nukeNode($n, -1, 1, 1);
 }
 
 done_testing();

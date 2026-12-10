@@ -1,6 +1,5 @@
 <node>
   <achievement_type>writeup</achievement_type>
-  <code></code>
   <display>&lt;strong&gt;D-Noders Club&lt;/strong&gt;&lt;br /&gt;&lt;i&gt;500 Writeups&lt;/i&gt;</display>
   <node_id>1918315</node_id>
   <subtype>user</subtype>

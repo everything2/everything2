@@ -34521,31 +34521,12 @@ a.node-toolset__btn {
   color: #507898;
 }
 
-.my-achievements__debug-section {
-  margin-top: 40px;
-  padding-top: 30px;
-  border-top: 2px solid #38495e;
-}
-
-.my-achievements__debug-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 15px;
-  border: 1px solid #d3d3d3;
-}
-
-.my-achievements__th {
-  background-color: #38495e;
-  color: #ffffff;
-  padding: 10px;
-  text-align: left;
-  border: 1px solid #38495e;
+.my-achievements__new {
+  padding: 10px 14px;
+  background-color: #e8f4f8;
+  border-left: 3px solid #3bb5c3;
+  color: #38495e;
   font-weight: bold;
-}
-
-.my-achievements__td {
-  border: 1px solid #d3d3d3;
-  padding: 8px;
 }
 
 /* ==========================================================================

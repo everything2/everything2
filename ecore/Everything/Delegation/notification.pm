@@ -5,6 +5,8 @@ use warnings;
 
 package Everything::Delegation::notification;
 
+use Everything::Achievements;
+
 #############################################################################
 #
 # Everything::Delegation::notification
@@ -51,8 +53,9 @@ sub achievement
     my ($DB, $APP, $args) = @_;
 
     my $achievement = $DB->getNodeById($args->{achievement_id});
-    return "You earned an achievement!" unless $achievement;
-    return "You earned the " . $achievement->{display} . " achievement!";
+    return "You earned an [My Achievements|achievement]!" unless $achievement;
+    my $name = Everything::Achievements->name( $achievement->{display} ) || $achievement->{title};
+    return "You earned the [My Achievements|$name] achievement!";
 }
 
 #############################################################################

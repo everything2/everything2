@@ -130,7 +130,7 @@ sub hug
         );
 
         # Check for karma achievements
-        $APP->checkAchievementsByType('karma', $target_user->{user_id});
+        $APP->check_achievements($target_user->{user_id}, 'karma');
 
         push @results, {
             username => $target_user->{title},

@@ -1,5 +1,4 @@
 import React from 'react'
-import LinkNode from '../LinkNode'
 import SourceMapDisplay from '../Developer/SourceMapDisplay'
 import { FaList, FaCode, FaTrophy, FaInfoCircle, FaTag, FaCheck, FaTimes } from 'react-icons/fa'
 
@@ -10,9 +9,9 @@ import { FaList, FaCode, FaTrophy, FaInfoCircle, FaTag, FaCheck, FaTimes } from 
  * various tasks or milestones on the site. They contain:
  * - display: The text shown when achievement is displayed
  * - achievement_type: Category of achievement
- * - subtype: Sub-category for ordered checking
+ * - subtype: Sub-category, used for display order
  * - achievement_still_available: Whether new users can earn it
- * - code: Perl code that checks if user has earned the achievement
+ * - rule: what earns it, from Everything::Achievements (shown to developers)
  */
 const Achievement = ({ data, user }) => {
   if (!data || !data.achievement) return null
@@ -26,7 +25,7 @@ const Achievement = ({ data, user }) => {
     achievement_type,
     subtype,
     achievement_still_available,
-    code_preview
+    rule
   } = achievement
 
   return (
@@ -48,9 +47,8 @@ const Achievement = ({ data, user }) => {
         </h4>
         <p className="achievement__value achievement__about">
           Achievements are badges that users earn by completing various tasks or reaching
-          milestones on the site. Each achievement has code that determines whether a user
-          has earned it. Achievements of the same subtype are checked in title order, stopping
-          at the first unearned one.
+          milestones on the site. They're checked when something relevant happens (a vote, a C!,
+          a new writeup), when a member opens My Achievements, and once a day for active members.
         </p>
       </div>
 
@@ -110,18 +108,17 @@ const Achievement = ({ data, user }) => {
         </div>
       </div>
 
-      {/* Code Preview Section (Developer only) */}
-      {isDeveloper && code_preview && (
+      {/* Rule Section (Developer only) */}
+      {isDeveloper && rule && (
         <div className="achievement__section">
           <h4 className="achievement__section-title">
-            <FaCode size={16} /> Code Preview
+            <FaCode size={16} /> Rule
           </h4>
           <p className="achievement__code-hint">
-            This Perl code determines whether a user has earned this achievement.
-            See <LinkNode title="achievementsByType" type="htmlcode" /> for how achievements are checked.
+            What earns this achievement, from <code>ecore/Everything/Achievements.pm</code>.
           </p>
           <div className="achievement__code">
-            {code_preview}
+            {rule}
           </div>
         </div>
       )}

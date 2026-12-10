@@ -1,6 +1,5 @@
 <node>
   <achievement_type>reputation</achievement_type>
-  <code></code>
   <display>&lt;strong&gt;Tug of War&lt;/strong&gt;&lt;br /&gt;&lt;i&gt;Writeup with 30 votes and low reputation&lt;/i&gt;</display>
   <node_id>1918325</node_id>
   <subtype></subtype>
