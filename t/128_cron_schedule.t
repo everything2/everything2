@@ -15,7 +15,7 @@ my $s = Everything::Cron::Schedule->new;
 
 # --- registry shape -----------------------------------------------------------
 my @names = map { $_->{name} } @{ $s->entries };
-is( scalar(@names), 6, 'six jobs registered on the sidecar' );
+is( scalar(@names), 7, 'seven jobs registered on the sidecar' );
 # NB: writeup-reaper was retired in #3070cb0ec ("Retires the node row series of
 # documents") -- it ran the legacy "node row" oppressor_superdoc MASSACRE path,
 # fully replaced by the draft system (unpublish -> draft, publication_status=removed).
@@ -23,7 +23,7 @@ is( scalar(@names), 6, 'six jobs registered on the sidecar' );
 # daily batch that no-ops on the resource-shared webhead, so it runs as a dedicated Fargate
 # task via its always-ENABLED EventBridge rule (CronGenerateSitemapRule in CloudFormation).
 for my $n (qw(datastash refresh-rooms datastash-lengthy iqm-recalc
-              clean-old-rooms chatterbox-cleanup)) {
+              clean-old-rooms achievements chatterbox-cleanup)) {
     ok( $s->entry($n), "job '$n' present" );
 }
 ok( !$s->entry('generate-sitemap'),

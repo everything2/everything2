@@ -1,6 +1,5 @@
 <node>
   <achievement_type>reputation</achievement_type>
-  <code></code>
   <display>&lt;strong&gt;Miss Congeniality&lt;/strong&gt;&lt;br /&gt;&lt;i&gt;Total reputation of 1000&lt;/i&gt;</display>
   <node_id>1918062</node_id>
   <subtype>user</subtype>

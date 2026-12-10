@@ -1,6 +1,5 @@
 <node>
   <achievement_type>reputation</achievement_type>
-  <code></code>
   <display>&lt;strong&gt;Prom Queen&lt;/strong&gt; &lt;br/&gt; &lt;em&gt;Writeup reputation of 200&lt;/em&gt;</display>
   <node_id>1918066</node_id>
   <subtype>wu</subtype>

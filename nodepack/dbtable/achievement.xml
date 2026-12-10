@@ -1,7 +1,6 @@
 <node>
   <_create_table_statement>CREATE TABLE `achievement` (
   `achievement_id` int NOT NULL AUTO_INCREMENT,
-  `code` mediumtext,
   `display` mediumtext,
   `achievement_type` char(50) DEFAULT NULL,
   `achievement_still_available` tinyint NOT NULL DEFAULT '1',

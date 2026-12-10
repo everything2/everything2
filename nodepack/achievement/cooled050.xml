@@ -1,6 +1,5 @@
 <node>
   <achievement_type>cool</achievement_type>
-  <code></code>
   <display>&lt;strong&gt;Ice Bucket&lt;/strong&gt;&lt;br /&gt;&lt;i&gt;Cooled 50 writeups&lt;/i&gt;</display>
   <node_id>1918118</node_id>
   <subtype>give</subtype>

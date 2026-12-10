@@ -386,7 +386,7 @@ the Page and the API twin via `with`. Replicate this shape.
   `with 'Everything::Security::StaffOnly'` form + soft-render framework flip are **deferred to #4498**
   (the mixin doesn't yet gate the pagestate path).
   - **2nd growth — #4500 (superbless/xp_superbless):** added `award_karma($target,$delta)` (karma bump +
-    `updateNode` + `checkAchievementsByType`; no-op on 0) and deduped the three verbatim karma-triple
+    `updateNode` + `check_achievements`; no-op on 0) and deduped the three verbatim karma-triple
     copies (`API::superbless::grant_gp`/`grant_xp` + `API::websterbless::bless_users`) onto it; `t/196`
     covers it with a mock DB/APP. superbless + xp_superbless Pages moved `prefill_username` off the
     server → `AdminBestowTool` reads `data.prefill_username || window.location` (the other 6

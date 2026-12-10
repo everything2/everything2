@@ -38,7 +38,7 @@ use Test::More;
 {
     package MockBestowAPP;
     sub new { my ($class, %args) = @_; return bless {%args, checks => []}, $class }
-    sub checkAchievementsByType { my ($self, $type, $uid) = @_; push @{$self->{checks}}, [$type, $uid]; return 1; }
+    sub check_achievements { my ($self, $uid, @types) = @_; push @{$self->{checks}}, [@types, $uid]; return []; }
 }
 
 # --- a throwaway consumer of the role, backed by the mock (no Everything, no DB) --------------
@@ -109,7 +109,7 @@ ok(BestowConsumer->does('Everything::Roles::Bestow'), 'consumer composes Everyth
     is($c->award_karma($target, 1), 11, 'award_karma(+1) returns the new karma total');
     is($target->{karma}, 11, 'target karma bumped in place');
     is(scalar @{$db->{updates}}, 1, 'updateNode called once (persisted)');
-    is_deeply($app->{checks}, [['karma', 500]], 'checkAchievementsByType(karma, user_id) run');
+    is_deeply($app->{checks}, [['karma', 500]], 'check_achievements(user_id, karma) run');
 
     is($c->award_karma($target, -1), 10, 'award_karma(-1) decrements');
     is($target->{karma}, 10, 'karma back to 10');

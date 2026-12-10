@@ -203,6 +203,9 @@ sub adduser
   # Refresh and return updated group with enhanced member data
   $group->cache_refresh;
 
+  # Some groups carry an achievement (check_achievements skips anything that isn't a user)
+  $self->APP->check_achievements($_->{node_id}, 'usergroup') for @to_add;
+
   return [$self->HTTP_OK, { group => $self->_build_enhanced_group($group, $user) }];
 }
 

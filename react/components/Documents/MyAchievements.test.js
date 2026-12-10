@@ -20,3 +20,83 @@ describe('MyAchievements (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+describe('MyAchievements checks for new achievements when it opens', () => {
+  const { screen, waitFor } = require('@testing-library/react')
+  const base = {
+    type: 'my_achievements',
+    achieved: [{ id: 1, display: '<strong>Old Friend</strong>', type: 'writeup', subtype: null }],
+    unachieved: [{ id: 2, display: '<strong>Iron Noder</strong>', type: 'writeup', subtype: null }],
+    achieved_count: 1,
+    total_count: 2
+  }
+  afterEach(() => {
+    delete global.fetch
+  })
+
+  it('posts to the check API and shows what it awarded', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: 1,
+        awarded: [2],
+        achieved: [...base.achieved, base.unachieved[0]],
+        unachieved: [],
+        achieved_count: 2,
+        total_count: 2
+      })
+    })
+    render(<MyAchievements data={base} />)
+    expect(screen.getByText(/You have reached/).textContent).toMatch(/1 out of a total of 2/)
+
+    await waitFor(() => expect(screen.getByText('You just earned a new achievement!')).toBeTruthy())
+    expect(global.fetch).toHaveBeenCalledWith('/api/achievements/check', expect.objectContaining({ method: 'POST' }))
+    expect(screen.getByText(/You have reached/).textContent).toMatch(/2 out of a total of 2/)
+    expect(screen.getByText("You've earned all available achievements!")).toBeTruthy()
+  })
+
+  it('keeps the list it arrived with when nothing is new', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 1, awarded: [], ...base }) })
+    render(<MyAchievements data={base} />)
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled())
+    expect(screen.queryByText(/You just earned/)).toBeNull()
+    expect(screen.getByText('Iron Noder')).toBeTruthy()
+  })
+
+  it('keeps the list if the check fails', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0, error: 'nope' }) })
+    render(<MyAchievements data={base} />)
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled())
+    expect(screen.getByText('Old Friend')).toBeTruthy()
+    expect(screen.queryByText(/You just earned/)).toBeNull()
+  })
+
+  it("doesn't check for guests", () => {
+    global.fetch = jest.fn()
+    render(<MyAchievements data={{ type: 'my_achievements', guest: 1 }} />)
+    expect(global.fetch).not.toHaveBeenCalled()
+    expect(screen.getByText(/If you logged in/)).toBeTruthy()
+  })
+})
+
+describe('MyAchievements displays', () => {
+  const { screen } = require('@testing-library/react')
+  it('turns bracket links in a display into links', () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0 }) })
+    render(
+      <MyAchievements
+        data={{
+          type: 'my_achievements',
+          achieved: [{ id: 7, display: '<strong>[THE IRON NODER CHALLENGE|IRON NODER]</strong><br /><i>30 writeups</i>' }],
+          unachieved: [],
+          achieved_count: 1,
+          total_count: 1
+        }}
+      />
+    )
+    const link = screen.getByText('IRON NODER')
+    expect(link.closest('a')).toBeTruthy()
+    expect(screen.queryByText(/\[THE IRON NODER/)).toBeNull()
+    delete global.fetch
+  })
+})

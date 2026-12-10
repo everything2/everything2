@@ -1,6 +1,5 @@
 <node>
   <achievement_type>cool</achievement_type>
-  <code></code>
   <display>&lt;strong&gt;&amp;iexcl;S&amp;iacute;!&lt;/strong&gt;&lt;br /&gt;&lt;i&gt;Received 100 Cools&lt;/i&gt;</display>
   <node_id>1918127</node_id>
   <subtype>user</subtype>

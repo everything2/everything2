@@ -6,6 +6,7 @@ use Everything;
 use Everything::S3;
 use Everything::SecurityLog qw(:events);
 use Everything::Delegation::room;
+use Everything::Achievements;
 
 use DateTime;
 use DateTime::Format::Strptime;
@@ -4633,8 +4634,8 @@ sub finalize_published_writeup {
     });
   }
 
-  # 3. Writeup achievements
-  $this->checkAchievementsByType('writeup', $author_id);
+  # 3. Writeup achievements, and experience for the publish XP
+  $this->check_achievements($author_id, 'writeup', 'experience');
   return;
 }
 
@@ -4725,92 +4726,25 @@ sub unpublish_writeup {
   return 1;
 }
 
-# Check achievements by type for a user
-# This is a port of htmlcode::achievementsByType to Application.pm
-# so it can be called from API classes without symbol table pollution
-sub checkAchievementsByType {
-  my ($this, $aType, $user_id) = @_;
-  return unless $aType;
-
-  my $db = $this->{db};
-
-  # Parse optional user_id from comma-separated aType (e.g., "miscellaneous,12345")
-  if ($aType =~ /,/) {
-    ($aType, $user_id) = split(/,/, $aType, 2);
-  }
-
-  my @achList = $db->getNodeWhere({achievement_type => $aType}, 'achievement', 'subtype, title ASC');
-  return unless @achList;
-
-  my $finishedgroup = '';
-
-  foreach my $a (@achList) {
-    # Skip achievements in groups we've already failed
-    next if $a->{subtype} && $a->{subtype} eq $finishedgroup;
-
-    my $result = $this->hasAchieved($a, $user_id);
-    $finishedgroup = ($a->{subtype} || '') unless $result;
-  }
-
-  return;
+# Check a member's achievements and award any they now qualify for. With no types, every
+# achievement is checked; otherwise only those types (vote, cool, reputation, experience,
+# writeup, karma, usergroup, miscellaneous, user). The rules live in Everything::Achievements.
+# Pass { notify => 0 } as the last argument to award without notifying. Returns the node_ids
+# newly awarded.
+sub check_achievements {
+  my ($this, $user_id, @types) = @_;
+  my %opts = (@types && ref($types[-1]) eq 'HASH') ? %{ pop @types } : ();
+  return Everything::Achievements->check($this, $user_id, %opts, (@types ? (types => \@types) : ()));
 }
 
-# Check if user has achieved a specific achievement
-# This is a port of htmlcode::hasAchieved to Application.pm
-sub hasAchieved {
-  my ($this, $ACH, $user_id, $force) = @_;
-
-  my $db = $this->{db};
-
-  # Get achievement node if passed as ID
-  $db->getRef($ACH);
-  return 0 unless $ACH;
-
-  return 0 unless $user_id;
-  my $target_user = $db->getNodeById($user_id);
-  return 0 unless $target_user && $target_user->{type}{title} eq 'user';
-
-  $force = undef unless (defined($force) && ($force == 1));
-
-  # Check if already achieved
-  return 1 if $db->sqlSelect('count(*)',
-    'achieved',
-    "achieved_user=$user_id AND achieved_achievement=$ACH->{node_id} LIMIT 1");
-
-  return 0 unless $ACH->{achievement_still_available};
-
-  # Check for delegation function
-  my $achtitle = $ACH->{title};
-  $achtitle =~ s/[\s-]/_/g;
-  $achtitle =~ s/[^A-Za-z0-9_]/_/g;
-  $achtitle = lc($achtitle);
-
-  my $result;
-  if (my $delegation = Everything::Delegation::achievement->can($achtitle)) {
-    $result = $force || $delegation->($db, $this, $user_id);
-  } else {
-    # Achievement not migrated to delegation
-    return 0;
-  }
-
-  if ($result == 1) {
-    $db->sqlInsert("achieved", {
-      achieved_user => $user_id,
-      achieved_achievement => $ACH->{node_id}
-    });
-
-    # Add notification if user has subscribed
-    my $target_VARS = $this->getVars($target_user);
-    my $notification = $db->getNode("achievement", "notification");
-    if ($notification && $target_VARS->{settings}) {
-      my $settings = from_json($target_VARS->{settings});
-      if ($settings && $settings->{notifications} && $settings->{notifications}{$notification->{node_id}}) {
-        $this->add_notification($notification->{node_id}, $user_id, {achievement_id => $ACH->{node_id}});
-      }
-    }
-  }
-
-  return $result;
+# True if the member has turned on this notification type in their settings.
+sub wants_notification {
+  my ($this, $user, $notification_id) = @_;
+  my $vars = $this->getVars($user) or return 0;
+  return 0 unless $vars->{settings};
+  my $settings = eval { from_json($vars->{settings}) };
+  return 0 unless ref($settings) eq 'HASH' && ref($settings->{notifications}) eq 'HASH';
+  return $settings->{notifications}{$notification_id} ? 1 : 0;
 }
 
 sub send_message {

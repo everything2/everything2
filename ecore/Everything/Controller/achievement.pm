@@ -5,8 +5,10 @@ extends 'Everything::Controller';
 with 'Everything::Controller::Role::BasicEdit';
 
 # Controller for achievement nodes
-# System nodes that display achievement info and code preview
+# System nodes that display achievement info and the rule that earns it
 # Edit uses basicedit via the BasicEdit role
+
+use Everything::Achievements;
 
 sub display {
     my ($self, $REQUEST, $node) = @_;
@@ -14,14 +16,6 @@ sub display {
     my $user = $REQUEST->user;
     my $APP  = $self->APP;
     my $NODE = $node->NODEDATA;
-
-    # Get code preview (first 2000 chars)
-    my $code_preview;
-    if ($NODE->{code}) {
-        $code_preview = length($NODE->{code}) > 2000
-            ? substr($NODE->{code}, 0, 2000) . "\n... (truncated)"
-            : $NODE->{code};
-    }
 
     # Build user data
     my $user_data = {
@@ -46,6 +40,12 @@ sub display {
                 description => 'Controller for achievement display'
             },
             {
+                type        => 'module',
+                name        => 'Everything::Achievements',
+                path        => 'ecore/Everything/Achievements.pm',
+                description => 'What earns each achievement, and the check that awards it'
+            },
+            {
                 type        => 'react_document',
                 name        => 'Achievement',
                 path        => 'react/components/Documents/Achievement.js',
@@ -65,7 +65,7 @@ sub display {
             achievement_type           => $NODE->{achievement_type},
             subtype                    => $NODE->{subtype},
             achievement_still_available => $NODE->{achievement_still_available} ? 1 : 0,
-            code_preview               => $code_preview,
+            rule                       => Everything::Achievements->describe($NODE->{title}),
             createtime                 => $NODE->{createtime}
         },
         user      => $user_data,

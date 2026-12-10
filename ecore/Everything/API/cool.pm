@@ -103,6 +103,10 @@ sub award_cool {
         return [$self->HTTP_OK, { success => 0, error => 'Failed to award C!' }];
     }
 
+    # Achievements: C!s given by the voter, and C!s and XP for the author
+    $self->APP->check_achievements( $user->node_id, 'cool' );
+    $self->APP->check_achievements( $writeup->author_user, 'cool', 'experience' );
+
     # Send Cool Man Eddie message to the writeup author. Two opt-out gates:
     #   1. The author's no_coolnotification user-var (per-author setting —
     #      "don't notify me when my writeups are cooled"). Lives here in the

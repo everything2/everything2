@@ -158,7 +158,7 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 - #4178 — Globals/Constants/Configuration detangle **(hub — do first)**
 - #4173 — drop denormalized numwriteups, derive live *(needs sqitch)*
 - #4180 — replace tomb/heaven blob-archive with real soft-delete tombstoning *(needs sqitch)*
-  - #4204 — retire the vestigial, empty `heaven` table and its readers (Node Heaven title search + XML ticker, `recalculate_xp`, `API::xp`, `API::who_killed_what`, a `Delegation::achievement` count). The Nov 2026 tomb cleanup (#4715–#4718, #4724, #4726) is done: stale-row and credential-strip jobs, refused retired-type resurrections, real deleter recorded.
+  - #4204 — retire the vestigial, empty `heaven` table and its readers (Node Heaven title search + XML ticker, `recalculate_xp`, `API::xp`, `API::who_killed_what`; the achievement that counted it was retired in #4866). The Nov 2026 tomb cleanup (#4715–#4718, #4724, #4726) is done: stale-row and credential-strip jobs, refused retired-type resurrections, real deleter recorded.
   - #4749 — replace remaining raw writes to node tables with `updateNode` (cross-worker cache coherency)
 - #4167 — clean up entity-encoded node titles + insertion guards
 - #1 — e2poll/node duplicate `totalvotes` column (schema cleanup; not 8.4-blocking)

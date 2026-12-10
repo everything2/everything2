@@ -97,6 +97,10 @@ sub cast_vote {
             { success => 0, error => 'Failed to cast vote' } ];
     }
 
+    # Achievements: the voter's vote count, and the author's reputation and XP
+    $self->APP->check_achievements( $user->node_id, 'vote' );
+    $self->APP->check_achievements( $writeup->author_user, 'reputation', 'experience' );
+
     # Get updated vote counts (these are calculated on-the-fly from vote table)
     my $updated_writeup = $self->APP->node_by_id($writeup_id);
     my $upvotes         = $updated_writeup->upvotes;
