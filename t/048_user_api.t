@@ -55,23 +55,8 @@ package SimpleMockRequest {
         return bless \%args, $class;
     }
     sub user { return $_[0]->{user} }
-    sub Vars { return $_[0]->{vars} || {} }
+    sub param { my ($self, $name) = @_; return ($self->{vars} || {})->{$name} }
     sub request_method { return $_[0]->{method} || 'GET' }
-}
-
-# Helper: Create a simple mock user object (for backward compatibility)
-package SimpleMockUser {
-    sub new {
-        my ($class, %args) = @_;
-        my $self = {
-            node_id => $args{node_id},
-            user_id => $args{user_id},
-            title => $args{title},
-            is_admin_flag => $args{is_admin_flag} // 0,
-            is_guest_flag => $args{is_guest_flag} // 0,
-        };
-        return bless $self, $class;
-    }
 }
 
 # Create API instance
@@ -82,14 +67,9 @@ ok($api, "Created user API instance");
 # Test 1: Non-admin user blocked
 #############################################################################
 subtest "Non-admin blocked" => sub {
-    plan tests => 2;
+    plan tests => 3;
 
-    my $user = SimpleMockUser->new(
-        node_id => $test_user->{node_id},
-        user_id => $test_user->{user_id},
-        title => $test_user->{title},
-        is_admin_flag => 0
-    );
+    my $user = $APP->node_by_id($test_user->{node_id});   # a real blessed user, as the API gets
 
     my $request = SimpleMockRequest->new(
         user => $user,
@@ -98,7 +78,8 @@ subtest "Non-admin blocked" => sub {
 
     my $response = $api->sanctity($request);
 
-    is($response->[0], 403, "Returns 403 Forbidden");
+    is($response->[0], 200, "Errors come back as HTTP 200");
+    is($response->[1]->{success}, 0, "success is 0");
     ok($response->[1]->{error} =~ /Admin/, "Error mentions admin requirement");
 };
 
@@ -106,14 +87,9 @@ subtest "Non-admin blocked" => sub {
 # Test 2: Missing username parameter
 #############################################################################
 subtest "Missing username parameter" => sub {
-    plan tests => 2;
+    plan tests => 3;
 
-    my $user = SimpleMockUser->new(
-        node_id => $root->{node_id},
-        user_id => $root->{user_id},
-        title => $root->{title},
-        is_admin_flag => 1
-    );
+    my $user = $APP->node_by_id($root->{node_id});   # a real blessed user, as the API gets
 
     my $request = SimpleMockRequest->new(
         user => $user,
@@ -122,7 +98,8 @@ subtest "Missing username parameter" => sub {
 
     my $response = $api->sanctity($request);
 
-    is($response->[0], 400, "Returns 400 Bad Request");
+    is($response->[0], 200, "Errors come back as HTTP 200");
+    is($response->[1]->{success}, 0, "success is 0");
     ok($response->[1]->{error} =~ /Username parameter required/, "Error mentions missing parameter");
 };
 
@@ -130,14 +107,9 @@ subtest "Missing username parameter" => sub {
 # Test 3: User not found
 #############################################################################
 subtest "User not found" => sub {
-    plan tests => 2;
+    plan tests => 3;
 
-    my $user = SimpleMockUser->new(
-        node_id => $root->{node_id},
-        user_id => $root->{user_id},
-        title => $root->{title},
-        is_admin_flag => 1
-    );
+    my $user = $APP->node_by_id($root->{node_id});   # a real blessed user, as the API gets
 
     my $request = SimpleMockRequest->new(
         user => $user,
@@ -146,7 +118,8 @@ subtest "User not found" => sub {
 
     my $response = $api->sanctity($request);
 
-    is($response->[0], 404, "Returns 404 Not Found");
+    is($response->[0], 200, "Errors come back as HTTP 200");
+    is($response->[1]->{success}, 0, "success is 0");
     ok($response->[1]->{error} =~ /not found/, "Error mentions user not found");
 };
 
@@ -156,12 +129,7 @@ subtest "User not found" => sub {
 subtest "Successful lookup" => sub {
     plan tests => 4;
 
-    my $user = SimpleMockUser->new(
-        node_id => $root->{node_id},
-        user_id => $root->{user_id},
-        title => $root->{title},
-        is_admin_flag => 1
-    );
+    my $user = $APP->node_by_id($root->{node_id});   # a real blessed user, as the API gets
 
     my $request = SimpleMockRequest->new(
         user => $user,
@@ -186,12 +154,7 @@ subtest "Underscore to space conversion" => sub {
     my $spaced_user = $DB->getNode("Cool Man Eddie", "user");
     skip "Cool Man Eddie not in database", 2 unless $spaced_user;
 
-    my $user = SimpleMockUser->new(
-        node_id => $root->{node_id},
-        user_id => $root->{user_id},
-        title => $root->{title},
-        is_admin_flag => 1
-    );
+    my $user = $APP->node_by_id($root->{node_id});   # a real blessed user, as the API gets
 
     my $request = SimpleMockRequest->new(
         user => $user,

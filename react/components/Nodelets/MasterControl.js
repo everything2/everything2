@@ -63,7 +63,7 @@ const MasterControl = (props) => {
           display={props.epi_admins}
           toggleSection={props.toggleSection}
         >
-          <AdminSectionLinks isBorged={props.adminSection.isBorged} />
+          <AdminSectionLinks isBorged={props.adminSection.isBorged} nodeId={props.ceSection?.nodeId} />
         </NodeletSection>
       )}
 
@@ -79,7 +79,6 @@ const MasterControl = (props) => {
             currentMonth={props.ceSection.currentMonth}
             currentYear={props.ceSection.currentYear}
             isUserNode={props.ceSection.isUserNode}
-            nodeId={props.ceSection.nodeId}
             nodeTitle={props.ceSection.nodeTitle}
           />
         </NodeletSection>

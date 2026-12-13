@@ -164,7 +164,10 @@ sub _permission {
     my ( $self, $node, $field_name ) = @_;
     my $DB = $self->DB;
 
-    my $value     = $node->{$field_name} // 0;
+    # Read the stored value: once getType has derived and cached a type, its cached copy holds
+    # the parent's value in place of -1, so the node data can't say whether it was inherited.
+    my $stored = $DB->sqlSelect( $field_name, 'nodetype', 'nodetype_id=' . int( $node->{node_id} ) );
+    my $value     = $stored // $node->{$field_name} // 0;
     my $inherited = ( $value eq '-1' ) ? 1 : 0;
     if ($inherited) {
         my $derived = $DB->getType( $node->{node_id} );

@@ -9,7 +9,7 @@ import LinkNode from '../LinkNode'
 const YourIgnoreList = ({ data, user }) => {
   const { for_user, error, ignoring_messages_from = [], messages_ignored_by = [] } = data
   const isCurrentUser = for_user && user && for_user.node_id === user.node_id
-  const canCheckOthers = user && (user.is_admin || user.is_chanop)
+  const canCheckOthers = Boolean(user && (user.admin || user.chanop))
 
   return (
     <div className="document">

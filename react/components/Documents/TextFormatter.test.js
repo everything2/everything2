@@ -1,5 +1,5 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import TextFormatter from './TextFormatter'
 import fixture from '../../__fixtures__/pagestate/text_formatter.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
@@ -18,5 +18,22 @@ describe('TextFormatter (real pagestate fixture)', () => {
     render(<TextFormatter data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
     spy.mockRestore()
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+  })
+})
+
+// The page gets the shared user object, which says `developer`/`admin` (#4874)
+describe('TextFormatter developer note', () => {
+  const note = /this is from \[Magical Text Formatter\]/
+  it('is shown to developers', () => {
+    render(<TextFormatter data={fixture.contentData} e2={fixture} user={{ node_id: 1, title: 'dev', developer: true }} />)
+    expect(screen.getByText(note)).toBeInTheDocument()
+  })
+  it('is shown to admins', () => {
+    render(<TextFormatter data={fixture.contentData} e2={fixture} user={{ node_id: 1, title: 'root', admin: true }} />)
+    expect(screen.getByText(note)).toBeInTheDocument()
+  })
+  it('is not shown to members', () => {
+    render(<TextFormatter data={fixture.contentData} e2={fixture} user={{ node_id: 2, title: 'member' }} />)
+    expect(screen.queryByText(note)).toBeNull()
   })
 })

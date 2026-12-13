@@ -15,7 +15,7 @@ const SilverTrinkets = ({ data, user }) => {
   const [loading, setLoading] = useState(false)
 
   const sanctity = data.sanctity || 0
-  const isAdmin = user?.is_admin || false
+  const isAdmin = Boolean(user?.admin)
 
   const handleLookup = async (e) => {
     e.preventDefault()
@@ -38,6 +38,9 @@ const SilverTrinkets = ({ data, user }) => {
       }
 
       const result = await response.json()
+      if (!result.success) {
+        throw new Error(result.error || 'Lookup failed')
+      }
       setLookupResult(result)
     } catch (err) {
       console.error('Failed to lookup sanctity:', err)

@@ -3,7 +3,8 @@ package Everything::API::renunciation;
 use Moose;
 extends 'Everything::API';
 
-# POST /api/renunciation/{transfer,nodes} -- admin-only (#4414). Replaces the
+# POST /api/renunciation/{transfer,nodes} -- editors and admins (#4414; editors
+# have had Renunciation Chainsaw, an oppressor_superdoc, since 2012: #4874). Replaces the
 # render-time writeup-ownership transfer in Everything::Page::renunciation_chainsaw
 # (a POST form that reparented writeups' author_user + adjusted numwriteups inside
 # buildReactData). `transfer` does the bulk re-owner; `nodes` lists a user's
@@ -20,8 +21,8 @@ sub transfer_writeups {
     my ($self, $REQUEST) = @_;
 
     my $user = $REQUEST->user;
-    return [$self->HTTP_OK, {success => 0, error => 'Admin access required'}]
-        unless $user->is_admin;
+    return [$self->HTTP_OK, {success => 0, error => 'Editor access required'}]
+        unless $user->is_editor;
 
     my $DB   = $self->DB;
     my $APP  = $self->APP;
@@ -116,8 +117,8 @@ sub list_user_nodes {
     my ($self, $REQUEST) = @_;
 
     my $user = $REQUEST->user;
-    return [$self->HTTP_OK, {success => 0, error => 'Admin access required'}]
-        unless $user->is_admin;
+    return [$self->HTTP_OK, {success => 0, error => 'Editor access required'}]
+        unless $user->is_editor;
 
     my $DB   = $self->DB;
     my $data = $REQUEST->JSON_POSTDATA;

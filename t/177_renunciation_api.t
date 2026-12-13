@@ -1,7 +1,8 @@
 #!/usr/bin/perl -w
 # Everything::API::renunciation -- POST /api/renunciation/{transfer,nodes} (#4414).
-# The admin bulk writeup-ownership transfer used to run as a side effect in
-# Everything::Page::renunciation_chainsaw's buildReactData. Now admin-gated API.
+# The bulk writeup-ownership transfer used to run as a side effect in
+# Everything::Page::renunciation_chainsaw's buildReactData. Now an API for editors
+# and admins (the page has been an oppressor_superdoc since 2012, #4874).
 # Tests gates, validation, the node-list read, and a transfer round-trip (A->B
 # then back) verifying author_user + numwriteups. Self-cleaning (temp e2node +
 # writeup nuked, numwriteups restored).
@@ -32,19 +33,36 @@ is_deeply($api->routes,
 #############################################################################
 # Gates + validation
 #############################################################################
-my $r = $api->transfer_writeups(MockRequest->new(node_id => 999999, is_admin_flag => 0,
+# Real blessed users, as the API gets them.
+package RealUserRequest {
+    sub new { my ($class, %args) = @_; return bless \%args, $class }
+    sub user { return $_[0]->{user} }
+    sub JSON_POSTDATA { return $_[0]->{postdata} || {} }
+}
+my $member = $APP->node_by_id($DB->getNode('normaluser1', 'user')->{node_id});
+my $editor = $APP->node_by_id($DB->getNode('genericeditor', 'user')->{node_id});
+ok(!$member->is_editor, 'normaluser1 is not an editor');
+ok($editor->is_editor && !$editor->is_admin, 'genericeditor is an editor, not an admin');
+
+my $r = $api->transfer_writeups(RealUserRequest->new(user => $member,
     postdata => { user_from => 'a', user_to => 'b', namelist => 'x' }));
-is($r->[1]{success}, 0, 'non-admin cannot transfer');
-like($r->[1]{error}, qr/admin/i, 'transfer admin gate');
+is($r->[1]{success}, 0, 'a member cannot transfer');
+like($r->[1]{error}, qr/Editor access required/, 'transfer editor gate');
 
-$r = $api->list_user_nodes(MockRequest->new(node_id => 999999, is_admin_flag => 0,
-    postdata => { user => 'a' }));
-is($r->[1]{success}, 0, 'non-admin cannot list nodes');
+$r = $api->list_user_nodes(RealUserRequest->new(user => $member, postdata => { user => 'a' }));
+is($r->[1]{success}, 0, 'a member cannot list nodes');
 
-$r = $api->transfer_writeups(MockRequest->new(node_id => 113, is_admin_flag => 1, postdata => {}));
+$r = $api->transfer_writeups(RealUserRequest->new(user => $editor,
+    postdata => { user_from => 'no_such_user_xyz', user_to => 'root', namelist => 'x' }));
+like($r->[1]{error}, qr/No such user/i, 'an editor gets past the gate to validation');
+
+$r = $api->list_user_nodes(RealUserRequest->new(user => $editor, postdata => { user => 'root' }));
+is($r->[1]{success}, 1, 'an editor can list nodes');
+
+$r = $api->transfer_writeups(MockRequest->new(node_id => 113, is_admin_flag => 1, is_editor_flag => 1, postdata => {}));
 is($r->[1]{success}, 0, 'missing params rejected');
 
-$r = $api->transfer_writeups(MockRequest->new(node_id => 113, is_admin_flag => 1,
+$r = $api->transfer_writeups(MockRequest->new(node_id => 113, is_admin_flag => 1, is_editor_flag => 1,
     postdata => { user_from => 'no_such_user_xyz', user_to => 'root', namelist => 'x' }));
 like($r->[1]{error}, qr/No such user/i, 'unknown from-user rejected');
 
@@ -76,7 +94,7 @@ SKIP: {
     my $bv = Everything::getVars($B); $bv->{numwriteups} = 10; Everything::setVars($B, $bv);
 
     # transfer A -> B
-    $r = $api->transfer_writeups(MockRequest->new(node_id => 113, is_admin_flag => 1,
+    $r = $api->transfer_writeups(MockRequest->new(node_id => 113, is_admin_flag => 1, is_editor_flag => 1,
         postdata => { user_from => $ANAME, user_to => $BNAME, namelist => $E2TITLE }));
     is($r->[1]{success}, 1, 'transfer A->B succeeds');
     is(scalar(@{$r->[1]{reparented}}), 1, 'one writeup reparented');
@@ -85,12 +103,12 @@ SKIP: {
     is(int(Everything::getVars($DB->getNodeById($B->{node_id}, 'force'))->{numwriteups}), 11, 'B numwriteups incremented');
 
     # transfer back B -> A
-    $api->transfer_writeups(MockRequest->new(node_id => 113, is_admin_flag => 1,
+    $api->transfer_writeups(MockRequest->new(node_id => 113, is_admin_flag => 1, is_editor_flag => 1,
         postdata => { user_from => $BNAME, user_to => $ANAME, namelist => $E2TITLE }));
     is($DB->sqlSelect('author_user', 'node', "node_id=$wuid"), $A->{node_id}, 'writeup author_user is A again');
 
     # node-list for A includes the temp e2node
-    $r = $api->list_user_nodes(MockRequest->new(node_id => 113, is_admin_flag => 1,
+    $r = $api->list_user_nodes(MockRequest->new(node_id => 113, is_admin_flag => 1, is_editor_flag => 1,
         postdata => { user => $ANAME }));
     ok((grep { $_->{node_id} == $e2id } @{$r->[1]{generated_list}{nodes}}), 'node-list includes the temp e2node');
 

@@ -17,7 +17,7 @@ sub buildReactData
 
   # Determine which types to show (admins get more)
   my @types = ('superdoc', 'oppressor_superdoc');
-  push @types, ('restricted_superdoc', 'setting') if $self->APP->isAdmin($REQUEST->user);
+  push @types, ('restricted_superdoc', 'setting') if $REQUEST->user->is_admin;
 
   my @sections;
 

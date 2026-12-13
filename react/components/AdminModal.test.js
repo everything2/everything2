@@ -158,8 +158,15 @@ describe('AdminModal', () => {
       expect(screen.getByText('Reparent writeup...')).toBeInTheDocument()
     })
 
-    it('shows change author link', () => {
+    // Renunciation Chainsaw is an editor page (an oppressor_superdoc, #4874)
+    it('shows editors the change author link, to the editor page', () => {
       render(<AdminModal {...defaultProps} user={mockEditorUser} />)
+      expect(screen.getByText('Change author...').getAttribute('href'))
+        .toBe('/node/oppressor_superdoc/Renunciation Chainsaw?wu_id=123')
+    })
+
+    it('reads the shared user flags too', () => {
+      render(<AdminModal {...defaultProps} user={{ node_id: 789, title: 'genericeditor', editor: true, admin: false }} />)
       expect(screen.getByText('Change author...')).toBeInTheDocument()
     })
 

@@ -23,11 +23,11 @@ sub buildReactData {
     my $USER = $REQUEST->user;
     my $q    = $REQUEST->cgi;
 
-    # Admin-only page
-    unless ($APP->isAdmin($USER->NODEDATA)) {
+    # Editors and admins: an oppressor_superdoc since 2012 (#4874)
+    unless ($APP->isEditor($USER->NODEDATA)) {
         return {
             type  => 'renunciation_chainsaw',
-            error => 'This page is restricted to administrators.'
+            error => 'This page is restricted to editors.'
         };
     }
 
@@ -51,7 +51,7 @@ sub buildReactData {
     # The ownership transfer and the "generate nodelist" read moved to POST
     # /api/renunciation/{transfer,nodes} (Everything::API::renunciation) so
     # rendering this page no longer reparents writeups (#4414). buildReactData is
-    # pure-render: the admin gate above + the optional ?wu_id prefill below; the
+    # pure-render: the editor gate above + the optional ?wu_id prefill below; the
     # React form drives the transfer and the node-list via the API.
 
     return $result;

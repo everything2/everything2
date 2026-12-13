@@ -42,5 +42,15 @@ test('a developer sees who each nodetype permission names', async ({ browser }) 
     await demo.show(inherited)
     await expect(permission('Authorized Creators')).toContainText('gods (usergroup)')
     await demo.show(permission('Authorized Creators'))
+
+    // The first view caches the derived type on that worker; the label used to vanish on
+    // every view after that (#4874). Reload enough times to land on each warm worker again.
+    await demo.step(page, 'reloads the schema nodetype a few times')
+    for (let i = 0; i < 8; i++) {
+      await page.reload()
+      await expect(inherited, `still inherited on view ${i + 2}`)
+        .toHaveText('anyone (inherited from parent)', { timeout: 15000 })
+    }
+    await demo.show(inherited)
   })
 })
