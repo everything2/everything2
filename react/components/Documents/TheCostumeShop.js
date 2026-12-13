@@ -15,6 +15,7 @@ const TheCostumeShop = ({ data, user }) => {
   } = shop
   // Viewer identity reads from the global user prop, not page contentData (#4390)
   const isAdmin = !!user?.admin
+  const isEditor = !!user?.editor
   const userGP = user?.gp ?? 0
 
   const [costume, setCostume] = useState('')
@@ -139,6 +140,12 @@ const TheCostumeShop = ({ data, user }) => {
       {isAdmin && (
         <div className="costume-shop__admin-note">
           Note: Since you are an administrator, costumes are free and you can also remove abusive costumes at the{' '}
+          <a href="/title/Costume Remover">Costume Remover</a>.
+        </div>
+      )}
+      {isEditor && !isAdmin && (
+        <div className="costume-shop__admin-note">
+          Note: As an editor, you can remove abusive costumes at the{' '}
           <a href="/title/Costume Remover">Costume Remover</a>.
         </div>
       )}

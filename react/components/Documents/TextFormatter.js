@@ -248,7 +248,7 @@ Just above this text is a horizontal line.`
     setUndoText(temp)
   }
 
-  const isDeveloper = user?.developerAccess || user?.is_admin
+  const isDeveloper = Boolean(user?.developer || user?.admin)
 
   // Radio option helper for style conversion
   const StyleOptions = ({ name, value, onChange }) => (

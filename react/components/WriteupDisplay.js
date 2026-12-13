@@ -8,6 +8,7 @@ import MessageModal from './MessageModal'
 import ConfirmActionModal from './ConfirmActionModal'
 import { renderE2Content } from './Editor/E2HtmlSanitizer'
 import { formatDate } from '../utils/dateFormat'
+import useWeblogGroups from '../hooks/useWeblogGroups'
 
 /**
  * CoolTooltip - Shows who C!ed a writeup on hover or click
@@ -289,16 +290,19 @@ const WriteupDisplay = ({ writeup, user, showVoting = true, showMetadata = true,
   const canCool = !isGuest && !isAuthor && (user?.coolsleft || 0) > 0
   const coolCount = coolState.cools?.length || 0
   // Show admin tools (gear menu).
-  // - On non-drafts: any logged-in viewer gets a gear; the modal itself
-  //   decides which actions the user can actually take (editor-only,
-  //   author-only, etc).
+  // - On non-drafts: editors and the author always have something in Writeup Tools. Anyone else
+  //   only has "Post to Usergroup", so they get the gear only when they have a usergroup to post
+  //   to (#4874). That list is fetched once per page and shared by every writeup on it.
   // - On drafts: the gear only renders when the parent (Draft.js) explicitly
   //   opts in via showAdminToolsOverride. The DraftAdminModal is republish-
   //   for-removed-drafts only — without this gate, editors viewing a review-
   //   status draft saw a gear that opened nothing.
+  const weblogGroups = useWeblogGroups(!isDraft && !isGuest && !isAuthor && !isEditor)
+  const pageGroups = window.e2?.usergroupData?.availableGroups || []
+  const postableGroups = pageGroups.length > 0 ? pageGroups : (weblogGroups || [])
   const showAdminTools = isDraft
     ? Boolean(showAdminToolsOverride)
-    : (isEditor || isAuthor || !isGuest)
+    : (isEditor || isAuthor || (!isGuest && postableGroups.length > 0))
   // Can message author if logged in and not messaging yourself
   const canMessage = !isGuest && !isAuthor && author
 
@@ -628,7 +632,7 @@ const WriteupDisplay = ({ writeup, user, showVoting = true, showMetadata = true,
           isOpen={adminModalOpen}
           onClose={() => setAdminModalOpen(false)}
           onEdit={onEdit}
-          availableGroups={window.e2?.usergroupData?.availableGroups || []}
+          availableGroups={postableGroups}
           onWriteupUpdate={(updatedWriteup) => {
             setWriteupState(prev => ({
               ...prev,

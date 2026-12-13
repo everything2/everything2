@@ -5457,7 +5457,7 @@
       "reputation" : 0,
       "title" : "Costume Remover",
       "totalvotes" : "",
-      "type_nodetype" : 13,
+      "type_nodetype" : 1144104,
       "type_title" : "restricted_superdoc"
    },
    {
@@ -6749,7 +6749,7 @@
       "reputation" : 0,
       "title" : "Node Parameter Editor",
       "totalvotes" : "",
-      "type_nodetype" : 1144104,
+      "type_nodetype" : 13,
       "type_title" : "oppressor_superdoc"
    },
    {

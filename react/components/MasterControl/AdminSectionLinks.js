@@ -1,8 +1,8 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
-import { FaSkullCrossbones, FaEdit, FaBook, FaUserShield } from 'react-icons/fa'
+import { FaSkullCrossbones, FaEdit, FaBook, FaUserShield, FaCog } from 'react-icons/fa'
 
-const AdminSectionLinks = ({ isBorged }) => {
+const AdminSectionLinks = ({ isBorged, nodeId }) => {
   return (
     <>
       {isBorged && (
@@ -23,6 +23,15 @@ const AdminSectionLinks = ({ isBorged }) => {
         <li className="admin-section-links__item">
           <FaEdit size={12} className="admin-section-links__icon" />
           <LinkNode type="restricted_superdoc" title="Edit These E2 Titles" />
+        </li>
+        <li className="admin-section-links__item">
+          <FaCog size={12} className="admin-section-links__icon" />
+          <LinkNode
+            type="restricted_superdoc"
+            title="Node Parameter Editor"
+            display="Parameter Editor"
+            params={nodeId ? { for_node: nodeId } : undefined}
+          />
         </li>
         <li className="admin-section-links__item">
           <FaBook size={12} className="admin-section-links__icon" />

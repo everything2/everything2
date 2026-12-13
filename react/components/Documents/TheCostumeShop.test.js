@@ -47,3 +47,22 @@ describe('TheCostumeShop — viewer identity from the user prop (#4390)', () => 
     expect(container.textContent).not.toMatch(/you are an administrator/i)
   })
 })
+
+// Costume Remover is an editor page (#4874): editors are pointed at it too
+describe('TheCostumeShop editor note', () => {
+  const openShop = { isHalloween: true, costumeCost: 30, hasCostume: false, canAfford: true }
+  it('points editors at the Costume Remover', () => {
+    const { container } = render(<TheCostumeShop data={{ costumeShop: openShop }} user={{ editor: true, gp: 5 }} />)
+    expect(container.textContent).toMatch(/As an editor, you can remove abusive costumes/)
+    expect(container.querySelector('a[href="/title/Costume Remover"]')).not.toBeNull()
+  })
+  it('shows admins only the admin note', () => {
+    const { container } = render(<TheCostumeShop data={{ costumeShop: openShop }} user={{ admin: true, editor: true, gp: 5 }} />)
+    expect(container.textContent).not.toMatch(/As an editor/)
+    expect(container.textContent).toMatch(/you are an administrator/i)
+  })
+  it('shows members neither', () => {
+    const { container } = render(<TheCostumeShop data={{ costumeShop: openShop }} user={{ gp: 5 }} />)
+    expect(container.querySelector('a[href="/title/Costume Remover"]')).toBeNull()
+  })
+})

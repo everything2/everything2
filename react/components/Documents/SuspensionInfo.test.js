@@ -1,5 +1,5 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import SuspensionInfo from './SuspensionInfo'
 import fixture from '../../__fixtures__/pagestate/suspension_info.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
@@ -18,5 +18,18 @@ describe('SuspensionInfo (real pagestate fixture)', () => {
     render(<SuspensionInfo data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
     spy.mockRestore()
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+  })
+})
+
+// The page gets the shared user object, which says `admin`, not `is_admin` (#4874)
+describe('SuspensionInfo access', () => {
+  const denied = /stumbled upon a page you can't access/
+  it('lets admins in', () => {
+    render(<SuspensionInfo data={fixture.contentData} e2={fixture} user={{ node_id: 1, title: 'root', admin: true }} />)
+    expect(screen.queryByText(denied)).toBeNull()
+  })
+  it('turns members away', () => {
+    render(<SuspensionInfo data={fixture.contentData} e2={fixture} user={{ node_id: 2, title: 'member' }} />)
+    expect(screen.getByText(denied)).toBeInTheDocument()
   })
 })

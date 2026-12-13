@@ -30,10 +30,17 @@ sub page_of {
     return $json->{contentData}{nodetype};
 }
 
+# The value stored in the nodetype table. A cached nodetype has been derived, so its -1s are
+# already replaced with the parent's values (#4874).
+sub stored {
+    my ( $type_id, $field ) = @_;
+    return $DB->sqlSelect( $field, 'nodetype', 'nodetype_id=' . int $type_id ) // 0;
+}
+
 # What the page should say for a field, worked out independently from the database.
 sub expected {
     my ( $type, $field ) = @_;
-    my $raw       = $type->{$field} // 0;
+    my $raw       = stored( $type->{node_id}, $field );
     my $inherited = $raw eq '-1' ? 1 : 0;
     my $value     = $inherited ? ( $DB->getType( $type->{node_id} )->{$field} // 0 ) : $raw;
     my $group     = $value > 0 ? $DB->getNodeById($value) : undef;
@@ -83,12 +90,23 @@ ok( !$oppressor->{readers}{inherited}, 'not inherited' );
 
 my $schema_type = $DB->getType('schema');
 SKIP: {
-    skip 'schema readers are not inherited here', 3 unless $DB->getNodeById( $schema_type->{node_id} )->{readers_user} eq '-1';
+    skip 'schema readers are not inherited here', 3 unless stored( $schema_type->{node_id}, 'readers_user' ) eq '-1';
     my $schema = page_of( $schema_type->{node_id} );
     ok( $schema->{readers}{inherited}, 'schema readers (-1) are marked inherited' );
     is( $schema->{readers}{group} && $schema->{readers}{group}{node_id}, $schema_type->{readers_user} > 0 ? int $schema_type->{readers_user} : undef,
         "and name the parent type's readers" );
     is( $schema->{writers}{group}{title}, 'gods', 'its own writers are gods' );
+}
+
+# Every view says the same: getType caches the derived type after the first, which used to drop
+# "inherited" from later views on the same worker (#4874).
+my ($inheriting) = $DB->sqlSelect( 'nodetype_id', 'nodetype', "readers_user='-1'", 'ORDER BY nodetype_id LIMIT 1' );
+SKIP: {
+    skip 'no nodetype inherits its readers here', 2 unless $inheriting;
+    $DB->getType($inheriting);    # derive and cache it, as other requests on the worker would
+    my @views = map { page_of($inheriting) } 1 .. 2;
+    ok( $views[0] && $views[0]{readers}{inherited}, 'an inheriting type says so' );
+    ok( $views[1] && $views[1]{readers}{inherited}, '... and still says so on the next view' );
 }
 
 my $setting = $DB->getNodeById( $DB->getType('setting')->{node_id} );

@@ -491,7 +491,7 @@ Changing **your own** password or email requires `current_password`; without it 
 
 ### GET /api/user/sanctity
 
-Admin-only endpoint to get a user's sanctity value. (Older-style errors: 403 not admin, 400 missing username, 404 unknown user, each with a JSON `error`.)
+Admin-only endpoint to get a user's sanctity value. Errors (not an admin, missing username, unknown user) come back as HTTP 200 with `success: 0` and an `error` message.
 
 **Query Parameters:**
 
@@ -4605,7 +4605,7 @@ Unless noted, these follow the 200 convention.
 | `POST /api/nate_s_secret_unborg_doc/unborg` | admins | Unborg yourself |
 | `POST /api/ip_blacklist/list` / `add` / `remove` | admins | `{ offset? }`; add `{ ips: "one per line", reason }`; remove `{ id }`. Each returns the refreshed list page |
 | `POST /api/nodetype_changer/lookup` / `change` | admins | `{ node_id }`; `{ change_id, new_nodetype, confirmed? }` (core types need `confirmed`) |
-| `POST /api/renunciation/transfer` / `nodes` | admins | `{ user_from, user_to, namelist }`; `{ user }` |
+| `POST /api/renunciation/transfer` / `nodes` | editors, admins | `{ user_from, user_to, namelist }`; `{ user }` |
 | `POST /api/resurrect/node` | admins | `{ node_id, source: "tomb"|"heaven" }` — restore a deleted node. Returns `{ success, message, node_id, title, source, e2nodeAttached, passwordResetNeeded }`; a resurrected account has no usable password (`passwordResetNeeded`) until its owner resets it. A copy whose type no longer exists or is retired (NodeBase `%RETIRED_NODETYPES`), or that can't be read back, is refused with `success: 0` and the reason in `error` (`$DB->resurrect_refusal`) |
 | `GET /api/node_parameter?node_id=` · `POST /api/node_parameter/set` / `delete` | admins | `{ node_id, param_name, param_value }` / `{ node_id, param_name }` |
 | `POST /api/nodegroups/:id/action/addnode` / `removenode` | admins | `{ node_ids: [...] }` |

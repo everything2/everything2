@@ -3,15 +3,18 @@ package Everything::Page::security_monitor;
 use Moose;
 extends 'Everything::Page';
 
+use Everything::SecurityLog qw(SECLOG_FAILED_SIGNIN);
+
 =head1 NAME
 
 Everything::Page::security_monitor - Security audit log viewer
 
 =head1 DESCRIPTION
 
-Admin tool for viewing security-related actions across the site.
+Editor tool for viewing security-related actions across the site.
 Shows categorized logs for various security events like kills, suspensions,
-blessings, account lockings, etc.
+blessings, account lockings, etc. Failed sign-ins (the address tried, against an
+account) are for admins only.
 
 =cut
 
@@ -23,11 +26,11 @@ sub buildReactData {
     # URL params via the transport-agnostic accessor ($REQUEST->param delegates to the Plack
     # query object) so the pagestate API path parses them identically. (routing-epoch sweep T2 -- #4496.)
 
-    # Admin-only page
-    unless ($APP->isAdmin($USER->NODEDATA)) {
+    # Editors and admins: an oppressor_superdoc since 2012 (#4874)
+    unless ($APP->isEditor($USER->NODEDATA)) {
         return {
             type  => 'security_monitor',
-            error => 'This page is restricted to administrators.'
+            error => 'This page is restricted to editors.'
         };
     }
 
@@ -36,9 +39,12 @@ sub buildReactData {
     # Categories come from the Everything::SecurityLog enum, counted by
     # seclog_event (#4272 phase 4) -- no node lookups, so retiring opcode nodes
     # can never make a category vanish. Show only non-empty ones, by label.
+    # Failed sign-ins record the address tried against an account: admins only.
+    my %admin_only = $APP->isAdmin($USER->NODEDATA) ? () : (SECLOG_FAILED_SIGNIN, 1);
+
     my @categories =
         sort { $a->{name} cmp $b->{name} }
-        grep { $_->{count} > 0 }
+        grep { $_->{count} > 0 && !$admin_only{ $_->{event_id} } }
         @{ $APP->seclog_event_counts };
 
     my $result = {
@@ -57,7 +63,7 @@ sub buildReactData {
     # Drill-in: sectype is now an EVENT id (0..N), not a node id. Entries come
     # back keyed off seclog_event, with the affected node from seclog_subject.
     my $sectype = $REQUEST->param('sectype');
-    if (defined $sectype && $sectype =~ /^\d+$/) {
+    if (defined $sectype && $sectype =~ /^\d+$/ && !$admin_only{$sectype}) {
         my $startat = $REQUEST->param('startat') || 0;
         $startat =~ s/[^0-9]//g;
         $startat = int($startat);

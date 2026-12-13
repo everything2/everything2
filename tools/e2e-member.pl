@@ -16,6 +16,7 @@
 #   --writeup                             one writeup someone else can vote on or C!; its id and
 #                                         its e2node's id are in the output
 #   --notify                              turn on their achievement notification
+#   --usergroup TITLE                     put them in this usergroup (repeatable)
 #
 # The day's vote and C! top-up is marked done, so balances set here survive signing in.
 # Then the member's achievements are checked once, quietly, so the ones their starting
@@ -44,9 +45,9 @@ if ( ( $command // '' ) eq 'create' ) {
 
 sub create {
   my @argv = @_;
-  my %o = ( var => [] );
+  my %o = ( var => [], usergroup => [] );
   GetOptionsFromArray( \@argv, \%o, 'xp=i', 'gp=i', 'karma=i', 'level=i', 'var=s@',
-    'writeups-this-month=i', 'cools-given=i', 'writeup', 'notify' )
+    'writeups-this-month=i', 'cools-given=i', 'writeup', 'notify', 'usergroup=s@' )
     or die "bad options\n";
   my $name = shift @argv;
   die "name must start with $PREFIX\n" unless defined $name && $name =~ /^\Q$PREFIX\E\w+$/;
@@ -99,6 +100,11 @@ sub create {
     # Ids past any real node, offset by the member's id so two members never share one
     my $base = 2_000_000_000 + ( $id % 100_000 ) * 1000;
     $DB->sqlInsert( 'coolwriteups', { coolwriteups_id => $base + $_, cooledby_user => $id } ) for 1 .. $n;
+  }
+
+  for my $title ( @{ $o{usergroup} } ) {
+    my $group = $DB->getNode( $title, 'usergroup' ) or die "no usergroup '$title'\n";
+    $DB->insertIntoNodegroup( $group, -1, $user );
   }
 
   $APP->check_achievements( $id, { notify => 0 } );

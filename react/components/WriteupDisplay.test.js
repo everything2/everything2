@@ -1,6 +1,15 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import WriteupDisplay from './WriteupDisplay'
+import useWeblogGroups from '../hooks/useWeblogGroups'
+
+// The viewer's postable usergroups: mocked here so no background fetch mixes with the vote/C!
+// fetch assertions below. useWeblogGroups.test.js covers the hook itself.
+const mockWeblogGroups = { value: null }
+jest.mock('../hooks/useWeblogGroups', () => ({
+  __esModule: true,
+  default: jest.fn(() => mockWeblogGroups.value)
+}))
 
 // Mock the E2HtmlSanitizer
 jest.mock('./Editor/E2HtmlSanitizer', () => ({
@@ -674,3 +683,55 @@ describe('WriteupDisplay Component', () => {
     })
   })
 })
+
+// Writeup Tools only has "Post to Usergroup" for members who aren't the author or an editor, so
+// they see the gear only when they have a usergroup to post to (#4874).
+describe('WriteupDisplay Writeup Tools gear', () => {
+  const writeup = {
+    node_id: 123, title: 'Test Writeup', author: { node_id: 456, title: 'testuser' },
+    parent: { title: 'Test Node' }, doctext: 'Text', reputation: 0, writeuptype: 'thing',
+    createtime: 1700000000, cools: []
+  }
+  const gear = () => screen.queryByTitle('Admin tools')
+  afterEach(() => {
+    mockWeblogGroups.value = null
+    useWeblogGroups.mockClear()
+  })
+
+  it('is hidden from a member with no usergroup to post to', () => {
+    mockWeblogGroups.value = []
+    render(<WriteupDisplay writeup={writeup} user={{ node_id: 789 }} />)
+    expect(useWeblogGroups).toHaveBeenLastCalledWith(true)
+    expect(gear()).toBeNull()
+  })
+
+  it('is hidden while their usergroups are still loading', () => {
+    render(<WriteupDisplay writeup={writeup} user={{ node_id: 789 }} />)
+    expect(gear()).toBeNull()
+  })
+
+  it('is shown to a member who can post to a usergroup', () => {
+    mockWeblogGroups.value = [{ node_id: 5, title: 'E2science' }]
+    render(<WriteupDisplay writeup={writeup} user={{ node_id: 789 }} />)
+    expect(gear()).toBeInTheDocument()
+  })
+
+  it('is shown to the author, without looking up usergroups', () => {
+    render(<WriteupDisplay writeup={writeup} user={{ node_id: 456 }} />)
+    expect(gear()).toBeInTheDocument()
+    expect(useWeblogGroups).toHaveBeenLastCalledWith(false)
+  })
+
+  it('is shown to editors, without looking up usergroups', () => {
+    render(<WriteupDisplay writeup={writeup} user={{ node_id: 789, editor: true }} />)
+    expect(gear()).toBeInTheDocument()
+    expect(useWeblogGroups).toHaveBeenLastCalledWith(false)
+  })
+
+  it('is hidden from guests, without looking up usergroups', () => {
+    render(<WriteupDisplay writeup={writeup} user={{ node_id: 0, guest: true }} />)
+    expect(gear()).toBeNull()
+    expect(useWeblogGroups).toHaveBeenLastCalledWith(false)
+  })
+})
+

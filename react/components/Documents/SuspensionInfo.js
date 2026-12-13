@@ -26,7 +26,7 @@ const SuspensionInfo = ({ user }) => {
 
   const isChanop = user?.chanop || false
   const isEditor = user?.editor || false
-  const isAdmin = user?.is_admin || false
+  const isAdmin = Boolean(user?.admin)
   const hasAccess = isChanop || isEditor || isAdmin
 
   // Auto-lookup if suspendee was provided in URL

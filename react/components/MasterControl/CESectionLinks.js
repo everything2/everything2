@@ -1,8 +1,8 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
-import { FaBook, FaFileAlt, FaEye, FaNewspaper, FaTrash, FaStickyNote, FaShieldAlt, FaCog, FaVoteYea, FaUsers, FaClipboardList, FaUserSecret } from 'react-icons/fa'
+import { FaBook, FaFileAlt, FaEye, FaNewspaper, FaTrash, FaStickyNote, FaShieldAlt, FaVoteYea, FaUsers, FaClipboardList, FaUserSecret } from 'react-icons/fa'
 
-const CESectionLinks = ({ currentMonth, currentYear, isUserNode, nodeId, nodeTitle }) => {
+const CESectionLinks = ({ currentMonth, currentYear, isUserNode, nodeTitle }) => {
   const months = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
@@ -40,15 +40,6 @@ const CESectionLinks = ({ currentMonth, currentYear, isUserNode, nodeId, nodeTit
       <li className="ce-section-links__item">
         <FaShieldAlt size={12} className="ce-section-links__icon" />
         <LinkNode type="superdoc" title="Your insured writeups" />
-      </li>
-      <li className="ce-section-links__item">
-        <FaCog size={12} className="ce-section-links__icon" />
-        <LinkNode
-          type="oppressor_superdoc"
-          title="Node Parameter Editor"
-          display="Parameter Editor"
-          params={{ for_node: nodeId }}
-        />
       </li>
       <li className="ce-section-links__item">
         <FaVoteYea size={12} className="ce-section-links__icon" />

@@ -42,22 +42,21 @@ sub sanctity {
   my ($self, $REQUEST) = @_;
 
   my $user = $REQUEST->user;
-  my $query = $REQUEST->Vars;
   my $APP = $self->APP;
   my $DB = $self->DB;
 
   # Admin-only endpoint
-  unless ($APP->isAdmin($user)) {
-    return [$self->HTTP_FORBIDDEN, {
+  unless ($user->is_admin) {
+    return [$self->HTTP_OK, {
       success => 0,
       error => 'Admin access required'
     }];
   }
 
   # Get username parameter
-  my $username = $query->{username};
+  my $username = $REQUEST->param('username');
   unless ($username) {
-    return [$self->HTTP_BAD_REQUEST, {
+    return [$self->HTTP_OK, {
       success => 0,
       error => 'Username parameter required'
     }];
@@ -72,7 +71,7 @@ sub sanctity {
   }
 
   unless ($target_user) {
-    return [$self->HTTP_NOT_FOUND, {
+    return [$self->HTTP_OK, {
       success => 0,
       error => "User '$username' not found"
     }];

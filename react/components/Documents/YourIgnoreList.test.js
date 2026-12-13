@@ -1,5 +1,5 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import YourIgnoreList from './YourIgnoreList'
 import fixture from '../../__fixtures__/pagestate/your_ignore_list.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
@@ -20,5 +20,22 @@ describe('YourIgnoreList (real pagestate fixture)', () => {
     render(<YourIgnoreList data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
     spy.mockRestore()
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+  })
+})
+
+// The page gets the shared user object, which says `admin`/`chanop`, not `is_admin`/`is_chanop` (#4874)
+describe('YourIgnoreList check on another user', () => {
+  const user = (flags) => ({ node_id: 2, title: 'someone', ...flags })
+  it('is offered to admins', () => {
+    render(<YourIgnoreList data={fixture.contentData} e2={fixture} user={user({ admin: true })} />)
+    expect(screen.getByText(/Check on user:/)).toBeInTheDocument()
+  })
+  it('is offered to chanops', () => {
+    render(<YourIgnoreList data={fixture.contentData} e2={fixture} user={user({ chanop: true })} />)
+    expect(screen.getByText(/Check on user:/)).toBeInTheDocument()
+  })
+  it('is not offered to members', () => {
+    render(<YourIgnoreList data={fixture.contentData} e2={fixture} user={user({})} />)
+    expect(screen.queryByText(/Check on user:/)).toBeNull()
   })
 })

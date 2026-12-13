@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 
 /**
- * RenunciationChainsaw - Bulk transfer writeup ownership (admin).
+ * RenunciationChainsaw - Bulk transfer writeup ownership (editors).
  *
  * The transfer and the "generate nodelist" read drive the renunciation API
  * (#4414) instead of a POST form that reparented writeups inside the page
