@@ -13,19 +13,17 @@ import LinkNode from './LinkNode'
  * that E2NodeDisplay's hash handler uses to scroll to the specific writeup
  * (issue #4048).
  */
-const NewWriteupsCard = ({ writeups = [], isMobile = false, limit = 10 }) => {
+const NewWriteupsCard = ({ writeups = [], limit = 10 }) => {
   const displayWriteups = writeups.slice(0, limit)
 
   if (displayWriteups.length === 0) {
     return null
   }
 
-  const cardClass = isMobile
-    ? 'new-writeups-card new-writeups-card--mobile'
-    : 'new-writeups-card'
-
+  // The list flows into as many columns as the card's width allows (CSS grid),
+  // so the same markup fills a wide front page and stacks on a phone.
   return (
-    <div className={cardClass}>
+    <div className="new-writeups-card">
       <h3 className="new-writeups-card-header">New Writeups</h3>
       <div className="new-writeups-card-body">
         <ul className="infolist new-writeups-list">
