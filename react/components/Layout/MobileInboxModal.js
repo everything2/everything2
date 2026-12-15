@@ -4,6 +4,7 @@ import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
 import MessageModal from '../MessageModal'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
+import { sendMessage } from '../../utils/sendMessage'
 
 /**
  * MobileInboxModal - Full-screen mobile inbox for messages
@@ -164,49 +165,18 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
 
   const handleSendMessage = async (recipient, messageText) => {
     try {
-      const response = await fetch('/api/messages/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          for: recipient,
-          message: messageText
-        })
+      const data = await sendMessage({
+        for: recipient,
+        message: messageText
       })
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-      }
-
-      const data = await response.json()
-
-      if (data.ignores) {
-        throw new Error(`${recipient} is ignoring you`)
-      }
-
-      if (data.errors && Array.isArray(data.errors) && data.errors.length > 0) {
-        const blockedCount = data.errors.length
-        const warningMsg = blockedCount === 1
-          ? `Message sent, but 1 user is blocking you`
-          : `Message sent, but ${blockedCount} users are blocking you`
-
-        if (data.poll_messages) {
-          await loadMessages(showArchived)
-        }
-
-        return { success: true, warning: warningMsg }
-      }
-
-      if (data.errortext) {
-        throw new Error(data.errortext)
-      }
-
+      // Sending to a usergroup you're in gives you a copy too: refresh the list
       if (data.poll_messages) {
         await loadMessages(showArchived)
       }
+
+      // A warning when some usergroup members are ignoring you (still sent)
+      if (data.warning) return { success: true, warning: data.warning }
 
       return true
     } catch (err) {

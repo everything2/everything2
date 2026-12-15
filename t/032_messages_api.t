@@ -94,7 +94,7 @@ package MockCGI {
 # Mock REQUEST object for testing
 package MockRequest {
     use Moose;
-    has 'user' => (is => 'rw', isa => 'MockUser');
+    has 'user' => (is => 'rw', isa => 'Object');  # MockUser or a real user
     has '_postdata' => (is => 'rw', default => sub { {} });
     has '_cgi' => (is => 'rw', isa => 'MockCGI', default => sub { MockCGI->new() });
     sub JSON_POSTDATA { return shift->_postdata; }
@@ -223,76 +223,80 @@ subtest 'Authorization: guest user cannot access messages' => sub {
 #############################################################################
 
 subtest 'Create message validation' => sub {
-    plan tests => 4;
+    plan tests => 8;
 
-    # Create mock normal user
-    my $mock_user = MockUser->new(
-        node_id => $test_user1->{node_id},
-        title => $test_user1->{title},
-        is_guest_flag => 0,
-        NODEDATA => $test_user1,
-    );
-    my $mock_request = MockRequest->new(
-        user => $mock_user,
-    );
+    my $mock_request = MockRequest->new(user => $APP->node_by_id($test_user1->{node_id}));
 
-    # Test missing message text
-    $mock_request->_postdata({});
-    my $result = $api->create($mock_request);
-    is($result->[0], 400, "Missing message returns HTTP 400");
+    # Every problem is a 200 with success 0 and an error to show (#4869, #3768)
+    my $check = sub {
+        my ($postdata, $error_like, $name) = @_;
+        $mock_request->_postdata($postdata);
+        my $result = $api->create($mock_request);
+        is($result->[0], 200, "$name: HTTP 200");
+        ok(!$result->[1]{success} && ($result->[1]{error} // '') =~ $error_like, "$name: says why")
+            or diag explain $result->[1];
+    };
 
-    # Test missing recipient
-    $mock_request->_postdata({ message => "Test message" });
-    $result = $api->create($mock_request);
-    is($result->[0], 400, "Missing recipient returns HTTP 400");
-
-    # Test invalid recipient
-    $mock_request->_postdata({ message => "Test", for => "nonexistent_user_99999" });
-    $result = $api->create($mock_request);
-    is($result->[0], 400, "Invalid recipient returns HTTP 400");
-
-    # Test empty message
-    $mock_request->_postdata({ message => "", for => "normaluser1" });
-    $result = $api->create($mock_request);
-    is($result->[0], 400, "Empty message returns HTTP 400");
+    $check->({}, qr/Write a message/, 'Missing message');
+    $check->({ message => "Test message" }, qr/who to send/, 'Missing recipient');
+    $check->({ message => "Test", for => "nonexistent_user_99999" },
+        qr/no user or usergroup called "nonexistent_user_99999"/, 'Unknown recipient');
+    $check->({ message => "  \n ", for => $test_user2->{title} }, qr/Write a message/, 'Blank message');
 };
 
 #############################################################################
-# Test 5: Create message to user (if normaluser1 can receive messages)
+# Test 5: Create message to user
 #############################################################################
 
 subtest 'Create message to user' => sub {
-    plan tests => 2;
-
-    # Create mock sender user
-    my $mock_user = MockUser->new(
-        node_id => $test_user1->{node_id},
-        title => $test_user1->{title},
-        is_guest_flag => 0,
-        NODEDATA => $test_user1,
-    );
-    my $mock_request = MockRequest->new(
-        user => $mock_user,
-    );
-
-    # Try to send message to another user
-    # Note: This may fail if the user type doesn't support deliver_message
-    $mock_request->_postdata({
-        message => "Test message content",
-        for => $test_user1->{title}  # Send to self for testing
-    });
+    my $mock_request = MockRequest->new(user => $APP->node_by_id($test_user1->{node_id}));
+    $mock_request->_postdata({ message => "Test message content", for => $test_user2->{title} });
 
     my $result = $api->create($mock_request);
+    is($result->[0], 200, 'HTTP 200');
+    is($result->[1]{success}, 1, 'the message is sent');
+    is($result->[1]{ignored_by}, 0, 'nobody is ignoring the sender');
+    ok($DB->sqlSelect('COUNT(*)', 'message',
+        "for_user=$test_user2->{node_id} AND author_user=$test_user1->{node_id}"), 'it is in their inbox');
 
-    # The result depends on whether the user node type supports deliver_message
-    # It should return either 200 (success) or 400 (user type doesn't support messages)
-    ok($result->[0] == 200 || $result->[0] == 400, "Create message returns 200 or 400");
+    $DB->sqlDelete('message', "for_user=$test_user2->{node_id}");
+    $DB->sqlDelete('message_outbox', "author_user=$test_user1->{node_id}");
+};
 
-    if ($result->[0] == 200) {
-        ok($result->[1], "Successful message creation returns data");
-    } else {
-        pass("User type doesn't support deliver_message (expected)");
-    }
+#############################################################################
+# Names with spaces, and recipients who ignore the sender (#4869)
+#############################################################################
+
+subtest 'Underscores in a name count as spaces, as in /msg' => sub {
+    my $spaced = TestSeed::make_user($DB, $APP, title => "e2eseed spaced $$");
+    ok($spaced, 'a member whose name has a space');
+    (my $underscored = $spaced->{title}) =~ tr/ /_/;
+
+    my $mock_request = MockRequest->new(user => $APP->node_by_id($test_user1->{node_id}));
+    $mock_request->_postdata({ message => "underscore test", for => $underscored });
+    my $result = $api->create($mock_request);
+    is($result->[1]{success}, 1, "sending to $underscored reaches them") or diag explain $result->[1];
+    is($DB->sqlSelect('COUNT(*)', 'message', "for_user=$spaced->{node_id}"), 1, 'it is in their inbox');
+
+    $DB->sqlDelete('message', "for_user=$spaced->{node_id}");
+    $DB->sqlDelete('message_outbox', "author_user=$test_user1->{node_id}");
+};
+
+subtest 'A recipient who is ignoring you' => sub {
+    $DB->sqlDelete('message_outbox', "author_user=$test_user1->{node_id}");
+    $DB->sqlInsert('messageignore', { messageignore_id => $test_user2->{node_id}, ignore_node => $test_user1->{node_id} });
+
+    my $mock_request = MockRequest->new(user => $APP->node_by_id($test_user1->{node_id}));
+    $mock_request->_postdata({ message => "ignored", for => $test_user2->{title} });
+    my $result = $api->create($mock_request);
+    is($result->[0], 200, 'HTTP 200');
+    is($result->[1]{success}, 0, 'not sent');
+    is($result->[1]{error}, "$test_user2->{title} is ignoring you", 'the same wording as /msg');
+    is($DB->sqlSelect('COUNT(*)', 'message', "for_user=$test_user2->{node_id}"), 0, 'nothing in their inbox');
+    is($DB->sqlSelect('COUNT(*)', 'message_outbox', "author_user=$test_user1->{node_id}"), 0,
+        'and nothing in the sender\'s outbox');
+
+    $DB->sqlDelete('messageignore', "messageignore_id=$test_user2->{node_id} AND ignore_node=$test_user1->{node_id}");
 };
 
 #############################################################################
@@ -325,7 +329,7 @@ subtest 'Create keeps line breaks and tidies the whitespace around them' => sub 
 
     my ($before) = $DB->sqlSelect('COUNT(*)', 'message', "for_user=$test_user2->{node_id}");
     $result = $send->("  \r\n \n\t ");
-    isnt($result->[0], 200, 'a message of only whitespace is not sent');
+    ok(!$result->[1]{success}, 'a message of only whitespace is not sent');
     is($DB->sqlSelect('COUNT(*)', 'message', "for_user=$test_user2->{node_id}"), $before, '... and nothing is stored');
 };
 

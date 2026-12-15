@@ -1782,7 +1782,7 @@ Deletes one of your own sent (outbox) messages. Returns `{"id": <message_id>}`; 
 Sends a message. Supports sending messages to users, usergroups, and sending as a bot (for authorized users).
 
 Accepts a JSON POST with the following parameters:
-* **for** - The name of the user or usergroup to have the message delivered to
+* **for** - The name of the user or usergroup to have the message delivered to. Underscores count as spaces (as in the chatterbox's `/msg`)
 * **for_id** - More precise and preferred version of the user to be sent. Takes precedence over **for** if both are provided
 * **message** - The message text to send (max 512 characters)
 * **send_as** - (Optional) Node ID of a bot user to send the message as. Requires authorization (user must have access to that bot's inbox via the `bot inboxes` setting). If not provided, message is sent as the current user
@@ -1799,34 +1799,17 @@ curl -X POST https://everything2.com/api/messages/create \
   -d '{"for": "someuser", "message": "Hello from CME!", "send_as": 51}'
 ```
 
-**Message Blocking Responses:**
+**Responses** (always HTTP 200; check `success`):
 
-The API returns different responses based on whether messages are blocked:
-
-* **Complete block** (direct message to blocking user):
+* **Sent**:
   ```json
-  {"ignores": 1}
+  {"success": 1, "successes": 3, "ignored_by": 0}
   ```
-  Frontend should display error: "{recipient} is ignoring you"
+  `ignored_by` counts usergroup members who are ignoring the sender; the message still reached everyone else. Clients show "Message sent, but N members are ignoring you". Sending to a usergroup also sets `poll_messages: 1` (the sender receives their own copy, so the client should refresh). A copy of the sent message goes to the sender's outbox.
 
-* **Partial block** (usergroup message where some members block you):
-  ```json
-  {"successes": 2, "errors": ["User is blocking you"], "ignores": 0}
-  ```
-  Frontend should display warning: "Message sent, but 1 user is blocking you" (or "N users" for multiple)
+* **Not sent**: `{"success": 0, "error": "..."}`, with nothing written to the recipient's inbox or the sender's outbox. The error says why: an empty message, no recipient given, no user or usergroup by that name, a recipient that isn't a user or usergroup, a usergroup you aren't a member of, not authorized to send as that bot, or `"<name> is ignoring you"` (which also sets `ignores: 1`).
 
-* **Success** (no blocks):
-  ```json
-  {"successes": 3}
-  ```
-
-Sending to a usergroup also sets `poll_messages: 1` (the sender receives their own copy, so the client should refresh). A copy of every sent message is written to the sender's outbox.
-
-The `errors` array contains one entry per blocked member in a usergroup. The message is still delivered to non-blocking members (tracked in `successes`).
-
-**Error Responses:**
-* **403 Forbidden** - User doesn't have permission to send as the specified bot
-* **400 Bad Request** (no body) - Empty message, or no deliverable recipient
+React callers use `react/utils/sendMessage.js`, which turns these into a thrown `Error` or a `warning`.
 
 ### /api/messages/count
 
