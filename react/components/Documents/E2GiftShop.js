@@ -1,6 +1,21 @@
 import React, { useState, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 
+// "1 egg", "2 eggs"
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+// A section's result line. Sections that switch to their "you don't have any
+// left" view after spending the last one render it there too, so the
+// confirmation isn't lost with the form (#4867).
+const ShopMessage = ({ message }) => {
+  if (!message) return null
+  return (
+    <div className={message.type === 'success' ? 'giftshop-success' : 'giftshop-error'} role="status">
+      {message.text}
+    </div>
+  )
+}
+
 // Gift of Star section
 const GiftOfStar = ({ data, user, onUpdate }) => {
   const [recipient, setRecipient] = useState('')
@@ -115,11 +130,7 @@ const GiftOfStar = ({ data, user, onUpdate }) => {
           </form>
         </>
       )}
-      {message && (
-        <div className={message.type === 'success' ? 'giftshop-success' : 'giftshop-error'}>
-          {message.text}
-        </div>
-      )}
+      <ShopMessage message={message} />
     </div>
   )
 }
@@ -170,6 +181,7 @@ const BuyVotes = ({ data, user, onUpdate }) => {
     return (
       <div className="giftshop-section">
         <h3 className="giftshop-section-title">The Gift of Votes</h3>
+        <ShopMessage message={message} />
         <p className="giftshop-paragraph">
           You do not have enough GP to buy votes at this time. Please come back when you have more GP!
         </p>
@@ -192,7 +204,7 @@ const BuyVotes = ({ data, user, onUpdate }) => {
       const result = await response.json()
 
       if (result.success) {
-        setMessage({ type: 'success', text: `${result.message} You now have ${result.votesLeft} total votes.` })
+        setMessage({ type: 'success', text: `${result.message} You now have ${plural(result.votesLeft, 'vote')} in total.` })
         setAmount('')
         onUpdate({ gp: result.newGP, votesLeft: result.votesLeft })
       } else {
@@ -236,11 +248,7 @@ const BuyVotes = ({ data, user, onUpdate }) => {
           </button>
         </div>
       </form>
-      {message && (
-        <div className={message.type === 'success' ? 'giftshop-success' : 'giftshop-error'}>
-          {message.text}
-        </div>
-      )}
+      <ShopMessage message={message} />
     </div>
   )
 }
@@ -260,6 +268,7 @@ const GiveVotes = ({ data, user, onUpdate }) => {
     return (
       <div className="giftshop-section">
         <h3 className="giftshop-section-title">Give Votes</h3>
+        <ShopMessage message={message} />
         <p className="giftshop-paragraph">
           Give the gift of votes! If you happen to have votes to spare, you can give up to 25 of them at a time to another user as a gift.
         </p>
@@ -347,11 +356,7 @@ const GiveVotes = ({ data, user, onUpdate }) => {
           </button>
         </div>
       </form>
-      {message && (
-        <div className={message.type === 'success' ? 'giftshop-success' : 'giftshop-error'}>
-          {message.text}
-        </div>
-      )}
+      <ShopMessage message={message} />
     </div>
   )
 }
@@ -380,6 +385,7 @@ const GiftOfChing = ({ data, user, onUpdate }) => {
     return (
       <div className="giftshop-section">
         <h3 className="giftshop-section-title">The Gift of Ching</h3>
+        <ShopMessage message={message} />
         <p className="giftshop-paragraph">
           Give the gift of ching! If you happen to have a C! to spare, why not spread the love and give it to a fellow noder?
         </p>
@@ -455,11 +461,7 @@ const GiftOfChing = ({ data, user, onUpdate }) => {
           </button>
         </div>
       </form>
-      {message && (
-        <div className={message.type === 'success' ? 'giftshop-success' : 'giftshop-error'}>
-          {message.text}
-        </div>
-      )}
+      <ShopMessage message={message} />
     </div>
   )
 }
@@ -493,7 +495,7 @@ const BuyChing = ({ data, user, onUpdate }) => {
       const result = await response.json()
 
       if (result.success) {
-        setMessage({ type: 'success', text: `${result.message} You now have ${result.coolsLeft} C!s.` })
+        setMessage({ type: 'success', text: `${result.message} You now have ${plural(result.coolsLeft, 'C!', 'C!s')}.` })
         onUpdate({ gp: result.newGP, coolsLeft: result.coolsLeft, canBuyChing: false })
       } else {
         setMessage({ type: 'error', text: result.error })
@@ -536,11 +538,7 @@ const BuyChing = ({ data, user, onUpdate }) => {
           </form>
         </>
       )}
-      {message && (
-        <div className={message.type === 'success' ? 'giftshop-success' : 'giftshop-error'}>
-          {message.text}
-        </div>
-      )}
+      <ShopMessage message={message} />
     </div>
   )
 }
@@ -587,7 +585,7 @@ const GiftOfTopic = ({ data, user, onUpdate }) => {
       const result = await response.json()
 
       if (result.success) {
-        setMessage({ type: 'success', text: `${result.message} You now have ${result.tokens} token${result.tokens === 1 ? '' : 's'}.` })
+        setMessage({ type: 'success', text: `${result.message} You now have ${plural(result.tokens, 'token')}.` })
         onUpdate({ gp: result.newGP, tokens: result.tokens })
       } else {
         setMessage({ type: 'error', text: result.error })
@@ -712,11 +710,7 @@ const GiftOfTopic = ({ data, user, onUpdate }) => {
           )}
         </>
       )}
-      {message && (
-        <div className={message.type === 'success' ? 'giftshop-success' : 'giftshop-error'}>
-          {message.text}
-        </div>
-      )}
+      <ShopMessage message={message} />
     </div>
   )
 }
@@ -749,6 +743,7 @@ const BuyEggs = ({ data, user, onUpdate }) => {
     return (
       <div className="giftshop-section">
         <h3 className="giftshop-section-title">The Gift of Eggs</h3>
+        <ShopMessage message={message} />
         <p className="giftshop-paragraph">
           You do not have enough GP to buy an easter egg right now. Please come back when you have at least {eggCost} GP.
         </p>
@@ -771,7 +766,7 @@ const BuyEggs = ({ data, user, onUpdate }) => {
       const result = await response.json()
 
       if (result.success) {
-        setMessage({ type: 'success', text: `${result.message} You now have ${result.easterEggs} eggs.` })
+        setMessage({ type: 'success', text: `${result.message} You now have ${plural(result.easterEggs, 'egg')}.` })
         onUpdate({ gp: result.newGP, easterEggs: result.easterEggs })
       } else {
         setMessage({ type: 'error', text: result.error })
@@ -810,11 +805,7 @@ const BuyEggs = ({ data, user, onUpdate }) => {
           </button>
         )}
       </div>
-      {message && (
-        <div className={message.type === 'success' ? 'giftshop-success' : 'giftshop-error'}>
-          {message.text}
-        </div>
-      )}
+      <ShopMessage message={message} />
     </div>
   )
 }
@@ -833,6 +824,7 @@ const GiveEggs = ({ data, user, onUpdate }) => {
     return (
       <div className="giftshop-section">
         <h3 className="giftshop-section-title">Give Eggs</h3>
+        <ShopMessage message={message} />
         <p className="giftshop-paragraph">
           Give the gift of eggs! If you happen to have some easter eggs to spare, you can give one to another user as a gift.
         </p>
@@ -909,11 +901,7 @@ const GiveEggs = ({ data, user, onUpdate }) => {
           </button>
         </div>
       </form>
-      {message && (
-        <div className={message.type === 'success' ? 'giftshop-success' : 'giftshop-error'}>
-          {message.text}
-        </div>
-      )}
+      <ShopMessage message={message} />
     </div>
   )
 }

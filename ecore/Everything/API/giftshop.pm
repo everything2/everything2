@@ -273,9 +273,10 @@ sub buy_votes {
   # Log the action
   $APP->securityLog(SECLOG_VOTES_PURCHASED, $USER, "$USER->{title} purchased $amount votes at the [E2 Gift Shop].");
 
+  my $vote_word = $amount == 1 ? "vote" : "votes";
   return [$self->HTTP_OK, {
     success => 1,
-    message => "You purchased $amount votes.",
+    message => "You purchased $amount $vote_word.",
     newGP => int($USER->{GP}),
     votesLeft => int($USER->{votesleft}),
   }];
