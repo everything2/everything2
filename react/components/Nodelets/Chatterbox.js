@@ -164,6 +164,9 @@ const parseMessageText = (msg) => {
 
 const Chatterbox = (props) => {
   const [message, setMessage] = React.useState('')
+  // Public chatter turned off with /chatteroff. Starts from the page data and follows
+  // /chatteroff and /chatteron as they're typed, without a reload (#4868).
+  const [publicChatterOff, setPublicChatterOff] = React.useState(Boolean(props.publicChatterOff))
   const [sending, setSending] = React.useState(false)
   const [showCommands, setShowCommands] = React.useState(false)
   const [messageError, setMessageError] = React.useState(null)
@@ -203,7 +206,7 @@ const Chatterbox = (props) => {
   const { chatter, loading, error, refresh } = useChatterPolling(
     45000,  // activeIntervalMs
     120000, // idleIntervalMs
-    props.nodeletIsOpen && !props.publicChatterOff, // nodeletIsOpen (also disabled if chatter is off)
+    props.nodeletIsOpen && !publicChatterOff, // nodeletIsOpen (also disabled if chatter is off)
     props.currentRoom,   // currentRoom (for change detection)
     props.initialMessages // initialChatter (from backend)
   )
@@ -505,6 +508,7 @@ const Chatterbox = (props) => {
       const data = await response.json()
 
       if (data.success) {
+        if (data.public_chatter_off !== undefined) setPublicChatterOff(Boolean(data.public_chatter_off))
         setMessage('')
         setMessageError(null)
 
@@ -735,7 +739,7 @@ const Chatterbox = (props) => {
         id="chatterbox_chatter"
         className={`chatter-feed${chatter.length > 0 ? ' chatter-feed--has-messages' : ''}`}
       >
-        {props.publicChatterOff ? (
+        {publicChatterOff ? (
           <div className="chatter-off-warning">
             You have chatter off. Use <code>/chatteron</code> to enable it.
           </div>
@@ -787,7 +791,7 @@ const Chatterbox = (props) => {
 
             {isChatSuspended && !isBorged && (
               <div className="chatter-suspended-notice">
-                You are currently suspended from public chat, but you can /msg other users.
+                You are currently suspended from public chat.
               </div>
             )}
 

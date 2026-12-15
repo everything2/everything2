@@ -732,10 +732,10 @@ class E2ReactRoot extends React.Component {
             nodeletIsOpen={this.state.chatterbox_show}
             borged={this.props.e2?.chatterbox?.borged}
             numborged={this.props.e2?.chatterbox?.numborged}
-            chatSuspended={this.props.e2?.user?.chatSuspended}
-            publicChatterOff={Boolean(this.props.e2?.user?.vars?.publicchatteroff)}
-            easterEggs={this.props.e2?.user?.easterEggs}
-            isGuest={Boolean(this.props.e2?.user?.isGuest)}
+            chatSuspended={Boolean(this.props.e2?.chatterbox?.chatSuspended)}
+            publicChatterOff={Boolean(this.props.e2?.chatterbox?.publicChatterOff)}
+            easterEggs={this.props.e2?.chatterbox?.easterEggs || 0}
+            isGuest={Boolean(this.state.guest)}
             showMessagesInChatterbox={Boolean(this.props.e2?.chatterbox?.showMessagesInChatterbox)}
             miniMessages={this.props.e2?.chatterbox?.miniMessages}
             showHelp={this.props.e2?.user?.level < 2}

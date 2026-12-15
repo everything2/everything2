@@ -162,7 +162,8 @@ const PageLayout = ({ e2 }) => {
           otherUsersCount={e2.otherUsersData?.userCount || 0}
           currentRoom={e2.otherUsersData?.currentRoomId ?? user?.in_room ?? 0}
           publicChatterOff={!!e2.chatterbox?.publicChatterOff}
-          isBorged={!!user?.borged}
+          isBorged={!!e2.chatterbox?.borged}
+          chatSuspended={!!e2.chatterbox?.chatSuspended}
           notificationsData={e2.notificationsData || null}
           notificationsCount={e2.notificationsData?.notifications?.length || 0}
         />
