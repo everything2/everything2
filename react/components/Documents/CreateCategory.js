@@ -130,7 +130,7 @@ const CreateCategory = ({ data, user = {} }) => {
       <div className={`create-category${isMobile ? ' create-category--mobile' : ''}`}>
         <h3 className="create-category__heading">Create Category</h3>
         <p>
-          You must be <LinkNode nodeId={null} title="logged in" url="/login" /> to create a category.
+          You must be <LinkNode title="login" display="logged in" /> to create a category.
         </p>
       </div>
     )
@@ -198,17 +198,17 @@ const CreateCategory = ({ data, user = {} }) => {
     <div className={`create-category${isMobile ? ' create-category--mobile' : ''}`}>
       <p className="create-category__breadcrumb">
         <strong>
-          <LinkNode nodeId={null} title="Everything2 Help" url="/title/Everything2+Help" />
+          <LinkNode title="Everything2 Help" />
           {' > '}
-          <LinkNode nodeId={null} title="Everything2 Categories" url="/title/Everything2+Categories" />
+          <LinkNode title="Display Categories" display="Everything2 Categories" />
         </strong>
       </p>
 
       <p>
-        A <LinkNode nodeId={null} title="category" url="/title/category" /> is a way to group
+        A <LinkNode title="category" /> is a way to group
         a list of related nodes. You can create a category that only you can edit, a category
         that anyone can edit, or a category that can be maintained by any{' '}
-        <LinkNode nodeId={null} title="usergroup" url="/title/Everything2+Usergroups" /> you
+        <LinkNode title="Everything2 Usergroups" display="usergroup" /> you
         are a member of.
       </p>
 
@@ -229,7 +229,7 @@ const CreateCategory = ({ data, user = {} }) => {
 
       <p>
         Before you create your own category you might want to visit the{' '}
-        <LinkNode nodeId={null} title="category display page" url="/title/Display+Categories" />{' '}
+        <LinkNode title="Display Categories" display="category display page" />{' '}
         to see if you can contribute to an existing category.
       </p>
 
