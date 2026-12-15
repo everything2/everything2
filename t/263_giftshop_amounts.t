@@ -66,6 +66,7 @@ my $r  = shop( 'buyvotes', { amount => 3 } );
 ok( $r->{success}, 'buying 3 votes works' ) or diag explain $r;
 is( user_col( $shopper, 'GP' ),        $gp - 3, 'for 3 GP' );
 is( user_col( $shopper, 'votesleft' ), 23,      'adding 3 votes' );
+is( $r->{message}, 'You purchased 3 votes.', 'and says how many' );
 
 $r = shop( 'givevotes', { recipient => $friend->{title}, amount => 2 } );
 ok( $r->{success}, 'giving 2 votes works' ) or diag explain $r;
@@ -106,5 +107,13 @@ $r = shop( $_, { recipient => $friend->{title}, amount => 1 } ) and ok( $r->{suc
     for qw(givevotes giveching giveegg);
 is( holdings($shopper), '20,4,5,0',  'the shopper has one less of each' );
 is( holdings($friend),  '13,1,1,3', 'and the friend has one more of each' );
+
+# One of something is "1 vote", "1 egg" (#4867)
+$r = shop( 'buyvotes', { amount => 1 } );
+is( $r->{message}, 'You purchased 1 vote.', 'buying one vote says "1 vote"' ) or diag explain $r;
+$r = shop( 'buyeggs', { amount => 1 } );
+is( $r->{message}, 'You purchased 1 easter egg.', 'buying one egg says "1 easter egg"' ) or diag explain $r;
+$r = shop( 'givevotes', { recipient => $friend->{title}, amount => 1 } );
+like( $r->{message}, qr/^1 vote given to /, 'giving one vote says "1 vote"' ) or diag explain $r;
 
 done_testing();

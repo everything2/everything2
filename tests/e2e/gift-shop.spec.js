@@ -3,11 +3,14 @@ const { loginAs } = require('./fixtures/auth')
 const demo = require('./fixtures/demo')
 
 /**
- * A member shops at the E2 Gift Shop: buys votes and an easter egg, then gives a friend some votes.
+ * A member shops at the E2 Gift Shop: buys votes and an easter egg, then gives a friend some votes
+ * and their only egg.
  *
  * The member types a number of votes and clicks Buy Votes, then clicks Buy Easter Egg. Each
- * purchase confirms on the page, and after a reload the egg is still counted. They give 2 votes to
- * a friend, who finds Cool Man Eddie's message about it in their Message Inbox.
+ * purchase confirms on the page ("1 egg", not "1 eggs"), and after a reload the egg is still
+ * counted. They give 2 votes to a friend, who finds Cool Man Eddie's message about it in their
+ * Message Inbox. Then they give the friend their one egg: the confirmation stays on screen as Give
+ * Eggs switches to "you don't have any eggs" (#4867).
  *
  * Users: normaluser18 (the member) and normaluser21 (the friend), both pw "blah"; no other spec uses
  * them. The harness raises the member to a level that can buy eggs and give votes, with GP to spend,
@@ -27,12 +30,13 @@ test('a member buys votes and an easter egg at the Gift Shop, and gives a friend
 
   const cleanup = async () => {
     if (!saved) return
-    const [exp, gp, votes, friendVotes, friendSanctity, lastMessage] = saved
+    const [exp, gp, votes, friendVotes, friendSanctity, friendEggs, lastMessage] = saved
     await demo.shell([member, friend],
       `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${USER}", "user"); ` +
       `@$u{qw(experience GP votesleft)} = (${exp}, ${gp}, ${votes}); $DB->updateNode($u, -1); ` +
       `my $v = $APP->getVars($u); delete @$v{qw(numwriteups easter_eggs easter_eggs_bought)}; Everything::setVars($u, $v); ` +
       `my $f = $DB->getNode("${FRIEND}", "user"); @$f{qw(votesleft sanctity)} = (${friendVotes}, ${friendSanctity}); $DB->updateNode($f, -1); ` +
+      `my $fv = $APP->getVars($f); if (${friendEggs}) { $fv->{easter_eggs} = ${friendEggs} } else { delete $fv->{easter_eggs} } Everything::setVars($f, $fv); ` +
       `$DB->sqlDelete("message", "for_user=$f->{node_id} AND message_id > ${lastMessage}"); ` +
       `print "restored"'`,
       'puts both users\' balances back and removes the message', { result: (o) => o.trim() })
@@ -45,12 +49,12 @@ test('a member buys votes and an easter egg at the Gift Shop, and gives a friend
     const out = await demo.shell([member, friend],
       `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${USER}", "user"); ` +
       `my $f = $DB->getNode("${FRIEND}", "user"); ` +
-      `print "was=", join(",", @$u{qw(experience GP votesleft)}, map({ $_ || 0 } @$f{qw(votesleft sanctity)}), $DB->sqlSelect("MAX(message_id)", "message") || 0), " "; ` +
+      `print "was=", join(",", @$u{qw(experience GP votesleft)}, map({ $_ || 0 } @$f{qw(votesleft sanctity)}), $APP->getVars($f)->{easter_eggs} || 0, $DB->sqlSelect("MAX(message_id)", "message") || 0), " "; ` +
       `@$u{qw(experience GP votesleft)} = (50000, 500, 10); $DB->updateNode($u, -1); ` +
       `my $v = $APP->getVars($u); $v->{numwriteups} = 100; delete $v->{easter_eggs}; Everything::setVars($u, $v); ` +
       `print "now level ", $APP->getLevel($DB->getNode("${USER}", "user")), " with 500 GP"'`,
       `raises ${USER} to a high level with 500 GP`, { result: (o) => o.replace(/was=\S+ /, '').trim() })
-    const was = /was=(-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+),(\d+)/.exec(out)
+    const was = /was=(-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+),(\d+),(\d+)/.exec(out)
     expect(was, 'the harness read the starting values').toBeTruthy()
     saved = was.slice(1).map(Number)
 
@@ -61,14 +65,14 @@ test('a member buys votes and an easter egg at the Gift Shop, and gives a friend
     await votes.locator('input[type="number"]').fill('3', { timeout: 10000 })
     await demo.click(votes.getByRole('button', { name: 'Buy Votes' }))
     const bought = votes.locator('.giftshop-success')
-    await expect(bought, 'the votes are bought').toContainText('You purchased 3 votes. You now have 13 total votes.', { timeout: 10000 })
+    await expect(bought, 'the votes are bought').toContainText('You purchased 3 votes. You now have 13 votes in total.', { timeout: 10000 })
     await demo.show(bought)
 
     await demo.step(page, 'buys an easter egg')
     const eggs = page.locator('.giftshop-section', { has: page.getByRole('heading', { name: 'The Gift of Eggs' }) })
     await demo.click(eggs.getByRole('button', { name: 'Buy Easter Egg', exact: true }))
     const egg = eggs.locator('.giftshop-success')
-    await expect(egg, 'the egg is bought').toContainText('You purchased 1 easter egg. You now have 1 eggs.', { timeout: 10000 })
+    await expect(egg, 'the egg is bought').toContainText('You purchased 1 easter egg. You now have 1 egg.', { timeout: 10000 })
     await demo.show(egg)
 
     await demo.step(page, 'reloads the page')
@@ -92,5 +96,14 @@ test('a member buys votes and an easter egg at the Gift Shop, and gives a friend
     const note = friend.page.locator('#mainbody').getByText(/gave you.*2 votes to spend/).first()
     await expect(note, 'Cool Man Eddie tells them about the gift').toBeVisible({ timeout: 15000 })
     await demo.show(note)
+
+    await demo.step(page, `gives their only egg to ${FRIEND}`)
+    const giveEgg = page.locator('.giftshop-section', { has: page.getByRole('heading', { name: 'Give Eggs', exact: true }) })
+    await giveEgg.getByPlaceholder('username').fill(FRIEND, { timeout: 10000 })
+    await demo.click(giveEgg.getByRole('button', { name: 'Egg them!' }))
+    const eggGiven = giveEgg.locator('.giftshop-success')
+    await expect(eggGiven, 'the confirmation stays on screen').toContainText(`An easter egg has been given to ${FRIEND}.`, { timeout: 10000 })
+    await expect(giveEgg, 'as the section says there are none left').toContainText("you don't have any eggs to give away")
+    await demo.show(giveEgg)
   }, { cleanup })
 })
