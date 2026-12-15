@@ -84,7 +84,9 @@ async function typeAndSend(page, lines, { recipientCheck } = {}) {
   await demo.show(box)
   const sent = page.waitForResponse((r) => r.url().includes('/api/messages/create') && r.request().method() === 'POST')
   await demo.click(page.locator('.message-modal-btn--send'))
-  expect((await sent).status()).toBe(200)
+  const reply = await sent
+  expect(reply.status()).toBe(200)
+  expect((await reply.json()).success, 'the message is sent').toBe(1)
   await box.waitFor({ state: 'hidden', timeout: 10000 })
 }
 

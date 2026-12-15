@@ -7,6 +7,7 @@ import ParseLinks from '../ParseLinks'
 import UserSearchInput from '../UserSearchInput'
 import ConfirmActionModal from '../ConfirmActionModal'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
+import { sendMessage } from '../../utils/sendMessage'
 
 // Sanitize legacy HTML messages - only allow <a> tags with href attribute
 // Legacy messages from sendPrivateMessage htmlcode contain pre-parsed HTML links
@@ -396,54 +397,15 @@ const MessageInbox = ({ data }) => {
         body.send_as = sendAs.node_id
       }
 
-      const response = await fetch('/api/messages/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify(body)
-      })
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-      }
-
-      // Check response body for blocking/error indicators
-      const data = await response.json()
-
-      // Check if user is being ignored (complete block)
-      if (data.ignores) {
-        throw new Error(`${recipient} is ignoring you`)
-      }
-
-      // Check for partial usergroup blocks (warnings, not errors)
-      if (data.errors && Array.isArray(data.errors) && data.errors.length > 0) {
-        // Count blocked members
-        const blockedCount = data.errors.length
-        const warningMsg = blockedCount === 1
-          ? `Message sent, but 1 user is blocking you`
-          : `Message sent, but ${blockedCount} users are blocking you`
-
-        // Refresh if on sent messages tab
-        if (activeTab === 'outbox') {
-          loadMessages('outbox', false, page)
-        }
-
-        // Return warning for partial success
-        return { success: true, warning: warningMsg }
-      }
-
-      // Check for other errors (complete failures)
-      if (data.errortext) {
-        throw new Error(data.errortext)
-      }
+      const data = await sendMessage(body)
 
       // Refresh if on sent messages tab
       if (activeTab === 'outbox') {
         loadMessages('outbox', false, page)
       }
+
+      // A warning when some usergroup members are ignoring you (still sent)
+      if (data.warning) return { success: true, warning: data.warning }
 
       return true
     } catch (err) {

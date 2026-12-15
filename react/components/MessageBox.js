@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import MessageModal from './MessageModal'
+import { sendMessage } from '../utils/sendMessage'
 
 /**
  * MessageBox - Inline message input that triggers MessageModal
@@ -11,33 +12,8 @@ const MessageBox = ({ recipientId, recipientTitle, showAsIcon = false }) => {
   const [isModalOpen, setIsModalOpen] = useState(false)
 
   const handleSend = async (recipient, message) => {
-    try {
-      const response = await fetch('/api/messages/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          for_id: recipientId,
-          message: message
-        })
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to send message')
-      }
-
-      const result = await response.json()
-      // API returns successes/errors counts, not success boolean
-      if (result.successes || result.ignores === undefined) {
-        return true
-      } else if (result.ignores) {
-        throw new Error('User is blocking messages from you')
-      } else {
-        throw new Error(result.error || 'Failed to send message')
-      }
-    } catch (error) {
-      throw error
-    }
+    const data = await sendMessage({ for_id: recipientId, message })
+    return data.warning ? { success: true, warning: data.warning } : true
   }
 
   return (

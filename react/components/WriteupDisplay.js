@@ -9,6 +9,7 @@ import ConfirmActionModal from './ConfirmActionModal'
 import { renderE2Content } from './Editor/E2HtmlSanitizer'
 import { formatDate } from '../utils/dateFormat'
 import useWeblogGroups from '../hooks/useWeblogGroups'
+import { sendMessage } from '../utils/sendMessage'
 
 /**
  * CoolTooltip - Shows who C!ed a writeup on hover or click
@@ -680,22 +681,7 @@ const WriteupDisplay = ({ writeup, user, showVoting = true, showMetadata = true,
           // non-editors anyway.
           showFeedbackOption={Boolean(user?.is_editor || user?.editor)}
           onSend={async (recipient, message, meta = {}) => {
-            const response = await fetch('/api/messages/create', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ for: recipient, message })
-            })
-            const data = await response.json()
-
-            // API returns {successes: N, errors: N, ignores: N} for success
-            // Check for actual errors or complete ignore/block
-            if (data.errors && data.errors.length > 0) {
-              throw new Error(data.errors[0] || 'Failed to send message')
-            }
-            if (data.ignores && !data.successes) {
-              // Completely blocked
-              throw new Error('User is blocking you')
-            }
+            const data = await sendMessage({ for: recipient, message })
 
             // If the editor opted to record this as writeup feedback, also
             // drop a nodenote on the writeup. We don't fail the modal close

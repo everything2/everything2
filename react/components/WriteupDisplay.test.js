@@ -552,7 +552,7 @@ describe('WriteupDisplay Component', () => {
           if (url === '/api/messages/create') {
             return Promise.resolve({
               ok: true,
-              json: () => Promise.resolve({ successes: 1, errors: [], ignores: 0 })
+              json: () => Promise.resolve({ success: 1, successes: 1, ignored_by: 0 })
             })
           }
           if (url.startsWith('/api/nodenotes/')) {

@@ -95,96 +95,87 @@ sub create
     $data->{message} = $message;
   }
 
-  if($data->{message})
+  return [$self->HTTP_OK, { success => 0, error => 'Write a message first.' }]
+    unless defined $data->{message} && !ref $data->{message} && length $data->{message};
+
+  # Who it's for: a node id (preferred), or a user or usergroup name. Underscores in a name
+  # count as spaces, as in the chatterbox's /msg.
+  my $deliver_to_node;
+  if ($data->{for_id} && !ref $data->{for_id} && $data->{for_id} =~ /^\d+$/)
   {
-    if($data->{for})
-    {
-      my $node = undef;
-      if($node = $self->DB->getNode($data->{for}, "usergroup"))
-      {
-        $data->{for_id} = $node->{node_id};
-        $self->devLog("Translating $data->{for} into usergroup");
-      }elsif($node = $self->DB->getNode($data->{for}, "user")){
-        $data->{for_id} = $node->{node_id};
-        $self->devLog("Translating $data->{for} into user");
-      }
-    }
-
-    if(int($data->{for_id}))
-    {
-      my $deliver_to_node = $self->APP->node_by_id(int($data->{for_id}));
-      if($deliver_to_node)
-      {
-        if($deliver_to_node->can("deliver_message"))
-        {
-          # Determine sender - allow sending as bot if permitted
-          my $sender = $REQUEST->user;
-          if ($data->{send_as} && int($data->{send_as}) != $REQUEST->user->node_id) {
-            my $can_send_as = $self->_can_access_bot_inbox($REQUEST, int($data->{send_as}));
-            if ($can_send_as) {
-              $sender = $self->APP->node_by_id(int($data->{send_as}));
-              $self->devLog("Sending message as bot: " . $sender->title);
-            } else {
-              $self->devLog("User not authorized to send as user_id=" . $data->{send_as});
-              return [$self->HTTP_FORBIDDEN, { error => 'Not authorized to send as this user' }];
-            }
-          }
-
-          my $result = $deliver_to_node->deliver_message({"from" => $sender, "message" => $data->{message}});
-
-          # Create outbox entry for sender
-          # Format: you said "message" to [recipient] or [groupname] (usergroup)
-          my $recipient_label = '[' . $deliver_to_node->title . ']';
-          if ($deliver_to_node->type->title eq 'usergroup') {
-            $recipient_label .= ' (usergroup)';
-          }
-          my $outbox_msg = 'you said "' . $data->{message} . '" to ' . $recipient_label;
-          $self->DB->sqlInsert("message_outbox", {
-            "author_user" => $sender->node_id,
-            "msgtext" => $outbox_msg,
-            "archive" => 0
-          });
-
-          # Transform usergroup blocking response to frontend format
-          # usergroup.deliver_message returns: {successes => N, errors => N, ignores => N}
-          # user.deliver_message returns: {ignores => 1} when blocked
-          # Frontend expects: {errors => [...]} for array, {ignores => 1} for complete block
-
-          my $response = {%$result};  # Copy result
-
-          # If sending to a usergroup, the sender is a member and will receive
-          # their own message - signal frontend to refresh messages immediately
-          if ($deliver_to_node->type->title eq 'usergroup') {
-            $response->{poll_messages} = 1;
-          }
-
-          if ($result->{ignores} && $result->{ignores} > 0 && $result->{successes} && $result->{successes} > 0) {
-            # Partial usergroup block - some members delivered, some blocked
-            # Convert ignores count to errors array for frontend compatibility
-            $response->{errors} = [];
-            for (my $i = 0; $i < $result->{ignores}; $i++) {
-              push @{$response->{errors}}, "User is blocking you";
-            }
-            delete $response->{ignores};  # Remove ignores to avoid confusion
-          }
-
-          return [$self->HTTP_OK, $response]
-        }else{
-          $self->devLog("Can't send message due to not having delivery_message endpoint on node type ".$deliver_to_node->type.". Returning BAD REQUEST");
-          return [$self->HTTP_BAD_REQUEST];
-        }
-      }else{
-        $self->devLog("Delivery target is not a valid node. Returning BAD REQUEST");
-        return [$self->HTTP_BAD_REQUEST];
-      }
-    }else{
-      $self->devLog("Fell through all checks and couldn't generate a sane for_id structure. Sending BAD REQUEST");
-      return [$self->HTTP_BAD_REQUEST];
-    }
-  }else{
-    $self->devLog("Can't send message due to blank message text. Sending BAD REQUEST");
-    return [$self->HTTP_BAD_REQUEST];
+    $deliver_to_node = $self->APP->node_by_id(int($data->{for_id}));
   }
+  elsif (defined $data->{for} && !ref $data->{for} && $data->{for} =~ /\S/)
+  {
+    (my $name = $data->{for}) =~ s/^\s+|\s+$//g;
+    (my $spaced = $name) =~ tr/_/ /;
+    foreach my $try ($name, ($spaced ne $name ? $spaced : ()))
+    {
+      foreach my $type ('usergroup', 'user')
+      {
+        my $node = $self->DB->getNode($try, $type) or next;
+        $deliver_to_node = $self->APP->node_by_id($node->{node_id});
+        last;
+      }
+      last if $deliver_to_node;
+    }
+    return [$self->HTTP_OK, { success => 0, error => qq|There's no user or usergroup called "$name".| }]
+      unless $deliver_to_node;
+  }
+  else
+  {
+    return [$self->HTTP_OK, { success => 0, error => 'Choose who to send the message to.' }];
+  }
+
+  unless ($deliver_to_node && $deliver_to_node->can("deliver_message"))
+  {
+    $self->devLog("Message recipient is not a user or usergroup");
+    return [$self->HTTP_OK, { success => 0, error => 'Messages can only be sent to a user or usergroup.' }];
+  }
+
+  # Determine sender - allow sending as bot if permitted
+  my $sender = $REQUEST->user;
+  if ($data->{send_as} && int($data->{send_as}) != $REQUEST->user->node_id) {
+    my $can_send_as = $self->_can_access_bot_inbox($REQUEST, int($data->{send_as}));
+    if ($can_send_as) {
+      $sender = $self->APP->node_by_id(int($data->{send_as}));
+      $self->devLog("Sending message as bot: " . $sender->title);
+    } else {
+      $self->devLog("User not authorized to send as user_id=" . $data->{send_as});
+      return [$self->HTTP_OK, { success => 0, error => 'Not authorized to send as this user' }];
+    }
+  }
+
+  # user.deliver_message returns {successes => 1}, or {ignores => 1} when the recipient is
+  # ignoring the sender. usergroup.deliver_message adds up its members' results; a sender
+  # who isn't a member gets {errors => 1, errortext => [...]}.
+  my $result = $deliver_to_node->deliver_message({"from" => $sender, "message" => $data->{message}});
+  my $is_group = $deliver_to_node->type->title eq 'usergroup';
+
+  unless ($result->{successes})
+  {
+    my $error = $result->{ignores} ? $deliver_to_node->title . ' is ignoring you'
+      : $result->{errortext} ? join(' ', map { ref $_ ? @$_ : $_ } @{$result->{errortext}})
+      : 'The message could not be delivered.';
+    return [$self->HTTP_OK, { success => 0, error => $error, ($result->{ignores} ? (ignores => 1) : ()) }];
+  }
+
+  # Outbox entry for the sender, once per send: you said "message" to [recipient] (usergroup)
+  my $recipient_label = '[' . $deliver_to_node->title . ']' . ($is_group ? ' (usergroup)' : '');
+  $self->DB->sqlInsert("message_outbox", {
+    "author_user" => $sender->node_id,
+    "msgtext" => 'you said "' . $data->{message} . '" to ' . $recipient_label,
+    "archive" => 0
+  });
+
+  return [$self->HTTP_OK, {
+    success => 1,
+    successes => $result->{successes},
+    # Group members ignoring the sender; the message reached everyone else
+    ignored_by => $result->{ignores} || 0,
+    # The sender is a member of the group and gets their own copy: refresh their messages
+    ($is_group ? (poll_messages => 1) : ()),
+  }];
 }
 
 sub get_single_message

@@ -7,6 +7,7 @@ import ParseLinks from '../ParseLinks'
 import MessageList from '../MessageList'
 import MessageModal from '../MessageModal'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
+import { sendMessage } from '../../utils/sendMessage'
 
 // Parse special message commands for display (/me, /whisper, /sing, /roll, etc.)
 const parseMessageText = (msg) => {
@@ -286,57 +287,18 @@ const Chatterbox = (props) => {
 
   const handleSendMessage = async (recipient, messageText) => {
     try {
-      const response = await fetch('/api/messages/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          for: recipient,
-          message: messageText
-        })
+      const data = await sendMessage({
+        for: recipient,
+        message: messageText
       })
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-      }
-
-      // Check response body for blocking/error indicators
-      const data = await response.json()
-
-      // Check if user is being ignored (complete block)
-      if (data.ignores) {
-        throw new Error(`${recipient} is ignoring you`)
-      }
-
-      // Check for partial usergroup blocks (warnings, not errors)
-      if (data.errors && Array.isArray(data.errors) && data.errors.length > 0) {
-        // Count blocked members
-        const blockedCount = data.errors.length
-        const warningMsg = blockedCount === 1
-          ? `Message sent, but 1 user is blocking you`
-          : `Message sent, but ${blockedCount} users are blocking you`
-
-        // Refresh mini-messages list if sending to a usergroup (sender receives own message)
-        if (data.poll_messages) {
-          await loadMiniMessages()
-        }
-
-        // Return warning for partial success
-        return { success: true, warning: warningMsg }
-      }
-
-      // Check for other errors (complete failures)
-      if (data.errortext) {
-        throw new Error(data.errortext)
-      }
-
-      // Refresh mini-messages list if sending to a usergroup (sender receives own message)
+      // Sending to a usergroup you're in gives you a copy too: refresh the list
       if (data.poll_messages) {
         await loadMiniMessages()
       }
+
+      // A warning when some usergroup members are ignoring you (still sent)
+      if (data.warning) return { success: true, warning: data.warning }
 
       return true
     } catch (err) {
