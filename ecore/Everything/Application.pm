@@ -3062,6 +3062,30 @@ sub add_to_user {
 	return 1;
 }
 
+##########################################################################
+#	remembered_change
+#
+#	How much one of a member's numbers (experience, GP) has changed since
+#	it was last remembered in $vars->{$key} (oldexp, oldGP), for the
+#	"You gained" messages. Remembers the current value, unless $keep is set.
+#
+#	A remembered 0 comes back from the vars string as "" (false values are
+#	stored as a space), so a blank counts as 0. A value that was never
+#	remembered, or isn't a number, is remembered now and counts as no
+#	change, so a member's whole balance is never reported as a gain.
+#
+sub remembered_change {
+	my ($this, $vars, $key, $current, $keep) = @_;
+	$current = int($current || 0);
+
+	my $old = $vars->{$key};
+	$old = 0 if defined $old && $old =~ /\A\s*\z/;
+	my $known = defined $old && $old =~ /\A-?\d+\z/;
+
+	$vars->{$key} = $current unless $known && $keep;
+	return $known ? $current - $old : 0;
+}
+
 sub urlDecode
 {
   my $this = shift;

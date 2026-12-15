@@ -11,8 +11,8 @@ const demo = require('./fixtures/demo')
  * gained GP: each new vote has a 40% chance, so 16 votes earn nothing about once in 3,500 runs.
  *
  * Users: normaluser2 (the writer) and normaluser5 (the reader), both pw "blah"; no other spec uses
- * them. The harness makes the writeups, gives the writer 100 XP and the reader votes, and puts it
- * all back after. (Not 0 XP: the Epicenter doesn't report a gain from 0.)
+ * them. The harness makes the writeups, starts the writer at 0 XP (a gain from 0 is reported, #4883)
+ * and gives the reader votes, and puts it all back after.
  * Desktop only: phones have no Epicenter. Watch: `./tools/e2e-demo.sh vote-rewards`.
  */
 const PERL = 'docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e'
@@ -58,14 +58,14 @@ test('upvotes earn the writer XP, and voting earns the reader GP', async ({ brow
       `doctext => "<p>Writeup number $_.</p>" }, 1) } 1 .. ${WRITEUPS}; ` +
       `$DB->insertIntoNodegroup($DB->getNodeById($e), -1, $_) for @ids; ` +
       `print "made=$e:", join(",", @ids), ":", join(":", $w->{experience}, $r->{GP}, $r->{votesleft}); ` +
-      `$w->{experience} = 100; $DB->updateNode($w, -1); $r->{votesleft} = 30; $DB->updateNode($r, -1)'`,
-      `gives ${WRITER} ${WRITEUPS} writeups and 100 XP, and ${READER} 30 votes`, { result: () => 'done' })
+      `$w->{experience} = 0; $DB->updateNode($w, -1); $r->{votesleft} = 30; $DB->updateNode($r, -1)'`,
+      `gives ${WRITER} ${WRITEUPS} writeups and 0 XP, and ${READER} 30 votes`, { result: () => 'done' })
     const m = /made=(\d+):([\d,]+):(-?\d+):(-?\d+):(-?\d+)/.exec(out)
     expect(m, 'the harness made the writeups').toBeTruthy()
     made = { e2node: Number(m[1]), ids: m[2].split(',').map(Number), xp: m[3], gp: m[4], votes: m[5] }
     expect(made.ids.length).toBe(WRITEUPS)
 
-    await writer.page.goto('/') // the writer has seen their 100 XP
+    await writer.page.goto('/') // the writer has seen their 0 XP
     await reader.page.goto(`/node/${made.e2node}`)
     await expect(reader.page.locator('.vote_buttons')).toHaveCount(WRITEUPS, { timeout: 10000 })
 

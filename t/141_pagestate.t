@@ -288,6 +288,8 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
     package T141::EpiApp;
     sub new { bless { conf => T141::EpiConf->new }, $_[0] }
     sub DateTimeLocal { my ( $self, $now, $flag, $vars ) = @_; return $flag ? 'server-time' : 'local-time'; }
+    require Everything::Application;
+    *remembered_change = \&Everything::Application::remembered_change;
 }
 {
     # XP + GP gained; has nodelet; level 3; localTimeUse on
@@ -316,6 +318,46 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
     ok(!exists $epi2->{localTime}, 'epicenter: no localTime when localTimeUse off');
     is($VARS2->{oldexp}, 80, 'epicenter: oldexp reset to current experience');
     ok(!exists $VARS2->{oldGP}, 'epicenter: oldGP untouched when GPoptout');
+
+    # Going up from 0 (#4883). A remembered 0 is saved as a blank and comes back as "".
+    my %stored = Everything::Application->getVarHashFromStringFast(
+        Everything::Application->getVarStringFromHash({ oldexp => 0, oldGP => 0 }));
+    is($stored{oldexp}, '', 'a remembered 0 comes back from the vars string as a blank');
+    my $epi3 = Everything::PageState->_build_epicenter( T141::EpiApp->new,
+        { experience => 1, GP => 3 }, { %stored }, 1, 0 );
+    is($epi3->{experienceGain}, 1, 'epicenter: first XP from 0 is reported as a gain');
+    is($epi3->{gpGain},         3, 'epicenter: first GP from 0 is reported as a gain');
+
+    # Never remembered: the whole balance is not a gain
+    my $VARS4 = {};
+    my $epi4 = Everything::PageState->_build_epicenter( T141::EpiApp->new,
+        { experience => 5000, GP => 70 }, $VARS4, 1, 5 );
+    ok(!exists $epi4->{experienceGain}, 'epicenter: no XP gain when nothing was remembered');
+    ok(!exists $epi4->{gpGain},         'epicenter: no GP gain when nothing was remembered');
+    is($VARS4->{oldexp}, 5000, 'epicenter: oldexp remembered for next time');
+    is($VARS4->{oldGP},  70,   'epicenter: oldGP remembered for next time');
+
+    # No change, or a drop: no message, still kept in step
+    my $VARS5 = { oldexp => 10, oldGP => '' };
+    my $epi5 = Everything::PageState->_build_epicenter( T141::EpiApp->new,
+        { experience => 10, GP => 0 }, $VARS5, 1, 1 );
+    ok(!exists $epi5->{experienceGain} && !exists $epi5->{gpGain}, 'epicenter: no message for a change of 0');
+    my $epi6 = Everything::PageState->_build_epicenter( T141::EpiApp->new,
+        { experience => 4, GP => 0 }, $VARS5, 1, 1 );
+    ok(!exists $epi6->{experienceGain}, 'epicenter: no message when XP goes down');
+    is($VARS5->{oldexp}, 4, 'epicenter: oldexp follows a drop');
+
+    # The helper on its own: negatives, keep, and garbage
+    my $rc = \&Everything::Application::remembered_change;
+    my $v = { oldexp => '-5' };
+    is($rc->(undef, $v, 'oldexp', 3), 8, 'remembered_change: from a negative value');
+    is($v->{oldexp}, 3, 'remembered_change: remembers the current value');
+    $v = { oldexp => 2 };
+    is($rc->(undef, $v, 'oldexp', 7, 1), 5, 'remembered_change: keep reports the change');
+    is($v->{oldexp}, 2, 'remembered_change: keep leaves the remembered value');
+    $v = { oldexp => 'garbage' };
+    is($rc->(undef, $v, 'oldexp', 7, 1), 0, 'remembered_change: garbage is no change');
+    is($v->{oldexp}, 7, 'remembered_change: garbage is replaced even with keep');
 }
 
 #############################################################################
