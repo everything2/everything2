@@ -119,3 +119,30 @@ describe('create-node API migration', () => {
     expect(meOption.value).toBe('123')
   })
 })
+
+// Links show their words, not their URLs (#4870)
+describe('CreateCategory links', () => {
+  const links = (container) => [...container.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])
+
+  it('shows link text and points each link at a real page', () => {
+    // The captured fixture is a guest's view; this is a member's.
+    const member = { node_id: 5, title: 'normaluser1' }
+    const data = { guest_user_id: 1, category_type_id: 1522375, usergroups: [] }
+    const { container } = render(<CreateCategory data={data} user={member} />)
+    const all = links(container)
+    expect(all.filter(([text]) => text.startsWith('/'))).toEqual([])
+    expect(all).toEqual(expect.arrayContaining([
+      ['Everything2 Help', '/title/Everything2 Help'],
+      ['Everything2 Categories', '/title/Display Categories'],
+      ['category', '/title/category'],
+      ['usergroup', '/title/Everything2 Usergroups'],
+      ['category display page', '/title/Display Categories'],
+    ]))
+  })
+
+  it('asks guests to log in with a link to the login page', () => {
+    const { container } = render(<CreateCategory data={{ ...fixture.contentData, mustLogin: true }} e2={fixture} user={{}} />)
+    expect(container.textContent).toContain('You must be logged in to create a category.')
+    expect(links(container)).toEqual([['logged in', '/title/login']])
+  })
+})
