@@ -103,9 +103,12 @@ const MobileChatModal = ({
   currentRoom = 0,
   isGuest = false,
   isBorged = false,
-  publicChatterOff = false,
+  chatSuspended = false,
+  publicChatterOff: initialPublicChatterOff = false,
   onChatterUpdate = null
 }) => {
+  // Public chatter turned off with /chatteroff; follows /chatteroff and /chatteron (#4868)
+  const [publicChatterOff, setPublicChatterOff] = useState(Boolean(initialPublicChatterOff))
   const [activeTab, setActiveTab] = useState('chat')
   const [chatter, setChatter] = useState(initialChatter)
   const [message, setMessage] = useState('')
@@ -264,6 +267,7 @@ const MobileChatModal = ({
       const data = await response.json()
 
       if (data.success) {
+        if (data.public_chatter_off !== undefined) setPublicChatterOff(Boolean(data.public_chatter_off))
         setMessage('')
         // Refresh chatter to show new message
         await loadChatter(false)
@@ -393,6 +397,12 @@ const MobileChatModal = ({
                 )}
                 <div ref={chatterEndRef} />
               </div>
+
+              {chatSuspended && !isBorged && !isGuest && (
+                <div className="mobile-chat-suspended-message">
+                  You are currently suspended from public chat.
+                </div>
+              )}
 
               {/* Message input */}
               {!isGuest && !isBorged && (

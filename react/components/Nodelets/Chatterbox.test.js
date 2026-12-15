@@ -170,6 +170,51 @@ describe('Chatterbox', () => {
     expect(screen.getByText(/You are currently suspended from public chat/)).toBeInTheDocument()
   })
 
+  describe('public chatter off (#4868)', () => {
+    const quiet = () => useChatterPolling.mockReturnValue({ chatter: [], loading: false, error: null, refresh: mockRefresh })
+    const type = (text) => {
+      fireEvent.change(screen.getByPlaceholderText('Type a message...'), { target: { value: text } })
+      fireEvent.click(screen.getByText('talk'))
+    }
+
+    it('shows the chatter-off notice instead of "and all is quiet"', () => {
+      quiet()
+      render(<Chatterbox showNodelet={true} nodeletIsOpen={true} publicChatterOff={true} />)
+      expect(screen.getByText(/You have chatter off/)).toBeInTheDocument()
+      expect(screen.queryByText('and all is quiet...')).not.toBeInTheDocument()
+    })
+
+    it('stops polling while chatter is off', () => {
+      quiet()
+      render(<Chatterbox showNodelet={true} nodeletIsOpen={true} publicChatterOff={true} />)
+      expect(useChatterPolling.mock.calls[0][2]).toBe(false)
+    })
+
+    it('/chatteroff and /chatteron switch the notice without a reload', async () => {
+      quiet()
+      render(<Chatterbox showNodelet={true} nodeletIsOpen={true} />)
+      expect(screen.getByText('and all is quiet...')).toBeInTheDocument()
+
+      global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: 1, public_chatter_off: 1 }) })
+      type('/chatteroff')
+      expect(await screen.findByText(/You have chatter off/)).toBeInTheDocument()
+
+      global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: 1, public_chatter_off: 0 }) })
+      type('/chatteron')
+      expect(await screen.findByText('and all is quiet...')).toBeInTheDocument()
+      expect(screen.queryByText(/You have chatter off/)).not.toBeInTheDocument()
+    })
+
+    it("shows the server's reason when a message isn't posted", async () => {
+      quiet()
+      render(<Chatterbox showNodelet={true} nodeletIsOpen={true} publicChatterOff={true} />)
+      const reason = "Public chatter is off, so your message wasn't posted. Type /chatteron to turn it back on."
+      global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: 0, error: reason }) })
+      type('hello')
+      expect(await screen.findByText(reason)).toBeInTheDocument()
+    })
+  })
+
   it('does not show input form for guest users', () => {
     useChatterPolling.mockReturnValue({
       chatter: [],

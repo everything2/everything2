@@ -94,6 +94,10 @@ sub create
       # Pass through info messages (e.g., macro execution results)
       $response->{info} = $result->{info} if $result->{info};
 
+      # /chatteroff and /chatteron: the new state, so the chatterbox updates without a reload
+      $response->{public_chatter_off} = $result->{public_chatter_off} ? 1 : 0
+        if exists $result->{public_chatter_off};
+
       return [$self->HTTP_OK, $response];
     }
     else

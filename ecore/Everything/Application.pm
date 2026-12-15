@@ -5225,8 +5225,10 @@ sub processMessageCommand
   return unless $message ne '';
 
   # Check if borged or suspended
-  return if $vars->{borged};
-  return if $this->isSuspended($user, 'chat');
+  return { success => 0, error => "You are borged, so you can't chat until the countdown ends." }
+    if $vars->{borged};
+  return { success => 0, error => 'You are suspended from public chat.' }
+    if $this->isSuspended($user, 'chat');
 
   # Normalize command synonyms
   $message =~ s/^\/(small|aside|ooc|whispers?|monologue)\b/\/whisper/i;
@@ -5310,8 +5312,12 @@ sub processMessageCommand
     return $result;
   }
 
-  # Convert truthy/falsy to success response for legacy handlers
-  return $result ? { success => 1 } : { success => 0, error => 'Message not posted' };
+  # Convert truthy/falsy to success response for legacy handlers. Anything that posts to the
+  # room is refused while public chatter is off (#4868); say so rather than "not posted".
+  return { success => 1 } if $result;
+  return { success => 0, error => q|Public chatter is off, so your message wasn't posted. Type /chatteron to turn it back on.| }
+    if $vars->{publicchatteroff};
+  return { success => 0, error => 'Message not posted' };
 }
 
 sub handleMeCommand
@@ -5592,7 +5598,8 @@ sub handleChatterOffCommand
   $vars->{publicchatteroff} = 1;
   Everything::setVars($user, $vars);
 
-  return 1;
+  # The chatterbox switches to its "chatter off" notice without a reload
+  return { success => 1, public_chatter_off => 1 };
 }
 
 sub handleChatterOnCommand
@@ -5603,7 +5610,7 @@ sub handleChatterOnCommand
   delete $vars->{publicchatteroff};
   Everything::setVars($user, $vars);
 
-  return 1;
+  return { success => 1, public_chatter_off => 0 };
 }
 
 sub handleBorgCommand
@@ -8189,6 +8196,12 @@ sub buildNodeInfoStructure
   # + mini-message loads. The catbox-archive bot reads chatter via the universal
   # message ticker, not this chrome key, so guests lose nothing.
   if (!$this->isGuest($USER) && defined $USER->{in_room}) {
+    # The member's chat state, for the notices above the chatter (#4868): public chatter
+    # turned off with /chatteroff, a chat suspension, and easter eggs (the /egg commands).
+    $e2->{chatterbox}->{publicChatterOff} = $VARS->{publicchatteroff} ? \1 : \0;
+    $e2->{chatterbox}->{chatSuspended}    = $this->isSuspended($USER, 'chat') ? \1 : \0;
+    $e2->{chatterbox}->{easterEggs}       = int($VARS->{easter_eggs} || 0);
+
     # Get room name
     if ($USER->{in_room} == 0) {
       $e2->{chatterbox}->{roomName} = 'outside';

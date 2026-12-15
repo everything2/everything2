@@ -55,6 +55,7 @@ const MobileBottomNav = ({
   currentRoom = 0,
   publicChatterOff = false,
   isBorged = false,
+  chatSuspended = false,
   notificationsData = null,
   notificationsCount: initialNotificationsCount = 0
 }) => {
@@ -152,6 +153,7 @@ const MobileBottomNav = ({
           currentRoom={currentRoom}
           isGuest={isGuest}
           isBorged={isBorged}
+          chatSuspended={chatSuspended}
           publicChatterOff={publicChatterOff}
           onChatterUpdate={handleChatterUpdate}
         />
