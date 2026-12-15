@@ -3092,20 +3092,11 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
    ========================================================================== */
 
 .new-writeups-card {
-  flex: 1 1 calc(33.333% - 11px);
-  min-width: 200px;
-  max-width: calc(33.333% - 11px);
   background-color: var(--e2-input-bg, #fff);
   border: 1px solid var(--e2-border-light, #e8f4f8);
   border-radius: var(--e2-radius-md, 8px);
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-.new-writeups-card--mobile {
-  flex: 1 1 100%;
-  min-width: auto;
-  max-width: 100%;
 }
 
 .new-writeups-card-header {
@@ -3121,32 +3112,31 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   padding: 14px 16px;
 }
 
-.new-writeups-list {
+/* The list flows into as many ~240px+ columns as the card is wide: two to
+   four across a desktop front page, one on a phone. Every entry keeps its
+   bottom rule so a short last row still lines up. */
+.new-writeups-card-body .new-writeups-list {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  column-gap: 24px;
 }
 
 /* Per-item styling — scoped to .contentinfo (what WriteupEntry renders) so the
    card and sidebar nodelet share the same component but the card keeps its
    2-line "card" feel: title+type on one line, "by author" wrapped underneath.
-   Plus card-specific padding/dividers/typography. */
-.new-writeups-card-body .infolist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
+   overflow-wrap lets a title with no spaces (a URL, a long word) wrap inside
+   the card instead of running past its right edge (#4891). */
 .new-writeups-card-body .contentinfo {
   display: block;
+  min-width: 0;
   padding: 8px 0;
   border-bottom: 1px solid var(--e2-border-light, #e8f4f8);
   font-size: 14px;
   line-height: 1.4;
-}
-
-.new-writeups-card-body .contentinfo:last-child {
-  border-bottom: none;
+  overflow-wrap: anywhere;
 }
 
 .new-writeups-card-body .contentinfo a.title {
@@ -3197,8 +3187,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 .new-writeups-more {
   text-align: center;
   padding-top: 8px;
-  border-top: 1px solid var(--e2-border-light, #e8f4f8);
-  margin-top: 4px;
 }
 
 .new-writeups-more-link {
@@ -3211,51 +3199,70 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
    WELCOME TO EVERYTHING - Logged-in user front page
    ========================================================================== */
 
+/* The container is a size container so the layout below follows the width
+   it actually gets (the sidebar included), not the viewport. */
 .welcome-container {
-  /* No custom padding / max-width / margin -- #mainbody sizes and pads this
-     document like every other page. The earlier max-width + margin:0 auto
-     produced odd side gutters (full-width pages, and any page on wide
-     viewports). Matches the .setting / .datastash fix. */
-}
-
-.welcome-container--desktop {
-  max-width: 100%;
+  container-type: inline-size;
   padding: 20px;
 }
 
-.welcome-container--mobile {
-  padding: 12px;
+@media (max-width: 767px) {
+  .welcome-container {
+    padding: 12px;
+  }
 }
 
-/* Desktop two-column grid layout */
-.welcome-desktop-grid {
+/* Below the full-width New Writeups card: Cream of the Cool in the wide
+   column, the link cards stacked in a rail beside it. The rail comes first
+   in the markup (it's what phones show first) and is placed on the right. */
+.welcome-layout {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
   gap: 24px;
-  margin-bottom: 24px;
+  align-items: start;
+  margin: 24px 0;
 }
 
-.welcome-left-column {
+.welcome-feature {
+  grid-column: 1;
+  grid-row: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.welcome-right-column {
+.welcome-rail {
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
-}
-
-/* Cards in 2x2 grid within left column */
-.welcome-cards-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
 }
 
-/* Override card sizing for grid layout */
-.welcome-cards-grid .welcome-card,
-.welcome-cards-grid .new-writeups-card {
-  flex: none;
-  min-width: 0;
-  max-width: 100%;
+/* No Cream of the Cool: the link cards sit side by side across the full
+   width, each only as tall as its own list. */
+.welcome-layout--rail-only .welcome-rail {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: start;
+}
+
+@container (max-width: 640px) {
+  .welcome-layout {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 16px 0;
+  }
+
+  .welcome-feature,
+  .welcome-rail {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .welcome-rail {
+    gap: 12px;
+  }
 }
 
 .welcome-message {
@@ -3268,38 +3275,18 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   color: var(--e2-color-primary, #38495e);
 }
 
-.welcome-message--mobile {
-  padding: 14px 18px;
-}
-
-.welcome-cards-row {
-  display: flex;
-  flex-direction: row;
-  gap: 16px;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-}
-
-.welcome-cards-row--mobile {
-  flex-direction: column;
-  gap: 12px;
+@media (max-width: 767px) {
+  .welcome-message {
+    padding: 14px 18px;
+  }
 }
 
 .welcome-card {
-  flex: 1 1 calc(33.333% - 11px);
-  min-width: 200px;
-  max-width: calc(33.333% - 11px);
   background-color: var(--e2-input-bg, #fff);
   border: 1px solid var(--e2-border-light, #e8f4f8);
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-}
-
-.welcome-card--mobile {
-  flex: 1 1 100%;
-  min-width: auto;
-  max-width: 100%;
 }
 
 .welcome-card-header {
@@ -3326,6 +3313,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   border-bottom: 1px solid var(--e2-border-light, #e8f4f8);
   font-size: 14px;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .welcome-link-item:last-child {
@@ -3458,18 +3446,9 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 /* Override NewWriteupsCard styling for guest page context */
 .guest-new-writeups-section .new-writeups-card {
-  flex: none;
-  min-width: auto;
-  max-width: 100%;
   background-color: var(--e2-nodelet-filter-bg, #fafcfd);
   border: 1px solid var(--e2-border-color, #e0e8ec);
   border-radius: 6px;
-}
-
-.guest-new-writeups-section .new-writeups-card--mobile {
-  flex: none;
-  min-width: auto;
-  max-width: 100%;
 }
 
 /* Content grid */
@@ -3486,10 +3465,12 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .guest-primary-column {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .guest-secondary-column {
   min-width: 0;
+  overflow-wrap: anywhere;
   border-left: 1px solid var(--e2-border-color, #e0e0e0);
   padding-left: 25px;
 }

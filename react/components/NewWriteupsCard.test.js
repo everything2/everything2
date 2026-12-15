@@ -78,11 +78,6 @@ describe('NewWriteupsCard', () => {
     expect(screen.getAllByText(/^node \d+$/)).toHaveLength(3)
   })
 
-  it('uses mobile class when isMobile is true', () => {
-    const { container } = render(<NewWriteupsCard writeups={[writeupWithParentAndAuthor]} isMobile={true} />)
-    expect(container.querySelector('.new-writeups-card--mobile')).toBeTruthy()
-  })
-
   it('renders a "more writeups" link to Writeups By Type', () => {
     render(<NewWriteupsCard writeups={[writeupWithParentAndAuthor]} />)
     const moreLink = screen.getByText('more writeups')

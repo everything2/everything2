@@ -46,7 +46,7 @@ const GuestFrontPage = ({ data, e2 }) => {
       {/* New Writeups card - below hero */}
       {newwriteups.length > 0 && (
         <section className="guest-new-writeups-section">
-          <NewWriteupsCard writeups={newwriteups} isMobile={isMobile} limit={10} />
+          <NewWriteupsCard writeups={newwriteups} limit={10} />
         </section>
       )}
 
