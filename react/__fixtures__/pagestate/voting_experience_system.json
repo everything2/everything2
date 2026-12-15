@@ -809,6 +809,7 @@
             }
         ],
         "user_level": 0,
+        "vote_gp_chance": 0.4,
         "first_level": 0,
         "second_level": 12,
         "type": "voting_experience_system"

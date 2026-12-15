@@ -424,25 +424,8 @@ sub newxp
 {
   my ($self, $dontupdate) = @_;
 
-  if(not defined($self->VARS->{oldexp}) or $self->VARS->{oldexp} eq "")
-  {
-    $self->VARS->{oldexp} = $self->experience;  
-    return 0;
-  }
-
-  my $difference = 0;
-
-  if($self->VARS->{oldexp} != $self->experience)
-  {
-    # Negative here is okay
-    $difference = $self->experience - $self->VARS->{oldexp};
-    unless($dontupdate)
-    {
-      $self->VARS->{oldexp} = $self->experience;  
-    }
-  }
-
-  return $difference;
+  # Negative here is okay
+  return $self->APP->remembered_change($self->VARS, 'oldexp', $self->experience, $dontupdate);
 }
 
 sub gp
@@ -455,23 +438,7 @@ sub newgp
 {
   my ($self, $dontupdate) = @_;
 
-  if(not defined($self->VARS->{oldGP}) or $self->VARS->{oldGP} eq "")
-  {
-    $self->VARS->{oldGP} = $self->gp;
-    return 0;
-  }
-
-  my $difference = 0;
-
-  if($self->VARS->{oldGP} != $self->gp)
-  {
-    $difference = $self->gp - $self->VARS->{oldGP};
-    unless($dontupdate)
-    {
-      $self->VARS->{oldGP} = $self->gp;
-    }
-  }
-
+  my $difference = $self->APP->remembered_change($self->VARS, 'oldGP', $self->gp, $dontupdate);
   $difference = 0 if $difference < 0;
   return $difference;
 }

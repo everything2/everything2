@@ -359,21 +359,14 @@ sub _build_epicenter {
     $epicenter->{userSettingsId} = $app->{conf}->user_settings;
     $epicenter->{helpPage}       = ( $user_level < 2 ) ? 'E2 Quick Start' : 'Everything2 Help';
 
-    # Experience change (SIDE EFFECT: advances $VARS->{oldexp}). Initialize/reset oldexp on
-    # first visit or if non-numeric (legacy garbage), then report a positive delta.
-    $VARS->{oldexp} = $USER->{experience}
-        unless ( defined $VARS->{oldexp} && $VARS->{oldexp} =~ /^\d+$/ );
-    my $expChange = $USER->{experience} - $VARS->{oldexp};
+    # Experience change (SIDE EFFECT: advances $VARS->{oldexp}); only a gain is reported
+    my $expChange = $app->remembered_change( $VARS, 'oldexp', $USER->{experience} );
     $epicenter->{experienceGain} = $expChange if $expChange > 0;
-    $VARS->{oldexp} = $USER->{experience};   # keep in sync even on reset/decrease
 
     # GP change (SIDE EFFECT: advances $VARS->{oldGP}), unless the user opted out
     unless ( $VARS->{GPoptout} ) {
-        $VARS->{oldGP} = $USER->{GP}
-            unless ( defined $VARS->{oldGP} && $VARS->{oldGP} =~ /^\d+$/ );
-        my $gpChange = $USER->{GP} - $VARS->{oldGP};
+        my $gpChange = $app->remembered_change( $VARS, 'oldGP', $USER->{GP} );
         $epicenter->{gpGain} = $gpChange if $gpChange > 0;
-        $VARS->{oldGP} = $USER->{GP};
     }
 
     # Server time (formatted strings for the React component)

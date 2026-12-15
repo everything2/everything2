@@ -317,6 +317,13 @@ for my $case ([ '1e20', '1e20' ], [ '1e20', '0' ], [ '7', '3' ]) {
 my $chosen = levels_with(sub { $page->buildReactData($request) }, fstlevel => 3, sndlevel => 8);
 is(scalar(@{$chosen->{levels}}), 6, 'and the range asked for when it is valid');
 
+# The voting GP chance comes from vote settings, the value reward_vote uses (#4882)
+my $vote_settings = $APP->getVars($DB->getNode('vote settings', 'setting'));
+ok(defined $vote_settings->{voterExpChance}, 'vote settings has a voter GP chance');
+is($chosen->{vote_gp_chance}, $vote_settings->{voterExpChance} + 0,
+    'the help page shows the voter GP chance from vote settings');
+is($chosen->{vote_gp_chance}, $APP->vote_gp_chance + 0, 'and it is the chance voting uses');
+
 done_testing();
 
 =head1 NAME

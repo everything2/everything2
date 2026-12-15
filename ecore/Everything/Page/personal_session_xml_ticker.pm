@@ -79,13 +79,8 @@ sub generate_xml {
     push @content, "\n", $XG->personalnodes(@pnodes);
 
     # Inline shownewexp logic for XML output
-    unless ($$VARS{oldexp}) {
-        $$VARS{oldexp} = $$USER{experience};
-    }
-
-    if ($$VARS{oldexp} != $$USER{experience}) {
-        my $newexp = $$USER{experience} - $$VARS{oldexp};
-        $$VARS{oldexp} = $$USER{experience};
+    my $newexp = $self->APP->remembered_change($VARS, 'oldexp', $$USER{experience});
+    if ($newexp) {
 
         my $lvl = $self->APP->getLevel($USER) + 1;
         my $level_exp_node = $self->DB->getNode('level experience', 'setting');

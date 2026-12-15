@@ -9,6 +9,15 @@ import React, { useState, useEffect } from 'react'
  * - User levels and requirements
  * - Powers unlocked at each level
  */
+// The voting GP line, from the live chance in `vote settings` (0 to 1)
+export const voteGpText = (chance) => {
+  const pct = Math.round((Number(chance) || 0) * 100)
+  if (pct <= 0) return 'Casting a vote does not currently earn GP.'
+  const optOut = ' Changing a vote you have already cast earns nothing, and members who have opted out of GP never receive it.'
+  if (pct >= 100) return `Each new vote you cast earns you 1 GP.${optOut}`
+  return `Each new vote you cast has a ${pct}% chance of earning you 1 GP.${optOut}`
+}
+
 const VotingExperienceSystem = ({ data }) => {
   const { levels: initialLevels, first_level: initialFirst, second_level: initialSecond, user_level: userLevel } = data
 
@@ -93,7 +102,7 @@ const VotingExperienceSystem = ({ data }) => {
       </p>
       <p className="voting-experience__paragraph">
         <strong>Note:</strong> not all powers are gained instantly upon reaching a new level:
-        votes and C!s refresh at midnight server time.
+        votes and C!s refresh each day after midnight server time (UTC).
       </p>
 
       <h3 className="voting-experience__heading voting-experience__h3">C!s</h3>
@@ -208,7 +217,7 @@ const VotingExperienceSystem = ({ data }) => {
       <ul className="voting-experience__list">
         <li>Each writeup you turn in gives you five XP. If it's later deleted, you lose that five XP.</li>
         <li>+20 XP each time one of your writeups is C!'d (Chinged by another user and sent to the Cool Archive)</li>
-        <li>+1 XP every time another user upvotes one of your writeups.</li>
+        <li>+1 XP every time another user upvotes one of your writeups. If they later change it to a downvote, that XP is taken back (and given again if they change it back).</li>
       </ul>
 
       <p className="voting-experience__paragraph">
@@ -233,8 +242,8 @@ const VotingExperienceSystem = ({ data }) => {
 
       <h3 className="voting-experience__heading voting-experience__h3">You can gain or lose GP in the following ways, and possibly others:</h3>
       <ul className="voting-experience__list">
-        <li>Each time you cast a vote you have a 1 in 3 chance of gaining 1 GP.</li>
-        <li>+10 GP every time you are blessed by an administrator.</li>
+        <li>{voteGpText(data.vote_gp_chance)}</li>
+        <li>+10 GP (usually) every time you are blessed by a member of staff.</li>
         <li>+10 GP every time you are sanctified by another user.</li>
         <li>+5 GP every time you are fireballed by another user in the chatterbox.</li>
         <li>+3 GP every time you are egged by another user in the chatterbox.</li>
