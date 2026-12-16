@@ -6,7 +6,7 @@
 #
 use strict;
 use warnings;
-use lib qw(/var/everything/ecore /var/libraries/lib/perl5);
+use lib qw(/var/everything/ecore /var/libraries/lib/perl5 /var/everything/t/lib);
 use Test::More;
 use Plack::Util;
 use Plack::Test;
@@ -15,6 +15,7 @@ use URI::Escape;
 use JSON;
 use Everything;
 use Everything::API;
+use TestSeed;
 
 chdir '/var/everything';
 my $test = Plack::Test->create(Plack::Util::load_psgi('/var/everything/app.psgi'));
@@ -28,7 +29,10 @@ sub cookie_for {
   my $u = $DB->getNode($name, 'user');
   return 'userpass=' . uri_escape("$name|$u->{passwd}");
 }
-my $member = cookie_for('e2e_user');
+# Adding to a category takes Level 2 or an editor (#4872): a throwaway Level 2+ member.
+my $seeded = TestSeed::make_user($DB, $Everything::APP, label => 'ids232', password => 'blah',
+  experience => 50000, numwriteups => 100);
+my $member = cookie_for($seeded->{title});
 
 sub get_json {
   my ($path, $cookie) = @_;
@@ -51,7 +55,7 @@ subtest 'as_id' => sub {
   is($api->as_id([1]), 0, 'a reference is not an id');
 };
 
-# A category with two member e2nodes, owned by e2e_user.
+# A category with two member e2nodes, owned by that member.
 my $e2node_type = $DB->getType('e2node');
 my @members = map { $_->[0] } @{ $DB->{dbh}->selectall_arrayref(
   "SELECT node_id FROM node WHERE type_nodetype=$e2node_type->{node_id} ORDER BY node_id LIMIT 2") };
@@ -115,6 +119,7 @@ END {
     my $node = $DB->getNodeById($cat);
     eval { $DB->nukeNode($node, $root, 1); 1 } or diag("cleanup failed: $@") if $node;
   }
+  TestSeed::cleanup($DB) if $DB;
 }
 
 done_testing();

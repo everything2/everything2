@@ -15,11 +15,9 @@ sub buildReactData {
     my $APP = $self->APP;
     my $DB = $self->DB;
 
-    my $is_guest = $user->is_guest;
-    my $user_level = $APP->getLevel($USER);
-    my $can_contribute_public = ($user_level >= 1);
+    # Who can add where: the same rule the category API enforces (#4872)
+    my $can_add_any = $APP->can_add_to_categories($USER);
     my $guest_user_id = $Everything::CONF->guest_user;
-    my $uid = $USER->{user_id};
 
     # Get query parameters
     my $page = int($cgi->param('p') || 0);
@@ -87,17 +85,8 @@ sub buildReactData {
         my $is_public = ($guest_user_id == $row->{author_user});
         my $is_usergroup = ($row->{maintainer_type} == $usergroup_type->{node_id});
 
-        # Determine if user can contribute
-        my $can_contribute = 0;
-        if (!$is_guest) {
-            if ($is_public && $can_contribute_public) {
-                $can_contribute = 1;
-            } elsif ($row->{author_user} == $uid) {
-                $can_contribute = 1;
-            } elsif ($is_usergroup && $APP->inUsergroup($uid, $row->{maintainer})) {
-                $can_contribute = 1;
-            }
-        }
+        my $can_contribute = $can_add_any
+            && $APP->can_add_to_category($USER, { author_user => $row->{author_user} });
 
         push @categories, {
             node_id => int($row->{node_id}),

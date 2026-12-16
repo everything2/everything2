@@ -14,6 +14,7 @@ use Everything;
 use Everything::Application;
 use Everything::API::category;
 use MockRequest;
+use TestSeed;
 
 # Initialize Everything
 initEverything('development-docker');
@@ -37,7 +38,10 @@ ok($APP, "Application object created");
 # Get test users
 my $admin_user = $DB->getNode("root", "user");
 my $editor_user = $DB->getNode("e2e_editor", "user") || $DB->getNode("genericdev", "user");
-my $normal_user = $DB->getNode("e2e_user", "user") || $DB->getNode("normaluser1", "user");
+# Adding to categories takes Level 2 or an editor (#4872), so the "normal user" here is a
+# throwaway Level 2+ member; t/284 covers members below Level 2.
+my $normal_user = TestSeed::make_user($DB, $APP, label => 'cat087', experience => 50000, numwriteups => 100);
+END { TestSeed::cleanup($DB) if $DB }
 my $guest_user_id = $Everything::CONF->guest_user;
 
 ok($admin_user, "Got admin user");
@@ -61,6 +65,14 @@ ok($category_linktype, "Got category linktype");
 
 my @created_categories = ();
 my @created_e2nodes = ();
+
+# A request whose user carries the real node, so permission helpers that read the
+# user's node (level, editor membership) see the real thing.
+sub req {
+  my %a = @_;
+  $a{nodedata} //= $DB->getNodeById($a{node_id}, 'force') if $a{node_id};
+  return MockRequest->new(%a);
+}
 
 sub create_test_category {
   my ($title, $author_id) = @_;
@@ -131,7 +143,7 @@ END {
 #############################################################################
 
 subtest 'list_categories - guest denied' => sub {
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $guest_user_id,
     is_guest_flag => 1
   );
@@ -144,7 +156,7 @@ subtest 'list_categories - guest denied' => sub {
 };
 
 subtest 'list_categories - logged in user' => sub {
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title}
   );
@@ -171,7 +183,7 @@ SKIP: {
     # Create a category owned by a different user
     my $other_cat_id = create_test_category("Test Other User Category " . time(), $admin_user->{node_id});
 
-    my $req = MockRequest->new(
+    my $req = req(
       node_id => $editor_user->{node_id},
       title => $editor_user->{title},
       is_editor_flag => 1
@@ -209,7 +221,7 @@ subtest 'list_categories - excludes already-added categories' => sub {
   });
 
   # List categories for this e2node - should exclude the category
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     query_params => { node_id => $e2node_id }
@@ -234,7 +246,7 @@ subtest 'list_categories - excludes already-added categories' => sub {
 #############################################################################
 
 subtest 'add_member - guest denied' => sub {
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $guest_user_id,
     is_guest_flag => 1,
     request_method => 'POST',
@@ -246,7 +258,7 @@ subtest 'add_member - guest denied' => sub {
 };
 
 subtest 'add_member - missing parameters' => sub {
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     request_method => 'POST',
@@ -262,7 +274,7 @@ subtest 'add_member - successful add to own category' => sub {
   my $cat_id = create_test_category("Test Category Add " . time());
   my $e2node_id = create_test_e2node("Test E2Node Add " . time());
 
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     request_method => 'POST',
@@ -294,7 +306,7 @@ subtest 'add_member - prevent duplicate add' => sub {
   });
 
   # Try to add again
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     request_method => 'POST',
@@ -311,7 +323,7 @@ subtest 'add_member - public category accessible to any logged-in user' => sub {
   my $cat_id = create_test_category("Test Public Category " . time(), $guest_user_id);
   my $e2node_id = create_test_e2node("Test E2Node Public " . time());
 
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     request_method => 'POST',
@@ -338,7 +350,7 @@ subtest 'remove_member - successful removal by owner' => sub {
     food => 10
   });
 
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     request_method => 'POST',
@@ -381,7 +393,7 @@ subtest 'reorder_members - successful reorder by owner' => sub {
   });
 
   # Reorder (swap)
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     request_method => 'POST',
@@ -417,7 +429,7 @@ subtest 'update - update description by owner' => sub {
   my $cat_id = create_test_category("Test Category Update " . time());
 
   my $new_description = "Updated description " . time();
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     request_method => 'POST',
@@ -440,7 +452,7 @@ subtest 'update - update description by owner' => sub {
 #############################################################################
 
 subtest 'lookup_owner - editors only' => sub {
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     query_params => { name => 'root' }
@@ -456,7 +468,7 @@ SKIP: {
   skip "No editor user available", 2 unless $editor_user;
 
   subtest 'lookup_owner - find user' => sub {
-    my $req = MockRequest->new(
+    my $req = req(
       node_id => $editor_user->{node_id},
       title => $editor_user->{title},
       is_editor_flag => 1,
@@ -471,7 +483,7 @@ SKIP: {
   };
 
   subtest 'lookup_owner - not found' => sub {
-    my $req = MockRequest->new(
+    my $req = req(
       node_id => $editor_user->{node_id},
       title => $editor_user->{title},
       is_editor_flag => 1,
@@ -500,7 +512,7 @@ subtest 'node_categories - returns categories containing a node' => sub {
     food => 10
   });
 
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     query_params => { node_id => $e2node_id }
@@ -553,7 +565,7 @@ subtest 'node_categories - includes prev/next navigation' => sub {
   });
 
   # Test middle node (should have both prev and next)
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     query_params => { node_id => $e2node_id2 }
@@ -611,7 +623,7 @@ subtest 'node_categories - first node has no prev' => sub {
   });
 
   # Test first node
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     query_params => { node_id => $e2node_id1 }
@@ -652,7 +664,7 @@ subtest 'node_categories - last node has no next' => sub {
   });
 
   # Test last node
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     query_params => { node_id => $e2node_id2 }
@@ -685,7 +697,7 @@ subtest 'node_categories - single item category has no prev/next' => sub {
     food => 10
   });
 
-  my $req = MockRequest->new(
+  my $req = req(
     node_id => $normal_user->{node_id},
     title => $normal_user->{title},
     query_params => { node_id => $e2node_id }
@@ -751,19 +763,19 @@ subtest 'create category with maintainer + doctext' => sub {
   my @made;
 
   # Guest -> 401
-  is($category_api->create(MockRequest->new(
+  is($category_api->create(req(
         node_id => $guest_user_id, is_guest_flag => 1))->[0],
       $category_api->HTTP_UNAUTHORIZED, 'guest cannot create a category');
 
   # Missing title -> 400
-  is($category_api->create(MockRequest->new(
+  is($category_api->create(req(
         node_id => $admin_user->{node_id}, nodedata => $admin_user, is_guest_flag => 0,
         postdata => { maintainer => $admin_user->{node_id} }))->[0],
       $category_api->HTTP_BAD_REQUEST, 'missing title -> 400');
 
   # Maintainer = self -> author_user = creator, doctext applied
   {
-    my ($s, $r) = @{ $category_api->create(MockRequest->new(
+    my ($s, $r) = @{ $category_api->create(req(
       node_id => $admin_user->{node_id}, nodedata => $admin_user, is_guest_flag => 0,
       postdata => { title => 'Cat Create Self ' . time(),
                     maintainer => $admin_user->{node_id}, doctext => '<p>hello</p>' })) };
@@ -777,7 +789,7 @@ subtest 'create category with maintainer + doctext' => sub {
 
   # Maintainer = guest ("Any Noder") -> allowed, author_user = guest (public)
   {
-    my ($s, $r) = @{ $category_api->create(MockRequest->new(
+    my ($s, $r) = @{ $category_api->create(req(
       node_id => $admin_user->{node_id}, nodedata => $admin_user, is_guest_flag => 0,
       postdata => { title => 'Cat Create Public ' . time(), maintainer => $guest_user_id })) };
     ok($r->{success}, 'Any Noder (guest) maintainer is allowed');
@@ -787,7 +799,7 @@ subtest 'create category with maintainer + doctext' => sub {
   }
 
   # Maintainer = another user -> 403 (the key security rule)
-  is($category_api->create(MockRequest->new(
+  is($category_api->create(req(
         node_id => $admin_user->{node_id}, nodedata => $admin_user, is_guest_flag => 0,
         postdata => { title => 'Cat Create Other ' . time(),
                       maintainer => $normal_user->{node_id} }))->[0],
@@ -798,7 +810,7 @@ subtest 'create category with maintainer + doctext' => sub {
     my $gods = $DB->getNode('gods', 'usergroup');
     SKIP: {
       skip 'no gods usergroup', 1 unless $gods;
-      is($category_api->create(MockRequest->new(
+      is($category_api->create(req(
             node_id => $normal_user->{node_id}, nodedata => $normal_user, is_guest_flag => 0,
             postdata => { title => 'Cat Create BadUG ' . time(),
                           maintainer => $gods->{node_id} }))->[0],

@@ -6,6 +6,9 @@ import Categories from './Categories'
 // Mock fetch
 global.fetch = jest.fn()
 
+// A Level 2+ member, who may add to categories (#4872)
+const member = { node_id: 5, title: 'member', level: 5 }
+
 // Mock the child components
 jest.mock('../NodeletContainer', () => {
   return function MockNodeletContainer({ title, children }) {
@@ -87,29 +90,29 @@ describe('Categories', () => {
 
   describe('Rendering', () => {
     test('renders nodelet container with title', () => {
-      render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={mockNodeCategories} currentNodeId={100} />)
       expect(screen.getByTestId('nodelet-title')).toHaveTextContent('Categories')
     })
 
     test('renders all current categories', () => {
-      render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={mockNodeCategories} currentNodeId={100} />)
       expect(screen.getByText(/Science Fiction/)).toBeInTheDocument()
       expect(screen.getByText(/Fantasy/)).toBeInTheDocument()
       expect(screen.getByText(/Public Category/)).toBeInTheDocument()
     })
 
     test('renders "In Categories" header when categories exist', () => {
-      render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={mockNodeCategories} currentNodeId={100} />)
       expect(screen.getByText(/In Categories/)).toBeInTheDocument()
     })
 
     test('renders Add to category button', () => {
-      render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={mockNodeCategories} currentNodeId={100} />)
       expect(screen.getByText(/Add to category/)).toBeInTheDocument()
     })
 
     test('renders Create category link in footer', () => {
-      render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={mockNodeCategories} currentNodeId={100} />)
       const links = screen.getAllByTestId('link-node')
       const createLink = links.find(link => link.getAttribute('data-title') === 'Create category')
       expect(createLink).toBeDefined()
@@ -119,17 +122,17 @@ describe('Categories', () => {
 
   describe('Empty States', () => {
     test('renders "Not in any categories" when nodeCategories is empty', () => {
-      render(<Categories nodeCategories={[]} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={[]} currentNodeId={100} />)
       expect(screen.getByText(/Not in any categories/i)).toBeInTheDocument()
     })
 
     test('still shows Add to category button when empty', () => {
-      render(<Categories nodeCategories={[]} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={[]} currentNodeId={100} />)
       expect(screen.getByText(/Add to category/)).toBeInTheDocument()
     })
 
     test('renders nodelet container when empty', () => {
-      render(<Categories nodeCategories={[]} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={[]} currentNodeId={100} />)
       expect(screen.getByTestId('nodelet-container')).toBeInTheDocument()
       expect(screen.getByTestId('nodelet-title')).toHaveTextContent('Categories')
     })
@@ -137,7 +140,7 @@ describe('Categories', () => {
 
   describe('Remove Functionality', () => {
     test('shows remove button for categories user can remove', () => {
-      const { container } = render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} />)
+      const { container } = render(<Categories user={member} nodeCategories={mockNodeCategories} currentNodeId={100} />)
       // Categories with can_remove=1 should have remove buttons
       const removeButtons = container.querySelectorAll('button[title="Remove from category"]')
       expect(removeButtons.length).toBe(2) // Science Fiction and Fantasy
@@ -152,13 +155,13 @@ describe('Categories', () => {
         is_public: 1,
         can_remove: 0
       }]
-      const { container } = render(<Categories nodeCategories={publicOnly} currentNodeId={100} />)
+      const { container } = render(<Categories user={member} nodeCategories={publicOnly} currentNodeId={100} />)
       const removeButtons = container.querySelectorAll('button[title="Remove from category"]')
       expect(removeButtons.length).toBe(0)
     })
 
     test('clicking remove button opens confirm modal', () => {
-      const { container } = render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} />)
+      const { container } = render(<Categories user={member} nodeCategories={mockNodeCategories} currentNodeId={100} />)
       const removeButton = container.querySelector('button[title="Remove from category"]')
       fireEvent.click(removeButton)
       expect(screen.getByTestId('confirm-modal')).toBeInTheDocument()
@@ -166,14 +169,14 @@ describe('Categories', () => {
     })
 
     test('confirm modal shows category name', () => {
-      const { container } = render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} />)
+      const { container } = render(<Categories user={member} nodeCategories={mockNodeCategories} currentNodeId={100} />)
       const removeButton = container.querySelector('button[title="Remove from category"]')
       fireEvent.click(removeButton)
       expect(screen.getByTestId('confirm-message')).toHaveTextContent(/Science Fiction/)
     })
 
     test('canceling confirm modal closes it', () => {
-      const { container } = render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} />)
+      const { container } = render(<Categories user={member} nodeCategories={mockNodeCategories} currentNodeId={100} />)
       const removeButton = container.querySelector('button[title="Remove from category"]')
       fireEvent.click(removeButton)
       expect(screen.getByTestId('confirm-modal')).toBeInTheDocument()
@@ -185,7 +188,7 @@ describe('Categories', () => {
 
   describe('Add to Category Modal', () => {
     test('clicking Add to category opens modal', () => {
-      render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={mockNodeCategories} currentNodeId={100} />)
       const addButton = screen.getByText(/Add to category/)
       fireEvent.click(addButton)
       expect(screen.getByText('Add to Category')).toBeInTheDocument()
@@ -202,7 +205,7 @@ describe('Categories', () => {
         })
       })
 
-      render(<Categories nodeCategories={[]} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={[]} currentNodeId={100} />)
       const addButton = screen.getByText(/Add to category/)
       fireEvent.click(addButton)
 
@@ -217,7 +220,7 @@ describe('Categories', () => {
     test('modal shows loading state while fetching', () => {
       global.fetch.mockImplementation(() => new Promise(() => {})) // Never resolves
 
-      render(<Categories nodeCategories={[]} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={[]} currentNodeId={100} />)
       const addButton = screen.getByText(/Add to category/)
       fireEvent.click(addButton)
 
@@ -235,7 +238,7 @@ describe('Categories', () => {
         })
       })
 
-      render(<Categories nodeCategories={[]} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={[]} currentNodeId={100} />)
       const addButton = screen.getByText(/Add to category/)
       fireEvent.click(addButton)
 
@@ -267,7 +270,7 @@ describe('Categories', () => {
         })
       })
 
-      render(<Categories nodeCategories={[]} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={[]} currentNodeId={100} />)
       const addButton = screen.getByText(/Add to category/)
       fireEvent.click(addButton)
 
@@ -298,7 +301,7 @@ describe('Categories', () => {
         })
       })
 
-      render(<Categories nodeCategories={[]} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={[]} currentNodeId={100} />)
       const addButton = screen.getByText(/Add to category/)
       fireEvent.click(addButton)
 
@@ -321,7 +324,7 @@ describe('Categories', () => {
         is_public: 0,
         can_remove: 1
       }]
-      render(<Categories nodeCategories={categoriesWithLongTitle} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={categoriesWithLongTitle} currentNodeId={100} />)
       expect(screen.getByText(new RegExp(longTitle.substring(0, 50)))).toBeInTheDocument()
     })
 
@@ -334,7 +337,7 @@ describe('Categories', () => {
         is_public: 0,
         can_remove: 1
       }]
-      render(<Categories nodeCategories={specialCategories} currentNodeId={100} />)
+      render(<Categories user={member} nodeCategories={specialCategories} currentNodeId={100} />)
       expect(screen.getByText(/C\+\+ & Programming/)).toBeInTheDocument()
     })
 
@@ -347,7 +350,7 @@ describe('Categories', () => {
         is_public: 0,
         can_remove: 1
       }]
-      render(<Categories nodeCategories={zeroIdCategories} currentNodeId={0} />)
+      render(<Categories user={member} nodeCategories={zeroIdCategories} currentNodeId={0} />)
       expect(screen.getByText(/Zero Category/)).toBeInTheDocument()
     })
   })
@@ -401,4 +404,27 @@ describe('Categories', () => {
       alertMock.mockRestore()
     })
   })
+
+  describe('Who can add (#4872)', () => {
+    test.each([
+      ['a member below Level 2', { node_id: 6, level: 1 }],
+      ['a new member at level 0', { node_id: 6, level: 0 }],
+    ])('%s gets a note instead of the Add button and the create link', (_, user) => {
+      render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} user={user} />)
+      expect(screen.queryByText('Add to category')).not.toBeInTheDocument()
+      expect(screen.queryByText('Create new category')).not.toBeInTheDocument()
+      expect(screen.getByText('You can create and add to categories once you reach Level 2.')).toBeInTheDocument()
+    })
+
+    test.each([
+      ['a Level 2 member', { node_id: 6, level: 2 }],
+      ['an editor below Level 2', { node_id: 6, level: 1, editor: true }],
+    ])('%s gets the Add button and the create link', (_, user) => {
+      render(<Categories nodeCategories={mockNodeCategories} currentNodeId={100} user={user} />)
+      expect(screen.getByText('Add to category')).toBeInTheDocument()
+      expect(screen.getByText('Create new category')).toBeInTheDocument()
+      expect(screen.queryByText(/once you reach Level 2/)).not.toBeInTheDocument()
+    })
+  })
 })
+

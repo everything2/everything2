@@ -453,6 +453,10 @@ sub list_categories {
     return [$self->HTTP_OK, { success => 0, error => 'Must be logged in' }];
   }
 
+  unless ($self->APP->can_add_to_categories($user->NODEDATA)) {
+    return [$self->HTTP_OK, { success => 0, error => 'You need to reach Level 2 to add to categories.' }];
+  }
+
   my $target_node_id = $self->as_id(scalar $REQUEST->cgi->param('node_id'));
 
   my $guest_user_id = $self->CONF->guest_user;
@@ -613,33 +617,11 @@ sub add_member {
     return [$self->HTTP_OK, { success => 0, error => 'Node is not a category' }];
   }
 
-  # Check if user can add to this category
-  my $guest_user_id = $self->CONF->guest_user;
-  my $is_public = $category->NODEDATA->{author_user} == $guest_user_id;
-  my $can_add = 0;
-
-  if ($user->is_editor) {
-    $can_add = 1;
+  # Level 2 or an editor, then the category's own rule (one rule, #4872)
+  unless ($APP->can_add_to_categories($user->NODEDATA)) {
+    return [$self->HTTP_OK, { success => 0, error => 'You need to reach Level 2 to add to categories.' }];
   }
-  elsif ($is_public) {
-    # Public category - any logged-in user can add
-    $can_add = 1;
-  }
-  elsif ($category->NODEDATA->{author_user} == $user->node_id) {
-    # User owns this category
-    $can_add = 1;
-  }
-  else {
-    # Check usergroup membership
-    foreach my $ug (@{ $user->usergroup_memberships || [] }) {
-      if ($ug->node_id == $category->NODEDATA->{author_user}) {
-        $can_add = 1;
-        last;
-      }
-    }
-  }
-
-  unless ($can_add) {
+  unless ($APP->can_add_to_category($user->NODEDATA, $category->NODEDATA)) {
     return [$self->HTTP_OK, { success => 0, error => 'You cannot add to this category' }];
   }
 
@@ -881,6 +863,11 @@ sub create {
 
   if ($APP->is_node_forbidden($user)) {
     return [$self->HTTP_OK, { success => 0, error => 'You are forbidden from creating categories.' }];
+  }
+
+  # Same rule as adding to one (#4872): a category you can't add to would stay empty.
+  unless ($APP->can_add_to_categories($user->NODEDATA)) {
+    return [$self->HTTP_OK, { success => 0, error => 'You need to reach Level 2 to create categories.' }];
   }
 
   # Resolve + validate the maintainer (author_user). Default to the creator.

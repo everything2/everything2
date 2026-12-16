@@ -42,7 +42,8 @@ test('the Create Category page links read as words', async ({ browser }) => {
     await demo.step(page, `signs in as ${MEMBER} and opens Create Category`)
     await loginAs(page, MEMBER, 'blah')
     await page.goto('/title/Create%20Category')
-    await expect(body.locator('form')).toBeVisible({ timeout: 10000 })
+    // normaluser11 is below Level 2: the intro shows, with a note in place of the form (#4872).
+    await expect(body.locator('.create-category__warning-box')).toBeVisible({ timeout: 10000 })
     await noUrlText()
     const crumb = body.locator('.create-category__breadcrumb')
     await expect(crumb).toHaveText('Everything2 Help > Everything2 Categories')

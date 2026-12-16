@@ -28,7 +28,9 @@ my $chat_sus = $DB->getNode( 'chat', 'sustype' );
 plan skip_all => 'missing seed nodes' unless $thing && $private && $wu_sus && $chat_sus;
 
 my $stamp  = "pubchk $$ " . time();
-my $writer = TestSeed::make_user( $DB, $APP, label => 'pub-writer', password => 'blah' );
+# Level 2+, so creating a category is open to them (#4872)
+my $writer = TestSeed::make_user( $DB, $APP, label => 'pub-writer', password => 'blah',
+    experience => 50000, numwriteups => 100 );
 ok( $writer, 'a writer' );
 my $wid = $writer->{node_id};
 
