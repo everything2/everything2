@@ -6,7 +6,7 @@ import MessageModal from '../MessageModal'
 import ParseLinks from '../ParseLinks'
 import UserSearchInput from '../UserSearchInput'
 import ConfirmActionModal from '../ConfirmActionModal'
-import { formatMessageTimestamp } from '../../utils/dateFormat'
+import { formatMessageTimestamp, formatDateTime } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
 
 // Sanitize legacy HTML messages - only allow <a> tags with href attribute
@@ -475,7 +475,7 @@ const MessageInbox = ({ data }) => {
               <span className="message-inbox-sent-recipient--unknown">Sent</span>
             )}
           </strong>
-          <span className="message-inbox-sent-timestamp">
+          <span className="message-inbox-sent-timestamp" title={formatDateTime(message.timestamp) || undefined}>
             {formatMessageTimestamp(message.timestamp)}
           </span>
         </div>

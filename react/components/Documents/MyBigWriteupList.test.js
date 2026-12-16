@@ -143,3 +143,13 @@ describe('MyBigWriteupList table layout', () => {
     expect(zeroCell.querySelector('.my-big-writeup-list__muted')).toBeTruthy()
   })
 })
+
+// One date style across lists (#4875): this list used "Jan 2, 2026 at 03:04"
+describe('MyBigWriteupList date', () => {
+  it('uses the shared list date and time', async () => {
+    global.fetch = mockFetch(OWN_LIST)
+    const { container } = render(<MyBigWriteupList user={{ admin: false }} />)
+    await waitFor(() => expect(container.querySelector('.my-big-writeup-list__table')).toBeTruthy())
+    expect(container.textContent).toContain('Jan 2, 2026, 03:04 AM')
+  })
+})

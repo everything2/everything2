@@ -502,6 +502,38 @@ describe('WriteupDisplay Component', () => {
       const dateCell = container.querySelector('.wu_dtcreate .date')
       expect(dateCell.textContent).toMatch(/2020/)
     })
+
+    it('uses the short list date, with the full date and time on hover (#4875)', () => {
+      const { container } = render(<WriteupDisplay writeup={{ ...mockWriteup, publishtime: '2026-12-05 13:23:00' }} user={mockUser} />)
+      const dateCell = container.querySelector('.wu_dtcreate .date')
+      expect(dateCell.textContent).toBe('Dec 5, 2026')
+      expect(dateCell.getAttribute('title')).toBe('Dec 5, 2026, 01:23 PM')
+    })
+  })
+
+  describe('out of votes (#4875)', () => {
+    const buttons = (container) => [...container.querySelectorAll('.wu_vote button')]
+
+    it('disables both vote buttons when a new vote is not possible', () => {
+      const { container } = render(<WriteupDisplay writeup={{ ...mockWriteup, vote: null }} user={{ ...mockUser, votesleft: 0 }} />)
+      for (const b of buttons(container)) {
+        expect(b).toBeDisabled()
+        expect(b).toHaveAttribute('title', 'You have no votes left today')
+        expect(b.className).toContain('writeup-vote-btn--spent')
+      }
+    })
+
+    it('still lets you change a vote you already cast', () => {
+      const { container } = render(<WriteupDisplay writeup={{ ...mockWriteup, vote: 1 }} user={{ ...mockUser, votesleft: 0 }} />)
+      const [up, down] = buttons(container)
+      expect(up).toBeDisabled()        // the vote you have
+      expect(down).not.toBeDisabled()  // changing it costs no vote
+    })
+
+    it('leaves them usable with votes left', () => {
+      const { container } = render(<WriteupDisplay writeup={{ ...mockWriteup, vote: null }} user={{ ...mockUser, votesleft: 3 }} />)
+      for (const b of buttons(container)) expect(b).not.toBeDisabled()
+    })
   })
 
   describe('message modal', () => {

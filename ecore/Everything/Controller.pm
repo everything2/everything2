@@ -291,6 +291,19 @@ sub layout
     script_nonce => ($REQUEST->can('script_nonce') ? $REQUEST->script_nonce : ''),
   );
 
+  # Keep search engines off pages with nothing of their own to index (#4875): the missing-node /
+  # search results page, and pages that only make sense signed in (a Page with guest_allowed => 0)
+  # when a guest -- which is what a crawler is -- gets the sign-in message.
+  if ($node && $REQUEST) {
+    my $node_id = $node->node_id;
+    my $page    = $REQUEST->can('page_class_instance') ? $REQUEST->page_class_instance : undef;
+    if ( ( $node_id // 0 ) == $self->CONF->search_results
+      || ( $REQUEST->is_guest && $page && $page->can('guest_allowed') && !$page->guest_allowed ) )
+    {
+      $shell_params{meta_robots_index} = 'noindex';
+    }
+  }
+
   # Allow controller overrides (e.g., meta_robots_index, meta_robots_follow, pagetitle)
   if ($params->{shell_overrides}) {
     %shell_params = (%shell_params, %{$params->{shell_overrides}});

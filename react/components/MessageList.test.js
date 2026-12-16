@@ -267,3 +267,12 @@ describe('MessageList', () => {
     })
   })
 })
+
+// Today's messages show only the time; the full date is on hover (#4875)
+describe('MessageList timestamp hover', () => {
+  it('puts the full date and time in the title', () => {
+    const { container } = render(<MessageList messages={[{ message_id: 1, msgtext: 'hi', timestamp: '2025-12-10 15:30:00', author_user: { node_id: 2, title: 'a' } }]} />)
+    const stamp = [...container.querySelectorAll('[title]')].find((n) => n.getAttribute('title') === 'Dec 10, 2025, 03:30 PM')
+    expect(stamp).toBeTruthy()
+  })
+})

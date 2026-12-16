@@ -86,3 +86,13 @@ describe('NewsForNoders — fetch (#4543)', () => {
     expect(del[0]).toBe('/api/weblog/77/42')
   })
 })
+
+// One date style across lists (#4875): News used "Fri Jan 02 2026 10:00:00"
+describe('NewsForNoders date', () => {
+  it('uses the shared list date and time', async () => {
+    global.fetch = listFetch({ success: 1, entries: [entry], weblog_id: 1 })
+    const { container } = render(<NewsForNoders />)
+    await waitFor(() => expect(container.querySelector('.news-for-noders__date')).not.toBeNull())
+    expect(container.querySelector('.news-for-noders__date').textContent).toBe('Jan 2, 2026, 10:00 AM')
+  })
+})

@@ -65,7 +65,8 @@ describe('NodeList (#4537 fetch-driven)', () => {
     expect(getByText('(person)')).toBeInTheDocument()
     expect(getByText('alice')).toBeInTheDocument()
     expect(getByText('bob')).toBeInTheDocument()
-    expect(getByText('2025-11-26 10:00:00')).toBeInTheDocument()
+    // Dates use the shared helper, in UTC, like every other list (#4875)
+    expect(getByText('Nov 26, 2025, 10:00 AM')).toBeInTheDocument()
   })
 
   it('does not show hide buttons for non-editors', async () => {

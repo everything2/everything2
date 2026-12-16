@@ -3,6 +3,9 @@ package Everything::Page::viewvars;
 use Moose;
 extends 'Everything::Page';
 
+# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
+has '+guest_allowed' => ( default => 0 );
+
 use Everything qw(getNode getVars);
 use Everything::HTML qw(encodeHTML);
 

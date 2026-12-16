@@ -74,3 +74,12 @@ describe('WhoKilledWhat — in-place search (#4530, no reload)', () => {
     expect(pushSpy.mock.calls[pushSpy.mock.calls.length - 1][2]).toContain('heavenuser=someadmin')
   })
 })
+
+// "And what has  been up to?" with no name (#4875)
+describe('WhoKilledWhat name box', () => {
+  it('fills in the user being shown when no name was asked for', async () => {
+    global.fetch = mockFetch({ success: 1, state: 'ok', target_user: 'root', heavenuser: '', total_kills: 0, kills: [] })
+    const { container } = render(<WhoKilledWhat />)
+    await waitFor(() => expect(container.querySelector('input[name="heavenuser"]').value).toBe('root'))
+  })
+})

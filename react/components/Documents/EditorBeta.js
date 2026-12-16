@@ -8,7 +8,7 @@ import MenuBar from '../Editor/MenuBar';
 import PreviewContent from '../Editor/PreviewContent';
 import PublishModal from './PublishModal';
 import '../Editor/E2Editor.css';
-import { formatDateTime } from '../../utils/dateFormat';
+import { formatDateTime, formatShortDate } from '../../utils/dateFormat';
 import setEditorContent, { loadEditorContent } from '../Editor/setEditorContent';
 
 // Inline styles for spinner animation (mode toggle styles now in E2Editor.css)
@@ -806,7 +806,7 @@ const EditorBeta = ({ data, user = {} }) => {
                         </div>
                         <div className="editor-beta-draft-meta">
                           <span style={{ color: getStatusColor(draft.status) }}>{draft.status}</span>
-                          <span>{draft.createtime?.split(' ')[0]}</span>
+                          <span>{formatShortDate(draft.createtime)}</span>
                         </div>
                       </div>
                       {!isReadOnly && (
@@ -853,7 +853,7 @@ const EditorBeta = ({ data, user = {} }) => {
                         </div>
                         <div className="editor-beta-draft-meta">
                           <span style={{ color: getStatusColor(draft.status) }}>{draft.status}</span>
-                          <span>{draft.createtime?.split(' ')[0]}</span>
+                          <span>{formatShortDate(draft.createtime)}</span>
                         </div>
                       </div>
                       {!isReadOnly && (

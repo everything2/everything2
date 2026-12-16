@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import { formatDateTime } from '../../utils/dateFormat'
 import LinkNode from '../LinkNode'
 
 // Copy for each API error state (#4524): the server ships { state }, React owns the words.
@@ -102,16 +103,7 @@ const MyBigWriteupList = ({ user }) => {
     // Let form submit naturally
   }
 
-  const formatTimestamp = (timestamp) => {
-    const date = new Date(timestamp.replace(' ', 'T') + 'Z')
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    const month = months[date.getUTCMonth()]
-    const day = date.getUTCDate()
-    const year = date.getUTCFullYear()
-    const hours = String(date.getUTCHours()).padStart(2, '0')
-    const minutes = String(date.getUTCMinutes()).padStart(2, '0')
-    return `${month} ${day}, ${year} at ${hours}:${minutes}`
-  }
+  const formatTimestamp = (timestamp) => formatDateTime(timestamp) || ''
 
   function renderSearchForm() {
     const orderOptions = [

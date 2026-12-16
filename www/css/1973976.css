@@ -7228,6 +7228,16 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   opacity: 0.4;
 }
 
+/* No votes left today: the buttons can't cast a new vote (#4875) */
+.writeup-vote-btn--spent {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.writeup-vote-btn--spent:disabled {
+  cursor: not-allowed;
+}
+
 /* Social share links */
 .writeup-social-link {
   color: var(--e2-color-muted, #507898);

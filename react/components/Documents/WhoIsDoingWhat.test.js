@@ -27,3 +27,21 @@ describe('WhoIsDoingWhat (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// "2 categorys" / "1 nodes" (#4875)
+describe('WhoIsDoingWhat summary wording', () => {
+  const node = (id, type) => ({ node_id: id, title: `n${id}`, type, author: 'a', author_id: 9, createtime: '2026-12-01 10:00:00' })
+  it('pluralises node types and the node count properly', () => {
+    const nodes = [node(1, 'category'), node(2, 'category'), node(3, 'writeup'), node(4, 'writeup'), node(5, 'e2node')]
+    const { container } = render(<WhoIsDoingWhat data={{ type: 'who_is_doing_what', nodes, days: 2, node_count: 5 }} user={{ title: 'root' }} />)
+    const text = container.querySelector('.who-is-doing-what__summary').textContent
+    expect(text).toContain('2 categories')
+    expect(text).toContain('2 writeups')
+    expect(text).toContain('1 e2node')
+    expect(text).not.toContain('categorys')
+  })
+  it('says "1 node" for one', () => {
+    const { container } = render(<WhoIsDoingWhat data={{ type: 'who_is_doing_what', nodes: [node(1, 'writeup')], days: 1, node_count: 1 }} user={{ title: 'root' }} />)
+    expect(container.querySelector('.who-is-doing-what__summary').textContent).toMatch(/^1 node created in the last 1 day/)
+  })
+})

@@ -3,6 +3,9 @@ package Everything::Page::settings;
 use Moose;
 extends 'Everything::Page';
 
+# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
+has '+guest_allowed' => ( default => 0 );
+
 use Everything::Constants;
 
 ## no critic (RegularExpressions RequireExtendedFormatting RequireLineBoundaryMatching RequireDotMatchAnything)
@@ -20,6 +23,13 @@ Modern unified settings interface combining:
 - Advanced settings (future expansion)
 
 =cut
+
+# A numeric preference as an integer. Old accounts can hold legacy values such as "off",
+# which int() would warn about; anything that isn't a number reads as 0.
+sub _flag {
+  my ($value) = @_;
+  return ( defined $value && $value =~ /\A\s*-?\d+\s*\z/ ) ? int($value) : 0;
+}
 
 sub buildReactData
 {
@@ -45,70 +55,70 @@ sub buildReactData
 
   ## Look and Feel
   $settings_prefs{userstyle} = $VARS->{userstyle} || '';
-  $settings_prefs{nogradlinks} = int($VARS->{nogradlinks} || 0);
-  $settings_prefs{noquickvote} = int($VARS->{noquickvote} || 0);
-  $settings_prefs{fxDuration} = int($VARS->{fxDuration} || 0);
-  $settings_prefs{noreplacevotebuttons} = int($VARS->{noreplacevotebuttons} || 0);
-  $settings_prefs{votesafety} = int($VARS->{votesafety} || 0);
-  $settings_prefs{coolsafety} = int($VARS->{coolsafety} || 0);
+  $settings_prefs{nogradlinks} = _flag($VARS->{nogradlinks});
+  $settings_prefs{noquickvote} = _flag($VARS->{noquickvote});
+  $settings_prefs{fxDuration} = _flag($VARS->{fxDuration});
+  $settings_prefs{noreplacevotebuttons} = _flag($VARS->{noreplacevotebuttons});
+  $settings_prefs{votesafety} = _flag($VARS->{votesafety});
+  $settings_prefs{coolsafety} = _flag($VARS->{coolsafety});
 
   ## Your Writeups - Editing
   $settings_prefs{HideWriteupOnE2node} = int($VARS->{HideWriteupOnE2node} || 0);
-  $settings_prefs{textareaSize} = int($VARS->{textareaSize} || 0);
+  $settings_prefs{textareaSize} = _flag($VARS->{textareaSize});
 
   ## Your Writeups - Hints
-  $settings_prefs{nohints} = int($VARS->{nohints} || 0);
-  $settings_prefs{nohintSpelling} = int($VARS->{nohintSpelling} || 0);
-  $settings_prefs{nohintHTML} = int($VARS->{nohintHTML} || 0);
-  $settings_prefs{hintXHTML} = int($VARS->{hintXHTML} || 0);
-  $settings_prefs{hintSilly} = int($VARS->{hintSilly} || 0);
+  $settings_prefs{nohints} = _flag($VARS->{nohints});
+  $settings_prefs{nohintSpelling} = _flag($VARS->{nohintSpelling});
+  $settings_prefs{nohintHTML} = _flag($VARS->{nohintHTML});
+  $settings_prefs{hintXHTML} = _flag($VARS->{hintXHTML});
+  $settings_prefs{hintSilly} = _flag($VARS->{hintSilly});
 
   ## Other Users
-  $settings_prefs{anonymousvote} = int($VARS->{anonymousvote} || 0);
-  $settings_prefs{informmsgignore} = int($VARS->{informmsgignore} || 0);
+  $settings_prefs{anonymousvote} = _flag($VARS->{anonymousvote});
+  $settings_prefs{informmsgignore} = _flag($VARS->{informmsgignore});
 
   # Get all Advanced Settings preferences (Tab 2)
   my %advanced_prefs;
 
   ## Page Display
-  $advanced_prefs{info_authorsince_off} = int($VARS->{info_authorsince_off} || 0);
-  $advanced_prefs{hidemsgme} = int($VARS->{hidemsgme} || 0);
-  $advanced_prefs{hidemsgyou} = int($VARS->{hidemsgyou} || 0);
-  $advanced_prefs{hidevotedata} = int($VARS->{hidevotedata} || 0);
-  $advanced_prefs{hidehomenodeUG} = int($VARS->{hidehomenodeUG} || 0);
-  $advanced_prefs{hidehomenodeUC} = int($VARS->{hidehomenodeUC} || 0);
-  $advanced_prefs{showrecentwucount} = int($VARS->{showrecentwucount} || 0);
-  $advanced_prefs{hidelastnoded} = int($VARS->{hidelastnoded} || 0);
+  $advanced_prefs{info_authorsince_off} = _flag($VARS->{info_authorsince_off});
+  $advanced_prefs{hidemsgme} = _flag($VARS->{hidemsgme});
+  $advanced_prefs{hidemsgyou} = _flag($VARS->{hidemsgyou});
+  $advanced_prefs{hidevotedata} = _flag($VARS->{hidevotedata});
+  $advanced_prefs{hidehomenodeUG} = _flag($VARS->{hidehomenodeUG});
+  $advanced_prefs{hidehomenodeUC} = _flag($VARS->{hidehomenodeUC});
+  $advanced_prefs{showrecentwucount} = _flag($VARS->{showrecentwucount});
+  $advanced_prefs{hidelastnoded} = _flag($VARS->{hidelastnoded});
   $advanced_prefs{hideauthore2node} = int($VARS->{hideauthore2node} || 0);
   $advanced_prefs{repThreshold} = $VARS->{repThreshold} || 'none';
-  $advanced_prefs{noSoftLinks} = int($VARS->{noSoftLinks} || 0);
-  $advanced_prefs{nosocialbookmarking} = int($VARS->{nosocialbookmarking} || 0);
+  $advanced_prefs{noSoftLinks} = _flag($VARS->{noSoftLinks});
+  $advanced_prefs{nosocialbookmarking} = _flag($VARS->{nosocialbookmarking});
 
   ## Information
-  $advanced_prefs{no_notify_kill} = int($VARS->{no_notify_kill} || 0);
-  $advanced_prefs{no_editnotification} = int($VARS->{no_editnotification} || 0);
-  $advanced_prefs{no_coolnotification} = int($VARS->{no_coolnotification} || 0);
-  $advanced_prefs{no_likeitnotification} = int($VARS->{no_likeitnotification} || 0);
-  $advanced_prefs{no_bookmarknotification} = int($VARS->{no_bookmarknotification} || 0);
-  $advanced_prefs{no_bookmarkinformer} = int($VARS->{no_bookmarkinformer} || 0);
-  $advanced_prefs{anonymous_bookmark} = int($VARS->{anonymous_bookmark} || 0);
+  $advanced_prefs{no_notify_kill} = _flag($VARS->{no_notify_kill});
+  $advanced_prefs{no_editnotification} = _flag($VARS->{no_editnotification});
+  $advanced_prefs{no_coolnotification} = _flag($VARS->{no_coolnotification});
+  $advanced_prefs{no_likeitnotification} = _flag($VARS->{no_likeitnotification});
+  $advanced_prefs{no_bookmarknotification} = _flag($VARS->{no_bookmarknotification});
+  $advanced_prefs{no_bookmarkinformer} = _flag($VARS->{no_bookmarkinformer});
+  $advanced_prefs{anonymous_bookmark} = _flag($VARS->{anonymous_bookmark});
   # no_socialbookmarknotification / no_socialbookmarkinformer removed with the dead
   # socialBookmark notifier (#4332); see docs/user-vars-reference.md.
-  $advanced_prefs{no_discussionreplynotify} = int($VARS->{no_discussionreplynotify} || 0);
-  $advanced_prefs{hidelastseen} = int($VARS->{hidelastseen} || 0);
+  $advanced_prefs{no_discussionreplynotify} = _flag($VARS->{no_discussionreplynotify});
+  $advanced_prefs{hidelastseen} = _flag($VARS->{hidelastseen});
 
   ## Messages
-  $advanced_prefs{sortmyinbox} = int($VARS->{sortmyinbox} || 0);
-  $advanced_prefs{getofflinemsgs} = int($VARS->{getofflinemsgs} || 0);
+  $advanced_prefs{sortmyinbox} = _flag($VARS->{sortmyinbox});
+  $advanced_prefs{getofflinemsgs} = _flag($VARS->{getofflinemsgs});
 
   ## Miscellaneous
-  $advanced_prefs{noTypoCheck} = int($VARS->{noTypoCheck} || 0);
-  $advanced_prefs{hidenodeshells} = int($VARS->{hidenodeshells} || 0);
-  $advanced_prefs{GPoptout} = int($VARS->{GPoptout} || 0);
-  $advanced_prefs{defaultpostwriteup} = int($VARS->{defaultpostwriteup} || 0);
-  $advanced_prefs{nonodeletcollapser} = int($VARS->{nonodeletcollapser} || 0);
-  $advanced_prefs{HideNewWriteups} = int($VARS->{HideNewWriteups} || 0);
-  $advanced_prefs{nullvote} = int($VARS->{nullvote} || 0);
+  $advanced_prefs{noTypoCheck} = _flag($VARS->{noTypoCheck});
+  $advanced_prefs{hidenodeshells} = _flag($VARS->{hidenodeshells});
+  $advanced_prefs{GPoptout} = _flag($VARS->{GPoptout});
+  $advanced_prefs{defaultpostwriteup} = _flag($VARS->{defaultpostwriteup});
+  $advanced_prefs{nonodeletcollapser} = _flag($VARS->{nonodeletcollapser});
+  $advanced_prefs{HideNewWriteups} = _flag($VARS->{HideNewWriteups});
+  $advanced_prefs{nullvote} = _flag($VARS->{nullvote});
 
   # Get notification preferences from settings JSON
   my %notification_prefs;
@@ -299,7 +309,7 @@ sub buildReactData
     if ($title eq 'New Writeups') {
       $nodelet_settings{$nodelet->{node_id}} = {
         num_newwus => int($VARS->{num_newwus} || 15),
-        nw_nojunk => int($VARS->{nw_nojunk} || 0)
+        nw_nojunk => _flag($VARS->{nw_nojunk})
       };
     }
   }
@@ -380,7 +390,7 @@ sub buildReactData
   if ($is_editor) {
     # Editor-specific settings
     $response->{editorPreferences} = {
-      hidenodenotes => int($VARS->{hidenodenotes} || 0)
+      hidenodenotes => _flag($VARS->{hidenodenotes})
     };
 
     # Macro definitions with defaults

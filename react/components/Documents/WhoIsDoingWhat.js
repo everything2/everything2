@@ -7,6 +7,9 @@ import { formatDateTime } from '../../utils/dateFormat';
  *
  * Admin tool showing recently created nodes.
  */
+// Node type names as plurals: "category" -> "categories", "writeup" -> "writeups".
+const pluralType = (type) => (/[^aeiou]y$/.test(type) ? `${type.slice(0, -1)}ies` : `${type}s`)
+
 const WhoIsDoingWhat = ({ data, e2, user }) => {
   const {
     access_denied,
@@ -70,12 +73,12 @@ const WhoIsDoingWhat = ({ data, e2, user }) => {
       </form>
 
       <div className="who-is-doing-what__summary">
-        <strong>{node_count}</strong> nodes created in the last <strong>{days}</strong> day{days !== 1 ? 's' : ''}
+        <strong>{node_count}</strong> node{node_count !== 1 ? 's' : ''} created in the last <strong>{days}</strong> day{days !== 1 ? 's' : ''}
         {Object.keys(typeCount).length > 0 && (
           <span className="who-is-doing-what__type-summary">
             {' '}({Object.entries(typeCount).map(([type, count], i) => (
               <span key={type}>
-                {i > 0 ? ', ' : ''}{count} {type}{count !== 1 ? 's' : ''}
+                {i > 0 ? ', ' : ''}{count} {count === 1 ? type : pluralType(type)}
               </span>
             ))})
           </span>

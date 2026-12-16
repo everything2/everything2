@@ -179,6 +179,12 @@ describe('EditorBeta', () => {
       expect(screen.getByText('Second Draft')).toBeInTheDocument()
     })
 
+    it('dates drafts the way other lists do (#4875)', () => {
+      render(<EditorBeta data={{ ...mockData, drafts: [{ node_id: 123, title: 'Dated Draft', status: 'private', doctext: '', createtime: '2025-12-05 13:23:00' }] }} />)
+      expect(screen.getByText('Dec 5, 2025')).toBeInTheDocument()
+      expect(screen.queryByText('2025-12-05')).toBeNull()
+    })
+
     it('renders + New Draft button', () => {
       render(<EditorBeta data={mockData} />)
 
