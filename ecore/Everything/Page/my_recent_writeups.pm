@@ -3,6 +3,9 @@ package Everything::Page::my_recent_writeups;
 use Moose;
 extends 'Everything::Page';
 
+# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
+has '+guest_allowed' => ( default => 0 );
+
 =head1 NAME
 
 Everything::Page::my_recent_writeups - My Recent Writeups page

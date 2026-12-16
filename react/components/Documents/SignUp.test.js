@@ -20,3 +20,16 @@ describe('SignUp (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// Signed-in members got the whole Sign Up form (#4875)
+describe('SignUp when already signed in', () => {
+  it('says so instead of showing the form', () => {
+    const { container } = render(<SignUp data={{ type: 'sign_up' }} user={{ node_id: 5, title: 'member', guest: false }} />)
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.textContent).toContain("You're already signed in as member.")
+  })
+  it('shows guests the form', () => {
+    const { container } = render(<SignUp data={{ type: 'sign_up' }} user={{ node_id: 779713, title: 'Guest User', guest: true }} />)
+    expect(container.querySelector('form')).not.toBeNull()
+  })
+})

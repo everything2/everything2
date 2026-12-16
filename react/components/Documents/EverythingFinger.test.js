@@ -20,3 +20,15 @@ describe('EverythingFinger (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// "There are currently 1 user" (#4875)
+describe('EverythingFinger count wording', () => {
+  const page = (total) => ({ type: 'everything_finger', total, users: [] })
+  it.each([
+    [1, 'There is currently 1 user on Everything2'],
+    [2, 'There are currently 2 users on Everything2'],
+  ])('%s online', (total, text) => {
+    const { container } = render(<EverythingFinger data={page(total)} />)
+    expect(container.querySelector('.e2-finger__intro').textContent).toBe(text)
+  })
+})

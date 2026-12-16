@@ -168,20 +168,11 @@ const NewsForNoders = () => {
 };
 
 /**
- * Format a MySQL datetime string for display.
- * Verbose news-list layout: "Mon Dec 06 2025 00:22:26".
+ * Format a MySQL datetime string for display, the same way other lists do
+ * ("Dec 6, 2025, 12:22 AM").
  */
 function formatDate(dateStr) {
-  return formatDateTime(dateStr, {
-    weekday: 'short',
-    month: 'short',
-    day: '2-digit',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })?.replace(',', '') ?? (dateStr ?? '');
+  return formatDateTime(dateStr) ?? (dateStr ?? '');
 }
 
 export default NewsForNoders;

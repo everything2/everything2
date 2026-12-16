@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useIsMobile } from '../../hooks/useMediaQuery'
+import LinkNode from '../LinkNode'
 
 /**
  * SignUp - User registration form
@@ -359,6 +360,18 @@ const SignUp = ({ data, user, e2 }) => {
         <p>
           The email contains some useful information, so please read it carefully, print it out on
           high-quality paper, and hang it on your wall in a tasteful frame.
+        </p>
+      </div>
+    )
+  }
+
+  // Already signed in: no form (e2.user.guest is a real boolean)
+  if (user && user.node_id && !user.guest) {
+    return (
+      <div className="signup">
+        <p className="signup__signed-in">
+          You're already signed in as <LinkNode title={user.title} type="user" />.
+          To make another account, sign out first.
         </p>
       </div>
     )

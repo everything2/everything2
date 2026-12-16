@@ -3,6 +3,9 @@ package Everything::Page::e2_penny_jar;
 use Moose;
 extends 'Everything::Page';
 
+# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
+has '+guest_allowed' => ( default => 0 );
+
 =head1 NAME
 
 Everything::Page::e2_penny_jar - E2 Penny Jar

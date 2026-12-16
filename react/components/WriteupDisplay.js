@@ -7,7 +7,7 @@ import AdminModal from './AdminModal'
 import MessageModal from './MessageModal'
 import ConfirmActionModal from './ConfirmActionModal'
 import { renderE2Content } from './Editor/E2HtmlSanitizer'
-import { formatDate } from '../utils/dateFormat'
+import { formatShortDate, formatDateTime } from '../utils/dateFormat'
 import useWeblogGroups from '../hooks/useWeblogGroups'
 import { sendMessage } from '../utils/sendMessage'
 
@@ -287,6 +287,9 @@ const WriteupDisplay = ({ writeup, user, showVoting = true, showMetadata = true,
   // Use !! to ensure boolean (not 0) since user.editor/is_editor may be 0
   const isEditor = !!(user?.editor || user?.is_editor)
   const canVote = !isGuest && !isAuthor
+  // Out of votes: a new vote isn't possible, but a vote already cast can still be changed.
+  const outOfVotes = canVote && !voteState.userVote && user?.votesleft != null && Number(user.votesleft) < 1
+  const spentTitle = 'You have no votes left today'
   // Check coolsleft directly - user needs to have cools remaining and not be guest/author
   const canCool = !isGuest && !isAuthor && (user?.coolsleft || 0) > 0
   const coolCount = coolState.cools?.length || 0
@@ -402,8 +405,8 @@ const WriteupDisplay = ({ writeup, user, showVoting = true, showMetadata = true,
             </span>
             {/* Publication/creation date */}
             <span className="wu_dtcreate">
-              <small className="date" title={formatDate(displayDate)}>
-                {formatDate(displayDate)}
+              <small className="date" title={formatDateTime(displayDate) || undefined}>
+                {formatShortDate(displayDate)}
               </small>
             </span>
           </div>
@@ -500,9 +503,9 @@ const WriteupDisplay = ({ writeup, user, showVoting = true, showMetadata = true,
                             handleVote(node_id, 1, setVoteState, setErrorMessage)
                           }
                         }}
-                        disabled={voteState.userVote === 1}
-                        title="Upvote"
-                        className={`writeup-vote-btn${voteState.userVote === 1 ? ' writeup-vote-btn--upvote-active' : ''}${voteState.userVote === -1 ? ' writeup-vote-btn--faded' : ''}`}
+                        disabled={voteState.userVote === 1 || outOfVotes}
+                        title={outOfVotes ? spentTitle : 'Upvote'}
+                        className={`writeup-vote-btn${voteState.userVote === 1 ? ' writeup-vote-btn--upvote-active' : ''}${voteState.userVote === -1 ? ' writeup-vote-btn--faded' : ''}${outOfVotes ? ' writeup-vote-btn--spent' : ''}`}
                       >
                         <FaCaretUp />
                       </button>
@@ -514,9 +517,9 @@ const WriteupDisplay = ({ writeup, user, showVoting = true, showMetadata = true,
                             handleVote(node_id, -1, setVoteState, setErrorMessage)
                           }
                         }}
-                        disabled={voteState.userVote === -1}
-                        title="Downvote"
-                        className={`writeup-vote-btn${voteState.userVote === -1 ? ' writeup-vote-btn--downvote-active' : ''}${voteState.userVote === 1 ? ' writeup-vote-btn--faded' : ''}`}
+                        disabled={voteState.userVote === -1 || outOfVotes}
+                        title={outOfVotes ? spentTitle : 'Downvote'}
+                        className={`writeup-vote-btn${voteState.userVote === -1 ? ' writeup-vote-btn--downvote-active' : ''}${voteState.userVote === 1 ? ' writeup-vote-btn--faded' : ''}${outOfVotes ? ' writeup-vote-btn--spent' : ''}`}
                       >
                         <FaCaretDown />
                       </button>

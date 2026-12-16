@@ -3,6 +3,9 @@ package Everything::Page::everything_poll_creator;
 use Moose;
 extends 'Everything::Page';
 
+# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
+has '+guest_allowed' => ( default => 0 );
+
 sub buildReactData {
     my ($self, $REQUEST) = @_;
 

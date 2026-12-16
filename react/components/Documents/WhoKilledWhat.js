@@ -50,7 +50,15 @@ const WhoKilledWhat = () => {
     setLoading(true)
     return fetch(`/api/who_killed_what?${api}`, { credentials: 'same-origin' })
       .then((r) => r.json())
-      .then((j) => { setData(j); setLoading(false) })
+      .then((j) => {
+        setData(j)
+        setLoading(false)
+        // With no name asked for, the API shows the viewer's own kills: put that name in the
+        // box so the form reads "And what has <name> been up to?" rather than a blank.
+        if (!params.heavenuser && j && j.target_user) {
+          setForm((f) => (f.heavenuser ? f : { ...f, heavenuser: j.target_user }))
+        }
+      })
       .catch(() => setLoading(false))
   }, [nodeId])
 

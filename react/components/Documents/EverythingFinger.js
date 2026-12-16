@@ -25,7 +25,7 @@ const EverythingFinger = ({ data }) => {
     <div className="e2-finger">
       <div className="e2-finger__header">
         <p className="e2-finger__intro">
-          There are currently <strong>{total}</strong> user{total !== 1 ? 's' : ''} on Everything2
+          There {total === 1 ? 'is' : 'are'} currently <strong>{total}</strong> user{total !== 1 ? 's' : ''} on Everything2
         </p>
       </div>
 

@@ -1,7 +1,7 @@
 import React from 'react'
 import LinkNode from './LinkNode'
 import ParseLinks from './ParseLinks'
-import { formatMessageTimestamp } from '../utils/dateFormat'
+import { formatMessageTimestamp, formatDateTime } from '../utils/dateFormat'
 
 /**
  * MessageList - Reusable component for displaying private messages
@@ -92,7 +92,7 @@ const MessageList = (props) => {
               />
             )}
           </strong>
-          <span className={timestampClass}>
+          <span className={timestampClass} title={formatDateTime(message.timestamp) || undefined}>
             {formatTimestamp(message.timestamp)}
           </span>
         </div>

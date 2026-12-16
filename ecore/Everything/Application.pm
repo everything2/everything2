@@ -855,9 +855,9 @@ sub searchNodeName {
     	if ($useSoundex)
 	    {
     	    $wherestr =
-        		"sw.soundex_value in (SOUNDEX(" .
-				join("), SOUNDEX(", @words) .
-				"))";
+        		"sw.soundex_value in (LEFT(SOUNDEX(" .
+				join("), 10), LEFT(SOUNDEX(", @words) .
+				"), 10))";
     	}
     	else
     	{
@@ -879,9 +879,9 @@ sub searchNodeName {
   			{
   				$rankingstr =
   					"(2 * " . $rankingstr . ") + " .
-  					"SUM((sw.soundex_value = SOUNDEX(" .
-	  				join(")) + (sw.soundex_value = SOUNDEX(", @words) .
-  					")))";
+  					"SUM((sw.soundex_value = LEFT(SOUNDEX(" .
+	  				join("), 10)) + (sw.soundex_value = LEFT(SOUNDEX(", @words) .
+  					"), 10)))";
   				# when using soundex, exact word matches get a weight of 2
   				# and soundex word matches get a weight of 1. Non-exact
   				# soundex matches get no weight.
@@ -965,7 +965,10 @@ sub insertSearchWord {
 			$this->{db}->sqlInsert("searchwords", { 
 				word => $word, 
 				node_id => $node_id,
-				-soundex_value => "SOUNDEX(".$this->{db}->{dbh}->quote($word).")" } 
+				# searchwords.soundex_value is char(10); SOUNDEX() runs longer for long words
+				# (strict mode refuses the insert, non-strict cuts it), so store -- and compare,
+				# in searchNodeName -- the first 10 characters.
+				-soundex_value => "LEFT(SOUNDEX(".$this->{db}->{dbh}->quote($word)."), 10)" } 
 			); 
 		}
 	}
@@ -6639,7 +6642,7 @@ sub node_by_id
   # isn't a real node hashref resolves to nothing here so callers get a clean
   # "no such node" instead of a strict-refs die downstream (#4142 bookmark path).
   unless (ref($node) eq 'HASH') {
-    $this->devLog("node_by_id: getNodeById returned no node hashref for id $id");
+    $this->devLog("node_by_id: getNodeById returned no node hashref for id " . ($id // 'undef'));
     return;
   }
   return $this->get_blessed_node($node);

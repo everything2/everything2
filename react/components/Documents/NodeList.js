@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { formatDateTime } from '../../utils/dateFormat'
 import LinkNode from '../LinkNode'
 
 /**
@@ -138,7 +139,7 @@ const NodeList = ({ data, user }) => {
                   {/* Publish date */}
                   <td className="nodelist__cell--nowrap">
                     <span className="date nodelist__date">
-                      {writeup.publishtime}
+                      {formatDateTime(writeup.publishtime) || writeup.publishtime}
                     </span>
                   </td>
 
