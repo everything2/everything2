@@ -384,7 +384,7 @@ const EverythingsMostWanted = ({ data }) => {
       )}
 
       {/* Sheriff/admin bounty removal section */}
-      {(is_sheriff || is_admin) && (
+      {!!(is_sheriff || is_admin) && (
         <div className="emw__section">
           <hr className="emw__hr" />
           {is_admin ? (

@@ -5,7 +5,7 @@ import LinkNode from '../LinkNode'
  * Decloaker - Removes user's cloaked status
  *
  * On mount, calls the set_cloaked API to uncloak the user and update global state.
- * Provides a button to recloak. If guest, shows access denied message.
+ * Members who can cloak get a button to recloak. If guest, shows access denied message.
  * Quote is from Shakespeare's All's Well That Ends Well (Parolles).
  */
 const Decloaker = ({ data, e2 }) => {
@@ -71,7 +71,7 @@ const Decloaker = ({ data, e2 }) => {
         <em>Or to drown my clothes, and say I was stripped.</em> --- <LinkNode title="Parolles" />
       </p>
       <p>{message}</p>
-      {data.success && hasUncloaked && !isCloaked && (
+      {!!data.success && !!data.can_cloak && hasUncloaked && !isCloaked && (
         <p>
           <button onClick={handleRecloak} disabled={isLoading}>
             {isLoading ? 'Working...' : 'Back into the shadows'}

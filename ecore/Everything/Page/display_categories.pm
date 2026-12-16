@@ -62,6 +62,9 @@ sub buildReactData {
     $author_restrict = "AND n.author_user = $maintainer_id" if $maintainer_id > 0;
 
     my $start_at = $page * $PAGE_SIZE;
+    # One row past the page tells us whether a next page exists (a full last page
+    # used to offer an empty next one).
+    my $fetch = $PAGE_SIZE + 1;
 
     # Query categories
     my $sql = qq{
@@ -74,14 +77,16 @@ sub buildReactData {
         $author_restrict
         AND n.title NOT LIKE '%\\_root'
         ORDER BY $order_by
-        LIMIT $start_at, $PAGE_SIZE
+        LIMIT $start_at, $fetch
     };
 
     my $sth = $DB->{dbh}->prepare($sql);
     $sth->execute();
 
     my @categories;
+    my $has_more = 0;
     while (my $row = $sth->fetchrow_hashref) {
+        if (@categories >= $PAGE_SIZE) { $has_more = 1; last; }
         my $is_public = ($guest_user_id == $row->{author_user});
         my $is_usergroup = ($row->{maintainer_type} == $usergroup_type->{node_id});
 
@@ -98,8 +103,8 @@ sub buildReactData {
             can_contribute => $can_contribute ? \1 : \0,
         };
     }
+    $sth->finish;
 
-    my $has_more = (scalar(@categories) >= $PAGE_SIZE);
 
     return {
         displayCategories => {

@@ -88,3 +88,15 @@ describe('EverythingsMostWanted (API-backed)', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('not yet eligible'))
   })
 })
+
+// A member who is neither sheriff nor admin saw a stray "0" above the board (#4873)
+describe('EverythingsMostWanted for an ordinary member', () => {
+  it('shows no stray 0 and no sheriff tools', () => {
+    const { container } = render(<EverythingsMostWanted data={{
+      bounties: [], justice_served: [], can_post: 0, has_bounty: 0, is_sheriff: 0, is_admin: 0,
+    }} />)
+    expect(screen.queryByText(/authority to delete/)).toBeNull()
+    const strays = [...container.querySelector('.emw').childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim() === '0')
+    expect(strays).toEqual([])
+  })
+})

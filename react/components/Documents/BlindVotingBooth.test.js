@@ -68,3 +68,26 @@ describe('BlindVotingBooth author reveal', () => {
     expect(global.fetch).toHaveBeenCalledWith('/api/vote/writeup/999', expect.any(Object))
   })
 })
+
+// The sidebar vote count follows a booth vote (#4873)
+describe('BlindVotingBooth vote count', () => {
+  afterEach(() => { if (global.fetch && global.fetch.mockRestore) global.fetch.mockRestore() })
+
+  it('tells the page how many votes are left after a vote', async () => {
+    global.fetch = jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ success: true, votes_remaining: 4, reputation: 1 }) }))
+    const seen = []
+    const listener = (e) => seen.push(e.detail)
+    window.addEventListener('e2:userUpdate', listener)
+    render(<BlindVotingBooth data={{
+      type: 'blind_voting_booth',
+      writeup: { node_id: 999, title: 'A Test Writeup', doctext: 'body', reputation: null },
+      parent: { node_id: 1000, title: 'a test node' },
+      votesLeft: 5,
+      nodeId: 42,
+    }} e2={{}} user={{}} />)
+    fireEvent.click(screen.getByTitle('Upvote this writeup'))
+    fireEvent.click(screen.getByText('Cast Vote'))
+    await waitFor(() => expect(seen).toEqual([{ votesleft: 4 }]))
+    window.removeEventListener('e2:userUpdate', listener)
+  })
+})

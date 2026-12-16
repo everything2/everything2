@@ -53,12 +53,10 @@ const MessageInbox = ({ data }) => {
   const [messages, setMessages] = React.useState(
     defaultTab === 'outbox' ? (data.outbox?.messages || []) : (data.inbox?.messages || [])
   )
-  const [totalCount, setTotalCount] = React.useState(
-    defaultTab === 'outbox' ? (data.outbox?.count || 0) : (data.inbox?.count || 0)
-  )
-  const [archivedCount, setArchivedCount] = React.useState(
-    defaultTab === 'outbox' ? (data.outbox?.archivedCount || 0) : (data.inbox?.archivedCount || 0)
-  )
+  // totalCount/archivedCount are the Inbox tab's counts whichever tab opens first;
+  // the Sent tab has its own outboxCount.
+  const [totalCount, setTotalCount] = React.useState(data.inbox?.count || 0)
+  const [archivedCount, setArchivedCount] = React.useState(data.inbox?.archivedCount || 0)
   const [outboxCount, setOutboxCount] = React.useState(data.outbox?.count || 0)
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState(null)

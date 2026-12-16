@@ -76,15 +76,33 @@ describe('E2PennyJar interaction (#4453)', () => {
     expect(screen.getByRole('button', { name: /give!/i })).toBeDisabled()
   })
 
-  it('shows the donate prompt (no buttons) when the jar is empty', () => {
+  it('shows the donate prompt with Give still available when the jar is empty (#4873)', () => {
     render(<E2PennyJar data={{ type: 'e2_penny_jar', user_gp: 5, pennies_in_jar: 0, can_interact: 1 }} />)
     expect(screen.getByText(/donate one/i)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /give!/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /give!/i })).toBeEnabled()
   })
 
   it('renders a hard error banner (guest/opt-out) with no controls', () => {
     render(<E2PennyJar data={{ type: 'e2_penny_jar', error: 'You must be logged in to touch the pennies.' }} />)
     expect(screen.getByText(/logged in to touch the pennies/i)).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+// An empty jar hid the Give button too, so nobody could refill it (#4873)
+describe('E2PennyJar when empty', () => {
+  afterEach(() => { jest.restoreAllMocks(); delete global.fetch })
+
+  it('keeps Give (and disables Take) so the jar can be refilled', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: 1, message: 'You gave a penny to the jar!', pennies_in_jar: 1, user_gp: 4 }),
+    })
+    render(<E2PennyJar data={{ type: 'e2_penny_jar', user_gp: 5, pennies_in_jar: 0, can_interact: 1 }} />)
+    expect(screen.getByText(/no more pennies in the jar/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /take!/i })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /give!/i }))
+    await waitFor(() => expect(screen.getByText(/currently 1 penny in/)).toBeInTheDocument())
+    expect(screen.getByText(/Oh look! It's a jar of pennies!/)).toBeInTheDocument()
   })
 })
