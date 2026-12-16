@@ -202,19 +202,22 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
 }
 
 /**
+ * Who may add to categories: signed in, and Level 2 or an editor. The API enforces
+ * the same rule (Application::can_add_to_categories, #4872); this only decides what
+ * to offer.
+ */
+export const canAddToCategories = (user) => Boolean(
+  user && !user.is_guest && !user.guest &&
+  ((user.level || 0) >= 2 || user.is_editor || user.editor)
+)
+
+/**
  * AddToCategoryButton - Button that opens the AddToCategoryModal
- *
- * Only renders for users level > 1 or editors (matching legacy categoryform behavior)
  */
 export const AddToCategoryButton = ({ nodeId, nodeTitle, nodeType, user, style }) => {
   const [isOpen, setIsOpen] = useState(false)
 
-  // Only show for users level > 1 or editors
-  const canAddToCategory = user && !user.is_guest && !user.guest && (
-    (user.level && user.level > 1) || user.is_editor || user.editor
-  )
-
-  if (!canAddToCategory) return null
+  if (!canAddToCategories(user)) return null
 
   return (
     <>

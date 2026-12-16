@@ -3963,7 +3963,7 @@ All category endpoints except `create` follow the 200 convention: every error, i
 
 ### POST /api/category/create
 
-Creates a category. Body: `{ "title": "...", "maintainer": <user or usergroup node_id>, "doctext": "..." }`. `maintainer` defaults to the caller and may only be yourself, the public (Guest User) owner, or a usergroup you belong to. If a category with that title already exists, returns `{success: 1, node_id, existing: 1}` without changing it; otherwise `{success: 1, node_id, maintainer}`. This endpoint uses real statuses for some failures: 401 for guests, 400 for a missing title, 403 for a disallowed maintainer or no create permission. A caller on Node Forbiddance gets HTTP 200 `{success: 0, error}` and no category is made.
+Creates a category. Body: `{ "title": "...", "maintainer": <user or usergroup node_id>, "doctext": "..." }`. `maintainer` defaults to the caller and may only be yourself, the public (Guest User) owner, or a usergroup you belong to. If a category with that title already exists, returns `{success: 1, node_id, existing: 1}` without changing it; otherwise `{success: 1, node_id, maintainer}`. This endpoint uses real statuses for some failures: 401 for guests, 400 for a missing title, 403 for a disallowed maintainer or no create permission. A caller on Node Forbiddance, or below Level 2 and not a content editor (the same rule as adding to a category, #4872), gets HTTP 200 `{success: 0, error}` and no category is made.
 
 ### GET /api/category/node_categories?node_id=N
 
@@ -3971,7 +3971,7 @@ Lists the categories that contain a node: `{success: 1, categories: [{node_id, t
 
 ### GET /api/category/list
 
-Returns categories the user can add nodes to, separated into "your categories" (user-owned or usergroup-owned) and "public categories".
+Returns categories the user can add nodes to, separated into "your categories" (user-owned or usergroup-owned) and "public categories" (and, for editors, `other_categories`). Adding to categories takes Level 2 or a content editor (#4872), so members below Level 2 get an error instead of a list.
 
 **Query Parameters:**
 * **node_id** - Optional. If provided, excludes categories that already contain this node
@@ -4013,10 +4013,14 @@ Returns categories the user can add nodes to, separated into "your categories" (
   ```json
   { "success": 0, "error": "Must be logged in" }
   ```
+* Below Level 2 and not an editor
+  ```json
+  { "success": 0, "error": "You need to reach Level 2 to add to categories." }
+  ```
 
 ### POST /api/category/add_member
 
-Adds a node to a category. User must have permission to add to the category.
+Adds a node to a category. The rule (`Application::can_add_to_category`, #4872): signed in, Level 2 or a content editor, and then either an editor (any category), or the category is public (maintained by Guest User), your own, or maintained by a usergroup you're in.
 
 **POST Data (JSON):**
 * **category_id** - Node ID of the category (required)
@@ -4037,6 +4041,10 @@ Adds a node to a category. User must have permission to add to the category.
 **Error Responses:**
 
 * Not logged in
+* Below Level 2 and not an editor
+  ```json
+  { "success": 0, "error": "You need to reach Level 2 to add to categories." }
+  ```
 * User cannot add to this category
   ```json
   { "success": 0, "error": "You cannot add to this category" }

@@ -625,6 +625,7 @@ class E2ReactRoot extends React.Component {
               currentNodeId={this.state.currentNodeId}
               nodeCategories={this.state.nodeCategories}
               updateNodeCategories={(cats) => this.setState({ nodeCategories: cats })}
+              user={this.state.user}
               showNodelet={this.showNodelet}
               nodeletIsOpen={this.state.categories_show}
             />

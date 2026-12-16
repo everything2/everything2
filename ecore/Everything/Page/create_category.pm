@@ -9,7 +9,8 @@ Everything::Page::create_category - Create a new category
 
 =head1 DESCRIPTION
 
-Provides a form for creating new categories. Categories can be maintained by:
+Provides a form for creating new categories, for members at Level 2 or editors
+(the same rule as adding to one). Categories can be maintained by:
 - The creating user only
 - Any noder (public category)
 - Any usergroup the creating user is a member of
@@ -48,6 +49,12 @@ sub buildReactData {
         };
     }
 
+    # Level 2 or an editor, the same rule as adding to a category (#4872): below it,
+    # the page explains instead of showing the form.
+    unless ( $APP->can_add_to_categories( $USER->NODEDATA ) ) {
+        return { type => 'create_category', needs_level => 1 };
+    }
+
     # Get usergroups current user is a member of
     my $csr = $DB->sqlSelectMany(
         'ug.node_id, ug.title',
@@ -76,8 +83,7 @@ sub buildReactData {
         type              => 'create_category',
         usergroups        => \@usergroups,
         category_type_id  => $category_type_id,
-        guest_user_id     => $guest_user_id,
-        low_level_warning => ( $APP->getLevel( $USER->NODEDATA ) <= 1 ) ? 1 : 0
+        guest_user_id     => $guest_user_id
     };
 }
 

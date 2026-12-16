@@ -4,6 +4,7 @@ import LinkNode from '../LinkNode'
 import ConfirmActionModal from '../ConfirmActionModal'
 import { FaPlus, FaSpinner, FaFolder, FaGlobe, FaTimes, FaList, FaSearch, FaUser } from 'react-icons/fa'
 import { fetchWithErrorReporting } from '../../utils/reportClientError'
+import { canAddToCategories } from '../AddToCategoryModal'
 
 /**
  * Categories Nodelet - Shows categories containing this node and allows adding/removing
@@ -16,7 +17,8 @@ import { fetchWithErrorReporting } from '../../utils/reportClientError'
  * - Search filter for finding categories
  */
 const Categories = (props) => {
-  const { currentNodeId, nodeCategories, updateNodeCategories } = props
+  const { currentNodeId, nodeCategories, updateNodeCategories, user } = props
+  const canAdd = canAddToCategories(user)
 
   // State for removal operations
   const [removingFrom, setRemovingFrom] = useState(null)
@@ -251,21 +253,27 @@ const Categories = (props) => {
           </div>
         )}
 
-        {/* Add to category button */}
-        <button onClick={openModal} className="categories-add-btn">
-          <FaPlus size={10} />
-          Add to category
-        </button>
+        {/* Add to category: Level 2 or editors, the rule the API enforces (#4872) */}
+        {canAdd ? (
+          <button onClick={openModal} className="categories-add-btn">
+            <FaPlus size={10} />
+            Add to category
+          </button>
+        ) : (
+          <div className="categories-empty">You can create and add to categories once you reach Level 2.</div>
+        )}
 
-        {/* Footer with create link */}
-        <div className="categories-footer">
-          <LinkNode
-            title="Create category"
-            type="superdoc"
-            display="Create new category"
-            className="categories-create-link"
-          />
-        </div>
+        {/* Footer with create link: creating follows the same rule (#4872) */}
+        {canAdd && (
+          <div className="categories-footer">
+            <LinkNode
+              title="Create category"
+              type="superdoc"
+              display="Create new category"
+              className="categories-create-link"
+            />
+          </div>
+        )}
       </div>
 
       {/* Add to Category Modal */}

@@ -1092,6 +1092,36 @@ sub isEditor
 	return $this->{db}->isApproved($user,$this->{db}->getNode('content editors','usergroup'), $nogods);
 }
 
+# Who may add things to categories (#4872). The one rule, used by the category API,
+# Display Categories and the page data the Add to Category button and Categories
+# nodelet read. It is the historical rule (opcode/category, htmlcode/categoryform):
+# signed in, and Level 2 or a content editor.
+sub can_add_to_categories
+{
+	my ($this, $user) = @_;
+	return 0 if !$user || $this->isGuest($user);
+	return 1 if $this->isEditor($user);
+	return $this->getLevel($user) >= 2 ? 1 : 0;
+}
+
+# ...and to this category: editors anywhere; otherwise a public ("Any Noder")
+# category, your own, or one run by a usergroup you are in. $user and $category are
+# node hashrefs.
+sub can_add_to_category
+{
+	my ($this, $user, $category) = @_;
+	return 0 unless $category && $this->can_add_to_categories($user);
+	return 1 if $this->isEditor($user);
+
+	my $maintainer_id = $category->{author_user} || 0;
+	return 1 if $maintainer_id == $Everything::CONF->guest_user;
+	return 1 if $maintainer_id == $user->{node_id};
+
+	my $maintainer = $this->{db}->getNodeById($maintainer_id);
+	return 0 unless $maintainer && ($maintainer->{type}{title} // '') eq 'usergroup';
+	return $this->inUsergroup($user, $maintainer, 'nogods') ? 1 : 0;
+}
+
 sub isDeveloper
 {
 	my ($this, $user, $nogods) = @_;

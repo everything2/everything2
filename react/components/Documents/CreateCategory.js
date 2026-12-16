@@ -41,7 +41,7 @@ const CreateCategory = ({ data, user = {} }) => {
     usergroups = [],
     category_type_id,
     guest_user_id,
-    low_level_warning
+    needs_level
   } = data
 
   // Viewer's own identity comes from the global user prop (e2.user), not
@@ -233,118 +233,119 @@ const CreateCategory = ({ data, user = {} }) => {
         to see if you can contribute to an existing category.
       </p>
 
-      {low_level_warning === 1 && (
+      {/* Level 2 or editors, the same rule as adding to a category (#4872) */}
+      {needs_level ? (
         <div className="create-category__warning-box">
-          Note that until you are at least Level 2, you can only add your own writeups to categories.
+          You can create and add to categories once you reach Level 2.
         </div>
-      )}
-
-      <form onSubmit={handleSubmit}>
-        <div className="create-category__form-group">
-          <label className="create-category__label">
-            <strong>Category Name:</strong>
-          </label>
-          <input
-            type="text"
-            value={categoryName}
-            onChange={(e) => setCategoryName(e.target.value)}
-            maxLength={255}
-            size={50}
-            className="create-category__text-input"
-            disabled={isSubmitting}
-          />
-        </div>
-
-        <div className="create-category__form-group">
-          <label className="create-category__label">
-            <strong>Maintainer:</strong>
-          </label>
-          <select
-            value={maintainer}
-            onChange={(e) => setMaintainer(e.target.value)}
-            className={`create-category__select${isMobile ? ' create-category__select--mobile' : ''}`}
-            disabled={isSubmitting}
-          >
-            <option value={user_id}>Me ({user_title})</option>
-            <option value={guest_user_id}>Any Noder</option>
-            {usergroups.map((ug) => (
-              <option key={ug.node_id} value={ug.node_id}>
-                {ug.title} (usergroup)
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <fieldset className="create-category__fieldset">
-          <legend className="create-category__legend">Category Description</legend>
-
-          {/* Mode toggle - right aligned */}
-          <div className="create-category__mode-toggle-row">
-            <EditorModeToggle mode={editorMode} onToggle={handleModeToggle} />
-          </div>
-
-          {/* Rich text editor */}
-          {editorMode === 'rich' && editor && (
-            <div className="create-category__editor-wrapper">
-              <MenuBar editor={editor} />
-              <div className="e2-editor-wrapper create-category__editor-padded">
-                <EditorContent editor={editor} />
-              </div>
-            </div>
-          )}
-
-          {/* HTML textarea */}
-          {editorMode === 'html' && (
-            <textarea
-              value={htmlContent}
-              onChange={handleHtmlChange}
-              className="create-category__html-textarea"
-              placeholder="Enter HTML content..."
-              spellCheck={false}
+      ) : (
+        <form onSubmit={handleSubmit}>
+          <div className="create-category__form-group">
+            <label className="create-category__label">
+              <strong>Category Name:</strong>
+            </label>
+            <input
+              type="text"
+              value={categoryName}
+              onChange={(e) => setCategoryName(e.target.value)}
+              maxLength={255}
+              size={50}
+              className="create-category__text-input"
               disabled={isSubmitting}
             />
-          )}
+          </div>
 
-          {/* Preview section */}
-          <div className="create-category__preview-section">
-            <div className="create-category__preview-header">
-              <h4 className="create-category__preview-title">Preview</h4>
-              <button
-                type="button"
-                onClick={() => setShowPreview(!showPreview)}
-                className="create-category__preview-toggle-button"
-              >
-                {showPreview ? 'Hide' : 'Show'}
-              </button>
+          <div className="create-category__form-group">
+            <label className="create-category__label">
+              <strong>Maintainer:</strong>
+            </label>
+            <select
+              value={maintainer}
+              onChange={(e) => setMaintainer(e.target.value)}
+              className={`create-category__select${isMobile ? ' create-category__select--mobile' : ''}`}
+              disabled={isSubmitting}
+            >
+              <option value={user_id}>Me ({user_title})</option>
+              <option value={guest_user_id}>Any Noder</option>
+              {usergroups.map((ug) => (
+                <option key={ug.node_id} value={ug.node_id}>
+                  {ug.title} (usergroup)
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <fieldset className="create-category__fieldset">
+            <legend className="create-category__legend">Category Description</legend>
+
+            {/* Mode toggle - right aligned */}
+            <div className="create-category__mode-toggle-row">
+              <EditorModeToggle mode={editorMode} onToggle={handleModeToggle} />
             </div>
-            {showPreview && (
-              <PreviewContent
-                editor={editor}
-                editorMode={editorMode}
-                htmlContent={htmlContent}
-                previewTrigger={previewTrigger}
+
+            {/* Rich text editor */}
+            {editorMode === 'rich' && editor && (
+              <div className="create-category__editor-wrapper">
+                <MenuBar editor={editor} />
+                <div className="e2-editor-wrapper create-category__editor-padded">
+                  <EditorContent editor={editor} />
+                </div>
+              </div>
+            )}
+
+            {/* HTML textarea */}
+            {editorMode === 'html' && (
+              <textarea
+                value={htmlContent}
+                onChange={handleHtmlChange}
+                className="create-category__html-textarea"
+                placeholder="Enter HTML content..."
+                spellCheck={false}
+                disabled={isSubmitting}
               />
             )}
-          </div>
 
-          {/* Help text */}
-          <div className="create-category__help-text">
-            <strong>Tip:</strong> You can use{' '}
-            <a className="externalLink create-category__help-link" href="/title/E2+Link+Syntax" rel="nofollow" title="/title/E2+Link+Syntax">E2 link syntax</a>{' '}
-            like <code>[node title]</code> or <code>[display text|node title]</code> to create links.
-          </div>
-        </fieldset>
+            {/* Preview section */}
+            <div className="create-category__preview-section">
+              <div className="create-category__preview-header">
+                <h4 className="create-category__preview-title">Preview</h4>
+                <button
+                  type="button"
+                  onClick={() => setShowPreview(!showPreview)}
+                  className="create-category__preview-toggle-button"
+                >
+                  {showPreview ? 'Hide' : 'Show'}
+                </button>
+              </div>
+              {showPreview && (
+                <PreviewContent
+                  editor={editor}
+                  editorMode={editorMode}
+                  htmlContent={htmlContent}
+                  previewTrigger={previewTrigger}
+                />
+              )}
+            </div>
 
-        <div className="create-category__form-group">
-          <button
-            type="submit"
-            className="create-category__submit-button"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? 'Creating...' : 'Create It!'}
-          </button>
-        </div>
-      </form>
+            {/* Help text */}
+            <div className="create-category__help-text">
+              <strong>Tip:</strong> You can use{' '}
+              <a className="externalLink create-category__help-link" href="/title/E2+Link+Syntax" rel="nofollow" title="/title/E2+Link+Syntax">E2 link syntax</a>{' '}
+              like <code>[node title]</code> or <code>[display text|node title]</code> to create links.
+            </div>
+          </fieldset>
+
+          <div className="create-category__form-group">
+            <button
+              type="submit"
+              className="create-category__submit-button"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Creating...' : 'Create It!'}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
   )
 }

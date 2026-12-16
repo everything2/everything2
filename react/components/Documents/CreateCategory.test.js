@@ -146,3 +146,23 @@ describe('CreateCategory links', () => {
     expect(links(container)).toEqual([['logged in', '/title/login']])
   })
 })
+
+// Creating follows the adding rule: Level 2 or an editor (#4872)
+describe('CreateCategory below Level 2', () => {
+  const member = { node_id: 5, title: 'normaluser1', level: 0 }
+
+  it('explains the rule instead of showing the form', () => {
+    const { container } = render(<CreateCategory data={{ type: 'create_category', needs_level: 1 }} user={member} />)
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.querySelector('.create-category__warning-box').textContent)
+      .toBe('You can create and add to categories once you reach Level 2.')
+    // The intro and its links still show.
+    expect(container.textContent).toContain("normaluser1's Favorite Movies")
+  })
+
+  it('shows the form, with no note, when the page allows it', () => {
+    const { container } = render(<CreateCategory data={{ guest_user_id: 1, category_type_id: 1522375, usergroups: [] }} user={member} />)
+    expect(container.querySelector('form')).not.toBeNull()
+    expect(container.querySelector('.create-category__warning-box')).toBeNull()
+  })
+})

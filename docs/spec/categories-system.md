@@ -158,16 +158,13 @@ Returns form data:
 ```perl
 {
   type              => 'create_category',
-  user_id           => $user_id,
-  user_title        => $USER->title,
   usergroups        => \@usergroups,  # Groups user belongs to
   category_type_id  => 1522375,
   guest_user_id     => $guest_user_id,
-  low_level_warning => 1  # If level <= 1
 }
 ```
 
-(The page also returns `error`/`mustLogin` for guests and `error`/`forbidden` for users with a `nodelock` row. It does not return `user_id`/`user_title`.)
+(The page also returns `error`/`mustLogin` for guests, `error`/`forbidden` for users with a `nodelock` row, and `{ type, needs_level => 1 }` for members below Level 2 who aren't content editors: creating a category follows the same rule as adding to one (#4872), so the page shows a note instead of the form and `POST /api/category/create` refuses. The viewer's id and title come from the global `user` prop.)
 
 ### React Form: CreateCategory.js
 
