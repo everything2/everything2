@@ -41,12 +41,6 @@ describe('MyBigWriteupList (fetch-driven)', () => {
     expect(url).toContain('delimiter=%7C')
   })
 
-  it('renders the guest state message', async () => {
-    global.fetch = mockFetch({ success: 0, state: 'guest' })
-    const { container } = render(<MyBigWriteupList user={{}} />)
-    await waitFor(() => expect(container.textContent).toMatch(/need an account/i))
-  })
-
   it('maps error states to copy (user_not_found interpolates the name)', async () => {
     global.fetch = mockFetch({ success: 0, state: 'user_not_found', username: 'ghost' })
     const { container } = render(<MyBigWriteupList user={{}} />)

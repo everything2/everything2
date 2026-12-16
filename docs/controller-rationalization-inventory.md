@@ -161,7 +161,7 @@ non-trivial SSR seam worth a shared role. **AdminBestowTool** backs websterbless
 **The 4 mixins (the canonical gates):**
 | Mixin | Gate | API equivalent |
 |---|---|---|
-| `NoGuest` | not guest → RedirectLogin | `return … if $user->is_guest` |
+| `NoGuest` | not guest → RedirectLogin (302 to login `?return=<page>`, #4895; pure gates via `Everything::PureGates::no_guest`) | `return … if $user->is_guest` |
 | `Permissive` | always OK | (no gate) |
 | `StaffOnly` | `is_editor` | `return … unless $user->is_editor` |
 | `StaffOrDeveloper` | `is_editor \|\| is_developer` | `unless is_editor \|\| is_developer` |

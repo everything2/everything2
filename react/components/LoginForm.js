@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import LinkNode from './LinkNode'
+import { returnPathFromLocation } from '../utils/returnPath'
 
 /**
  * LoginForm - Reusable user login form
@@ -19,6 +20,10 @@ import LinkNode from './LinkNode'
  * @param {boolean} showSignUpLink - Show sign up link (nodelet mode, default: true)
  * @param {boolean} autoFocus - Auto-focus the username field (default: true)
  * @param {string} loginMessage - Optional error/info message to display
+ * @param {string} redirectTo - Where to go after signing in (default: stay on this page). A valid
+ *   ?return= on the current URL wins over it, so every sign-in form on the login page (the page
+ *   itself, the sidebar nodelet, the mobile modal) brings the visitor back to the page they asked
+ *   for (#4895).
  */
 
 const LoginForm = ({
@@ -29,7 +34,8 @@ const LoginForm = ({
   showForgotPassword = true,
   showSignUpLink = true,
   autoFocus = true,
-  loginMessage = ''
+  loginMessage = '',
+  redirectTo = null
 }) => {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -63,6 +69,11 @@ const LoginForm = ({
         // Login successful
         if (onSuccess) {
           onSuccess({ username })
+        }
+        const target = returnPathFromLocation() || redirectTo
+        if (target) {
+          window.location.assign(target)
+          return
         }
         // Reload page to apply session
         // Strip any op= parameter to avoid re-triggering opcodes like logout

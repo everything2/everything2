@@ -3,6 +3,9 @@ package Everything::Page::voting_oracle;
 use Moose;
 extends 'Everything::Page';
 
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
+
 =head1 NAME
 
 Everything::Page::voting_oracle - Display user's voting statistics
@@ -27,13 +30,6 @@ sub buildReactData {
     my $DB = $self->DB;
     my $APP = $self->APP;
     my $user = $REQUEST->user;
-
-    # Guest users can't see voting stats
-    if ($APP->isGuest($user->NODEDATA)) {
-        return {
-            is_guest => 1
-        };
-    }
 
     my $user_id = $user->NODEDATA->{node_id};
 

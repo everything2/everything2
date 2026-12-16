@@ -19,7 +19,6 @@ import { loadEditorContent } from '../Editor/setEditorContent'
  * (no reload) via history.pushState. Creating a discussion still POSTs to
  * /api/debatecomments/action/create (unchanged) and navigates to the new node.
  */
-const GUEST_COPY = 'If you logged in, you would be able to strike up long-winded conversations with your buddies'
 const NO_UG_COPY = 'You have no usergroups! Find some friends first, and then start a discussion with them.'
 const ACCESS_DENIED_COPY = 'You are not a member of the selected usergroup.'
 
@@ -75,9 +74,6 @@ const UsergroupDiscussions = ({ user }) => {
     <p className="ug-discussions__see-also">See also <LinkNode title="usergroup message archive" /></p>
   )
 
-  if (state === 'guest') {
-    return <div className="ug-discussions">{seeAlso}<p>{GUEST_COPY}</p></div>
-  }
   if (state === 'no_usergroups') {
     return <div className="ug-discussions">{seeAlso}<p>{NO_UG_COPY}</p></div>
   }

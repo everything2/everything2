@@ -7,7 +7,7 @@ import RegistryFooter from '../shared/RegistryFooter'
  *
  * Fetch-driven (#4548): the Page is a pure gate; this fetches GET /api/the_registries. The
  * "include empty" toggle refetches in place and pushes the URL (no full-page reload, was a
- * window.location assignment). Login-required: the API returns state:'guest' for guests.
+ * window.location assignment). Members only: the server sends guests to the login page.
  */
 const TheRegistries = () => {
   const [data, setData] = useState(null)
@@ -42,17 +42,7 @@ const TheRegistries = () => {
     return <div className="the-registries"><p>Loading...</p></div>
   }
 
-  const { state, registries = [], count, include_empty } = data || {}
-
-  if (state === 'guest') {
-    return (
-      <div className="the-registries">
-        <p className="the-registries__guest-message">
-          ...first, you'd better log in.
-        </p>
-      </div>
-    )
-  }
+  const { registries = [], count, include_empty } = data || {}
 
   const showEmpty = Boolean(include_empty)
 

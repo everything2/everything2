@@ -3,6 +3,9 @@ package Everything::Page::wheel_of_surprise;
 use Moose;
 extends 'Everything::Page';
 
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
+
 sub buildReactData {
     my ( $self, $REQUEST ) = @_;
 

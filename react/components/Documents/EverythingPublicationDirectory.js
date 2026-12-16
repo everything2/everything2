@@ -28,7 +28,7 @@ const EverythingPublicationDirectory = () => {
   // Reaching success:1 means the API let this viewer in (thepub or admin), which is exactly
   // the group that may open a debate -- so the create form is gated on that, not on a
   // hardcoded can_create flag the server used to ship.
-  const { success = 0, state, debates = [] } = data || {}
+  const { success = 0, debates = [] } = data || {}
 
   if (loading) {
     return <div className="e2-pub-directory"><p>Loading...</p></div>
@@ -38,9 +38,7 @@ const EverythingPublicationDirectory = () => {
     return (
       <div className="e2-pub-directory">
         <p className="e2-pub-directory__error">
-          {state === 'guest'
-            ? 'Please log in first.'
-            : 'Access denied. This page is restricted to thepub usergroup members and admins.'}
+          Access denied. This page is restricted to thepub usergroup members and admins.
         </p>
       </div>
     )

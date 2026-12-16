@@ -2,7 +2,7 @@ import React from 'react'
 import { render, waitFor } from '@testing-library/react'
 import RecentRegistryEntries from './RecentRegistryEntries'
 
-// Fetch-driven (#4548): GET /api/recent_registry_entries on mount. Login-required -> state:'guest'.
+// Fetch-driven (#4548): GET /api/recent_registry_entries on mount. Members only: the server sends guests to the login page.
 const jsonFetch = (p) => jest.fn(() => Promise.resolve({ json: () => Promise.resolve(p) }))
 afterEach(() => { delete global.fetch; jest.restoreAllMocks() })
 
@@ -18,11 +18,6 @@ describe('RecentRegistryEntries (fetch-driven #4548)', () => {
     expect(container.textContent).toMatch(/alice/)
   })
 
-  it('shows the guest message on state:guest', async () => {
-    global.fetch = jsonFetch({ success: 0, state: 'guest' })
-    const { container } = render(<RecentRegistryEntries />)
-    await waitFor(() => expect(container.textContent).toMatch(/if you logged in/i))
-  })
   it('renders entries with E2 links and keeps only allowed markup', async () => {
     global.fetch = jsonFetch({
       success: 1,

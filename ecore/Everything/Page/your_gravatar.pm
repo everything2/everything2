@@ -3,6 +3,9 @@ package Everything::Page::your_gravatar;
 use Moose;
 extends 'Everything::Page';
 
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
+
 # Mason2 template removed - page now uses React via buildReactData()
 # Content-only optimization: Gravatar URLs pre-computed server-side
 # - All static gravatar URLs computed once

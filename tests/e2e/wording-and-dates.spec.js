@@ -4,7 +4,7 @@ const { loginAs, loginAsRoot } = require('./fixtures/auth')
 
 /**
  * Wording, dates and search engines (#4875):
- *   - a guest (as a crawler sees it): Message Inbox and a missing node are noindex; a public page isn't;
+ *   - a guest (as a crawler sees it): a missing node is noindex; a public page isn't;
  *   - a member with no votes left: a writeup's vote buttons are greyed out and say why;
  *     the writeup's date and Everything New Nodes use the shared date style; Sign Up says they're
  *     already signed in instead of showing the form;
@@ -34,10 +34,7 @@ test('wording, dates and robots tags', async ({ browser }) => {
 
   await demo.scenario('wording-and-dates', [visitor], async () => {
     // ---- a guest, as a search engine sees the site ----
-    await demo.step(page, 'a guest opens Message Inbox')
-    await page.goto('/title/Message%20Inbox')
-    expect(await robots()).toBe('noindex,follow')
-    await demo.note(visitor, 'robots tag on Message Inbox', 'noindex,follow')
+    // Sign-in pages send a guest to the login page (#4895); signin-return-path.spec.js covers that.
 
     await demo.step(page, 'opens a node that does not exist')
     await page.goto(`/title/No such node ${Date.now()}`)

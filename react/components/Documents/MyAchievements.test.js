@@ -5,6 +5,14 @@ import fixture from '../../__fixtures__/pagestate/my_achievements.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
 // pinning the int-typed contract (#4152/#4108).
 describe('MyAchievements (real pagestate fixture)', () => {
+  // The page checks for new achievements when it opens; answer that with a refusal so the captured
+  // list stays as rendered.
+  beforeEach(() => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0 }) })
+  })
+  afterEach(() => {
+    delete global.fetch
+  })
   it('mounts against the captured payload', () => {
     const { container } = render(<MyAchievements data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
     expect(container).toBeTruthy()
@@ -69,13 +77,6 @@ describe('MyAchievements checks for new achievements when it opens', () => {
     await waitFor(() => expect(global.fetch).toHaveBeenCalled())
     expect(screen.getByText('Old Friend')).toBeTruthy()
     expect(screen.queryByText(/You just earned/)).toBeNull()
-  })
-
-  it("doesn't check for guests", () => {
-    global.fetch = jest.fn()
-    render(<MyAchievements data={{ type: 'my_achievements', guest: 1 }} />)
-    expect(global.fetch).not.toHaveBeenCalled()
-    expect(screen.getByText(/If you logged in/)).toBeTruthy()
   })
 })
 

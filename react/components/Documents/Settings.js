@@ -784,14 +784,6 @@ function Settings({ data, user }) {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [isDirty])
 
-  if (data.error === 'guest') {
-    return (
-      <div className="settings-guest-message">
-        <p>{data.message}</p>
-      </div>
-    )
-  }
-
   return (
     <div className="settings-page">
       <h1>Settings</h1>

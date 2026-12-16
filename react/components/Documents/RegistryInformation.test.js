@@ -2,7 +2,7 @@ import React from 'react'
 import { render, waitFor } from '@testing-library/react'
 import RegistryInformation from './RegistryInformation'
 
-// Fetch-driven (#4548): GET /api/registry_information on mount. Login-required -> state:'guest'.
+// Fetch-driven (#4548): GET /api/registry_information on mount. Members only: the server sends guests to the login page.
 const jsonFetch = (p) => jest.fn(() => Promise.resolve({ json: () => Promise.resolve(p) }))
 afterEach(() => { delete global.fetch; jest.restoreAllMocks() })
 
@@ -24,9 +24,4 @@ describe('RegistryInformation (fetch-driven #4548)', () => {
     await waitFor(() => expect(container.textContent).toMatch(/haven't submitted any registry entries/i))
   })
 
-  it('shows the guest message on state:guest', async () => {
-    global.fetch = jsonFetch({ success: 0, state: 'guest' })
-    const { container } = render(<RegistryInformation />)
-    await waitFor(() => expect(container.textContent).toMatch(/if you logged in/i))
-  })
 })

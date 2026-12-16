@@ -40,14 +40,6 @@ describe('MessageInbox', () => {
     delete global.fetch
   })
 
-  it('shows the guest prompt (and no network) for a guest payload', () => {
-    global.fetch = jest.fn()
-    render(<MessageInbox data={{ error: 'guest', message: 'You must be logged in.' }} />)
-    expect(screen.getByRole('heading', { name: /message inbox/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /log in/i })).toBeInTheDocument()
-    expect(global.fetch).not.toHaveBeenCalled()
-  })
-
   it('seeds the message list + inbox count from data (no mount fetch)', () => {
     global.fetch = jest.fn()
     render(<MessageInbox data={inboxData()} />)

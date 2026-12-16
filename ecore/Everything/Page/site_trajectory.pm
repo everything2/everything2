@@ -3,6 +3,9 @@ package Everything::Page::site_trajectory;
 use Moose;
 extends 'Everything::Page';
 
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
+
 =head1 Everything::Page::site_trajectory
 
 React page for Site Trajectory - historical site statistics.

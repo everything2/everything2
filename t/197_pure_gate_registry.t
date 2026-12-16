@@ -55,6 +55,7 @@ my @expected = qw(
     popular_registries create_a_registry
     everything_data_pages edev_documentation_index
     everything_document_directory everything_publication_directory
+    login
 );
 for my $name (@expected) {
     ok(exists $reg->{$name}, "registry has '$name'");
@@ -96,6 +97,19 @@ my $out = $gate->buildReactData(undef);
 is_deeply($out, { type => 'reputation_graph', layout => 'horizontal' }, 'buildReactData returns the payload');
 $out->{type} = 'mutated';
 is($gate->buildReactData(undef)->{type}, 'reputation_graph', 'buildReactData returns a copy (registry not mutated)');
+
+# Members-only gates (#4895): each is a registered gate, and the page table builds it with
+# Security::NoGuest so a guest is sent to the login page.
+my $no_guest = Everything::PureGates::no_guest();
+ok(scalar(keys %$no_guest), 'no_guest() lists members-only gates');
+for my $name (sort keys %$no_guest) {
+    ok(exists $reg->{$name}, "members-only '$name' is a registered gate");
+}
+require Everything::PureGatePage::NoGuest;
+my $members = Everything::PureGatePage::NoGuest->new(content => { type => 'noding_speedometer' });
+isa_ok($members, 'Everything::PureGatePage', 'the members-only gate');
+ok($members->does('Everything::Security::NoGuest'), '  carries Security::NoGuest');
+ok(!$gate->does('Everything::Security::NoGuest'), '  and the ordinary gate does not');
 
 # The folded-in modules must be GONE -- otherwise a stale .pm would shadow the registry.
 for my $name (@expected) {

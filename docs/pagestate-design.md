@@ -277,7 +277,8 @@ blob) **stashes `$e2` on the request** (`pagestate_e2`); the facade returns that
 the facade applies the same node-level access rules as the page path (`NodeBase::canReadNode` →
 permission-denied node; `Application::canSeeDraft` for drafts → not-found node). If the controller
 answers with a non-200 response (redirect/forward), the facade returns
-`{success:0, error:'not available', status, redirect}` instead of building data another way. The
+`{success:0, error:'not available', status, redirect, login_required}` instead of building data
+another way (`login_required` marks a members-only page's redirect to the login page, #4895). The
 rendered HTML is printed into the STDOUT capture, which app.psgi discards for the return-based API
 path. Result: the facade output is **identical to the inline render for every node type**, supports
 `?displaytype=`, and the controller's post-override `contentData` gets normalized too. (Caveat: it

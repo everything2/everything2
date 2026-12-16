@@ -21,20 +21,14 @@ describe('BetweenTheCracks (real pagestate fixture)', () => {
   })
 })
 
-describe('BetweenTheCracks guest gating (#4390 user-prop)', () => {
-  it('shows the guest message when user.guest is true', () => {
-    const { container } = render(<BetweenTheCracks data={{}} user={{ guest: true }} />)
-    expect(container.textContent).toMatch(/you fall between the cracks yourself/i)
-  })
-  it('does not show the guest message when user.guest is false', () => {
+// Guests never reach this page: the server sends them to the login page (#4895).
+describe('BetweenTheCracks member view', () => {
+  it('shows the search', () => {
     const { container } = render(<BetweenTheCracks data={{}} user={{ guest: false }} />)
-    expect(container.textContent).not.toMatch(/you fall between the cracks yourself/i)
     expect(container.textContent).toMatch(/fallen between the cracks/i)
   })
   it('does not crash when user is undefined', () => {
     const { container } = render(<BetweenTheCracks data={{}} user={undefined} />)
-    expect(container).toBeTruthy()
-    // undefined user => not guest => normal (non-guest) view renders
-    expect(container.textContent).not.toMatch(/you fall between the cracks yourself/i)
+    expect(container.textContent).toMatch(/fallen between the cracks/i)
   })
 })

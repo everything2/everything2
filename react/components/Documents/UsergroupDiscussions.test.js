@@ -3,7 +3,7 @@ import { render, waitFor, fireEvent } from '@testing-library/react'
 import UsergroupDiscussions from './UsergroupDiscussions'
 
 // #4541: fetch-driven. GET /api/usergroup_discussions on mount; usergroup selector + pagination
-// refetch in place via history.pushState. Guest/no_usergroups/access_denied copy owned by React.
+// refetch in place via history.pushState. no_usergroups/access_denied copy owned by React.
 
 const setLocation = (href) => {
   const u = new URL(href)
@@ -19,11 +19,6 @@ beforeEach(() => { setLocation('http://localhost/?node_id=500'); window.e2 = { n
 afterEach(() => { delete global.fetch; delete window.e2; jest.restoreAllMocks() })
 
 describe('UsergroupDiscussions — fetch + states (#4541)', () => {
-  it('renders the guest copy when the API refuses', async () => {
-    global.fetch = mockFetch({ success: 0, state: 'guest' })
-    const { container } = render(<UsergroupDiscussions user={{ guest: true }} />)
-    await waitFor(() => expect(container.textContent).toMatch(/long-winded conversations/i))
-  })
 
   it('renders the no_usergroups copy', async () => {
     global.fetch = mockFetch({ success: 0, state: 'no_usergroups' })

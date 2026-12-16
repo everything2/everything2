@@ -4,17 +4,8 @@ import React from 'react';
  * RandomNodeshells - Random nodeshell generator
  * Styles in CSS: .random-nodeshells__*
  */
-const RandomNodeshells = ({ data, user }) => {
-  const { message, num_searched, num_found, nodeshells = [] } = data;
-  const isGuest = !!user?.guest;
-
-  if (isGuest) {
-    return (
-      <div className="random-nodeshells">
-        <p className="random-nodeshells__guest-message">{message}</p>
-      </div>
-    );
-  }
+const RandomNodeshells = ({ data }) => {
+  const { num_searched, num_found, nodeshells = [] } = data;
 
   return (
     <div className="random-nodeshells">

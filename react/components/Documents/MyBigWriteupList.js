@@ -75,19 +75,6 @@ const MyBigWriteupList = ({ user }) => {
     )
   }
 
-  if (state === 'guest') {
-    return (
-      <div className="my-big-writeup-list">
-        <p>
-          You need an account to access this node.
-          <br />
-          <br />
-          Why not <LinkNode title="Sign Up" /> one?
-        </p>
-      </div>
-    )
-  }
-
   if (state && ERROR_COPY[state]) {
     return (
       <div className="my-big-writeup-list">

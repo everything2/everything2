@@ -3,7 +3,7 @@ import { render, waitFor, fireEvent } from '@testing-library/react'
 import CreateARegistry from './CreateARegistry'
 
 // Fetch-driven (#4550): the Page is a pure gate; GET /api/create_a_registry gates the form.
-// state:'guest' for guests; can_create false shows the level warning; creation POSTs /api/node/create.
+// Members only (the server sends guests to the login page); can_create false shows the level warning; creation POSTs /api/node/create.
 const jsonFetch = (p) => jest.fn(() => Promise.resolve({ json: () => Promise.resolve(p) }))
 afterEach(() => { delete global.fetch; jest.restoreAllMocks() })
 
@@ -23,12 +23,6 @@ describe('CreateARegistry (fetch-driven #4550)', () => {
     expect(container.textContent).toMatch(/level 8/)
     expect(container.textContent).toMatch(/Your current level: 3/)
     expect(container.querySelector('.create-registry__form')).toBeFalsy()
-  })
-
-  it('shows the guest message on state:guest', async () => {
-    global.fetch = jsonFetch({ success: 0, state: 'guest' })
-    const { container } = render(<CreateARegistry />)
-    await waitFor(() => expect(container.textContent).toMatch(/must be logged in to create a registry/i))
   })
 
   // #4554: the chosen answer style + description must reach the server. The old submit posted

@@ -18,11 +18,9 @@ const readFilters = () => {
  *
  * Fetch-driven (#4557): the Page is a pure gate; this reads the filters off the URL and fetches
  * GET /api/everything_document_directory. Filtering refetches in place (history.pushState) instead
- * of POSTing the page. Login-required: the API returns state:'guest' for guests.
+ * of POSTing the page. Members only: the server sends guests to the login page.
  */
 const EverythingDocumentDirectory = ({ e2, user }) => {
-  // NB: every hook runs before any early return -- the previous version returned for guests above
-  // its useState calls, which is a Rules-of-Hooks violation.
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sortOrder, setSortOrder] = useState('0');
@@ -70,8 +68,7 @@ const EverythingDocumentDirectory = ({ e2, user }) => {
     shown_count,
     limit,
     available_nodetypes = [],
-    is_developer,
-    state
+    is_developer
   } = data || {};
 
   const sortOptions = [
@@ -124,14 +121,6 @@ const EverythingDocumentDirectory = ({ e2, user }) => {
 
   if (loading && !data) {
     return <div className="doc-directory"><p>Loading...</p></div>;
-  }
-
-  if (state === 'guest') {
-    return (
-      <div className="doc-directory">
-        <p>Please log in first.</p>
-      </div>
-    );
   }
 
   return (

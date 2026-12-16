@@ -9,6 +9,7 @@ use Everything::HTMLShell;
 use Everything::PageState;
 use Everything::PureGates;
 use Everything::PureGatePage;
+use Everything::PureGatePage::NoGuest;
 
 has 'PAGE_TABLE' => (isa => "HashRef", is => "ro", builder => "_build_page_table", lazy => 1);
 
@@ -21,13 +22,16 @@ sub _build_page_table
   # payload gets a generic Everything::PureGatePage instance instead of a dedicated
   # Everything::Page::* module. A real module of the same name still wins (checked below), so this
   # is purely additive -- a page can be migrated by deleting its module + adding a registry entry.
-  my $gates = Everything::PureGates::registry();
+  my $gates    = Everything::PureGates::registry();
+  my $no_guest = Everything::PureGates::no_guest();
   foreach my $name (keys %$gates)
   {
     next if exists $table->{$name};
     # buildNodeInfoStructure auto-adds type => $name; mirror that here so page_class sees the same
     # contentData shape the client will (type defaults to the page name, registry payload overrides).
-    $table->{$name} = Everything::PureGatePage->new(content => { type => $name, %{$gates->{$name}} });
+    # Members-only gates send guests to the login page (#4895).
+    my $class = $no_guest->{$name} ? 'Everything::PureGatePage::NoGuest' : 'Everything::PureGatePage';
+    $table->{$name} = $class->new(content => { type => $name, %{$gates->{$name}} });
   }
 
   return $table;
@@ -291,15 +295,12 @@ sub layout
     script_nonce => ($REQUEST->can('script_nonce') ? $REQUEST->script_nonce : ''),
   );
 
-  # Keep search engines off pages with nothing of their own to index (#4875): the missing-node /
-  # search results page, and pages that only make sense signed in (a Page with guest_allowed => 0)
-  # when a guest -- which is what a crawler is -- gets the sign-in message.
-  if ($node && $REQUEST) {
-    my $node_id = $node->node_id;
-    my $page    = $REQUEST->can('page_class_instance') ? $REQUEST->page_class_instance : undef;
-    if ( ( $node_id // 0 ) == $self->CONF->search_results
-      || ( $REQUEST->is_guest && $page && $page->can('guest_allowed') && !$page->guest_allowed ) )
-    {
+  # Keep search engines off pages with nothing of their own to index: the missing-node / search
+  # results page (#4875) and Permission Denied (#4895). Pages that need a signed-in member never
+  # get here for a guest -- Security::NoGuest sends them to the login page.
+  if ($node) {
+    my $node_id = $node->node_id // 0;
+    if ( $node_id == $self->CONF->search_results || $node_id == $self->CONF->permission_denied ) {
       $shell_params{meta_robots_index} = 'noindex';
     }
   }

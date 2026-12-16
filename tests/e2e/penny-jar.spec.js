@@ -11,9 +11,10 @@ test.describe('E2 Penny Jar (#4454)', () => {
     await page.goto('/title/E2+Penny+Jar');
     await expect(page.getByText(/You currently have/)).toBeVisible();
   });
-  test('a guest is told to log in', async ({ page }) => {
+  test('a guest is sent to the login page (#4895)', async ({ page }) => {
     await visitAsGuest(page);
     await page.goto('/title/E2+Penny+Jar');
-    await expect(page.getByText(/logged in to touch the pennies/i)).toBeVisible();
+    await expect(page).toHaveURL(/\/node\/superdoc\/login\?return=\/title\/E2%2BPenny%2BJar$/);
+    await expect(page.locator('.login-page')).toContainText('Sign in to see that page.');
   });
 });

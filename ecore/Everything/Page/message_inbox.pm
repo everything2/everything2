@@ -3,8 +3,8 @@ package Everything::Page::message_inbox;
 use Moose;
 extends 'Everything::Page';
 
-# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
-has '+guest_allowed' => ( default => 0 );
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
 
 sub buildReactData
 {
@@ -15,15 +15,6 @@ sub buildReactData
   my $user = $REQUEST->user;
   my $VARS = $REQUEST->VARS;
   my $query = $REQUEST->cgi;
-
-  # Guest users can't access message inbox
-  if ($user->is_guest) {
-    return {
-      type => 'message_inbox',
-      error => 'guest',
-      message => 'You must be logged in to view your messages.'
-    };
-  }
 
   my $is_admin = $user->is_admin;
   my $is_editor = $user->is_editor;

@@ -33,19 +33,6 @@ const sanitizeMessageHtml = (html) => {
  * Uses the same visual patterns as the Messages nodelet for consistency.
  */
 const MessageInbox = ({ data }) => {
-  // Handle guest users
-  if (data.error === 'guest') {
-    return (
-      <div className="message-inbox-guest">
-        <h2 className="message-inbox-guest-title">Message Inbox</h2>
-        <p>{data.message}</p>
-        <a href="/title/Login" className="message-inbox-guest-login">
-          Log In
-        </a>
-      </div>
-    )
-  }
-
   // Core state - default to inbox unless page specifies outbox
   const defaultTab = data.defaultTab || 'inbox'
   const [activeTab, setActiveTab] = React.useState(defaultTab)

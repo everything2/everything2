@@ -3,8 +3,8 @@ package Everything::Page::my_recent_writeups;
 use Moose;
 extends 'Everything::Page';
 
-# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
-has '+guest_allowed' => ( default => 0 );
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
 
 =head1 NAME
 
@@ -28,15 +28,6 @@ sub buildReactData {
     my $DB = $self->DB;
     my $APP = $self->APP;
     my $USER = $REQUEST->user;
-
-    # Guest users get a message
-    if ($USER->is_guest) {
-        return {
-            type => 'my_recent_writeups',
-            is_guest => 1,
-            message => "If you logged in, you would know how many writeups you've published recently."
-        };
-    }
 
     my $user_id = $USER->node_id;
 

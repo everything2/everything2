@@ -12,12 +12,10 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer'
  * for anything newly earned (POST /api/achievements/check) and shows the updated list.
  */
 const MyAchievements = ({ data }) => {
-  const { guest } = data
   const [list, setList] = useState(data)
   const [awarded, setAwarded] = useState(0)
 
   useEffect(() => {
-    if (guest) return undefined
     let cancelled = false
     fetch('/api/achievements/check', {
       method: 'POST',
@@ -34,15 +32,7 @@ const MyAchievements = ({ data }) => {
     return () => {
       cancelled = true
     }
-  }, [guest])
-
-  if (guest) {
-    return (
-      <div className="my-achievements">
-        <p>If you logged in, you could see what achievements you've earned here.</p>
-      </div>
-    )
-  }
+  }, [])
 
   const { achieved = [], unachieved = [], achieved_count, total_count } = list
 

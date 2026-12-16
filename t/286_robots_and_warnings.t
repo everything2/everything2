@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 # Search engines and log noise (#4875):
-#   - the missing-node / search results page, and sign-in-only pages served to a guest (a crawler),
-#     are noindex; ordinary public pages stay index,follow; the page and /api/pagestate agree;
+#   - the missing-node / search results page is noindex; ordinary public pages stay index,follow;
+#     the page and /api/pagestate agree (sign-in-only pages now redirect guests: t/287, #4895);
 #   - a legacy non-numeric preference value ("off") doesn't warn on the Settings page;
 #   - node_by_id with no id doesn't warn;
 #   - a title with a long word (SOUNDEX longer than searchwords' char(10)) can be created, and a
@@ -50,10 +50,7 @@ sub pagestate_robots {
 # ---- pages with nothing of their own for a search engine ----
 is( robots("/title/No such node here $$"), 'noindex,follow', 'a missing node is noindex' );
 is( robots('/node/987654321'),             'noindex,follow', 'and so is a missing node id' );
-for my $title ( 'Message Inbox', 'Message Outbox', 'Settings', 'Drafts', 'Create Category', 'E2 Penny Jar' ) {
-    is( robots( '/title/' . uri_escape_utf8($title) ), 'noindex,follow', "$title is noindex for a guest" );
-}
-is( pagestate_robots('Message Inbox'), 'noindex,follow', '  and /api/pagestate says the same' );
+is( pagestate_robots('Findings:'), 'noindex,follow', '  and /api/pagestate says the same' );
 
 # ---- ordinary pages are unchanged ----
 is( robots('/title/Display%20Categories'), 'index,follow', 'a public page stays index,follow' );

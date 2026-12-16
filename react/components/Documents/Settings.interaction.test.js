@@ -38,13 +38,6 @@ describe('Settings save contract', () => {
     delete global.fetch
   })
 
-  it('shows the guest message and fires no network for a guest payload', () => {
-    global.fetch = jest.fn()
-    render(<Settings data={{ error: 'guest', message: 'You must be logged in to change settings.' }} user={undefined} />)
-    expect(screen.getByText(/must be logged in to change settings/i)).toBeInTheDocument()
-    expect(global.fetch).not.toHaveBeenCalled()
-  })
-
   it('keeps Save disabled until something changes', () => {
     global.fetch = jest.fn()
     render(<Settings data={baseData()} user={user} />)

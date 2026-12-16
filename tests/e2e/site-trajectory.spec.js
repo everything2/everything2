@@ -5,7 +5,7 @@ const demo = require('./fixtures/demo')
 /**
  * A member reads Site Trajectory: the last five years, then all the way back to 1999.
  *
- * A signed-out visitor is asked to sign in instead, on both Site Trajectory pages.
+ * A signed-out visitor is sent to the login page instead, from both Site Trajectory pages (#4895).
  *
  * normaluser20 (pw "blah"). No fixtures: the report counts whatever is in the dev site.
  * Watch: `./tools/e2e-demo.sh site-trajectory`.
@@ -42,7 +42,7 @@ test('a member reads Site Trajectory back to 1999', async ({ browser }) => {
   })
 })
 
-test('a signed-out visitor is asked to sign in', async ({ browser }) => {
+test('a signed-out visitor is sent to the login page', async ({ browser }) => {
   test.setTimeout(demo.DEMO ? 180000 : 60000)
   const visitor = await demo.actor(browser, 'a signed-out visitor', '#2f6f8f')
   const { page } = visitor
@@ -52,17 +52,14 @@ test('a signed-out visitor is asked to sign in', async ({ browser }) => {
 
     for (const title of ['Site Trajectory', 'Site Trajectory 2']) {
       await demo.step(page, `opens ${title}`)
-      await page.goto(`/title/${encodeURIComponent(title)}`)
-      const report = page.locator('.site-trajectory')
-      await expect(report).toHaveText('Sign in to view Site Trajectory.', { timeout: 10000 })
-      await demo.show(report)
+      const path = `/title/${encodeURIComponent(title)}`
+      await page.goto(path)
+      // Members only (#4895): the login page, set to bring them back.
+      const back = `/node/superdoc/login?return=${path.replace(/%/g, '%25')}`
+      await expect(page).toHaveURL((url) => url.pathname + url.search === back, { timeout: 10000 })
+      const loginPage = page.locator('.login-page')
+      await expect(loginPage).toContainText('Sign in to see that page.', { timeout: 10000 })
+      await demo.show(loginPage)
     }
-
-    await demo.step(page, 'follows the Sign in link')
-    await demo.click(page.locator('.site-trajectory').getByRole('link', { name: 'Sign in' }))
-    await expect(page).toHaveURL(/\/title\/Login/i, { timeout: 10000 })
-    const password = page.locator('.login-page input[type="password"]')
-    await expect(password).toBeVisible({ timeout: 10000 })
-    await demo.show(password)
   })
 })

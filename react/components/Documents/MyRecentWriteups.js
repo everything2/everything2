@@ -5,16 +5,8 @@ import React from 'react';
  * Styles in CSS: .my-recent-writeups__*
  */
 const MyRecentWriteups = ({ data, user = {} }) => {
-  const { is_guest, message, writeup_count, one_year_ago } = data;
+  const { writeup_count, one_year_ago } = data;
   const user_id = user.node_id;
-
-  if (is_guest) {
-    return (
-      <div className="my-recent-writeups">
-        <p className="my-recent-writeups__guest-message">{message}</p>
-      </div>
-    );
-  }
 
   return (
     <div className="my-recent-writeups">

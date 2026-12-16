@@ -5,9 +5,8 @@ import React, { useState, useEffect, useCallback } from 'react';
  * Styles in CSS: .between-cracks__*
  * Shows writeups the user hasn't voted on that have low vote counts
  */
-const BetweenTheCracks = ({ data, user }) => {
+const BetweenTheCracks = ({ data }) => {
   const { error: serverError } = data;
-  const isGuest = !!user?.guest;
 
   const [maxVotes, setMaxVotes] = useState(5);
   const [minRep, setMinRep] = useState('');
@@ -45,27 +44,14 @@ const BetweenTheCracks = ({ data, user }) => {
 
   // Initial fetch on mount
   useEffect(() => {
-    if (!isGuest) {
-      fetchWriteups();
-    }
-  }, [isGuest, fetchWriteups]);
+    fetchWriteups();
+  }, [fetchWriteups]);
 
   // Handle form submission
   const handleSubmit = (e) => {
     e.preventDefault();
     fetchWriteups();
   };
-
-  // Guest message
-  if (isGuest) {
-    return (
-      <div className="between-cracks">
-        <p className="between-cracks__guest-message">
-          Undifferentiated from the masses of the streets, you fall between the cracks yourself.
-        </p>
-      </div>
-    );
-  }
 
   // Server error
   if (serverError) {

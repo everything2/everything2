@@ -3,6 +3,9 @@ package Everything::Page::my_achievements;
 use Moose;
 extends 'Everything::Page';
 
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
+
 use Everything::Achievements;
 
 =head1 Everything::Page::my_achievements
@@ -17,8 +20,6 @@ sub buildReactData
 {
     my ( $self, $REQUEST ) = @_;
     my $USER = $REQUEST->user;
-
-    return { type => 'my_achievements', guest => 1 } if $USER->is_guest;
 
     return {
         type => 'my_achievements',

@@ -3,8 +3,8 @@ package Everything::Page::drafts_for_review;
 use Moose;
 extends 'Everything::Page';
 
-# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
-has '+guest_allowed' => ( default => 0 );
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
 
 =head1 NAME
 
@@ -29,15 +29,6 @@ sub buildReactData {
     my $DB = $self->DB;
     my $APP = $self->APP;
     my $user = $REQUEST->user;
-
-    # Guest users cannot see drafts
-    if ($user->is_guest) {
-        return {
-            type => 'drafts_for_review',
-            error => 'guest',
-            message => 'Only logged-in users can see drafts.'
-        };
-    }
 
     my $is_editor = $user->is_editor;
 

@@ -3,8 +3,8 @@ package Everything::Page::settings;
 use Moose;
 extends 'Everything::Page';
 
-# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
-has '+guest_allowed' => ( default => 0 );
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
 
 use Everything::Constants;
 
@@ -39,15 +39,6 @@ sub buildReactData
   my $DB = $self->DB;
   my $user = $REQUEST->user;
   my $VARS = $REQUEST->VARS;
-
-  # Guest users can't access settings
-  if ($user->is_guest) {
-    return {
-      type => 'settings',
-      error => 'guest',
-      message => 'You must be logged in to view settings.'
-    };
-  }
 
   # Get all user-facing preferences for Tab 1 (Settings)
   # Note: Force numeric context with int() to ensure JavaScript gets numbers, not strings

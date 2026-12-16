@@ -3,8 +3,8 @@ package Everything::Page::blind_voting_booth;
 use Moose;
 extends 'Everything::Page';
 
-# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
-has '+guest_allowed' => ( default => 0 );
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
 
 ## no critic (RegularExpressions RequireExtendedFormatting RequireLineBoundaryMatching RequireDotMatchAnything)
 ## no critic (ValuesAndExpressions ProhibitMagicNumbers)
@@ -26,15 +26,6 @@ sub buildReactData {
     my $APP = $self->APP;
     my $DB = $self->DB;
     my $user = $REQUEST->user;
-
-    # Guest check
-    if ($user->is_guest) {
-        return {
-            type => 'blind_voting_booth',
-            error => 'guest',
-            message => 'You must be logged in to use the Blind Voting Booth.'
-        };
-    }
 
     my $USER = $user->NODEDATA;
     my $votes_left = int($USER->{votesleft} || 0);

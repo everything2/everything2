@@ -5,10 +5,9 @@ const { loginAs } = require('./fixtures/auth')
 /**
  * The Create Category page's links read as words and go somewhere real (#4870).
  *
- * A guest opens Create Category: it asks them to log in, and the "logged in" link opens the login
- * page. A member opens it: the help links read "Everything2 Help > Everything2 Categories",
- * "category", "usergroup" and "category display page" (not their URLs), and the last one opens
- * Display Categories.
+ * A guest opens Create Category and is sent to the login page (#4895). A member opens it: the
+ * help links read "Everything2 Help > Everything2 Categories", "category", "usergroup" and
+ * "category display page" (not their URLs), and the last one opens Display Categories.
  *
  * Read-only: normaluser11 (pw "blah") only views pages, so it can run beside any other spec.
  */
@@ -29,15 +28,11 @@ test('the Create Category page links read as words', async ({ browser }) => {
   await demo.scenario('create-category-page', [visitor], async () => {
     await demo.step(page, 'opens Create Category as a guest')
     await page.goto('/title/Create%20Category')
-    await expect(body).toContainText('You must be logged in to create a category.', { timeout: 10000 })
-    await noUrlText()
-    const login = body.getByRole('link', { name: 'logged in' })
-    await demo.show(body)
-
-    await demo.step(page, 'follows the "logged in" link')
-    await demo.click(login)
-    await expect(page).toHaveURL(/\/title\/login$/, { timeout: 10000 })
-    await expect(page.locator('#mainbody')).toContainText(/password/i, { timeout: 10000 })
+    // Members only: a guest goes to the login page, which will bring them back (#4895).
+    await expect(page).toHaveURL(/\/node\/superdoc\/login\?return=\/title\/Create%2520Category$/, { timeout: 10000 })
+    const loginPage = page.locator('.login-page')
+    await expect(loginPage).toContainText('Sign in to see that page.', { timeout: 10000 })
+    await demo.show(loginPage)
 
     await demo.step(page, `signs in as ${MEMBER} and opens Create Category`)
     await loginAs(page, MEMBER, 'blah')

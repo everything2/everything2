@@ -140,11 +140,6 @@ describe('CreateCategory links', () => {
     ]))
   })
 
-  it('asks guests to log in with a link to the login page', () => {
-    const { container } = render(<CreateCategory data={{ ...fixture.contentData, mustLogin: true }} e2={fixture} user={{}} />)
-    expect(container.textContent).toContain('You must be logged in to create a category.')
-    expect(links(container)).toEqual([['logged in', '/title/login']])
-  })
 })
 
 // Creating follows the adding rule: Level 2 or an editor (#4872)
