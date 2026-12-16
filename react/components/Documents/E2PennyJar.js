@@ -62,37 +62,33 @@ export default function E2PennyJar({ data }) {
       )}
 
       {pennies < 1 ? (
-        <div>
-          <p>
-            Sorry, there are no more pennies in the jar! Would you like to{' '}
-            <a href="/title/Give+a+penny,+take+a+penny">donate one</a>?
-          </p>
-        </div>
+        <p>Sorry, there are no more pennies in the jar! Would you like to donate one?</p>
       ) : (
-        <div>
+        <>
           <p>Oh look! It's a jar of pennies!</p>
           <p>Would you like to give a penny or take a penny?</p>
+        </>
+      )}
 
-          {canInteract && (
-            <div className="penny-jar__buttons">
-              <button
-                onClick={() => handleAction('give')}
-                disabled={gp < 1 || loading}
-                className="penny-jar__btn penny-jar__btn--give"
-                title={gp < 1 ? 'You need at least 1 GP to give' : ''}
-              >
-                The more you give the more you get. Give!
-              </button>
+      {/* Give stays available when the jar is empty: it's the only way to refill it. */}
+      {canInteract && (
+        <div className="penny-jar__buttons">
+          <button
+            onClick={() => handleAction('give')}
+            disabled={gp < 1 || loading}
+            className="penny-jar__btn penny-jar__btn--give"
+            title={gp < 1 ? 'You need at least 1 GP to give' : ''}
+          >
+            The more you give the more you get. Give!
+          </button>
 
-              <button
-                onClick={() => handleAction('take')}
-                disabled={pennies < 1 || loading}
-                className="penny-jar__btn penny-jar__btn--take"
-              >
-                No! Giving is for the weak. Take!
-              </button>
-            </div>
-          )}
+          <button
+            onClick={() => handleAction('take')}
+            disabled={pennies < 1 || loading}
+            className="penny-jar__btn penny-jar__btn--take"
+          >
+            No! Giving is for the weak. Take!
+          </button>
         </div>
       )}
 

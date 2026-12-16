@@ -157,8 +157,11 @@ sub _create_bounty {
 
     my $data = $REQUEST->JSON_POSTDATA || {};
 
-    my $outlaw = $APP->encodeHTML($data->{outlaw} // '');
-    return $self->_fail('You must specify a node or nodeshell to be filled.') unless $outlaw;
+    # Look titles up as typed: the board renders them as text, so they aren't HTML-escaped
+    # (escaping turned "Salt & Pepper" into a title that doesn't exist).
+    my $outlaw = $data->{outlaw} // '';
+    $outlaw =~ s/^\s+|\s+$//g;
+    return $self->_fail('You must specify a node or nodeshell to be filled.') unless length $outlaw;
 
     my $reward = $data->{reward} // 0;
     $reward = 0 if $reward eq '' || $reward eq 'N/A';
@@ -169,8 +172,10 @@ sub _create_bounty {
     my $comment = $APP->encodeHTML($data->{comment} // '');
     $comment = '&nbsp;' if $comment eq '';
 
+    my $outlaw_node = $DB->getNode($outlaw, 'e2node');
     return $self->_fail("No such node! Your 'Outlaw Node' must be a valid node or nodeshell.")
-        unless $DB->getNode($outlaw, 'e2node');
+        unless $outlaw_node;
+    $outlaw = $outlaw_node->{title};
 
     return $self->_one_at_a_time(sub {
         my $USER    = $self->_fresh_user($user->node_id);
@@ -269,10 +274,11 @@ sub _pay_out {
 
     my $data = $REQUEST->JSON_POSTDATA || {};
 
-    my $winner = $APP->encodeHTML($data->{winner} // '');
+    my $winner = $data->{winner} // '';
+    $winner =~ s/^\s+|\s+$//g;
     my $prize  = $kind eq 'award' ? $APP->encodeHTML($data->{prize} // '') : '';
 
-    return $self->_fail("You must name a winner.") unless $winner;
+    return $self->_fail("You must name a winner.") unless length $winner;
     my $found = $DB->getNode($winner, 'user');
     return $self->_fail("The user '$winner' doesn't exist!") if !$found || $APP->isGuest($found);
     return $self->_fail('You cannot reward yourself!') if $found->{node_id} == $user->node_id;
@@ -323,14 +329,16 @@ sub yank_bounty {
     }
 
     my $data    = $REQUEST->JSON_POSTDATA || {};
-    my $removee = $APP->encodeHTML($data->{removee} // '');
-    return $self->_fail('You must name a user.') unless $removee;
+    my $removee = $data->{removee} // '';
+    $removee =~ s/^\s+|\s+$//g;
+    return $self->_fail('You must name a user.') unless length $removee;
 
     my $found = $DB->getNode($removee, 'user');
     return $self->_fail("The user '$removee' doesn't exist!") unless $found;
 
     return $self->_one_at_a_time(sub {
         my $target = $self->_fresh_user($found->{node_id});
+        $removee = $target->{title};
         return $self->_fail("[$removee] doesn't have a bounty posted.") unless $APP->getVars($target)->{Bounty};
 
         my $refund = $self->_reward_for($target->{title});

@@ -109,11 +109,6 @@ sub set_cloaked {
   my $USER = $USER_BLESSED->NODEDATA;
   my $APP = $self->APP;
 
-  # Authorization: Must be able to cloak
-  unless ($APP->userCanCloak($USER)) {
-    return [$self->HTTP_FORBIDDEN, { error => 'You do not have permission to cloak' }];
-  }
-
   # Get POST data
   my $data = $REQUEST->JSON_POSTDATA;
   if (!$data) {
@@ -125,6 +120,12 @@ sub set_cloaked {
 
   unless (defined $cloaked) {
     return [$self->HTTP_BAD_REQUEST, { error => 'cloaked parameter is required' }];
+  }
+
+  # Cloaking takes permission; uncloaking doesn't, so a member who has lost the
+  # ability to cloak can still become visible again (guests never get here).
+  if ($cloaked && !$APP->userCanCloak($USER)) {
+    return [$self->HTTP_FORBIDDEN, { error => 'You do not have permission to cloak' }];
   }
 
   # Set cloak status

@@ -132,6 +132,12 @@ const BlindVotingBooth = ({ data }) => {
         setVotesLeft(result.votes_remaining);
         setReputation(result.reputation);
         setAuthor(result.author || null);
+        // Keep the Epicenter / header vote count in step, as WriteupDisplay does.
+        if (result.votes_remaining !== undefined) {
+          window.dispatchEvent(new CustomEvent('e2:userUpdate', {
+            detail: { votesleft: result.votes_remaining }
+          }));
+        }
       } else {
         setVoteError(result.error || 'Failed to cast vote');
       }

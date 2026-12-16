@@ -106,14 +106,16 @@ function SortableNodeletItem({ id, title, onRemove, onConfigure }) {
  * Settings - Unified settings interface
  */
 // Get initial tab from URL hash
+const SETTINGS_TABS = ['settings', 'advanced', 'nodelets', 'notifications', 'admin', 'profile']
 const getInitialTab = (defaultTab) => {
   if (typeof window !== 'undefined') {
     const hash = window.location.hash.replace('#', '')
-    if (['settings', 'advanced', 'nodelets', 'notifications', 'admin', 'profile'].includes(hash)) {
+    if (SETTINGS_TABS.includes(hash)) {
       return hash
     }
   }
-  return defaultTab || 'settings'
+  // An unknown tab would leave the page blank below the tabs.
+  return SETTINGS_TABS.includes(defaultTab) ? defaultTab : 'settings'
 }
 
 // Helper to get trytheme from URL (called once during initialization)

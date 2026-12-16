@@ -2446,7 +2446,7 @@ Toggles the user's visibility status in the chatroom. Cloaked (invisible) users 
   { "error": "Guests cannot cloak" }
   ```
 
-* **403 Forbidden** - User doesn't have cloak permission
+* **403 Forbidden** - User doesn't have cloak permission (only when cloaking; anyone signed in can uncloak)
   ```json
   { "error": "You do not have permission to cloak" }
   ```

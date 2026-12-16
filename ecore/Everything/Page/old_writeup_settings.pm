@@ -4,7 +4,6 @@ use Moose;
 extends 'Everything::Page::settings';
 
 # Old Writeup Settings now uses the unified Settings interface
-# The React component shows Display, Nodelets, and Advanced tabs
 # This Page class exists so users going to "Old Writeup Settings" get the unified view
 # (Previously this was a legacy settings page, now consolidated)
 
@@ -15,8 +14,8 @@ sub buildReactData
   # Call parent to get the base data
   my $data = $self->SUPER::buildReactData($REQUEST);
 
-  # Default to display tab (these were primarily display preferences)
-  $data->{defaultTab} = 'display';
+  # Writeup display preferences (writeup headers, homenodes) live on the Advanced tab.
+  $data->{defaultTab} = 'advanced';
 
   return $data;
 }

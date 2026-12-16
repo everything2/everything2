@@ -226,3 +226,20 @@ describe('Settings save contract', () => {
     })
   })
 })
+
+// Old Writeup Settings opened a tab that doesn't exist and showed nothing (#4873)
+describe('Settings opening tab', () => {
+  afterEach(() => { delete global.fetch })
+
+  it('opens the tab the page asks for', () => {
+    global.fetch = jest.fn()
+    render(<Settings data={baseData({ defaultTab: 'advanced' })} user={user} />)
+    expect(screen.getByText('Page Display')).toBeInTheDocument()
+  })
+
+  it('falls back to the first tab when asked for one that does not exist', () => {
+    global.fetch = jest.fn()
+    render(<Settings data={baseData({ defaultTab: 'display' })} user={user} />)
+    expect(screen.getByText('Look and Feel')).toBeInTheDocument()
+  })
+})

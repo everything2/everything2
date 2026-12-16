@@ -20,3 +20,19 @@ describe('MessageInbox (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// Opening on Sent (Message Outbox) showed the Sent count on the Inbox tab (#4873)
+describe('MessageInbox tab counts', () => {
+  const data = {
+    type: 'message_inbox',
+    defaultTab: 'outbox',
+    inbox: { messages: [], count: 7, archivedCount: 2 },
+    outbox: { messages: [], count: 3, archivedCount: 0 },
+  }
+
+  it('shows each tab its own count when opening on Sent', () => {
+    const { container } = render(<MessageInbox data={data} e2={{}} user={{ node_id: 5, title: 'me' }} />)
+    const counts = [...container.querySelectorAll('.message-inbox-tab-count')].map((n) => n.textContent)
+    expect(counts).toEqual(['(7)', '(3)'])
+  })
+})
