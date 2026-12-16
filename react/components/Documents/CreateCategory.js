@@ -36,7 +36,6 @@ const getInitialEditorMode = () => {
 const CreateCategory = ({ data, user = {} }) => {
   const {
     error,
-    mustLogin,
     forbidden,
     usergroups = [],
     category_type_id,
@@ -125,17 +124,6 @@ const CreateCategory = ({ data, user = {} }) => {
   }
 
   // Show error states
-  if (mustLogin) {
-    return (
-      <div className={`create-category${isMobile ? ' create-category--mobile' : ''}`}>
-        <h3 className="create-category__heading">Create Category</h3>
-        <p>
-          You must be <LinkNode title="login" display="logged in" /> to create a category.
-        </p>
-      </div>
-    )
-  }
-
   if (forbidden) {
     return (
       <div className={`create-category${isMobile ? ' create-category--mobile' : ''}`}>

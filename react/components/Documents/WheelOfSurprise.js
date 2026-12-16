@@ -7,7 +7,7 @@ import ParseLinks from '../ParseLinks'
  * Phase 4a migration from delegation/document.pm
  * Awards: GP, easter eggs, tokens, C!s, or nothing
  */
-const WheelOfSurprise = ({ data, user }) => {
+const WheelOfSurprise = ({ data }) => {
   const [result, setResult] = useState(data.result || null)
   const [spinning, setSpinning] = useState(false)
   const [error, setError] = useState(null)
@@ -75,18 +75,8 @@ const WheelOfSurprise = ({ data, user }) => {
     }
   }
 
-  const isGuest = user?.guest
   const isHalloween = data.isHalloween || false
   const spinCost = isHalloween ? 0 : 5
-
-  // Guest users
-  if (isGuest) {
-    return (
-      <div className="wheel-of-surprise">
-        <p>You must be logged in to be surprised.</p>
-      </div>
-    )
-  }
 
   // GP opt-out users
   if (data.hasGPOptout) {

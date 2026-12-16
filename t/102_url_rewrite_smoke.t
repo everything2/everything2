@@ -81,10 +81,11 @@ sub fetch_ok {
 # like Messages.js's inbox link (#4143).
 #############################################################################
 {
-	# Message Inbox is a real superdoc on prod and seeded in dev.
-	my $body = fetch_ok('/title/Message+Inbox', '/title/<name>+<name>');
-	like($body // '', qr/Message\s+Inbox/i,
-		'/title/Message+Inbox resolves to the Message Inbox superdoc');
+	# Display Categories is a real public superdoc on prod and seeded in dev. (Message Inbox,
+	# the original example, now sends guests to the login page: #4895.)
+	my $body = fetch_ok('/title/Display+Categories', '/title/<name>+<name>');
+	like($body // '', qr/Display\s+Categories/i,
+		'/title/Display+Categories resolves to the Display Categories superdoc');
 }
 
 #############################################################################

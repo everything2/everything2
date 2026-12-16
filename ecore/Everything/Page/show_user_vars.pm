@@ -3,8 +3,8 @@ package Everything::Page::show_user_vars;
 use Moose;
 extends 'Everything::Page';
 
-# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
-has '+guest_allowed' => ( default => 0 );
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
 
 use Everything qw(getNode getVars);
 use Everything::HTML qw(encodeHTML);
@@ -24,15 +24,6 @@ sub buildReactData
     my $APP   = $self->APP;
     my $USER  = $REQUEST->user;
     my $query = $REQUEST->cgi;
-
-    # Must be logged in
-    if ( $APP->isGuest( $USER->NODEDATA ) ) {
-        return {
-            type          => 'show_user_vars',
-            access_denied => 1,
-            message       => 'Try logging in.'
-        };
-    }
 
     my $is_admin = $APP->isAdmin( $USER->NODEDATA );
     my $is_edev  = $APP->isDeveloper( $USER->NODEDATA );

@@ -9,7 +9,6 @@ import React from 'react';
  */
 const VotingOracle = ({ data, e2 }) => {
   const {
-    is_guest,
     no_votes,
     is_level_zero,
     vote_count,
@@ -19,17 +18,6 @@ const VotingOracle = ({ data, e2 }) => {
     percent_upvotes,
     percent_writeups_voted
   } = data;
-
-  // Guest users
-  if (is_guest) {
-    return (
-      <div className="voting-oracle">
-        <p className="voting-oracle__oracle">
-          The Oracle requires you to identify yourself. Please log in to consult the Oracle.
-        </p>
-      </div>
-    );
-  }
 
   // Users who haven't voted yet
   if (no_votes) {

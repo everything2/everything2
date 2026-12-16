@@ -5,9 +5,9 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react'
  * Styles in CSS: .noding-speedometer__*
  *
  * Fully client-resolved (#4539): the Page is a pure gate. Fetches GET /api/noding_speedometer
- * (NoGuest) on mount, reading speedyuser/clocknodes off the URL; the form refetches IN PLACE (no
- * reload) syncing the URL via history.pushState. The API ships the raw `speed`; the colour/width/
- * comment tiers are display config owned here.
+ * (members only: the server sends guests to the login page) on mount, reading speedyuser/clocknodes
+ * off the URL; the form refetches IN PLACE (no reload) syncing the URL via history.pushState. The
+ * API ships the raw `speed`; the colour/width/comment tiers are display config owned here.
  */
 
 // speed is days-per-node -- lower is faster. First tier whose `max` is >= speed wins.
@@ -25,7 +25,6 @@ const speedometerFor = (speed, username) => {
 }
 
 const ERROR_COPY = {
-  guest: () => 'Sorry, but only registered members can use the Noding Speedometer.',
   user_not_found: (u) => `Your aim is way off. ${u} isn't a user. Try again.`,
   no_writeups: (u) => `Um, user ${u} has no writeups!`,
   insufficient_days: () => 'Wait a while, do at least one lap around the track before timing yourself.'

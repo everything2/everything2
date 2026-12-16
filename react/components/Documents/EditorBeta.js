@@ -211,7 +211,7 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
  * - Version history popup to view/restore previous versions
  */
 const EditorBeta = ({ data, user = {} }) => {
-  const { approvedTags, canAccess, drafts: initialDrafts, pagination: initialPagination, statuses = [], preferRawHtml, pageTitle = 'Drafts', viewingOther = false, targetUser = null } = data || {};
+  const { approvedTags, drafts: initialDrafts, pagination: initialPagination, statuses = [], preferRawHtml, pageTitle = 'Drafts', viewingOther = false, targetUser = null } = data || {};
 
   // The viewer's own username comes from the shared `user` prop (e2.user.title),
   // not from a per-page contentData duplicate. Per-draft author info is in
@@ -684,15 +684,6 @@ const EditorBeta = ({ data, user = {} }) => {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-
-  if (!canAccess) {
-    return (
-      <div className="editor-beta-access-denied">
-        <h1>{pageTitle}</h1>
-        <p className="editor-beta-access-denied-msg">Please log in to use the drafts editor.</p>
-      </div>
-    );
-  }
 
   const getStatusColor = (status) => {
     const colors = {

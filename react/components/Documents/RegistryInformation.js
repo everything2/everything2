@@ -6,7 +6,7 @@ import RegistryFooter from '../shared/RegistryFooter'
  * Styles in CSS: .registry-info__*
  *
  * Fetch-driven (#4548): the Page is a pure gate; this fetches GET /api/registry_information.
- * Login-required: the API returns state:'guest' for guests.
+ * Members only: the server sends guests to the login page.
  */
 const RegistryInformation = () => {
   const [data, setData] = useState(null)
@@ -25,17 +25,7 @@ const RegistryInformation = () => {
     return <div className="registry-info"><p>Loading...</p></div>
   }
 
-  const { state, entries = [], has_entries } = data || {}
-
-  if (state === 'guest') {
-    return (
-      <div className="registry-info">
-        <p className="registry-info__guest-message">
-          ...would be shown here if you logged in.
-        </p>
-      </div>
-    )
-  }
+  const { entries = [], has_entries } = data || {}
 
   return (
     <div className="registry-info">

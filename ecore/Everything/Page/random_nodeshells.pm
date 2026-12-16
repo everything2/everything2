@@ -3,8 +3,8 @@ package Everything::Page::random_nodeshells;
 use Moose;
 extends 'Everything::Page';
 
-# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
-has '+guest_allowed' => ( default => 0 );
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
 
 =head1 NAME
 
@@ -29,16 +29,6 @@ sub buildReactData {
     my $DB = $self->DB;
     my $APP = $self->APP;
     my $USER = $REQUEST->user;
-
-    # Guest users can't access this. NB: $USER is the BLESSED user object here, so use its
-    # ->is_guest method -- $APP->isGuest() is an Application.pm method that expects a raw
-    # NODEDATA hashref and silently mis-detects a blessed object as non-guest (#4390).
-    if ($USER->is_guest) {
-        return {
-            type => 'random_nodeshells',
-            message => 'If you logged in, you could see random nodeshells.'
-        };
-    }
 
     my $max_id = $DB->sqlSelect('max(node_id)', 'node');
     my $num_nodes = 1200;

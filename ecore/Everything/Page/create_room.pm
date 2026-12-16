@@ -3,6 +3,9 @@ package Everything::Page::create_room;
 use Moose;
 extends 'Everything::Page';
 
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
+
 =head1 NAME
 
 Everything::Page::create_room - Create new chat room page

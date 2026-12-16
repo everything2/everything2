@@ -10,7 +10,6 @@ import LinkNode from '../LinkNode'
  * the group picker + pagination refetch IN PLACE (no reload) via history.pushState. Copy-to-inbox +
  * the reset-time preference POST to /api/usergroup_message_archive/copy (#4472), unchanged.
  */
-const GUEST_COPY = 'You must login to use this feature.'
 const ERROR_COPY = {
   no_such_group: 'There is no such usergroup.',
   not_member: "You aren't a member of this group, so you can't view the group's messages.",
@@ -67,16 +66,6 @@ const UsergroupMessageArchive = ({ user }) => {
   }
 
   const { state, archive_groups = [], selected_group, messages, total_messages, show_start, max_show, num_show, reset_time } = data || {}
-
-  if (state === 'guest') {
-    return (
-      <div className="usergroup-archive">
-        <p className="usergroup-archive__see-also">See also <LinkNode title="Usergroup discussions" /></p>
-        <p>If you are a member of one of these groups, you can view messages sent to the group.</p>
-        <p>{GUEST_COPY}</p>
-      </div>
-    )
-  }
 
   const errorText = state && ERROR_COPY[state]
 

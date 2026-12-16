@@ -3,18 +3,14 @@ package Everything::Page::decloaker;
 use Moose;
 extends 'Everything::Page';
 
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
+
 sub buildReactData {
     my ( $self, $REQUEST ) = @_;
 
     my $APP  = $REQUEST->APP;
     my $user = $REQUEST->user;
-
-    if ( $APP->isGuest( $user->NODEDATA ) ) {
-        return {
-            success => 0,
-            message => 'The Treaty of Algeron prohibits your presence.'
-        };
-    }
 
     # React component will call /api/chatroom/set_cloaked to uncloak
     # and update global state

@@ -172,8 +172,30 @@ my %REGISTRY = (
     edev_documentation_index         => {},   # superdoc           -> public listing
     everything_document_directory    => {},   # superdoc           -> NoGuest, perms scope the types
     everything_publication_directory => {},   # oppressor_superdoc -> thepub || admin (in-code gate)
+
+    # The login page (#4895): React reads ?return= and the signed-in state; sign-in is
+    # /api/sessions/create. (The old op=login form post it used to report on is gone.)
+    login => {},
+);
+
+# Pure gates that need a signed-in member (#4895). The page table builds these as
+# Everything::PureGatePage::NoGuest, so a guest is sent to the login page and brought back after
+# signing in. Each API still refuses guests on its own; this only decides what the page does.
+my %NO_GUEST = map { $_ => 1 } qw(
+    noding_speedometer
+    create_a_registry
+    everything_document_directory
+    everything_publication_directory
+    the_registries
+    registry_information
+    recent_registry_entries
+    my_big_writeup_list
+    usergroup_discussions
+    usergroup_message_archive
+    between_the_cracks
 );
 
 sub registry { return \%REGISTRY; }
+sub no_guest { return \%NO_GUEST; }
 
 1;

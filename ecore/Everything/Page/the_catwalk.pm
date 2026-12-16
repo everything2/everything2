@@ -3,6 +3,9 @@ package Everything::Page::the_catwalk;
 use Moose;
 extends 'Everything::Page';
 
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
+
 # The Catwalk - browser for all stylesheets/themes on E2
 # Migrated from Everything::Delegation::document::the_catwalk
 # Features sorting, filtering by author, and testing themes
@@ -15,16 +18,6 @@ sub buildReactData {
     my $USER = $REQUEST->user->NODEDATA;
     my $VARS = $REQUEST->user->VARS;
     my $query = $REQUEST->cgi;
-
-    my $is_guest = $APP->isGuest($USER);
-
-    # Guest users get simple message
-    if ($is_guest) {
-        return {
-            type => 'the_catwalk',
-            message => 'This page will allow you to customize your view of the site if you sign up for an account.'
-        };
-    }
 
     # The custom-style reset ("clearVandalism") moved to POST /api/customstyle/clear so this
     # controller is pure-render -- no VARS mutation during render (#4401).

@@ -8639,7 +8639,15 @@ sub buildNodeInfoStructure
         ? $request_obj->page_class_instance
         : $page_class->new();
 
-      my $page_data = $page_instance->buildReactData($request_obj);
+      # A page that turns this user away (e.g. Security::NoGuest for a guest) never builds its
+      # data, whichever path asked for it -- the controllers check first, but the pagestate
+      # fallback comes straight here (#4895).
+      my $allowed = 1;
+      if ($page_instance->can('check_permission') && Scalar::Util::blessed($request_obj->user)) {
+        my $result = eval { $page_instance->check_permission($request_obj, $request_obj->node) };
+        $allowed = 0 if $result && !$result->allowed;
+      }
+      my $page_data = $allowed ? $page_instance->buildReactData($request_obj) : {};
 
       # Automatically enable React page mode for all pages with buildReactData()
       # Both superdoc and fullpage types use PageLayout for content rendering

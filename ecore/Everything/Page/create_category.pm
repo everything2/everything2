@@ -3,8 +3,8 @@ package Everything::Page::create_category;
 use Moose;
 extends 'Everything::Page';
 
-# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
-has '+guest_allowed' => ( default => 0 );
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
 
 =head1 NAME
 
@@ -32,15 +32,6 @@ sub buildReactData {
     my $DB   = $self->DB;
     my $USER = $REQUEST->user;
     my $APP  = $self->APP;
-
-    # Check if user is guest
-    if ( $APP->isGuest( $USER->NODEDATA ) ) {
-        return {
-            type      => 'create_category',
-            error     => 'You must be logged in to create a category.',
-            mustLogin => 1
-        };
-    }
 
     # Check if user is locked from creating categories
     my $user_id = $USER->node_id;

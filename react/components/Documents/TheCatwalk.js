@@ -8,10 +8,8 @@ import { formatShortDate } from '../../utils/dateFormat'
  * Displays all stylesheets on E2 with sorting, filtering by author,
  * and pagination. Users can test different themes.
  */
-const TheCatwalk = ({ data, user }) => {
-  const isGuest = !!user?.guest
+const TheCatwalk = ({ data }) => {
   const {
-    message,
     stylesheets = [],
     current_style,
     has_custom_style,
@@ -42,15 +40,6 @@ const TheCatwalk = ({ data, user }) => {
   const [sortValue, setSortValue] = useState(current_sort || '0')
   const [filterUser, setFilterUser] = useState(filter.user_name || '')
   const [filterUserNot, setFilterUserNot] = useState(filter.is_not || false)
-
-  // Guest message
-  if (isGuest) {
-    return (
-      <div className="catwalk__guest-message">
-        {message}
-      </div>
-    )
-  }
 
   // Date validity + UTC-aware formatting delegate to shared utility.
   // MySQL zero-date ("0000-00-00 00:00:00") and ISO epoch-0 both return null.

@@ -27,6 +27,11 @@ for spec in "${SPECS[@]}"; do
   nid="${spec%%:*}"; dt="display"; [ "$spec" != "$nid" ] && dt="${spec#*:}"
   url="$BASE/api/pagestate?node_id=$nid&displaytype=$dt"
   json=$(curl -s ${COOKIE:+--cookie "$COOKIE"} "$url")
+  # Members-only pages send a guest to the login page (#4895): capture those signed in.
+  if echo "$json" | python3 -c "import json,sys; sys.exit(0 if json.load(sys.stdin).get('login_required') else 1)"; then
+    echo "  SKIPPED node $nid: members only -- rerun with E2_LOGIN_USER/E2_LOGIN_PASS"
+    continue
+  fi
   type=$(echo "$json" | python3 -c "import json,sys; print((json.load(sys.stdin).get('contentData') or {}).get('type','unknown'))")
   echo "$json" | python3 -m json.tool > "$DEST/$type.json"
   echo "  captured $type (node $nid, dt $dt) -> $DEST/$type.json ($(wc -c < "$DEST/$type.json") bytes)"

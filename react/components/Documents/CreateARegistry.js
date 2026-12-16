@@ -6,7 +6,7 @@ import RegistryFooter from '../shared/RegistryFooter'
  * Styles in CSS: .create-registry__*
  *
  * Fetch-driven (#4550): the Page is a pure gate; this fetches GET /api/create_a_registry for the
- * can-create/level gate (state:'guest' for guests). Creation POSTs to
+ * can-create/level gate (members only: the server sends guests to the login page). Creation POSTs to
  * /api/create_a_registry/create, which sets the registry's own fields -- the generic
  * /api/node/create could only take type+title (#4554). The answer-style options are display config
  * here, not server-shipped.
@@ -59,17 +59,7 @@ const CreateARegistry = () => {
     return <div className="create-registry"><p>Loading...</p></div>
   }
 
-  const { state, can_create, level_required, current_level } = gate || {}
-
-  if (state === 'guest') {
-    return (
-      <div className="create-registry">
-        <p className="create-registry__guest-message">
-          You must be logged in to create a registry.
-        </p>
-      </div>
-    )
-  }
+  const { can_create, level_required, current_level } = gate || {}
 
   if (!can_create) {
     return (

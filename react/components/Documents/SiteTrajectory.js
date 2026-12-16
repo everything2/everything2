@@ -7,12 +7,11 @@ import React, { useState, useEffect } from 'react'
  * Displays monthly statistics for writeups, contributing users, and C!s spent
  * with interactive bar charts scaled to the data.
  *
- * Members only: guests are asked to sign in, and the API refuses them too.
+ * Members only: the server sends guests to the login page, and the API refuses them too.
  *
  * Note: Bar widths are dynamic (computed from data) and must remain inline styles.
  */
-const SiteTrajectory = ({ data, user }) => {
-  const isGuest = !!user?.guest
+const SiteTrajectory = ({ data }) => {
   const { back_to_year: initialYear, current_year: currentYear } = data
 
   const [trajectoryData, setTrajectoryData] = useState([])
@@ -58,8 +57,8 @@ const SiteTrajectory = ({ data, user }) => {
   }
 
   useEffect(() => {
-    if (!isGuest) loadData(backToYear)
-  }, [backToYear, isGuest])
+    loadData(backToYear)
+  }, [backToYear])
 
   const handleYearChange = (e) => {
     setBackToYear(parseInt(e.target.value, 10))
@@ -92,14 +91,6 @@ const SiteTrajectory = ({ data, user }) => {
   const yearOptions = []
   for (let y = currentYear; y >= 1999; y--) {
     yearOptions.push(y)
-  }
-
-  if (isGuest) {
-    return (
-      <div className="site-trajectory">
-        <p><a href="/title/Login">Sign in</a> to view Site Trajectory.</p>
-      </div>
-    )
   }
 
   if (loading) {

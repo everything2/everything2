@@ -33,20 +33,6 @@ const BlindVotingBooth = ({ data }) => {
   const [voteError, setVoteError] = useState(null);
 
   // Error states
-  if (error === 'guest') {
-    return (
-      <div className="voting-booth">
-        <div className="voting-booth__error">
-          <p>{message || 'You must be logged in to use the Blind Voting Booth.'}</p>
-          <p>
-            <a href="/title/Login" className="voting-booth__link">Log in</a> or{' '}
-            <a href="/title/Sign%20up" className="voting-booth__link">Register</a> to continue.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   if (noVotesLeft) {
     return (
       <div className="voting-booth">

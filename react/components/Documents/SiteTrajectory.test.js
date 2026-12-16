@@ -15,14 +15,6 @@ describe('SiteTrajectory', () => {
   const realFetch = global.fetch
   afterEach(() => { global.fetch = realFetch })
 
-  it('asks guests to sign in, without requesting the data', () => {
-    answerWith({ success: 0, error: 'You must be logged in to view site trajectory data.' })
-    const { container } = render(<SiteTrajectory data={pageData} user={{ title: 'Guest User', guest: true }} />)
-    expect(container).toHaveTextContent('Sign in to view Site Trajectory')
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/title/Login')
-    expect(global.fetch).not.toHaveBeenCalled()
-  })
-
   it('shows members the report', async () => {
     answerWith({
       success: 1,
@@ -31,7 +23,6 @@ describe('SiteTrajectory', () => {
     render(<SiteTrajectory data={pageData} user={member} />)
     expect(await screen.findByText('3/2026')).toBeInTheDocument()
     expect(screen.getByText('0.50')).toBeInTheDocument()
-    expect(screen.queryByText(/Sign in/)).toBeNull()
   })
 
   it('shows the error the server gives, such as after being signed out elsewhere', async () => {

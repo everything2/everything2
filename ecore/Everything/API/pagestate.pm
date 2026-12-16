@@ -121,13 +121,19 @@ sub _render_pagestate {
     # A controller that answers with anything but 200 (a page-level permission redirect, a
     # forward) has declined to render this page for this user. Pass that on; never build the
     # page data some other way.
+    # A page that needs a signed-in member (Security::NoGuest) answers a guest with a redirect to
+    # the login page, carrying ?return= with the page's address; login_required tells React to go
+    # there (#4895).
     my $response = $REQUEST->response;
     if ( $response && $response->res->status != 200 ) {
+        my $location = $response->res->header('Location') // '';
+        my $login    = $self->CONF->login_location;
         return [ $self->HTTP_OK, {
-            success  => 0,
-            error    => 'not available',
-            status   => $response->res->status + 0,
-            redirect => $response->res->header('Location'),
+            success        => 0,
+            error          => 'not available',
+            status         => $response->res->status + 0,
+            redirect       => $location,
+            login_required => ( $location =~ m{\A\Q$login\E(?:\?|\z)} ? 1 : 0 ),
         } ];
     }
 

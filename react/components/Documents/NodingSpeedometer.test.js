@@ -24,11 +24,6 @@ beforeEach(() => setLocation('http://localhost/?node_id=200'))
 afterEach(() => { delete global.fetch; jest.restoreAllMocks() })
 
 describe('NodingSpeedometer — fetch + NoGuest (#4539)', () => {
-  it('renders the guest message when the API refuses', async () => {
-    global.fetch = mockFetch({ success: 0, state: 'guest' })
-    const { container } = render(<NodingSpeedometer />)
-    await waitFor(() => expect(container.textContent).toMatch(/only registered members/i))
-  })
 
   it('shows the form shell prompt when no user is given', async () => {
     global.fetch = mockFetch({ success: 1, username: 'me', clock_nodes: 50 })

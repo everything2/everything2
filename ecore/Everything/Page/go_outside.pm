@@ -3,6 +3,9 @@ package Everything::Page::go_outside;
 use Moose;
 extends 'Everything::Page';
 
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
+
 =head1 Everything::Page::go_outside
 
 React page for Go Outside - moves user to "outside" room (room 0).
@@ -16,15 +19,6 @@ sub buildReactData
     my $APP   = $self->APP;
     my $USER  = $REQUEST->user;
     my $VARS  = $APP->getVars( $USER->NODEDATA );
-
-    # Guest users cannot use this
-    if ( $APP->isGuest( $USER->NODEDATA ) ) {
-        return {
-            type    => 'go_outside',
-            success => 0,
-            message => 'Guests cannot change rooms.'
-        };
-    }
 
     # Check if user is locked in
     my $is_cool_person = $APP->isEditor( $USER->NODEDATA ) || $APP->isChanop( $USER->NODEDATA );

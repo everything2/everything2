@@ -17,11 +17,6 @@ beforeEach(() => { setLocation('http://localhost/?node_id=999'); window.e2 = { n
 afterEach(() => { delete global.fetch; delete window.e2; jest.restoreAllMocks() })
 
 describe('UsergroupMessageArchive — fetch + picker (#4541)', () => {
-  it('shows the guest login message', async () => {
-    global.fetch = listFetch({ success: 0, state: 'guest' })
-    const { container } = render(<UsergroupMessageArchive user={{ guest: true }} />)
-    await waitFor(() => expect(container.textContent).toContain('You must login to use this feature.'))
-  })
 
   it('shows the archive-manager admin link when user.admin', async () => {
     global.fetch = listFetch({ success: 1, archive_groups: [{ node_id: 100, title: 'edev' }] })

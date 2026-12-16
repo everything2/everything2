@@ -3,8 +3,8 @@ package Everything::Page::e2_penny_jar;
 use Moose;
 extends 'Everything::Page';
 
-# Only makes sense signed in: guests get a sign-in message, and search engines a noindex.
-has '+guest_allowed' => ( default => 0 );
+# Needs a signed-in member: guests go to the login page and come back after signing in (#4895).
+with 'Everything::Security::NoGuest';
 
 =head1 NAME
 
@@ -32,17 +32,6 @@ sub buildReactData {
     my $user = $REQUEST->user;
     my $USER = $user->NODEDATA;
     my $VARS = $APP->getVars($USER);
-
-    # Check if guest
-    if ($APP->isGuest($USER)) {
-        return {
-            type => 'e2_penny_jar',
-            error => 'You must be logged in to touch the pennies.',
-            user_gp => 0,
-            pennies_in_jar => 0,
-            can_interact => 0
-        };
-    }
 
     # Check if GP opt-out
     if ($VARS->{GPoptout}) {

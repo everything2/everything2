@@ -4,7 +4,7 @@ import EverythingDocumentDirectory from './EverythingDocumentDirectory'
 
 // Fetch-driven (#4557): the Page is a pure gate. Filters are read off the URL and sent to
 // GET /api/everything_document_directory; applying them refetches in place (pushState) rather than
-// POSTing the page. Login-required -> state:'guest'.
+// POSTing the page. Members only: the server sends guests to the login page.
 
 const setLocation = (href) => {
   const u = new URL(href)
@@ -31,12 +31,6 @@ describe('EverythingDocumentDirectory (fetch-driven #4557)', () => {
     const { container } = render(<EverythingDocumentDirectory user={{}} e2={{}} />)
     await waitFor(() => expect(container.textContent).toMatch(/A Doc/))
     expect(global.fetch.mock.calls[0][0]).toMatch(/^\/api\/everything_document_directory/)
-  })
-
-  it('shows the login message on state:guest', async () => {
-    global.fetch = jsonFetch({ success: 0, state: 'guest' })
-    const { container } = render(<EverythingDocumentDirectory user={{}} e2={{}} />)
-    await waitFor(() => expect(container.textContent).toMatch(/log in first/i))
   })
 
   it('sends filters from the URL on mount', async () => {

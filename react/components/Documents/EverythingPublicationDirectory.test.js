@@ -27,12 +27,6 @@ describe('EverythingPublicationDirectory (fetch-driven #4557)', () => {
     expect(container.textContent).not.toMatch(/A Debate/)
   })
 
-  it('shows the login message for guests', async () => {
-    global.fetch = jsonFetch({ success: 0, state: 'guest' })
-    const { container } = render(<EverythingPublicationDirectory />)
-    await waitFor(() => expect(container.textContent).toMatch(/log in first/i))
-  })
-
   // Debate creation still goes through the generic node API (#4340) — unchanged by #4557, kept covered.
   it('creates a debate via /api/node/create and redirects to /node/<id>', async () => {
     delete window.location

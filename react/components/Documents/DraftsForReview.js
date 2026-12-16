@@ -10,14 +10,6 @@ const DraftsForReview = ({ data, user }) => {
   const isEditor = !!user?.editor;
 
   // Handle errors
-  if (error === 'guest') {
-    return (
-      <div className="drafts-for-review">
-        <p>Only <a href="/?node=Sign+Up">logged-in users</a> can see drafts.</p>
-      </div>
-    );
-  }
-
   if (error === 'config') {
     return (
       <div className="drafts-for-review">

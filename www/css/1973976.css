@@ -2414,9 +2414,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Guest error message */
-.settings-guest-message {
-  padding: 20px;
-}
 
 /* Editor container */
 .settings-editor-container {
@@ -8917,16 +8914,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Guest message */
-.message-inbox-guest {
-  padding: 40px;
-  text-align: center;
-  color: var(--e2-color-muted, #6c757d);
-}
 
-.message-inbox-guest-title {
-  color: var(--e2-color-primary, #333);
-  margin-bottom: 16px;
-}
 
 .message-inbox-login-btn {
   display: inline-block;
@@ -9683,15 +9671,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Access denied state */
-.editor-beta-access-denied {
-  padding: 20px;
-  max-width: 800px;
-  margin: 0 auto;
-}
 
-.editor-beta-access-denied-msg {
-  color: var(--e2-color-danger, #c75050);
-}
 
 /* Sidebar */
 .editor-beta-sidebar {
@@ -15218,13 +15198,7 @@ a.settings-nav__tab:active {
   border-left: 4px solid var(--e2-color-primary, #38495e);
 }
 
-.login-page--error {
-  border-left-color: var(--e2-error-text, #8b0000);
-}
 
-.login-page--success {
-  border-left-color: var(--e2-link-color, #4060b0);
-}
 
 .login-page__heading {
   color: var(--e2-text-color, #333333);
@@ -15241,11 +15215,6 @@ a.settings-nav__tab:active {
   margin-bottom: 20px;
 }
 
-.login-page__text--error {
-  color: var(--e2-error-text, #8b0000);
-  font-weight: 500;
-  margin-bottom: 24px;
-}
 
 .login-page__text--welcome {
   color: var(--e2-color-muted, #507898);
@@ -15276,23 +15245,9 @@ a.settings-nav__tab:active {
   background-color: var(--e2-link-hover-color, #334d8c);
 }
 
-.login-page__link--secondary {
-  background-color: var(--e2-color-muted, #507898);
-  color: var(--e2-btn-primary-text, #fff);
-}
 
-.login-page__link--secondary:hover {
-  background-color: var(--e2-color-muted-dark, #3d5c73);
-}
 
-.login-page__link--tertiary {
-  background-color: var(--e2-btn-tertiary-bg, #c5cdd7);
-  color: var(--e2-text-color, #111111);
-}
 
-.login-page__link--tertiary:hover {
-  background-color: var(--e2-btn-tertiary-hover, #b0bac6);
-}
 
 .login-page__inline-link {
   color: var(--e2-link-color, #4060b0);
@@ -20829,13 +20784,6 @@ a.node-toolset__btn {
   padding-left: 20px;
 }
 
-.random-nodeshells__guest-message {
-  font-size: 16px;
-  color: #507898;
-  font-style: italic;
-  text-align: center;
-  padding: 40px 20px;
-}
 
 /* ==========================================================================
    GP Optouts - Full CSS conversion
@@ -21237,11 +21185,6 @@ a.node-toolset__btn {
   color: #111111;
 }
 
-.my-recent-writeups__guest-message {
-  font-size: 16px;
-  color: #507898;
-  font-style: italic;
-}
 
 .my-recent-writeups__link {
   color: #4060b0;
@@ -22513,13 +22456,6 @@ a.node-toolset__btn {
   color: #38495e;
 }
 
-.the-registries__guest-message {
-  padding: 30px;
-  font-style: italic;
-  color: #507898;
-  text-align: center;
-  font-size: 14px;
-}
 
 .the-registries__error {
   padding: 20px;
@@ -24251,12 +24187,6 @@ a.node-toolset__btn {
   line-height: 1.5;
 }
 
-.between-cracks__guest-message {
-  padding: 20px;
-  font-style: italic;
-  color: #507898;
-  text-align: center;
-}
 
 .between-cracks__form {
   margin-bottom: 20px;
@@ -24449,13 +24379,6 @@ a.node-toolset__btn {
   line-height: 1.6;
 }
 
-.create-registry__guest-message {
-  padding: 30px;
-  font-style: italic;
-  color: #507898;
-  text-align: center;
-  font-size: 14px;
-}
 
 .create-registry__level-warning {
   padding: 20px;
@@ -32523,13 +32446,6 @@ a.node-toolset__btn {
   line-height: 1.5;
 }
 
-.recent-registry-entries__guest-message {
-  padding: 30px;
-  font-style: italic;
-  color: #507898;
-  text-align: center;
-  font-size: 14px;
-}
 
 .recent-registry-entries__error {
   padding: 20px;
@@ -34537,13 +34453,6 @@ a.node-toolset__btn {
   line-height: 1.5;
 }
 
-.registry-info__guest-message {
-  padding: 30px;
-  font-style: italic;
-  color: #507898;
-  text-align: center;
-  font-size: 14px;
-}
 
 .registry-info__error {
   padding: 20px;
@@ -35568,11 +35477,6 @@ a.node-toolset__btn {
      viewports). Matches the .setting / .datastash fix. */
 }
 
-.catwalk__guest-message {
-  padding: 40px 20px;
-  text-align: center;
-  color: #507898;
-}
 
 .catwalk__intro {
   color: #111;

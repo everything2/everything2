@@ -14,9 +14,10 @@ test.describe('Usergroup Message Archive (#4472)', () => {
     await page.getByRole('link', { name: 'edev' }).first().click();
     await expect(page.getByRole('button', { name: /Copy selected messages/i })).toBeVisible();
   });
-  test('a guest is told to log in', async ({ page }) => {
+  test('a guest is sent to the login page (#4895)', async ({ page }) => {
     await visitAsGuest(page);
     await page.goto('/title/usergroup+message+archive');
-    await expect(page.getByText(/must login to use this feature/i)).toBeVisible();
+    await expect(page).toHaveURL(/\/node\/superdoc\/login\?return=\/title\/usergroup%2Bmessage%2Barchive$/);
+    await expect(page.locator('.login-page')).toContainText('Sign in to see that page.');
   });
 });

@@ -18,7 +18,7 @@ async function openSignInForm(page) {
 
   if (await nodelet.isVisible()) {
     // Desktop: expand the Sign In nodelet if collapsed.
-    const signInHeader = page.locator('h2:has-text("Sign In")')
+    const signInHeader = page.locator('h2.nodelet_title:has-text("Sign In")')
     const isCollapsed = await signInHeader.evaluate(el =>
       el.className.includes('is-closed') || el.getAttribute('aria-expanded') === 'false'
     )

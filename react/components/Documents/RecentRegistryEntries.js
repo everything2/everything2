@@ -7,7 +7,7 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer'
  * Styles in CSS: .recent-registry-entries__*
  *
  * Fetch-driven (#4548): the Page is a pure gate; this fetches GET /api/recent_registry_entries.
- * Login-required: the API returns state:'guest' for guests.
+ * Members only: the server sends guests to the login page.
  */
 const RecentRegistryEntries = () => {
   const [data, setData] = useState(null)
@@ -26,17 +26,7 @@ const RecentRegistryEntries = () => {
     return <div className="recent-registry-entries"><p>Loading...</p></div>
   }
 
-  const { state, entries = [] } = data || {}
-
-  if (state === 'guest') {
-    return (
-      <div className="recent-registry-entries">
-        <p className="recent-registry-entries__guest-message">
-          ...would be shown here if you logged in.
-        </p>
-      </div>
-    )
-  }
+  const { entries = [] } = data || {}
 
   return (
     <div className="recent-registry-entries">

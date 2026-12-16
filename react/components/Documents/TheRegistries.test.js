@@ -3,7 +3,7 @@ import { render, waitFor, fireEvent } from '@testing-library/react'
 import TheRegistries from './TheRegistries'
 
 // Fetch-driven (#4548): GET /api/the_registries on mount; the include-empty toggle refetches in
-// place with the param + history.pushState (no full-page reload). Login-required -> state:'guest'.
+// place with the param + history.pushState (no full-page reload). Members only: the server sends guests to the login page.
 const setLocation = (href) => {
   const u = new URL(href)
   window.location.href = href
@@ -21,12 +21,6 @@ describe('TheRegistries (fetch-driven #4548)', () => {
     const { container } = render(<TheRegistries />)
     await waitFor(() => expect(container.textContent).toMatch(/Noders by Location/))
     expect(global.fetch.mock.calls[0][0]).toMatch(/^\/api\/the_registries/)
-  })
-
-  it('shows the guest message on state:guest', async () => {
-    global.fetch = jsonFetch({ success: 0, state: 'guest' })
-    const { container } = render(<TheRegistries />)
-    await waitFor(() => expect(container.textContent).toMatch(/better log in/i))
   })
 
   it('toggles include-empty in place: refetches with the param, pushes URL, no reload', async () => {

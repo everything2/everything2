@@ -12,7 +12,7 @@ import React, { useState } from 'react'
  * - Real-time character count
  */
 const EverythingPollCreator = ({ data, user }) => {
-  const { poll_god = 'mauler', polls_disabled = false, can_create = true } = data || {}
+  const { poll_god = 'mauler', polls_disabled = false } = data || {}
 
   // Form state
   const [title, setTitle] = useState('')
@@ -149,19 +149,6 @@ const EverythingPollCreator = ({ data, user }) => {
         </div>
         <div className="poll-creator__alert poll-creator__alert--error">
           Sorry, poll creation has been temporarily disabled.
-        </div>
-      </div>
-    )
-  }
-
-  if (!can_create) {
-    return (
-      <div className="poll-creator">
-        <div className="poll-creator__header">
-          <h1 className="poll-creator__title">E2 Poll Creator</h1>
-        </div>
-        <div className="poll-creator__alert poll-creator__alert--error">
-          You must be logged in to create polls.
         </div>
       </div>
     )

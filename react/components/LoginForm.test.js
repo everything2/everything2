@@ -287,6 +287,48 @@ describe('LoginForm Component', () => {
     })
   })
 
+  describe('Return path (#4895)', () => {
+    const signIn = async (props = {}) => {
+      const user = userEvent.setup()
+      fetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ user: { title: 'testuser' } }) })
+      render(<LoginForm {...props} />)
+      await user.type(screen.getByLabelText(/username/i), 'testuser')
+      await user.type(screen.getByLabelText(/password/i), 'testpass')
+      await user.click(screen.getByRole('button', { name: /log in/i }))
+    }
+    const at = (search) => {
+      window.location = {
+        href: `http://localhost/node/superdoc/login${search}`,
+        origin: 'http://localhost',
+        pathname: '/node/superdoc/login',
+        search,
+        assign: jest.fn(),
+        reload: jest.fn(),
+        toString: () => `http://localhost/node/superdoc/login${search}`
+      }
+    }
+
+    it('goes back to the page in ?return= after signing in', async () => {
+      at('?return=%2Ftitle%2FMessage%2520Inbox%3Fx%3D1')
+      await signIn()
+      await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith('/title/Message%20Inbox?x=1'))
+      expect(window.location.reload).not.toHaveBeenCalled()
+    })
+
+    it('ignores a ?return= that leaves the site and uses redirectTo instead', async () => {
+      at('?return=%2F%2Fexample.com%2Fx')
+      await signIn({ redirectTo: '/' })
+      await waitFor(() => expect(window.location.assign).toHaveBeenCalledWith('/'))
+    })
+
+    it('without either, reloads the page as before', async () => {
+      at('')
+      await signIn()
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalled())
+      expect(window.location.assign).not.toHaveBeenCalled()
+    })
+  })
+
   describe('Error Handling', () => {
     it('displays error for invalid credentials (403)', async () => {
       const user = userEvent.setup()
