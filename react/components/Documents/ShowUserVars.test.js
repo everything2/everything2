@@ -33,7 +33,7 @@ describe('ShowUserVars (real pagestate fixture)', () => {
   it('does not crash when the user prop is undefined (treated as non-admin)', () => {
     const data = { ...fixture.contentData, access_denied: 0, viewvars_mode: false, inspect_user: { node_id: 1, title: 'root' }, vars_data: [], user_data: [] }
     const { container } = render(<ShowUserVars data={data} user={undefined} />)
-    expect(container.textContent).toContain('Show User Vars')
+    expect(container.textContent).not.toContain('Show User Vars') // the page header has the title (#4743)
     expect(container.querySelector('input[name="username"]')).toBeNull()
   })
 })

@@ -503,7 +503,7 @@ const UserEdit = ({ data, e2 }) => {
 
   return (
     <div className="user-edit">
-      <h1 className="user-edit-title">Settings</h1>
+      <h2 className="user-edit-title">Settings</h2>
 
       {/* Save button and status - matches Settings layout */}
       <div className="user-edit-save-bar">

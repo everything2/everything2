@@ -8,7 +8,6 @@ const formatDate = (timestamp) => formatDateTime(timestamp) ?? 'unknown'
  * Styles in CSS: .weblog-viewer__*
  *
  * Props:
- * - pageTitle: The page title (e.g., "News Archives", "Usergroup Picks")
  * - pageUrl: The URL path to link back to (e.g., "/title/News+Archives")
  * - backLinkText: Text for the back link (e.g., "[back to archive menu]")
  * - introContent: Optional React node for intro text
@@ -24,7 +23,6 @@ const formatDate = (timestamp) => formatDateTime(timestamp) ?? 'unknown'
  * - emptyListMessage: Message when viewing group has no entries
  */
 const WeblogViewer = ({
-  pageTitle,
   pageUrl,
   backLinkText = '[back to list]',
   introContent,
@@ -93,10 +91,6 @@ const WeblogViewer = ({
 
   return (
     <div className="weblog-viewer">
-      <div className="weblog-viewer__header">
-        <h1 className="weblog-viewer__title">{pageTitle}</h1>
-      </div>
-
       {error && <div className="weblog-viewer__error">{error}</div>}
       {unlinkError && <div className="weblog-viewer__error">{unlinkError}</div>}
 

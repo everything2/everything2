@@ -201,9 +201,9 @@ const DebatecommentEdit = ({ data }) => {
           <FaComments className="dc-edit__header-icon dc-edit__header-icon--edit" />
         )}
         <div className="dc-edit__header-info">
-          <h1 className="dc-edit__title">
+          <h2 className="dc-edit__title">
             {isReply ? 'Reply to Discussion' : 'Edit Comment'}
-          </h1>
+          </h2>
           {data.usergroup && (
             <span className="dc-edit__usergroup-badge">
               <FaUsers className="dc-edit__usergroup-badge-icon" />

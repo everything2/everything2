@@ -365,7 +365,7 @@ const UserSearch = ({ data, user }) => {
   return (
     <div className={`document user-search${isMobile ? ' user-search--mobile' : ''}`}>
       <div className="user-search__header">
-        <h1 className="user-search__title">User Writeups</h1>
+        <h2 className="user-search__title">User Writeups</h2>
         <p className="user-search__subtitle">
           Explore the collected works of Everything2 contributors
         </p>

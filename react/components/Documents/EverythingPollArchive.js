@@ -58,11 +58,6 @@ const EverythingPollArchive = ({ data, user }) => {
 
   return (
     <div className="poll-archive">
-      {/* Header */}
-      <div className="poll-archive__header">
-        <h1 className="poll-archive__title">Everything Poll Archive</h1>
-      </div>
-
       {/* Error message */}
       {error && <div className="poll-archive__error">{error}</div>}
 

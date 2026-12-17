@@ -127,7 +127,6 @@ const CreateCategory = ({ data, user = {} }) => {
   if (forbidden) {
     return (
       <div className={`create-category${isMobile ? ' create-category--mobile' : ''}`}>
-        <h3 className="create-category__heading">Create Category</h3>
         <div className="create-category__error-box">{error}</div>
       </div>
     )
@@ -136,7 +135,6 @@ const CreateCategory = ({ data, user = {} }) => {
   if (error) {
     return (
       <div className={`create-category${isMobile ? ' create-category--mobile' : ''}`}>
-        <h3 className="create-category__heading">Create Category</h3>
         <div className="create-category__error-box">{error}</div>
       </div>
     )

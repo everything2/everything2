@@ -67,7 +67,7 @@ const VotingExperienceSystem = ({ data }) => {
     <div className="voting-experience">
       <h2 className="voting-experience__heading voting-experience__h2">An Everything2 Help Document</h2>
 
-      <h1 className="voting-experience__heading voting-experience__h1">Why it's important to read this before you begin writing</h1>
+      <h2 className="voting-experience__heading voting-experience__h2">Why it's important to read this before you begin writing</h2>
       <p className="voting-experience__paragraph">
         Everything2 may be unlike anything you have met before. Writers are rewarded for their writing,
         and gain certain privileges as they gain in experience.

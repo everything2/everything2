@@ -154,7 +154,6 @@ const AdminSettings = ({ data }) => {
         <a href={`/node/${data.currentUser?.node_id}?displaytype=edit`} className="admin-settings__nav-link">Profile</a>
       </div>
 
-      <h2 className="admin-settings__title">Admin Settings</h2>
 
       {/* Save status */}
       {saveError && (

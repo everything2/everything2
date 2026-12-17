@@ -38,7 +38,6 @@ describe('MacroFaq (viewer flags from e2.user, #4390)', () => {
 
   it('undefined user does not crash (treated as non-guest, non-editor)', () => {
     const { container } = render(<MacroFaq data={data} user={undefined} />)
-    expect(container.textContent).toContain('Macro FAQ')
     // non-editor -> not-allowed notice shown; non-guest -> no login prompt
     expect(container.textContent).toContain('you are not allowed to use macros yet')
     expect(container.textContent).not.toContain('Log in to see your macros.')

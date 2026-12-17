@@ -160,9 +160,9 @@ export default function UserEditVars({ data }) {
       {/* Header */}
       <div className="user-edit-vars__header">
         <div>
-          <h1 className="user-edit-vars__title">
+          <h2 className="user-edit-vars__title">
             User Vars: <LinkNode nodeId={target_user.node_id} title={target_user.title} type="user" />
-          </h1>
+          </h2>
           <a href={`/node/${target_user.node_id}`} className="user-edit-vars__back-link">
             <FaArrowLeft className="user-edit-vars__back-icon" />
             Back to homenode

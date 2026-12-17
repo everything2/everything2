@@ -11,8 +11,6 @@ export default function Dbtable({ data }) {
 
   return (
     <div className="dbtable">
-      <h1 className="dbtable__title">Database Table: {table.name}</h1>
-
       {/* Table Statistics */}
       <div className="dbtable__stats-box">
         <p className="dbtable__stat-line">

@@ -82,9 +82,6 @@ const DrNatesSecretLab = ({ data }) => {
   if (pageError) {
     return (
       <div className="dr-nates-lab">
-        <div className="dr-nates-lab__header">
-          <h1 className="dr-nates-lab__title">Dr. Nate's Secret Lab</h1>
-        </div>
         <div className="dr-nates-lab__result dr-nates-lab__result--error">
           {pageError}
         </div>
@@ -94,10 +91,6 @@ const DrNatesSecretLab = ({ data }) => {
 
   return (
     <div className="dr-nates-lab">
-      <div className="dr-nates-lab__header">
-        <h1 className="dr-nates-lab__title">Dr. Nate's Secret Lab</h1>
-      </div>
-
       <p className="dr-nates-lab__intro">
         It... it... it... it...
       </p>

@@ -89,7 +89,6 @@ export default function SQLPrompt({ data }) {
 
   return (
     <div className="sql-prompt">
-      <h1 className="sql-prompt__title">SQL Prompt</h1>
       <p className="sql-prompt__subtitle">
         Restricted administrative interface - Use with extreme caution
       </p>

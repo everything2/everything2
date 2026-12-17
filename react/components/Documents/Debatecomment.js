@@ -142,7 +142,6 @@ const Debatecomment = ({ data, user }) => {
       <div className="debate__header">
         <FaComments className="debate__header-icon" />
         <div className="debate__header-info">
-          <h1 className="debate__title">{debatecomment.title}</h1>
           {usergroup && (
             <span className="debate__usergroup-badge">
               <FaUsers />

@@ -54,7 +54,6 @@ const NewsArchives = ({ user }) => {
 
   return (
     <WeblogViewer
-      pageTitle="News Archives"
       pageUrl="/title/News+Archives"
       backLinkText="[back to archive menu]"
       data={{ ...data, isAdmin, error: errorCopy }}

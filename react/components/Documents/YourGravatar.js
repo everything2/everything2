@@ -5,7 +5,6 @@ const YourGravatar = ({ data }) => {
 
   return (
     <div className="your-gravatar">
-      <h3>Your Gravatar</h3>
       <p>
         The following shows your gravatar in several different sizes. If you haven't actually
         uploaded an avatar to gravatar.com, they have the option of generating a dynamic avatar

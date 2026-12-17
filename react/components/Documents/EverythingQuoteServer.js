@@ -321,10 +321,6 @@ const EverythingQuoteServer = () => {
 
   return (
     <div className="quote-server">
-      <h1 className="quote-server__title">
-        Everything Quote Server
-      </h1>
-
       <div className="quote-server__quote-box">
         <div className={currentQuote.attribution ? 'quote-server__quote-text' : 'quote-server__quote-text--no-attribution'}>
           {formatTextWithLineBreaks(currentQuote.text)}

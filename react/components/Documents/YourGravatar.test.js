@@ -28,9 +28,9 @@ describe('YourGravatar', () => {
     userEmail: 'test@example.com'
   }
 
-  it('renders the page title', () => {
-    const { getByText } = render(<YourGravatar data={mockData} />)
-    expect(getByText('Your Gravatar')).toBeInTheDocument()
+  it('leaves the title to the page header (#4743)', () => {
+    const { queryByText } = render(<YourGravatar data={mockData} />)
+    expect(queryByText('Your Gravatar')).not.toBeInTheDocument()
   })
 
   it('renders the description paragraph', () => {
@@ -76,8 +76,8 @@ describe('YourGravatar', () => {
     const emptyData = { type: 'your_gravatar', gravatars: [], userEmail: 'test@example.com' }
     const { container } = render(<YourGravatar data={emptyData} />)
 
-    // Should still render title and description
-    expect(container.querySelector('h3')).toHaveTextContent('Your Gravatar')
+    // Should still render the description
+    expect(container.textContent).toMatch(/shows your gravatar in several different sizes/)
 
     // But no images
     expect(container.querySelectorAll('img')).toHaveLength(0)

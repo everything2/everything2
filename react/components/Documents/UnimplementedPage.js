@@ -18,7 +18,7 @@ const UnimplementedPage = ({ contentData }) => {
 
   return (
     <div className="unimplemented-page">
-      <h1>Unimplemented Page</h1>
+      <h2>Unimplemented Page</h2>
 
       <div className="error-box">
         <p>

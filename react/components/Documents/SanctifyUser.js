@@ -79,9 +79,6 @@ const SanctifyUser = ({ data }) => {
 
     return (
       <div className="sanctify-user">
-        <div className="sanctify-user__header">
-          <h1 className="sanctify-user__title">Sanctify User</h1>
-        </div>
         <div className="sanctify-user__warning-box">
           {isLevelIssue && (
             <p className="sanctify-user__paragraph">
@@ -118,10 +115,6 @@ const SanctifyUser = ({ data }) => {
 
   return (
     <div className="sanctify-user">
-      <div className="sanctify-user__header">
-        <h1 className="sanctify-user__title">Sanctify User</h1>
-      </div>
-
       <div className="sanctify-user__info-box">
         <p className="sanctify-user__paragraph">
           This tool lets you give <span className="sanctify-user__highlight">{sanctifyAmount} GP</span> at a time to any user of your choice.

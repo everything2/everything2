@@ -30,9 +30,9 @@ describe('EverythingObscureWriteups', () => {
     ]
   }
 
-  it('renders the page title', () => {
-    const { getByText } = render(<EverythingObscureWriteups data={mockData} />)
-    expect(getByText("Everything's Obscure Writeups")).toBeInTheDocument()
+  it('leaves the title to the page header (#4743)', () => {
+    const { queryByText } = render(<EverythingObscureWriteups data={mockData} />)
+    expect(queryByText("Everything's Obscure Writeups")).not.toBeInTheDocument()
   })
 
   it('renders description', () => {

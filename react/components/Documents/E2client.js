@@ -1,6 +1,6 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
-import { FaCode, FaDownload, FaHome, FaUser, FaEdit, FaTerminal } from 'react-icons/fa'
+import { FaDownload, FaHome, FaUser, FaEdit, FaTerminal } from 'react-icons/fa'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { linkHref } from '../../utils/linkHref'
 
@@ -22,9 +22,7 @@ const E2client = ({ data }) => {
     <div className="e2client">
       {/* Header */}
       <div className="e2client__header">
-        <FaCode className="e2client__header-icon" />
         <div className="e2client__header-info">
-          <h1 className="e2client__title">{e2client.title}</h1>
           {e2client.version && (
             <span className="e2client__version">v{e2client.version}</span>
           )}

@@ -6,7 +6,6 @@ const EverythingObscureWriteups = ({ data }) => {
 
   return (
     <div className="everything-obscure-writeups">
-      <h2>Everything's Obscure Writeups</h2>
       <p>
         These are writeups with zero reputation - the most obscure content on Everything2.
         Give them a read and consider voting on them!

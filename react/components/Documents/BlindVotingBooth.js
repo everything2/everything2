@@ -36,7 +36,6 @@ const BlindVotingBooth = ({ data }) => {
   if (noVotesLeft) {
     return (
       <div className="voting-booth">
-        <h2 className="voting-booth__title">Blind Voting Booth</h2>
         <p className="voting-booth__intro">
           Welcome to the blind voting booth. You can give anonymous feedback
           without knowing who wrote a writeup here, if you so choose.
@@ -51,7 +50,6 @@ const BlindVotingBooth = ({ data }) => {
   if (error === 'no_writeups') {
     return (
       <div className="voting-booth">
-        <h2 className="voting-booth__title">Blind Voting Booth</h2>
         <p className="voting-booth__intro">
           Welcome to the blind voting booth. You can give anonymous feedback
           without knowing who wrote a writeup here, if you so choose.
@@ -75,7 +73,6 @@ const BlindVotingBooth = ({ data }) => {
   if (!writeup) {
     return (
       <div className="voting-booth">
-        <h2 className="voting-booth__title">Blind Voting Booth</h2>
         <div className="voting-booth__error">No writeup available.</div>
       </div>
     );
@@ -158,8 +155,6 @@ const BlindVotingBooth = ({ data }) => {
 
   return (
     <div className="voting-booth">
-      <h2 className="voting-booth__title">Blind Voting Booth</h2>
-
       <p className="voting-booth__intro">
         Welcome to the blind voting booth. You can give anonymous feedback
         without knowing who wrote a writeup here, if you so choose.

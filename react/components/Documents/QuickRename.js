@@ -84,10 +84,6 @@ const QuickRename = ({ data }) => {
 
   return (
     <div className="quick-rename">
-      <div className="quick-rename__header">
-        <h1 className="quick-rename__title">Quick Rename</h1>
-      </div>
-
       <div className="quick-rename__description">
         <p className="quick-rename__description-main">
           <strong>Bulk rename e2nodes</strong> — Enter the current title on the left and the new title on the right.

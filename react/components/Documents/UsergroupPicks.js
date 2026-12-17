@@ -17,7 +17,6 @@ const UsergroupPicks = ({ data, user }) => {
   const viewerData = { ...data, isAdmin: !!user?.admin }
   return (
     <WeblogViewer
-      pageTitle="Usergroup Picks"
       pageUrl="/title/Usergroup+Picks"
       backLinkText="[back to groups list]"
       introContent={introContent}
