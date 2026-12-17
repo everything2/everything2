@@ -30,37 +30,46 @@ ok($api, "Created signup API instance");
 # Security Test 1: Invalid Username Formats
 #############################################################################
 
+# Each name with the rule it breaks; react/utils/usernameRules.test.js checks the same table (#4693)
 my @invalid_usernames = (
-  '',                      # Empty
-  '  ',                    # Only spaces
-  ' testuser',             # Leading space
-  'testuser ',             # Trailing space
-  'test  user',            # Double space
-  ' test_',                # Space before text ending in underscore
-  '_ test',                # Underscore at start with space after
-  'test[user]',            # Brackets
-  'test<user>',            # Angle brackets
-  'test&user',             # Ampersand
-  'test{user}',            # Braces
-  'test|user',             # Pipe
-  'test/user',             # Slash
-  '!!!',                   # Only special chars (non-word)
+  [ '',            'empty' ],
+  [ '  ',          'no_letters' ],        # Only spaces
+  [ ' testuser',   'edge_space' ],        # Leading space
+  [ 'testuser ',   'edge_space' ],        # Trailing space
+  [ 'test  user',  'double_space' ],
+  [ ' test_',      'edge_space' ],        # Space before text ending in underscore
+  [ '_ test',      'mixed_separators' ],  # Underscore at start with space after
+  [ 'test[user]',  'bad_characters' ],
+  [ 'test<user>',  'bad_characters' ],
+  [ 'test&user',   'bad_characters' ],
+  [ 'test{user}',  'bad_characters' ],
+  [ 'test|user',   'bad_characters' ],
+  [ 'test/user',   'bad_characters' ],
+  [ '!!!',         'no_letters' ],        # Only special chars (non-word)
+  [ 'a' x 21,      'too_long' ],
 );
 
-for my $username (@invalid_usernames) {
+for my $case (@invalid_usernames) {
+  my ($username, $problem) = @$case;
   my $request = MockRequest->new(
     node_id => 0,
     title => 'Guest User',
     is_guest_flag => 1,
     request_method => 'POST',
-    postdata => qq({"username": "$username", "password": "testpass", "email": "test\@example.com"})
+    postdata => JSON::encode_json({ username => $username, password => 'testpass', email => 'test@example.com' })
   );
 
   my $result = $api->create_account($request);
   is($result->[0], $api->HTTP_OK, "Invalid username '$username' returns HTTP 200");
   is($result->[1]{success}, 0, "Invalid username '$username' fails");
   is($result->[1]{error}, 'invalid_username', "Invalid username '$username' error code: " . ($result->[1]{error} // 'undef'));
+  is($result->[1]{problem}, $problem, "... the problem is $problem");
+  is($result->[1]{message}, $APP->username_problem_message($problem), '... with its message');
+  ok(length $result->[1]{message}, '... which is not empty');
+  is($APP->username_problem($username), $problem, '... and username_problem agrees');
 }
+is($APP->username_problem('Ordinary Name'), '', 'an ordinary name breaks no rule');
+like($APP->username_problem_message('too_long'), qr/at most 20 characters/, 'too_long says the limit');
 
 #############################################################################
 # Security Test 2: Invalid Email Formats
@@ -452,6 +461,9 @@ subtest 'username length' => sub {
   my $avail = Everything::API::user->new->check_available(MockRequest->new(), $long)->[1];
   is($avail->{available}, 0, 'the availability check calls it unavailable');
   is($avail->{reason}, 'invalid_format', '... as an invalid name');
+  is($avail->{problem}, 'too_long', '... because it is too long (#4693)');
+  like($avail->{message}, qr/at most 20 characters/, '... and says so');
+  is($r->{problem}, 'too_long', 'sign up says it is too long, too');
   is(Everything::API::user->new->check_available(MockRequest->new(), "av$stem" . ('z' x 12))->[1]{available}, 1,
     'while an unused 20-character name is available');
 

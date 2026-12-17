@@ -94,6 +94,9 @@ Response:
   "username": "the_username"
 }
 
+A badly formed name also has "reason": "invalid_format", "problem" (empty, too_long,
+bad_characters, no_letters, edge_space, double_space or mixed_separators) and "message".
+
 =cut
 
 sub check_available
@@ -111,13 +114,14 @@ sub check_available
   # URL decode the username
   $username =~ s/%([0-9A-Fa-f]{2})/chr(hex($1))/eg;
 
-  # Check username format first
-  my $invalidName = '^\W+$|[\[\]\<\>\&\{\}\|\/\\\]| .*_|_.* |\s\s|^\s|\s$';
-  if ($username =~ /$invalidName/ || length($username) > $APP->max_username_length) {
+  # Check username format first, saying which rule it breaks (#4693)
+  if (my $problem = $APP->username_problem($username)) {
     return [$self->HTTP_OK, {
       available => 0,
       username => $username,
-      reason => 'invalid_format'
+      reason => 'invalid_format',
+      problem => $problem,
+      message => $APP->username_problem_message($problem)
     }];
   }
 

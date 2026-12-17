@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import LinkNode from '../LinkNode'
+import { usernameProblem, usernameProblemMessage } from '../../utils/usernameRules'
 
 /**
  * SignUp - User registration form
@@ -69,6 +70,7 @@ const SignUp = ({ data, user, e2 }) => {
 
   // Username availability state
   const [usernameStatus, setUsernameStatus] = useState('idle') // idle, checking, available, taken, invalid
+  const [usernameProblemText, setUsernameProblemText] = useState('') // which rule an invalid name breaks (#4693)
   const [usernameCheckTimeout, setUsernameCheckTimeout] = useState(null)
 
   // Error state
@@ -116,8 +118,9 @@ const SignUp = ({ data, user, e2 }) => {
     }
 
     // Check format first
-    const invalidNamePattern = /^\W+$|[\[\]<>&{}|\/\\]| .*_|_.* |\s\s|^\s|\s$/
-    if (invalidNamePattern.test(name)) {
+    const problem = usernameProblem(name)
+    if (problem) {
+      setUsernameProblemText(usernameProblemMessage(problem))
       setUsernameStatus('invalid')
       return
     }
@@ -131,6 +134,7 @@ const SignUp = ({ data, user, e2 }) => {
       if (result.available) {
         setUsernameStatus('available')
       } else if (result.reason === 'invalid_format') {
+        setUsernameProblemText(usernameProblemMessage(result.problem, result.message))
         setUsernameStatus('invalid')
       } else {
         setUsernameStatus('taken')
@@ -195,11 +199,9 @@ const SignUp = ({ data, user, e2 }) => {
   const validateForm = () => {
     const newErrors = {}
 
-    const invalidNamePattern = /^\W+$|[\[\]<>&{}|\/\\]| .*_|_.* |\s\s|^\s|\s$/
-    if (!username) {
-      newErrors.username = 'Username is required'
-    } else if (invalidNamePattern.test(username)) {
-      newErrors.username = 'Username contains invalid characters'
+    const problem = usernameProblem(username)
+    if (problem) {
+      newErrors.username = usernameProblemMessage(problem)
     } else if (usernameStatus === 'taken') {
       newErrors.username = 'Username is already taken'
     } else if (usernameStatus !== 'available') {
@@ -234,7 +236,6 @@ const SignUp = ({ data, user, e2 }) => {
   // Map server error codes to user-friendly messages
   const getErrorMessage = (error, message) => {
     const errorMessages = {
-      invalid_username: 'Username contains invalid characters',
       username_taken: 'That username is already taken. Please choose another.',
       invalid_password: 'Password is required',
       invalid_email: 'Please enter a valid email address',
@@ -307,8 +308,9 @@ const SignUp = ({ data, user, e2 }) => {
           setUsernameStatus('taken')
           setErrors({ username: getErrorMessage(result.error, result.message) })
         } else if (result.error === 'invalid_username') {
+          setUsernameProblemText(usernameProblemMessage(result.problem, result.message))
           setUsernameStatus('invalid')
-          setErrors({ username: getErrorMessage(result.error, result.message) })
+          setErrors({ username: usernameProblemMessage(result.problem, result.message) })
         } else if (result.error === 'invalid_email') {
           setErrors({ email: getErrorMessage(result.error, result.message) })
         } else {
@@ -421,7 +423,7 @@ const SignUp = ({ data, user, e2 }) => {
             )}
             {usernameStatus === 'invalid' && (
               <div className={isMobile ? 'signup__field-error signup__field-error--mobile' : 'signup__field-error'}>
-                Username contains invalid characters
+                {usernameProblemText}
               </div>
             )}
             {errors.username && usernameStatus !== 'taken' && usernameStatus !== 'invalid' && (
