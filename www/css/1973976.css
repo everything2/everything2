@@ -1552,6 +1552,48 @@ flex-shrink: 0;
     display: none !important;
   }
 
+  /* ...except when "Your nodelets" in the Discover drawer opens it as a drawer (#4871) */
+  #sidebar.sidebar--mobile-drawer {
+    display: block !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2001;
+    float: none;
+    width: auto;
+    margin: 0;
+    max-height: 85vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    padding: 0 8px calc(12px + env(safe-area-inset-bottom, 0px));
+    background-color: var(--e2-input-bg, #fff);
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+  }
+
+  /* The bottom bar already has chat, messages and notifications */
+  #sidebar.sidebar--mobile-drawer #chatterbox,
+  #sidebar.sidebar--mobile-drawer #messages,
+  #sidebar.sidebar--mobile-drawer #notifications,
+  #sidebar.sidebar--mobile-drawer #other_users {
+    display: none;
+  }
+
+  .sidebar-drawer__header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 -8px 8px;
+    background-color: var(--e2-input-bg, #fff);
+  }
+
+  .sidebar-drawer__settings {
+    margin: 12px 0 0;
+    text-align: center;
+  }
+
   /* Full-width main content with reduced margins on mobile */
   #wrapper {
     padding-right: 0 !important;

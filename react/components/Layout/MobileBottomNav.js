@@ -57,7 +57,8 @@ const MobileBottomNav = ({
   isBorged = false,
   chatSuspended = false,
   notificationsData = null,
-  notificationsCount: initialNotificationsCount = 0
+  notificationsCount: initialNotificationsCount = 0,
+  onShowNodelets
 }) => {
   const [showDiscover, setShowDiscover] = useState(false)
   const [showInbox, setShowInbox] = useState(false)
@@ -131,7 +132,10 @@ const MobileBottomNav = ({
       </nav>
 
       {showDiscover && (
-        <DiscoverMenu onClose={() => setShowDiscover(false)} />
+        <DiscoverMenu
+          onClose={() => setShowDiscover(false)}
+          onShowNodelets={isGuest ? undefined : onShowNodelets}
+        />
       )}
 
       {showInbox && (
