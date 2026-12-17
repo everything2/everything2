@@ -47,7 +47,7 @@ Error:
 }
 
 Error codes:
-- invalid_username: Username contains invalid characters
+- invalid_username: The username breaks a rule; problem names which (as GET /api/user/available) and message says it
 - username_taken: Username already exists
 - invalid_email: Email format invalid
 - email_spam: Email from blocked domain
@@ -125,14 +125,13 @@ sub create_account {
     $use_recaptcha = 1;
   }
 
-  # Validate username format
-  my $invalidName = '^\W+$|[\[\]\<\>\&\{\}\|\/\\\]| .*_|_.* |\s\s|^\s|\s$';
-  # user.nick holds 20 characters; the form enforces the same limit.
-  if ($username =~ /$invalidName/ || $username eq '' || length($username) > $APP->max_username_length) {
+  # Validate username format (user.nick holds 20 characters); say which rule it breaks (#4693)
+  if (my $problem = $APP->username_problem($username)) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'invalid_username',
-      message => 'Username must be 1-' . $APP->max_username_length . ' characters, with no invalid characters'
+      problem => $problem,
+      message => $APP->username_problem_message($problem)
     }];
   }
 

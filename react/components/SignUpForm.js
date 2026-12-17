@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { usernameProblem, usernameProblemMessage } from '../utils/usernameRules'
 
 /**
  * SignUpForm - Reusable user registration form
@@ -63,6 +64,7 @@ const SignUpForm = ({
 
   // Username availability state
   const [usernameStatus, setUsernameStatus] = useState('idle') // idle, checking, available, taken, invalid
+  const [usernameProblemText, setUsernameProblemText] = useState('') // which rule an invalid name breaks (#4693)
   const [usernameCheckTimeout, setUsernameCheckTimeout] = useState(null)
 
   // Error state
@@ -110,8 +112,9 @@ const SignUpForm = ({
     }
 
     // Check format first
-    const invalidNamePattern = /^\W+$|[\[\]<>&{}|\/\\]| .*_|_.* |\s\s|^\s|\s$/
-    if (invalidNamePattern.test(name)) {
+    const problem = usernameProblem(name)
+    if (problem) {
+      setUsernameProblemText(usernameProblemMessage(problem))
       setUsernameStatus('invalid')
       return
     }
@@ -125,6 +128,7 @@ const SignUpForm = ({
       if (result.available) {
         setUsernameStatus('available')
       } else if (result.reason === 'invalid_format') {
+        setUsernameProblemText(usernameProblemMessage(result.problem, result.message))
         setUsernameStatus('invalid')
       } else {
         setUsernameStatus('taken')
@@ -186,11 +190,9 @@ const SignUpForm = ({
   const validateForm = () => {
     const newErrors = {}
 
-    const invalidNamePattern = /^\W+$|[\[\]<>&{}|\/\\]| .*_|_.* |\s\s|^\s|\s$/
-    if (!username) {
-      newErrors.username = 'Username is required'
-    } else if (invalidNamePattern.test(username)) {
-      newErrors.username = 'Username contains invalid characters'
+    const problem = usernameProblem(username)
+    if (problem) {
+      newErrors.username = usernameProblemMessage(problem)
     } else if (usernameStatus === 'taken') {
       newErrors.username = 'Username is already taken'
     } else if (usernameStatus !== 'available') {
@@ -228,7 +230,6 @@ const SignUpForm = ({
   // Map server error codes to user-friendly messages
   const getErrorMessage = (error, message) => {
     const errorMessages = {
-      invalid_username: 'Username contains invalid characters',
       username_taken: 'That username is already taken. Please choose another.',
       invalid_password: 'Password is required',
       invalid_email: 'Please enter a valid email address',
@@ -305,8 +306,9 @@ const SignUpForm = ({
           setUsernameStatus('taken')
           setErrors({ username: getErrorMessage(result.error, result.message) })
         } else if (result.error === 'invalid_username') {
+          setUsernameProblemText(usernameProblemMessage(result.problem, result.message))
           setUsernameStatus('invalid')
-          setErrors({ username: getErrorMessage(result.error, result.message) })
+          setErrors({ username: usernameProblemMessage(result.problem, result.message) })
         } else if (result.error === 'invalid_email') {
           setErrors({ email: getErrorMessage(result.error, result.message) })
         } else {
@@ -368,7 +370,7 @@ const SignUpForm = ({
         {(usernameStatus === 'taken' || usernameStatus === 'invalid' || errors.username) && (
           <div className="signup-form__field-error">
             {usernameStatus === 'taken' ? 'Username is already taken' :
-             usernameStatus === 'invalid' ? 'Username contains invalid characters' :
+             usernameStatus === 'invalid' ? usernameProblemText :
              errors.username}
           </div>
         )}
@@ -457,6 +459,13 @@ const SignUpForm = ({
           />
           {renderUsernameStatus()}
         </label>
+        {(usernameStatus === 'taken' || usernameStatus === 'invalid' || errors.username) && (
+          <div className="signup-form__field-error">
+            {usernameStatus === 'taken' ? 'Username is already taken' :
+             usernameStatus === 'invalid' ? usernameProblemText :
+             errors.username}
+          </div>
+        )}
       </div>
 
       {/* Email */}

@@ -6865,6 +6865,38 @@ sub is_email_in_locked_account
 # Longest username an account can have (user.nick is varchar(20)).
 sub max_username_length { return 20 }
 
+# Which rule a new username breaks, as a code, or '' if it's fine (#4693). The sign up form
+# (react/utils/usernameRules.js) checks the same rules in the same order and words each code.
+my %USERNAME_PROBLEM_MESSAGES = (
+  empty            => 'Username is required',
+  too_long         => 'Usernames can be at most 20 characters',
+  bad_characters   => q{Usernames can't contain [ ] < > & { } | / or \\},
+  no_letters       => 'Usernames need at least one letter or number',
+  edge_space       => q{Usernames can't start or end with a space},
+  double_space     => q{Usernames can't have two spaces in a row},
+  mixed_separators => q{Usernames can't mix spaces and underscores},
+);
+
+sub username_problem
+{
+  my ($this, $username) = @_;
+  $username //= '';
+  return 'empty' if $username eq '';
+  return 'too_long' if length($username) > $this->max_username_length;
+  return 'bad_characters' if $username =~ /[\[\]<>&{}|\/\\]/;
+  return 'no_letters' if $username =~ /^\W+$/;
+  return 'edge_space' if $username =~ /^\s|\s$/;
+  return 'double_space' if $username =~ /\s\s/;
+  return 'mixed_separators' if $username =~ / .*_|_.* /;
+  return '';
+}
+
+sub username_problem_message
+{
+  my ($this, $problem) = @_;
+  return $USERNAME_PROBLEM_MESSAGES{$problem // ''} // '';
+}
+
 sub create_user
 {
   my ($this, $username, $pass, $email) = @_;

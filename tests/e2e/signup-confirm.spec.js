@@ -142,7 +142,7 @@ test.describe('Sign Up -> Confirm Password (#4335 / #4475)', () => {
       await demo.step(page, 'the field stops at 20 characters');
       await demo.show(nameField);
 
-      // 2. Past the field's limit, the server's availability check refuses the name.
+      // 2. Past the field's limit, the form says the name is too long (#4693), and so does the server.
       await page.goto('/node/superdoc/Sign+up');
       await nameField.evaluate((el) => el.removeAttribute('maxlength'));
       await demo.note(member, 'removes the field\'s 20-character limit',
@@ -150,9 +150,12 @@ test.describe('Sign Up -> Confirm Password (#4335 / #4475)', () => {
       const long = `e2u${stamp}abcdefghij`; // 21 characters
       expect(long.length).toBe(21);
       await fill(long);
-      await expect(nameField).toHaveClass(/signup__input--error/, { timeout: 10000 }); // availability check: not available
-      await demo.step(page, 'a 21-character name is marked invalid as it is typed');
-      await demo.show(nameField);
+      await expect(nameField).toHaveClass(/signup__input--error/, { timeout: 10000 });
+      const why = form.locator('.signup__field-error');
+      await expect(why, 'the form says why: the length, not "invalid characters"')
+        .toHaveText('Usernames can be at most 20 characters');
+      await demo.step(page, 'a 21-character name is marked too long as it is typed');
+      await demo.show(why);
       // The form only submits an available name, so Create new account stays disabled. (The
       // API refuses it too: t/063_signup_api.t.)
       const submit = form.locator('button.signup__submit');
@@ -162,7 +165,9 @@ test.describe('Sign Up -> Confirm Password (#4335 / #4475)', () => {
       await expect(page.locator('.signup__success-title')).toHaveCount(0);
       // No account was created under that name.
       const check = await page.request.get(`/api/user/available/${long}`);
-      expect((await check.json()).available).toBe(0);
+      const verdict = await check.json();
+      expect(verdict.available).toBe(0);
+      expect(verdict.problem, 'the availability check says it is too long').toBe('too_long');
     });
   });
 

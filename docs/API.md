@@ -529,7 +529,7 @@ or
 }
 ```
 
-A malformed name returns `available: false` with `reason: "invalid_format"`.
+A malformed name returns `available: false` with `reason: "invalid_format"`, plus `problem` (the rule it breaks: `empty`, `too_long`, `bad_characters`, `no_letters`, `edge_space`, `double_space` or `mixed_separators`) and a `message` saying it (#4693).
 
 ### POST /api/user/upload-image
 
@@ -4418,7 +4418,7 @@ See **Drafts**.
 
 ### POST /api/signup
 
-Creates an account. Body: `{ "username", "password", "email", "recaptcha_token" }` (reCAPTCHA is enforced in production). Success: `{success: true, username, linkvalid}` (days the emailed activation link stays valid); the account is activated through `POST /api/users/confirm`. Failures are 200 with `{success: 0, error: <code>}`, e.g. `invalid_username`, `username_taken`, `invalid_password`, `invalid_email`, `recaptcha_missing`/`recaptcha_failed`/`recaptcha_score`, `creation_failed`, plus anti-abuse refusals; an unparseable body is 400 `invalid_json`. Any other method/path under `/api/signup` returns 404.
+Creates an account. Body: `{ "username", "password", "email", "recaptcha_token" }` (reCAPTCHA is enforced in production). Success: `{success: true, username, linkvalid}` (days the emailed activation link stays valid); the account is activated through `POST /api/users/confirm`. Failures are 200 with `{success: 0, error: <code>}`, e.g. `invalid_username` (with `problem` and `message`, as `GET /api/user/available`), `username_taken`, `invalid_password`, `invalid_email`, `recaptcha_missing`/`recaptcha_failed`/`recaptcha_score`, `creation_failed`, plus anti-abuse refusals; an unparseable body is 400 `invalid_json`. Any other method/path under `/api/signup` returns 404.
 
 ### POST /api/password/reset-request
 
