@@ -40,7 +40,7 @@ const WharfingerLinebreaker = () => {
 
   return (
     <div className="linebreaker">
-      <h1>What's a "linebreaker?"</h1>
+      <h2>What's a "linebreaker?"</h2>
 
       <p>
         This is intended for use with <LinkNode title="lyric" type="e2node" />s and poetry, where you may have dozens of lines and you need a{' '}
@@ -76,7 +76,7 @@ world.</p>
         exception.
       </p>
 
-      <h1>Here's how it works:</h1>
+      <h2>Here's how it works:</h2>
 
       <p>
         First paste your writeup into the box, then click the <b>"Add Break Tags"</b> button down below the box. The Linebreaker will

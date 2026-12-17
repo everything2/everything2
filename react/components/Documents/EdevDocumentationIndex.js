@@ -53,10 +53,6 @@ export default function EdevDocumentationIndex() {
 
   return (
     <div className="edev-docs">
-      <h2 className="edev-docs__heading">
-        Edev Documentation Index
-      </h2>
-
       {docs.length === 0 ? (
         <p className="edev-docs__empty">
           Looks pretty lonely...

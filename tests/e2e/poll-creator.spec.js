@@ -19,8 +19,8 @@ test.describe('Everything Poll Creator', () => {
   test('should load poll creator page', async ({ page }) => {
     await page.goto('/title/Everything%20Poll%20Creator');
 
-    // Check page title - look for the React component's h1
-    await expect(page.getByRole('heading', { name: 'E2 Poll Creator' })).toBeVisible();
+    // The page header holds the title (#4743)
+    await expect(page.locator('h1.page-header__title')).toHaveText('Everything Poll Creator');
 
     // Check form elements are present
     await expect(page.locator('input[placeholder*="unique, descriptive title"]')).toBeVisible();

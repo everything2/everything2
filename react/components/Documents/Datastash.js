@@ -66,8 +66,6 @@ export default function Datastash({ data }) {
 
   return (
     <div className="datastash">
-      <h1 className="datastash__title">Datastash: {datastash.title}</h1>
-
       {/* Statistics */}
       <div className="datastash__stats-box">
         <p className="datastash__stat-line">

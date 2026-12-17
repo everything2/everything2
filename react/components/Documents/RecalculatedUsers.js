@@ -10,7 +10,7 @@ const RecalculatedUsers = ({ data }) => {
   return (
     <div className="recalculated-users">
       <div className="recalculated-users__header">
-        <h1 className="recalculated-users__title">Users who have run Recalculate XP</h1>
+        <h2 className="recalculated-users__title">Users who have run Recalculate XP</h2>
         <div className="recalculated-users__count">{count} user{count !== 1 ? 's' : ''} found</div>
       </div>
 

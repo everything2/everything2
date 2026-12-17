@@ -34,7 +34,6 @@ const AltarOfSacrifice = ({ data }) => {
   if (access_denied) {
     return (
       <div className="altar">
-        <h2 className="altar__title">Altar of Sacrifice</h2>
         <div className="altar__error-box">
           <p>This tool is for editors only.</p>
         </div>
@@ -44,8 +43,6 @@ const AltarOfSacrifice = ({ data }) => {
 
   return (
     <div className="altar">
-      <h2 className="altar__title">Altar of Sacrifice</h2>
-
       <p className="altar__intro">
         Welcome to the mountaintop. Don&apos;t mind the blood.
       </p>

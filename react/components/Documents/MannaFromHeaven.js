@@ -13,7 +13,6 @@ const MannaFromHeaven = ({ data }) => {
 
   return (
     <div className="manna-from-heaven">
-      <h2>Manna from Heaven</h2>
       <p>
         Writeup activity for Content Editors and e2gods over the last {numdays} days.
       </p>

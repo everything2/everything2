@@ -62,7 +62,7 @@ const RecentNodeNotes = () => {
 
   // First paint only: keep the list on screen during later refetches to avoid a flash.
   if (loading && !data) {
-    return <div className="document"><h2>Recent Node Notes</h2><p>Loading...</p></div>
+    return <div className="document"><p>Loading...</p></div>
   }
   if (data && data.success === 0) {
     return <div className="error-message">This page is available to staff (editors and administrators).</div>
@@ -87,8 +87,6 @@ const RecentNodeNotes = () => {
 
   return (
     <div className="document">
-      <h2>Recent Node Notes</h2>
-
       <div className="recent-node-notes__filter-box">
         <p className="recent-node-notes__filter-title"><strong>Filter options:</strong></p>
         <label className="recent-node-notes__filter-label">

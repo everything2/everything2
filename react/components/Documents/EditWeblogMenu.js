@@ -62,9 +62,6 @@ const EditWeblogMenu = ({ data }) => {
   if (weblogs.length === 0) {
     return (
       <div className="edit-weblog-menu">
-        <div className="edit-weblog-menu__header">
-          <h1 className="edit-weblog-menu__title">Edit Weblog Menu</h1>
-        </div>
         <div className="edit-weblog-menu__empty-state">
           You don't have access to any weblogs to configure.
         </div>
@@ -74,10 +71,6 @@ const EditWeblogMenu = ({ data }) => {
 
   return (
     <div className="edit-weblog-menu">
-      <div className="edit-weblog-menu__header">
-        <h1 className="edit-weblog-menu__title">Edit Weblog Menu</h1>
-      </div>
-
       <form onSubmit={handleSubmit}>
         <fieldset className="edit-weblog-menu__fieldset">
           <legend className="edit-weblog-menu__legend">Display</legend>

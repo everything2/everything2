@@ -144,9 +144,6 @@ const EverythingPollCreator = ({ data, user }) => {
   if (polls_disabled) {
     return (
       <div className="poll-creator">
-        <div className="poll-creator__header">
-          <h1 className="poll-creator__title">E2 Poll Creator</h1>
-        </div>
         <div className="poll-creator__alert poll-creator__alert--error">
           Sorry, poll creation has been temporarily disabled.
         </div>
@@ -156,11 +153,6 @@ const EverythingPollCreator = ({ data, user }) => {
 
   return (
     <div className="poll-creator">
-      {/* Header */}
-      <div className="poll-creator__header">
-        <h1 className="poll-creator__title">E2 Poll Creator</h1>
-      </div>
-
       {/* Important Information */}
       <div className="poll-creator__info-box">
         <h2 className="poll-creator__info-title">Important! Read this or weep!</h2>

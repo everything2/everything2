@@ -19,9 +19,6 @@ const TopicArchive = ({ data }) => {
   if (error) {
     return (
       <div className="topic-archive">
-        <div className="topic-archive__header">
-          <h1 className="topic-archive__title">Topic Archive</h1>
-        </div>
         <div className="topic-archive__error">{error}</div>
       </div>
     )
@@ -35,10 +32,6 @@ const TopicArchive = ({ data }) => {
 
   return (
     <div className="topic-archive">
-      <div className="topic-archive__header">
-        <h1 className="topic-archive__title">Topic Archive</h1>
-      </div>
-
       <p>Log of room topic changes from the E2 Gift Shop.</p>
 
       {entries.length === 0 ? (

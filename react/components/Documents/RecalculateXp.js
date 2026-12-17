@@ -109,9 +109,6 @@ const RecalculateXp = ({ data, user }) => {
   if (result) {
     return (
       <div className="recalculate-xp">
-        <div className="recalculate-xp__header">
-          <h1 className="recalculate-xp__title">Recalculate XP</h1>
-        </div>
         <div className="recalculate-xp__success">
           <p><strong>{result.message}</strong></p>
           <p>You now have <strong>{result.newXP} XP</strong>
@@ -125,10 +122,6 @@ const RecalculateXp = ({ data, user }) => {
 
   return (
     <div className="recalculate-xp">
-      <div className="recalculate-xp__header">
-        <h1 className="recalculate-xp__title">Recalculate XP</h1>
-      </div>
-
       <div className="recalculate-xp__intro">
         <p>This tool converts your current XP total to the XP total you would have
         if the new system had been in place since the start of your time as a noder.

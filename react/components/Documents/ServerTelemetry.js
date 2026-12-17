@@ -22,8 +22,6 @@ const ServerTelemetry = ({ data }) => {
 
   return (
     <div className="server-telemetry">
-      <h2 className="server-telemetry__heading">Server Telemetry</h2>
-
       <section className="server-telemetry__section">
         <h3 className="server-telemetry__subheading">Cron Subsystem</h3>
         <pre className="server-telemetry__pre">{cron_status || 'No cron status available'}</pre>

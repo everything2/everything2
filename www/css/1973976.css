@@ -305,7 +305,6 @@ a.voting-booth__next-btn {
   color: var(--e2-btn-primary-text, #fff);
 }
 
-
 /* Nodeshell links (red) */
 .nodeshell a {
   color: var(--e2-text-error);
@@ -1900,11 +1899,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   padding: 20px;
   max-width: 900px;
   margin: 0 auto;
-}
-
-.settings-page h1 {
-  margin-bottom: 20px;
-  color: var(--e2-text-body);
 }
 
 .settings-page h2 {
@@ -6103,12 +6097,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   padding: 20px;
 }
 
-.voting-booth__title {
-  color: var(--e2-color-primary, #38495e);
-  margin-bottom: 8px;
-  font-size: 24px;
-}
-
 .voting-booth__intro {
   margin-bottom: 24px;
   color: var(--e2-color-muted, #507898);
@@ -8957,7 +8945,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 /* Guest message */
 
-
 .message-inbox-login-btn {
   display: inline-block;
   margin-top: 16px;
@@ -9713,7 +9700,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Access denied state */
-
 
 /* Sidebar */
 .editor-beta-sidebar {
@@ -11894,13 +11880,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   flex-wrap: wrap;
 }
 
-.debate__title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: bold;
-  color: var(--e2-color-primary, #38495e);
-}
-
 .debate__usergroup-badge {
   display: inline-flex;
   align-items: center;
@@ -13012,13 +12991,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   font-size: 13px;
   line-height: 1.5;
   color: var(--e2-text-color, #111);
-}
-
-.altar__title {
-  font-size: 18px;
-  font-weight: bold;
-  margin: 0 0 10px 0;
-  color: var(--e2-color-primary, #38495e);
 }
 
 .altar__intro {
@@ -15240,8 +15212,6 @@ a.settings-nav__tab:active {
   border-left: 4px solid var(--e2-color-primary, #38495e);
 }
 
-
-
 .login-page__heading {
   color: var(--e2-text-color, #333333);
   margin-top: 0;
@@ -15256,7 +15226,6 @@ a.settings-nav__tab:active {
   color: var(--e2-text-color, #111111);
   margin-bottom: 20px;
 }
-
 
 .login-page__text--welcome {
   color: var(--e2-color-muted, #507898);
@@ -15286,10 +15255,6 @@ a.settings-nav__tab:active {
 .login-page__link--primary:hover {
   background-color: var(--e2-link-hover-color, #334d8c);
 }
-
-
-
-
 
 .login-page__inline-link {
   color: var(--e2-link-color, #4060b0);
@@ -16150,10 +16115,6 @@ a.user-display__edit-link:active {
 .sql-prompt {
   padding: 20px;
   font-family: monospace;
-}
-
-.sql-prompt__title {
-  margin-top: 0;
 }
 
 .sql-prompt__subtitle {
@@ -18732,13 +18693,6 @@ a.node-toolset__btn {
   padding: 20px;
 }
 
-.edev-docs__heading {
-  color: #38495e;
-  border-bottom: 2px solid #4060b0;
-  padding-bottom: 10px;
-  margin-bottom: 20px;
-}
-
 .edev-docs__empty {
   font-style: italic;
   color: #666;
@@ -19482,23 +19436,12 @@ a.node-toolset__btn {
   font-size: 24px;
 }
 
-.collab__header-icon--denied {
-  color: #dc3545;
-}
-
 .collab__header-info {
   flex: 1;
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 200px;
-}
-
-.collab__title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: bold;
-  color: #38495e;
 }
 
 .collab__public-badge {
@@ -20826,7 +20769,6 @@ a.node-toolset__btn {
   padding-left: 20px;
 }
 
-
 /* ==========================================================================
    GP Optouts - Full CSS conversion
    Admin tool for GP system optouts
@@ -21024,17 +20966,6 @@ a.node-toolset__btn {
   padding: 20px;
 }
 
-.costume-remover__header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-  padding-bottom: 10px;
-}
-
-.costume-remover__title {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
 .costume-remover__description {
   padding: 15px;
   background-color: #f8f9fa;
@@ -21226,7 +21157,6 @@ a.node-toolset__btn {
   line-height: 1.6;
   color: #111111;
 }
-
 
 .my-recent-writeups__link {
   color: #4060b0;
@@ -21495,11 +21425,6 @@ a.node-toolset__btn {
   margin-bottom: 20px;
   border-bottom: 1px solid #ccc;
   padding-bottom: 10px;
-}
-
-.new-user-images__title {
-  margin: 0;
-  font-size: 1.5rem;
 }
 
 .new-user-images__count {
@@ -22253,17 +22178,6 @@ a.node-toolset__btn {
   padding: 20px;
 }
 
-.quick-rename__header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-  padding-bottom: 10px;
-}
-
-.quick-rename__title {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
 .quick-rename__description {
   background-color: #f8f9fa;
   padding: 15px;
@@ -22498,7 +22412,6 @@ a.node-toolset__btn {
   color: #38495e;
 }
 
-
 .the-registries__error {
   padding: 20px;
   background: #f8d7da;
@@ -22636,13 +22549,6 @@ a.node-toolset__btn {
   font-size: 13px;
   line-height: 1.5;
   color: #111;
-}
-
-.show-user-vars__title {
-  font-size: 18px;
-  font-weight: bold;
-  margin: 0 0 15px 0;
-  color: #38495e;
 }
 
 .show-user-vars__subtitle {
@@ -22849,17 +22755,6 @@ a.node-toolset__btn {
   max-width: 600px;
   margin: 0 auto;
   padding: 20px;
-}
-
-.edit-weblog-menu__header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-  padding-bottom: 10px;
-}
-
-.edit-weblog-menu__title {
-  margin: 0;
-  font-size: 1.5rem;
 }
 
 .edit-weblog-menu__fieldset {
@@ -23774,13 +23669,6 @@ a.node-toolset__btn {
   font-size: 14px;
 }
 
-.create-category__heading {
-  font-size: 18px;
-  font-weight: bold;
-  color: #38495e;
-  margin-bottom: 15px;
-}
-
 .create-category__error-box {
   padding: 15px;
   background-color: #ffebee;
@@ -23958,11 +23846,6 @@ a.node-toolset__btn {
 
 .admin-settings__nav-current {
   color: #111111;
-}
-
-.admin-settings__title {
-  color: #38495e;
-  margin-bottom: 20px;
 }
 
 .admin-settings__section {
@@ -24229,7 +24112,6 @@ a.node-toolset__btn {
   line-height: 1.5;
 }
 
-
 .between-cracks__form {
   margin-bottom: 20px;
   padding: 16px;
@@ -24420,7 +24302,6 @@ a.node-toolset__btn {
   color: #38495e;
   line-height: 1.6;
 }
-
 
 .create-registry__level-warning {
   padding: 20px;
@@ -24928,13 +24809,6 @@ a.node-toolset__btn {
      width (mainbody loses width to the nodelet column) and produced odd
      gutters where the document overflowed in both directions. Matches the
      .setting fix (same god-only node-vars display class of problem). */
-}
-
-.datastash__title {
-  font-size: 24px;
-  font-weight: bold;
-  margin-bottom: 20px;
-  color: #111;
 }
 
 .datastash__stats-box {
@@ -25542,24 +25416,11 @@ a.node-toolset__btn {
   border-bottom: 2px solid #38495e;
 }
 
-.e2client__header-icon {
-  color: #507898;
-  margin-right: 8px;
-  font-size: 24px;
-}
-
 .e2client__header-info {
   flex: 1;
   display: flex;
   align-items: baseline;
   gap: 12px;
-}
-
-.e2client__title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: bold;
-  color: #38495e;
 }
 
 .e2client__version {
@@ -25939,17 +25800,6 @@ a.node-toolset__btn {
   max-width: 900px;
   margin: 0 auto;
   padding: 20px;
-}
-
-.topic-archive__header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-  padding-bottom: 10px;
-}
-
-.topic-archive__title {
-  margin: 0;
-  font-size: 1.5rem;
 }
 
 .topic-archive__table {
@@ -28418,17 +28268,6 @@ a.node-toolset__btn {
   padding: 20px;
 }
 
-.dr-nates-lab__header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-  padding-bottom: 10px;
-}
-
-.dr-nates-lab__title {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
 .dr-nates-lab__intro {
   font-style: italic;
   margin-bottom: 20px;
@@ -30076,17 +29915,6 @@ a.node-toolset__btn {
   padding: 20px;
 }
 
-.recalculate-xp__header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-  padding-bottom: 10px;
-}
-
-.recalculate-xp__title {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
 .recalculate-xp__intro {
   padding: 15px;
   background-color: #f8f9fa;
@@ -31608,11 +31436,6 @@ a.node-toolset__btn {
   padding: 20px;
 }
 
-.macro-faq__title {
-  color: #38495e;
-  margin-bottom: 20px;
-}
-
 .macro-faq__section-title {
   color: #38495e;
   margin-top: 24px;
@@ -31701,15 +31524,6 @@ a.node-toolset__btn {
   font-size: 13px;
   line-height: 1.6;
   color: #111;
-}
-
-.server-telemetry__heading {
-  font-size: 18px;
-  font-weight: bold;
-  color: #38495e;
-  margin-bottom: 20px;
-  border-bottom: 2px solid #38495e;
-  padding-bottom: 8px;
 }
 
 .server-telemetry__section {
@@ -32488,7 +32302,6 @@ a.node-toolset__btn {
   line-height: 1.5;
 }
 
-
 .recent-registry-entries__error {
   padding: 20px;
   background: #f8d7da;
@@ -32573,17 +32386,6 @@ a.node-toolset__btn {
   max-width: 700px;
   margin: 0 auto;
   padding: 20px;
-}
-
-.node-backup__header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-  padding-bottom: 10px;
-}
-
-.node-backup__title {
-  margin: 0;
-  font-size: 1.5rem;
 }
 
 .node-backup__intro {
@@ -33458,13 +33260,6 @@ a.node-toolset__btn {
      document overflowed in both directions. Same pattern as .setting. */
 }
 
-.dbtable__title {
-  font-size: 24px;
-  font-weight: bold;
-  margin-bottom: 20px;
-  color: #111;
-}
-
 .dbtable__stats-box {
   background-color: #f8f9fa;
   border: 1px solid #dee2e6;
@@ -34059,17 +33854,6 @@ a.node-toolset__btn {
   padding: 20px;
 }
 
-.sanctify-user__header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-  padding-bottom: 10px;
-}
-
-.sanctify-user__title {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
 .sanctify-user__section {
   margin-bottom: 20px;
 }
@@ -34495,7 +34279,6 @@ a.node-toolset__btn {
   line-height: 1.5;
 }
 
-
 .registry-info__error {
   padding: 20px;
   background: #f8d7da;
@@ -34721,17 +34504,6 @@ a.node-toolset__btn {
   max-width: 900px;
   margin: 0 auto;
   padding: 20px;
-}
-
-.weblog-viewer__header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-  padding-bottom: 10px;
-}
-
-.weblog-viewer__title {
-  margin: 0;
-  font-size: 1.5rem;
 }
 
 .weblog-viewer__intro {
@@ -35519,7 +35291,6 @@ a.node-toolset__btn {
      viewports). Matches the .setting / .datastash fix. */
 }
 
-
 .catwalk__intro {
   color: #111;
   line-height: 1.6;
@@ -36104,13 +35875,6 @@ a.node-toolset__btn {
   text-align: center;
 }
 
-.quote-server__title {
-  font-size: 28px;
-  color: #333333;
-  margin-bottom: 30px;
-  font-weight: normal;
-}
-
 .quote-server__quote-box {
   font-size: 18px;
   line-height: 1.6;
@@ -36214,12 +35978,6 @@ a.node-toolset__btn {
   margin-bottom: 30px;
   border-bottom: 2px solid #38495e;
   padding-bottom: 15px;
-}
-
-.poll-directory__title {
-  font-size: 28px;
-  color: #38495e;
-  margin-bottom: 15px;
 }
 
 .poll-directory__link {
@@ -38324,12 +38082,6 @@ a.node-toolset__btn {
   margin-bottom: 15px;
 }
 
-.voting-experience__h1 {
-  font-size: 28px;
-  border-bottom: 2px solid #38495e;
-  padding-bottom: 10px;
-}
-
 .voting-experience__h2 {
   font-size: 22px;
 }
@@ -39408,18 +39160,6 @@ a.node-toolset__btn {
   margin: 0 auto;
 }
 
-.poll-archive__header {
-  margin-bottom: 30px;
-  border-bottom: 2px solid #38495e;
-  padding-bottom: 15px;
-}
-
-.poll-archive__title {
-  font-size: 28px;
-  color: #38495e;
-  margin-bottom: 15px;
-}
-
 .poll-archive__error {
   padding: 15px;
   background-color: #fff5f5;
@@ -39695,18 +39435,6 @@ a.node-toolset__btn {
   margin: 0 auto;
 }
 
-.poll-creator__header {
-  margin-bottom: 30px;
-  border-bottom: 2px solid #38495e;
-  padding-bottom: 15px;
-}
-
-.poll-creator__title {
-  font-size: 28px;
-  color: #38495e;
-  margin-bottom: 15px;
-}
-
 .poll-creator__info-box {
   background-color: #f8f9f9;
   padding: 20px;
@@ -39867,18 +39595,6 @@ a.node-toolset__btn {
   padding: 20px;
   max-width: 900px;
   margin: 0 auto;
-}
-
-.poll-archive__header {
-  margin-bottom: 30px;
-  border-bottom: 2px solid #38495e;
-  padding-bottom: 15px;
-}
-
-.poll-archive__title {
-  font-size: 28px;
-  color: #38495e;
-  margin-bottom: 15px;
 }
 
 .poll-archive__pagination {

@@ -102,7 +102,6 @@ const NewUserImages = ({ data }) => {
   return (
     <div className="new-user-images">
       <div className="new-user-images__header">
-        <h1 className="new-user-images__title">New User Images</h1>
         <div className="new-user-images__count">{count} pending image{count !== 1 ? 's' : ''}</div>
       </div>
 

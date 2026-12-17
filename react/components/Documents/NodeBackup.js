@@ -57,9 +57,6 @@ const NodeBackup = ({ data, user }) => {
   if (isDevelopment) {
     return (
       <div className="node-backup">
-        <div className="node-backup__header">
-          <h1 className="node-backup__title">Node Backup</h1>
-        </div>
         <div className="node-backup__dev-notice">
           <p><strong>Node backup is not available in the development environment.</strong></p>
           <p>This feature requires AWS S3 access for storing backups, which is only configured in production.</p>
@@ -70,10 +67,6 @@ const NodeBackup = ({ data, user }) => {
 
   return (
     <div className="node-backup">
-      <div className="node-backup__header">
-        <h1 className="node-backup__title">Node Backup</h1>
-      </div>
-
       <div className="node-backup__intro">
         <p>Welcome to the node backup utility. Here you can download all of your writeups
         and/or drafts in a handy zipfile.</p>

@@ -950,7 +950,7 @@ const E2GiftShop = ({ data, user }) => {
   return (
     <div className="giftshop-container">
       <div className="giftshop-header">
-        <h1 className="giftshop-title">Welcome to the Everything2 Gift Shop!</h1>
+        <h2 className="giftshop-title">Welcome to the Everything2 Gift Shop!</h2>
       </div>
 
       <GiftOfStar data={shopData} user={viewer} onUpdate={handleUpdate} />

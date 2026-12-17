@@ -15,7 +15,6 @@ const ShowUserVars = ({ data, user }) => {
   if (access_denied) {
     return (
       <div className="show-user-vars">
-        <h2 className="show-user-vars__title">Show User Vars</h2>
         <div className="show-user-vars__error-box">
           <p>{message}</p>
         </div>
@@ -27,8 +26,6 @@ const ShowUserVars = ({ data, user }) => {
 
   return (
     <div className="show-user-vars">
-      <h2 className="show-user-vars__title">Show User Vars</h2>
-
       {viewvars_mode ? (
         <p>
           Showing variables for: <LinkNode nodeId={inspect_user.node_id} title={inspect_user.title} />

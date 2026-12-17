@@ -786,8 +786,6 @@ function Settings({ data, user }) {
 
   return (
     <div className="settings-page">
-      <h1>Settings</h1>
-
       {/* Save button at top */}
       <div className="settings-save-area">
         <button

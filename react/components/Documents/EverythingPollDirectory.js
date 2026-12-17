@@ -230,7 +230,6 @@ const EverythingPollDirectory = ({ user }) => {
     <div className="poll-directory">
       {/* Header */}
       <div className="poll-directory__header">
-        <h1 className="poll-directory__title">Everything Poll Directory</h1>
         <div>
           <a href="/node/Everything%20User%20Poll" className="poll-directory__link">Current User Poll</a>
           {isAdmin && (

@@ -9,9 +9,10 @@ describe('DrNatesSecretLab (real pagestate fixture)', () => {
     const { container } = render(<DrNatesSecretLab data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
     expect(container).toBeTruthy()
   })
-  it('renders the lab title', () => {
-    const { getByText } = render(<DrNatesSecretLab data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(getByText("Dr. Nate's Secret Lab")).toBeTruthy()
+  it('leaves the title to the page header (#4743)', () => {
+    const { container } = render(<DrNatesSecretLab data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
+    expect(container.querySelector('h1')).toBeNull()
+    expect(container.textContent).not.toContain("Dr. Nate's Secret Lab")
   })
   it('fixture has integer node_ids, never strings (#4152)', () => {
     expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()

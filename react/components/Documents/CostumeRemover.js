@@ -71,10 +71,6 @@ const CostumeRemover = ({ data }) => {
 
   return (
     <div className="costume-remover">
-      <div className="costume-remover__header">
-        <h1 className="costume-remover__title">Costume Remover</h1>
-      </div>
-
       <div className="costume-remover__description">
         <p>
           This tool deletes the costume variable for selected users. Use it to remove

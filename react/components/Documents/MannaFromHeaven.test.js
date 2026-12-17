@@ -20,9 +20,9 @@ describe('MannaFromHeaven', () => {
     ]
   }
 
-  it('renders the page title', () => {
-    const { getByText } = render(<MannaFromHeaven data={mockData} />)
-    expect(getByText('Manna from Heaven')).toBeInTheDocument()
+  it('leaves the title to the page header (#4743)', () => {
+    const { queryByText } = render(<MannaFromHeaven data={mockData} />)
+    expect(queryByText('Manna from Heaven')).not.toBeInTheDocument()
   })
 
   it('renders the time period description', () => {
@@ -83,9 +83,9 @@ describe('MannaFromHeaven', () => {
     const emptyData = { type: 'manna_from_heaven', numdays: 30, writeups: [] }
     const { getByText, container } = render(<MannaFromHeaven data={emptyData} />)
     
-    // Should still render title
-    expect(getByText('Manna from Heaven')).toBeInTheDocument()
-    
+    // Should still render the intro
+    expect(getByText(/over the last 30 days/)).toBeInTheDocument()
+
     // Total should be 0
     expect(getByText('Total writeups: 0')).toBeInTheDocument()
     

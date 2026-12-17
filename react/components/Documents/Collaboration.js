@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
-import { FaUsers, FaLock, FaLockOpen, FaEdit, FaTrash, FaGlobe, FaShieldAlt, FaUser } from 'react-icons/fa'
+import { FaUsers, FaLock, FaLockOpen, FaEdit, FaTrash, FaGlobe, FaUser } from 'react-icons/fa'
 import ConfirmActionModal from '../ConfirmActionModal'
 
 /**
@@ -57,10 +57,6 @@ const Collaboration = ({ data }) => {
   if (!can_access && !is_public) {
     return (
       <div className="collab">
-        <div className="collab__header">
-          <FaShieldAlt className="collab__header-icon collab__header-icon--denied" />
-          <h1 className="collab__title">{collaboration.title}</h1>
-        </div>
         <div className="collab__permission-denied">
           <FaLock className="collab__permission-denied-icon" />
           <h3>Permission Denied</h3>
@@ -94,7 +90,6 @@ const Collaboration = ({ data }) => {
       <div className="collab__header">
         <FaUsers className="collab__header-icon" />
         <div className="collab__header-info">
-          <h1 className="collab__title">{collaboration.title}</h1>
           {is_public ? (
             <span className="collab__public-badge">
               <FaGlobe className="collab__icon-mr" />

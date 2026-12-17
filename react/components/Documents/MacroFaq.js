@@ -27,8 +27,6 @@ const MacroFaq = ({ data, user }) => {
 
   return (
     <div className="macro-faq">
-      <h2 className="macro-faq__title">Macro FAQ</h2>
-
       {!isEditor && (
         <p className="macro-faq__notice">
           (Note: you are not allowed to use macros yet)

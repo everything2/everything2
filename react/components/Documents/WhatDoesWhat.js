@@ -30,7 +30,7 @@ const WhatDoesWhat = ({ data, user }) => {
 
       {sections.map((section) => (
         <div key={section.type}>
-          <h1>
+          <h2>
             {section.type}
             {isAdmin && section.docSettingId && (
               <>
@@ -41,7 +41,7 @@ const WhatDoesWhat = ({ data, user }) => {
                 />
               </>
             )}
-          </h1>
+          </h2>
 
           <table>
             <tbody>

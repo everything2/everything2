@@ -119,7 +119,7 @@ const NoteletEditor = ({ data, e2 }) => {
 
       {/* Notelet Editor Section */}
       <div className="notelet-editor__section">
-        <h3 className="notelet-editor__heading">Notelet Editor</h3>
+        <h3 className="notelet-editor__heading">Edit your Notelet</h3>
 
         <p>
           This <strong>Notelet Editor</strong> lets you edit your Notelet. No, not your nodelet, your notelet (your notelet nodelet).
