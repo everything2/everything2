@@ -63,13 +63,8 @@ sub new_draft {
         { title => "collab draft $status " . time . int( rand 1e6 ), doctext => $text } );
     my $id = $made->{draft}{node_id} or BAIL_OUT( 'could not create a draft: ' . encode_json($made) );
     push @drafts, $id;
-    my $set = api( $author, 'POST', "/api/drafts/$id", { status => $status } );
-    BAIL_OUT("could not set status $status") unless $set->{success};
-
-    # No API sets collaborators yet (#4773), so they are planted the way the old form saved them
-    my $draft = fresh($id);
-    $draft->{collaborators} = $collaborators;
-    $DB->updateNode( $draft, -1 );
+    my $set = api( $author, 'POST', "/api/drafts/$id", { status => $status, collaborators => $collaborators } );
+    BAIL_OUT( "could not set status $status: " . encode_json($set) ) unless $set->{success};
     return $id;
 }
 

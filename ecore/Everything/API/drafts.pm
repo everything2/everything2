@@ -31,8 +31,9 @@ Create a new draft.
 
 =head2 PUT /api/drafts/:id
 
-Update an existing draft (content, title, or status). The author, or a collaborator the
-draft lets edit it (content and title only).
+Update an existing draft (content, title, status, or collaborators). The author, or a
+collaborator the draft lets edit it (content and title only). C<collaborators> is user and
+usergroup names (or C<everybody>) between commas; an unknown name refuses the whole update.
 
 =head2 POST /api/drafts/:id/publish
 
@@ -131,7 +132,7 @@ sub list_drafts {
 
     my $sql = q|
         SELECT node.node_id, node.title, node.createtime,
-               draft.publication_status,
+               draft.publication_status, draft.collaborators,
                ps.title AS status_title,
                document.doctext
         FROM node
@@ -154,6 +155,7 @@ sub list_drafts {
             title      => $_->{title},
             createtime => $_->{createtime},
             status     => $_->{status_title} || 'unknown',
+            collaborators => $_->{collaborators} // '',
             doctext    => $_->{doctext}      || ''
         }
     } @$rows;
@@ -295,7 +297,7 @@ sub search_drafts {
         # Searching own drafts
         my $sql = q|
             SELECT node.node_id, node.title, node.createtime,
-                   draft.publication_status,
+                   draft.publication_status, draft.collaborators,
                    ps.title AS status_title,
                    document.doctext
             FROM node
@@ -322,6 +324,7 @@ sub search_drafts {
                 title      => $_->{title},
                 createtime => $_->{createtime},
                 status     => $_->{status_title} || 'unknown',
+                collaborators => $_->{collaborators} // '',
                 doctext    => $_->{doctext} || ''
             }
         } @$rows;
@@ -383,7 +386,10 @@ sub get_draft {
                 title      => $draft->{title},
                 doctext    => $doctext,
                 status     => $status_title,
-                createtime => $draft->{createtime}
+                createtime => $draft->{createtime},
+                ( $draft->{author_user} == $user_id
+                    ? ( collaborators => $draft->{collaborators} // '' )
+                    : () )
             }
         }
     ];
@@ -536,6 +542,30 @@ sub update_draft {
             message => q{Only the author can change a draft's status}
         }
     ] if exists $data->{status} && !$is_author;
+    return [
+        $self->HTTP_OK,
+        {
+            success => 0,
+            error   => 'permission_denied',
+            message => q{Only the author can change who collaborates on a draft}
+        }
+    ] if exists $data->{collaborators} && !$is_author;
+
+    # Check the collaborator list before saving anything, so a typo doesn't half-save (#4773)
+    my $collaborators;
+    if ( exists $data->{collaborators} ) {
+        my $problem;
+        ( $collaborators, $problem ) =
+          $self->_collaborator_list( $data->{collaborators} );
+        return [
+            $self->HTTP_OK,
+            {
+                success => 0,
+                error   => 'invalid_collaborators',
+                message => $problem
+            }
+        ] if $problem;
+    }
 
     my $updated = {};
     my $notify_review;
@@ -609,6 +639,14 @@ sub update_draft {
         }
     }
 
+    # Update collaborators if provided (the author only; checked above)
+    if ( defined $collaborators
+        && $collaborators ne ( $draft->{collaborators} // '' ) )
+    {
+        $draft->{collaborators} = $collaborators;
+        $updated->{collaborators} = $collaborators;
+    }
+
     # One save for everything above. updateNode bumps the draft's version, so every worker's
     # cached copy is reloaded; a raw write would leave the old text current on the others.
     # The draft_update maintenance hook is skipped: its title and review handling are done here.
@@ -635,6 +673,49 @@ sub update_draft {
             doctext  => $current_doctext
         }
     ];
+}
+
+# A draft's collaborators, as the author typed them: user and usergroup names (or "everybody")
+# between commas (#4773). Returns the list to store -- each name as the site spells it, once,
+# joined with ", " -- or (undef, a message for the author) when a name isn't a user or usergroup.
+sub _collaborator_list {
+    my ( $self, $raw ) = @_;
+
+    return ( undef, 'Collaborators must be names between commas' )
+      if ref $raw;
+    $raw //= '';
+
+    my $DB       = $self->DB;
+    my $guest_id = $Everything::CONF->guest_user;
+    my ( @names, @unknown, %seen );
+    for my $name ( split /,/, $raw ) {
+        $name =~ s/^\s+|\s+$//g;
+        next if $name eq '' || $seen{ lc $name }++;
+
+        if ( lc $name eq 'everybody' ) {
+            push @names, 'everybody';
+            next;
+        }
+        my $node = $DB->getNode( $name, 'user' )
+          || $DB->getNode( $name, 'usergroup' );
+        return ( undef, q{Guest User can't be a collaborator} )
+          if $node && $guest_id && $node->{node_id} == $guest_id;
+        if ( !$node ) {
+            push @unknown, $name;
+            next;
+        }
+        push @names, $node->{title} unless $seen{ "id:$node->{node_id}" }++;
+    }
+
+    return ( undef,
+        'No user or usergroup called ' . join( ', ', map { qq{"$_"} } @unknown ) )
+      if @unknown;
+
+    my $list = join ', ', @names;
+    return ( undef, 'That list is too long: collaborators fit in 255 characters' )
+      if length $list > 255;
+
+    return ( $list, undef );
 }
 
 # DELETE /api/drafts/:id - Delete a draft (author only)

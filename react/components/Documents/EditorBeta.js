@@ -240,6 +240,8 @@ const EditorBeta = ({ data, user = {} }) => {
   const [drafts, setDrafts] = useState(safeDrafts);
   const [draftTitle, setDraftTitle] = useState('');
   const [draftStatus, setDraftStatus] = useState('private');
+  const [draftCollaborators, setDraftCollaborators] = useState('');
+  const [saveError, setSaveError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [lastSaveTime, setLastSaveTime] = useState(null);
   const [lastSaveType, setLastSaveType] = useState(null); // 'manual' or 'auto'
@@ -430,6 +432,8 @@ const EditorBeta = ({ data, user = {} }) => {
       setSelectedDraft(draft);
       setDraftTitle(draft.title);
       setDraftStatus(draft.status || 'private');
+      setDraftCollaborators(draft.collaborators || '');
+      setSaveError(null);
       setLastSaveTime(null);
       setLastSaveType(null);
       lastSavedContentRef.current = draft.doctext || '';
@@ -445,6 +449,8 @@ const EditorBeta = ({ data, user = {} }) => {
     setSelectedDraft(null);
     setDraftTitle('');
     setDraftStatus('private');
+    setDraftCollaborators('');
+    setSaveError(null);
     setLastSaveTime(null);
     setLastSaveType(null);
     lastSavedContentRef.current = '';
@@ -457,6 +463,7 @@ const EditorBeta = ({ data, user = {} }) => {
     if (editMode === 'rich' && !editor) return;
 
     setSaving(true);
+    setSaveError(null);
 
     const content = getCurrentContent();
     const title = draftTitle.trim() || 'Untitled Draft';
@@ -472,7 +479,9 @@ const EditorBeta = ({ data, user = {} }) => {
           body: JSON.stringify({
             title,
             doctext: content,
-            status: draftStatus
+            status: draftStatus,
+            // Only when the list came with the draft, so a save can't blank it by accident
+            ...(selectedDraft.collaborators !== undefined ? { collaborators: draftCollaborators } : {})
           })
         });
       } else {
@@ -511,23 +520,40 @@ const EditorBeta = ({ data, user = {} }) => {
           // Update existing draft in list
           setDrafts(drafts.map(d =>
             d.node_id === selectedDraft.node_id
-              ? { ...d, title: result.updated?.title || title, status: result.updated?.status || draftStatus, doctext: content }
+              ? {
+                  ...d,
+                  title: result.updated?.title || title,
+                  status: result.updated?.status || draftStatus,
+                  collaborators: result.updated?.collaborators ?? d.collaborators,
+                  doctext: content
+                }
               : d
           ));
           if (result.updated?.title) {
             setDraftTitle(result.updated.title);
           }
+          // The server stores names as the site spells them
+          if (result.updated?.collaborators !== undefined) {
+            const stored = result.updated.collaborators;
+            setDraftCollaborators(stored);
+            setSearchResults(prev => prev && prev.map(d =>
+              d.node_id === selectedDraft.node_id ? { ...d, collaborators: stored } : d
+            ));
+          }
         }
 
         // Trigger preview update
         setPreviewTrigger(prev => prev + 1);
+      } else {
+        setSaveError(result.message || result.error || 'The draft was not saved');
       }
     } catch (err) {
       console.error('Save failed:', err);
+      setSaveError('The draft was not saved. Check your connection and try again.');
     }
 
     setSaving(false);
-  }, [editor, selectedDraft, draftTitle, draftStatus, drafts, editMode, getCurrentContent]);
+  }, [editor, selectedDraft, draftTitle, draftStatus, draftCollaborators, drafts, editMode, getCurrentContent]);
 
   // Handle restore from version history
   const handleVersionRestore = useCallback(async () => {
@@ -1000,7 +1026,7 @@ const EditorBeta = ({ data, user = {} }) => {
                     <SaveSpinner />
                     <span className="editor-beta-save-status--saving">Saving...</span>
                   </>
-                ) : lastSaveTime ? (
+                ) : lastSaveTime && !saveError ? (
                   <span className="editor-beta-save-status--saved">
                     {lastSaveType === 'auto' ? 'Autosaved' : 'Saved'} at {lastSaveTime}
                   </span>
@@ -1046,6 +1072,35 @@ const EditorBeta = ({ data, user = {} }) => {
 
           </div>
         </div>
+
+        {/* Why the last save was refused - its own line, so a long message can't push the controls aside */}
+        {saveError && !isReadOnly && (
+          <div className="editor-beta-save-error" role="alert">
+            {saveError}
+          </div>
+        )}
+
+        {/* Collaborators - who else may edit this draft (author only, saved with Save) */}
+        {selectedDraft && !isReadOnly && (
+          <div className="editor-beta-collaborators">
+            <label htmlFor="editor-beta-collaborators-input" className="editor-beta-collaborators-label">
+              Collaborators
+            </label>
+            <input
+              id="editor-beta-collaborators-input"
+              type="text"
+              value={draftCollaborators}
+              onChange={(e) => setDraftCollaborators(e.target.value)}
+              maxLength={255}
+              placeholder="e.g. someuser, some usergroup"
+              className="editor-beta-collaborators-input"
+            />
+            <div className="editor-beta-collaborators-hint">
+              These users and groups can edit this draft unless you set its status
+              to private. Put commas between names. Click Save to keep changes.
+            </div>
+          </div>
+        )}
 
         {/* Publish section - only visible when editing a saved draft (and not in read-only mode) */}
         {selectedDraft && !isReadOnly && (

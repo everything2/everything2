@@ -10089,6 +10089,14 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   color: var(--e2-color-muted, #666);
 }
 
+.editor-beta-save-error {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--e2-error-text, #c0392b);
+  overflow-wrap: anywhere;
+}
+
 /* Controls (right side of bottom bar) */
 .editor-beta-controls {
   display: flex;
@@ -10154,6 +10162,34 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Publish section */
+.editor-beta-collaborators {
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px solid var(--e2-border-color-light, #eee);
+}
+
+.editor-beta-collaborators-label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.editor-beta-collaborators-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--e2-border-color, #ccc);
+  border-radius: 4px;
+  font-size: 14px;
+  background-color: var(--e2-input-bg, #fff);
+  box-sizing: border-box;
+}
+
+.editor-beta-collaborators-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--e2-color-muted, #888);
+}
+
 .editor-beta-publish-section {
   margin-top: 15px;
   padding-top: 15px;

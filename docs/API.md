@@ -921,6 +921,7 @@ Returns a paginated list of the current user's drafts, ordered by most recently 
 * **createtime** - When the draft was created (MySQL datetime format)
 * **status** - Human-readable publication status (private, shared, findable, review, removed, …), or `unknown`
 * **doctext** - Full draft content
+* **collaborators** - Who may edit the draft: names between commas, or `""`
 
 **Example Request:**
 
@@ -955,7 +956,8 @@ Retrieves the full content and metadata for a specific draft.
     "title": "Test draft to create",
     "doctext": "<p>Draft content here</p>",
     "status": "private",
-    "createtime": "2025-12-01 06:46:52"
+    "createtime": "2025-12-01 06:46:52",
+    "collaborators": "normaluser8, edev"
   }
 }
 ```
@@ -968,6 +970,7 @@ Retrieves the full content and metadata for a specific draft.
   * **doctext** - Full HTML content of the draft
   * **status** - Human-readable publication status
   * **createtime** - Creation timestamp
+  * **collaborators** - Names between commas (author only; absent for anyone else)
 
 **Error Responses:**
 
@@ -1039,9 +1042,9 @@ curl -X POST https://everything2.com/api/drafts \
 
 ### PUT /api/drafts/:id
 
-Updates an existing draft's content, title, or publication status.
+Updates an existing draft's content, title, publication status, or collaborators.
 
-**Who:** the author, or a collaborator the draft lets edit it (`canSeeDraft($user, $draft, 'edit')`: a user named in the draft's `collaborators`, a member of a usergroup named there, or anyone logged in if it says `everybody`, on a shared, public or findable draft). A collaborator may change `doctext` and `title`; `status` is the author's only (#4760).
+**Who:** the author, or a collaborator the draft lets edit it (`canSeeDraft($user, $draft, 'edit')`: a user named in the draft's `collaborators`, a member of a usergroup named there, or anyone logged in if it says `everybody`, on a shared, public or findable draft). A collaborator may change `doctext` and `title`; `status` and `collaborators` are the author's only (#4760, #4773).
 
 **URL Parameters:**
 * **id** - The node_id of the draft to update (required)
@@ -1052,6 +1055,7 @@ At least one of the following fields must be provided:
 * **title** - New title (optional, will be cleaned and checked for uniqueness among the author's drafts)
 * **doctext** - New content (optional, current version is stashed before update)
 * **status** - New publication status (optional, must be a valid publication_status node name)
+* **collaborators** - Who may edit the draft (optional, author only): user and usergroup names, or `everybody`, between commas. Names are stored with their canonical spelling, duplicates dropped; `""` clears the list. An unknown name, Guest User, or a list longer than 255 characters refuses the whole request (`invalid_collaborators`) and nothing is saved
 
 **Returns:**
 
@@ -1096,7 +1100,8 @@ When changing status to "review", a node note is automatically created:
 
 * **400 Bad Request** - Invalid draft ID or JSON, or node is not a draft (`not_a_draft`)
 * **403 Forbidden** - User is neither the author nor a collaborator who may edit it (`permission_denied`)
-* **200 `{success: 0, error: 'permission_denied'}`** - A collaborator tried to change `status`; nothing is saved
+* **200 `{success: 0, error: 'permission_denied'}`** - A collaborator tried to change `status` or `collaborators`; nothing is saved
+* **200 `{success: 0, error: 'invalid_collaborators', message}`** - The collaborator list names someone unknown, Guest User, or is too long; nothing is saved
 * **404 Not Found** - Draft doesn't exist
 
 **Example Request:**
