@@ -2180,6 +2180,11 @@ sub deriveType
 		$$NODETYPE{sqltablelist} = '';
 	}
 
+	# A blank grouptable means "inherit the parent's", whether it's stored as '' or NULL.
+	# (Prod stores ''; a NULL skipped the inheritance below, so collaborations, which extend
+	# usergroup, lost their members.) (#4631)
+	$$NODETYPE{grouptable} = '' if not defined $$NODETYPE{grouptable};
+
 	$PARENT = $this->getType($$NODETYPE{extends_nodetype});
 
 	if(defined $PARENT)

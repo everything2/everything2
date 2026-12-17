@@ -138,8 +138,11 @@ sub save {
     $node->NODEDATA->{locktime} = strftime('%Y-%m-%d %H:%M:%S', localtime());
     $node->NODEDATA->{lockedby_user} = $user->node_id;
 
-    # Update the node
-    $DB->updateNode($node->NODEDATA, $user->node_id);
+    # Update the node. Access and the lock were checked above; members aren't the node's author,
+    # so updateNode's own author-or-admin check would refuse them (#4631).
+    unless ($DB->updateNode($node->NODEDATA, -1)) {
+        return [$self->HTTP_OK, {success => 0, error => 'The collaboration could not be saved'}];
+    }
 
     return [$self->HTTP_OK, {
         success => 1,
