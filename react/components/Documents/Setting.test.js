@@ -57,6 +57,27 @@ describe('Setting editor interaction', () => {
     expect(global.fetch).not.toHaveBeenCalled()
   })
 
+  it('adds a domain as a key, as "known spam domains" needs (#4909)', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
+    render(<Setting data={editData()} />)
+    fireEvent.change(keyInput(), { target: { value: 'casino.example.co.uk' } })
+    fireEvent.change(valueInput(), { target: { value: '1' } })
+    fireEvent.click(addBtn())
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/nodevars/500/set', expect.anything()))
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ key: 'casino.example.co.uk', value: '1' })
+    expect(screen.queryByText(/invalid key format/i)).toBeNull()
+  })
+
+  it.each(['a&b', 'a=b', '.leading', 'has space'])('still refuses %j as a key', (key) => {
+    global.fetch = jest.fn()
+    render(<Setting data={editData()} />)
+    fireEvent.change(keyInput(), { target: { value: key } })
+    fireEvent.click(addBtn())
+    expect(screen.getByText(/invalid key format/i)).toHaveTextContent('dots')
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
   it('rejects a duplicate key without calling the API', () => {
     global.fetch = jest.fn()
     render(<Setting data={editData()} />)

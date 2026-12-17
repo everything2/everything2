@@ -73,6 +73,14 @@ sub get_vars {
     }];
 }
 
+# A var key is letters, numbers and underscores, plus dots and hyphens after the first
+# character. Dots let settings keyed by domain, like "known spam domains", grow (#4909);
+# & and = would break the stored vars string. Setting.js and UserEditVars.js use the same rule.
+sub _valid_key {
+    my ($key) = @_;
+    return defined $key && $key =~ /\A[a-zA-Z0-9_][a-zA-Z0-9_.\-]*\z/;
+}
+
 # POST /api/nodevars/:node_id/set - Set a single var
 sub set_var {
     my ($self, $REQUEST, $node_id) = @_;
@@ -107,11 +115,10 @@ sub set_var {
         }];
     }
 
-    # Validate key format (alphanumeric, underscores, hyphens - can start with number)
-    unless ($key =~ /^[a-zA-Z0-9_][a-zA-Z0-9_\-]*$/) {
+    unless (_valid_key($key)) {
         return [$self->HTTP_OK, {
             success => 0,
-            error => 'Invalid key format. Use letters, numbers, underscores, and hyphens.'
+            error => 'Invalid key format. Use letters, numbers, underscores, dots, and hyphens.'
         }];
     }
 
@@ -278,8 +285,7 @@ sub bulk_update {
     # Process updates
     if ($data->{set} && ref($data->{set}) eq 'HASH') {
         foreach my $key (keys %{$data->{set}}) {
-            # Validate key format (alphanumeric, underscores, hyphens - can start with number)
-            unless ($key =~ /^[a-zA-Z0-9_][a-zA-Z0-9_\-]*$/) {
+            unless (_valid_key($key)) {
                 push @errors, "Invalid key format: $key";
                 next;
             }

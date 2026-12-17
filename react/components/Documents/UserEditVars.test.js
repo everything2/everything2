@@ -54,6 +54,16 @@ describe('UserEditVars CRUD interaction', () => {
     await waitFor(() => expect(screen.getByText('beta')).toBeInTheDocument())
   })
 
+  it('accepts a dotted key, as the API does (#4909)', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
+    render(<UserEditVars data={editData()} />)
+    fireEvent.change(screen.getByPlaceholderText('Key'), { target: { value: 'pref.v2' } })
+    fireEvent.change(screen.getByPlaceholderText('Value'), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: /add/i }))
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled())
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ key: 'pref.v2', value: '1' })
+  })
+
   it('updates an existing var value via POST /api/nodevars/:id/set', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
     render(<UserEditVars data={editData()} />)

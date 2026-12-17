@@ -29,9 +29,9 @@ export default function Setting({ data }) {
       return
     }
 
-    // Validate key format (alphanumeric, underscores, hyphens - can start with number)
-    if (!/^[a-zA-Z0-9_][a-zA-Z0-9_\-]*$/.test(newKey)) {
-      setSaveStatus({ type: 'error', message: 'Invalid key format. Use letters, numbers, underscores, and hyphens.' })
+    // Same rule as the API: dots allowed so domains can be keys (#4909)
+    if (!/^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(newKey)) {
+      setSaveStatus({ type: 'error', message: 'Invalid key format. Use letters, numbers, underscores, dots, and hyphens.' })
       return
     }
 
