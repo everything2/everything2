@@ -30,8 +30,8 @@ export default function UserEditVars({ data }) {
     }
 
     // Validate key format (alphanumeric, underscores, hyphens - can start with number)
-    if (!/^[a-zA-Z0-9_][a-zA-Z0-9_\-]*$/.test(newKey)) {
-      setSaveStatus({ type: 'error', message: 'Invalid key format. Use letters, numbers, underscores, and hyphens.' })
+    if (!/^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/.test(newKey)) { // the API's rule (#4909)
+      setSaveStatus({ type: 'error', message: 'Invalid key format. Use letters, numbers, underscores, dots, and hyphens.' })
       return
     }
 

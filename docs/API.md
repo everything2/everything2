@@ -3827,7 +3827,7 @@ Sets a single var value on the specified node.
 * **node_id** - The node_id of the node to modify (required)
 
 **POST Data (JSON):**
-* **key** - The var key name (required, must match pattern `^[a-zA-Z0-9_][a-zA-Z0-9_\-]*$`)
+* **key** - The var key name (required, must match pattern `^[a-zA-Z0-9_][a-zA-Z0-9_.\-]*$`; dots allow domain keys, e.g. in "known spam domains")
 * **value** - The value to set (required for set, omit to delete)
 
 **Returns:**
@@ -3855,7 +3855,7 @@ Sets a single var value on the specified node.
 * **200 OK with success=0** - Access denied, invalid key format, or node not found
   ```json
   { "success": 0, "error": "Key is required" }
-  { "success": 0, "error": "Invalid key format. Use letters, numbers, underscores, and hyphens." }
+  { "success": 0, "error": "Invalid key format. Use letters, numbers, underscores, dots, and hyphens." }
   ```
 
 **Example Request:**

@@ -637,6 +637,76 @@ SKIP: {
 }
 
 #############################################################################
+# Keys with dots (#4909): settings keyed by domain, like "known spam domains"
+#############################################################################
+
+sub admin_request {
+    my ($postdata) = @_;
+    return MockRequest->new(
+        node_id => $admin_user->{node_id},
+        title => $admin_user->{title},
+        is_guest_flag => 0,
+        is_admin_flag => 1,
+        nodedata => $admin_user,
+        postdata => $postdata,
+    );
+}
+
+SKIP: {
+    skip "No test node available", 1 unless $test_node;
+
+    subtest 'set_var and bulk_update: keys may contain dots (#4909)' => sub {
+        my $domain = 'spam-' . time() . '.example.co.uk';
+        my $result = $api->set_var(admin_request({ key => $domain, value => '1' }), $test_node_id);
+        is($result->[1]{success}, 1, "set_var accepts the dotted key $domain") or diag explain $result->[1];
+        my $stored = sub {
+            my ($key) = @_;
+            my ($var) = grep { $_->{key} eq $key } @{ $api->get_vars(admin_request(), $test_node_id)->[1]{vars} || [] };
+            return $var && $var->{value};
+        };
+        is($stored->($domain), '1', '... and get_vars returns it');
+
+        $result = $api->bulk_update(admin_request({ set => { "bulk.$domain" => '1' } }), $test_node_id);
+        is_deeply($result->[1]{errors} || [], [], 'bulk_update accepts a dotted key too');
+        is($stored->("bulk.$domain"), '1', '... and get_vars returns it');
+
+        for my $bad ('a&b', 'a=b', '.leading-dot', 'with space', "trailing\n") {
+            (my $shown = $bad) =~ s/\n/\\n/;
+            $result = $api->set_var(admin_request({ key => $bad, value => '1' }), $test_node_id);
+            ok(!$result->[1]{success}, "'$shown' is still refused");
+        }
+        like($result->[1]{error}, qr/dots/, 'the error says dots are allowed');
+    };
+}
+
+subtest 'a domain added to "known spam domains" through the API stops sign ups from it (#4909)' => sub {
+    require Everything::API::signup;
+    my $spam = $DB->getNode('known spam domains', 'setting');
+    plan skip_all => 'no "known spam domains" setting' unless $spam;
+    my $domain = 'casino' . time() . int(rand(1e6)) . '.example.net';
+
+    my $signup = sub {
+        my $name = 'kd' . substr(time(), -6) . int(rand(1e4));
+        my $result = Everything::API::signup->new->create_account(MockRequest->new(
+            node_id => 0, title => 'Guest User', is_guest_flag => 1, request_method => 'POST',
+            postdata => JSON::encode_json({ username => $name, password => 'domainpass123', email => "$name\@$domain" }),
+        ));
+        my $made = $DB->getNode($name, 'user');
+        $DB->nukeNode($made, -1, 1) if $made;   # in case it got through
+        return $result->[1];
+    };
+
+    my $result = $api->set_var(admin_request({ key => $domain, value => '1' }), $spam->{node_id});
+    is($result->[1]{success}, 1, "an admin adds $domain to the setting");
+    my $refused = $signup->();
+    is($refused->{error}, 'email_spam', 'a sign up with an address there is refused') or diag explain $refused;
+
+    $result = $api->delete_var(admin_request({ key => $domain }), $spam->{node_id});
+    is($result->[1]{success}, 1, 'the test domain is taken out again');
+    ok(!exists Everything::getVars($DB->getNode('known spam domains', 'setting'))->{$domain}, '... and is gone');
+};
+
+#############################################################################
 # Cleanup
 #############################################################################
 
