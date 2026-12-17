@@ -333,6 +333,88 @@ describe('EditorBeta', () => {
     })
   })
 
+  describe('collaborators (#4773)', () => {
+    const draftWith = (extra = {}) => ({
+      ...mockData,
+      drafts: [
+        {
+          node_id: 123,
+          title: 'Shared Draft',
+          status: 'shared',
+          doctext: '<p>Text</p>',
+          createtime: '2025-01-15',
+          collaborators: 'normaluser8',
+          ...extra,
+        },
+      ],
+    })
+
+    it('has no Collaborators field before the draft is saved', () => {
+      render(<EditorBeta data={mockData} />)
+      expect(screen.queryByLabelText('Collaborators')).not.toBeInTheDocument()
+    })
+
+    it('shows the saved list when a draft is opened', () => {
+      render(<EditorBeta data={draftWith()} />)
+      fireEvent.click(screen.getByText('Shared Draft'))
+      expect(screen.getByLabelText('Collaborators')).toHaveValue('normaluser8')
+      expect(screen.getByText(/can edit this draft unless you set its status/)).toBeInTheDocument()
+    })
+
+    it('sends the list with Save and shows the names as the server stored them', async () => {
+      global.fetch.mockResolvedValueOnce({
+        json: () =>
+          Promise.resolve({
+            success: 1,
+            updated: { doctext: 1, collaborators: 'normaluser8, edev' },
+            draft_id: 123,
+          }),
+      })
+      render(<EditorBeta data={draftWith()} />)
+      fireEvent.click(screen.getByText('Shared Draft'))
+      fireEvent.change(screen.getByLabelText('Collaborators'), {
+        target: { value: 'normaluser8,EDEV' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      await waitFor(() => {
+        expect(screen.getByLabelText('Collaborators')).toHaveValue('normaluser8, edev')
+      })
+      const body = JSON.parse(global.fetch.mock.calls[0][1].body)
+      expect(body.collaborators).toBe('normaluser8,EDEV')
+    })
+
+    it('shows why a save was refused instead of only logging it', async () => {
+      global.fetch.mockResolvedValueOnce({
+        json: () =>
+          Promise.resolve({
+            success: 0,
+            error: 'invalid_collaborators',
+            message: 'No user or usergroup called "nobodyatall"',
+          }),
+      })
+      render(<EditorBeta data={draftWith()} />)
+      fireEvent.click(screen.getByText('Shared Draft'))
+      fireEvent.change(screen.getByLabelText('Collaborators'), {
+        target: { value: 'nobodyatall' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent('No user or usergroup called "nobodyatall"')
+      // On its own line, so a long name can't push Save out from under the pointer
+      expect(alert.closest('.editor-beta-bottom-bar')).toBeNull()
+      // What they typed stays, so they can fix it
+      expect(screen.getByLabelText('Collaborators')).toHaveValue('nobodyatall')
+    })
+
+    it('is not shown on someone else\'s drafts', () => {
+      render(<EditorBeta data={{ ...draftWith(), viewingOther: true }} />)
+      fireEvent.click(screen.getByText('Shared Draft'))
+      expect(screen.queryByLabelText('Collaborators')).not.toBeInTheDocument()
+    })
+  })
+
   describe('preview functionality', () => {
     it('shows preview by default without API call', async () => {
       render(<EditorBeta data={mockData} />)

@@ -12,8 +12,8 @@ const demo = require('./fixtures/demo')
  * was kept.)
  *
  * Users: normaluser7 is the author, normaluser8 the collaborator (pw "blah"; findable-draft also
- * uses them, on its own drafts). No API sets a draft's collaborators yet (#4773), so the harness
- * puts normaluser8 on the list with updateNode, as the old status form did.
+ * uses them, on its own drafts). The author lists normaluser8 through the drafts API; the
+ * editor's Collaborators field is shown in draft-collaborators.spec.js (#4773).
  * Watch: `./tools/e2e-demo.sh draft-collaborator-save`.
  */
 test("a collaborator saves an edit to a shared draft and the author sees it", async ({ browser }) => {
@@ -38,16 +38,11 @@ test("a collaborator saves an edit to a shared draft and the author sees it", as
       { data: { title, doctext: `<p>${original}</p>` } })).json()
     expect(created.success, 'the author creates the draft').toBeTruthy()
     draftId = created.draft.node_id
-    const shared = await (await author.page.request.post(`/api/drafts/${draftId}`, { data: { status: 'shared' } })).json()
-    expect(shared.success, 'and shares it').toBeTruthy()
-    await demo.note([author, collab], `normaluser7 wrote "${title}" and set it to shared`,
+    const shared = await (await author.page.request.post(`/api/drafts/${draftId}`,
+      { data: { status: 'shared', collaborators: 'normaluser8' } })).json()
+    expect(shared.success, 'and shares it with normaluser8').toBeTruthy()
+    await demo.note([author, collab], `normaluser7 wrote "${title}" and shared it with normaluser8`,
       'Shared: "your chosen collaborators can also edit". Done through the drafts API.')
-    await demo.shell([author, collab],
-      `docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e '` +
-      `initEverything("everything"); my $d = $DB->getNodeById(${draftId}, "force"); ` +
-      `$d->{collaborators} = "normaluser8"; print $DB->updateNode($d, -1) ? "collaborators: $d->{collaborators}" : "failed"'`,
-      'lists normaluser8 as a collaborator (no API for this yet, #4773)',
-      { result: (out) => out.trim() })
 
     await demo.step(collab.page, "opens normaluser7's shared draft")
     await collab.page.goto(`/node/${draftId}`)

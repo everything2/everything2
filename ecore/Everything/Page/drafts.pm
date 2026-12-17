@@ -108,7 +108,7 @@ sub buildReactData {
 
             my $sql = q|
                 SELECT node.node_id, node.title, node.createtime,
-                       draft.publication_status,
+                       draft.publication_status, draft.collaborators,
                        ps.title AS status_title,
                        document.doctext
                 FROM node
@@ -130,6 +130,7 @@ sub buildReactData {
                     title => $row->{title},
                     createtime => $row->{createtime},
                     status => $row->{status_title} || 'unknown',
+                    collaborators => $row->{collaborators} // '',
                     doctext => $row->{doctext} || ''
                 };
             }
