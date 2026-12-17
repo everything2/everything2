@@ -1,6 +1,15 @@
 import React from 'react'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import PageLayout from './PageLayout'
+import { useIsMobile } from '../hooks/useMediaQuery'
+
+jest.mock('../hooks/useMediaQuery', () => ({ useIsMobile: jest.fn(() => false) }))
+
+jest.mock('./Layout/MobileBottomNav', () => {
+  return function MockMobileBottomNav({ onShowNodelets }) {
+    return <button type="button" onClick={onShowNodelets}>Nodelets</button>
+  }
+})
 
 // Mock DocumentComponent
 jest.mock('./DocumentComponent', () => {
@@ -236,6 +245,58 @@ describe('PageLayout', () => {
     it('shows it when there are no display preferences (e.g. guests)', () => {
       render(<PageLayout e2={{ contentData: { type: 'e2node' } }} />)
       expect(screen.getByTestId('pageheader')).toHaveAttribute('data-hide-createdby', '0')
+    })
+  })
+
+  describe('nodelets drawer on phones (#4871)', () => {
+    const e2 = { contentData: { type: 'e2node' }, user: { node_id: 123, title: 'testuser' } }
+    const sidebar = (container) => container.querySelector('#sidebar')
+
+    afterEach(() => {
+      useIsMobile.mockReturnValue(false)
+      document.body.style.overflow = ''
+    })
+
+    it('opens the sidebar as a drawer from the bottom bar', () => {
+      useIsMobile.mockReturnValue(true)
+      const { container } = render(<PageLayout e2={e2} />)
+      expect(sidebar(container)).not.toHaveClass('sidebar--mobile-drawer')
+      expect(sidebar(container)).toHaveAttribute('role', 'complementary')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Nodelets' }))
+
+      expect(sidebar(container)).toHaveClass('sidebar--mobile-drawer')
+      expect(sidebar(container)).toHaveAttribute('role', 'dialog')
+      expect(screen.getByRole('heading', { name: 'Nodelets' })).toBeInTheDocument()
+      expect(screen.getByTestId('sidebar')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Choose your nodelets' })).toBeInTheDocument()
+      expect(document.body.style.overflow).toBe('hidden')
+    })
+
+    it('closes with the close button, the backdrop and Escape', () => {
+      useIsMobile.mockReturnValue(true)
+      const { container } = render(<PageLayout e2={e2} />)
+      const open = () => fireEvent.click(screen.getByRole('button', { name: 'Nodelets' }))
+
+      open()
+      fireEvent.click(screen.getByRole('button', { name: 'Close nodelets' }))
+      expect(sidebar(container)).not.toHaveClass('sidebar--mobile-drawer')
+      expect(document.body.style.overflow).toBe('')
+
+      open()
+      fireEvent.click(container.querySelector('.mobile-modal-overlay'))
+      expect(sidebar(container)).not.toHaveClass('sidebar--mobile-drawer')
+
+      open()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(sidebar(container)).not.toHaveClass('sidebar--mobile-drawer')
+    })
+
+    it('has no drawer on desktop', () => {
+      const { container } = render(<PageLayout e2={e2} />)
+      expect(screen.queryByRole('button', { name: 'Nodelets' })).not.toBeInTheDocument()
+      expect(sidebar(container)).not.toHaveClass('sidebar--mobile-drawer')
+      expect(sidebar(container)).toHaveAttribute('role', 'complementary')
     })
   })
 

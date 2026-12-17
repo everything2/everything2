@@ -10,8 +10,10 @@ import { goToRandomNode } from '../../utils/randomNode'
  * - Editor's Picks (Page of Cool)
  * - Cool Archive
  * - Random Node
+ * - Your nodelets (members): opens the sidebar's nodelets, which phones otherwise can't reach.
+ *   A stopgap until nodelets give way to phone-native views (#4871).
  */
-const DiscoverMenu = ({ onClose }) => {
+const DiscoverMenu = ({ onClose, onShowNodelets }) => {
   const [showNewWriteups, setShowNewWriteups] = useState(false)
   const [newWriteups, setNewWriteups] = useState([])
   const [loading, setLoading] = useState(false)
@@ -36,7 +38,8 @@ const DiscoverMenu = ({ onClose }) => {
     { label: 'User Search', href: '/title/Everything+User+Search' },
     { label: "Editor's Picks", href: '/title/Page+of+Cool' },
     { label: 'Cool Archive', href: '/title/Cool+Archive' },
-    { label: 'Random Node', onClick: goToRandomNode }
+    { label: 'Random Node', onClick: goToRandomNode },
+    ...(onShowNodelets ? [{ label: 'Your nodelets', onClick: () => { onClose(); onShowNodelets() } }] : [])
   ]
 
   return (

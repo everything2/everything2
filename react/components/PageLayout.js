@@ -8,6 +8,8 @@ import GoogleAds, { FooterAd } from './Layout/GoogleAds'
 import E2ReactRoot from './E2ReactRoot'
 import MobileBottomNav from './Layout/MobileBottomNav'
 import AuthModal from './Layout/AuthModal'
+import { FaTimes } from 'react-icons/fa'
+import LinkNode from './LinkNode'
 import { useIsMobile } from '../hooks/useMediaQuery'
 
 /**
@@ -25,6 +27,22 @@ const PageLayout = ({ e2 }) => {
 
   // Auth modal state (shared between header and bottom nav)
   const [showAuthModal, setShowAuthModal] = useState(false)
+
+  // Nodelets drawer (#4871). Phones hide the sidebar; "Your nodelets" in the bottom bar's Discover
+  // drawer opens the same sidebar as a drawer, so its nodelets keep their state and data. A
+  // stopgap: nodelets aren't a phone interface and are expected to give way to native views.
+  const [showNodelets, setShowNodelets] = useState(false)
+  const nodeletsOpen = isMobile && showNodelets
+  useEffect(() => {
+    if (!nodeletsOpen) return undefined
+    const onKey = (event) => { if (event.key === 'Escape') setShowNodelets(false) }
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [nodeletsOpen])
 
   // Mirror e2.user as state so vote/cool/gift-shop actions that dispatch
   // window 'e2:userUpdate' events refresh the header EpicenterZen and the
@@ -137,8 +155,36 @@ const PageLayout = ({ e2 }) => {
           {/* google_ad_section_end */}
         </div>
 
-        <div id="sidebar" role="complementary" aria-label="Sidebar" data-reader-ignore="true">
+        {nodeletsOpen && (
+          <div className="mobile-modal-overlay" onClick={() => setShowNodelets(false)} />
+        )}
+        <div
+          id="sidebar"
+          role={nodeletsOpen ? 'dialog' : 'complementary'}
+          aria-label={nodeletsOpen ? 'Nodelets' : 'Sidebar'}
+          aria-modal={nodeletsOpen ? 'true' : undefined}
+          className={nodeletsOpen ? 'sidebar--mobile-drawer' : undefined}
+          data-reader-ignore="true"
+        >
+          {nodeletsOpen && (
+            <div className="mobile-modal-header sidebar-drawer__header">
+              <h2 className="mobile-modal-title">Nodelets</h2>
+              <button
+                type="button"
+                className="mobile-modal-close-btn"
+                onClick={() => setShowNodelets(false)}
+                aria-label="Close nodelets"
+              >
+                <FaTimes />
+              </button>
+            </div>
+          )}
           <E2ReactRoot e2={e2} />
+          {nodeletsOpen && (
+            <p className="sidebar-drawer__settings">
+              <LinkNode title="Nodelet Settings" type="superdoc" display="Choose your nodelets" />
+            </p>
+          )}
         </div>
       </div>
 
@@ -166,6 +212,7 @@ const PageLayout = ({ e2 }) => {
           chatSuspended={!!e2.chatterbox?.chatSuspended}
           notificationsData={e2.notificationsData || null}
           notificationsCount={e2.notificationsData?.notifications?.length || 0}
+          onShowNodelets={() => setShowNodelets(true)}
         />
       )}
 
