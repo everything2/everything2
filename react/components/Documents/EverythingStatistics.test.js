@@ -25,4 +25,19 @@ describe('EverythingStatistics (fetch-driven #4546)', () => {
     await waitFor(() => expect(container.textContent).toMatch(/restricted to administrators/i))
     expect(container.textContent).not.toMatch(/Total Number of Nodes/)
   })
+
+  it('a news node id of 0 prints nothing (#4774)', async () => {
+    const shown = async (news_node_id) => {
+      global.fetch = jsonFetch({
+        success: 1, total_nodes: 123, total_writeups: 45, total_users: 67, total_links: 89,
+        finger_node_id: 111, news_node_id
+      })
+      const { container, unmount } = render(<EverythingStatistics />)
+      await waitFor(() => expect(container.textContent).toMatch(/Total Number of Nodes: 123/))
+      const text = container.textContent
+      unmount()
+      return text
+    }
+    expect(await shown(0)).toBe(await shown(null))
+  })
 })

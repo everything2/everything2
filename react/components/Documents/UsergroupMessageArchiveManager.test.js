@@ -87,4 +87,14 @@ describe('UsergroupMessageArchiveManager interaction (#4479)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^submit$/i }))
     await waitFor(() => expect(screen.getByText('nope')).toBeInTheDocument())
   })
+
+  it('an archive node id of 0 prints nothing (#4774)', () => {
+    const shown = (archive_node_id) => {
+      const { container, unmount } = render(<UsergroupMessageArchiveManager data={{ ...data, archive_node_id }} />)
+      const text = container.textContent
+      unmount()
+      return text
+    }
+    expect(shown(0)).toBe(shown(null))
+  })
 })

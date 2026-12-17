@@ -123,7 +123,7 @@ const CajaDeArena = () => {
             {item.doctext}
           </div>
 
-          {pole_id && (
+          {!!pole_id && (
             <p className="caja__smite-wrapper">
               <hr />
               <a

@@ -166,7 +166,7 @@ const UsergroupMessageArchiveManager = ({ data }) => {
                   {ug.is_archiving ? 'archiving' : 'not archiving'}
                 </td>
                 <td className="ug-archive__td">
-                  {archive_node_id && (
+                  {!!archive_node_id && (
                     <a href={`/?node_id=${archive_node_id}&viewgroup=${encodeURIComponent(ug.group_title)}`}>
                       (view)
                     </a>

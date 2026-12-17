@@ -50,4 +50,18 @@ describe('HomenodeInspector (fetch-driven)', () => {
     const { container } = render(<HomenodeInspector />)
     expect(container.textContent).toMatch(/Loading/i)
   })
+
+describe('HomenodeInspector: a pole id of 0 (#4774)', () => {
+  it('prints nothing, the same as no pole', async () => {
+    const shown = async (pole_id) => {
+      global.fetch = mockFetch({ ...PAYLOAD, pole_id })
+      const { container, unmount } = render(<HomenodeInspector />)
+      await waitFor(() => expect(container.textContent).toMatch(/Found 2 matching/))
+      const text = container.textContent
+      unmount()
+      return text
+    }
+    expect(await shown(0)).toBe(await shown(null))
+  })
+})
 })
