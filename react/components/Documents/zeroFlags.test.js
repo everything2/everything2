@@ -34,7 +34,9 @@ const pages = {
     can_have_image: off,
     user: { ...userEdit.contentData.user, imgsrc: 'someone.png' },
   })],
-  "Everything's Most Wanted": [EverythingsMostWanted, (off) => ({ ...wanted.contentData, can_post: off })],
+  "Everything's Most Wanted": [EverythingsMostWanted, (off) => ({
+    ...wanted.contentData, can_post: off, is_sheriff: off, is_admin: off,
+  })],
 }
 
 describe('flags sent as 0', () => {

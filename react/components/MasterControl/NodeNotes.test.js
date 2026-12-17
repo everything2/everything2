@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import NodeNotes from './NodeNotes'
+import { formatDateTime } from '../../utils/dateFormat'
 
 // Mock child components
 jest.mock('../LinkNode', () => {
@@ -237,6 +238,26 @@ describe('NodeNotes Component', () => {
       await waitFor(() => {
         expect(screen.queryByText('Note to delete')).not.toBeInTheDocument()
       })
+    })
+  })
+
+  describe('note times (#4774)', () => {
+    it('shows the stored UTC time in the site date format', () => {
+      const notes = [{
+        nodenote_id: 1, nodenote_nodeid: 123, notetext: 'late note', noter_user: 456,
+        noter_username: 'testuser', timestamp: '2025-01-01 23:30:00'
+      }]
+      const { container } = render(<NodeNotes nodeId={123} initialNotes={notes} currentUserId={456} />)
+      const shown = container.querySelector('.node-notes__timestamp').textContent.trim()
+      expect(shown).toBe(formatDateTime('2025-01-01 23:30:00'))
+      expect(shown).toMatch(/2025/)
+      expect(shown).toMatch(/11:30/)
+    })
+
+    it('shows nothing for a missing time', () => {
+      const notes = [{ nodenote_id: 1, nodenote_nodeid: 123, notetext: 'undated', noter_user: 456, noter_username: 'testuser', timestamp: null }]
+      const { container } = render(<NodeNotes nodeId={123} initialNotes={notes} currentUserId={456} />)
+      expect(container.querySelector('.node-notes__timestamp').textContent).not.toMatch(/Invalid Date|1969|1970/)
     })
   })
 })

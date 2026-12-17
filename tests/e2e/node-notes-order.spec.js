@@ -9,7 +9,8 @@ const demo = require('./fixtures/demo')
  * e2e_editor adds notes from the Master Control "Node Notes" panel on a throwaway document:
  * three typed quickly one after another, and three more posted back to back through the
  * same API the panel uses (so they share a timestamp). After a reload the panel lists all
- * six in the order written. e2e_admin, unrecorded, deletes the document afterwards.
+ * six in the order written, each with its time in the site date format (#4774). e2e_admin,
+ * unrecorded, deletes the document afterwards.
  * Master Control is put in the editor's sidebar for the run and the old sidebar restored after.
  * Watch: `./tools/e2e-demo.sh node-notes-order` (desktop: the panel is a sidebar nodelet).
  */
@@ -80,6 +81,12 @@ test('node notes are listed in the order they were written', async ({ browser })
     const texts = (await entries.allTextContents()).map((t) => t.replace(/\s+/g, ' '))
     const want = [...typed, ...burst]
     want.forEach((w, i) => expect(texts[i], `note ${i + 1}`).toContain(w))
+
+    // Each note shows when it was written in the site's date format, as a UTC date (#4774).
+    const today = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date())
+    const times = (await panel.locator('.node-notes__timestamp').allTextContents()).map((t) => t.trim())
+    expect(times).toHaveLength(6)
+    for (const t of times) expect(t).toMatch(new RegExp(`^${today}, \\d{2}:\\d{2} [AP]M$`))
     await demo.step(page, 'the notes are in the order they were written')
     await demo.show(panel, 2500)
   }, { cleanup })

@@ -100,4 +100,22 @@ describe('NodeNotesByEditor — in-place search + pagination (#4528, no reload)'
     expect(global.fetch.mock.calls[1][0]).toContain('start=50')
     expect(pushSpy.mock.calls[pushSpy.mock.calls.length - 1][2]).toContain('start=50')
   })
+
+describe('NodeNotesByEditor: an author id of 0 (#4774)', () => {
+  it('prints nothing, the same as no author', async () => {
+    setSearch('?targetUser=root&gotime=Go!')
+    const shown = async (author_id) => {
+      global.fetch = mockFetch({
+        success: 1, target_username: 'root', target_user_id: 113, total_count: 1, start: 0, limit: 50,
+        notes: [{ node_id: 42, node_title: 'Some Node', note: 'a note', timestamp: '2026-06-20 12:00:00', author_id, author_title: '' }],
+      })
+      const { container, unmount } = render(<NodeNotesByEditor />)
+      await waitFor(() => expect(container.querySelector('.node-notes-editor__table')).toBeTruthy())
+      const text = container.textContent
+      unmount()
+      return text
+    }
+    expect(await shown(0)).toBe(await shown(null))
+  })
+})
 })

@@ -63,7 +63,7 @@ const EverythingStatistics = () => {
         interesting if you are looking to pull something useful out of all these nodes. Useful? Ha.
       </p>
 
-      {news_node_id && (
+      {!!news_node_id && (
         <p>
           <LinkNode nodeId={news_node_id} title="news for noders. stuff that matters." />
         </p>

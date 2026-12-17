@@ -146,7 +146,7 @@ const NodeNotesByEditor = () => {
       )}
 
       {/* Results */}
-      {target_user_id && notes.length > 0 && (
+      {!!target_user_id && notes.length > 0 && (
         <>
           {renderPagination()}
 
@@ -163,7 +163,7 @@ const NodeNotesByEditor = () => {
                 <tr key={`${note.node_id}-${idx}`} className={idx % 2 === 1 ? 'node-notes-editor__row--even' : ''}>
                   <td className="node-notes-editor__td node-notes-editor__td--node">
                     <a href={`/?node_id=${note.node_id}`}>{note.node_title}</a>
-                    {note.author_id && (
+                    {!!note.author_id && (
                       <cite> by <a href={`/?node_id=${note.author_id}`}>{note.author_title}</a></cite>
                     )}
                   </td>
@@ -178,7 +178,7 @@ const NodeNotesByEditor = () => {
         </>
       )}
 
-      {target_user_id && notes.length === 0 && (
+      {!!target_user_id && notes.length === 0 && (
         <p><em>No node notes found for this user.</em></p>
       )}
     </div>

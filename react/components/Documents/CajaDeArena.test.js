@@ -48,4 +48,18 @@ describe('CajaDeArena (fetch-driven)', () => {
     const { container } = render(<CajaDeArena />)
     expect(container.textContent).toMatch(/Loading/i)
   })
+
+describe('CajaDeArena: a pole id of 0 (#4774)', () => {
+  it('prints nothing, the same as no pole', async () => {
+    const shown = async (pole_id) => {
+      global.fetch = mockFetch({ ...PAYLOAD, pole_id })
+      const { container, unmount } = render(<CajaDeArena />)
+      await waitFor(() => expect(container.textContent).toMatch(/Spam entries: 1 found/))
+      const text = container.textContent
+      unmount()
+      return text
+    }
+    expect(await shown(0)).toBe(await shown(null))
+  })
+})
 })

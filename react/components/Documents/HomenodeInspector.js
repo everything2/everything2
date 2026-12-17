@@ -129,7 +129,7 @@ const HomenodeInspector = () => {
             {item.doctext}
           </div>
 
-          {pole_id && (
+          {!!pole_id && (
             <p className="homenode-inspector__smite-link">
               <a
                 href={`/?node_id=${pole_id}&prefill=${encodeURIComponent(item.title)}`}

@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
 import { FaStickyNote, FaPlus, FaTrash, FaClock } from 'react-icons/fa'
+import { formatDateTime } from '../../utils/dateFormat'
 
 /**
  * NodeNotes - Node notes management in MasterControl
@@ -97,11 +98,8 @@ const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
     setSelectedNotes(newSelection)
   }
 
-  const formatTimestamp = (timestamp) => {
-    // Simple timestamp formatter - could be enhanced
-    const date = new Date(timestamp)
-    return date.toLocaleString()
-  }
+  // Server timestamps are UTC; show them in UTC like the rest of the site (#4774)
+  const formatTimestamp = (timestamp) => formatDateTime(timestamp) || ''
 
   // Group notes by node_id for display
   const groupedNotes = {}
