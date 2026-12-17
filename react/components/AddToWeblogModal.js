@@ -25,26 +25,29 @@ import { FaShareSquare } from 'react-icons/fa'
 const AddToWeblogModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose }) => {
   const [selectedGroup, setSelectedGroup] = useState('')
   const [isPosting, setIsPosting] = useState(false)
-  const [groups, setGroups] = useState([])
-  const [isLoading, setIsLoading] = useState(false)
+  // null until the first fetch answers, so "no usergroups" only shows when that's the answer (#4690)
+  const [groups, setGroups] = useState(null)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [actionStatus, setActionStatus] = useState(null)
 
   // Fetch available groups when modal opens
   useEffect(() => {
     if (!isOpen || user?.is_guest || user?.guest) return
 
+    // Refreshes each time it opens; a list from an earlier open stays up meanwhile
     const fetchGroups = async () => {
-      setIsLoading(true)
+      setLoadFailed(false)
       try {
         const response = await fetch('/api/weblog/available')
         const data = await response.json()
         if (data.success && data.groups) {
           setGroups(data.groups)
+        } else {
+          setLoadFailed(true)
         }
       } catch (error) {
         console.error('Failed to fetch available groups:', error)
-      } finally {
-        setIsLoading(false)
+        setLoadFailed(true)
       }
     }
 
@@ -119,7 +122,11 @@ const AddToWeblogModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose }
             </div>
           )}
 
-          {isLoading ? (
+          {groups === null && loadFailed ? (
+            <p className="modal-compact__help">
+              Your usergroups couldn't be loaded. Close this and try again.
+            </p>
+          ) : groups === null ? (
             <p className="modal-compact__help">Loading usergroups...</p>
           ) : groups.length === 0 ? (
             <div>
