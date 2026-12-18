@@ -6897,6 +6897,25 @@ sub username_problem_message
   return $USERNAME_PROBLEM_MESSAGES{$problem // ''} // '';
 }
 
+# Longest email address an account can have: the most SMTP can deliver (RFC 5321), and what
+# user.email holds (#4914). It used to hold 40, and prod cut longer addresses off silently.
+sub max_email_length { return 254 }
+
+# Longest real name an account can have (user.realname is varchar(40)).
+sub max_realname_length { return 40 }
+
+# What's wrong with an email address, as a message, or '' if it's fine. Sign up and the
+# profile editor both use it; react/utils/emailRules.js mirrors it for the forms.
+sub email_problem
+{
+  my ($this, $email) = @_;
+  $email //= '';
+  return 'Email addresses can be at most ' . $this->max_email_length . ' characters'
+    if length($email) > $this->max_email_length;
+  return 'Email does not appear to be valid' if $email !~ /.+@[\w\d.-]+\.[\w]+\z/;
+  return '';
+}
+
 sub create_user
 {
   my ($this, $username, $pass, $email) = @_;

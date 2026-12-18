@@ -27,6 +27,7 @@ import PreviewContent from '../Editor/PreviewContent'
 import EditorModeToggle from '../Editor/EditorModeToggle'
 import LinkNode from '../LinkNode'
 import CurrentPasswordModal, { describeCredentialChange } from '../CurrentPasswordModal'
+import { MAX_EMAIL_LENGTH, MAX_REALNAME_LENGTH } from '../../utils/emailRules'
 import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
 
@@ -1601,6 +1602,7 @@ function Settings({ data, user }) {
                 name="realname"
                 value={profileData.realname}
                 onChange={handleProfileInputChange}
+                maxLength={MAX_REALNAME_LENGTH}
                 className="settings-input-name"
               />
               {savedBaseline.profile.realname && (
@@ -1662,6 +1664,7 @@ function Settings({ data, user }) {
                 name="email"
                 value={profileData.email}
                 onChange={handleProfileInputChange}
+                maxLength={MAX_EMAIL_LENGTH}
                 className="settings-input-name"
               />
               {savedBaseline.profile.email && (

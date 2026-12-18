@@ -4,7 +4,7 @@
   `nick` varchar(20) DEFAULT NULL,
   `passwd` varchar(127) DEFAULT NULL,
   `realname` varchar(40) DEFAULT NULL,
-  `email` varchar(40) DEFAULT NULL,
+  `email` varchar(254) DEFAULT NULL,
   `lasttime` datetime DEFAULT NULL,
   `karma` int DEFAULT '0',
   `votes` int NOT NULL DEFAULT '0',

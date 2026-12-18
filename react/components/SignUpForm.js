@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { usernameProblem, usernameProblemMessage } from '../utils/usernameRules'
+import { MAX_EMAIL_LENGTH } from '../utils/emailRules'
 
 /**
  * SignUpForm - Reusable user registration form
@@ -380,7 +381,7 @@ const SignUpForm = ({
           placeholder="Email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          maxLength={240}
+          maxLength={MAX_EMAIL_LENGTH}
           autoComplete="email"
           required
           className={getInputClass(errors.email, false)}
@@ -476,7 +477,7 @@ const SignUpForm = ({
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            maxLength={240}
+            maxLength={MAX_EMAIL_LENGTH}
             autoComplete="email"
             className={`signup-form__input--full ${errors.email ? 'signup-form__input--error' : ''}`}
             required

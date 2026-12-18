@@ -109,9 +109,16 @@ subtest "an admin changing someone's email is logged as the admin's change" => s
 };
 
 subtest 'a domain is logged as plain text' => sub {
+    # The profile editor refuses such an address now (#4914), but one stored before that still
+    # shows up as the old domain when it's changed.
     my $r = edit( $member, { email => "x\@[evil]<b>.example.org", current_password => 'blah' } );
-    ok( $r->{success}, 'the change is saved' );
-    like( entries()->[-1]{seclog_details}, qr/-> evilb\.example\.org;/, 'brackets and markup are dropped' );
+    ok( !$r->{success}, 'an address with markup is refused' );
+    my $u = $DB->getNodeById( $member_id, 'force' );
+    $u->{email} = "x\@[evil]<b>.example.org";
+    $DB->updateNode( $u, -1 );
+    $r = edit( $member, { email => "y$stamp\@ok$stamp.example.org", current_password => 'blah' } );
+    ok( $r->{success}, 'changing an old address like that is saved' ) or diag explain $r;
+    like( entries()->[-1]{seclog_details}, qr/^Email changed: evilb\.example\.org -> /, 'brackets and markup are dropped' );
 
     edit( $member, { email => '', current_password => 'blah' } );
     like( entries()->[-1]{seclog_details}, qr/-> \(none\);/, 'clearing the address is logged as (none)' );
