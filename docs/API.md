@@ -435,6 +435,8 @@ Updates a user's profile information. Requires authentication. Users can only ed
 
 Changing **your own** password or email requires `current_password`; without it the response is `{success: false, code: "current_password_required"}`, and a wrong one returns `code: "current_password_incorrect"`. When your own password changes, the response sets a fresh login cookie.
 
+A saved change of email (your own or, by an admin, someone else's) writes an "Email changes" security log entry (`SECLOG_EMAIL_CHANGE`, #4907): who made it, whose account, the old and new **domains** (never the full addresses) and the IP. Only admins see these on the Security Monitor. A change of letter case only isn't logged.
+
 **Request Body (JSON):**
 
 ```json

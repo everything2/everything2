@@ -3,7 +3,7 @@ package Everything::Page::security_monitor;
 use Moose;
 extends 'Everything::Page';
 
-use Everything::SecurityLog qw(SECLOG_FAILED_SIGNIN);
+use Everything::SecurityLog qw(SECLOG_FAILED_SIGNIN SECLOG_EMAIL_CHANGE);
 
 =head1 NAME
 
@@ -39,8 +39,9 @@ sub buildReactData {
     # Categories come from the Everything::SecurityLog enum, counted by
     # seclog_event (#4272 phase 4) -- no node lookups, so retiring opcode nodes
     # can never make a category vanish. Show only non-empty ones, by label.
-    # Failed sign-ins record the address tried against an account: admins only.
-    my %admin_only = $APP->isAdmin($USER->NODEDATA) ? () : (SECLOG_FAILED_SIGNIN, 1);
+    # Failed sign-ins record the address tried against an account, and email changes a
+    # member's email domains (#4907): admins only.
+    my %admin_only = $APP->isAdmin($USER->NODEDATA) ? () : (SECLOG_FAILED_SIGNIN, 1, SECLOG_EMAIL_CHANGE, 1);
 
     my @categories =
         sort { $a->{name} cmp $b->{name} }

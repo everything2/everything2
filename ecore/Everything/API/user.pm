@@ -4,6 +4,7 @@ use Moose;
 extends 'Everything::API';
 
 use Scalar::Util ();
+use Everything::SecurityLog qw(SECLOG_EMAIL_CHANGE);
 
 sub route {
   my ($self, $REQUEST, $extra) = @_;
@@ -134,6 +135,19 @@ sub check_available
   }];
 }
 
+# The domain of an address, for the security log: the full address stays private, and only
+# letters, digits, dots and hyphens are kept, so it can't carry links or markup into the log.
+sub _email_domain
+{
+  my ($email) = @_;
+  return '(none)' unless defined $email && length $email;
+  my ($domain) = $email =~ /\@([^\@]*)\z/;
+  return '(no domain)' unless defined $domain && length $domain;
+  $domain = lc $domain;
+  $domain =~ s/[^a-z0-9.-]//g;
+  return length $domain ? substr($domain, 0, 80) : '(unreadable domain)';
+}
+
 =head2 POST /api/user/edit
 
 Update user profile information.
@@ -238,6 +252,7 @@ sub edit_profile {
   my $nodedata = $target_user->NODEDATA;
   my $vars = $target_user->VARS || {};
   my @changes = ();
+  my $old_email = $nodedata->{email} // '';
 
   # Update text fields in user table
   foreach my $field ('realname', 'email') {
@@ -321,8 +336,17 @@ sub edit_profile {
   }
 
   # Save the changes
-  $DB->updateNode($nodedata, $user->NODEDATA);
+  my $saved = $DB->updateNode($nodedata, $user->NODEDATA);
   $target_user->set_vars($vars);
+
+  # Record an email change, so there's a history of the addresses an account used (#4907)
+  my $new_email = $nodedata->{email} // '';
+  if ($saved && lc($new_email) ne lc($old_email)) {
+    $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
+      'Email changed: ' . _email_domain($old_email) . ' -> ' . _email_domain($new_email)
+        . '; IP: ' . join('-', $APP->getIp()),
+      $target_user->NODEDATA);
+  }
 
   my $response = [$self->HTTP_OK, {
     success => 1,
