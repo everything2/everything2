@@ -6,14 +6,15 @@ const demo = require('./fixtures/demo')
 /**
  * A member's email change shows up for admins on the Security Monitor (#4907).
  *
- * The member changes their email in Settings (confirming with their current password). An admin
- * then opens the Security Monitor: "Email changes" lists it, with the old and new domains and
- * not the address itself. An editor, who can see the rest of the Security Monitor, isn't shown
+ * The member changes their email in Settings (confirming with their current password); the new
+ * address now waits for its emailed link (#4908), and the request is logged. An admin then opens
+ * the Security Monitor: "Email changes" lists it, with the old and new domains and not the
+ * address itself. (email-change-confirm.spec.js follows the link.) An editor, who can see the rest of the Security Monitor, isn't shown
  * the category (checked in a browser that isn't recorded, shown as a harness card).
  *
  * Users: normaluser26 (pw "blah"; other specs only message it or read its writeups), root (pw
- * "blah"), genericeditor (pw "blah"). Cleanup puts normaluser26's address back and deletes the
- * log entries this run wrote.
+ * "blah"), genericeditor (pw "blah"). Cleanup drops the waiting change, puts normaluser26's
+ * address back and deletes the log entries this run wrote.
  * Watch: `./tools/e2e-demo.sh email-change-log`.
  */
 const MEMBER = 'normaluser26'
@@ -32,7 +33,9 @@ test("an admin sees a member's email change on the Security Monitor", async ({ b
   const maxBefore = sql('SELECT COALESCE(MAX(seclog_id),0) FROM seclog')
 
   const cleanup = async () => {
-    // Back to the original address through the API (as the admin), then drop this run's entries
+    // Drop the waiting change (as the member) and put the original address back (as the admin),
+    // both through the API, then drop this run's entries
+    await member.page.request.post('/api/user/cancel_email_change').catch(() => {})
     await admin.page.request.post('/api/user/edit', { data: { node_id: Number(memberId), email: original } }).catch(() => {})
     sql(`DELETE FROM seclog WHERE seclog_id > ${maxBefore} AND seclog_event = 40 AND seclog_subject = ${memberId}`)
   }
@@ -50,9 +53,9 @@ test("an admin sees a member's email change on the Security Monitor", async ({ b
     await demo.step(member.page, 'confirms with their current password')
     await member.page.locator('#current-password-modal-input').fill('blah')
     await demo.click(member.page.getByRole('button', { name: /^confirm$/i }))
-    const saved = member.page.getByText(/settings saved successfully/i)
-    await expect(saved, 'the change is saved').toBeVisible({ timeout: 10000 })
-    await demo.show(saved)
+    const waiting = member.page.locator('.email-pending-notice')
+    await expect(waiting, 'the new address waits for its link').toContainText(address, { timeout: 10000 })
+    await demo.show(waiting)
 
     await demo.step(admin.page, 'opens the Security Monitor')
     await admin.page.goto('/title/Security%20Monitor')
@@ -64,6 +67,7 @@ test("an admin sees a member's email change on the Security Monitor", async ({ b
     const row = admin.page.locator('.security-monitor__log-table tr', { hasText: domain }).first()
     await expect(row, "the member's change is listed with the new domain").toBeVisible({ timeout: 15000 })
     await expect(row).toContainText(MEMBER)
+    await expect(row).toContainText('Email change requested')
     await expect(row, 'but not the address itself').not.toContainText(address)
     await demo.show(row)
 

@@ -2432,6 +2432,40 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   color: var(--e2-color-link-visited);
 }
 
+/* A new email address waiting for confirmation, and the outcome of following its link (#4908) */
+.email-pending-notice {
+  margin-top: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  border-left: 3px solid var(--e2-color-accent);
+  background: var(--e2-bg-nodelet);
+}
+
+.email-pending-notice__cancel {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--e2-color-link);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.email-pending-notice__error,
+.email-confirm-result--error {
+  color: #d9534f;
+}
+
+.email-confirm-result {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.email-confirm-result--ok {
+  color: var(--e2-color-accent);
+  font-weight: bold;
+}
+
 /* Password mismatch error */
 .settings-password-error {
   margin-top: 4px;

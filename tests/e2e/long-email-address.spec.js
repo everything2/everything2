@@ -6,8 +6,8 @@
  * went to the cut-off address. Now:
  *   1. a new person signs up with a 64-character address and activates from the welcome email;
  *   2. Settings shows their whole address;
- *   3. they change it to another long address, confirm with their password, and after a reload
- *      Settings shows the whole new address.
+ *   3. they change it to another long address and confirm with their password; the new address
+ *      gets a link (#4908), and after following it Settings shows the whole new address.
  *
  * Uses a fresh account, removed at the end. Watch: `./tools/e2e-demo.sh long-email-address`.
  */
@@ -61,7 +61,15 @@ test('a long email address is kept whole at sign up and in Settings', async ({ b
     await demo.click(page.getByRole('button', { name: /save changes/i }))
     await page.locator('#current-password-modal-input').fill(pass)
     await demo.click(page.getByRole('button', { name: /^confirm$/i }))
-    await expect(page.getByText(/settings saved successfully/i)).toBeVisible({ timeout: 10000 })
+    const waiting = page.locator('.email-pending-notice')
+    await expect(waiting).toContainText(second, { timeout: 10000 })
+    await demo.show(waiting)
+
+    const confirm = await sentEmail(member, second)
+    expect(confirm.link).toContain('confirm_email=')
+    await demo.step(page, 'follows the link sent to the new address')
+    await page.goto(confirm.link)
+    await expect(page.locator('.email-confirm-result')).toHaveText(`Your email address is now ${second}.`, { timeout: 10000 })
 
     await demo.step(page, 'reloads Settings: the whole new address is on file')
     await page.reload()

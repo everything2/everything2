@@ -19,6 +19,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { getE2EditorExtensions } from '../Editor/useE2Editor'
 import { convertToE2Syntax } from '../Editor/E2LinkExtension'
 import { MAX_EMAIL_LENGTH, MAX_REALNAME_LENGTH } from '../../utils/emailRules'
+import PendingEmailNotice from '../PendingEmailNotice'
 import { convertRawBracketsToEntities } from '../Editor/RawBracketExtension'
 import MenuBar from '../Editor/MenuBar'
 import PreviewContent from '../Editor/PreviewContent'
@@ -123,6 +124,8 @@ const UserEdit = ({ data, e2 }) => {
   // Profile fields as the server has them: page load, then each successful save. Dirty
   // detection compares against this, so a save clears the unsaved-changes state.
   const [savedProfile, setSavedProfile] = useState(null)
+  // A new email address waiting for confirmation from that address (#4908)
+  const [pendingEmail, setPendingEmail] = useState(data?.user?.pending_email || '')
   const [removeImage, setRemoveImage] = useState(false)
   const [selectedFile, setSelectedFile] = useState(null)
   const [uploadStatus, setUploadStatus] = useState(null)
@@ -452,20 +455,29 @@ const UserEdit = ({ data, e2 }) => {
       setPasswordModalOpen(false)
 
       if (result.success) {
-        setSuccess('Profile updated successfully!')
+        // A new address waits for confirmation: the account keeps its current one until then
+        const keptEmail = result.email_pending ? savedEmail : formData.email
+        if (result.email_pending) {
+          setPendingEmail(result.email_pending.email)
+        } else if (formData.email !== savedEmail) {
+          setPendingEmail('')
+        }
+        setSuccess(result.email_pending
+          ? `Profile updated. We sent a link to ${result.email_pending.email} to confirm the new address.`
+          : 'Profile updated successfully!')
         setRemovedBookmarks(new Set())
         // Update the saved bookmark order baseline so dirty detection uses the new order
         setSavedBookmarkOrder(bookmarks.map(b => b.node_id))
         // Everything just saved is the new baseline; clear the one-shot fields.
         setSavedProfile({
           realname: formData.realname,
-          email: formData.email,
+          email: keptEmail,
           mission: formData.mission,
           specialties: formData.specialties,
           employment: formData.employment,
           motto: formData.motto
         })
-        setFormData(prev => ({ ...prev, passwd: '' }))
+        setFormData(prev => ({ ...prev, passwd: '', email: keptEmail }))
         setConfirmPasswd('')
         setRemoveImage(false)
         setBioModified(false)
@@ -479,7 +491,7 @@ const UserEdit = ({ data, e2 }) => {
     } finally {
       setSaving(false)
     }
-  }, [formData, removeImage, removedBookmarks, bookmarks, user.node_id, getCurrentContent, data.user.bookmarks])
+  }, [formData, savedEmail, removeImage, removedBookmarks, bookmarks, user.node_id, getCurrentContent, data.user.bookmarks])
 
   // Password and email changes are confirmed with the current password in a modal first.
   const handleSubmit = useCallback((e) => {
@@ -654,6 +666,7 @@ const UserEdit = ({ data, e2 }) => {
                 Currently: {savedProfile ? savedProfile.email : user.email}
               </div>
             )}
+            <PendingEmailNotice email={pendingEmail} onCancelled={() => setPendingEmail('')} />
           </div>
         </fieldset>
 

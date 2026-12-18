@@ -435,7 +435,9 @@ Updates a user's profile information. Requires authentication. Users can only ed
 
 Changing **your own** password or email requires `current_password`; without it the response is `{success: false, code: "current_password_required"}`, and a wrong one returns `code: "current_password_incorrect"`. When your own password changes, the response sets a fresh login cookie.
 
-A saved change of email (your own or, by an admin, someone else's) writes an "Email changes" security log entry (`SECLOG_EMAIL_CHANGE`, #4907): who made it, whose account, the old and new **domains** (never the full addresses) and the IP. Only admins see these on the Security Monitor. A change of letter case only isn't logged.
+**Your own new email address is confirmed before it's stored** (#4908). After your password, it gets sign up's other checks: a domain on the "known spam domains" setting (`code: "email_spam"`) or a locked account's address (`code: "email_locked"`) is refused with a generic message. An accepted address isn't saved: the response has `email_pending: {email, expiry}`, a link (`/title/Settings?confirm_email=<token>`, valid 48 hours) goes to the new address, and the account keeps its address until the link is followed (`POST /api/user/confirm_email`). Asking again replaces the waiting change; clearing the address, a change of letter case only, and an admin setting someone else's address are stored straight away (and drop any waiting change). The token is random; the account keeps only its SHA-256 (in `user.validationkey`), with the waiting address and expiry in its vars (`pending_email`, `pending_email_expiry`).
+
+Email changes write "Email changes" security log entries (`SECLOG_EMAIL_CHANGE`, #4907): a request, a refusal (spam domain or locked address), and the change itself (an admin's, or a member's once confirmed). Each has who did it, whose account, the old and new **domains** (never the full addresses) and the IP. Only admins see these on the Security Monitor. A change of letter case only isn't logged.
 
 A new email address must be at most 254 characters (`user.email`, #4914) and look like an address; otherwise `code: "invalid_email"` with the reason in `error`. Only a change is checked, so an old stored address that wouldn't pass doesn't block saving other fields; an empty address clears it. A `realname` over 40 characters returns `code: "realname_too_long"`.
 
@@ -492,6 +494,14 @@ A new email address must be at most 254 characters (`user.email`, #4914) and loo
   "error": "You can only edit your own profile"
 }
 ```
+
+### POST /api/user/confirm_email
+
+Follows the link sent to a new email address (#4908); Settings calls it when it's opened with `?confirm_email=<token>`. Requires a signed-in member (a guest following the link is sent to sign in first and brought back). Body: `{ "token" }`. When the token is the one sent for the member's waiting change and it hasn't expired, the address is checked again (spam domains, locked accounts), stored, the old address gets a notice, and the link stops working: `{success: 1, state: "confirmed", email}`. Otherwise `{success: 0, state, error}` with `state` one of `none` (nothing waiting), `invalid` (wrong or replaced token), `expired`, `refused`, or `signed_out`.
+
+### POST /api/user/cancel_email_change
+
+Drops the signed-in member's email change that's waiting for confirmation (#4908). `{success: 1}`.
 
 ### GET /api/user/sanctity
 

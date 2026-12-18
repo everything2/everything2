@@ -60,22 +60,43 @@ sub entries {
 
 sub email_now { return $DB->getNodeById( $member_id, 'force' )->{email} // '' }
 
+# A member's own new address waits for its emailed link (#4908): follow it, as the member
+sub confirm_from_mail {
+    my ($address) = @_;
+    my $dir = $Everything::Application::DEV_MAIL_SPOOL;
+    my $token;
+    for my $file ( reverse sort glob("$dir/*.json") ) {
+        open( my $fh, '<:raw', $file ) or next;
+        my $mail = eval { decode_json( do { local $/; <$fh> } ) } or next;
+        next unless grep { $_ eq $address } @{ $mail->{to} || [] };
+        ($token) = ( $mail->{body} // '' ) =~ /confirm_email=([0-9a-f]{64})/;
+        last;
+    }
+    my $res = $test->request( HTTP::Request::Common::POST(
+        '/api/user/confirm_email', Cookie => cookie_for($member), 'Content-Type' => 'application/json',
+        Content => encode_json( { token => $token // '' } ) ) );
+    return eval { decode_json( $res->content ) } || {};
+}
+
 subtest 'a member changing their own email is logged, by domain' => sub {
     my $address = "n$stamp\@f$stamp.example.org";
     my $r = edit( $member, { email => $address, current_password => 'blah' } );
     ok( $r->{success}, 'the change is saved' ) or diag explain $r;
+    ok( confirm_from_mail($address)->{success}, 'and confirmed from the new address (#4908)' );
     is( email_now(), $address, 'the account has the new address' );
 
     my $log = entries();
-    is( scalar @$log, 1, 'one entry' );
-    is( $log->[0]{seclog_user},    $member_id, 'made by the member' );
-    is( $log->[0]{seclog_subject}, $member_id, 'about their account' );
+    is( scalar @$log, 2, 'two entries: the request and the change' );
+    is( $log->[-1]{seclog_user},    $member_id, 'made by the member' );
+    is( $log->[-1]{seclog_subject}, $member_id, 'about their account' );
     my $old_domain = lc( ( ( $original // '' ) =~ /\@([^@]*)\z/ )[0] // '' );
     $old_domain =~ s/[^a-z0-9.-]//g;
     $old_domain = '(none)' if ( $original // '' ) eq '';
-    like( $log->[0]{seclog_details}, qr/^Email changed: \Q$old_domain\E -> f$stamp\.example\.org; IP: /,
-        'with the old and new domains and the IP' );
-    unlike( $log->[0]{seclog_details}, qr/n$stamp\@/, 'but not the address itself' );
+    like( $log->[0]{seclog_details}, qr/^Email change requested: \Q$old_domain\E -> f$stamp\.example\.org; IP: /,
+        'the request has the old and new domains and the IP' );
+    like( $log->[-1]{seclog_details}, qr/^Email changed: \Q$old_domain\E -> f$stamp\.example\.org \(confirmed\); IP: /,
+        'and so does the change' );
+    unlike( join( ' ', map { $_->{seclog_details} } @$log ), qr/n$stamp\@/, 'but not the address itself' );
 };
 
 subtest 'nothing is logged when the email does not change' => sub {
@@ -118,7 +139,7 @@ subtest 'a domain is logged as plain text' => sub {
     $DB->updateNode( $u, -1 );
     $r = edit( $member, { email => "y$stamp\@ok$stamp.example.org", current_password => 'blah' } );
     ok( $r->{success}, 'changing an old address like that is saved' ) or diag explain $r;
-    like( entries()->[-1]{seclog_details}, qr/^Email changed: evilb\.example\.org -> /, 'brackets and markup are dropped' );
+    like( entries()->[-1]{seclog_details}, qr/^Email change requested: evilb\.example\.org -> /, 'brackets and markup are dropped' );
 
     edit( $member, { email => '', current_password => 'blah' } );
     like( entries()->[-1]{seclog_details}, qr/-> \(none\);/, 'clearing the address is logged as (none)' );

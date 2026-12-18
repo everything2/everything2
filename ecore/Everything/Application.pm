@@ -11,6 +11,7 @@ use Everything::Achievements;
 use DateTime;
 use DateTime::Format::Strptime;
 use Digest::MD5 qw(md5_hex);
+use Digest::SHA ();
 
 use Paws;
 use LWP::UserAgent;
@@ -6914,6 +6915,163 @@ sub email_problem
     if length($email) > $this->max_email_length;
   return 'Email does not appear to be valid' if $email !~ /.+@[\w\d.-]+\.[\w]+\z/;
   return '';
+}
+
+# The domain of an address when it's on the "known spam domains" setting and not on "known good
+# domains", or '' (sign up and email changes refuse these; #4909 lets the setting hold dots).
+sub spam_email_domain
+{
+  my ($this, $email) = @_;
+  my $domain = lc($email // '');
+  $domain =~ s/.*?@//g;
+  return '' unless length $domain;
+  my $spam = $this->{db}->getNode('known spam domains', 'setting');
+  my $good = $this->{db}->getNode('known good domains', 'setting');
+  my $spam_vars = $spam ? (Everything::getVars($spam) || {}) : {};
+  my $good_vars = $good ? (Everything::getVars($good) || {}) : {};
+  return (exists $spam_vars->{$domain} && !exists $good_vars->{$domain}) ? $domain : '';
+}
+
+# Confirming a new email address (#4908). A member's own change isn't stored straight away: the
+# new address gets a link, and the account keeps its address until the link is followed. The
+# link carries a random token; the account keeps only its SHA-256 (in user.validationkey, which
+# the tomb and XML exports already treat as a credential), and the new address and the link's
+# expiry in its vars. One change waits at a time; asking again replaces it.
+sub email_change_valid_hours { return 48 }
+
+# Why an account can't move to an address, or undef if it can: { code, message, reason }. The
+# checks sign up makes: format and length, the spam domain setting, a locked account's address.
+# The message is what the member sees; reason (for the security log) says which check refused.
+sub email_change_problem
+{
+  my ($this, $email, $user) = @_;
+  if (my $problem = $this->email_problem($email)) {
+    return { code => 'invalid_email', message => $problem, reason => 'invalid address' };
+  }
+  my $refused = q{That email address can't be used. Please contact support if you need help.};
+  if (my $domain = $this->spam_email_domain($email)) {
+    return { code => 'email_spam', message => $refused, reason => "spam domain $domain" };
+  }
+  my $locked = $this->is_email_in_locked_account($email);
+  if ($locked && (!$user || $locked->{node_id} != $user->{node_id})) {
+    return { code => 'email_locked', message => $refused, reason => "address of locked user [$locked->{title}\[user]]" };
+  }
+  return;
+}
+
+# The change waiting for confirmation, as { email, expiry }, or undef (none, or it has expired).
+sub pending_email_change
+{
+  my ($this, $user) = @_;
+  $user = $user->NODEDATA if blessed($user) && $user->can('NODEDATA');
+  my $vars = Everything::getVars($user) || {};
+  return unless length($vars->{pending_email} // '') && ($vars->{pending_email_expiry} // 0) > time();
+  return { email => $vars->{pending_email}, expiry => int($vars->{pending_email_expiry}) };
+}
+
+# Start a change of $user's address to $email: store the pending change and send the link to the
+# new address. Returns the pending change ({ email, expiry }).
+sub request_email_change
+{
+  my ($this, $user, $email) = @_;
+  $user = $user->NODEDATA if blessed($user) && $user->can('NODEDATA');
+  my $DB = $this->{db};
+
+  my $token  = $this->random_hex(32);
+  my $expiry = time() + $this->email_change_valid_hours * 3600;
+
+  my $account = $DB->getNodeById($user->{node_id}, 'force');
+  $account->{validationkey} = Digest::SHA::sha256_hex($token);
+  $DB->updateNode($account, -1);
+  my $vars = Everything::getVars($account) || {};
+  $vars->{pending_email} = $email;
+  $vars->{pending_email_expiry} = $expiry;
+  Everything::setVars($account, $vars);
+
+  my $server = $this->{conf}->canonical_web_server;
+  my $link = "https://$server/title/Settings?confirm_email=$token#profile";
+  my $name = $this->escapeAngleBrackets($account->{title});
+  my $hours = $this->email_change_valid_hours;
+  $this->node2mail($email, {
+    title => 'Confirm your new Everything2 email address',
+    doctext => qq{<p>$name,</p>\n}
+      . qq{<p>Someone, hopefully you, asked to change the email address of the account $name at $server to this address. }
+      . qq{To confirm it, follow this link and sign in if asked:</p>\n}
+      . qq{<p><a href="$link">$link</a></p>\n}
+      . qq{<p>The link works for $hours hours. Until it's followed, the account keeps its current address. }
+      . qq{If you didn't ask for this, you can ignore this message.</p>\n}
+      . qq{<p>The Everything2 Staff<br>$server</p>},
+  }, 1);
+
+  return { email => $email, expiry => $expiry };
+}
+
+# Drop a waiting change, if any.
+sub cancel_email_change
+{
+  my ($this, $user) = @_;
+  $user = $user->NODEDATA if blessed($user) && $user->can('NODEDATA');
+  my $DB = $this->{db};
+  my $account = $DB->getNodeById($user->{node_id}, 'force');
+  my $vars = Everything::getVars($account) || {};
+  my $had = exists $vars->{pending_email};
+  delete @$vars{qw(pending_email pending_email_expiry)};
+  Everything::setVars($account, $vars) if $had;
+  if (length($account->{validationkey} // '')) {
+    $account->{validationkey} = '';
+    $DB->updateNode($account, -1);
+  }
+  return $had;
+}
+
+# Follow a confirmation link as $user: move the account to the waiting address when $token is
+# the one sent for it. The address is checked again (the spam setting or a lock may have changed
+# since), the old address gets a notice, and the link stops working. Returns
+# { state => 'confirmed', old, email } or { state => 'none'|'expired'|'invalid'|'refused', ... }.
+sub confirm_email_change
+{
+  my ($this, $user, $token) = @_;
+  $user = $user->NODEDATA if blessed($user) && $user->can('NODEDATA');
+  my $DB = $this->{db};
+  my $account = $DB->getNodeById($user->{node_id}, 'force');
+  my $vars = Everything::getVars($account) || {};
+
+  return { state => 'none' } unless length($vars->{pending_email} // '');
+  my $stored = $account->{validationkey} // '';
+  return { state => 'invalid' }
+    unless length($token // '') && $token =~ /\A[0-9a-f]{64}\z/
+      && length($stored) && Digest::SHA::sha256_hex($token) eq $stored;
+  if (($vars->{pending_email_expiry} // 0) <= time()) {
+    $this->cancel_email_change($account);
+    return { state => 'expired' };
+  }
+
+  my $email = $vars->{pending_email};
+  if (my $problem = $this->email_change_problem($email, $account)) {
+    $this->cancel_email_change($account);
+    return { state => 'refused', code => $problem->{code}, message => $problem->{message}, reason => $problem->{reason} };
+  }
+
+  my $old = $account->{email} // '';
+  $account->{email} = $email;
+  $account->{validationkey} = '';
+  $DB->updateNode($account, -1);
+  delete @$vars{qw(pending_email pending_email_expiry)};
+  Everything::setVars($account, $vars);
+
+  if (length $old && lc($old) ne lc($email)) {
+    my $server = $this->{conf}->canonical_web_server;
+    my $name = $this->escapeAngleBrackets($account->{title});
+    $this->node2mail($old, {
+      title => 'Your Everything2 email address was changed',
+      doctext => qq{<p>$name,</p>\n}
+        . qq{<p>The email address of the account $name at $server was just changed, and this address will no longer get its mail. }
+        . qq{If you didn't make this change, please write to accounthelp\@everything2.com.</p>\n}
+        . qq{<p>The Everything2 Staff<br>$server</p>},
+    }, 1);
+  }
+
+  return { state => 'confirmed', old => $old, email => $email };
 }
 
 sub create_user
