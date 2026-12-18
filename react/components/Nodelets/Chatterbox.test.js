@@ -80,6 +80,35 @@ describe('Chatterbox', () => {
     expect(screen.getByText('otheruser')).toBeInTheDocument()
   })
 
+  it('shows a sender in costume by their costume, linking to them (#4673)', () => {
+    useChatterPolling.mockReturnValue({
+      chatter: [
+        {
+          message_id: 3,
+          msgtext: 'Boo!',
+          author_user: { node_id: 456, title: 'otheruser', type: 'user', costume: 'Spooky Ghost' },
+          timestamp: '2025-10-31T20:00:00Z'
+        },
+        {
+          message_id: 4,
+          msgtext: '/me waves a wand',
+          author_user: { node_id: 456, title: 'otheruser', type: 'user', costume: 'Spooky Ghost' },
+          timestamp: '2025-10-31T20:00:01Z'
+        }
+      ],
+      loading: false,
+      error: null,
+      refresh: mockRefresh
+    })
+
+    render(<Chatterbox showNodelet={true} nodeletIsOpen={true} />)
+
+    const links = screen.getAllByText('Spooky Ghost')
+    expect(links).toHaveLength(2)
+    links.forEach((link) => expect(link).toHaveAttribute('href', '/node/user/otheruser'))
+    expect(screen.queryByText('otheruser')).not.toBeInTheDocument()
+  })
+
   it('renders error state', () => {
     useChatterPolling.mockReturnValue({
       chatter: [],

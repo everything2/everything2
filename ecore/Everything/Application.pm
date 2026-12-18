@@ -1965,6 +1965,26 @@ sub inHalloweenPeriod
   return 0;
 }
 
+=head2 costume_name($user, $vars)
+
+The costume a user is wearing, to show in place of their name (Other Users, the
+chatterbox, the message ticker), or '' outside the Halloween period or if they
+have none. Their links still go to the real user. Pass $vars if you already
+have the user's settings.
+
+=cut
+
+sub costume_name
+{
+  my ($this, $user, $vars) = @_;
+  return '' unless $user && $this->inHalloweenPeriod();
+
+  $vars ||= $this->getVars($user) || {};
+  my $costume = $vars->{costume} // '';
+  $costume =~ s/\t//g;
+  return $costume =~ /\S/ ? $costume : '';
+}
+
 # used as a part of the sendPrivateMessage htmlcode refactor, possibly other places
 # Tested in 003
 sub messageCleanWhitespace
@@ -6201,12 +6221,22 @@ sub getRecentChatter
     $block_csr->finish;
   }
 
+  # During Halloween, a sender in costume is shown by their costume (still linking to them).
+  my $halloween = $this->inHalloweenPeriod();
+  my %costume;
+
   while (my $row = $csr->fetchrow_hashref)
   {
     # Skip messages from blocked users
     next if $blocked_users{$row->{author_user}};
 
-    push @$records, $this->message_json_structure($row);
+    my $message = $this->message_json_structure($row);
+    if ($halloween) {
+      my $author_id = int($row->{author_user} || 0);
+      $costume{$author_id} //= $this->costume_name($this->{db}->getNodeById($author_id));
+      $message->{author_user}{costume} = $costume{$author_id} if length $costume{$author_id};
+    }
+    push @$records, $message;
   }
 
   return $records;
@@ -8117,8 +8147,8 @@ sub buildOtherUsersData
     # Check for Halloween costume
     # Costumes are stored as string names in $VARS->{costume}, not node IDs
     my $displayUser = $user;
-    my $costume_name = $other_uservars->{costume};
-    if($costume_name && $this->inHalloweenPeriod()) {
+    my $costume_name = $this->costume_name($user, $other_uservars);
+    if($costume_name) {
       # Create a pseudo-user structure with just the costume name as title
       # The actual user link will still point to the real user's node_id
       $displayUser = { title => $costume_name };

@@ -1,6 +1,6 @@
 # Halloween Costume System
 
-**Last verified**: 2026-11-16
+**Last verified**: 2026-12-18
 
 ## Overview
 
@@ -39,17 +39,20 @@ This overrides the date check and enables all Halloween features regardless of t
 
 ### What Costumes Change
 
-1. **Other Users Nodelet**: Your costume name appears instead of your username
-2. **Links still work**: Clicking the costume name still links to your actual user profile
-3. **Universal Message XML Ticker**: room messages show the costume as the sender name, but only on Oct 31 (uses `isSpecialDate('halloween')`, not `inHalloweenPeriod()`)
+All of these follow `inHalloweenPeriod()` through `Application::costume_name()`:
 
-> **Note:** The React chatterbox does **not** show costumes. The old htmlcode pipe-link behavior (`username|costume`) went away with the chatter migration and was not re-implemented in the chatter API.
+1. **Other Users Nodelet** (and the phone's Users tab): your costume name appears instead of your username
+2. **Chatterbox** (desktop nodelet and the phone's Chat drawer): your chatter shows your costume as the sender (#4673). The chatter API adds `costume` to the message's `author_user`; `ChatAuthor.js` shows it.
+3. **Universal Message XML Ticker**: room messages show the costume as the sender name
+4. **Links still work**: clicking the costume name still links to your actual user profile
+
+The Universal Message JSON Ticker shows real names.
 
 ### What Costumes Don't Change
 
 - Your homenode/profile page title
 - Your byline on writeups
-- Your name in messages
+- Your name in private messages
 - Search results
 - Any administrative functions
 
@@ -135,23 +138,11 @@ Remove a user's costume (editors only).
 
 ### Display Logic
 
-In `buildOtherUsersData()` (Application.pm):
+`Application::costume_name($user, $vars)` returns the costume to show, or `''` outside the Halloween period or when the user has none. It is used by:
 
-```perl
-my $costume_name = $other_uservars->{costume};
-if($costume_name && $this->inHalloweenPeriod()) {
-  $displayUser = { title => $costume_name };
-}
-```
-
-In `Everything::Page::universal_message_xml_ticker` (room messages only):
-
-```perl
-if ($self->APP->isSpecialDate('halloween') && $room) {
-  $costume = Everything::getVars($frm)->{costume} ...
-  $username = $costume if $costume gt '';
-}
-```
+- `buildOtherUsersData()`: the Other Users entry's display name
+- `getRecentChatter()`: `author_user.costume` on each room message (the chatterbox; `react/components/ChatAuthor.js` renders it, linking to the real user)
+- `Everything::Page::universal_message_xml_ticker`: the sender name on room messages
 
 ## Configuration
 

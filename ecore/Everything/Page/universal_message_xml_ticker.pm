@@ -147,16 +147,11 @@ sub display {
             my $grp = $self->DB->getNodeById($row->{for_usergroup});
             $username = $frm->{title};
 
-            if ($self->APP->isSpecialDate('halloween') && $room)
+            # Room messages show a sender in costume by their costume (#4673).
+            if ($room && $frm)
             {
-                $costume = '';
-                $costume = Everything::getVars($frm)->{costume} if (Everything::getVars($frm)->{costume});
-                $costume =~ s/\t//g;
-
-                if ($costume gt '')
-                {
-                    $username = $costume;
-                }
+                $costume = $self->APP->costume_name($frm);
+                $username = $costume if length $costume;
             }
 
             #properly encode usernames
