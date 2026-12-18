@@ -343,6 +343,8 @@ sub buildReactData
     title => $user->title,
     realname => $user_node->{realname} || '',
     email => $user_node->{email} || '',
+    # A new address waiting for confirmation from that address (#4908)
+    pending_email => ($APP->pending_email_change($user_node) || {})->{email} // '',
     doctext => $user_node->{doctext} || '',
     imgsrc => $user_node->{imgsrc} || '',
     imgsrc_url => $APP->homenode_image_url( $user_node->{imgsrc} ),

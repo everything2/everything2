@@ -265,6 +265,9 @@ sub edit {
     $profile->{realname} = $node->NODEDATA->{realname} || '';
     $profile->{email}    = $node->NODEDATA->{email} || '';
     $profile->{doctext}  = $node->NODEDATA->{doctext} || '';
+    # A new address waiting for confirmation, only on the member's own profile (#4908)
+    $profile->{pending_email} = $user_id == $node->node_id
+      ? ( ( $self->APP->pending_email_change( $node->NODEDATA ) || {} )->{email} // '' ) : '';
 
     # Check if user can have an image
     # Admins can upload for any user, so always allow for admins

@@ -30,6 +30,16 @@ sub route {
     return $self->upload_image($REQUEST);
   }
 
+  # POST /api/user/confirm_email - Follow the link sent to a new email address (#4908)
+  if ($extra eq 'confirm_email' && $method eq 'post') {
+    return $self->confirm_email($REQUEST);
+  }
+
+  # POST /api/user/cancel_email_change - Drop a change waiting for confirmation (#4908)
+  if ($extra eq 'cancel_email_change' && $method eq 'post') {
+    return $self->cancel_email_change($REQUEST);
+  }
+
   # POST /api/user/cure - Cure user infection (admin only)
   if ($extra eq 'cure' && $method eq 'post') {
     return $self->cure_infection($REQUEST);
@@ -226,12 +236,17 @@ sub edit_profile {
 
   # A new email address must be one we can store and send to (#4914); an empty one clears it.
   # Only a change is checked, so an old address that no longer passes doesn't block other edits.
-  if (exists $data->{email}) {
-    my $email = $data->{email} // '';
-    if (length $email && $email ne ($target_user->NODEDATA->{email} // '')) {
-      if (my $problem = $APP->email_problem($email)) {
-        return [$self->HTTP_OK, { success => 0, code => 'invalid_email', error => $problem }];
-      }
+  # A member's own new address also gets sign up's checks (spam domains, a locked account's
+  # address) and waits for confirmation from that address before it's stored (#4908). Admins
+  # editing someone else set it directly.
+  my $editing_self = $user->node_id == $node_id;
+  my $current_email = $target_user->NODEDATA->{email} // '';
+  my $new_email_asked = exists $data->{email} ? ($data->{email} // '') : undef;
+  my $confirm_new_email = $editing_self && defined $new_email_asked && length $new_email_asked
+    && lc($new_email_asked) ne lc($current_email);
+  if (defined $new_email_asked && length $new_email_asked && $new_email_asked ne $current_email) {
+    if (my $problem = $APP->email_problem($new_email_asked)) {
+      return [$self->HTTP_OK, { success => 0, code => 'invalid_email', error => $problem }];
     }
   }
   if (length($data->{realname} // '') > $APP->max_realname_length) {
@@ -267,13 +282,26 @@ sub edit_profile {
     }
   }
 
+  # The rest of sign up's checks on a member's own new address come after their password, so
+  # they can't be used to test addresses without it.
+  if ($confirm_new_email) {
+    if (my $problem = $APP->email_change_problem($new_email_asked, $target_user->NODEDATA)) {
+      $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
+        "Email change refused ($problem->{reason}): " . _email_domain($current_email) . ' -> '
+          . _email_domain($new_email_asked) . '; IP: ' . join('-', $APP->getIp()),
+        $target_user->NODEDATA);
+      return [$self->HTTP_OK, { success => 0, code => $problem->{code}, error => $problem->{message} }];
+    }
+  }
+
   my $nodedata = $target_user->NODEDATA;
   my $vars = $target_user->VARS || {};
   my @changes = ();
   my $old_email = $nodedata->{email} // '';
 
-  # Update text fields in user table
+  # Update text fields in user table. A member's own new address waits for confirmation.
   foreach my $field ('realname', 'email') {
+    next if $field eq 'email' && $confirm_new_email;
     if (exists $data->{$field}) {
       $nodedata->{$field} = $data->{$field} // '';
       push @changes, $field;
@@ -365,10 +393,24 @@ sub edit_profile {
         . '; IP: ' . join('-', $APP->getIp()),
       $target_user->NODEDATA);
   }
+  # An address set directly (or cleared) replaces any change still waiting for confirmation
+  $APP->cancel_email_change($target_user->NODEDATA) if $saved && $new_email ne $old_email;
+
+  # A member's own new address: send the link to it; the account keeps its address until then
+  my $pending;
+  if ($confirm_new_email) {
+    $pending = $APP->request_email_change($target_user->NODEDATA, $new_email_asked);
+    push @changes, 'email_pending';
+    $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
+      'Email change requested: ' . _email_domain($old_email) . ' -> ' . _email_domain($new_email_asked)
+        . '; IP: ' . join('-', $APP->getIp()),
+      $target_user->NODEDATA);
+  }
 
   my $response = [$self->HTTP_OK, {
     success => 1,
-    changes => \@changes
+    changes => \@changes,
+    ($pending ? (email_pending => $pending) : ()),
   }];
 
   # If password was changed and user is editing their own profile,
@@ -380,6 +422,65 @@ sub edit_profile {
   }
 
   return $response;
+}
+
+=head2 POST /api/user/confirm_email
+
+Follow the link sent to a new email address (#4908). Body: { token }. The signed-in member's
+waiting change is applied when the token is the one sent for it; the address is checked again
+first. Response: { success, state, email } where state is confirmed, none, invalid, expired or
+refused (with error).
+
+=cut
+
+sub confirm_email
+{
+  my ($self, $REQUEST) = @_;
+  my $APP = $self->APP;
+  my $user = $REQUEST->user;
+  return [$self->HTTP_OK, { success => 0, state => 'signed_out', error => 'Sign in to confirm your new email address.' }]
+    if $user->is_guest;
+
+  my $data = $REQUEST->JSON_POSTDATA;
+  my $token = ref $data eq 'HASH' ? ($data->{token} // '') : '';
+  my $result = $APP->confirm_email_change($user->NODEDATA, $token);
+
+  if ($result->{state} eq 'confirmed') {
+    $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
+      'Email changed: ' . _email_domain($result->{old}) . ' -> ' . _email_domain($result->{email})
+        . ' (confirmed); IP: ' . join('-', $APP->getIp()),
+      $user->NODEDATA);
+    return [$self->HTTP_OK, { success => 1, state => 'confirmed', email => $result->{email} }];
+  }
+  if ($result->{state} eq 'refused') {
+    $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
+      "Email change refused at confirmation ($result->{reason}): " . _email_domain($user->NODEDATA->{email})
+        . ' -> ' . _email_domain($result->{email} // '') . '; IP: ' . join('-', $APP->getIp()),
+      $user->NODEDATA);
+    return [$self->HTTP_OK, { success => 0, state => 'refused', error => $result->{message} }];
+  }
+
+  my %error = (
+    none    => 'There is no email change waiting for confirmation on this account.',
+    invalid => q{That confirmation link isn't for this account, or it has been replaced by a newer one.},
+    expired => 'That confirmation link has expired. Change your email address again to get a new one.',
+  );
+  return [$self->HTTP_OK, { success => 0, state => $result->{state}, error => $error{$result->{state}} }];
+}
+
+=head2 POST /api/user/cancel_email_change
+
+Drop the signed-in member's email change that's waiting for confirmation (#4908).
+
+=cut
+
+sub cancel_email_change
+{
+  my ($self, $REQUEST) = @_;
+  my $user = $REQUEST->user;
+  return [$self->HTTP_OK, { success => 0, error => 'You must be signed in.' }] if $user->is_guest;
+  $self->APP->cancel_email_change($user->NODEDATA);
+  return [$self->HTTP_OK, { success => 1 }];
 }
 
 =head2 POST /api/user/upload-image

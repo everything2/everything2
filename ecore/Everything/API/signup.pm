@@ -193,12 +193,7 @@ sub create_account {
   }
 
   # Check spam domain
-  my $known_good = $APP->node_by_name('known good domains', 'setting')->VARS;
-  my $known_spam = $APP->node_by_name('known spam domains', 'setting')->VARS;
-  my $domain = lc($email);
-  $domain =~ s/.*?@//g;
-
-  if (exists($known_spam->{$domain}) && !exists($known_good->{$domain})) {
+  if (my $domain = $APP->spam_email_domain($email)) {
     $self->security_log("Sign up rejected: spam domain $domain");
     return [$self->HTTP_OK, {
       success => 0,

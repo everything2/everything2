@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import {
   DndContext,
@@ -28,6 +28,7 @@ import EditorModeToggle from '../Editor/EditorModeToggle'
 import LinkNode from '../LinkNode'
 import CurrentPasswordModal, { describeCredentialChange } from '../CurrentPasswordModal'
 import { MAX_EMAIL_LENGTH, MAX_REALNAME_LENGTH } from '../../utils/emailRules'
+import PendingEmailNotice from '../PendingEmailNotice'
 import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
 
@@ -241,6 +242,11 @@ function Settings({ data, user }) {
     motto: data.profileData?.motto || ''
   }))
   const [confirmPasswd, setConfirmPasswd] = useState('')
+  // A new email address waiting for confirmation from that address (#4908), and the outcome of
+  // following the link (which lands here as ?confirm_email=<token>)
+  const [pendingEmail, setPendingEmail] = useState(data.profileData?.pending_email || '')
+  const [emailConfirmResult, setEmailConfirmResult] = useState(null)
+  const confirmStarted = useRef(false)
   // The current-password prompt for password/email changes (#4637)
   const [passwordModalOpen, setPasswordModalOpen] = useState(false)
   const [passwordModalError, setPasswordModalError] = useState(null)
@@ -669,6 +675,7 @@ function Settings({ data, user }) {
 
       // Save profile data if changed (profile tab)
       const originalProfile = savedBaseline.profile
+      let emailAfterSave = profileData.email
 
       const profileChanged = JSON.stringify(profileData) !== JSON.stringify(originalProfile) ||
         removeImage ||
@@ -725,8 +732,17 @@ function Settings({ data, user }) {
           throw new Error(profileResult.error || 'Failed to save profile')
         }
 
+        // A new address waits for confirmation: the account keeps its current one until then
+        if (profileResult.email_pending) {
+          emailAfterSave = originalProfile.email
+          setPendingEmail(profileResult.email_pending.email)
+          setEmailConfirmResult(null)
+        } else if (profileData.email !== originalProfile.email) {
+          setPendingEmail('')
+        }
+
         // Reset password fields after successful save
-        setProfileData(prev => ({ ...prev, passwd: '' }))
+        setProfileData(prev => ({ ...prev, passwd: '', email: emailAfterSave }))
         setConfirmPasswd('')
         setRemoveImage(false)
         setSelectedBookmarks(new Set())
@@ -741,7 +757,7 @@ function Settings({ data, user }) {
         nodeletSettings,
         editorPrefs,
         macros,
-        profile: { ...profileData, passwd: '' }
+        profile: { ...profileData, passwd: '', email: emailAfterSave }
       })
       setPasswordModalOpen(false)
       setSaveSuccess(true)
@@ -756,6 +772,42 @@ function Settings({ data, user }) {
       setIsSaving(false)
     }
   }, [settingsPrefs, advancedPrefs, nodelets, notificationPrefs, nodeletSettings, editorPrefs, macros, profileData, removeImage, selectedBookmarks, hasPasswordInput, passwordsMatch, savedBaseline, getCurrentBioContent, data.settingsPreferences, data.advancedPreferences, data.nodelets, data.notificationPreferences, data.nodeletSettings, data.editorPreferences, data.macros, data.profileData, currentUser])
+
+  // Following the link sent to a new email address (#4908): confirm it once, show the outcome on
+  // the profile tab, and take the token out of the address bar.
+  useEffect(() => {
+    if (typeof window === 'undefined' || confirmStarted.current) return
+    const params = new URLSearchParams(window.location.search)
+    const token = params.get('confirm_email')
+    if (!token) return
+    confirmStarted.current = true
+    setActiveTab('profile')
+    params.delete('confirm_email')
+    const rest = params.toString()
+    window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + '#profile')
+    ;(async () => {
+      try {
+        const res = await fetch('/api/user/confirm_email', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token })
+        })
+        const result = await res.json()
+        if (result.success) {
+          setProfileData(prev => ({ ...prev, email: result.email }))
+          setSavedBaseline(prev => ({ ...prev, profile: { ...prev.profile, email: result.email } }))
+          setPendingEmail('')
+          setEmailConfirmResult({ ok: true, text: `Your email address is now ${result.email}.` })
+        } else {
+          if (result.state === 'expired' || result.state === 'refused') setPendingEmail('')
+          setEmailConfirmResult({ ok: false, text: result.error || 'That confirmation link did not work.' })
+        }
+      } catch (err) {
+        setEmailConfirmResult({ ok: false, text: 'Could not confirm your new email address. Please try the link again.' })
+      }
+    })()
+  }, [])
 
   // Password and email changes are confirmed with the current password in a modal first.
   const handleSave = useCallback(() => {
@@ -1670,6 +1722,12 @@ function Settings({ data, user }) {
               {savedBaseline.profile.email && (
                 <div className="settings-current-value">
                   Currently: {savedBaseline.profile.email}
+                </div>
+              )}
+              <PendingEmailNotice email={pendingEmail} onCancelled={() => setPendingEmail('')} />
+              {emailConfirmResult && (
+                <div className={emailConfirmResult.ok ? 'email-confirm-result email-confirm-result--ok' : 'email-confirm-result email-confirm-result--error'} role="status">
+                  {emailConfirmResult.text}
                 </div>
               )}
             </div>

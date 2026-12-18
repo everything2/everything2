@@ -48,6 +48,23 @@ sub edit {
 
 sub stored { return $DB->getNodeById( $member_id, 'force' )->{ $_[0] } // '' }
 
+# A member's own new address waits for its emailed link (#4908): follow it, as the member
+sub confirm_from_mail {
+    my ($address) = @_;
+    my $token;
+    for my $file ( reverse sort glob("$Everything::Application::DEV_MAIL_SPOOL/*.json") ) {
+        open( my $fh, '<:raw', $file ) or next;
+        my $mail = eval { decode_json( do { local $/; <$fh> } ) } or next;
+        next unless grep { $_ eq $address } @{ $mail->{to} || [] };
+        ($token) = ( $mail->{body} // '' ) =~ /confirm_email=([0-9a-f]{64})/;
+        last;
+    }
+    my $res = $test->request( HTTP::Request::Common::POST(
+        '/api/user/confirm_email', Cookie => cookie_for(), 'Content-Type' => 'application/json',
+        Content => encode_json( { token => $token // '' } ) ) );
+    return eval { decode_json( $res->content ) } || {};
+}
+
 # A valid address of exactly $len characters
 sub address {
     my ($len) = @_;
@@ -60,6 +77,9 @@ subtest 'a long address is stored whole' => sub {
     is( length $long, 254, 'the address is 254 characters' );
     my $r = edit( { email => $long, current_password => 'blah' } );
     ok( $r->{success}, 'the change is saved' ) or diag explain $r;
+    is( $r->{email_pending}{email}, $long, 'and waits for confirmation with the whole address (#4908)' );
+    my $confirmed = confirm_from_mail($long);
+    ok( $confirmed->{success}, 'following the emailed link confirms it' ) or diag explain $confirmed;
     is( stored('email'), $long, 'and the account has the whole address' );
 };
 
