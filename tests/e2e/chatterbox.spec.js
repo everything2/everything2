@@ -1,23 +1,31 @@
 const { test, expect } = require('@playwright/test')
+const { execSync } = require('child_process')
 const { loginAsE2EAdmin } = require('./fixtures/auth')
+
+// Chat skips a line the same user said in the last few minutes, so each test starts by removing
+// e2e_admin's own public chatter. Only theirs: /clearchatter would wipe every room, including
+// lines other specs running alongside are waiting to see.
+const clearOwnChatter = () => execSync(
+  `docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e ` +
+  `'initEverything("everything"); my $u = $DB->getNode("e2e_admin", "user"); ` +
+  `$DB->sqlDelete("message", "for_user=0 AND author_user=" . $u->{node_id})'`)
 
 /**
  * Chatterbox E2E Tests
  *
  * Tests the React Chatterbox component functionality:
  * - Message sending and display
- * - Special commands (/me, /roll, /clearchatter)
+ * - Special commands (/me, /roll)
  * - UI behavior (focus retention, layout stability)
  * - Character counter
  *
  * CLEANUP STRATEGY:
- * - Each test uses /clearchatter before starting to ensure clean state
+ * - Each test first removes e2e_admin's own public chatter (not everyone's)
  * - Tests use unique timestamps in messages to avoid conflicts
- * - No persistent state left behind - chatter cleared at test start
+ * - e2e_admin's chatter is removed at the start of each test
  *
  * TEST USER:
  * - Uses e2e_admin (has admin privileges, password: test123)
- * - Admin required for /clearchatter command
  */
 
 test.describe('Chatterbox', () => {
@@ -25,24 +33,20 @@ test.describe('Chatterbox', () => {
   test.describe.configure({ mode: 'default' })
 
   test.beforeEach(async ({ page }) => {
+    clearOwnChatter()
     await loginAsE2EAdmin(page)
 
     // Wait for chatterbox to load
     await page.waitForSelector('#chatterbox', { timeout: 10000 })
     await page.waitForSelector('#message', { timeout: 5000 })
-
-    // Clear chatter to ensure clean state for each test
-    await page.fill('#message', '/clearchatter')
-    await page.click('#message_send')
-    await page.waitForTimeout(500)
   })
 
   /**
    * Test: Message sending doesn't cause unexpected layout shift
    *
    * Purpose: Verify that sending a message when the chatterbox already has
-   * content doesn't cause an unexpected height change. A small tolerance is
-   * allowed since scrollbars may appear/disappear.
+   * content doesn't shift the chatterbox around its chatter list. A small
+   * tolerance is allowed since scrollbars may appear/disappear.
    *
    * Steps:
    * 1. Send an initial message to populate the chatter
@@ -72,13 +76,18 @@ test.describe('Chatterbox', () => {
     // Wait a bit for any animations/layout to settle
     await page.waitForTimeout(500)
 
-    // Now measure the height with content present
-    const initialBox = await chatterbox.boundingBox()
-
-    // If boundingBox is null, element might not be properly rendered
-    if (!initialBox) {
-      throw new Error('Chatterbox bounding box is null - element may not be visible or have zero dimensions')
+    // Measure the chatterbox around its chatter list (topic, input, buttons). New lines make the
+    // list itself taller once it's past its minimum height -- that's content, not a shift -- and
+    // other users' chatter can arrive at any time, so only the frame around the list is compared.
+    const frameHeight = async () => {
+      const box = await chatterbox.boundingBox()
+      const list = await page.locator('#chatterbox_chatter').boundingBox()
+      if (!box || !list) {
+        throw new Error('Chatterbox bounding box is null - element may not be visible or have zero dimensions')
+      }
+      return box.height - list.height
     }
+    const initialFrame = await frameHeight()
 
     // Type and send another message with timestamp to ensure uniqueness
     const testMessage = 'test message ' + Date.now()
@@ -91,8 +100,7 @@ test.describe('Chatterbox', () => {
 
     // Verify no significant layout shift occurred
     // Allow a small tolerance (20px) for scrollbar appearance/disappearance
-    const afterBox = await chatterbox.boundingBox()
-    expect(Math.abs(afterBox.height - initialBox.height)).toBeLessThanOrEqual(20)
+    expect(Math.abs((await frameHeight()) - initialFrame)).toBeLessThanOrEqual(20)
   })
 
   /**

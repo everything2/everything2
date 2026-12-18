@@ -2,7 +2,7 @@ import React from 'react'
 import NodeletContainer from '../NodeletContainer'
 import { useChatterPolling } from '../../hooks/useChatterPolling'
 import { useActivityDetection } from '../../hooks/useActivityDetection'
-import LinkNode from '../LinkNode'
+import ChatAuthor from '../ChatAuthor'
 import ParseLinks from '../ParseLinks'
 import MessageList from '../MessageList'
 import MessageModal from '../MessageModal'
@@ -19,7 +19,7 @@ const parseMessageText = (msg) => {
     const match = text.match(/^\/me(\b)(.*)/i)
     return (
       <em>
-        <LinkNode type={author.type} title={author.title} />
+        <ChatAuthor author={author} />
         {match[1]}
         <ParseLinks text={match[2]} />
       </em>
@@ -31,7 +31,7 @@ const parseMessageText = (msg) => {
     const match = text.match(/^\/me's\s(.*)/i)
     return (
       <em>
-        <LinkNode type={author.type} title={author.title} />'s <ParseLinks text={match[1]} />
+        <ChatAuthor author={author} />'s <ParseLinks text={match[1]} />
       </em>
     )
   }
@@ -42,7 +42,7 @@ const parseMessageText = (msg) => {
     return (
       <>
         {'<'}
-        <LinkNode type={author.type} title={author.title} />
+        <ChatAuthor author={author} />
         {'> '}
         <em>♪ <ParseLinks text={match[1]} /> ♫</em>
       </>
@@ -55,7 +55,7 @@ const parseMessageText = (msg) => {
     return (
       <small>
         {'<'}
-        <LinkNode type={author.type} title={author.title} />
+        <ChatAuthor author={author} />
         {'> '}
         <ParseLinks text={match[2]} />
       </small>
@@ -68,7 +68,7 @@ const parseMessageText = (msg) => {
     return (
       <>
         {'<'}
-        <LinkNode type={author.type} title={author.title} />
+        <ChatAuthor author={author} />
         {'> '}
         <span className="chatter-small-caps">
           <ParseLinks text={match[2]} />
@@ -94,7 +94,7 @@ const parseMessageText = (msg) => {
 
     return (
       <span className="chatter-small-caps">
-        <LinkNode type={author.type} title={author.title} />
+        <ChatAuthor author={author} />
         <ParseLinks text={rollText} />
       </span>
     )
@@ -118,7 +118,7 @@ const parseMessageText = (msg) => {
     return (
       <>
         <span className="chatter-small-caps">
-          <LinkNode type={author.type} title={author.title} />
+          <ChatAuthor author={author} />
           {' fireballs '}
           {target}
         </span>
@@ -139,7 +139,7 @@ const parseMessageText = (msg) => {
     return (
       <>
         <span className="chatter-small-caps">
-          <LinkNode type={author.type} title={author.title} />
+          <ChatAuthor author={author} />
           {' raises the hand of benediction...'}
         </span>
         <br />
@@ -155,7 +155,7 @@ const parseMessageText = (msg) => {
   return (
     <>
       {'<'}
-      <LinkNode type={author.type} title={author.title} />
+      <ChatAuthor author={author} />
       {'> '}
       <ParseLinks text={text} />
     </>

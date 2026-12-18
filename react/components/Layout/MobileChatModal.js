@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { FaTimes, FaComments, FaUsers, FaPaperPlane } from 'react-icons/fa'
 import LinkNode from '../LinkNode'
+import ChatAuthor from '../ChatAuthor'
 import ParseLinks from '../ParseLinks'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 
@@ -21,7 +22,7 @@ const parseMessageText = (msg) => {
     const match = text.match(/^\/me(\b)(.*)/i)
     return (
       <em>
-        <LinkNode type={author.type} title={author.title} />
+        <ChatAuthor author={author} />
         {match[1]}
         <ParseLinks text={match[2]} />
       </em>
@@ -33,7 +34,7 @@ const parseMessageText = (msg) => {
     const match = text.match(/^\/me's\s(.*)/i)
     return (
       <em>
-        <LinkNode type={author.type} title={author.title} />'s <ParseLinks text={match[1]} />
+        <ChatAuthor author={author} />'s <ParseLinks text={match[1]} />
       </em>
     )
   }
@@ -44,7 +45,7 @@ const parseMessageText = (msg) => {
     return (
       <>
         {'<'}
-        <LinkNode type={author.type} title={author.title} />
+        <ChatAuthor author={author} />
         {'> '}
         <em>♪ <ParseLinks text={match[1]} /> ♫</em>
       </>
@@ -57,7 +58,7 @@ const parseMessageText = (msg) => {
     return (
       <small>
         {'<'}
-        <LinkNode type={author.type} title={author.title} />
+        <ChatAuthor author={author} />
         {'> '}
         <ParseLinks text={match[2]} />
       </small>
@@ -77,7 +78,7 @@ const parseMessageText = (msg) => {
     }
     return (
       <span className="mobile-chat-roll">
-        <LinkNode type={author.type} title={author.title} />
+        <ChatAuthor author={author} />
         <ParseLinks text={rollText} />
       </span>
     )
@@ -87,7 +88,7 @@ const parseMessageText = (msg) => {
   return (
     <>
       {'<'}
-      <LinkNode type={author.type} title={author.title} />
+      <ChatAuthor author={author} />
       {'> '}
       <ParseLinks text={text} />
     </>
