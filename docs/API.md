@@ -3982,7 +3982,7 @@ All category endpoints except `create` follow the 200 convention: every error, i
 
 ### POST /api/category/create
 
-Creates a category. Body: `{ "title": "...", "maintainer": <user or usergroup node_id>, "doctext": "..." }`. `maintainer` defaults to the caller and may only be yourself, the public (Guest User) owner, or a usergroup you belong to. If a category with that title already exists, returns `{success: 1, node_id, existing: 1}` without changing it; otherwise `{success: 1, node_id, maintainer}`. This endpoint uses real statuses for some failures: 401 for guests, 400 for a missing title, 403 for a disallowed maintainer or no create permission. A caller on Node Forbiddance, or below Level 2 and not a content editor (the same rule as adding to a category, #4872), gets HTTP 200 `{success: 0, error}` and no category is made.
+Creates a category. Body: `{ "title": "...", "maintainer": <user or usergroup node_id>, "doctext": "..." }`. `maintainer` defaults to the caller and may only be yourself, the public (Guest User) owner, or a usergroup you belong to. If a category with that title already exists, returns `{success: 1, node_id, existing: 1}` without changing it; otherwise `{success: 1, node_id, maintainer}`. Every refusal is HTTP 200 `{success: 0, error}` and makes no category (#4663): a guest, a blank title, no permission to create categories, a caller on Node Forbiddance, a caller below Level 2 who isn't a content editor (the same rule as adding to a category, #4872), or a maintainer the caller may not choose.
 
 ### GET /api/category/node_categories?node_id=N
 

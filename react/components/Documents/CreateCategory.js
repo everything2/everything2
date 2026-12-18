@@ -52,6 +52,8 @@ const CreateCategory = ({ data, user = {} }) => {
   const [categoryName, setCategoryName] = useState('')
   const [maintainer, setMaintainer] = useState(user_id || '')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Why the last submit didn't make a category, shown above the button (#4663).
+  const [submitError, setSubmitError] = useState('')
 
   // Editor state
   const [editorMode, setEditorMode] = useState(getInitialEditorMode)
@@ -142,15 +144,16 @@ const CreateCategory = ({ data, user = {} }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setSubmitError('')
 
     if (!categoryName.trim()) {
-      alert('Please enter a category name.')
+      setSubmitError('Please enter a category name.')
       return
     }
 
     const description = getCurrentContent()
     if (!description.trim() || description === '<p></p>') {
-      alert('Please enter a category description.')
+      setSubmitError('Please enter a category description.')
       return
     }
 
@@ -171,11 +174,10 @@ const CreateCategory = ({ data, user = {} }) => {
         window.location.href = `/node/${data.node_id}`
         return
       }
-      alert((data && data.error) || 'Error creating category. Please try again.')
+      setSubmitError((data && data.error) || 'Error creating category. Please try again.')
       setIsSubmitting(false)
     } catch (err) {
-      console.error('Error creating category:', err)
-      alert('Error creating category. Please try again.')
+      setSubmitError('Error creating category. Please try again.')
       setIsSubmitting(false)
     }
   }
@@ -320,6 +322,10 @@ const CreateCategory = ({ data, user = {} }) => {
               like <code>[node title]</code> or <code>[display text|node title]</code> to create links.
             </div>
           </fieldset>
+
+          {submitError && (
+            <div className="create-category__error-box" role="alert">{submitError}</div>
+          )}
 
           <div className="create-category__form-group">
             <button
