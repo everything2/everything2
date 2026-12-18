@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import LinkNode from '../LinkNode'
 import { usernameProblem, usernameProblemMessage } from '../../utils/usernameRules'
+import { MAX_EMAIL_LENGTH } from '../../utils/emailRules'
 
 /**
  * SignUp - User registration form
@@ -495,7 +496,7 @@ const SignUp = ({ data, user, e2 }) => {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    maxLength={240}
+                    maxLength={MAX_EMAIL_LENGTH}
                     autoComplete="email"
                     className={getInputClassName(errors.email, false)}
                     required
@@ -521,7 +522,7 @@ const SignUp = ({ data, user, e2 }) => {
                     type="email"
                     value={confirmEmail}
                     onChange={(e) => setConfirmEmail(e.target.value)}
-                    maxLength={240}
+                    maxLength={MAX_EMAIL_LENGTH}
                     autoComplete="email"
                     className={getInputClassName(emailsMismatch, emailsMatch)}
                     required

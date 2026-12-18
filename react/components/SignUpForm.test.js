@@ -35,3 +35,19 @@ describe('SignUpForm username messages', () => {
     expect(screen.getByText("Usernames can't have two spaces in a row")).toBeInTheDocument()
   })
 })
+
+// user.email used to hold 40 characters and prod cut longer addresses off (#4914)
+describe('SignUpForm email limit', () => {
+  beforeEach(() => { global.fetch = jest.fn() })
+  afterEach(() => { delete global.fetch })
+
+  it('takes an address up to 254 characters, in both layouts', () => {
+    for (const props of [{ compact: true, showConfirmEmail: false }, {}]) {
+      const { container, unmount } = render(<SignUpForm {...props} />)
+      const fields = [...container.querySelectorAll('input[type="email"]')]
+      expect(fields.length).toBeGreaterThan(0)
+      fields.forEach((f) => expect(f.getAttribute('maxlength')).toBe('254'))
+      unmount()
+    }
+  })
+})

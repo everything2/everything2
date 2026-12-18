@@ -437,6 +437,8 @@ Changing **your own** password or email requires `current_password`; without it 
 
 A saved change of email (your own or, by an admin, someone else's) writes an "Email changes" security log entry (`SECLOG_EMAIL_CHANGE`, #4907): who made it, whose account, the old and new **domains** (never the full addresses) and the IP. Only admins see these on the Security Monitor. A change of letter case only isn't logged.
 
+A new email address must be at most 254 characters (`user.email`, #4914) and look like an address; otherwise `code: "invalid_email"` with the reason in `error`. Only a change is checked, so an old stored address that wouldn't pass doesn't block saving other fields; an empty address clears it. A `realname` over 40 characters returns `code: "realname_too_long"`.
+
 **Request Body (JSON):**
 
 ```json
@@ -4420,7 +4422,7 @@ See **Drafts**.
 
 ### POST /api/signup
 
-Creates an account. Body: `{ "username", "password", "email", "recaptcha_token" }` (reCAPTCHA is enforced in production). Success: `{success: true, username, linkvalid}` (days the emailed activation link stays valid); the account is activated through `POST /api/users/confirm`. Failures are 200 with `{success: 0, error: <code>}`, e.g. `invalid_username` (with `problem` and `message`, as `GET /api/user/available`), `username_taken`, `invalid_password`, `invalid_email`, `recaptcha_missing`/`recaptcha_failed`/`recaptcha_score`, `creation_failed`, plus anti-abuse refusals; an unparseable body is 400 `invalid_json`. Any other method/path under `/api/signup` returns 404.
+Creates an account. Body: `{ "username", "password", "email", "recaptcha_token" }` (reCAPTCHA is enforced in production). Success: `{success: true, username, linkvalid}` (days the emailed activation link stays valid); the account is activated through `POST /api/users/confirm`. Failures are 200 with `{success: 0, error: <code>}`, e.g. `invalid_username` (with `problem` and `message`, as `GET /api/user/available`), `username_taken`, `invalid_password`, `invalid_email` (malformed, or over 254 characters; `message` says which, #4914), `recaptcha_missing`/`recaptcha_failed`/`recaptcha_score`, `creation_failed`, plus anti-abuse refusals; an unparseable body is 400 `invalid_json`. Any other method/path under `/api/signup` returns 404.
 
 ### POST /api/password/reset-request
 

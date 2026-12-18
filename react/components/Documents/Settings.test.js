@@ -71,3 +71,13 @@ describe('Settings viewer identity via user prop (#4399)', () => {
     expect(container.querySelector('a[href^="/user/"]')).toBeNull()
   })
 })
+
+// user.email used to hold 40 characters and prod cut longer addresses off (#4914)
+describe('Settings profile field limits', () => {
+  it('takes an email address up to 254 characters and a real name up to 40', () => {
+    const data = { ...fixture.contentData, defaultTab: 'profile' }
+    const { container } = render(<Settings data={data} e2={fixture} user={fixture.user || {}} />)
+    expect(container.querySelector('input[name="email"]').getAttribute('maxlength')).toBe('254')
+    expect(container.querySelector('input[name="realname"]').getAttribute('maxlength')).toBe('40')
+  })
+})

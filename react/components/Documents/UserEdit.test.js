@@ -20,3 +20,12 @@ describe('UserEdit (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// user.email used to hold 40 characters and prod cut longer addresses off (#4914)
+describe('UserEdit field limits', () => {
+  it('takes an email address up to 254 characters and a real name up to 40', () => {
+    const { container } = render(<UserEdit data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
+    expect(container.querySelector('input[name="email"]').getAttribute('maxlength')).toBe('254')
+    expect(container.querySelector('input[name="realname"]').getAttribute('maxlength')).toBe('40')
+  })
+})

@@ -224,6 +224,24 @@ sub edit_profile {
     }];
   }
 
+  # A new email address must be one we can store and send to (#4914); an empty one clears it.
+  # Only a change is checked, so an old address that no longer passes doesn't block other edits.
+  if (exists $data->{email}) {
+    my $email = $data->{email} // '';
+    if (length $email && $email ne ($target_user->NODEDATA->{email} // '')) {
+      if (my $problem = $APP->email_problem($email)) {
+        return [$self->HTTP_OK, { success => 0, code => 'invalid_email', error => $problem }];
+      }
+    }
+  }
+  if (length($data->{realname} // '') > $APP->max_realname_length) {
+    return [$self->HTTP_OK, {
+      success => 0,
+      code => 'realname_too_long',
+      error => 'Real names can be at most ' . $APP->max_realname_length . ' characters'
+    }];
+  }
+
   # Changing your own password or email needs your current password, so a session alone
   # can't take the account over. Admins editing someone else's profile aren't asked.
   if ($user->node_id == $node_id) {

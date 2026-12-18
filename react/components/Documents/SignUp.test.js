@@ -76,3 +76,13 @@ describe('SignUp username messages', () => {
     expect(await screen.findByText('Not that one')).toBeInTheDocument()
   })
 })
+
+// user.email used to hold 40 characters and prod cut longer addresses off (#4914)
+describe('SignUp email limit', () => {
+  it('takes an address up to 254 characters in both email fields', () => {
+    const { container } = render(<SignUp data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
+    const fields = [...container.querySelectorAll('input[type="email"]')]
+    expect(fields).toHaveLength(2)
+    fields.forEach((f) => expect(f.getAttribute('maxlength')).toBe('254'))
+  })
+})

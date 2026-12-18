@@ -482,6 +482,60 @@ subtest 'username length' => sub {
   }
 };
 
+# user.email held 40 characters and prod cut longer addresses off silently, so members got the
+# activation mail but nothing after, and a locked address could sign up again (#4914).
+subtest 'email length' => sub {
+  my $root = $DB->getNode('root', 'user');
+  my @made;
+  my $signup = sub {
+    my ($name, $email) = @_;
+    my $r = $api->create_account(MockRequest->new(
+      node_id => 0, title => 'Guest User', is_guest_flag => 1, request_method => 'POST',
+      postdata => JSON::encode_json({ username => $name, password => 'lengthpass123', email => $email }),
+    ));
+    my $user = $DB->getNode($name, 'user');
+    push @made, $user if $user;
+    return $r->[1];
+  };
+  my $stem = substr(sprintf('%x', time()), -6) . int(rand(100));
+  my $address = sub {    # a valid address of exactly $len characters
+    my ($len) = @_;
+    my $tail = "\@e$stem.example.com";
+    return 'm' . $stem . ('x' x ($len - length($tail) - length($stem) - 1)) . $tail;
+  };
+
+  is($APP->max_email_length, 254, 'addresses can be 254 characters, the most SMTP delivers');
+  is($APP->email_problem($address->(254)), '', 'a 254-character address is fine');
+  like($APP->email_problem($address->(255)), qr/at most 254 characters/, 'a 255-character one is too long');
+  like($APP->email_problem("a\@b.com\n"), qr/not appear to be valid/, 'a trailing newline is not part of an address');
+
+  my $too_long = $address->(255);
+  my $r = $signup->("el$stem", $too_long);
+  is($r->{success}, 0, '255 characters: refused');
+  is($r->{error}, 'invalid_email', '... as an invalid email');
+  like($r->{message}, qr/at most 254 characters/, '... saying the limit');
+  ok(!$DB->getNode("el$stem", 'user'), '... and no account is created');
+
+  my $long = $address->(254);
+  $r = $signup->("em$stem", $long);
+  is($r->{success}, 1, '254 characters: accepted') or diag explain $r;
+  my $made = $DB->getNodeById(($DB->getNode("em$stem", 'user') || {})->{node_id}, 'force');
+  is($made && $made->{email}, $long, '... and stored whole, not cut off');
+
+  if ($made) {
+    $made->{acctlock} = $root->{node_id};
+    $DB->updateNode($made, -1);
+    $r = $signup->("eo$stem", $long);
+    is($r->{error}, 'email_locked', 'once that account is locked, its whole address is refused at sign up');
+    ok(!$DB->getNode("eo$stem", 'user'), '... and no account is created');
+  }
+
+  local $Everything::HTML::USER = $root;
+  for my $u (@made) {
+    eval { $DB->nukeNode($u, $root, 1); 1 } or diag("cleanup of $u->{title} failed: $@");
+  }
+};
+
 done_testing();
 
 =head1 NAME

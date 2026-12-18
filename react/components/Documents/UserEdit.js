@@ -18,6 +18,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { getE2EditorExtensions } from '../Editor/useE2Editor'
 import { convertToE2Syntax } from '../Editor/E2LinkExtension'
+import { MAX_EMAIL_LENGTH, MAX_REALNAME_LENGTH } from '../../utils/emailRules'
 import { convertRawBracketsToEntities } from '../Editor/RawBracketExtension'
 import MenuBar from '../Editor/MenuBar'
 import PreviewContent from '../Editor/PreviewContent'
@@ -577,6 +578,7 @@ const UserEdit = ({ data, e2 }) => {
               name="realname"
               value={formData.realname}
               onChange={handleInputChange}
+              maxLength={MAX_REALNAME_LENGTH}
               className="user-edit-input user-edit-input--medium"
             />
             {(savedProfile ? savedProfile.realname : user.realname) && (
@@ -644,6 +646,7 @@ const UserEdit = ({ data, e2 }) => {
               name="email"
               value={formData.email}
               onChange={handleInputChange}
+              maxLength={MAX_EMAIL_LENGTH}
               className="user-edit-input user-edit-input--medium"
             />
             {(savedProfile ? savedProfile.email : user.email) && (

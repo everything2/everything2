@@ -155,12 +155,12 @@ sub create_account {
     }];
   }
 
-  # Validate email format
-  if ($email !~ /.+@[\w\d.-]+\.[\w]+$/) {
+  # Validate email format and length (user.email holds max_email_length characters, #4914)
+  if (my $problem = $APP->email_problem($email)) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'invalid_email',
-      message => 'Email does not appear to be valid'
+      message => $problem
     }];
   }
 
