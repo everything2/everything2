@@ -762,16 +762,26 @@ subtest 'Application get_node_categories helper' => sub {
 subtest 'create category with maintainer + doctext' => sub {
   my @made;
 
-  # Guest -> 401
-  is($category_api->create(req(
-        node_id => $guest_user_id, is_guest_flag => 1))->[0],
-      $category_api->HTTP_UNAUTHORIZED, 'guest cannot create a category');
+  # Refusals come back as HTTP 200 { success: 0, error } so the page can show
+  # the message (#4663), and make nothing.
+  my $refused = sub {
+    my ($res, $error, $name) = @_;
+    my ($s, $r) = @$res;
+    is($s, $category_api->HTTP_OK, "$name: HTTP 200");
+    ok(!$r->{success}, "$name: success 0");
+    like($r->{error} // '', $error, "$name: says why");
+    ok(!$r->{node_id}, "$name: no category");
+  };
 
-  # Missing title -> 400
-  is($category_api->create(req(
+  $refused->($category_api->create(req(
+        node_id => $guest_user_id, is_guest_flag => 1,
+        postdata => { title => 'Cat Create Guest ' . time() })),
+      qr/Must be logged in/, 'guest');
+
+  $refused->($category_api->create(req(
         node_id => $admin_user->{node_id}, nodedata => $admin_user, is_guest_flag => 0,
-        postdata => { maintainer => $admin_user->{node_id} }))->[0],
-      $category_api->HTTP_BAD_REQUEST, 'missing title -> 400');
+        postdata => { title => '   ', maintainer => $admin_user->{node_id} })),
+      qr/title is required/, 'blank title');
 
   # Maintainer = self -> author_user = creator, doctext applied
   {
@@ -798,23 +808,24 @@ subtest 'create category with maintainer + doctext' => sub {
        'author_user = guest (public category)') if $r->{node_id};
   }
 
-  # Maintainer = another user -> 403 (the key security rule)
-  is($category_api->create(req(
+  # Maintainer = another user -> refused (the key security rule)
+  my $other_title = 'Cat Create Other ' . time();
+  $refused->($category_api->create(req(
         node_id => $admin_user->{node_id}, nodedata => $admin_user, is_guest_flag => 0,
-        postdata => { title => 'Cat Create Other ' . time(),
-                      maintainer => $normal_user->{node_id} }))->[0],
-      $category_api->HTTP_FORBIDDEN, 'cannot assign another user as maintainer');
+        postdata => { title => $other_title, maintainer => $normal_user->{node_id} })),
+      qr/maintained by yourself or Any Noder/, 'another user as maintainer');
+  ok(!$DB->getNode($other_title, 'category'), 'another user as maintainer: nothing created');
 
   # Maintainer = a usergroup the creator is NOT in -> 403
   {
     my $gods = $DB->getNode('gods', 'usergroup');
     SKIP: {
-      skip 'no gods usergroup', 1 unless $gods;
-      is($category_api->create(req(
+      skip 'no gods usergroup', 4 unless $gods;
+      $refused->($category_api->create(req(
             node_id => $normal_user->{node_id}, nodedata => $normal_user, is_guest_flag => 0,
             postdata => { title => 'Cat Create BadUG ' . time(),
-                          maintainer => $gods->{node_id} }))->[0],
-          $category_api->HTTP_FORBIDDEN, 'cannot assign a usergroup you do not belong to');
+                          maintainer => $gods->{node_id} })),
+          qr/belong to that usergroup/, 'usergroup you are not in');
     }
   }
 

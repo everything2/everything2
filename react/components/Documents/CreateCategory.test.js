@@ -98,11 +98,34 @@ describe('create-node API migration', () => {
     await waitFor(() => expect(window.location.href).toBe('/node/999'))
   })
 
-  it('does not call the API when the category name is empty', () => {
-    window.alert = jest.fn()
+  it("shows the server's reason on the page when the create is refused (#4663)", async () => {
+    global.fetch = jest.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: async () => ({ success: 0, error: 'You must belong to that usergroup to make it the maintainer' }),
+      })
+    )
+    const { container } = render(<CreateCategory data={formProps} user={formUser} />)
+    const input = container.querySelector('.create-category__text-input')
+    fireEvent.change(input, { target: { value: 'My Category' } })
+    fireEvent.submit(input.closest('form'))
+
+    await waitFor(() =>
+      expect(container.querySelector('.create-category__error-box[role="alert"]')).toHaveTextContent(
+        'You must belong to that usergroup to make it the maintainer'
+      )
+    )
+    expect(window.location.href).toBe('')
+    expect(container.querySelector('.create-category__submit-button')).not.toBeDisabled()
+  })
+
+  it('does not call the API when the category name is empty, and says why', () => {
     const { container } = render(<CreateCategory data={formProps} user={formUser} />)
     fireEvent.submit(container.querySelector('form'))
     expect(global.fetch).not.toHaveBeenCalled()
+    expect(container.querySelector('.create-category__error-box[role="alert"]')).toHaveTextContent(
+      'Please enter a category name.'
+    )
   })
 
   it('reads viewer identity from the user prop, not contentData (#4399)', () => {

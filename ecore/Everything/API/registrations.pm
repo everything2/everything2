@@ -306,7 +306,7 @@ sub admin_delete {
     }];
   }
 
-  $APP->devLog("Admin $user->{title} deleted registry entry for user $target_user->{title} from registry $registry_id");
+  $APP->devLog("Admin " . $user->title . " deleted registry entry for user $target_user->{title} from registry $registry_id");
 
   # Return updated entries
   my $entries = $self->_fetch_entries($registry_id);

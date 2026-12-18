@@ -231,10 +231,19 @@ SKIP: {
         postdata => { user_id => $nm1->{node_id} }
     );
 
-    $result = $api->admin_delete($admin_delete_request, $registry_id);
+    # The real blessed user, as the API gets it (MockUser's hash would hide #4764).
+    $admin_delete_request->{user} = $APP->node_by_id($root_user->{node_id});
+    my @logged;
+    {
+        no warnings 'redefine';
+        local *Everything::Application::devLog = sub { push @logged, $_[1] };
+        $result = $api->admin_delete($admin_delete_request, $registry_id);
+    }
     is($result->[0], 200, "Admin admin_delete returns 200");
     is($result->[1]{success}, 1, "Admin admin_delete was successful");
     like($result->[1]{message}, qr/deleted/i, "Message mentions deleted");
+    ok((grep { /^Admin \Q$root_user->{title}\E deleted registry entry for user \Q$nm1->{title}\E/ } @logged),
+        "the log line names the admin (#4764)") or diag explain \@logged;
 
     #############################################################################
     # Test 10: Verify entry was deleted

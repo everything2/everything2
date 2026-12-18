@@ -837,7 +837,7 @@ sub create {
 
   my $user = $REQUEST->user;
   if ($user->is_guest) {
-    return [$self->HTTP_UNAUTHORIZED, { success => 0, error => 'Must be logged in' }];
+    return [$self->HTTP_OK, { success => 0, error => 'Must be logged in' }];
   }
 
   my $APP = $self->APP;
@@ -852,13 +852,13 @@ sub create {
   my $title = defined $data->{title} ? $data->{title} : '';
   $title =~ s/^\s+|\s+$//g;
   unless (length $title) {
-    return [$self->HTTP_BAD_REQUEST, { success => 0, error => 'title is required' }];
+    return [$self->HTTP_OK, { success => 0, error => 'title is required' }];
   }
 
   # Must be allowed to create a category at all.
   my $TYPE = $DB->getType('category');
   unless ($DB->canCreateNode($user->NODEDATA, $TYPE)) {
-    return [$self->HTTP_FORBIDDEN, { success => 0, error => 'Permission denied' }];
+    return [$self->HTTP_OK, { success => 0, error => 'Permission denied' }];
   }
 
   if ($APP->is_node_forbidden($user)) {
@@ -881,12 +881,12 @@ sub create {
   }
   if ($maint_type eq 'user'
       && $maint_id != $user->node_id && $maint_id != $guest_user_id) {
-    return [$self->HTTP_FORBIDDEN, { success => 0,
+    return [$self->HTTP_OK, { success => 0,
       error => 'You can only create a category maintained by yourself or Any Noder' }];
   }
   if ($maint_type eq 'usergroup'
       && !$APP->inUsergroup($user->NODEDATA, $MAINT->NODEDATA)) {
-    return [$self->HTTP_FORBIDDEN, { success => 0,
+    return [$self->HTTP_OK, { success => 0,
       error => 'You must belong to that usergroup to make it the maintainer' }];
   }
 
