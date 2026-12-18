@@ -75,6 +75,7 @@ my @EVENTS = (
   { id => 37, key => 'USER_IMAGE_MODERATION', desc => 'User image moderation', group => 'content'  },
   { id => 38, key => 'ACCOUNT_LINK_REQUEST',  desc => 'Reset/activation link requests', group => 'accounts' },
   { id => 39, key => 'FAILED_SIGNIN',         desc => 'Failed sign-ins',       group => 'accounts' },
+  { id => 40, key => 'EMAIL_CHANGE',          desc => 'Email changes',         group => 'accounts' },
 );
 
 my (%BY_ID, %BY_KEY);
