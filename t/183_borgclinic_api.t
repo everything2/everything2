@@ -94,4 +94,7 @@ SKIP: {
     Everything::setVars($DB->getNode($TARGET, 'user'), $clean);
 }
 
+# Remove the throwaway member (every run used to leave one behind)
+TestSeed::cleanup($DB);
+
 done_testing;

@@ -31,11 +31,13 @@ sub create
 
   if($data->{ignore})
   {
-    $data->{ignore_id} = $self->DB->getNode($data->{ignore},"usergroup") || 
+    # By name: a usergroup first, then a user. Pass on the id, not the node (#4665).
+    my $target = $self->DB->getNode($data->{ignore},"usergroup") ||
       $self->DB->getNode($data->{ignore},"user");
+    $data->{ignore_id} = $target ? $target->{node_id} : 0;
   }
 
-  if(int($data->{ignore_id}))
+  if(int($data->{ignore_id} || 0))
   {
     return [$self->HTTP_OK, $REQUEST->user->set_message_ignore($data->{ignore_id}, 1)];
   }else{

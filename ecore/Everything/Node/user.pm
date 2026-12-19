@@ -525,7 +525,7 @@ sub set_message_ignore
 
   if($state)
   {
-    if(my $struct = $self->is_ignoring_messages($ignore_id))
+    if(my $struct = $self->is_ignoring_messages($ignore->{node_id}))
     {
       return $struct;
     }else{
