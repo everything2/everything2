@@ -59,10 +59,11 @@ sub buildReactData {
         if ($candidate_id) {
             my $candidate = $DB->getNodeById($candidate_id);
 
-            # Skip log writeups (wrtype_writeuptype 177599) and user's own writeups
+            # Skip the user's own writeups, and ones nobody may vote on
+            # (Webster definitions, prevent_vote)
             if ($candidate &&
-                $candidate->{wrtype_writeuptype} != 177599 &&
                 $candidate->{author_user} != $USER->{user_id} &&
+                !$APP->writeupIsUnvotable($candidate) &&
                 !$APP->hasVoted($candidate, $USER)) {
                 $writeup = $candidate;
             }

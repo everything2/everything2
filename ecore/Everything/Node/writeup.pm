@@ -65,6 +65,12 @@ sub single_writeup_display
 
   my $vote = $self->user_has_voted($user);
 
+  # Webster definitions and prevent_vote writeups show no vote buttons
+  if($self->author_user != $user->node_id && $self->APP->writeupIsUnvotable($self))
+  {
+    $values->{unvotable} = 1;
+  }
+
   if($self->author_user == $user->node_id)
   {
     $values->{notnew} = $self->notnew;

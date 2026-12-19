@@ -256,6 +256,12 @@ describe('WriteupDisplay Component', () => {
       expect(voteCell).not.toBeInTheDocument()
     })
 
+    it('hides voting controls on writeups that take no votes (#4928)', () => {
+      const { container } = render(<WriteupDisplay writeup={{ ...mockWriteup, unvotable: 1 }} user={mockUser} />)
+
+      expect(container.querySelector('.wu_vote')).not.toBeInTheDocument()
+    })
+
     it('disables vote buttons if user has already voted', () => {
       const votedWriteup = { ...mockWriteup, vote: 1 }
 

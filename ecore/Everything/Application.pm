@@ -2073,6 +2073,23 @@ sub isUnvotable
 	}
 }
 
+# A writeup nobody may vote on: a Webster 1913 definition, or one marked
+# prevent_vote (on the writeup or its e2node). Takes an id, a hashref or a
+# blessed node.
+sub writeupIsUnvotable
+{
+	my ($this, $writeup) = @_;
+
+	$writeup = $writeup->NODEDATA if blessed($writeup) && $writeup->isa('Everything::Node');
+	$writeup = $this->{db}->getNodeById($writeup) if ref $writeup eq '';
+	return 0 unless $writeup && $writeup->{type}{title} eq 'writeup';
+
+	my $definition = $this->{db}->getNode('definition', 'writeuptype');
+	return 1 if $definition && ($writeup->{wrtype_writeuptype} || 0) == $definition->{node_id};
+
+	return $this->isUnvotable($writeup) ? 1 : 0;
+}
+
 sub isMaintenanceNode
 {
 	my ($this, $node) = @_;
@@ -2963,9 +2980,14 @@ sub record_vote {
 	my ($this, $writeup, $voter, $weight, $old_weight) = @_;
 	my $writeup_id = int($this->{db}->getId($writeup));
 
-	$this->{db}->sqlDelete('vote', 'voter_user=' . int($this->{db}->getId($voter)) . " AND vote_id=$writeup_id")
-		if defined $old_weight;
-	return 0 unless $this->insertVote($writeup, $voter, $weight);
+	if (defined $old_weight) {
+		# A changed vote keeps its first votetime and records when it changed
+		# (the reputation graph orders by the later of the two)
+		return 0 unless $this->{db}->sqlUpdate('vote', { weight => $weight, -revotetime => 'NOW()' },
+			'voter_user=' . int($this->{db}->getId($voter)) . " AND vote_id=$writeup_id");
+	} else {
+		return 0 unless $this->insertVote($writeup, $voter, $weight);
+	}
 
 	$this->add_to_user($voter, 'votesleft', -1) unless defined $old_weight;
 	$this->sync_vote_totals($writeup_id);
