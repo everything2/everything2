@@ -3,18 +3,25 @@
 **Created**: 2025-12-19
 **Purpose**: Comprehensive analysis of the draft system for publication workflow implementation
 
-> **Status (verified 2026-12-05):** historical snapshot (Dec 2025) — don't treat it as current
-> behavior. Since it was written: the `publishdraft`/`unpublishwriteup` htmlcodes are gone (all of
-> `Everything::Delegation::htmlcode` was emptied, #4358); publishing is `POST /api/drafts/:id/publish`
-> (and `/republish`), unpublishing is `Everything::Application::unpublish_writeup` behind the admin API;
-> `Everything::Page::drafts` exists (Recommendation 1); the unified publish API (Recommendation 2) is done.
-> Draft read/visibility checks were revised in Nov 2026, so the visibility sections below are out of
-> date. Read `canSeeDraft` in `Application.pm` and `API/drafts.pm` for current rules. Since then:
-> findable drafts are readable by other logged-in users again (#4641, closed 2026-12-05) and
-> `canSeeDraft` accepts a blessed node (#4765); collaborator saves through `PUT /api/drafts/:id` are in
-> progress (#4760, uncommitted in the working tree as of 2026-12-05; collaborators are names or usergroups
-> (or `everybody`) in the comma-separated `collaborators` field, matched case-insensitively, not user IDs). Still open:
-> #1957, and the `draft_update` maintenance hook still reads request params via `$query`.
+> **Status (verified 2026-12-19):** historical snapshot (Dec 2025); don't treat it as current
+> behavior. Since it was written:
+> - The `publishdraft`/`unpublishwriteup` htmlcodes are gone (`Everything::Delegation::htmlcode` was
+>   emptied, #4358). Publishing is `POST /api/drafts/:id/publish` (and `/republish`); unpublishing is
+>   `Everything::Application::unpublish_writeup` behind the admin API. The old direct writeup-create
+>   API was retired (#4802). `Everything::Page::drafts` exists (Recommendation 1) and the unified
+>   publish API (Recommendation 2) is done; the publish API enforces its own permission checks.
+> - Visibility was reworked in Nov–Dec 2026, so the visibility sections below are out of date: read
+>   `canSeeDraft` in `Application.pm` and `API/drafts.pm` for current rules. Findable drafts are
+>   readable by other logged-in users again (#4641), and `canSeeDraft` accepts a blessed node (#4765).
+> - Collaborators: the `collaborators` field holds user and usergroup names (or `everybody`), comma
+>   separated and matched case-insensitively, not user IDs. Collaborators can save content and title
+>   through `PUT /api/drafts/:id` (#4760); the author can set the list from E2 Editor Beta and the API,
+>   which stores canonical names and rejects unknown ones (#4773/#4905). Collaboration-node
+>   membership was fixed separately (#4904).
+> - The Neglected Drafts nodelet data is built for editors only.
+>
+> Still open: #1957 (public drafts), and the `draft_update` maintenance hook still reads request
+> params via `$query`.
 
 ---
 

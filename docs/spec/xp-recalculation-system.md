@@ -1,6 +1,6 @@
 # XP Recalculation System Specification
 
-**Last verified**: 2026-11-16
+**Last verified**: 2026-12-19
 
 ## Overview
 
@@ -200,6 +200,7 @@ AND author_user = $uid
 - Users can only recalculate once (`hasRecalculated` flag)
 - Confirmation checkbox required before execution
 - Gods have override capability for admin purposes
+- `API::xp::recalculate` runs one spend at a time per member (`Everything::API::one_spend_at_a_time`, #4833), so its XP/GP adjustments read fresh balances
 
 ## Current Status
 
@@ -208,6 +209,8 @@ This feature is essentially **frozen functionality** - it was designed for a one
 - New users (post-2008) cannot use it
 - Most legacy users have likely already recalculated
 - The `xpHistoryCache` maintenance continues for remaining legacy users
+
+It is unrelated to everyday vote XP. Since #4865 an upvote again gives the writeup's author 1 XP (taken back if the vote becomes a downvote) and a new vote has a chance of 1 GP for the voter, both in `Application::reward_vote` (called from `record_vote`); `jobs/job_backfill_vote_xp.pl` is the one-time catch-up for upvotes cast while that reward was missing (#4880). Neither touches `xpHistoryCache` or `hasRecalculated`.
 
 ## Migration Notes (COMPLETE)
 
@@ -224,4 +227,4 @@ The original migration considerations were honored:
 
 ---
 
-*Last verified: 2026-11-16*
+*Last verified: 2026-12-19*

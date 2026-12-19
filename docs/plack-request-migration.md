@@ -1,6 +1,6 @@
 # Plack::Request migration — surface audit & approach
 
-> **Status (verified 2026-11-16):** core migration done — CGI.pm removed (#4244, commit `e8b00e4dc`);
+> **Status (verified 2026-12-19):** core migration done — CGI.pm removed (#4244, commit `e8b00e4dc`);
 > response epoch done — return-based controllers, STDOUT capture deleted (#4483). Kept as the design
 > record. Still open: the immutable-param / `handleUserRequest` rework (Phase 2), and the PageState
 > structural split (Appendix C, #4257). The surface counts in this doc are June 2026; today `ecore/`
@@ -28,9 +28,10 @@ us the *server*; this replaced the CGI.pm *request layer* with Plack::Request wh
 - The **immutable-param model + `handleUserRequest` rework** (Appendix A / "Clean model"
   below) — the param-mutation sites and the node/type routing-derivation rework are not yet
   done; `handleUserRequest` still lives in `Everything::HTML.pm`.
-- The **PageState chrome/content split** (Appendix C) — `PageState` exists but
-  `Application.pm::buildNodeInfoStructure` is still a ~560-line monolith (Nov 2026). PageState has
-  ~13 `_build_*` builders, used for the guest-chrome cache path (#4371), not the main render. The
+- The **PageState chrome/content split** (Appendix C) — `Application.pm::buildNodeInfoStructure`
+  is still a ~575-line method (Dec 2026) that owns assembly and the per-key gates, but it now
+  delegates 13 keys to `Everything::PageState::_build_*` builders (Phase 2b, #4257). The guest-chrome
+  datastash (#4371) partitions the finished blob with `PageState->from_blob`. The rest of the
   structural split (#4257) and build-on-demand nodelets are still planned.
 
 The sections below are retained as the design of record. Where a phase describes the
@@ -416,10 +417,11 @@ thing deleted. This is why the response epoch is sequenced **after** the request
 
 ## Appendix C — `PageState` extraction (the e2 blob, out of the god module) — **PLANNED**
 
-> **Status (2026-11-16):** still forward-looking (#4257). `Everything::PageState` has `normalize_types`
-> plus ~13 `_build_*` chrome builders that feed the guest-chrome datastash (#4371);
-> `Application.pm::buildNodeInfoStructure` is still the ~560-line monolith and doesn't delegate to
-> them. The chrome/content split and build-on-demand nodelets below feed the React-routing epoch.
+> **Status (2026-12-19):** still forward-looking (#4257, open). `Everything::PageState` has
+> `normalize_types`, `from_blob` (chrome/content partition, used by the guest-chrome datastash #4371)
+> and 13 `_build_*` builders that `Application.pm::buildNodeInfoStructure` (~575 lines) now calls for
+> individual keys; the gates and the rest of the assembly still live in `Application.pm`. The
+> chrome/content split and build-on-demand nodelets below feed the React-routing epoch.
 
 `Application.pm::buildNodeInfoStructure` is **~870 lines inside an ~8,800-line god module** — it
 builds the `e2` JSON blob every controller mounts the React app with. Extracting it is the

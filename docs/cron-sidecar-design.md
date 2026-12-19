@@ -11,7 +11,7 @@
 > count rather than the per-job ages sketched in §4.
 
 **Status**: Historical design record (June 2026). Implemented and live; see banner above.
-**Last verified:** 2026-11-16 (banner only; the body below is the original proposal, and its file/line references are from June 2026)
+**Last verified:** 2026-12-19 (banner only; the body below is the original proposal, and its file/line references are from June 2026)
 **Driver**: cost. The dedicated cron Fargate tasks are ~half the Fargate+IPv4 bill.
 **Owner**: Jay Bonci
 

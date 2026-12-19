@@ -2,7 +2,7 @@
 
 **Purpose**: Keep nodelet data fresh via background polling with activity awareness
 **Status**: Implemented
-**Last verified**: 2026-11-16
+**Last verified**: 2026-12-19
 
 ---
 
@@ -69,8 +69,8 @@ Each tab polls independently while in the foreground, and stops polling when the
 | **Messages** | 2 minutes | inline | `/api/messages/?limit=10` |
 | **Notifications** | 2 minutes | inline | `/api/notifications/` |
 | **New Writeups** | 5 minutes (logged-in only) | inline | `/api/newwriteups/` |
-| **Mobile chat modal** | 30 seconds while open | inline (`MobileChatModal.js`) | `/api/chatter/` (+ `/api/chatroom/` on open) |
-| **Mobile notifications modal** | 2 minutes while open | inline (`MobileNotificationsModal.js`) | `/api/notifications/` |
+| **Mobile chat modal** | 30 seconds while open | inline (`Layout/MobileChatModal.js`) | `/api/chatter/` (+ `/api/chatroom/` on open) |
+| **Mobile notifications modal** | 2 minutes while open | inline (`Layout/MobileNotificationsModal.js`) | `/api/notifications/` |
 
 All polling stops when the user is inactive for 10 minutes or the tab is hidden. `E2ReactRoot.scheduleCronNewWriteups` (3-minute legacy refresh) still exists but its call is commented out — dead code.
 
@@ -193,4 +193,4 @@ The `usePolling` and `useChatterPolling` hooks also refresh when the page become
 
 ---
 
-*Last verified: 2026-11-16*
+*Last verified: 2026-12-19*

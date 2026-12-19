@@ -2,7 +2,7 @@
 
 **Purpose**: Display real-time list of users in the chatterbox system
 **Status**: Implemented (React + API)
-**Last verified**: 2026-11-16
+**Last verified**: 2026-12-19
 
 ---
 
@@ -35,7 +35,7 @@ The Other Users nodelet shows who is currently online in the chatterbox, their s
 |----------|--------|---------|
 | `/api/chatroom/` | GET | Fetch current other users data (route `/` → `get_other_users`) |
 | `/api/chatroom/change_room` | POST | Change user's current room |
-| `/api/chatroom/set_cloaked` | POST | Toggle user visibility (cloak) |
+| `/api/chatroom/set_cloaked` | POST | Toggle user visibility (cloak). Cloaking needs `userCanCloak`; uncloaking is always allowed, so a member who lost cloak access can become visible again (#4873) |
 | `/api/chatroom/create_room` | POST | Create a new room |
 | `/api/chatroom/lock_room` | POST | Admin-only: set `roomlocked` on a room (used by `Documents/Room.js`, not the nodelet) |
 
@@ -168,7 +168,7 @@ Alternative to random action (2% probability):
 
 During Halloween period (`inHalloweenPeriod()`, Oct 25 – Nov 2):
 - User's `costume` VARS key holds the costume **string** (not a node_id; see halloween-costume-system.md)
-- `displayName` is replaced with that string; `username`/`userId` stay real
+- `displayName` is replaced via `Application::costume_name()` (shared with the chatterbox and message ticker, #4673); `username`/`userId` stay real
 - Link still points to real user
 
 ---
@@ -275,4 +275,4 @@ Users can be locked in a room:
 
 ---
 
-*Last verified: 2026-11-16*
+*Last verified: 2026-12-19*

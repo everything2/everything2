@@ -1,6 +1,6 @@
 # Everything2 Infrastructure Overview
 
-**Last verified:** 2026-12-05 (template sections re-checked against `cf/everything2-production.json` and `tools/cf-deploy.rb`; live us-west-2 state last checked 2026-11-16)
+**Last verified:** 2026-12-19 (template sections re-checked against `cf/everything2-production.json`, `tools/cf-deploy.rb`, `Everything::Cron::Schedule` and `etc/templates/apache2.conf.erb`; live us-west-2 state last checked 2026-11-16)
 
 ## Architecture Summary
 
@@ -89,7 +89,7 @@ The CodeBuild project has no GitHub webhook, so nothing deploys on push. A FAILE
 - Task definitions (all ARM64, same image):
   - `e2app-family` — webhead, 1 vCPU / 2 GB, `STARMAN_WORKERS=10`; runs the cron sidecar (`E2_CRON_ENABLED=1`, `E2_CRON_LIVE=1`)
   - `e2cron-family` — 0.5 vCPU / 1 GB; the nightly sitemap task and on-demand `ops/cron-runner.rb` / `ops/nodepack-refresh.rb` runs
-  - `e2heavyjob-family` — 1 vCPU / 4 GB; manual long jobs in `jobs/`
+  - `e2heavyjob-family` — 1 vCPU / 4 GB; manual long jobs in `jobs/` (see [maintenance-jobs.md](maintenance-jobs.md))
 - Autoscaling: min 2 / max 8, target tracking on 2xx-per-target and on CPU (60%)
 
 **Storage:**
@@ -124,6 +124,7 @@ Scripts live in `cron/`. Since the #4246/#4252 cutover they run **inside the web
 | `cron_clean_cbox.pl` | webhead sidecar | hourly at :50 |
 | `cron_clean_old_rooms.pl` | webhead sidecar | daily |
 | `cron_iqm_recalculate.pl` | webhead sidecar | daily |
+| `cron_achievements.pl` | webhead sidecar | daily |
 | `cron_generate_sitemap.pl` | dedicated `e2cron-family` Fargate task via EventBridge rule `cron-generate-sitemap` | daily 00:00 UTC |
 
 Other scripts in `cron/`: `cron_runner.pl` (the sidecar entry point), `run_s3_job.pl` (one-off maintenance jobs, see [maintenance-jobs.md](maintenance-jobs.md)), `cron_extract_writeup_content.pl` (run on demand).
@@ -397,19 +398,14 @@ The health check diagnostic tool ([tools/diagnose-health-checks.rb](../tools/dia
 
 ### Security Features
 
+- Response headers set by Apache on every response (`etc/templates/apache2.conf.erb`): `X-Frame-Options: DENY`, a `Content-Security-Policy` of `frame-ancestors 'none'; object-src 'none'; base-uri 'self'`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and a one-day HSTS. Pages also get a report-only script policy from the app (`Everything::Router::script_policy`).
 - No AWS WAF. It was evaluated and rejected on cost-vs-value at this scale (bot floods are datacenter traffic that AdSense already filters and the guest-chrome cache absorbs, so a WAF's per-request cost isn't justified — the decision was to "just eat it"). What remains at the app layer:
   - Application-level IP blacklist enforcement (see `t/190_ip_blacklist_enforcement`)
   - CloudWatch metrics/logging on the ALB and app
 
 ### Security Gaps
 
-The previously-flagged SQL injection vulnerabilities and eval'd-in-database code have been cleaned up (the "~15 vulnerabilities" framing in older docs is stale). CodeQL runs on GitHub. Remaining hardening opportunity:
-
-- ❌ No dependency vulnerability scanning
-
-### Recommendations
-
-1. Add Dependabot (or similar) for dependency updates and vulnerability alerts
+The previously-flagged SQL injection vulnerabilities and eval'd-in-database code have been cleaned up (the "~15 vulnerabilities" framing in older docs is stale). CodeQL runs on GitHub (default setup; there is no `.github/` directory in the repo), and GitHub's Dependabot security updates open npm bump PRs (e.g. the terser and cross-spawn bumps merged in December 2026). There is no Dependabot coverage for the Perl dependencies in `cpanfile`.
 
 (WAF geo-blocking and AWS Shield Advanced were considered and set aside — see the "just eat it" bot-traffic decision above; not worth the cost at this scale.)
 

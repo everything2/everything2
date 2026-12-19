@@ -1,6 +1,6 @@
 # Everything2 Development Guide
 
-**Last verified:** 2026-11-16
+**Last verified:** 2026-12-19
 
 ## Quick Start
 
@@ -271,4 +271,4 @@ issue/ISSUE_NUMBER/short-description
 
 ---
 
-**Last verified:** 2026-11-16
+**Last verified:** 2026-12-19

@@ -1,6 +1,6 @@
 # Everything2 — AI Assistant Context
 
-**Last Updated**: 2026-11-16
+**Last Updated**: 2026-12-19
 **Maintainer**: Jay Bonci (jay@bonci.net)
 
 This file is a thin layer of non-discoverable context. For anything you can derive by reading code or running `git log`, do that instead. Treat `docs/` as the deeper reference and this file as a finger pointing at it.
@@ -39,11 +39,11 @@ E2 is a 1999-vintage Perl/MySQL community writing site mid-modernization: PSGI/S
 
 **API responses must be HTTP 200.** Return errors as `[$self->HTTP_OK, {success => 0, error => '...'}]`; the React clients read the body only on a 200 (`res.ok`), so a 4xx turns a real error message into a generic failure. (It started as a mod_perl workaround; the client contract is why it still holds.) Some older controllers still return 4xx; #3768 tracks the recut and `docs/API.md` lists the exceptions. Never add new ones.
 
-**Blessed vs hashref node access.** Controllers (`Everything::Page`, `Everything::API`) get blessed objects: `$user->title`. `Everything::Application.pm` gets raw hashrefs: `$USER->{title}`. Cross-conversion: `$user->NODEDATA` → hashref, `$APP->node_by_id($USER->{node_id})` → blessed.
+**Blessed vs hashref node access.** Controllers (`Everything::Page`, `Everything::API`) get blessed objects: `$user->title`. `Everything::Application.pm` gets raw hashrefs: `$USER->{title}`. Cross-conversion: `$user->NODEDATA` → hashref, `$APP->node_by_id($USER->{node_id})` → blessed. The `$APP->is*` role checks (`isGuest`/`isAdmin`/`isEditor`), `getVars` and `canSeeDraft` accept either form, so pass `$REQUEST->user` straight in.
 
 **Don't ship circular hashrefs in JSON.** `$node->{type}` is itself a node hashref with circular references and will explode the JSON encoder. Extract: `$node->{type}{title}`.
 
-**Don't call `Everything::Delegation::*` from controllers.** Implement logic in `buildReactData()` / an API, or extract to `Application.pm`. `Delegation::htmlcode` is down to zero subs (#4358); the remaining `maintenance` / `notification` / `room` modules are being displaced, so don't add callers.
+**Don't call `Everything::Delegation::*` from controllers.** Implement logic in `buildReactData()` / an API, or extract to `Application.pm`. `Delegation::htmlcode` is down to zero subs (#4358) and `Delegation::achievement` is gone (#4866); the remaining `maintenance` / `notification` / `room` modules are being displaced, so don't add callers.
 
 **Format dates through `react/utils/dateFormat.js`, not `toLocaleDateString` directly.** Server stores all timestamps in UTC (Apache runs `TZ='+0000'`), but JS `toLocaleDateString` defaults to the *viewer's* local timezone — so a UTC timestamp late in the day renders as the next day for viewers east of UTC. Use `formatDate(input)` (long form), `formatShortDate`, `formatDateTime`, or `formatTime`. All default to `timeZone: 'UTC'`. Issue #4056 was caused by ignoring this; same bug pattern existed in ~18 components before the cleanup.
 
@@ -65,15 +65,15 @@ The "Kernel Blue" palette is the design system: `#38495e` primary, `#4060b0` lin
 
 | Need | Place |
 |---|---|
-| Docs index | [docs/README.md](docs/README.md) — every doc with a one-line description. All of `docs/` was re-verified against code 2026-11-16 (each has a "Last verified" line); finished plans carry a status banner |
-| Project roadmap | [docs/DEVELOPER-ROADMAP.md](docs/DEVELOPER-ROADMAP.md) ("Where we are" verified 2026-11-16; still cross-check with `git log`) |
+| Docs index | [docs/README.md](docs/README.md) — every doc with a one-line description. All of `docs/` was re-verified against code 2026-12-19 (each has a "Last verified" line); finished plans carry a status banner |
+| Project roadmap | [docs/DEVELOPER-ROADMAP.md](docs/DEVELOPER-ROADMAP.md) ("Where we are" verified 2026-12-19; still cross-check with `git log`) |
 | MySQL 8.4 migration | ✅ **done 2026-06-07** (#4226); [docs/mysql-migration-plan.md](docs/mysql-migration-plan.md) is now a tombstone, forward work in the dependency tree + #4225 |
 | Object-model plan | [docs/orm-migration-plan.md](docs/orm-migration-plan.md) — DBIx::Class was **rejected** (Jun 2026); the plan is to finish `Everything::Node::*` on Object::Pad. Not started; #4178 (Globals) is step 1 |
 | CSS architecture + theme backlog | [docs/stylesheet-system.md](docs/stylesheet-system.md), [docs/css-consistency-audit.md](docs/css-consistency-audit.md) (inline-styles refactor is resolved) |
 | Mobile audit | [docs/mobile-audit.md](docs/mobile-audit.md), `tools/mobile-layout-checker.js` |
 | Schema (current) | `nodepack/dbtable/*.xml` — CREATE TABLE statements, slated for migration to versioned SQL during MySQL work |
-| Special document map | `ecore/Everything/Page/*.pm`, `ecore/Everything/PureGates.pm` (80+ pages that are pure gates with no Page module) + `react/components/DocumentComponent.js` (the live registry) |
-| API reference | [docs/API.md](docs/API.md) — every routed endpoint (checked against all API modules 2026-11-16) |
+| Special document map | `ecore/Everything/Page/*.pm`, `ecore/Everything/PureGates.pm` (81 pages that are pure gates with no Page module) + `react/components/DocumentComponent.js` (the live registry) |
+| API reference | [docs/API.md](docs/API.md) — every routed endpoint (checked against all API modules 2026-12-19) |
 | Deploy + rollback | [docs/infrastructure-overview.md](docs/infrastructure-overview.md). Deploys are manual (`ops/run-codebuild.rb` → CodeBuild → ECS force-deploy of `e2app-family` with `:latest`). The ECS circuit breaker rolls back failed deploys to the previous image digest and emails `e2-alerts` (#4565) |
 | Active CSS-diff workflow | `tools/computed-style-diff.js --help` |
 
@@ -103,11 +103,11 @@ Test command shortcuts: `./docker/devbuild.sh` (full rebuild + tests), `npm test
 
 ---
 
-## Operational priorities (November 2026)
+## Operational priorities (December 2026)
 
 Shipped and off the board: PSGI (live), MySQL 8.4 (#4226), opcode→API (#4335), the htmlcode burndown (#4259/#4358), htmlpage retirement (#4361), the render-time mutation audit (#4298), return-based controllers (#4483), guest chrome caching (#4371 + the guest-request diet #4419), the cron sidecar (#4246), and a November security/hardening pass. These are pointers; verify with `git log` and `docs/DEVELOPER-ROADMAP.md` before acting. The destination is still a **faster, lighter, React-routed site**:
 
-1. **Skinny controllers → APIs → pure gates.** Keep moving page logic into `POST /api/…` endpoints driven by React, and URL params + display text into React, until controllers are pure gates (80+ already live in `Everything::PureGates`). Left: ~44 non-feed Page modules that still read params, and the `$query` reads in `Delegation::maintenance`. As each Document migrates it graduates from a render-only fixture test to the submit→result→error pattern (templates: `TheOldHookedPole.test.js`, `EverythingsMostWanted.test.js`); ~56 data-fetching Documents are still render-only.
+1. **Skinny controllers → APIs → pure gates.** Keep moving page logic into `POST /api/…` endpoints driven by React, and URL params + display text into React, until controllers are pure gates (81 already live in `Everything::PureGates`). Left: ~41 non-feed Page modules that still read params, and the `$query` reads in `Delegation::maintenance`. As each Document migrates it graduates from a render-only fixture test to the submit→result→error pattern (templates: `TheOldHookedPole.test.js`, `EverythingsMostWanted.test.js`); ~53 data-fetching Documents are still render-only (27 of them send writes; list in `docs/test-coverage-worklist.md`).
 
 2. **React client router** (`epoch:react-routing`) — the SPA flip, not started in `react/`. Server-side primitives are done and tested (pagestate facade #4255, the `e2.meta` producer, the legacy-URL route-recovery helper: `t/101`/`t/103`/`t/120`/`t/142`/`t/143`). Remaining BUILD: the client router/resolver (it re-implements the Perl URL-recovery parsing; keep the two in parity, the LinkNode↔helper round-trip is the biggest untested risk), `useDocumentMeta`, a routing-parity harness, then the progressive flip (SSR first paint, client-route navigation). #4257 (moving `buildNodeInfoStructure` into PageState) is the structural prep.
 

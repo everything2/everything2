@@ -2,15 +2,16 @@
 
 **Created:** 2026-07-05 · **Owner:** Jay · **Status:** living recon doc
 
-> **Status (verified 2026-11-16; counts re-measured 2026-12-05).** The goal tightened after this doc was written: **zero param reads in
+> **Status (verified 2026-12-19).** The goal tightened after this doc was written: **zero param reads in
 > Page controllers** (URL params and display-only text move into React; the controller is a pure gate).
-> That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **80 pages are
-> now pure-gate registry entries** in `Everything::PureGates` (#4513; no Page module at all), and the
-> pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 60 Page modules still
-> read params — 17 feeds/tickers (out of scope) + **43 real pages** (including `confirm_password`, the
-> auth-token flow). No Page module changed its param reads between 2026-11-16 and 2026-12-05; the earlier
-> 61/44 counted `e2_xml_search_interface` (an `Everything::XMLTicker`) as both a feed and a page. The
-> per-tranche lists below (15 + 15 + 14) still include it. Recount:
+> That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **81 pages are
+> now pure-gate registry entries** in `Everything::PureGates` (#4513; no Page module at all; `login`
+> joined them in #4900, backed by the new `Everything::PureGatePage::NoGuest` redirect-to-login gate), and
+> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 58 of 174 Page
+> modules still read params — 17 feeds/tickers (out of scope) + **41 real pages** (including
+> `confirm_password`, the auth-token flow). Since 2026-12-05 `login` became a pure gate and
+> `my_achievements` stopped reading params (achievements refactor, #4866). The per-tranche lists below
+> are updated to match. Recount:
 > `grep -lE '\$REQUEST->param|->cgi->param|\$query->param|->param\(' ecore/Everything/Page/*.pm`.
 > Permission follow-ups: #4498, #4463 (both open).
 
@@ -35,14 +36,15 @@ scope** (legacy APIs, per Jay).
 
 ## Headline numbers
 
-*(2026-07-05 figures, with 2026-12-05 values in brackets.)*
+*(2026-07-05 figures, with 2026-12-19 values in brackets.)*
 
-- **255** Page controllers [**175** Page modules + **80** pure-gate registry entries]. **154** already
-  free of `$query`/`param`/CGI [**115** Page modules + all 80 pure gates]. **~101** touch it [**60**];
-  ~30 of those are feeds/tickers [17] → **~70 real Page controllers** to sweep [**43**].
-- **97** API controllers [**133**]. **14** share an exact name with a Page (confirmed twins); many more pair
+- **255** Page controllers [**174** Page modules + **81** pure-gate registry entries]. **154** already
+  free of `$query`/`param`/CGI [**116** Page modules + all 81 pure gates]. **~101** touch it [**58**];
+  ~30 of those are feeds/tickers [17] → **~70 real Page controllers** to sweep [**41**].
+- **97** API controllers [**133** routed modules, plus the empty `catchall`]. **14** share an exact name with a Page (confirmed twins); many more pair
   semantically via the React Document they render.
-- **4** `Everything::Security::*` mixins [still 4: NoGuest, Permissive, StaffOnly, StaffOrDeveloper].
+- **4** `Everything::Security::*` mixins [still 4: NoGuest, Permissive, StaffOnly, StaffOrDeveloper; pure
+  gates use `Everything::PureGates::no_guest` / `Everything::PureGatePage::NoGuest` instead].
   **~35** Pages use a mixin explicitly; many more gate inline.
 - **2** shared roles exist today (`NodeTrackerStats`, `IPBlacklist`) [**5**: + `Notelet`,
   `UsergroupArchive`, `Bestow`].
@@ -287,7 +289,7 @@ computes). The mechanical `$query`→`$REQUEST->param` swap is now **mop-up**, n
 them** (touch once), and any page with no role to extract is swept in cheap batches whenever. Lead with
 **roles (Part D)**, not the param tranches. See "Proposed module order" below.
 
-### Tranche 1 — Route / dispatch recovery (6) — ✅ DONE 2026-07-09 (#4491)
+### Tranche 1 — Route / dispatch recovery (6) — ✅ DONE 2026-07-09 (#4491); `login` is a pure gate since #4900
 Parity: `url-routing.spec.js` + `link-resolution.spec.js` (+ `t/101/103/120`).
 `nothing_found`, `findings`, `duplicates_found`, `login`, `short_url_lookup`, `e2_rot13_encoder`
 
@@ -341,16 +343,17 @@ editor/cooluser/…` (single-entity selector).
 `dr_nate_s_secret_lab`, `e2node_reparenter`, `magical_writeup_reparenter`, `node_notes_by_editor`,
 `who_killed_what`, `altar_of_sacrifice`
 
-### Tranche 4 — Filter / display / date options (23) — 🟡 8 done (2026-11-16)
+### Tranche 4 — Filter / display / date options (23) — 🟡 9 done (2026-12-19)
 **Status:** pure gates: `everything_document_directory`, `my_big_writeup_list`, `everything_s_best_users`,
-`voting_data`, `the_registries`, `content_reports`, `news_for_noders_stuff_that_matters`, `news_archives`.
-**Still read params (15):** `display_categories`, `the_everything2_voting_experience_system`,
+`voting_data`, `the_registries`, `content_reports`, `news_for_noders_stuff_that_matters`, `news_archives`;
+param-free Page module: `my_achievements` (#4866).
+**Still read params (14):** `display_categories`, `the_everything2_voting_experience_system`,
 `the_catwalk`, `buffalo_generator`, `buffalo_haiku_generator`, `the_node_crypt`, `manna_from_heaven`,
 `who_is_doing_what`, `historical_iron_noder_stats`, `site_trajectory`, `site_trajectory_2`,
-`log_archive`, `my_achievements`, `clientdev_home`, `usergroup_picks`.
+`log_archive`, `clientdev_home`, `usergroup_picks`. (`my_achievements` dropped its param read in #4866.)
 
-**Also still reading params, outside T3/T4 (14):** T1 route-recovery pages (`nothing_found`, `findings`,
-`duplicates_found`, `login`, `short_url_lookup`, `e2_rot13_encoder` — PageState-owned parsing, may stay
+**Also still reading params, outside T3/T4 (13):** T1 route-recovery pages (`nothing_found`, `findings`,
+`duplicates_found`, `short_url_lookup`, `e2_rot13_encoder` — PageState-owned parsing, may stay
 until the client router), T2 leftovers (`a_year_ago_today`, `fresh_blood`, `freshly_bloodied`,
 `security_monitor`, `topic_archive`), `the_old_hooked_pole`, `confirm_password` (#4512 to promote to
 an API), `e2_xml_search_interface`.
@@ -429,7 +432,7 @@ proved the vertical pattern: Page drops `$DB`, Page+API share the role, role uni
 
 **Update 2026-11-16:** the forward plan below was overtaken by the pure-gate approach (#4502 reparenter,
 #4504 reputation, #4506 user search, #4508 bestow prefill, #4513 registry, then #4511–#4557 batch
-conversions). The next step is the 43 remaining param-reading pages (recount 2026-12-05), converted to pure
+conversions). The next step is the 41 remaining param-reading pages (recount 2026-12-19), converted to pure
 gates with React reading `window.location`; roles are only extracted where real shared SSR logic remains.
 
 **Forward (each module touched once) — 2026-07 plan, historical:**

@@ -2,7 +2,7 @@
 
 **Purpose**: Display a rotating selection of random e2nodes to encourage content discovery
 **Status**: Implemented (React + DataStash)
-**Last verified**: 2026-11-16
+**Last verified**: 2026-12-19
 
 ---
 
@@ -398,4 +398,4 @@ Same structure as stored - array of `{node_id, title}` objects.
 
 ---
 
-*Last verified: 2026-11-16*
+*Last verified: 2026-12-19*

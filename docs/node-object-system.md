@@ -1,7 +1,7 @@
 # Everything2 Node Object System
 
-**Last Updated**: 2026-11-16
-**Last verified: 2026-11-16** against `ecore/Everything/Node.pm`, `Node/*.pm`, `Request.pm`, `Application.pm`, [docs/orm-migration-plan.md](orm-migration-plan.md).
+**Last Updated**: 2026-12-19
+**Last verified: 2026-12-19** against `ecore/Everything/Node.pm`, `Node/*.pm`, `Request.pm`, `Application.pm`, [docs/orm-migration-plan.md](orm-migration-plan.md).
 **Author**: Claude Code / Jay Bonci
 
 ## Overview
@@ -103,7 +103,7 @@ blessed($user)  # returns 'Everything::Node::user'
 ```
 
 ### 2. Plain Hashrefs
-**Where**: Legacy code, `$DB->getNode()`, `Everything::Application` (raw hashrefs by design), remaining `Everything::Delegation::*` modules (`achievement`, `htmlcode`, `maintenance`, `notification`, `room`)
+**Where**: Legacy code, `$DB->getNode()`, `Everything::Application` (raw hashrefs by design), remaining `Everything::Delegation::*` modules (`maintenance`, `notification`, `room`; `htmlcode.pm` survives as a module with zero subs)
 
 ```perl
 # Created by
@@ -151,8 +151,10 @@ bless $node, 'Everything::Node::user';
 | Is Developer | `$APP->isDeveloper($user_hashref)` | `$user->is_developer` | `$USER->is_developer` |
 | User Level | `$APP->getLevel($user_hashref)` | `$user->level` | `$USER->level` |
 
-The `$APP->is*` / `getLevel` helpers take a **hashref** (or id). Pass `$user->NODEDATA`, or better,
-use the blessed method. (`isGuest` additionally accepts a blessed `Everything::Node`; the others do not.)
+The `$APP->is*` role helpers accept a hashref, an id, or a blessed `Everything::Node` (they resolve
+through `isGuest`/`NodeBase::getId`, both blessed-aware since Nov 2026), as do `getVars` and
+`canSeeDraft` (#4765). `getLevel` still reads hash fields directly, so pass it `$user->NODEDATA`.
+Prefer the blessed method (`$user->is_admin`, `$user->level`) in new code.
 
 ### Converting Between Representations
 
@@ -348,9 +350,9 @@ sub check_suspension {
 
 ### Current Test Structure
 
-`t/` holds ~250 numbered `.t` files (`t/NNN_topic.t`); numbering is roughly chronological, not
-by category, so grep by topic (e.g. `ls t | grep node`). React has ~316 `*.test.js` files under
-`react/`. The devbuild runs Perl tests via `t/run.pl` (handles serial tests).
+`t/` holds ~296 numbered `.t` files (`t/NNN_topic.t`); numbering is roughly chronological, not
+by category, so grep by topic (e.g. `ls t | grep node`). React has ~333 `*.test.js` files under
+`react/`. `t/249_blessed_node_helpers.t` covers the `$APP` helpers taking blessed nodes. The devbuild runs Perl tests via `t/run.pl` (handles serial tests).
 
 ### API Test Pattern (Blessed Nodes)
 
@@ -518,7 +520,7 @@ my $writeups = $user->writeups->search(
    - ⬜ Move room operations from Application.pm to room.pm
    - ⬜ Create node method equivalents for common $APP operations
 
-5. **Retire Remaining Delegation Modules** (`achievement`, `htmlcode`, `maintenance`, `notification`, `room`; #4259)
+5. **Retire Remaining Delegation Modules** (`maintenance`, `notification`, `room`; `htmlcode` is down to zero subs, #4259/#4358 closed; `achievement` was retired in the achievements refactor, #4866)
    - Move logic into tested `Everything::Application` / `Node::*` methods rather than widening delegation signatures
 
    Also: `Everything::Node::htmlpage` and `Everything::Node::opcode` still exist although those nodetypes were removed — cleanup candidates.

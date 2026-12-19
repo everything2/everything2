@@ -4,7 +4,7 @@
 **Owner:** Jay Bonci
 **Status:** Planning — deferred to the post-PSGI cleanup batch (sqitch is the named enabler in [modernization-dependency-tree.md](modernization-dependency-tree.md))
 
-> **Status (verified 2026-11-16):** **not started.** No sqitch plan/change files in the repo and no
+> **Status (verified 2026-12-19):** **not started.** No sqitch plan/change files in the repo and no
 > adoption issue filed. PSGI is done, so this is now reachable whenever it's picked up. DBIx::Class was
 > rejected on 2026-06-29 (see [orm-migration-plan.md](orm-migration-plan.md)), so sqitch is the only
 > schema-versioning path. Also note (2026-06-29 correction): `nodepack/dbtable/` is a dev-bootstrap

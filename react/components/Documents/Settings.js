@@ -1480,11 +1480,17 @@ function Settings({ data, user }) {
           <fieldset className="settings-fieldset">
             <legend>Chatterbox</legend>
 
-            <div className="settings-info-box">
-              <p>
-                <strong>Note:</strong> The modern chatterbox automatically validates all commands. Messages starting with "/" are processed as commands and will show an error if the command is invalid.
-              </p>
-            </div>
+            <label className="settings-checkbox-label">
+              <input
+                type="checkbox"
+                checked={advancedPrefs.noTypoCheck === 1}
+                onChange={() => handleToggleAdvancedPref('noTypoCheck')}
+              />
+              <strong>Don't check my chatter for typos</strong>
+              <div className="settings-hint-block">
+                Normally a mistyped /msg (like "/mgs" or "msg" without the slash) or an unknown /command is held back with a note, so it can't reach the room by accident. Tick this to post them as typed.
+              </div>
+            </label>
           </fieldset>
 
           <fieldset className="settings-fieldset">

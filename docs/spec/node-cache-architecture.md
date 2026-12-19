@@ -3,7 +3,7 @@
 **Author**: Claude Code / Jay Bonci
 **Date**: December 2025
 **Status**: Technical Analysis
-**Last verified: 2026-11-22** (stamp ordering, #4735) against `ecore/Everything/NodeCache.pm`, `NodeBase.pm`, `Configuration.pm`, `app.psgi`.
+**Last verified: 2026-12-19** (stamp ordering #4735/#4747, group-write versioning #4737) against `ecore/Everything/NodeCache.pm`, `NodeBase.pm`, `Configuration.pm`, `app.psgi`.
 
 > **Changes since Dec 2025 (summary):** `incrementGlobalVersion` is now an atomic upsert
 > (`INSERT ... ON DUPLICATE KEY UPDATE version=version+1`); `getGlobalVersion`'s first-version insert
@@ -298,6 +298,13 @@ Hydration-bundle residents are version-exempt and keep the plain bump + re-cache
 
 Everything else saves through `updateNode`, not raw SQL on a node table: a raw write leaves every
 other worker's copy current until something bumps the version (#4749 tracks the remaining sites).
+
+Group membership changes go through `insertIntoNodegroup` / `removeFromNodegroup` /
+`replaceNodegroup`, each of which bumps the **group's** version, so other workers' `isSameVersion`
+check drops their `groupCache` entry and reloads the group. The usergroups, nodegroups, category,
+polls/poll-creator and drafts APIs use these helpers and `updateNode` rather than raw SQL
+(#4737/#4739/#4618). Cross-worker regression tests: `t/242_group_changes_all_workers.t`,
+`t/243_poll_changes_all_workers.t`, `t/244_category_changes_all_workers.t`.
 `updateNode` writes each field that differs from the stored row, so load the node fresh
 (`getNodeById($id, 'force')`) when the save runs alongside other writers to the same node, as
 draft saves do (#4750); a copy older than the request could otherwise put back a change made

@@ -2,7 +2,7 @@
 
 **Date**: 2025-11-23 (revised 2026-06-15)
 **Author**: Investigation by Claude Code
-**Last verified**: 2026-11-16 (inventory rebuilt from `nodepack/stylesheet/*.xml` + `nodepack/_data/nodeparam.xml` + `www/css/`; loading code re-read)
+**Last verified**: 2026-12-19 (inventory re-counted from `nodepack/stylesheet/*.xml` + `nodepack/_data/nodeparam.xml` + `www/css/`; loading code re-read)
 
 ## Table of Contents
 
@@ -91,7 +91,7 @@ Dev (`use_local_assets`) serves `/css/[node_id].css` directly.
       href="[CDN]/2004473.css" media="print">
 ```
 
-**Loading Code**: stylesheet *selection* (basesheet/zensheet/printsheet/customstyle, Kernel-Blue default-theme skip) lives in `ecore/Everything/Controller.pm` (~lines 185-272); the `<link>`/`<style>` tags are emitted by `ecore/Everything/HTMLShell.pm` (~lines 108-120). (The old `Everything::Delegation::document.pm` and `templates/zen.mc` cited in earlier revisions of this doc no longer exist — they were retired with the delegation/Mason burn-down.)
+**Loading Code**: stylesheet *selection* (basesheet/zensheet/printsheet/customstyle, Kernel-Blue default-theme skip) lives in `ecore/Everything/Controller.pm` (~lines 200-230); the `<link>`/`<style>` tags are emitted by `ecore/Everything/HTMLShell.pm` (~lines 117-125). (The old `Everything::Delegation::document.pm` and `templates/zen.mc` cited in earlier revisions of this doc no longer exist — they were retired with the delegation/Mason burn-down.)
 
 ### User Preference System
 
@@ -105,7 +105,7 @@ userstyle=[stylesheet_node_id]
 - **Theme Nirvana** (`ecore/Everything/Page/theme_nirvana.pm`, node `nodepack/superdoc/theme_nirvana.xml`) - popularity listing of stylesheets
 - The old **Choose Theme View** (`?displaytype=choosetheme`) no longer exists in the codebase
 
-**Validation Logic** (`ecore/Everything/Node/user.pm`, `sub style`, ~line 314):
+**Validation Logic** (`ecore/Everything/Node/user.pm`, `sub style`, ~line 311):
 ```perl
 sub style {
   my ($self) = @_;
@@ -213,7 +213,7 @@ Most stylesheets follow this structure:
 **Problem** (much reduced since 2025): Mason2 templates are gone and most delegation HTML has been retired. Markup now comes mainly from:
 - React components (`react/components/**/*.js`) — the vast majority
 - Page controllers / HTML shell (`ecore/Everything/Controller.pm`, `ecore/Everything/HTMLShell.pm`)
-- Remaining legacy Perl HTML (residual `Everything::Delegation::*` / `Everything::HTML` paths, being retired under #4259)
+- Remaining legacy Perl HTML (residual `Everything::Delegation::*` / `Everything::HTML` paths; the htmlcode burndown #4259 is closed)
 
 **Impact**:
 - No single source of truth for CSS selectors
@@ -289,7 +289,7 @@ e2gle (1997552) used to reference six ImageShack image URLs; as of 2026-11 `www/
 **Status (2026)**: The original "no CSS variables / no modernization" finding is now **out of
 date**. Variable-based theming shipped: the basesheet (`www/css/1973976.css`) defines and uses
 the `--e2-*` custom-property system (the "Kernel Blue" design tokens, ~100 distinct `--e2-*`
-variables defined and ~2,250 lines referencing them in the basesheet as of 2026-11), and themes override via those
+variables defined and ~2,150 lines referencing them in the basesheet as of 2026-12), and themes override via those
 variables. Per-theme zensheets layer color overrides on top of the basesheet's variable
 defaults.
 
@@ -472,12 +472,12 @@ Dev does not run the pipeline; it serves `www/css/` locally (`use_local_assets`)
 - **Asset Pipeline**: `tools/asset_pipeline.rb`
 - **Supported flags**: `nodepack/_data/nodeparam.xml` (`supported_sheet`)
 - **CDN link**: `ecore/Everything/Node/helper/s3.pm` (`cdn_link` → `asset_uri`)
-- **CSS Loading (selection)**: `ecore/Everything/Controller.pm` (~185-272)
-- **Link Generation (`<link>` tags)**: `ecore/Everything/HTMLShell.pm` (~108-120)
-- **User Preference**: `ecore/Everything/Node/user.pm` (`sub style`, ~314)
-- **Theme Selection**: `ecore/Everything/Page/settings.pm` (theme list ~151-170)
+- **CSS Loading (selection)**: `ecore/Everything/Controller.pm` (~200-230)
+- **Link Generation (`<link>` tags)**: `ecore/Everything/HTMLShell.pm` (~117-125)
+- **User Preference**: `ecore/Everything/Node/user.pm` (`sub style`, ~311)
+- **Theme Selection**: `ecore/Everything/Page/settings.pm` (theme list ~150-170)
 - **Theme Nirvana**: `ecore/Everything/Page/theme_nirvana.pm`, `nodepack/superdoc/theme_nirvana.xml`
-- **Asset URI**: `ecore/Everything/Application.pm` (`sub asset_uri`, ~7246)
+- **Asset URI**: `ecore/Everything/Application.pm` (`sub asset_uri`, ~7778)
 - *(Retired: `Everything/Delegation/htmlpage.pm` and the choose-theme htmlpage no longer exist)*
 
 ## Appendix D: Configuration Settings
@@ -498,6 +498,6 @@ Dark-mode support is handled through the same variable/zensheet theming describe
 `Everything::Node::user->style()`). The lengthy speculative "autodetection analysis"
 (effort estimates, rollout plan, proof-of-concept steps) that previously lived here has been
 removed — that planning is resolved, and the architecture it would have built on is the
-variable system documented in the sections above. As of 2026-11 there is no `dark_mode`
+variable system documented in the sections above. As of 2026-12 there is no `dark_mode`
 preference or `prefers-color-scheme` handling anywhere in `ecore/`, `react/` or `www/css/` —
 dark mode means picking a dark zensheet (e.g. mikoyan25).

@@ -5302,8 +5302,9 @@ sub processMessageCommand
   # Route commands
   my $result;
 
-  if ($message =~ /^\/msg\s+(.+)/i || $message =~ /^\/tell\s+(.+)/i) {
-    $result = $this->handlePrivateMessageCommand($user, $1, $vars);
+  if ($message =~ /^\/(?:msg|tell)(\?)?\s+(.+)/is) {
+    # /msg? and /tell? are online-only messages
+    $result = $this->handlePrivateMessageCommand($user, ($1 // '') . $2, $vars);
   }
   elsif ($message =~ /^\/invite\s+(\S+)/i) {
     $result = $this->handleInviteCommand($user, $1, $vars);
@@ -5322,6 +5323,11 @@ sub processMessageCommand
   }
   elsif ($message =~ /^\/macro\s+(.+)$/i) {
     $result = $this->handleMacroCommand($user, $1, $vars);
+  }
+  elsif ($this->looks_like_mistyped_msg($message, $vars)) {
+    # A botched /msg ("/mgs bob ...", "msg bob ...") would post a private message to the
+    # room. Hold it back, as the old chatterbox did, unless the member turned that off.
+    return { success => 0, error => q|That looks like a mistyped /msg, so it wasn't posted. Use /msg <user> <text>.| };
   }
   elsif ($kept_out) {
     # Everything below posts to the room or acts on it
@@ -5997,6 +6003,34 @@ sub handleIgnoreCommand
   }
 }
 
+# Chat command words the chatterbox shows in the room as typed (the old opcode's list):
+# with no text after them they don't reach their handlers, and still post as before.
+my %ROOM_COMMAND_WORDS = map { $_ => 1 }
+  qw(small aside whisper whispers death monologue sing sings me me's roll rolls fireball sanctify);
+
+# A "/word" that isn't a chat command. The old chatterbox told the sender "You typed an
+# invalid command" and posted nothing, so a typo never reached the room; members who set
+# noTypoCheck get it posted as typed.
+sub unknownChatCommand
+{
+  my ($this, $user, $message, $vars) = @_;
+  my ($word) = $message =~ m{^/(\S*)};
+  $word //= '';
+  return $this->sendPublicChatter($user, $message, $vars)
+    if $vars->{noTypoCheck} || $ROOM_COMMAND_WORDS{lc $word};
+  return { success => 0, error => qq|"/$word" isn't a chat command, so nothing was posted. Type /help for the list.| };
+}
+
+# Does this look like a botched /msg ("/mgs bob hi", "msg bob hi", "/smg bob hi")? The
+# old chatterbox's check: an optional leading symbol, then a three-letter word that is
+# one slip from "msg", then more text. Off when the member set noTypoCheck.
+sub looks_like_mistyped_msg
+{
+  my ($this, $message, $vars) = @_;
+  return 0 if $vars && $vars->{noTypoCheck};
+  return $message =~ /^[^\w\s]?(?:[a-z]sg|ms[a-z]|smg|mgs)\??\s+\S/i ? 1 : 0;
+}
+
 sub handleEasterEggCommand
 {
   my ($this, $user, $message, $vars) = @_;
@@ -6009,7 +6043,7 @@ sub handleEasterEggCommand
 
   # Recognise a slash-command shape. With no target we can't possibly be
   # an egg, so fall through to plain chatter immediately.
-  return $this->sendPublicChatter($user, $message, $vars)
+  return $this->unknownChatCommand($user, $message, $vars)
     unless $message =~ /^\/(\S+)\s+(.+?)\s*$/;
 
   my $phrase      = $1;
@@ -6020,11 +6054,10 @@ sub handleEasterEggCommand
   $phrase_key = substr( $phrase, 0, -1 )
     if $egg_vars && !$egg_vars->{$phrase};
 
-  # Not a known egg at all → fall through to plain chatter (e.g. "/foo bar"
-  # should just post as "<author> /foo bar" rather than the generic
-  # "Message not posted" error the dispatcher would otherwise produce).
+  # Not a known egg at all: say so rather than posting it (or the generic
+  # "Message not posted").
   unless ( $egg_vars && $egg_vars->{$phrase_key} ) {
-    return $this->sendPublicChatter( $user, $message, $vars );
+    return $this->unknownChatCommand( $user, $message, $vars );
   }
 
   # From here down it IS a known egg — return specific errors so users

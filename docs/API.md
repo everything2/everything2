@@ -30,6 +30,7 @@ Content should always be assumed to be UTF-8 encoded.
 * **400 / 410** — an unsupported API version was requested via the `Accept` header (see below).
 * Requests a browser labels (Fetch Metadata) as coming from another origin, or as a navigation/subresource load rather than a fetch/XHR/beacon, are refused with `{"success": 0, "error": "API requests must be made by the site itself"}`.
 * While the site is in maintenance mode, every API path is answered by the catchall controller.
+* Endpoints that spend from the caller's own balances (GP, C!s, votes, eggs, tokens: `bounties`, `chatter`, `cool`, `costumes`, `e2_penny_jar`, `giftshop`, `sanctify`, `vote`, `wheel`, `xp`) run one at a time per member (`Everything::API::one_spend_at_a_time`). A request that can't start within ~10 seconds because another is still running gets `{"success": 0, "error": "Still working on your last request. Please try again."}`.
 
 ## Node references
 
@@ -75,9 +76,9 @@ During the rapid development period, we may be changing the APIs, but we will be
 
 This section documents the automated test coverage for each API endpoint. Coverage indicates how many endpoints have dedicated test suites verifying their functionality.
 
-> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **133** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-validated against the code on 2026-11-16 and now cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
+> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **134** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 133 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
 
-**Last Updated**: 2026-11-16
+**Last verified**: 2026-12-19 (every route in `ecore/Everything/API/*.pm` matched to an entry below; nothing listed that no longer routes)
 
 | API Module | Endpoints | Tested | Coverage | Test File |
 |------------|-----------|--------|----------|-----------|
@@ -98,7 +99,7 @@ This section documents the automated test coverage for each API endpoint. Covera
 | Node Notes | 3 | 3 | ✅ 100% | [t/021_nodenotes_api.t](../t/021_nodenotes_api.t) (66 tests) |
 | Node Parameter | 3 | 3 | ✅ 100% | [t/081_node_parameter_api.t](../t/081_node_parameter_api.t) (21 tests, MockRequest) - get, set, delete with admin checks |
 | Writeup Reparent | 1 | 1 | ✅ 100% | [t/053_writeup_reparent_api.t](../t/053_writeup_reparent_api.t) |
-| Weblog | 1 | 1 | ✅ 100% | [t/073_weblog_api.t](../t/073_weblog_api.t) (MockRequest) - entry removal |
+| Weblog | 3 | 3 | ✅ 100% | [t/096_weblog_api.t](../t/096_weblog_api.t), [t/258_weblog_entries.t](../t/258_weblog_entries.t) - available groups, entries, posting/removal |
 | **Messaging & Social** |
 | Messages | 7 | 7 | ✅ 100% | [t/032_messages_api.t](../t/032_messages_api.t) (37 tests) + integration tests |
 | Message Ignores | 4 | 4 | ✅ 100% | [t/059_messageignores_api.t](../t/059_messageignores_api.t) (62 tests, MockRequest) |
@@ -123,7 +124,7 @@ This section documents the automated test coverage for each API endpoint. Covera
 | Poll Creator | 1 | 1 | ✅ 100% | [t/084_poll_creator_api.t](../t/084_poll_creator_api.t) (17 tests, MockRequest) - create with validation |
 | Polls | 3 | 3 | ✅ 100% | [t/070_polls_api.t](../t/070_polls_api.t) (65 tests, MockRequest) - list, set_current, delete with admin checks |
 | **User Preferences & Settings** |
-| Preferences | 4 | 4 | ✅ 100% | [t/029_preferences_api.t](../t/029_preferences_api.t) (50 tests) OR [t/057_preferences_api.t](../t/057_preferences_api.t) (32 tests, MockRequest) **DUPLICATE** |
+| Preferences | 4 | 4 | ✅ 100% | [t/029_preferences_api.t](../t/029_preferences_api.t) (50 tests)  |
 | Developer Vars | 1 | 1 | ✅ 100% | [t/024_developervars_api.t](../t/024_developervars_api.t) (23 tests) OR [t/058_developervars_api.t](../t/058_developervars_api.t) (11 tests, MockRequest) **DUPLICATE** |
 | Nodelets | 2 | 2 | ✅ 100% | [t/082_nodelets_api.t](../t/082_nodelets_api.t) (19 tests, MockRequest) - get/update nodelet order |
 | **Discovery & Search** |
@@ -146,30 +147,11 @@ This section documents the automated test coverage for each API endpoint. Covera
 | Catchall | 0 | 0 | ⚠️ N/A | Empty placeholder module |
 | Writeuptypes | 1 | 1 | ✅ | [t/132_writeuptypes_api.t](../t/132_writeuptypes_api.t) |
 
-**Overall API Test Coverage** (as of the 54-module reconciliation below): 49 of 54 catalogued modules had tests. The controller count has since grown to **78** (see note at the top of this section) — the figures below describe the 54 modules enumerated in the table, not the full current surface.
-
-**Key Metrics (54-module snapshot):**
-- Total API Modules (this snapshot): 54
-- Current controller count (`ecore/Everything/API/*.pm`): 78
-- Fully Tested: 46 modules (85%)
-- Partially Tested: 3 modules (6%)
-- No Tests: 5 modules (9%)
-- Test Files: 48 files
-- Total Test Assertions: 2,904
-- Modern MockRequest Tests: 27 files
-
-### APIs Without Tests (from the 54-module snapshot)
-
-superbless, teddybear and writeuptypes have since gained tests (t/097, t/098, t/132). Remaining partial coverage:
-
-| API | Priority | Notes |
-|-----|----------|-------|
-| users | LOW | Partial ([t/012_users_api.t](../t/012_users_api.t), [t/048_user_api.t](../t/048_user_api.t)) |
-| nodes | LOW | General node ops (clone/delete only) |
+**Current coverage (2026-12-19):** 134 controller modules; 133 have some Perl test (only the empty `catchall` has none), but only about 30 are exercised through the real route (`Plack::Test`/HTTP) rather than `t/lib/MockRequest.pm`. The per-module rows above are a historical reconciliation from when there were 54 modules; for the current gaps and where to add tests next, see [test-coverage-worklist.md](test-coverage-worklist.md).
 
 **Test Infrastructure:**
 - [t/001_api_routing.t](../t/001_api_routing.t) - General API routing (2 tests)
-- [t/025_api_content_encoding.t](../t/025_api_content_encoding.t) - Content-Encoding headers (24 tests)
+- [t/018_api_content_encoding.t](../t/018_api_content_encoding.t) - Content-Encoding headers
 - [t/lib/MockUser.pm](../t/lib/MockUser.pm) - Shared mock user class
 - [t/lib/MockRequest.pm](../t/lib/MockRequest.pm) - Shared mock request class (supports query_params, VARS, param())
 
@@ -183,7 +165,6 @@ superbless, teddybear and writeuptypes have since gained tests (t/097, t/098, t/
 | t/070_polls_api.t | polls | 65 | Poll listing, status filter, set_current, delete |
 | t/071_suspension_api.t | suspension | 50 | User suspension with admin permission checks |
 | t/072_e2node_api.t | e2node | 101 | Firmlinks, repair, orderlock, title, lock, reorder, softlinks |
-| t/073_weblog_api.t | weblog | ~20 | Weblog entry removal with permission checks |
 | t/074_autosave_api.t | autosave | 45 | Draft autosave CRUD with history |
 | t/075_betweenthecracks_api.t | betweenthecracks | ~15 | Neglected writeup discovery |
 | t/076_bouncer_api.t | bouncer | ~15 | Bulk chat room management |
@@ -200,7 +181,7 @@ superbless, teddybear and writeuptypes have since gained tests (t/097, t/098, t/
 | t/088_nodevars_api.t | nodevars | 26 | Admin CRUD for node settings/vars |
 
 **Notes:**
-- Duplicate test files exist for developervars (t/024 vs t/058) and preferences (t/029 vs t/057) - the newer MockRequest versions are preferred
+- Two test files exist for developervars (t/024 and t/058)
 - All remaining untested APIs are low priority (admin/fun features)
 
 ---
@@ -225,7 +206,7 @@ Always returns UNIMPLEMENTED
 
 ### /api/nodes/create
 
-Generic creation is switched off on `/api/nodes` (returns 405). Subclasses with creation enabled (`writeups`, `e2nodes`, `usergroups`) accept a JSON body, keep only whitelisted fields plus `title`, and check the node type's create permission (401 for guests, 403 if not permitted). For creating an arbitrary node type by name, see `POST /api/node/create`.
+Generic creation is switched off on `/api/nodes` (returns 405). Subclasses with creation enabled (`e2nodes`, `usergroups`) accept a JSON body, keep only whitelisted fields plus `title`, and check the node type's create permission (401 for guests, 403 if not permitted). For creating an arbitrary node type by name, see `POST /api/node/create`.
 
 ### /api/nodes/:id
 
@@ -837,7 +818,7 @@ If a user owns it
 
 ### /api/writeups/create
 
-Not available (the inherited create returns 501). Writeups are made by publishing a draft: `POST /api/drafts/:id/publish`.
+Not available (`CREATE_ALLOWED` is off, so the inherited create returns 405). Writeups are made only by publishing a draft: `POST /api/drafts/:id/publish` (#4802 retired the old direct-create path).
 
 ### /api/writeups/:id/action/update
 
@@ -1704,12 +1685,12 @@ curl -X DELETE https://everything2.com/api/autosave/456 \
 
 Updates the `doctext` of a document-family node. Body: `{ "doctext": "..." }`. Logged-in users only (401 for guests). Editors may edit any document type; authors may edit their own documents except `oppressor_*` types. Returns `{success: 1, document: {node_id, title, doctext}}`; errors are 200 with `{success: 0, error}` (`Document not found`, `Permission denied`, `Missing doctext`).
 
-Related single-type editors (all logged-in, gated by the node's update permission, 200-convention errors):
+Related single-type editors (all logged-in, gated by the node's update permission; guests get 401, other errors are 200 `{success: 0, error}`):
 
-* **POST /api/e2clients/:id** — update an e2client: any of `title` (≤240), `version`, `homeurl`, `dlurl`, `clientstr` (≤255 each), `doctext`.
-* **POST /api/podcasts/:id** — update a podcast: `title` (≤240), `link`, `description`, `pubdate`.
+* **POST /api/e2clients/:id** — update an e2client: any of `title` (≤240), `version`, `homeurl`, `dlurl`, `clientstr` (≤255 each), `doctext`. `homeurl`/`dlurl` must be `http(s)://` addresses (`{success: 0, error}` otherwise).
+* **POST /api/podcasts/:id** — update a podcast: `title` (≤240), `link` (an `http(s)://` address), `description`, `pubdate`.
 * **POST /api/recordings** — create a recording: `{ title (≤64), appears_in: <podcast id> }`; requires edit permission on the podcast.
-* **POST /api/recordings/:id** — update a recording: `title`, `link`, `read_by_name`, or `writeup_author` + `writeup_title` (resolves the writeup).
+* **POST /api/recordings/:id** — update a recording: `title`, `link` (an `http(s)://` address), `read_by_name`, or `writeup_author` + `writeup_title` (resolves the writeup).
 
 ## Messages
 
@@ -1803,7 +1784,7 @@ Sends a message. Supports sending messages to users, usergroups, and sending as 
 Accepts a JSON POST with the following parameters:
 * **for** - The name of the user or usergroup to have the message delivered to. Underscores count as spaces (as in the chatterbox's `/msg`)
 * **for_id** - More precise and preferred version of the user to be sent. Takes precedence over **for** if both are provided
-* **message** - The message text to send (max 512 characters)
+* **message** - The message text to send (max 512 characters). Line breaks are kept (clients display them); Windows line endings, trailing spaces, runs of more than one blank line and leading/trailing whitespace are tidied before sending
 * **send_as** - (Optional) Node ID of a bot user to send the message as. Requires authorization (user must have access to that bot's inbox via the `bot inboxes` setting). If not provided, message is sent as the current user
 
 **Send-as-Bot Feature:**
@@ -1892,7 +1873,7 @@ See also **User Interactions** (`/api/userinteractions`), the unified block list
 
 ## Preferences
 
-**Test Coverage: ✅** (t/029_preferences_api.t, t/057_preferences_api.t)
+**Test Coverage: ✅** (t/029_preferences_api.t, t/058_notification_preferences_isolation.t)
 
 Current version: *1 (beta)*
 
@@ -2010,7 +1991,7 @@ Saves the user's notification subscriptions. Body: `{ "notifications": { "<notif
 
 ## Node Notes
 
-**Test Coverage: ✅ 100%** (3/3 endpoints tested - t/026_nodenotes_api.t)
+**Test Coverage: ✅ 100%** (3/3 endpoints tested - t/021_nodenotes_api.t)
 
 Current version: *1 (beta)*
 
@@ -2693,7 +2674,7 @@ The guest "I like it!" button. **Guests only** (logged-in users are told to vote
 
 ## New Writeups
 
-**Test Coverage: ✅ 100%** (1/1 endpoints tested - t/031_newwriteups_api.t)
+**Test Coverage: ✅ 100%** (1/1 endpoints tested - t/030_newwriteups_api.t)
 
 ### /api/newwriteups
 
@@ -2712,7 +2693,7 @@ New writeups keys:
 
 ## Hide Writeups
 
-**Test Coverage: ✅ 100%** (2/2 endpoints tested - t/029_hidewriteups_api.t)
+**Test Coverage: ✅ 100%** (2/2 endpoints tested - t/028_hidewriteups_api.t)
 
 Current version: *1 (beta)*
 
@@ -2811,7 +2792,7 @@ Enables interactive poll voting functionality. Users can vote on active polls an
 
 ### POST /api/poll/vote
 
-Submits a vote on an active poll. Users can only vote once per poll unless the poll allows multiple votes.
+Submits a vote on an active poll. Each member gets one vote per poll.
 
 **POST Data (JSON):**
 * **poll_id** - The node_id of the poll (required)
@@ -2857,14 +2838,9 @@ Submits a vote on an active poll. Users can only vote once per poll unless the p
 
 **Error Responses:**
 
-* **400 Bad Request** - Missing required fields, invalid choice, poll not open for voting, or user has already voted
-  ```json
-  {
-    "error": "You have already voted on this poll",
-    "previous_vote": 0
-  }
-  ```
-* **403 Forbidden** - User is not logged in
+* **200** `{success: 0, error: "You have already voted on this poll", previous_vote: N}` - the member has already voted
+* **200** `{success: 0, error: "You must be logged in to vote"}` - guest
+* **400 Bad Request** - Missing required fields, invalid choice, or poll not open for voting (older-style, `{error}` body)
 * **404 Not Found** - Poll doesn't exist
 
 **Example Request:**
@@ -2878,13 +2854,11 @@ curl -X POST https://everything2.com/api/poll/vote \
 
 **Implementation Notes:**
 
-- Validates user is logged in before accepting votes
 - Checks poll status (must be "current" or "open")
 - Validates choice is within valid range (0 to number of options - 1)
-- Prevents duplicate voting unless poll has `multiple` flag set
-- Uses `updateNode()` to properly invalidate cache after updating vote counts
+- One vote per member per poll: the `pollvote` row is unique per voter and poll, so only an insert that adds a row counts
+- After a vote the tally (`e2poll_results`, `totalvotes`) is recounted from `pollvote` under a per-poll lock and written with `updateNode()`, so caches on other workers refresh
 - Returns updated poll data so UI can refresh without additional request
-- Vote existence check uses `COUNT(*)` to avoid false positives from `sqlSelect` returning `0`
 
 ### POST /api/poll/delete_vote
 
@@ -2950,17 +2924,17 @@ curl -X POST https://everything2.com/api/poll/delete_vote \
 
 ## Wheel of Surprise
 
-**Test Coverage: ✅ 100%** (1/1 endpoints tested - t/047_wheel_api.t)
+**Test Coverage: ✅ 100%** (1/1 endpoints tested - t/045_wheel_api.t)
 
 Current version: *1 (beta)*
 
-The Wheel of Surprise API enables users to spin a virtual wheel and receive random prizes. Users spend 5 GP per spin (free on Halloween) and can win GP, easter eggs, tokens, C!s, or nothing. All endpoints return updated user stats to enable real-time UI updates without page reloads.
+The Wheel of Surprise API enables users to spin a virtual wheel and receive random prizes. Users spend 5 GP per spin and can win GP, easter eggs, tokens, C!s, or nothing. All endpoints return updated user stats to enable real-time UI updates without page reloads.
 
-All wheel methods require logged-in users and return 403 Forbidden for Guest User.
+All wheel methods require logged-in users and return 403 Forbidden for Guest User (an older-style 4xx endpoint; the body still carries `{success: 0, error}`).
 
 ### POST /api/wheel/spin
 
-Spins the Wheel of Surprise and awards a random prize. Deducts spin cost (5 GP, or free on Halloween), increments spin counter, and returns the prize result along with updated user stats.
+Spins the Wheel of Surprise and awards a random prize. Deducts the 5 GP spin cost, increments spin counter, and returns the prize result along with updated user stats.
 
 **POST Data:**
 
@@ -3001,17 +2975,18 @@ No request body required - this endpoint accepts an empty POST request.
 
 **Prize Distribution:**
 
-The wheel uses a random number generator (0-9999) to determine prizes:
+The wheel draws a random number 0-9999 (thresholds in `Everything::API::wheel::spin`):
 
-* **38.0%** - Nothing (values 0-3799)
-* **10.0%** - Easter eggs (values 3930-4000, 4000-4950)
-* **20.0%** - Refund/small GP gains (values 6750-9000)
-* **15.0%** - 10 GP (values 6500-6750)
-* **3.5%** - 25 GP (values 5500-6500)
-* **2.6%** - Various special prizes (values 3800-3930, 5240-5500)
-* **1.0%** - Tokens (values 5200-5240)
-* **0.5%** - C!s (values 4950-5000)
-* **Rare** - Jackpots (500 GP at value 5000, 158 GP at values 5000-5006, etc.)
+* **~39.6%** - Nothing (0-3914, plus 5200-5239; some with joke prizes)
+* **~10.4%** - Easter eggs (3915-4949; one "ostrich egg" is worth 3)
+* **0.5%** - C!s (4950-4999; 5 C!s at 4999)
+* **~1.0%** - Big GP: 500 GP (5000), 158 GP (5001-5005), 42 GP (5006-5010), 100 GP (5011-5099)
+* **1.0%** - A token (5100-5199)
+* **2.6%** - 25 GP (5240-5499)
+* **10.0%** - 10 GP (5500-6499)
+* **2.5%** - 6 GP (6500-6749)
+* **22.5%** - Refund of the 5 GP (6750-8999)
+* **10.0%** - 1 GP (9000-9999)
 
 **Error Responses:**
 
@@ -3032,7 +3007,8 @@ curl -X POST https://everything2.com/api/wheel/spin \
 
 **Implementation Notes:**
 
-- Spin cost is 5 GP normally, 0 GP on Halloween (checked via `isSpecialDate('halloween')`)
+- Spin cost is always 5 GP (there is no Halloween discount)
+- Spins are serialized per member (`one_spend_at_a_time`), so balances are read fresh for each spin
 - User must have GP opt-out disabled (`GPoptout` VARS setting)
 - Prize messages are the same as the legacy delegation/document implementation
 - Easter eggs, tokens, and C!s are stored in user VARS (persistent inventory)
@@ -3447,7 +3423,7 @@ Returns the output of /api/sessions for the new current user, which is probably 
 
 ## Developer Variables
 
-**Test Coverage: ✅ 100%** (1/1 endpoints tested - t/028_developervars_api.t)
+**Test Coverage: ✅ 100%** (1/1 endpoints tested - t/024_developervars_api.t, t/058_developervars_api.t)
 
 Current version: *1 (beta)*
 
@@ -4489,7 +4465,7 @@ All chatter endpoints require login (401 for guests).
 | Endpoint | Notes |
 |---|---|
 | `GET /api/chatter?limit=&offset=&room=&since=` | Recent chatterbox lines (a JSON array). Asking for a room you can't enter returns `[]`. In the Halloween period a sender wearing a costume has `author_user.costume` set: show it in place of `author_user.title`, still linking to the user (#4673) |
-| `POST /api/chatter/create` | `{ message }`; slash-commands are processed server-side. Returns `{success: 1, chatter}` or `{success: 0, error}`; an empty message is 400. A borged or chat-suspended member can still use `/msg`, `/tell`, `/invite`, `/ignore`, `/unignore`, `/help`, `/chatteroff`, `/chatteron` and `/macro`; anything that posts to the room gets `{success: 0, error}` saying why (#4834) |
+| `POST /api/chatter/create` | `{ message }`; slash-commands are processed server-side. Returns `{success: 1, chatter}` or `{success: 0, error}`; an empty message is 400. A borged or chat-suspended member can still use `/msg`, `/tell`, `/invite`, `/ignore`, `/unignore`, `/help`, `/chatteroff`, `/chatteron` and `/macro`; anything that posts to the room gets `{success: 0, error}` saying why (#4834). `/chatteroff` and `/chatteron` also return `public_chatter_off` (1/0) so the chatterbox can switch state without a reload |
 | `POST /api/chatter/clear` | `{ scope: "room" }` (default; **chanops**) or `{ scope: "all" }` (**admins**). Returns `{success: 1, deleted, scope}`; denial is 403 `{error}` |
 | `POST /api/chatter/clear_all` | Same as `clear` with `scope: "all"` (admins) |
 
@@ -4609,8 +4585,8 @@ Unless noted, these follow the 200 convention.
 | `POST /api/spamcannon` | editors | `{ recipients: [...] (≤20), message }` — send one message to several users |
 | `POST /api/superbless/grant_gp` | editors | `{ users: [{ username, amount }] }` |
 | `POST /api/superbless/grant_xp` / `grant_cools` / `fiery_hug` | admins | Same body shape (older-style 4xx errors) |
-| `POST /api/teddybear/hug` | admins | `{ users: [...] }` or `{ usernames: [...] }` |
-| `POST /api/easter_eggs/bestow` | admins | `{ users: [{ username, amount? }] }` or `{ usernames: [...] }` |
+| `POST /api/teddybear/hug` | admins | `{ users: [...] }` or `{ usernames: [...] }` (older-style 4xx errors) |
+| `POST /api/easter_eggs/bestow` | admins | `{ users: [{ username, amount? }] }` or `{ usernames: [...] }` (older-style 4xx errors) |
 | `POST /api/websterbless/bless` | editors, admins | `{ blessings: [...] }` — thank users for Webster 1913 corrections (PM, karma, GP) |
 | `POST /api/the_tokenator/tokenate` | admins | `{ users: [...] }` — give chatterbox-topic tokens |
 | `POST /api/borgclinic/setborg` | admins | `{ user, count }` |
@@ -4650,7 +4626,7 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/homenode_inspector` | admins | `gonetime`, `goneunit`, `maxwus`, `showlength`, `extlinks`, `dotstoo`, `page` |
 | `/api/ip_hunter` | admins | `hunt_name` or `hunt_ip` |
 | `/api/level_distribution` | anyone | — |
-| `/api/levels/get_levels` | anyone | `first_level` (0), `second_level` (12); at most 100 levels |
+| `/api/levels/get_levels` | anyone | `first_level` (0), `second_level` (12): whole numbers within ±9999, second ≥ first; at most 100 levels |
 | `/api/my_big_writeup_list` | logged-in | `usersearch`, `orderby`, `raw`, `delimiter` |
 | `/api/newnodes` | anyone (hidden writeups for editors) | `records` (25) |
 | `/api/news_archives` | logged-in (staff weblogs: editors) | `view_weblog` |

@@ -3,7 +3,7 @@
 This document describes all supported link syntax in Everything2.
 
 **Source of Truth:** `react/utils/linkParser.js`
-**Last verified:** 2026-11-16 — every example below was re-run through `parseLinksToHtml()`; outputs are verbatim.
+**Last verified:** 2026-12-19 — every example below was re-run through `parseLinksToHtml()`; outputs are verbatim.
 
 > **Two render paths.** The HTML strings below are what `parseLinksToHtml()` emits (used by `E2HtmlSanitizer.js` for previews/HTML strings). The React path (`ParseLinks.js`) uses the same `parseLinks()` segments but renders internal links through `LinkNode.js`, which builds its own URL (it percent-encodes `& @ + / ; ? #` in titles exactly once — see the LinkNode/route-helper note in `CLAUDE.md`) and does not add `title` attributes to external links.
 
@@ -313,4 +313,4 @@ The Perl implementation uses these regex patterns:
 
 ## Last Updated
 
-2025-12-26; verified against `linkParser.js` 2026-11-16
+2025-12-26; verified against `linkParser.js` 2026-12-19

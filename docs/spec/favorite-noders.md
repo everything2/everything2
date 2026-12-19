@@ -1,6 +1,6 @@
 # Favorite Noders System Specification
 
-**Last verified**: 2026-11-16
+**Last verified**: 2026-12-19
 
 ## Overview
 
@@ -199,8 +199,8 @@ use constant NODELET_FAVORITENODERS => 1876005;
 
 ## Known Issues
 
-### Issue #3765: Hard-coded 5 writeup limit
-Both the server query (`LIMIT 5` in `_build_favoriteWriteups`) and the React component (`slice(0, 5)`) cap at 5. The `favorite_limit` VARS key is ignored.
+### Hard-coded 5 writeup limit
+(Originally noted under #3765, which closed when the favorites API shipped; the limit itself is unchanged.) Both the server query (`LIMIT 5` in `_build_favoriteWriteups`) and the React component (`slice(0, 5)`) cap at 5. The `favorite_limit` VARS key is ignored.
 
 ### Confusing Terminology
 - "Favorite" = follow (positive action)
@@ -223,7 +223,7 @@ These are completely separate systems despite similar names.
 4. User's writeups no longer appear in nodelet
 
 ### Configuring Display Limit
-Not currently possible — `favorite_limit` is no longer honored (see #3765).
+Not currently possible — `favorite_limit` is no longer honored.
 
 ## Test Coverage
 

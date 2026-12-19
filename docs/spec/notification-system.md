@@ -1,6 +1,6 @@
 # Everything2 Notification System
 
-**Last verified**: 2026-11-16
+**Last verified**: 2026-12-19
 **Status**: Active - rendering fully on `Everything::Delegation::notification`; many types have **no producer** (see table)
 **Audit Status**: Reviewed with identified issues
 
@@ -53,7 +53,7 @@ The system uses two patterns for routing notifications:
 
 ### Complete List (22 notification nodes in `nodepack/notification/`)
 
-The **Producer** column is the code that currently calls `add_notification` for the type (verified by grep 2026-11-16). Types marked **none** have a renderer, a nodepack node, and a Settings checkbox, but **nothing emits them** — subscribing does nothing. Most lost their producer when the legacy opcodes/evalCode were retired; `chanop_borged_user` was emitted by the borg path of the removed `message` opcode (#4332) and was not carried into `Application.pm`'s borg code.
+The **Producer** column is the code that currently calls `add_notification` for the type (verified by grep 2026-12-19). Types marked **none** have a renderer, a nodepack node, and a Settings checkbox, but **nothing emits them** — subscribing does nothing. Most lost their producer when the legacy opcodes/evalCode were retired; `chanop_borged_user` was emitted by the borg path of the removed `message` opcode (#4332) and was not carried into `Application.pm`'s borg code.
 
 | Notification | Pattern | Target Audience | Description | Producer |
 |--------------|---------|-----------------|-------------|----------|
@@ -229,14 +229,14 @@ WHERE (
 
 ### Issue #2: Empty String in Polls Notification (MINOR BUG)
 
-**Location**: `ecore/Everything/API/polls.pm:227`
+**Location**: `ecore/Everything/API/polls.pm:230`
 
 **Current Code**:
 ```perl
 $APP->add_notification( 'e2poll', '', { e2poll_id => $poll_id } );
 ```
 
-**Status**: Still present as of 2026-11-16.
+**Status**: Still present as of 2026-12-19.
 
 **Problem**: Passes empty string `''` instead of `undef` for user_id. In `add_notification()`:
 ```perl
@@ -277,9 +277,9 @@ Two notification types had no `<hourLimit>` field in their XML:
 ```
 would immediately produce a negative value, causing the `HAVING (timeLimit > 0)` clause to filter out ALL notifications of these types.
 
-**Fix Applied** (2026-06, #4194 area): `nodepack/notification/voting.xml` and `writeupedit.xml` now carry `<hourLimit>48</hourLimit>` (dev DB confirms 48). Prod needs a direct `UPDATE notification SET hourLimit = 48 WHERE notification_id IN (1961735, 1981770);` since nodepack only affects new node creation — that prod step was recorded as pending; verify with the readonly query Lambda.
+**Fix Applied** (2026-06, #4194 area): `nodepack/notification/voting.xml` and `writeupedit.xml` now carry `<hourLimit>48</hourLimit>` (dev DB confirms 48). Prod was updated directly (nodepack only seeds dev); the readonly query Lambda confirmed `hourLimit` 48 for both on 2026-12-19.
 
-**However:** no code currently emits `voting` or `writeupedit` notifications (see the Producer column above), so even with a sane `hourLimit` these two types never appear. Re-enabling them needs producers in the vote path (`Everything::API::vote` / `Application::record_vote`) and the editor writeup-edit path.
+**However:** no code currently emits `voting` or `writeupedit` notifications (see the Producer column above), so even with a sane `hourLimit` these two types never appear. Vote GP/XP rewards were restored in `Application::record_vote` (#4865), but that work did not add a `voting` notification; re-enabling these types still needs producers in the vote path and the editor writeup-edit path.
 
 ### Issue #5: Regex-Based Permission Checking (FRAGILE)
 
@@ -451,5 +451,5 @@ Dismisses a notification.
 
 **Document Version**: 2.2
 **Author**: System audit
-**Last verified**: 2026-11-16 (producer audit added; socialbookmark removed; hourLimit 48; newcomment fixed #4661)
+**Last verified**: 2026-12-19 (producer grep re-run, unchanged; achievement hourLimit 336 #4866; prod hourLimit 48 confirmed)
 **Next Review**: After remaining migration work complete

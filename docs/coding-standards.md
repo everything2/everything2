@@ -2,7 +2,7 @@
 
 **Date:** 2025-11-08
 **Status:** Active Guidelines
-**Last verified:** 2026-11-16
+**Last verified:** 2026-12-19
 
 E2-specific code gotchas (HTTP 200 API errors, blessed vs hashref nodes, JSON UTF-8, no Delegation calls from controllers, `dateFormat.js`, LinkNode encoding) live in the repo-root `CLAUDE.md`; this file covers general style.
 
@@ -219,7 +219,7 @@ var element = document.getElementById('id');
 
 ### DOM Manipulation
 
-**Required:** Use vanilla JS / React. jQuery is no longer loaded by the site (as of 2026-11), so the legacy example below is for reading old code only
+**Required:** Use vanilla JS / React. jQuery is no longer loaded by the site (retired in #3995, January 2026), so the legacy example below is for reading old code only
 
 ```javascript
 // ✅ GOOD - Vanilla JS (modern browsers)
@@ -656,5 +656,5 @@ For clarification on any standard, see:
 ---
 
 **Document Status:** Active
-**Last Updated:** 2025-11-07 (facts re-verified 2026-11-16)
+**Last Updated:** 2025-11-07 (facts re-verified 2026-12-19)
 **Enforcement:** Required for all new code, encouraged for modified code
