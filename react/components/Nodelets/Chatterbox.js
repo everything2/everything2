@@ -786,41 +786,40 @@ const Chatterbox = (props) => {
             {isBorged && borgTimeRemaining > 0 && (
               <div className="chatter-borg-warning">
                 You are borged! {Math.floor(borgTimeRemaining / 60)}:{String(borgTimeRemaining % 60).padStart(2, '0')}
+                {' '}You can still /msg.
               </div>
             )}
 
             {isChatSuspended && !isBorged && (
               <div className="chatter-suspended-notice">
-                You are currently suspended from public chat.
+                You are currently suspended from public chat. You can still /msg.
               </div>
             )}
 
-            {/* Hide input entirely when borged, show only countdown */}
-            {!isBorged && (
-              <div className="chatter-input-row">
-                <input
-                  ref={inputRef}
-                  type="text"
-                  id="message"
-                  name="message"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  disabled={sending}
-                  maxLength={512}
-                  autoComplete="off"
-                  className="chatter-input"
-                  placeholder="Type a message..."
-                />
-                <button
-                  type="submit"
-                  id="message_send"
-                  disabled={sending || !message.trim()}
-                  className="chatter-send-btn"
-                >
-                  talk
-                </button>
-              </div>
-            )}
+            {/* Borged and chat-suspended members keep the input for private messages (#4834) */}
+            <div className="chatter-input-row">
+              <input
+                ref={inputRef}
+                type="text"
+                id="message"
+                name="message"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                disabled={sending}
+                maxLength={512}
+                autoComplete="off"
+                className="chatter-input"
+                placeholder={isBorged || isChatSuspended ? '/msg <user> <text>' : 'Type a message...'}
+              />
+              <button
+                type="submit"
+                id="message_send"
+                disabled={sending || !message.trim()}
+                className="chatter-send-btn"
+              >
+                talk
+              </button>
+            </div>
 
             {props.showHelp && (
               <div className="chatter-help-links">

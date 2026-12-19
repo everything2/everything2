@@ -91,26 +91,75 @@ subtest '/chatteroff and /chatteron' => sub {
     $DB->sqlDelete('message', "for_user=0 AND author_user=$uid");
 };
 
-subtest 'borged and chat-suspended members are told why' => sub {
-    $set_vars->(sub { $_[0]{borged} = time; $_[0]{numborged} = 1 });
-    my $res = $say->("borged chatter $$");
-    is($res->[1]{success}, 0, 'a borged member cannot chat');
-    like($res->[1]{error}, qr/borged/, 'and is told they are borged');
-    $set_vars->(sub { delete $_[0]{borged}; delete $_[0]{numborged} });
+# Borged and chat-suspended members can't post to the room but can still send private
+# messages from the chatterbox, and a borg ends on time (#4834).
+my $friend = TestSeed::make_user($DB, $APP, label => 'pal');
+my $fid = $friend->{node_id};
+my $msgs_to_friend = sub { return $DB->sqlSelect('COUNT(*)', 'message', "for_user=$fid AND author_user=$uid") };
+my $room_lines = sub { return $DB->sqlSelect('COUNT(*)', 'message', "for_user=0 AND author_user=$uid") };
+my $kept_out = sub {
+    my ($why, $state) = @_;
+    my $before = $msgs_to_friend->();
+    my $res = $say->("/msg $friend->{title} hello while $state $$");
+    is($res->[1]{success}, 1, "a $state member can /msg");
+    is($msgs_to_friend->(), $before + 1, 'and the message arrives');
+    $res = $say->("/tell $friend->{title} again while $state $$");
+    is($res->[1]{success}, 1, "and /tell");
+    is($say->('/help')->[1]{success}, 1, 'and /help');
 
-    my $chat = $DB->getNode('chat', 'sustype');
-    SKIP: {
-        skip 'no chat suspension type', 4 unless $chat;
-        $DB->sqlInsert('suspension', { suspension_user => $uid, suspension_sustype => $chat->{node_id} });
-        my $cb = $chatterbox->();
-        ok(${ $cb->{chatSuspended} }, 'the page data shows the suspension');
-        $res = $say->("suspended chatter $$");
-        is($res->[1]{success}, 0, 'a suspended member cannot chat');
-        like($res->[1]{error}, qr/suspended from public chat/, 'and is told they are suspended');
-        $DB->sqlDelete('suspension', "suspension_user=$uid");
-        ok(!${ $chatterbox->()->{chatSuspended} }, 'and the flag clears with the suspension');
+    for my $line ("room chatter while $state $$", "/me waves while $state $$", '/roll 1d6', '/whisper psst') {
+        $res = $say->($line);
+        is($res->[1]{success}, 0, "but '$line' is not posted");
+        like($res->[1]{error}, $why, 'and they are told why');
+        like($res->[1]{error}, qr{/msg}, 'and that /msg still works');
     }
-    is($DB->sqlSelect('COUNT(*)', 'message', "for_user=0 AND author_user=$uid"), 0, 'nothing reached the room');
+    is($room_lines->(), 0, 'nothing reached the room');
+};
+
+subtest 'a borged member can /msg but not chat' => sub {
+    $set_vars->(sub { $_[0]{borged} = time; $_[0]{numborged} = 1 });
+    $kept_out->(qr/borged/, 'borged');
+    ok($vars_of->()->{borged}, 'the borg is still running');
+    $set_vars->(sub { delete $_[0]{borged}; delete $_[0]{numborged} });
+};
+
+subtest 'a borg ends on time, without a page load' => sub {
+    # numborged 1 means a 7-minute borg; this one started 8 minutes ago
+    $set_vars->(sub { $_[0]{borged} = time - 480; $_[0]{numborged} = 1 });
+    my $res = $say->("back from the borg $$");
+    is($res->[1]{success}, 1, 'an expired borg does not block chatter');
+    is($room_lines->(), 1, 'the line reached the room');
+    my $v = $vars_of->();
+    ok(!$v->{borged}, 'the borg is cleared');
+    ok($v->{lastborg}, 'and remembered as the last borg');
+    $DB->sqlDelete('message', "for_user=0 AND author_user=$uid");
+
+    # A legacy borged=1 flag reads as long over
+    $set_vars->(sub { $_[0]{borged} = 1 });
+    is($say->("legacy flag $$")->[1]{success}, 1, 'a legacy borged flag does not block chatter');
+    $DB->sqlDelete('message', "for_user=0 AND author_user=$uid");
+    $set_vars->(sub { delete @{ $_[0] }{qw(borged numborged lastborg)} });
+};
+
+subtest 'borg_active' => sub {
+    my $now = time;
+    ok(!$APP->borg_active({}), 'not borged');
+    ok($APP->borg_active({ borged => $now, numborged => 1 }), 'just borged');
+    ok($APP->borg_active({ borged => $now - 400, numborged => 1 }), 'a borg lasts 7 minutes at numborged 1');
+    ok(!$APP->borg_active({ borged => $now - 430, numborged => 1 }), 'and is over after');
+    ok($APP->borg_active({ borged => $now - 500, numborged => 2 }), 'a borg lasts 9 minutes at numborged 2');
+    ok($APP->borg_active({ borged => $now - 400, numborged => ' ' }), 'a stored 0 (" ") counts as 1');
+    ok(!$APP->borg_active({ borged => 1 }), 'a legacy flag is over');
+};
+
+subtest 'a chat-suspended member can /msg but not chat' => sub {
+    my $chat = $DB->getNode('chat', 'sustype');
+    plan skip_all => 'no chat suspension type' unless $chat;
+    $DB->sqlInsert('suspension', { suspension_user => $uid, suspension_sustype => $chat->{node_id} });
+    ok(${ $chatterbox->()->{chatSuspended} }, 'the page data shows the suspension');
+    $kept_out->(qr/suspended from public chat/, 'suspended');
+    $DB->sqlDelete('suspension', "suspension_user=$uid");
+    ok(!${ $chatterbox->()->{chatSuspended} }, 'and the flag clears with the suspension');
 };
 
 $DB->sqlDelete('message', "author_user=$uid");

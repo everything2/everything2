@@ -399,21 +399,27 @@ const MobileChatModal = ({
                 <div ref={chatterEndRef} />
               </div>
 
-              {chatSuspended && !isBorged && !isGuest && (
-                <div className="mobile-chat-suspended-message">
-                  You are currently suspended from public chat.
+              {isBorged && !isGuest && (
+                <div className="mobile-chat-borged-message">
+                  You are borged and can't chat. You can still /msg.
                 </div>
               )}
 
-              {/* Message input */}
-              {!isGuest && !isBorged && (
+              {chatSuspended && !isBorged && !isGuest && (
+                <div className="mobile-chat-suspended-message">
+                  You are currently suspended from public chat. You can still /msg.
+                </div>
+              )}
+
+              {/* Message input. Borged and chat-suspended members keep it for private messages (#4834). */}
+              {!isGuest && (
                 <form onSubmit={handleSend} className="mobile-chat-input-form">
                   <input
                     ref={inputRef}
                     type="text"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Type a message..."
+                    placeholder={isBorged || chatSuspended ? '/msg <user> <text>' : 'Type a message...'}
                     disabled={sending}
                     maxLength={512}
                     className="mobile-chat-input"
@@ -431,12 +437,6 @@ const MobileChatModal = ({
               {isGuest && (
                 <div className="mobile-chat-guest-message">
                   Please log in to chat
-                </div>
-              )}
-
-              {isBorged && (
-                <div className="mobile-chat-borged-message">
-                  You are borged and cannot chat
                 </div>
               )}
             </>

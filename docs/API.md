@@ -4487,7 +4487,7 @@ All chatter endpoints require login (401 for guests).
 | Endpoint | Notes |
 |---|---|
 | `GET /api/chatter?limit=&offset=&room=&since=` | Recent chatterbox lines (a JSON array). Asking for a room you can't enter returns `[]`. In the Halloween period a sender wearing a costume has `author_user.costume` set: show it in place of `author_user.title`, still linking to the user (#4673) |
-| `POST /api/chatter/create` | `{ message }`; slash-commands are processed server-side. Returns `{success: 1, chatter}` or `{success: 0, error}`; an empty message is 400 |
+| `POST /api/chatter/create` | `{ message }`; slash-commands are processed server-side. Returns `{success: 1, chatter}` or `{success: 0, error}`; an empty message is 400. A borged or chat-suspended member can still use `/msg`, `/tell`, `/invite`, `/ignore`, `/unignore`, `/help`, `/chatteroff`, `/chatteron` and `/macro`; anything that posts to the room gets `{success: 0, error}` saying why (#4834) |
 | `POST /api/chatter/clear` | `{ scope: "room" }` (default; **chanops**) or `{ scope: "all" }` (**admins**). Returns `{success: 1, deleted, scope}`; denial is 403 `{error}` |
 | `POST /api/chatter/clear_all` | Same as `clear` with `scope: "all"` (admins) |
 

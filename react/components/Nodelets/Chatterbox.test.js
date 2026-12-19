@@ -185,6 +185,18 @@ describe('Chatterbox', () => {
     const currentTime = Math.floor(Date.now() / 1000)
     render(<Chatterbox showNodelet={true} nodeletIsOpen={true} borged={currentTime} numborged={1} />)
     expect(screen.getByText(/You are borged!/)).toBeInTheDocument()
+    // A borged member keeps the input for private messages (#4834)
+    expect(screen.getByText(/You can still \/msg/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', '/msg <user> <text>')
+  })
+
+  it('shows the plain input once the borg is over', () => {
+    useChatterPolling.mockReturnValue({ chatter: [], loading: false, error: null, refresh: mockRefresh })
+    // numborged 1 is a 7-minute borg; this one started 8 minutes ago
+    const started = Math.floor(Date.now() / 1000) - 480
+    render(<Chatterbox showNodelet={true} nodeletIsOpen={true} borged={started} numborged={1} />)
+    expect(screen.queryByText(/You are borged!/)).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'Type a message...')
   })
 
   it('shows suspension message when user is chat suspended', () => {
@@ -197,6 +209,8 @@ describe('Chatterbox', () => {
 
     render(<Chatterbox showNodelet={true} nodeletIsOpen={true} chatSuspended={true} />)
     expect(screen.getByText(/You are currently suspended from public chat/)).toBeInTheDocument()
+    expect(screen.getByText(/You can still \/msg/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', '/msg <user> <text>')
   })
 
   describe('public chatter off (#4868)', () => {
