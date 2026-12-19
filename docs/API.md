@@ -1860,7 +1860,7 @@ Takes the following optional GET parameters:
 
 ## Message Ignores
 
-**Test Coverage: ✅** ([t/059_messageignores_api.t](../t/059_messageignores_api.t))
+**Test Coverage: ✅** ([t/059_messageignores_api.t](../t/059_messageignores_api.t), [t/297_messageignores_by_name.t](../t/297_messageignores_by_name.t) through the real route)
 
 Current version: *1 (beta)*
 
@@ -1877,6 +1877,8 @@ Lists all of the nodes you are ignoring messages from in an array of nodes in st
 Accepts a post with one of two parameters
 * **ignore_id** - The node_id to ignore messages from
 * **ignore** - The node to ignore messages from. Tries a usergroup first, then a user. If neither are found returns 400 Bad Request  
+
+Returns the ignored node's reference. Ignoring a node you already ignore (by id or by name) is a no-op that returns it again (#4665).
 
 ### /api/messageignores/:id
 
