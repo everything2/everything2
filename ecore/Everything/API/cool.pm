@@ -185,14 +185,33 @@ sub toggle_edcool
 
   my $coollink_id = $coollink_type->{node_id};
 
+  my $coolnodes = $DB->getNode('coolnodes', 'nodegroup');
+  unless ($coolnodes) {
+    return [$self->HTTP_OK, {
+      success => 0,
+      error => 'System error',
+      message => 'coolnodes nodegroup not found'
+    }];
+  }
+
   # Check if node is already cooled
   my $existing_link = $DB->sqlSelectHashref('*', 'links',
     "from_node=$node_id AND linktype=$coollink_id");
 
   if ($existing_link) {
-    # Remove the cool
+    unless ($self->_may_uncool($NODE, $existing_link, $user)) {
+      my $cooler = $DB->getNodeById($existing_link->{to_node});
+      return [$self->HTTP_OK, {
+        success => 0,
+        error => 'Only the editor who cooled this node can uncool it',
+        message => 'Cooled by ' . ($cooler ? $cooler->{title} : 'another editor')
+      }];
+    }
+
+    # Remove the cool, and take the node off Page of Cool
     $DB->sqlDelete('links',
       "from_node=$node_id AND linktype=$coollink_id");
+    $DB->removeFromNodegroup($coolnodes, $NODE, -1);
 
     return [$self->HTTP_OK, {
       success => 1,
@@ -201,35 +220,64 @@ sub toggle_edcool
       edcooled => 0
     }];
   } else {
-    # Add the cool - link from node to coolnodes nodegroup
-    my $coolnodes = $DB->getNode('coolnodes', 'nodegroup');
-    unless ($coolnodes) {
-      return [$self->HTTP_OK, {
-        success => 0,
-        error => 'System error',
-        message => 'coolnodes nodegroup not found'
-      }];
-    }
-
+    # The cool links the node to the editor who cooled it (Editor Endorsements,
+    # "cooled by"), and the coolnodes group is what Page of Cool lists
     $DB->sqlInsert('links', {
       from_node => $node_id,
-      to_node => $coolnodes->{node_id},
+      to_node => $user->node_id,
       linktype => $coollink_id,
       hits => 0,
       food => 0
     });
+    $DB->insertIntoNodegroup($coolnodes, -1, $NODE);
+
+    $self->_tell_authors_of_edcool($NODE) if $NODE->{type}{title} eq 'e2node';
 
     return [$self->HTTP_OK, {
       success => 1,
       action => 'cooled',
       message => 'Editor cool added',
       edcooled => 1,
+      can_uncool => 1,
       edcooled_by => {
         node_id => $user->node_id,
         title => $user->title
       }
     }];
   }
+}
+
+# Who may take an editor cool off: the editor who cooled it; anyone, if that
+# person is no longer an editor; and anyone, on an e2node with no writeups.
+sub _may_uncool
+{
+  my ($self, $NODE, $link, $user) = @_;
+  return 1 if $link->{to_node} == $user->node_id;
+  return 1 if $NODE->{type}{title} eq 'e2node' && !@{ $NODE->{group} || [] };
+  return $self->APP->isEditor($link->{to_node}) ? 0 : 1;
+}
+
+# Cool Man Eddie tells everyone with a writeup in an editor-cooled e2node,
+# unless they've turned off cool notifications.
+sub _tell_authors_of_edcool
+{
+  my ($self, $NODE) = @_;
+  my $DB = $self->DB;
+  my $eddie = $DB->getNode('Cool Man Eddie', 'user') or return;
+
+  my %seen;
+  my @authors = grep { !$seen{$_}++ }
+    map { my $wu = $DB->getNodeById($_); $wu ? $wu->{author_user} : () } @{ $NODE->{group} || [] };
+  @authors = grep {
+    my $vars = $self->APP->getVars($DB->getNodeById($_));
+    !($vars && $vars->{no_coolnotification});
+  } @authors;
+  return unless @authors;
+
+  $self->APP->sendPrivateMessage($eddie, \@authors,
+    'Yo, the entire node [' . $NODE->{title} . '], in which you have a writeup, was editor cooled. '
+    . "Your reward is knowing you're cooler than liquid nitrogen.");
+  return;
 }
 
 sub toggle_bookmark
@@ -440,11 +488,17 @@ sub edcool_status
 
   # Check if node is editor cooled
   my $existing_link = $DB->sqlSelectHashref('to_node', 'links',
-    "from_node=$node_id AND linktype=$coollink_id LIMIT 1");
+    'from_node=' . int($node_id) . " AND linktype=$coollink_id LIMIT 1");
+  return [$self->HTTP_OK, { success => 1, edcooled => 0 }] unless $existing_link;
 
+  my $node = $DB->getNodeById(int($node_id));
+  my $cooler = $DB->getNodeById($existing_link->{to_node});
   return [$self->HTTP_OK, {
     success => 1,
-    edcooled => $existing_link ? 1 : 0
+    edcooled => 1,
+    can_uncool => ($node && $self->_may_uncool($node, $existing_link, $user)) ? 1 : 0,
+    ($cooler && $cooler->{type}{title} eq 'user'
+      ? (edcooled_by => { node_id => int($cooler->{node_id}), title => $cooler->{title} }) : ()),
   }];
 }
 

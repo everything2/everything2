@@ -2662,7 +2662,7 @@ Awards a C! to a writeup. Logged-in users with C!s remaining; not on your own wr
 
 ### POST /api/cool/edcool/:id · GET /api/cool/edcool/:id/status
 
-**Editors only.** Toggles the editor cool (star) on any coolable node, returning `{success: 1, action: "cooled"|"uncooled", edcooled, edcooled_by?}`; the status route reports the current state.
+**Editors only.** Toggles the editor cool (star) on any coolable node, returning `{success: 1, action: "cooled"|"uncooled", edcooled, edcooled_by?, can_uncool?}`; the status route reports the current state, with `edcooled_by` and `can_uncool` when cooled. A cool links the node to the editor (`coollink`, `to_node` = the editor: Editor Endorsements, "cooled by") and adds it to the `coolnodes` group (Page of Cool); cooling an e2node has Cool Man Eddie tell its writeup authors, unless they set `no_coolnotification`. Only the editor who cooled a node can uncool it, unless it is an e2node with no writeups or that editor is no longer an editor (`{success: 0, error: "Only the editor who cooled this node can uncool it"}`). Uncooling removes the link and takes the node off `coolnodes`.
 
 ### POST /api/cool/bookmark/:id · GET /api/cool/bookmark/:id/status
 
