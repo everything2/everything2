@@ -265,34 +265,54 @@ sub writeupedit
 
 #############################################################################
 # Editor removed writeup notification
-# Triggered when an editor deletes a writeup
-# Args: { node_id => writeup_id, title => writeup_title, author => author_name }
+# Goes to the members who follow removals when an editor removes someone's writeup.
+# Args: { writeup_id, title (the e2node's), author_id, editor_id, reason }
 #############################################################################
 
 sub editor_removed_writeup
 {
     my ($DB, $APP, $args) = @_;
 
-    my $title = $args->{title} || "your writeup";
-    my $str = "An editor removed \"$title\"";
+    my $str = _user_link($DB, $args->{editor_id}, 'An editor') . ' removed ' . _removed_title($args);
+    my $author = _user_link($DB, $args->{author_id});
+    $str .= " by $author" if $author;
+    $str .= ": $args->{reason}" if $args->{reason};
 
     return $str;
 }
 
 #############################################################################
 # Author removed writeup notification
-# Triggered when author deletes their own writeup
-# Args: { node_id => writeup_id, title => writeup_title }
+# Goes to the members who follow removals when an author removes their own writeup.
+# Args: { writeup_id, title (the e2node's), author_id, reason }
 #############################################################################
 
 sub author_removed_writeup
 {
     my ($DB, $APP, $args) = @_;
 
-    my $title = $args->{title} || "your writeup";
-    my $str = "You removed \"$title\"";
+    my $str = _user_link($DB, $args->{author_id}, 'An author') . ' removed ' . _removed_title($args);
+    $str .= " ($args->{reason})" if $args->{reason};
 
     return $str;
+}
+
+# "[name[user]]" for a user id, or $fallback
+sub _user_link
+{
+    my ($DB, $user_id, $fallback) = @_;
+    my $user = $user_id ? $DB->getNodeById($user_id) : undef;
+    return ($user && $user->{type}{title} eq 'user') ? "[$user->{title}\[user]]" : ($fallback // '');
+}
+
+# The removed writeup's e2node title as a link
+sub _removed_title
+{
+    my ($args) = @_;
+    my $title = $args->{title} // '';
+    $title =~ s/ \(\w+\)$//;
+    $title =~ s/[\[\]|]//g;
+    return length($title) ? "[$title]" : 'a writeup';
 }
 
 #############################################################################
@@ -444,6 +464,30 @@ sub chanop_dragged_user
 # If a notification type has no is_valid function, it's assumed valid.
 #
 #############################################################################
+
+#############################################################################
+# Removed writeup validity checks
+# Invalid once the writeup has been republished (it's no longer a draft)
+#############################################################################
+
+sub editor_removed_writeup_is_valid
+{
+    my ($DB, $APP, $args) = @_;
+    return _still_removed($DB, $args);
+}
+
+sub author_removed_writeup_is_valid
+{
+    my ($DB, $APP, $args) = @_;
+    return _still_removed($DB, $args);
+}
+
+sub _still_removed
+{
+    my ($DB, $args) = @_;
+    my $node = $args->{writeup_id} ? $DB->getNodeById($args->{writeup_id}) : undef;
+    return ($node && $node->{type}{title} ne 'draft') ? 0 : 1;
+}
 
 #############################################################################
 # Node note validity check

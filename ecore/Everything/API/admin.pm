@@ -480,6 +480,16 @@ sub remove_writeup
     }];
   }
 
+  # Insured writeups stay put: an editor can't remove someone else's
+  if ($is_editor && !$is_author && $DB->sqlSelect('publication_status', 'draft', 'draft_id=' . int($NODE->{node_id})))
+  {
+    return [$self->HTTP_OK, {
+      success => 0,
+      error => 'Writeup is insured',
+      message => 'This writeup is insured, so it cannot be removed'
+    }];
+  }
+
   # Get draft type and private publication status
   my $draft_type = $DB->getType('draft');
   unless ($draft_type)
@@ -620,10 +630,28 @@ sub remove_writeup
   # it. Always deduct from the *author* (not the remover), matching publish
   # which credits the author. numwriteups is left alone — it's recomputed from
   # an actual count (cached hourly) in Controller/user.pm and self-heals.
-  $APP->adjustExp( $NODE->{author_user}, -5 );
+  # Writeups in maintenance nodes never earned it, so lose nothing (as unpublish_writeup).
+  $APP->adjustExp( $NODE->{author_user}, -5 )
+    unless $E2NODE && $APP->isMaintenanceNode($E2NODE->NODEDATA);
 
-  # Security log for editor removals
-  if ($is_editor)
+  # Tell the members who follow removals (the "author/editor removed writeup"
+  # notifications), as unpublish_writeup does
+  my $by_editor = !$is_author;
+  $APP->add_notification(($by_editor ? 'editor' : 'author') . ' removed writeup', 0, {
+    writeup_id => int($node_id),
+    title      => ($E2NODE ? $E2NODE->title : $NODE->{title}),
+    author_id  => int($NODE->{author_user}),
+    reason     => $reason,
+    ($by_editor ? (editor_id => int($user->node_id)) : ()),
+  });
+
+  # Security log: editor removals, and authors returning their own writeups to drafts
+  if ($is_author && !$is_editor)
+  {
+    $APP->securityLog(SECLOG_NODE_REMOVE, $user->NODEDATA,
+      $user->title . " returned \"$NODE->{title}\" to drafts");
+  }
+  elsif ($is_editor)
   {
     my $author = $APP->node_by_id($NODE->{author_user});
     my $log_msg = $user->title . " removed \"$NODE->{title}\" by " . ($author ? $author->title : "unknown");
@@ -651,7 +679,7 @@ Body: { "writeup_ids": [...], "reason": "..." } OR { "author_id": N, "reason": "
 that author's writeups). Editor-only; a reason is required. Reuses the single-writeup remove_writeup for
 each removal, and layers on the opcode's bulk policy: skip insured writeups, and Klaproth-notify each
 author (with the author's `no_notify_kill` opt-out and a self-removal skip). The single-writeup endpoint
-stays silent (its existing behavior is unchanged).
+sends the author no message (it does raise the "removed writeup" notifications, as every removal does).
 
 =cut
 
@@ -706,7 +734,7 @@ sub remove_writeups
     my $title     = ($parent ? $parent->title : undef) || $wu->title;
 
     my $res = $self->remove_writeup($REQUEST, $id);   # full, tested single-writeup removal
-    unless (ref $res eq 'ARRAY' && $res->[0] == $self->HTTP_OK) {
+    unless (ref $res eq 'ARRAY' && $res->[0] == $self->HTTP_OK && $res->[1]{success}) {
       push @skipped, { node_id => $id, reason => ($res->[1]{message} || $res->[1]{error} || 'removal failed') };
       next;
     }

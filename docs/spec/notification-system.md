@@ -58,7 +58,7 @@ The **Producer** column is the code that currently calls `add_notification` for 
 | Notification | Pattern | Target Audience | Description | Producer |
 |--------------|---------|-----------------|-------------|----------|
 | achievement | Direct | Achiever | User earned an achievement (shown for two weeks: `hourLimit` 336) | `Everything::Achievements::check` (opt-in), via `Application::check_achievements` |
-| author_removed_writeup | Broadcast | Editors | Author deleted their own writeup | `Application` writeup-removal path (`user_id` 0 → broadcast) |
+| author_removed_writeup | Broadcast | Editors | Author returned their own writeup to drafts | `API::admin` `remove_writeup` (Admin tools, Altar of Sacrifice) and `Application::unpublish_writeup` (nuke/blank/parent delete); `user_id` 0 → broadcast |
 | blankedwriteup | Broadcast | Editors | A writeup was blanked | `Delegation::maintenance::writeup_update` |
 | bookmark | — | — | *(retired, #4292; CME private message sent instead by `API::cool::_notify_bookmark`)* | none |
 | chanop_borged_user | Broadcast | Chanops | A user was borged | **none** |
@@ -66,7 +66,7 @@ The **Producer** column is the code that currently calls `add_notification` for 
 | cooled | Direct | Node author | Writeup was C!'d | **none** (`API::cool` sends a Cool Man Eddie private message instead) |
 | draft_for_review | Broadcast | Editors | Draft submitted for review | `Delegation::maintenance::draft_update`; `DataStash::neglecteddrafts` (re-notify on neglect) |
 | e2poll | Broadcast | All users | New poll created | `API::polls` |
-| editor_removed_writeup | Broadcast | Editors | Editor removed a writeup | `Application` writeup-removal path (`user_id` 0 → broadcast) |
+| editor_removed_writeup | Broadcast | Editors | Editor removed a writeup | `API::admin` `remove_writeup` (Admin tools, Altar of Sacrifice) and `Application::unpublish_writeup` (nuke/blank/parent delete); `user_id` 0 → broadcast |
 | experience | Direct | Target user | XP gained or lost | **none** |
 | favorite | Direct | Followers | Favorited author published | `Application::finalize_published_writeup` (opt-in) |
 | frontpage | Direct | Node author | Content hit front page | **none** |
@@ -170,10 +170,10 @@ if ($validityCheck) {
 | weblog | ✓ | Writeup node exists |
 | writeupedit | ✓ | Node exists |
 | achievement | — | Always valid (achievements are permanent) |
-| author_removed_writeup | — | Always valid (historical record) |
+| author_removed_writeup | ✓ | Writeup not republished (still a draft, or gone) |
 | chanop_borged_user | — | Always valid (audit record) |
 | chanop_dragged_user | — | Always valid (audit record) |
-| editor_removed_writeup | — | Always valid (historical record) |
+| editor_removed_writeup | ✓ | Writeup not republished (still a draft, or gone) |
 | experience | — | Always valid (XP changes are permanent) |
 | gp | — | Always valid (GP awards are permanent) |
 
@@ -367,7 +367,7 @@ The Settings page now displays user-friendly descriptions for each notification 
 4. Added friendly descriptions to Settings page
 5. ~~**Add Missing hourLimit**: Set defaults for voting and writeupedit~~ ✓ DONE
 6. ~~**Add Missing Tests**: Cross-user isolation and subscription filtering tests~~ ✓ DONE
-7. ~~**Migrate invalid_check to is_valid functions**~~ ✓ DONE - 15 validity check functions (socialbookmark's removed in #4332)
+7. ~~**Migrate invalid_check to is_valid functions**~~ ✓ DONE - 17 validity check functions (socialbookmark's removed in #4332; the two removal checks added in #4929)
 8. ~~**Restore producers lost in API migrations**~~ partially: favorite + newbiewriteup (#4314), newdiscussion (`notify_new_discussion`)
 
 ### Remaining Work

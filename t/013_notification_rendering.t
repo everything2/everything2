@@ -373,44 +373,28 @@ sub test_notification {
 }
 
 #############################################################################
-# Test: editor_removed_writeup notification
+# Test: editor/author removed writeup notifications
+# Args are what remove_writeup and unpublish_writeup send.
 #############################################################################
 
 {
-    my $args = { node_id => 505, title => 'Test Writeup', author => 'testuser' };
-    test_notification(
-        'editor_removed_writeup',
-        \&Everything::Delegation::notification::editor_removed_writeup,
-        $args,
-        qr/editor removed/i,
-        'with all fields'
-    );
-
-    # Test without title
-    $args = { node_id => 505 };
+    my $editor = $DB->getNode('root', 'user');
+    my $author = $DB->getNode('normaluser1', 'user');
+    my $args = { writeup_id => 505, title => 'Test Writeup (thing)', author_id => $author->{node_id},
+        editor_id => $editor->{node_id}, reason => 'off topic' };
     my $result = Everything::Delegation::notification::editor_removed_writeup($DB, $APP, $args);
-    ok(defined $result, "editor_removed_writeup: Handles missing title");
-    like($result, qr/your writeup/i, "editor_removed_writeup: Uses default title");
-}
+    is($result, "[root[user]] removed [Test Writeup] by [normaluser1[user]]: off topic",
+        'editor_removed_writeup: names the editor, the e2node, the author and the reason');
 
-#############################################################################
-# Test: author_removed_writeup notification
-#############################################################################
+    $result = Everything::Delegation::notification::editor_removed_writeup($DB, $APP, { writeup_id => 505 });
+    is($result, 'An editor removed a writeup', 'editor_removed_writeup: copes with missing fields');
 
-{
-    my $args = { node_id => 606, title => 'My Writeup' };
-    test_notification(
-        'author_removed_writeup',
-        \&Everything::Delegation::notification::author_removed_writeup,
-        $args,
-        qr/You removed/i,
-        'with title'
-    );
+    $result = Everything::Delegation::notification::author_removed_writeup($DB, $APP,
+        { writeup_id => 606, title => 'My Writeup', author_id => $author->{node_id} });
+    is($result, '[normaluser1[user]] removed [My Writeup]', 'author_removed_writeup: names the author and the e2node');
 
-    # Test without title
-    my $result = Everything::Delegation::notification::author_removed_writeup($DB, $APP, {});
-    ok(defined $result, "author_removed_writeup: Handles missing title");
-    like($result, qr/your writeup/i, "author_removed_writeup: Uses default title");
+    $result = Everything::Delegation::notification::author_removed_writeup($DB, $APP, {});
+    is($result, 'An author removed a writeup', 'author_removed_writeup: copes with missing fields');
 }
 
 #############################################################################

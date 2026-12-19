@@ -4441,7 +4441,7 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 | `POST /api/admin/node/:id/edit` | admins | `{ title?, maintainedby_user? }`; 409 on a duplicate title |
 | `GET`/`POST /api/admin/node/:id/basicedit` | admins | GET returns the raw node fields; POST `{ fields: { name: value } }` writes them |
 | `POST /api/admin/writeup/:id/insure` | editors | Toggles insurance on a writeup |
-| `POST /api/admin/writeup/:id/remove` | the author, or editors | `{ reason }` (required when an editor removes someone else's writeup). Returns the writeup to draft status (`private` for the author's own removal, `removed` for an editorial one) and records a node note |
+| `POST /api/admin/writeup/:id/remove` | the author, or editors | `{ reason }` (required when an editor removes someone else's writeup). Returns the writeup to draft status (`private` for the author's own removal, `removed` for an editorial one), records a node note and raises the "author/editor removed writeup" notification for the editors who follow removals. An editor can't remove someone else's insured writeup (`{success: 0, error: "Writeup is insured"}`); a writeup in a maintenance node costs its author no XP |
 | `POST /api/admin/remove_writeups` | editors | Bulk editorial removal: `{ writeup_ids: [...], reason }` or `{ author_id, reason }` (all of that author's writeups). Skips insured writeups; notifies authors unless they've opted out |
 | `POST /api/admin/writeup/:id/remove_vote` | admins | Removes the caller's own vote from the writeup |
 | `POST /api/admin/writeup/:id/remove_cool` | admins | Removes the caller's own C! from the writeup |
