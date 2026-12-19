@@ -2650,7 +2650,7 @@ All of these follow the 200 convention (`{success: 0, error}` on failure).
 
 ### POST /api/vote/writeup/:id
 
-Casts (or changes) a vote. Body: `{ "weight": 1 }` (upvote) or `{ "weight": -1 }` (downvote). Logged-in users only; you can't vote on your own writeup, repeat the same vote, or vote with no votes left. Returns `{success: 1, message, writeup_id, weight, votes_remaining, reputation, upvotes, downvotes}` (reputation figures are returned because you've now voted). An upvote gives the author 1 XP, taken back if you change it to a downvote; a new vote also has a chance (`voterExpChance` in the `vote settings` node) of earning you 1 GP.
+Casts (or changes) a vote. Body: `{ "weight": 1 }` (upvote) or `{ "weight": -1 }` (downvote). Logged-in users only; you can't vote on your own writeup, repeat the same vote, or vote with no votes left (changing a vote you've already cast uses none). Webster definitions and writeups marked `prevent_vote` (on the writeup or its e2node) take no votes (`error: "This writeup can't be voted on"`; the writeup's data carries `unvotable: 1` so the page shows no vote buttons), and a member whose voting is suspended is refused. A changed vote keeps its original `votetime` and records `revotetime`. Returns `{success: 1, message, writeup_id, weight, votes_remaining, reputation, upvotes, downvotes}` (reputation figures are returned because you've now voted). An upvote gives the author 1 XP, taken back if you change it to a downvote; a new vote also has a chance (`voterExpChance` in the `vote settings` node) of earning you 1 GP.
 
 ### GET /api/reputation/votes?writeup_id=N
 

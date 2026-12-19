@@ -62,6 +62,21 @@ sub cast_vote {
         ];
     }
 
+    # Webster definitions and writeups marked prevent_vote take no votes
+    if ( $self->APP->writeupIsUnvotable($writeup) ) {
+        return [
+            $self->HTTP_OK,
+            { success => 0, error => "This writeup can't be voted on" }
+        ];
+    }
+
+    if ( $self->APP->isSuspended( $user->NODEDATA, 'vote' ) ) {
+        return [
+            $self->HTTP_OK,
+            { success => 0, error => 'Your voting has been suspended' }
+        ];
+    }
+
     # Check if user has already voted
     my $existing_vote = $self->DB->sqlSelectHashref( '*', 'vote',
         'voter_user=' . $user->node_id . ' AND vote_id=' . $writeup_id );

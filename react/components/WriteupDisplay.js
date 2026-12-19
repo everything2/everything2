@@ -286,7 +286,8 @@ const WriteupDisplay = ({ writeup, user, showVoting = true, showMetadata = true,
   const isAuthor = !!(user && author && String(user.node_id) === String(author.node_id))
   // Use !! to ensure boolean (not 0) since user.editor/is_editor may be 0
   const isEditor = !!(user?.editor || user?.is_editor)
-  const canVote = !isGuest && !isAuthor
+  // Webster definitions and prevent_vote writeups take no votes
+  const canVote = !isGuest && !isAuthor && !writeup.unvotable
   // Out of votes: a new vote isn't possible, but a vote already cast can still be changed.
   const outOfVotes = canVote && !voteState.userVote && user?.votesleft != null && Number(user.votesleft) < 1
   const spentTitle = 'You have no votes left today'
