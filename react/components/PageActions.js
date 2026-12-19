@@ -96,7 +96,16 @@ const PageActions = () => {
  */
 const EditorCoolButton = ({ nodeId }) => {
   const [isCooled, setIsCooled] = useState(false)
+  // Only the editor who cooled a node can uncool it (the server decides; see can_uncool)
+  const [canUncool, setCanUncool] = useState(true)
+  const [cooledBy, setCooledBy] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
+
+  const applyState = (data) => {
+    setIsCooled(!!data.edcooled)
+    setCanUncool(!data.edcooled || !!data.can_uncool)
+    setCooledBy(data.edcooled_by?.title || null)
+  }
 
   // Fetch initial state
   useEffect(() => {
@@ -105,7 +114,7 @@ const EditorCoolButton = ({ nodeId }) => {
         const response = await fetch(`/api/cool/edcool/${nodeId}/status`)
         const data = await response.json()
         if (data.success) {
-          setIsCooled(data.edcooled)
+          applyState(data)
         }
       } catch (error) {
         console.error('Error fetching editor cool status:', error)
@@ -132,7 +141,7 @@ const EditorCoolButton = ({ nodeId }) => {
         throw new Error(data.error || 'Failed to toggle editor cool')
       }
 
-      setIsCooled(data.edcooled)
+      applyState(data)
     } catch (error) {
       console.error('Error toggling editor cool:', error)
       alert(`Failed to toggle editor cool: ${error.message}`)
@@ -144,8 +153,12 @@ const EditorCoolButton = ({ nodeId }) => {
   return (
     <button
       onClick={handleToggle}
-      disabled={isLoading}
-      title={isCooled ? 'Remove editor cool' : 'Add editor cool (endorsement)'}
+      disabled={isLoading || !canUncool}
+      title={
+        !isCooled ? 'Add editor cool (endorsement)'
+          : !canUncool ? `Editor cooled by ${cooledBy || 'another editor'}`
+            : 'Remove editor cool'
+      }
       className={`icon-btn e2-action-chip${isCooled ? ' icon-btn--gold' : ''}`}
     >
       {isCooled ? <FaStar /> : <FaRegStar />}
