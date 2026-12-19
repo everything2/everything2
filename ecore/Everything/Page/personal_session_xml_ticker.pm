@@ -45,18 +45,8 @@ sub generate_xml {
         return $self->xml_header() . $XG->e2session("\n", @content, "\n");
     }
 
-    # Inline borgcheck logic - updates borg status
-    if ($$VARS{borged}) {
-        my $t = time;
-        my $numborged = $$VARS{numborged} || 1;
-        $numborged *= 2;
-
-        if ($t - $$VARS{borged} >= 300 + 60 * $numborged) {
-            $$VARS{lastborg} = $$VARS{borged};
-            delete $$VARS{borged};
-            $self->DB->sqlUpdate('room', {borgd => '0'}, 'member_user=' . $self->DB->getId($USER));
-        }
-    }
+    # End a borg that has run out
+    $self->APP->expire_borg_if_due($USER, $VARS);
 
     push @content, "\n", $XG->borgstatus(
         {value => ($$VARS{borged} ? "1" : "0")},

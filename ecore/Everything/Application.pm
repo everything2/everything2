@@ -5278,11 +5278,14 @@ sub processMessageCommand
   $message =~ s/^\s+|\s+$//g;
   return unless $message ne '';
 
-  # Check if borged or suspended
-  return { success => 0, error => "You are borged, so you can't chat until the countdown ends." }
-    if $vars->{borged};
-  return { success => 0, error => 'You are suspended from public chat.' }
-    if $this->isSuspended($user, 'chat');
+  # A borged or chat-suspended member can't post to the room, but private-message commands
+  # still work, as they do from the compose box (#4834). A borg that has run out ends here
+  # rather than at the next page load.
+  Everything::setVars($user, $vars) if $this->expire_borg_if_due($user, $vars);
+  my $kept_out =
+      $this->borg_active($vars) ? q|You are borged, so you can't chat until the countdown ends. You can still /msg.|
+    : $this->isSuspended($user, 'chat') ? 'You are suspended from public chat. You can still /msg.'
+    : undef;
 
   # Normalize command synonyms
   $message =~ s/^\/(small|aside|ooc|whispers?|monologue)\b/\/whisper/i;
@@ -5302,6 +5305,28 @@ sub processMessageCommand
   if ($message =~ /^\/msg\s+(.+)/i || $message =~ /^\/tell\s+(.+)/i) {
     $result = $this->handlePrivateMessageCommand($user, $1, $vars);
   }
+  elsif ($message =~ /^\/invite\s+(\S+)/i) {
+    $result = $this->handleInviteCommand($user, $1, $vars);
+  }
+  elsif ($message =~ /^\/chatteroff/i) {
+    $result = $this->handleChatterOffCommand($user, $vars);
+  }
+  elsif ($message =~ /^\/chatteron/i) {
+    $result = $this->handleChatterOnCommand($user, $vars);
+  }
+  elsif ($message =~ /^\/(unignore|ignore)\s+(.+)/i) {
+    $result = $this->handleIgnoreCommand($user, $1, $2, $vars);
+  }
+  elsif ($message =~ /^\/help\s*(.*)$/i) {
+    $result = $this->handleHelpCommand($user, $1, $vars);
+  }
+  elsif ($message =~ /^\/macro\s+(.+)$/i) {
+    $result = $this->handleMacroCommand($user, $1, $vars);
+  }
+  elsif ($kept_out) {
+    # Everything below posts to the room or acts on it
+    return { success => 0, error => $kept_out };
+  }
   elsif ($message =~ /^\/me\s+(.+)/i || $message =~ /^\/me\'s\s+(.+)/i) {
     $result = $this->handleMeCommand($user, $message, $vars);
   }
@@ -5313,15 +5338,6 @@ sub processMessageCommand
   }
   elsif ($message =~ /^\/sanctify\s+(.+)/i) {
     $result = $this->handleSanctifyCommand($user, $1, $vars);
-  }
-  elsif ($message =~ /^\/invite\s+(\S+)/i) {
-    $result = $this->handleInviteCommand($user, $1, $vars);
-  }
-  elsif ($message =~ /^\/chatteroff/i) {
-    $result = $this->handleChatterOffCommand($user, $vars);
-  }
-  elsif ($message =~ /^\/chatteron/i) {
-    $result = $this->handleChatterOnCommand($user, $vars);
   }
   elsif ($message =~ /^\/borg\s+(\S+)/i) {
     $result = $this->handleBorgCommand($user, $message, $vars);
@@ -5337,15 +5353,6 @@ sub processMessageCommand
   }
   elsif ($message =~ /^\/sayas\s+(\S+)\s+(.+)$/si) {
     $result = $this->handleSayasCommand($user, $1, $2, $vars);
-  }
-  elsif ($message =~ /^\/(unignore|ignore)\s+(.+)/i) {
-    $result = $this->handleIgnoreCommand($user, $1, $2, $vars);
-  }
-  elsif ($message =~ /^\/help\s*(.*)$/i) {
-    $result = $this->handleHelpCommand($user, $1, $vars);
-  }
-  elsif ($message =~ /^\/macro\s+(.+)$/i) {
-    $result = $this->handleMacroCommand($user, $1, $vars);
   }
   elsif ($message =~ /^\/(whisper|sing|death|sings|me\'s)\s+/i) {
     # Commands that display in React Chatterbox with special formatting
@@ -5773,6 +5780,19 @@ sub handleBorgCommand
   return 1;
 }
 
+# Is a borg still running? `$vars->{borged}` is the unix timestamp of the borging; a
+# borg lasts 300 + 60*(2*numborged) seconds, counting numborged as 1 if it's unset
+# or not a number (VARS stores 0 as " "). A legacy `borged=1` flag reads as long
+# over. Pure: changes nothing. The chatterbox countdown uses the same formula.
+sub borg_active
+{
+  my ($this, $vars) = @_;
+  return 0 unless $vars && $vars->{borged};
+  my ($count) = ($vars->{numborged} // '') =~ /^\s*(-?\d+)\s*$/;
+  $count ||= 1;
+  return (time - $vars->{borged} < 300 + 60 * 2 * $count) ? 1 : 0;
+}
+
 # Expire a due borg. `$vars->{borged}` is the unix timestamp of the borging; a
 # borg lasts 300 + 60*(2*numborged) seconds. If that window has passed (or the
 # value is a legacy `1` flag, which always reads as long-expired), clear it,
@@ -5785,9 +5805,7 @@ sub expire_borg_if_due
   my ($this, $user, $vars) = @_;
   return 0 if $this->isGuest($user);
   return 0 unless $vars->{borged};
-
-  my $cooldown = 300 + 60 * (($vars->{numborged} || 1) * 2);
-  return 0 if time - $vars->{borged} < $cooldown;
+  return 0 if $this->borg_active($vars);
 
   $this->unborg_user($user, $vars);
   return 1;

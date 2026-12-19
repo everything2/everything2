@@ -372,24 +372,12 @@ sub is_borged
 {
   my ($self) = @_;
 
-  unless($self->VARS->{borged})
-  {
-    return;
-  }
+  return unless $self->VARS->{borged};
+  return 1 if $self->APP->borg_active($self->VARS);
 
-  my $t = time;
-  my $numborged = $self->VARS->{numborged};
-  $numborged ||= 1;
-  $numborged *=2;
-
-  if ($t - $self->VARS->{borged} < 300+60*$numborged) {
-    return 1;
-  } else {
-    $self->VARS->{lastborg} = $self->VARS->{borged};
-    delete $self->VARS->{borged};
-    $self->DB->sqlUpdate('room', {borgd => '0'}, 'member_user='.$self->node_id);
-    return 0;
-  }
+  # The borg has run out: end it (same as the page chrome and the chatterbox do)
+  $self->APP->unborg_user($self->NODEDATA, $self->VARS);
+  return 0;
 }
 
 sub level

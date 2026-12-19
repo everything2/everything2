@@ -164,7 +164,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `borged` | Timestamp | When the user was borged (expiry 300 + 60·2·numborged s) | - | Application.pm (`expire_borg_if_due`), API/feed_edb.pm |
+| `borged` | Timestamp | When the user was borged (expiry 300 + 60·2·numborged s; `borg_active` checks it) | - | Application.pm (`borg_active`, `expire_borg_if_due`), API/feed_edb.pm |
 | `numborged` | Integer | Borg count multiplier | 1 | Application.pm |
 | `lastborg` | Timestamp | Previous borg (set on expiry) | - | Application.pm |
 | `lockedin` | Timestamp | Locked in until | - | Page/go_outside.pm |
