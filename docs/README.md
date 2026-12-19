@@ -4,7 +4,7 @@ Technical reference and modernization planning for the Everything2 codebase.
 
 Most docs here describe the **current** state of the system or **active/deferred** forward work. Records of completed migrations are normally retired to git history (PSGI, the SecurityLog decoupling, the inline-styles refactor, etc.); the few still in the tree are grouped under "Historical records" below. For "what shipped recently," run `git log` rather than trusting any status line here.
 
-**Last verified:** 2026-12-05 (index re-checked: every file in `docs/` and `docs/spec/` is listed below; per-doc "Last verified" lines vary)
+**Last verified:** 2026-12-19 (index re-checked: every file in `docs/` and `docs/spec/` is listed below; every doc was re-checked against code on 2026-12-19 and carries that date where it has a "Last verified" line)
 
 ---
 
@@ -14,16 +14,16 @@ Most docs here describe the **current** state of the system or **active/deferred
 - **[Coding Standards](coding-standards.md)** — Perl/Moose/JS/React style and conventions
 - **[Code Coverage Guide](code-coverage.md)** — Coverage tooling (Devel::Cover + Jest)
 - **[React Testing](react-testing.md)** — Jest + React Testing Library patterns
-- **[Test Coverage Worklist](test-coverage-worklist.md)** — Routing-epoch test net: e2e/jest gaps and render-only Documents still to upgrade
+- **[Test Coverage Worklist](test-coverage-worklist.md)** — Current Perl/API/jest/Playwright/cron coverage figures, where to add tests next, and the routing-epoch test net
 
 ## Roadmap & strategy
 - **[Developer Roadmap](DEVELOPER-ROADMAP.md)** ⭐ — Strategic priorities, phase sequencing, current status
 - **[Modernization Dependency Tree](modernization-dependency-tree.md)** — Epoch tree: what unblocks what, with issue links
 - **[Modernization Priorities](modernization-priorities.md)** — Retired 13-priority plan; crosswalk to the dependency tree
-- **[Controller Rationalization Inventory](controller-rationalization-inventory.md)** — Living per-module sweep: zero param reads in controllers, shared roles, permission audit
+- **[Controller Rationalization Inventory](controller-rationalization-inventory.md)** — Living per-module sweep toward zero param reads in controllers (41 real pages left), shared roles, permission audit
 
 ## Architecture & API
-- **[API Documentation](API.md)** — Endpoint catalogue (hand-maintained; each controller's `routes()` is authoritative)
+- **[API Documentation](API.md)** — Endpoint catalogue for all 133 routed API modules (hand-maintained; each controller's `routes()` is authoritative)
 - **[API-Driven Architecture](api-driven-architecture.md)** — The controllers-return-data north star
 - **[PageState Design](pagestate-design.md)** — Chrome/content split + React-routing facade
 - **[PageState Key Tiers](pagestate-key-tiers.md)** — Each `window.e2` key classified by what it depends on (build/global/per-user/per-node) for the guest chrome cache (#4257)
@@ -32,8 +32,8 @@ Most docs here describe the **current** state of the system or **active/deferred
 ## Infrastructure & operations
 - **[Infrastructure Overview](infrastructure-overview.md)** — AWS/Fargate/RDS/Docker, deploy pipeline, rollback, log groups and alarms
 - **[Health Checks](health-checks.md)** — `Everything::HealthCheck` PSGI app + ECS/ALB health check config
-- **[Maintenance Jobs](maintenance-jobs.md)** — One-off in-VPC Fargate job runner via the `e2-maintenance-jobs` bucket (#4282), plus the current tomb-cleanup jobs
-- **[Cron Sidecar](cron-sidecar.md)** — As-built leader-elected cron runner in the webheads (sitemap stays on EventBridge)
+- **[Maintenance Jobs](maintenance-jobs.md)** — One-off in-VPC Fargate job runner via the `e2-maintenance-jobs` bucket (#4282), the tomb-cleanup jobs, and the `jobs/` scripts baked into the image (vote-XP backfill, rep/cools reconcile, nodepack builder)
+- **[Cron Sidecar](cron-sidecar.md)** — As-built leader-elected cron runner in the webheads (7 jobs; sitemap stays on EventBridge)
 - **[Cron Sidecar Design](cron-sidecar-design.md)** — Original cost rationale + design (#4246); historical
 
 ## Migrations & plans

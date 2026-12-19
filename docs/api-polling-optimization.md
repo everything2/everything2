@@ -3,10 +3,13 @@
 **Date**: 2025-11-24
 **Status**: Completed
 
-> **Status (verified 2026-11-16):** done (Nov 2025) — kept as a historical record. `usePolling`,
-> `useChatterPolling` and `useOtherUsersPolling` still take initial data and skip the mount fetch.
-> Line references below are stale. Follow-up: #4587 (consolidate all polling on `usePolling`; stop
-> mobile modals polling in background tabs).
+> **Status (verified 2026-12-19):** done (Nov 2025) — kept as a historical record. `usePolling`,
+> `useChatterPolling` and `useOtherUsersPolling` still take initial data and skip the mount fetch;
+> the server still seeds `e2.chatterbox.messages` via `getRecentChatter` inside
+> `buildNodeInfoStructure` (logged-in users only). Line references below are stale (the chatter seed
+> is now around `Application.pm` L8556, the `useChatterPolling` call around `Chatterbox.js` L206).
+> Follow-up: #4587, open (consolidate all polling on `usePolling`; stop mobile modals polling in
+> background tabs).
 
 ## Problem
 

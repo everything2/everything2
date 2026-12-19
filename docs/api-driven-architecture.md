@@ -1,10 +1,11 @@
 # Toward a 100% API-driven E2 — architecture & the I/O testing story
 
-> **Status (verified 2026-11-16):** living direction doc. Steps 0 and 1 are **done** (CGI removed #4244;
+> **Status (verified 2026-12-19):** living direction doc. Steps 0 and 1 are **done** (CGI removed #4244;
 > return-based controllers + capture deleted #4483). Step 2 is **partial** (guest chrome cached via
-> #4371; the structural `PageState` split is #4257, open). Step 3 is **well along**: 80 pages are pure
-> gates (#4513) and mutations are API-only (#4298), but 44 non-feed Page modules still read params.
-> Steps 4–5 (React-owned routing, delete page-render machinery) are **not started**.
+> #4371; the structural `PageState` split is #4257, open). Step 3 is **well along**: 81 pages are pure
+> gates in `Everything::PureGates` (#4513) and mutations are API-only (#4298), but ~41 non-feed Page
+> modules (58 counting the XML/Atom/JSON tickers) still read params. Steps 4–5 (React-owned routing,
+> delete page-render machinery) are **not started**: `react/` has no client router yet.
 
 **Status:** design / direction (2026-06-09). Written to think through the end state Jay
 described: *"start moving HTTP responses out of Controllers and finalize the move to a 100%
@@ -49,8 +50,8 @@ This is already *most* of the API shape — `Everything::API::*` controllers ret
 | Response format | ✅ `Everything::Response` (Plack::Response/Cookie::Baker) — CGI gone | unchanged |
 | Emission | ✅ controllers **return** an `Everything::Response`; app.psgi `finalize`s it — capture deleted (#4483) | unchanged |
 | API controllers | return `[status, body, headers]`; router prints | return `[status, body, signals]`; router builds `Everything::Response` |
-| Page controllers | 🟡 return `buildReactData` content; 80 are pure gates (`{type}` only); HTML shell still server-rendered | return content data; shell + data served via the API |
-| Page data (`e2` blob) | 🟡 `buildNodeInfoStructure` (~560 lines, Nov 2026) still builds it; guest chrome comes from the guestchrome datastash (#4371) | `PageState` → `/api/pagestate` (chrome) + `/api/nodes/:id` (content) |
+| Page controllers | 🟡 return `buildReactData` content; 81 are pure gates (`{type}` only); HTML shell still server-rendered | return content data; shell + data served via the API |
+| Page data (`e2` blob) | 🟡 `buildNodeInfoStructure` (~575 lines, Dec 2026) still builds it; guest chrome comes from the guestchrome datastash (#4371) | `PageState` → `/api/pagestate` (chrome) + `/api/nodes/:id` (content) |
 | Routing | ⬜ server decides page vs API; renders HTML per page | React owns routing; server serves a static shell + JSON |
 
 The end state: **the server serves a thin, cacheable React shell plus JSON from the same API the
@@ -86,8 +87,8 @@ become the same code path (fetch pagestate + node content).
    Chrome becomes `/api/pagestate`; content is `/api/nodes/:id`. (Design: the deferred
    `plack-request-migration.md` Appendix C.)
 
-3. **Controllers return content, not HTML.** 🟡 *mostly — pure gates (#4513) + no-params work; 44 Pages
-   still read params.* Each page controller's `display` returns its content
+3. **Controllers return content, not HTML.** 🟡 *mostly — pure gates (#4513) + no-params work; ~41 non-feed
+   Pages still read params.* Each page controller's `display` returns its content
    data + signals; the shell mounts with `pagestate + content`. Controllers stop touching HTML.
 
 4. **React-owned routing.** ⬜ *not started.* Once chrome/content are separate API resources, the client navigates by
@@ -104,8 +105,9 @@ The reason to do this is **granular, fast tests around inputs and outputs** — 
 architecture fights. Once the layers are clean, three test tiers fall out naturally:
 
 ### 1. Input layer — request parsing (already have the seam)
-The request is pure parsing (`PlackQuery` over `Plack::Request`). The **CGI↔Plack parity harness**
-(t/123) already pins the decode layer (params, multi-value, UTF-8, cookies, bodies) as a unit.
+The request is pure parsing (`PlackQuery` over `Plack::Request`). The request/response **contract test**
+(t/123; it replaced the CGI↔Plack parity scaffold once CGI was removed) plus t/122 and t/215 pin the
+decode layer (params, multi-value, UTF-8, cookies, bodies) as a unit.
 Add: a fixture-driven corpus of real request shapes → assert the normalized `(params, user,
 body, headers)` a controller would see. *Inputs validated once, as a layer.*
 
@@ -118,7 +120,7 @@ well-formed result.
 
 ### 3. Output layer — response building + contracts
 - **Response building:** given `[status, data, signals]`, assert the finalized PSGI response —
-  status, headers, Set-Cookie, body, compression. The `Everything::Response` parity tests (t/126)
+  status, headers, Set-Cookie, body, compression. The `Everything::Response` contract/parity tests (t/123, t/131)
   are the seed; this layer owns "did we emit the right HTTP."
 - **Contract tests:** once output is pure data, every endpoint's response gets a **schema/shape
   assertion** (a JSON-schema or a structural matcher per endpoint). New endpoints add a contract;

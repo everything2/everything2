@@ -1,6 +1,6 @@
 # One-off maintenance jobs (Fargate + single S3 bucket)
 
-**Last verified:** 2026-12-05
+**Last verified:** 2026-12-19
 
 Some maintenance has to run **inside the VPC** (to reach RDS) but we have no direct VPC
 access. This facility (#4282) runs a script inside a one-off Fargate task using the
@@ -20,8 +20,8 @@ role, and the same network as the app (RDS-reachable), with no infra changes.
   `E2_CLUSTER`, `E2_SERVICE`, `E2_TASKDEF`, `E2_JOBS_BUCKET`.
 
 For running an existing `cron/*.pl` script on demand, use `ops/cron-runner.rb --job <name>`
-instead (see [cron-sidecar.md](cron-sidecar.md)). Long jobs already in the repo (`jobs/`) run
-on `e2heavyjob-family`.
+instead (see [cron-sidecar.md](cron-sidecar.md)). Long jobs already in the repo (`jobs/`, baked
+into the image) run on `e2heavyjob-family`; see "Jobs in the image" below.
 
 ## Usage
 ```bash
@@ -77,3 +77,21 @@ in-VPC script reaching both prod and a temporary restored instance).
   password by email. Dry run unless
   `E2_APPLY=1`; `E2_TOMB_ONLY=<ids>` limits it. Prints only field names and counts. Covered by
   `t/237_tomb_credentials.t`.
+
+## Jobs in the image (`jobs/`)
+
+These ship in the e2app image, so they run with a command override on `e2heavyjob-family`
+(`/usr/bin/perl /var/everything/jobs/<name>.pl [flags]`) rather than through the S3 bucket.
+They take command-line flags, which `run-fargate-job.sh` can't pass (it only sets env vars).
+
+- **`jobs/job_backfill_vote_xp.pl`** (#4880) — one-time catch-up giving authors the 1 XP per
+  upvote that wasn't awarded while vote XP was off (Dec 2025 until #4865). Dry run by default;
+  `--apply` writes (only `user.experience`, via `adjustExp`) and records a marker under the
+  `vote_xp_backfill` key of the `vote settings` setting so it refuses to apply twice;
+  `--from`/`--to` change the UTC window, `--skip=<title>` adds accounts to skip. Covered by
+  `t/294_backfill_vote_xp.t`.
+- **`jobs/job_reconcile_rep_and_cools.pl`** — rebuilds `node.reputation`, `node.totalvotes`
+  and `writeup.cooled` from the `vote`/`coolwriteups` tables through `updateNode`. `--dry-run`
+  reports only; idempotent.
+- **`jobs/job_nodepack_builder.pl`** — exports the nodepack and uploads it to S3; launched by
+  `ops/nodepack-refresh.rb` (on `e2cron-family`).

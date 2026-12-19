@@ -1,6 +1,6 @@
 # Everything2 Quick Reference
 
-**Last verified:** 2026-12-05
+**Last verified:** 2026-12-19
 
 ## 🚀 Quick Start
 
@@ -68,7 +68,7 @@ react/                          # React frontend
 www/                           # Web-accessible files
 ├── css/                       # Stylesheets
 └── react/                     # Compiled React bundles
-t/                             # Perl test suite (NNN_name.t, ~250 files; runner t/run.pl)
+t/                             # Perl test suite (NNN_name.t, ~300 files; runner t/run.pl)
 docs/                          # Documentation (index: docs/README.md)
 cf/                            # CloudFormation template (everything2-production.json)
 cron/                          # Cron job scripts + cron_runner.pl
@@ -452,4 +452,4 @@ fields @timestamp, @message
 
 ---
 
-**Last verified:** 2026-12-05
+**Last verified:** 2026-12-19

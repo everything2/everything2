@@ -2,7 +2,7 @@
 
 This document describes the testing framework and best practices for testing React components in Everything2.
 
-**Last verified: 2026-11-16** (file count and e2e commands refreshed 2026-12-05) — Jest 29 + jsdom, React Testing Library 14 (React 18.3). ~316 `*.test.js` files under `react/` (recount: `find react -name '*.test.js' | wc -l`).
+**Last verified: 2026-12-19** — Jest 29 + jsdom, React Testing Library 14 (React 18.3). 333 `*.test.js` files under `react/` (recount: `find react -name '*.test.js' | wc -l`); 109 Playwright specs in `tests/e2e/` with shared fixtures in `tests/e2e/fixtures/` (`auth`, `content`, `demo`, `email`, `messages`, `notifications`, `signup`).
 
 ## Table of Contents
 

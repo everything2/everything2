@@ -3,7 +3,7 @@
 This document defines the global `window.e2` object that is available on every page load. Controllers and Page classes should use this data rather than duplicating it in `contentData`.
 
 **Generated**: 2025-01-10
-**Last verified: 2026-11-16** against `Everything::Application::buildNodeInfoStructure` (~L7901), the `Everything::PageState::_build_*` builders, and `Everything::Controller::layout`. See also [pagestate-key-tiers.md](../pagestate-key-tiers.md) (cache tiers) and [pagestate-design.md](../pagestate-design.md).
+**Last verified: 2026-12-19** against `Everything::Application::buildNodeInfoStructure` (~L8449), the `Everything::PageState::_build_*` builders, and `Everything::Controller::layout`. See also [pagestate-key-tiers.md](../pagestate-key-tiers.md) (cache tiers) and [pagestate-design.md](../pagestate-design.md).
 
 ---
 
@@ -118,7 +118,10 @@ These are available on every page load for all users.
 |----------|------|-------------|
 | `e2.chatterbox.borged` | int | Borg timestamp (0 if not borged) — drives the countdown |
 | `e2.chatterbox.numborged` | int | Borg count (default 1) |
-| `e2.chatterbox.roomName` | string | Current room name ("outside" if room 0) |
+| `e2.chatterbox.publicChatterOff` | boolean | User has turned public chatter off (`/chatteroff`) |
+| `e2.chatterbox.chatSuspended` | boolean | User is under a chat suspension |
+| `e2.chatterbox.easterEggs` | int | Easter egg count (for the `/egg` commands) |
+| `e2.chatterbox.roomName` | string | Current room name ("outside" if room 0; a deleted room moves the user back outside) |
 | `e2.chatterbox.roomTopic` | string | Current room topic |
 | `e2.chatterbox.messages` | array | Initial chatter (last `chatter_time_window_minutes`, default 5; up to 30) |
 | `e2.chatterbox.showMessagesInChatterbox` | int (0/1) | Show mini-messages in chatterbox |
@@ -178,7 +181,7 @@ Borg status moved from `epicenter.borgcheck` to `e2.chatterbox.borged`. Note: bu
 |----------|------|-------------|
 | `e2.randomNodes` | array | Random node suggestions |
 
-### Neglected Drafts (nodelet ID: 2051342)
+### Neglected Drafts (nodelet ID: 2051342; editors only)
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -276,7 +279,7 @@ Borg status moved from `epicenter.borgcheck` to `e2.chatterbox.borged`. Note: bu
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `e2.forReviewData` | object | Drafts/nodes awaiting review |
+| `e2.forReviewData` | object | Drafts awaiting review (non-editors get `{isEditor: 0}`) |
 
 ### Developer Nodelet (edev members with nodelet ID: 836984)
 

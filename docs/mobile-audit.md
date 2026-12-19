@@ -1,32 +1,32 @@
 # Mobile Optimization Audit Report
 
-**Generated:** 2026-11-16 (regenerated; previous run 2026-01-10 reported 220/255 with issues)
-**Last verified:** 2026-11-16
+**Generated:** 2026-12-19 (regenerated; the 2026-11-16 run reported 43 real components with issues, 33 of them duplicate H1s)
+**Last verified:** 2026-12-19
 **Tool:** `node tools/mobile-audit.js` (static scan of `react/components/Documents/*.js`; no browser)
 
-> **Count caveat:** the tool's glob also matches co-located `*.test.js` files (244 of the 479 counted), which inflates "Total" and the pass rate. Against the 235 real Document components, 43 have issues (~82% pass). The issue lists below contain only real components.
+> **Count caveat:** the tool's glob also matches co-located `*.test.js` files (246 of the 481 counted), which inflates "Total" and the pass rate. Against the 235 real Document components, 16 have issues (~93% pass). The issue lists below contain only real components.
 
 ## Summary
 
 | Metric | Count |
 |--------|-------|
-| Total document components | 479 |
-| Components with issues | 43 |
-| Components passing | 436 |
-| Pass rate | 91% |
+| Total document components | 481 |
+| Components with issues | 16 |
+| Components passing | 465 |
+| Pass rate | 97% |
 
 ## Issues by Type
 
 | Issue Type | Count | Severity | Description |
 |------------|-------|----------|-------------|
-| DUPLICATE_H1 | 33 | Warning | Component renders its own H1 when PageHeader already provides one |
+| DUPLICATE_H1 | 0 | Warning | Component renders its own H1 when PageHeader already provides one |
 | MISSING_USE_IS_MOBILE | 16 | Info | No responsive hook for mobile-specific styling |
 | HARDCODED_PADDING | 4 | Info | Fixed padding that doesn't adapt to mobile |
 | HARDCODED_MAX_WIDTH | 3 | Info | Fixed maxWidth that doesn't adapt to mobile |
 
 ---
 
-## Priority 1: Duplicate H1 Tags (33 files)
+## Priority 1: Duplicate H1 Tags (0 files)
 
 These components render their own `<h1>` tag, creating duplicate headings since PageHeader already renders the page title. This is a **user-visible issue** that affects both UX and accessibility.
 
@@ -49,41 +49,7 @@ These components render their own `<h1>` tag, creating duplicate headings since 
 
 ### Files to fix:
 
-| File | Status |
-|------|--------|
-| CategoryDisplay.js | ⬜ Pending |
-| CategoryEdit.js | ⬜ Pending |
-| Collaboration.js | ⬜ Pending |
-| CostumeRemover.js | ⬜ Pending |
-| Datastash.js | ⬜ Pending |
-| Dbtable.js | ⬜ Pending |
-| Debatecomment.js | ⬜ Pending |
-| DebatecommentEdit.js | ⬜ Pending |
-| DrNatesSecretLab.js | ⬜ Pending |
-| E2GiftShop.js | ⬜ Pending |
-| E2client.js | ⬜ Pending |
-| EditWeblogMenu.js | ⬜ Pending |
-| EditorBeta.js | ⬜ Pending |
-| EverythingPollArchive.js | ⬜ Pending |
-| EverythingPollCreator.js | ⬜ Pending |
-| EverythingPollDirectory.js | ⬜ Pending |
-| EverythingQuoteServer.js | ⬜ Pending |
-| NewUserImages.js | ⬜ Pending |
-| NodeBackup.js | ⬜ Pending |
-| QuickRename.js | ⬜ Pending |
-| RecalculateXp.js | ⬜ Pending |
-| RecalculatedUsers.js | ⬜ Pending |
-| SQLPrompt.js | ⬜ Pending |
-| SanctifyUser.js | ⬜ Pending |
-| Settings.js | ⬜ Pending |
-| TopicArchive.js | ⬜ Pending |
-| UnimplementedPage.js | ⬜ Pending |
-| UserEdit.js | ⬜ Pending |
-| UserEditVars.js | ⬜ Pending |
-| UserSearch.js | ⬜ Pending |
-| VotingExperienceSystem.js | ⬜ Pending |
-| WharfingerLinebreaker.js | ⬜ Pending |
-| WhatDoesWhat.js | ⬜ Pending |
+None. The 33 duplicate headings listed in the 2026-11-16 run were removed in #4903.
 
 ---
 
@@ -152,9 +118,9 @@ These components have inline styles but don't use the `useIsMobile` hook for res
 
 ## How to Use This Report
 
-1. **Start with Priority 1** (Duplicate H1s) - these are user-visible issues
+1. **Start with Priority 1** (Duplicate H1s) - these are user-visible issues (currently none)
 2. **Verify programmatically** with `node tools/mobile-layout-checker.js [url]` (dev only; checks overflow, touch targets, text size via computed styles) — fall back to `node tools/browser-debug.js screenshot-mobile [url]` only for spot checks
-3. **Mark items complete** by changing ⬜ to ✅ in this document
+3. **Mark items complete** by ticking the checkbox in this document
 4. **Re-run audit** periodically: `node tools/mobile-audit.js --markdown > docs/mobile-audit.md`
 
 ## Related Tools

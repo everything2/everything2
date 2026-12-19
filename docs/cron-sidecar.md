@@ -1,7 +1,7 @@
 # In-Webhead Cron Sidecar — as-built reference
 
 **Status**: **live in prod** (#4246; cutover #4252; the scheduled-cron EventBridge rules are deleted). Sitemap generation is the one exception: it still runs as a nightly EventBridge → Fargate task (#4431).
-**Last verified:** 2026-11-16
+**Last verified:** 2026-12-19
 **Supersedes the architecture in** [cron-sidecar-design.md](cron-sidecar-design.md) (that's the original proposal/cost rationale; the final build uses the `run_once` periodic model below, not the persistent-leader model sketched there).
 
 E2's scheduled cron jobs run **on the webhead tasks** instead of as per-fire EventBridge → Fargate launches. This removed most of the scheduled-cron Fargate cost (~$840/yr + ~4 public IPs) by running the jobs on hardware that's already paid for.
@@ -22,7 +22,7 @@ Validated in prod: killing the current leader task left cron continuity intact (
 
 | Module | Role |
 |---|---|
-| `Schedule.pm` | The 6-job registry (argv, cadence, timeout) + `due()`/`prev_fire()` timing. Schedule lives in **code**. |
+| `Schedule.pm` | The 7-job registry (argv, cadence, timeout) + `due()`/`prev_fire()` timing. Schedule lives in **code**. |
 | `State.pm` | Reads/writes the `cron_state` + `cron_leader` tables: `mark_started` / `mark_finished` / `mark_seen` / `heartbeat_leader` / `snapshot`. DATETIMEs stored, read back as epoch via `UNIX_TIMESTAMP` so the rest works in epochs. |
 | `Health.pm` | Pure wedge evaluator: `evaluate(snapshot, now)` → per-job verdict (`ok`/`running`/`hung`/`overdue`/`failing`) + leader-stale → overall (`ok`/`degraded`/`down`) + `wedged`/`failing` lists. No DB, no clock — both injected, so it's unit-tested and reusable. |
 | `Runner.pm` | The engine: `run_once` (lock → run due jobs → release), fork+exec with per-job timeout-kill, init-on-first-sight, leader heartbeat, CloudWatch metric emit. |
@@ -31,7 +31,7 @@ Entry point: `cron/cron_runner.pl` (`initEverything` → `Runner->new(dry_run, j
 
 Supervisor: `docker/e2app/apache2_wrapper.rb` spawns `while true; do cron_runner.pl [--dry-run]; sleep 60; done` next to the Starman supervisor.
 
-Tests: `t/128_cron_schedule.t`, `t/129_cron_health.t`, `t/130_cron_state.t`.
+Tests: `t/128_cron_schedule.t`, `t/129_cron_health.t`, `t/130_cron_state.t`; the achievements job has `t/279_cron_achievements.t`.
 
 ## Tables (`nodepack/dbtable/cron_state.xml`, `cron_leader.xml`)
 
@@ -47,7 +47,7 @@ Tests: `t/128_cron_schedule.t`, `t/129_cron_health.t`, `t/130_cron_state.t`.
 | datastash-lengthy | every 6 h | 1800s | `cron_datastash.pl --lengthy` |
 | iqm-recalc | daily | 900s | `cron_iqm_recalculate.pl` |
 | clean-old-rooms | daily | 300s | `cron_clean_old_rooms.pl` |
-| achievements | daily | 600s | `cron_achievements.pl` (members seen in the last two days) |
+| achievements | daily | 600s | `cron_achievements.pl` (members seen in the last two days; added with the achievements refactor, #4866) |
 | chatterbox-cleanup | hourly (`50 * * * *`) | 120s | `cron_clean_cbox.pl` |
 
 The jobs are the **existing** `cron/*.pl` scripts, unchanged — the runner fork+execs them, so a job crash/leak is isolated from the runner.

@@ -1,7 +1,7 @@
 # PageState key tiers — data-dependency classification
 
 **Status:** working spec for the chrome/content cache split (#4257); de-duplication home **#3981** (which also owns the React-side `is_admin`-vs-`e2.user.admin` dedup).
-**Last verified: 2026-11-16** against `Everything::Application::buildNodeInfoStructure` (~L7901), `Everything::PageState`, `NodeBase::cached_stash`. Line numbers in older notes below were from June 2026 and have drifted; builders are now referenced by name.
+**Last verified: 2026-12-19** against `Everything::Application::buildNodeInfoStructure` (~L8449), `Everything::PageState`, `NodeBase::cached_stash`. Line numbers in older notes below were from June 2026 and have drifted; builders are now referenced by name.
 **Method:** every key in the `e2` blob classified by *what its value actually depends on*, not by the legacy `@CHROME_KEYS`/`@CONTENT_KEYS` cut (which was "page frame vs node content" and is wrong on ~6 keys — see Misclassifications).
 
 ## The four tiers
@@ -57,7 +57,7 @@ The whole point: **a key's tier is the cache it belongs in.** `@CHROME_KEYS` fus
 | `epicenter` | `_build_epicenter` | user control nodelet |
 | `forReviewData` | `buildForReviewData($USER)` | per-role (editors); empty otherwise |
 | `otherUsersData` | `buildOtherUsersData($USER)` | code marks AMBIGUOUS; second (pagenodelets) gate now uses `//=` so it's built once |
-| `chatterbox` | inline `$e2->{chatterbox}->{...}` | **hybrid**: room (per-room) + miniMessages/borged (per-user). Room build is skipped for guests (#4419) |
+| `chatterbox` | inline `$e2->{chatterbox}->{...}` | **hybrid**: room (per-room) + miniMessages/borged/numborged/publicChatterOff/chatSuspended/easterEggs (per-user). Room build is skipped for guests (#4419) |
 | `masterControl` | `_build_masterControl` (editor/admin gate) | ⚠ **really per-node + role-gate**, not chrome — see Misclassifications |
 
 ### per-node — fresh per request / node-cache
@@ -121,7 +121,7 @@ Cross-controller sweep (Page/Controller/API). **No `Controller/*.pm` writes the 
 | `news` (`frontpagenews`) | `PageState::_build_news` (reads `cached_stash("frontpagenews")`) | `welcome_to_everything.pm:116`, `guest_front_page.pm:146` |
 | `daylogLinks`, `creamofthecool` | `_build_stash` | `welcome_to_everything.pm` (28–148) |
 
-So a guest front-page hit read `frontpagenews`/`coolnodes`/`staffpicks` **twice** — and because node 124/2030780's types (superdocnolinks/fullpage) are in `%GUEST_CACHE_REACT_TYPES`, the blob *also* bypasses the guest chrome cache (still true 2026-11). The double *decode* is resolved by `cached_stash` (below); the double read/assembly remains.
+So a guest front-page hit read `frontpagenews`/`coolnodes`/`staffpicks` **twice** — and because node 124/2030780's types (superdocnolinks/fullpage) are in `%GUEST_CACHE_REACT_TYPES`, the blob *also* bypasses the guest chrome cache (still true 2026-12). The double *decode* is resolved by `cached_stash` (below); the double read/assembly remains.
 
 **Nodelet-vs-pagenodelet double-gate inside `buildNodeInfoStructure`.** Three keys are gated twice — once on the user's sidebar `$nodelets`, once on a page's `pagenodelets` — and the second call silently overwrites the first, so the first call's query is pure waste whenever both fire (a fullpage/superdoc whose `pagenodelets` overlaps the user's sidebar):
 | key | gate 1 | gate 2 |

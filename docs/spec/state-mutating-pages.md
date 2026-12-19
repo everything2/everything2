@@ -1,7 +1,7 @@
 # State-mutating Documents → API migration tracking
 
 **Started:** 2026-06-27 (during the #4390 contentData-dedup sweep)
-**Last verified: 2026-12-05** (grep of `ecore/Everything/Page/*.pm` for `setVars`/`sqlInsert`/`sqlUpdate`/`sqlDelete`/`nukeNode`/`adjustGP`/`updateNode`/`insertNode`/`group_add`/`group_remove` and in-memory `$VARS->{x} =` writes)
+**Last verified: 2026-12-19** (grep of `ecore/Everything/Page/*.pm` for `setVars`/`sqlInsert`/`sqlUpdate`/`sqlDelete`/`nukeNode`/`adjustGP`/`updateNode`/`insertNode`/`group_add`/`group_remove` and in-memory `$VARS->{x} =` writes)
 **Feeds:** roadmap step 2 (skinny controllers → APIs → React) and the React-routing flip.
 
 ## Why this list
@@ -12,7 +12,7 @@ everything_s_most_wanted, #4198). This file tracks which Documents mutate state 
 
 Status legend: ✅ API-driven · — read-only (no mutation).
 
-## Current state (2026-12-05; unchanged since 2026-11-16)
+## Current state (2026-12-19)
 
 The render-time mutation thread is **closed**. The #4416 audit (2026-06-29) found 17 Pages that wrote
 state while rendering; all were moved to APIs between #4416 and #4481 (e.g. `ip_blacklist` #4464,
@@ -22,14 +22,14 @@ become **pure gates**: no `Everything::Page::*` module at all, just an entry in
 `ecore/Everything/PureGates.pm` (served by `Everything::PureGatePage`, #4513), with React + an API owning
 everything.
 
-Remaining write calls in `Everything::Page::*` (both intentional framework/display side effects, not user actions):
+No `Everything::Page::*` module calls a DB write helper directly any more. Remaining side effects (intentional framework/display behaviour, not user actions):
 
 | Page | Write | Notes |
 |---|---|---|
-| `personal_session_xml_ticker` | `sqlUpdate room.borgd` + `$VARS` borg fields | Inline borg-expiry check (same logic as `Everything::Application` borg expiry). Candidate to call the Application method instead of inlining. |
+| `personal_session_xml_ticker` | via `Application::expire_borg_if_due` | Ends a borg whose countdown has run out (shared with the chatter path since #4834/#4924; the inline `sqlUpdate` is gone). |
 | `guest_front_page` | in-memory `$VARS->{nodelets}` | Seeds guest nodelet list for chrome generation; not a user mutation. |
 
-Param readers: 60 of 175 `Everything::Page::*` modules still read request params (11 are XML tickers);
+Param readers: 61 of 174 `Everything::Page::*` modules still read request params (`->param(` / `$query`; 13 are XML/JSON tickers);
 none of them write. Moving those params into React is the "no params in controllers" goal, tracked under
 the React-routing epoch rather than here.
 
@@ -41,7 +41,7 @@ The legacy `op eq ...` strings formerly in `Application.pm` are gone (opcode rem
 
 ## Per-page log (historical, from the #4390 sweep)
 
-Statuses below are updated to 2026-11-16; all mutating rows are now API-driven.
+Statuses below were last updated 2026-11-16; all mutating rows are API-driven.
 
 | Page | Mutates? | What it changes | API |
 |---|---|---|---|

@@ -1,8 +1,8 @@
 # React 19 Migration Plan
 
-> **Status (verified 2026-11-16): NOT started — still a live plan.** `package.json` pins `react`/`react-dom` at `~18.3.1` and `@testing-library/react` at `^14.3.1`. The original "blocked by" items (nodelet React migration, Mason2 elimination, legacy.js cleanup) are all done, so nothing on that list blocks this any more; the only hard technical blocker is still `react-collapsible` (peer range `~15 || ~16 || ~17 || ~18`), used solely in `react/components/NodeletContainer.js`. Counts and checklists below are from Nov 2025 — see "Current State (Nov 2026)" for refreshed numbers. Timeline/quarter targets in this doc are historical.
+> **Status (verified 2026-12-19): NOT started — still a live plan.** `package.json` pins `react`/`react-dom` at `~18.3.1` and `@testing-library/react` at `^14.3.1`. The original "blocked by" items (nodelet React migration, Mason2 elimination, legacy.js cleanup) are all done, so nothing on that list blocks this any more; the only hard technical blocker is still `react-collapsible` (peer range `~15 || ~16 || ~17 || ~18`), used solely in `react/components/NodeletContainer.js`. Counts and checklists below are from Nov 2025 — see "Current State (Dec 2026)" for refreshed numbers. Timeline/quarter targets in this doc are historical.
 
-**Last verified**: 2026-11-16
+**Last verified**: 2026-12-19
 **Priority**: Medium (unscheduled)
 **Estimated Effort**: 5-7 hours (Nov 2025 estimate; the test suite is now ~50x larger, so budget more for test fallout)
 **Blocked By**: `react-collapsible` replacement only
@@ -18,14 +18,14 @@ Everything2's React codebase is in excellent shape for React 19 migration. **One
 
 ## Current State Analysis
 
-### Current State (Nov 2026)
+### Current State (Dec 2026)
 
-| Item | Nov 2025 | Nov 2026 |
+| Item | Nov 2025 | Dec 2026 |
 |------|----------|----------|
-| React component files (non-test, `react/components/`) | 37 | ~349 |
-| Jest suites / tests | 53 tests | 313 suites / 2789 tests, all passing |
+| React component files (non-test, `react/components/`) | 37 | ~352 |
+| Jest suites | 53 tests | ~333 `*.test.js` suites under `react/` |
 | `react-collapsible` usage | NodeletContainer | NodeletContainer only (still the blocker) |
-| PropTypes | none | 1 file (`Documents/PitOfAbomination.js`, imports `prop-types` transitively — not a direct dependency). React 19 ignores `propTypes`; delete rather than migrate |
+| PropTypes | none | 4 files (`Documents/PitOfAbomination.js`, `UserSearchInput.js`, `UserInteractions/UserInteractionsManager.js`, `UserInteractions/FavoriteUsersManager.js`; `prop-types` is resolved transitively — not a direct dependency). React 19 ignores `propTypes`; delete rather than migrate |
 | `defaultProps` / string refs / `findDOMNode` / `ReactDOM.render` | none | still none (`react/index.js` uses `createRoot`) |
 | Other React-dependent libs | react-modal, react-idle-timer | + TipTap v3 (`@tiptap/react` 3.32, supports React 17–19), `@dnd-kit/*` (React >=16.8) |
 | `react/test-setup.js` `ReactDOM.render` warning filter | present | still present (step 1.2 still applies) |

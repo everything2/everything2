@@ -2,7 +2,7 @@
 
 **Purpose**: Allow users to create curated lists of related nodes
 **Status**: Implemented (React UI + `Everything::API::category` backend)
-**Last verified**: 2026-11-16
+**Last verified**: 2026-12-19
 
 ---
 
@@ -126,8 +126,8 @@ This returns the categories the current node is already in. Candidate categories
 ### UI
 
 - Lists current categories, linked, with "by [author]" attribution and a remove button where `can_remove`
-- "Add to category" opens a modal with search filter, grouped into your / public / (editors) other categories
-- "Create new category" link to the create_category page
+- "Add to category" opens a modal with search filter, grouped into your / public / (editors) other categories (Level 2+ or editors only)
+- "Create new category" link to the create_category page (same rule)
 
 ---
 
@@ -146,7 +146,12 @@ On success the API returns `{ success: 1, category_title }` and the React UI upd
 
 ### Permission Check
 
-Permission lives in the API (`add_member` in `ecore/Everything/API/category.pm`). A user can add to a category if any of: they are an editor; the category is public (owned by Guest User); they own the category; or they belong to the usergroup that maintains it.
+Permission lives in `Everything::Application` and is shared by the API, `display_categories`, and the create page (#4872):
+
+- `can_add_to_categories($user)`: signed in, and Level 2 or an editor.
+- `can_add_to_category($user, $category)`: the above, then editors anywhere; otherwise the category is public (owned by Guest User), the user owns it, or the user is in the maintaining usergroup.
+
+`add_member` checks both. React mirrors the first rule with `canAddToCategories(user)` (exported from `AddToCategoryModal.js`) to decide whether to offer the add button and the "Create new category" link; below Level 2 the nodelet shows a note instead.
 
 ---
 
@@ -164,7 +169,7 @@ Returns form data:
 }
 ```
 
-(The page also returns `error`/`mustLogin` for guests, `error`/`forbidden` for users with a `nodelock` row, and `{ type, needs_level => 1 }` for members below Level 2 who aren't content editors: creating a category follows the same rule as adding to one (#4872), so the page shows a note instead of the form and `POST /api/category/create` refuses. The viewer's id and title come from the global `user` prop.)
+(Guests never reach `buildReactData`: the page uses `Everything::Security::NoGuest`, which redirects them to the login page and back (#4895). The page returns `error`/`forbidden` for users with a `nodelock` row, and `{ type, needs_level => 1 }` for members below Level 2 who aren't content editors: creating a category follows the same rule as adding to one (#4872), so the page shows a note instead of the form and `POST /api/category/create` refuses. The viewer's id and title come from the global `user` prop.)
 
 ### React Form: CreateCategory.js
 
@@ -180,7 +185,7 @@ Submit:
 // → { success: 1, node_id, maintainer }  or  { success: 1, node_id, existing: 1 } if the title already exists
 ```
 
-The API validates that the maintainer is the creator, Guest User ("Any Noder"), or a usergroup the creator belongs to, then redirects the browser to `/node/<node_id>`.
+The API validates that the maintainer is the creator, Guest User ("Any Noder"), or a usergroup the creator belongs to; on success the form sends the browser to `/node/<node_id>`. Every refusal comes back as HTTP 200 `{ success: 0, error }`, and the form shows the message in an inline `role="alert"` box above the submit button (no `alert()` dialogs, #4663/#4921). Client-side checks (empty name/description) use the same box.
 
 TinyMCE has been removed site-wide; `settings_useTinyMCE` is deprecated.
 
@@ -232,4 +237,4 @@ The user profile (`Everything::Controller::user`) lists categories from `Everyth
 
 ---
 
-*Last verified: 2026-11-16 (nodelet now shows current memberships; creation via `/api/category/create`; description editor is TipTap — TinyMCE gone)*
+*Last verified: 2026-12-19 (shared Level-2 add/create rule #4872; guests redirected by `NoGuest` #4895; inline create errors #4921)*

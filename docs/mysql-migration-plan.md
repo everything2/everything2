@@ -1,6 +1,6 @@
 # MySQL 8.4 Migration — COMPLETE
 
-> **Status (verified 2026-11-16):** done in #4226 — kept as a historical record. Follow-ups below
+> **Status (verified 2026-12-19):** done in #4226 — kept as a historical record. Follow-ups below
 > re-checked against GitHub.
 
 **Status:** ✅ **Done 2026-06-07.** Production cut over from MySQL 8.0.44 to **8.4.9** (in-place RDS

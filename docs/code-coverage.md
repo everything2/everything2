@@ -1,6 +1,6 @@
 # Code Coverage for Everything2
 
-**Last verified: 2026-12-07** (numbers and badge script)
+**Last verified: 2026-12-19** (tooling and suite sizes; the coverage figures are from the last `--coverage` run, 2026-12-07)
 
 ## Overview
 
@@ -15,7 +15,7 @@ Everything2 uses [Devel::Cover](https://metacpan.org/pod/Devel::Cover) for Perl 
 
 The Perl figure covers the `ecore/` modules the tests load and leaves out the test files. Figures before 2026-12-07 (such as 53.1% in June 2026) came from Devel::Cover's overall total, which mixes in branches, conditions and any test files it recorded, so they can't be compared directly.
 
-Suite size on 2026-12-07: 274 Perl test files (`t/*.t`), and 318 Jest test files with 2859 tests.
+Suite size at that run: 274 Perl test files (`t/*.t`) and 318 Jest test files with 2859 tests. On 2026-12-19 there are 296 Perl test files and 333 Jest test files; rerun `./docker/devbuild.sh --coverage` to refresh the figures.
 
 ### History: how coverage started working (Dec 2025)
 

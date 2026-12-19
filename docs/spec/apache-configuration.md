@@ -1,6 +1,6 @@
 # Apache2 Production Configuration
 
-**Last verified:** 2026-11-16 (against `etc/templates/apache2.conf.erb` and `docker/e2app/`)
+**Last verified:** 2026-12-19 (against `etc/templates/apache2.conf.erb` and `docker/e2app/`)
 
 ## Overview
 
@@ -439,7 +439,7 @@ The `<VirtualHost _default_:80>` block in `apache2.conf.erb` provides:
 
 Ruby container entrypoint:
 1. In prod, downloads secrets from the private secrets bucket into `/etc/everything/`; in dev, writes the dev DB password and sets up `/tmp/development.log`
-2. Renders `/var/bootstrap/etc/apache2.conf.erb` (a copy of `etc/templates/apache2.conf.erb`) to `/etc/apache2/apache2.conf`; the template reads `etc/apache_blocks.json` and fetches AWS IP ranges
+2. Renders `/var/bootstrap/etc/apache2.conf.erb` (a copy of `etc/templates/apache2.conf.erb`) to `/etc/apache2/apache2.conf`; the template reads `etc/apache_blocks.json` (it no longer fetches AWS IP ranges; `mod_remoteip` trusts only private and loopback hops)
 3. Spawns a supervised Starman loop on `127.0.0.1:5000` (`STARMAN_WORKERS`, `STARMAN_MAX_REQUESTS`)
 4. Spawns the cron sidecar loop (always in dev; in prod only with `E2_CRON_ENABLED=1`)
 5. Execs Apache in the foreground
@@ -487,4 +487,4 @@ Ruby container entrypoint:
 
 ---
 
-*Last verified: 2026-11-16 (post-PSGI: Apache is a pure mpm_event reverse proxy to Starman; mod_perl removed)*
+*Last verified: 2026-12-19 (post-PSGI: Apache is a pure mpm_event reverse proxy to Starman; mod_perl removed)*

@@ -103,6 +103,19 @@ describe('Settings save contract', () => {
     expect(screen.queryByText(/saved successfully/i)).toBeNull()
   })
 
+  it('saves the chatterbox typo check toggle as noTypoCheck', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
+    render(<Settings data={baseData({ defaultTab: 'advanced' })} user={user} />)
+
+    const box = screen.getByRole('checkbox', { name: /don't check my chatter for typos/i })
+    expect(box).not.toBeChecked()
+    fireEvent.click(box)
+    fireEvent.click(saveBtn())
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/preferences/set', expect.objectContaining({ method: 'POST' })))
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ noTypoCheck: 1 })
+  })
+
   it('profile tab shows the current image from the URL the server builds (#4643)', () => {
     const url = 'https://s3-us-west-2.amazonaws.com/hnimagew.everything2.com/tester?v=1731772640'
     const { container } = render(<Settings data={baseData({ defaultTab: 'profile', profileData: { email: 'a@b.c', imgsrc: '/tester?v=1731772640', imgsrc_url: url } })} user={user} />)

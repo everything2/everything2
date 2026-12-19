@@ -1,6 +1,6 @@
 # Step 1 — Return-based controllers (retire the STDOUT capture)
 
-> **Status (verified 2026-11-16):** done in #4483 — kept as a historical record. `app.psgi` finalizes
+> **Status (verified 2026-12-19):** done in #4483 — kept as a historical record. `app.psgi` finalizes
 > the returned `Everything::Response` on both paths and has no STDOUT capture. The "Current state — half
 > done" and touch-point sections below describe the pre-change code (line numbers are stale).
 

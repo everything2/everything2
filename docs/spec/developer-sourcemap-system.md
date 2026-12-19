@@ -2,7 +2,7 @@
 
 **Purpose**: Link E2 pages to their source code components on GitHub
 **Status**: Implemented and active
-**Last verified**: 2026-11-16
+**Last verified**: 2026-12-19
 
 ---
 
@@ -28,7 +28,7 @@ This replaces the legacy "view code" pages that showed raw Perl source in the br
 | `buildSourceMap()` | `ecore/Everything/Application.pm` | Generates source map data |
 | `Developer` nodelet | `react/components/Nodelets/Developer.js` | UI with "View Source Map" button |
 | `SourceMapModal` | `react/components/Developer/SourceMapModal.js` | Modal wrapper |
-| `SourceMapDisplay` | `react/components/Developer/SourceMapDisplay.js` | Shared list renderer (icons, GitHub links); also used inline by system-node Documents (`Htmlcode`, `Htmlpage`, `Maintenance`, `Nodelet`, `Nodetype`, `Notification`, `Schema`, `Stylesheet`) |
+| `SourceMapDisplay` | `react/components/Developer/SourceMapDisplay.js` | Shared list renderer (icons, GitHub links); also used inline by system-node Documents (`Achievement`, `Container`, `Htmlcode`, `Htmlpage`, `Maintenance`, `Nodelet`, `Nodetype`, `Notification`, `Schema`, `Stylesheet`) |
 | Per-type controllers | `ecore/Everything/Controller/{achievement,container,htmlcode,maintenance,nodelet,nodetype,notification,schema,stylesheet}.pm` | Build their own `sourceMap` for the inline display |
 
 ### Data Flow
@@ -184,12 +184,12 @@ Converts node titles to snake_case Page file names:
 
 | File | Purpose |
 |------|---------|
-| `ecore/Everything/Application.pm` | `buildSourceMap()`, `titleToComponentName()`, `titleToPageFile()` (~lines 8597-8750) |
+| `ecore/Everything/Application.pm` | `buildSourceMap()`, `titleToComponentName()`, `titleToPageFile()` (~lines 9160-9310) |
 | `react/components/Developer/SourceMapDisplay.js` | Shared renderer |
 | `react/components/Nodelets/Developer.js` | Developer nodelet with Source Map button |
 | `react/components/Developer/SourceMapModal.js` | Modal component |
 | `react/components/Developer/SourceMapModal.test.js` | Modal tests |
-| `ecore/Everything/Controller.pm` | Passes sourceMap to Developer nodelet (~line 245) |
+| `ecore/Everything/Controller.pm` | Passes sourceMap to Developer nodelet (`layout`, ~line 262) |
 
 ---
 
@@ -203,4 +203,4 @@ Converts node titles to snake_case Page file names:
 
 ---
 
-*Last updated: December 2025; verified against code 2026-11-16*
+*Last updated: December 2025; verified against code 2026-12-19*

@@ -4,12 +4,12 @@
 `Everything::PageState`, #4257/#4367); guest-chrome caching BUILT as a DataStash (#4369/#4371).
 Originally a spike/proposal (2026-06-10). This is **Step 2** of
 [api-driven-architecture.md](api-driven-architecture.md).
-**Last verified: 2026-11-16** against `Everything::Application::buildNodeInfoStructure`,
+**Last verified: 2026-12-19** against `Everything::Application::buildNodeInfoStructure`,
 `Everything::PageState`, `Everything::API::pagestate`, `Everything::Controller::layout`,
 `Everything::DataStash::guestchrome`.
 
 > **Where it landed vs. this proposal (read first):**
-> - The blob is still assembled by `buildNodeInfoStructure` (`Application.pm` ~L7901, now ~560 lines,
+> - The blob is still assembled by `buildNodeInfoStructure` (`Application.pm` ~L8449, now ~575 lines,
 >   down from 946). Builders moved to `PageState` so far: `_build_news`, `_build_statistics`,
 >   `_build_stash`, `_build_recentNodes`, `_build_favoriteWriteups`, `_build_personalLinks`,
 >   `_build_currentPoll`, `_build_epicenter`, `_build_masterControl`, `_build_user`,
@@ -31,7 +31,7 @@ Originally a spike/proposal (2026-06-10). This is **Step 2** of
 ## The problem in one paragraph
 
 Every server-rendered page calls `Everything::Application::buildNodeInfoStructure` — at the time a
-**946-line god-method** (now ~560 lines at `Application.pm` ~L7901) that assembles a single 44-key `e2` blob mixing two very
+**946-line god-method** (now ~575 lines at `Application.pm` ~L8449) that assembles a single 44-key `e2` blob mixing two very
 different things: the **per-user chrome** (nodelets, identity, messages, epicenter — the same on
 every page this user loads) and the **per-node content** (the node, its writeups, its categories).
 Because they're fused, the chrome is re-assembled from scratch on every page load, none of it is
@@ -41,9 +41,10 @@ unlock for caching, for React-owned routing, and for the I/O testing story.
 ## The blob today
 
 `buildNodeInfoStructure($NODE, $USER, $VARS, $query, $REQUEST, $opts)` → the `$e2` hashref. Callers
-(2026-11): `Everything::Controller` (`layout` and two other render paths), `Controller/draft.pm`,
-`datastash.pm`, `nodegroup.pm`, `nodetype.pm`, the `Everything::API::pagestate` fallback, and
-`Everything::DataStash::guestchrome` (with `{ skip_guest_cache => 1 }`). `Controller::layout` adds
+(2026-12): `Everything::Controller` (`layout` and two other render paths), most per-type
+controllers under `ecore/Everything/Controller/` (~30 files, e.g. `e2node`, `writeup`, `user`,
+`draft`, `debatecomment`, `category`, `nodegroup`, `nodetype`), the `Everything::API::pagestate`
+fallback, and `Everything::DataStash::guestchrome` (with `{ skip_guest_cache => 1 }`). `Controller::layout` adds
 `lastnode_id`, `nodeletorder`, `collapsedNodelets`, `developerNodelet` and serializes the blob into
 the page shell as the `e2` global the React app boots from.
 
@@ -217,7 +218,7 @@ about *not re-computing / not re-validating*, not standing up Redis.
   pre-compiled TTL guest-chrome region, cardinality framing, no new infra).
 - **`otherUsersData`:** currently a live per-request query (not stashed). **Add it as a DataStash**
   (cron-refreshed ~2 min) so it joins the `site` chrome instead of querying per render.
-  *(Not done as of 2026-11-16 — still built per render by `buildOtherUsersData`.)*
+  *(Not done as of 2026-12-19 — still built per render by `Application::buildOtherUsersData`.)*
 - **`recentNodes`:** the one genuinely per-navigation per-user key. Keep it **client-side** (or accept
   it as the per-request exception); do not let it force the rest of the chrome to be per-request.
 
@@ -274,13 +275,12 @@ saw `contentData.type = None`. Fixed by **routing the facade through the real re
 `Everything::API::pagestate` calls `$Everything::ROUTER->route_node($node, $displaytype, $REQUEST)`;
 `Everything::Controller::layout` (the single chokepoint where every controller hands off its built
 blob) **stashes `$e2` on the request** (`pagestate_e2`); the facade returns that. Before routing,
-the facade applies the same node-level access rules as the page path (`NodeBase::canReadNode` →
-permission-denied node; `Application::canSeeDraft` for drafts → not-found node). If the controller
+the facade applies node-level access rules (`Application::canSeeDraft` for drafts → not-found node;
+the node's own `can_read_node($user)` from `Everything::Node::*` → permission-denied node). If the controller
 answers with a non-200 response (redirect/forward), the facade returns
 `{success:0, error:'not available', status, redirect, login_required}` instead of building data
 another way (`login_required` marks a members-only page's redirect to the login page, #4895). The
-rendered HTML is printed into the STDOUT capture, which app.psgi discards for the return-based API
-path. Result: the facade output is **identical to the inline render for every node type**, supports
+controller's rendered page (now a returned `Everything::Response`, #4483) is simply discarded. Result: the facade output is **identical to the inline render for every node type**, supports
 `?displaytype=`, and the controller's post-override `contentData` gets normalized too. (Caveat: it
 renders the whole page to harvest the blob — wasteful, and runs page-view side effects. Step 3
 — controllers RETURN their content — replaces this with a direct call.)

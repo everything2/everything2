@@ -2,8 +2,8 @@
 
 This document catalogs all known user VARS (settings) stored in the `setting` table's `vars` field. As we migrate away from this legacy storage format toward JSON-based settings, this reference helps track what can be cleaned up.
 
-**Last Updated**: 2026-12-05
-**Last verified: 2026-11-16** — keys cross-checked against literal reads/writes in `ecore/` and `react/` (`$VARS->{…}`, `$$VARS{…}`, `->VARS->{…}`, `$vars->{…}`, preference whitelists). "Files" lists actual readers/writers; the settings UI (`Page/settings.pm` → `Documents/Settings.js` → `POST /api/preferences/set`, whitelist in `API/preferences.pm`) is implied for any key marked **(pref)**. `Everything::Delegation::document`/`opcode` no longer exist, so earlier `document.pm`/`opcode.pm` attributions were removed.
+**Last Updated**: 2026-12-19
+**Last verified: 2026-12-19** — keys cross-checked against literal reads/writes in `ecore/` and `react/` (`$VARS->{…}`, `$$VARS{…}`, `->VARS->{…}`, `$vars->{…}`, preference whitelists). "Files" lists actual readers/writers; the settings UI (`Page/settings.pm` → `Documents/Settings.js` → `POST /api/preferences/set`, whitelist in `API/preferences.pm`) is implied for any key marked **(pref)**. `Everything::Delegation::document`/`opcode` no longer exist, so earlier `document.pm`/`opcode.pm` attributions were removed.
 
 ## Storage Format
 
@@ -13,6 +13,8 @@ key1=value1&key2=value2&key3=value3
 ```
 
 The `setting` table links to users via `setting_id = user.node_id`.
+
+The admin var editors (`API/nodevars.pm`, `Setting.js`, `UserEditVars.js`) accept keys matching `^[a-zA-Z0-9_][a-zA-Z0-9_.\-]*$`: dots are allowed so settings keyed by domain can grow (#4909); `&` and `=` would break the stored string.
 
 Encoding (`Application::getVarStringFromHash` / `getVarHashFromStringFast`): keys are sorted, values are URL-escaped; `undef` deletes a key; any **false** value (`0`, `''`) is stored as a single space and reads back as `''` — so a stored `0` comes back as empty string, not `"0"`. Both `getVarStringFromHash` and `setVars` work on a copy, so the caller's hash keeps its own values (before #4751 the space substitution leaked back and turned every false setting true for the rest of the request).
 
@@ -96,8 +98,9 @@ $user->set_vars($VARS);                      # wraps Everything::setVars($self->
 | `hidehomenodeUC` | Boolean | Hide your categories from other members (admins and you still see them) | 0 | Node/user.pm (`categories_visible_to`) **(pref)** |
 | `showrecentwucount` | Boolean | Show recent writeup count | 0 | Controller/user.pm **(pref)** |
 | `hidelastnoded` | Boolean (inverse) | Hide link to most recent writeup | 0 (show) | Controller/user.pm, Node/user.pm **(pref)** |
-| `hidelastseen` | Boolean | Hide "last seen" | 0 | Controller/user.pm, Node/user.pm, Node/writeup.pm **(pref)** |
+| `hidelastseen` | Boolean | Hide "last seen" (you and editors still see it) | 0 | Application.pm (`lasttime_visible_to`), Controller/user.pm, Node/user.pm, Node/writeup.pm **(pref)** |
 | `browser` | String | Last User-Agent (set at login) | - | Request.pm, Controller/user.pm |
+| `pending_email`, `pending_email_expiry` | String / Epoch | Requested new email address awaiting confirmation, and when the request lapses (#4917). Cleared on confirm or cancel | - | Application.pm (`request_email_change`, `pending_email_change`), Page/settings.pm, Controller/user.pm |
 | `bookmarks` | CSV node_ids | Bookmark ids shown on settings page | - | Page/settings.pm |
 
 ### Notifications
@@ -157,7 +160,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 | `tokens_bought` | Integer | Lifetime tokens acquired | 0 | API/giftshop.pm, API/wheel.pm, Achievements.pm |
 | `spin_wheel` | Integer | Total wheel spins | 0 | API/wheel.pm, Achievements.pm |
 | `chingbought` | Timestamp | Last ching purchase (gift shop cooldown) | - | Page/e2_gift_shop.pm, API/giftshop.pm |
-| `Bounty` | Boolean | User has an open bounty | 0 | API/bounties.pm |
+| `Bounty`, `BountyNumber` | Boolean / Integer | User has an open bounty; its slot in the bounty order | 0 | API/bounties.pm |
 | `costume`, `treats` | String / Integer | Halloween costume + treat counter | - | API/costumes.pm, Application.pm |
 
 ### User State
@@ -171,6 +174,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 | `infected` | Boolean | Infection flag | 0 | Application.pm, API/user.pm, API/signup.pm, Controller/user.pm |
 | `visible` | Boolean | Cloaked in Other Users (`1` = cloaked) | 0 | Application.pm (`cloak`/`uncloak`) |
 | `publicchatteroff` | Boolean | Public chatter suppressed | 0 | Application.pm |
+| `noTypoCheck` | Boolean | Post mistyped /msg and unknown /commands as typed instead of holding them back (Settings → Chatterbox) | 0 | Application.pm (`looks_like_mistyped_msg`, `unknownChatCommand`) |
 | `infravision` | Boolean | See cloaked users in Other Users (editors/chanops implicitly) | 0 | Application.pm, Node/user.pm |
 
 ### Notelet (Personal Nodelet)
@@ -181,7 +185,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 | `noteletScreened` | HTML | Screened notelet for display | Empty | Application.pm (`screen_notelet`), Roles/Notelet.pm |
 | `noteletLocked` | Boolean | Prevent notelet editing | 0 | Application.pm |
 | `lockCustomHTML` | Boolean | Prevent custom HTML editing | 0 | Application.pm |
-| `nodeletKeepComments` / `noteletKeepComments` | Boolean | Keep HTML comments. **Spelling mismatch:** `Roles/Notelet.pm` writes `nodeletKeepComments`, `Application::screen_notelet` reads `noteletKeepComments` | 0 | Roles/Notelet.pm, Application.pm |
+| `noteletKeepComments` | Boolean | Keep HTML comments in the notelet. `Roles/Notelet.pm` now writes the key `Application::screen_notelet` reads and deletes the old misspelled `nodeletKeepComments` on save (#4662) | 0 | Roles/Notelet.pm, Application.pm |
 
 ### Chat & Messaging
 
@@ -246,10 +250,10 @@ Some "preferences" aren't stored in VARS:
 
 These keys are no longer used and can be cleaned up from user settings.
 
-> **Still wired in code (2026-11-16):** these deprecated keys remain in the `API/preferences.pm`
+> **Still wired in code (re-checked 2026-12-19):** these deprecated keys remain in the `API/preferences.pm`
 > whitelist **and** the `Page/settings.pm` payload, so the settings UI can still write them:
 > `fxDuration`, `noquickvote`, `nonodeletcollapser`, `textareaSize`, `nullvote`, `noreplacevotebuttons`,
-> `nogradlinks`, `sortmyinbox`, `noTypoCheck`, `informmsgignore`, `nohints`, `nohintSpelling`, `nohintHTML`,
+> `nogradlinks`, `sortmyinbox`, `informmsgignore`, `nohints`, `nohintSpelling`, `nohintHTML`,
 > `hintXHTML`, `hintSilly`; `killfloor_showlinks` is whitelist-only. `noquickvote`/`nonodeletcollapser` are
 > also still emitted as `e2.noquickvote`/`e2.nonodeletcollapser` (no React consumer). `showmessages_replylink`
 > is still set to 1 for new users at signup. Cleanup candidates.
@@ -311,7 +315,6 @@ both during the JSON conversion** — nothing reads them anymore.
 | `showmessages_replylink` | **DEPRECATED** | Show reply shortcut in legacy messages. React Messages nodelet has built-in reply. | 2025-11-30 |
 | `informmsgignore` | **DEPRECATED** | Block notification method (0-3). Modern implementation shows error directly in chatterbox. | 2025-11-30 |
 | `sortmyinbox` | **DEPRECATED** | Sort messages in inbox. Modern Message Inbox always sorts by most recent. | 2025-11-30 |
-| `noTypoCheck` | **DEPRECATED** | Check for chatterbox command typos. Modern chatterbox validates all commands automatically. | 2025-11-30 |
 | `nonodeletcollapser` | **DEPRECATED** | Disable nodelet collapsing. React nodelets always have collapsing enabled. | 2025-11-30 |
 
 ### Legacy Keys (Pre-React Migration)

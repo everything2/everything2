@@ -1,6 +1,6 @@
 # Everything2 Modernization — Epoch Tree
 
-**Last updated**: 2026-12-05 (issue states re-checked against GitHub; closed items struck or annotated)
+**Last updated**: 2026-12-19 (issue states re-checked against GitHub; closed items struck or annotated; issues filed since 2026-11-16 added)
 **Maintainer**: Jay Bonci
 
 > **The two hard roots are cleared.** `epoch:mysql-8.4` (migrated 2026-06-07, #4226) and
@@ -48,7 +48,7 @@ epoch:mysql-8.4   ✅ DONE — migrated 2026-06-07 (#4226). Was the July 2026 ha
          │   │     deleted (#4483) · guest chrome cache (#4371/#4419) · e2-blob
          │   │     de-dup (#3981) + int normalization (#4152) · pure gates (#4513+)
          │   └─ ▶ NEXT: React client router (not started). Remaining prereqs: param-free
-         │         Page controllers (44 non-feed modules still read params), maintenance-
+         │         Page controllers (41 non-feed modules still read params), maintenance-
          │         hook $query sweep, #4257 structural PageState split, CSRF guard #4301.
          │         Design: docs/api-driven-architecture.md.
          │
@@ -107,7 +107,7 @@ DB connections cut ~5×. (Shipped 2026-06-08; original plan in git history.)
   **verify** whether any `ModPerl::Util::exit` / bare `exit` remains in the live path (would kill a
   Starman worker) and convert to a return, then close.
 
-### ✅ Post-PSGI: CGI.pm removal (#4244) — DONE (merged in #4245, commit `e8b00e4dc`; #4230, the request-layer slice, is still open on GH and can be closed)
+### ✅ Post-PSGI: CGI.pm removal (#4244) — DONE (merged in #4245, commit `e8b00e4dc`; #4230, the request-layer slice, closed 2026-12-05)
 
 CGI.pm removed from the entire application across two threads:
 - **Request layer** — `Everything::Request::PlackQuery` (Plack::Request-backed drop-in); the
@@ -127,7 +127,7 @@ CGI.pm removed from the entire application across two threads:
 Controllers become pure `(request data) → (response data)`; HTTP lives only in the response layer.
 ✅ return-based responses (#4483, STDOUT capture deleted) · ✅ #3981 identity de-dup · ✅ #4152
 int-as-string normalization · ✅ guest chrome cache (#4371). ⬜ `PageState` structural split (#4257 —
-`buildNodeInfoStructure` is still ~560 lines in `Application.pm`) · ⬜ React-owned routing.
+`buildNodeInfoStructure` is still ~575 lines in `Application.pm`) · ⬜ React-owned routing.
 **ALB-cost constraint:** deliver bundled (one request/page); the split is a server-assembly +
 client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-architecture.md](api-driven-architecture.md).
 
@@ -145,12 +145,13 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 - #1068 — remove dead #metalinks from stylesheets · #1336 — My Chatterlight bug · #1337 — Best Users sidebar chatbox post bug · #1511 — add-to-page responsiveness *(verify in React)*
 - #2134 — incomplete JS response (truncation) · #2154 — Cool Man Eddie sharing-button confusion *(#1687 falsy-0 link bug → merged into #4108)*
 - #2594 — superdocs render without theme/structure · #2854 — Text Formatter preview broken · #2974 — remove ariaHideApp={false} from Developer nodelet (a11y) · #2988 — Cool Writeups visual glitch
-- #3897 — Personal Links blank for some users · #3903 — progress wheels on admin draft ops · #3911 — fetchWithErrorReporting on all fetches · #3921 — softlink URLs inconsistent w/ other node links *(LinkNode)*
+- #3897 — Personal Links blank for some users · #3903 — progress wheels on admin draft ops · ~~#3911 — fetchWithErrorReporting on all fetches~~ (closed into #4582) · #3921 — softlink URLs inconsistent w/ other node links *(LinkNode)*
 - ~~#3981 — de-dup React state already on e2.user~~ ✅ closed · #3982 — expand AdminNothingFoundLink to a create-node UI · #3984 — writeup-edit link atop e2nodes (discoverability)
 - ~~#4006 — messages should show newlines~~ ✅ (closed 2026-11-19) · #4007 — mikoyan25-flipped nodelet layout · #4019 — Jukka emulation icons missing *(theme-asset cluster w/ #117)* · #4026 — rich-text editor link behavior · #4030 — lastnode title gone from search box · #4031 — profile pic doesn't update (Android Chrome) *(homenode cluster)*
-- #4095 — consolidate duplicated React patterns · #4096 — window.confirm → ConfirmActionModal · #4098 — autosuggest on single-entity inputs · #4099 — bulk newline fields → tag/chip inputs · ~~#4108 — {value && JSX} truthy audit~~ ✅ closed
-- **Nov 2026 tranche (#4577–#4595)** — shared Modal (#4584) / Pagination (#4583) / Loading (#4588), one fetch wrapper (#4582, supersedes #3911), `usePolling` consolidation (#4587), stop reloading after mutations (#4586), `window.confirm` → modal (#4585, overlaps #4096), LinkNode for internal hrefs (#4580), stable React keys (#4593), CSS-variable colors (#4594)
+- #4095 — consolidate duplicated React patterns · ~~#4096 — window.confirm → ConfirmActionModal~~ (closed into #4585) · #4098 — autosuggest on single-entity inputs · #4099 — bulk newline fields → tag/chip inputs · ~~#4108 — {value && JSX} truthy audit~~ ✅ closed
+- **Nov 2026 tranche (#4577–#4595)** — shared Modal (#4584) / Pagination (#4583) / Loading (#4588), one fetch wrapper (#4582, supersedes #3911), `usePolling` consolidation (#4587), stop reloading after mutations (#4586), `window.confirm` → modal (#4585, absorbs #4096), LinkNode for internal hrefs (#4580), stable React keys (#4593), CSS-variable colors (#4594)
 - Also open: #4611 ESLint hooks rules · #4608 lazy-load the rich editor · ~~#4639 TipTap destroyed-editor guard~~ ✅ (closed 2026-11-27)
+- Filed Nov–Dec 2026: #4778 delete 5 never-imported components · #4772 rename EditorBeta to the drafts editor · #4674 Other Users polls while collapsed · #4672 Responsive2 marked supported with no CSS file · #4671 prop-types not a direct dependency · #4800 Poll Directory button colour · #4691 dead MasonContent/contentHtml path in PageLayout
 - **Asset-pipeline remnants** — the DB→S3 CSS migration is **DONE** (#2845/#2846/#2847/#2869 closed); image inlining (#2856) and basesheet-elimination (#2852) also closed (the basesheet *is* Kernel Blue now — themes are thin variable-override zensheets on top; the BEM refactor consolidates structure into it). Remaining nugget: #2832 eliminate customstyle widgetry *(still ~9 files)*
 
 ## epoch:perl-cleanup
@@ -163,8 +164,9 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 - #4167 — clean up entity-encoded node titles + insertion guards
 - #1 — e2poll/node duplicate `totalvotes` column (schema cleanup; not 8.4-blocking)
 - #24 — `getNode(X,'nodetype')` ≠ `getType(X)` engine semantics (ties to retire-NodeBase)
-- #146 — retire old e2 mail nodes · #156 — remove dead jscript maintenance objects
-- #159 — force valid salts / harden legacy password storage *(security-adjacent)*
+- #146 — retire old e2 mail nodes (see also #4916, build account emails in code) · #156 — remove dead jscript maintenance objects
+- ~~#159 — force valid salts / harden legacy password storage~~ ✅ closed (salted-password migration done; #4656 removes the pre-salt code)
+- Filed Nov–Dec 2026: #4780 retire the remaining `Everything::Delegation::*` modules · #4777 delete ~20 uncalled subs in Application/NodeBase/Everything.pm · #4669 dead code from retired subsystems · #4919 stop referring to nodes by hardcoded id · #4660 settings that save but are never read · #4666/#4667 documents/homenode_inspector API permission alignment · #4668 drop the per-update typeversion SELECT in NodeCache · #4913 flaky achievements spec + t/221 · #4698 relink orphaned discussion replies
 - #224 — don't leak raw error on malformed JSON POST (API error handling)
 - #158 — emoji in node title: *verify-by-test* (encoding proven in t/103+t/038; needs title round-trip test, then close)
 - #235 — password reset: *verify-by-test* — **no coverage today**; write reset-flow test, fix if it surfaces the 2017 bug *(auth — priority)*
@@ -185,7 +187,7 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 - **title validation** — #822 case-only-different e2node titles · #840 blank category titles (+ title-lookup #366)
 - #933 — well-formed tables *(nested-table handling + homenode/draft coverage; #934 merged in)*
 - #629 — getPage → controllers (not delegation) · #796 — extract notification/achievement code from shownewexp/showNewGP · #832 — use inDevEnvironment helper *(→ #4178)*
-- **unused-dep prune** — #2575 Cache.pm · #2576 Date::Calc · #2578 Heap/Heap::Fibonacci · #2579 YAML *(verify-unused-then-remove sweep)*
+- ~~**unused-dep prune** — #2575 Cache.pm · #2576 Date::Calc · #2578 Heap/Heap::Fibonacci · #2579 YAML~~ ✅ all closed 2026-12-05
 - #2530 — drop VARS for Recent Node Notes *(→ setting→JSON)* · #2764 — (default) in Settings throws server error · #2770 — send-message-from-stylesheets busted · #2939 — investigate 'status' nodetypes (patch-system only) · #2972 — edev-nested-in-edev recursion hang (nodegroup guard)
 - **encoding/data-scrub** — #2987 nodepack UTF-8 import · #3042 double-encoded â chars (+ #1107) *(verify post-utf8mb4; #3049 Webster thorn verified-healed & closed)*
 - **broken-node data-integrity** — #3036 bad nodetype · #3043 parentless writeups excluded from New Writeups (+ #618, #1345)
@@ -196,7 +198,7 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 - #3948 — guest ilikeit broken · #3958 — HTML in user messages *(encoding)* · #3988 — lingering invalid_check notification code in DB · #3989 — evaluate whether the schema nodetype is needed *(cf #2939)* · #4009 — ilikeit notifications too wide *(notif-scope cluster w/ #3887/#3416)*
 - #4114 — delete 4 vestigial htmlcode nodes · #4136 — add-to-collection adds parent e2node not the writeup · ~~#4152 — Perl→React int fields as strings~~ ✅ closed (residual: #4386 model-side int coercion, #4383 undo client hack) · #4174 — XP-gain notification races itself (multiple oldexp consumers)
 - #834 — unvotable writeups in writeups API · #844 — DB default collation still latin1_swedish_ci *(tables already utf8mb4)* · #856 — remove dead Everything::cleanLinks
-- #877 — perlcritic silences cleanup · #897 — drop built-in-opcode special cases · #917 — cache perlcritic health check · #935 — routing to node ".."
+- #877 — perlcritic silences cleanup · ~~#897 — drop built-in-opcode special cases~~ ✅ closed · #917 — cache perlcritic health check · #935 — routing to node ".."
 - #971 — shared-draft title search regression · #1107 — Room Topics UTF-8 not importing to nodepack cleanly · #1243 — condense ENN/New Nodes/EKN/E2N into Writeups-by-Type
 - #1283 — improve parselinks markup engine · #1345 — bad node type rows *(data cluster w/ #618)* · #1443 — remove delegated-maintenance code (now in controller)
 - #1484 — Moose-import node_by_name/id to slim controllers · #1532 — username-uniqueness types → CONF *(→ #4178)* · #1550 — flaky usergroup tests *(cluster w/ #501)* · #1576 — Ed cool link null typing
@@ -211,16 +213,17 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 ## epoch:infra-cleanup
 
 - #4182 — HTTP security posture (headers, CSP, …) **(ungated; partly addressed by the Nov 2026 security work, still open)**
-- #4146 — modernize dev build pipeline
+- #4146 — modernize dev build pipeline · #4675 retire mod_perl-era container leftovers · #4670 dev-tooling fixes (mobile-audit counts tests; coverage.sh)
 - #4129 — remove mod_rewrite title hacks *(needs PSGI + #4163)*
 - **React-routing epic** — the thrust toward full client-side routing (see `DEVELOPER-ROADMAP.md` → "Current thrust"). Gated on retiring server-side request processing:
-  - ✅ #4198 / #4299 / #4335 — opcode → API; `Delegation/opcode.pm` and `op=` dispatch gone. (#897 built-in-opcode special cases: re-check, likely OBE.)
+  - ✅ #4198 / #4299 / #4335 — opcode → API; `Delegation/opcode.pm` and `op=` dispatch gone. (#897 closed.)
   - ✅ #4298 / #4416 — page form-handling / render-time mutations retired.
   - ✅ #4300 / #4358 — htmlcode burndown; `Delegation/htmlcode.pm` has zero subs.
   - ✅ #4272 — security-log decoupling.
-  - ⬜ #4301 — API-wide CSRF guard (belt-and-suspenders Origin/header check).
+  - ⬜ #4301 — API-wide CSRF guard (belt-and-suspenders Origin/header check). Baseline browser headers + report-only script policy shipped separately (#4858).
   - ⬜ #4257 — structural PageState split · #4129 — mod_rewrite title hacks · #4355 — login-sensitive pages redirect-to-login.
   - ⬜ #4498 / #4463 — permission consolidation via Security mixins (pagestate path + API gates).
+  - ⬜ #4775 one `render_react_page` helper · #4776 per-entry security role in PureGates · #4781 hoist display strings out of 48 Page modules · #4789 Voting/Experience System page → pure gate · #4779 mutation tests for render-only Documents.
   - ⬜ Client router itself — no issue yet.
 - #11 — normalize `user.imgsrc` path (drop `images/userimages/` prefix) *(homenode-images cluster)*
 - #91 — rework `homenode_image_host` for the TLS/prod setup *(homenode-images cluster)*
@@ -255,6 +258,7 @@ Then a pass **per surviving issue**: enrich each terse old ticket with (a) curre
 ## epoch:user-requests
 
 - #4183 — admin: view another user's nodeshells (backend half-wired)
+- #4664 — notification types with a renderer and a setting but no producer · #4771 — draft version history: record who changed what
 - #13 — captions for homenode images *(homenode-images cluster)*
 - #5 — a way to reset `$VARS{webloggables}` on yourself
 - #20 — rebuild a "zeitgeist"/trending nodelet — **must source popularity from GSC/GA4 API, NOT node.hits** (hits tracking was killed for guest-write DB contention)

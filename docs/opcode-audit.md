@@ -1,6 +1,6 @@
 # Opcode retirement audit (#4266 → #4198)
 
-> **Status (verified 2026-11-16):** done in #4335 (closed with #4198) — kept as a historical record.
+> **Status (verified 2026-12-19):** done in #4335 (closed with #4198) — kept as a historical record.
 > `Everything::Delegation::opcode` is deleted, there is no `nodepack/opcode/`, and `Everything::HTML`
 > has no `op=` dispatch (`execOpCode`/`opLogin`/`opLogout`/`opNuke` removed). The "8 remain live"
 > table at the bottom was the 2026-06-15 state; all 8 were retired in PRs #4319–#4334 (issues #4314,
