@@ -356,15 +356,6 @@ sub displayPage
 	my $page = "";
 	$isGuest = 1 if $APP->isGuest($user_id);
 
-	my $lastnode;
-	if ($$NODE{type}{title} eq 'e2node') {
-		$lastnode = getId($NODE);
-	}elsif ($$NODE{type}{title} eq 'writeup') {
-		$lastnode = $$NODE{parent_e2node};
-	} elsif ($$NODE{type}{title} eq 'stylesheet') {
-		$lastnode = -1;
-	}
-
 
 	my $type = $NODE->{type}->{title};
 
@@ -481,12 +472,11 @@ sub gotoNode
 	$linktype = getNodeById($Everything::CONF->guest_link)
 		if $APP->isGuest($USER);
 
-	# Get lastnode_id from query param first, then fall back to cookie
-	# Cookie-based tracking enables softlink creation with clean SEO-friendly URLs
+	# Where the member came from: a link's ?lastnode_id (0 means "make no softlink"), or else
+	# the lastnode_id cookie the page sets when a link in the main body is clicked. The next
+	# page clears that cookie as soon as it loads, so it only ever describes one click.
 	my $lastnode = $query->param('lastnode_id');
-	if (!$lastnode) {
-		$lastnode = $query->cookie('lastnode_id');
-	}
+	$lastnode = $query->cookie('lastnode_id') unless defined $lastnode;
 	my ($fromNodeLinked, $toNodeLinked) =
 		updateLinks($NODE, $lastnode, $linktype, $$USER{user_id});
 
@@ -527,6 +517,8 @@ sub gotoNode
 				Everything::Response->new
 					->redirect($url, 303)
 					->set_header('Cache-Control' => 'private, no-cache, no-store')
+					# This hop's softlink is made; the cookie mustn't count it again on the landing page
+					->set_cookie('lastnode_id', { value => '', path => '/', expires => '-1d' })
 			);
 			return;
 		}

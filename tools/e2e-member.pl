@@ -135,6 +135,7 @@ sub remove {
       $DB->sqlDelete( 'publish',      "publish_id IN ($in)" );
     }
     $DB->sqlDelete( 'publish', "publisher=$id" );
+    $DB->sqlDelete( 'softlink_creation', "creater_user_id=$id" );
     # Writeups first, so their e2nodes are empty when they go
     for my $nid ( @writeups, grep { my $n = $_; !grep { $_ == $n } @writeups } @mine ) {
       my $n = $DB->getNodeById( $nid, 'force' ) or next;

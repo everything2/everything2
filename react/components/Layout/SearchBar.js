@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react'
 import { FaSearch } from 'react-icons/fa'
 import { useAutocompleteSearch } from '../../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../../hooks/useClickOutside'
+import { setLastNodeCookie as setSoftlinkCookie } from '../../utils/softlinkCookie'
 
 /**
  * SearchBar - Site search component with live autocomplete
@@ -12,7 +13,7 @@ import { useClickOutside } from '../../hooks/useClickOutside'
  *
  * Props:
  * - initialValue: Initial value for search input (e.g., current node title)
- * - lastNodeId: The lastnode_id to include in search (for softlink tracking)
+ * - lastNodeId: The e2node a search from this page softlinks from (e2.softlink_from; 0 for none)
  * - compact: Use compact styling (default: false)
  */
 const SearchBar = ({
@@ -54,11 +55,7 @@ const SearchBar = ({
   const totalItems = suggestions.length + (suggestions.length > 0 ? 1 : 0)
 
   // Set lastnode_id cookie for softlink tracking before navigating
-  const setLastNodeCookie = useCallback(() => {
-    if (lastNodeId && lastNodeId > 0) {
-      document.cookie = `lastnode_id=${lastNodeId}; path=/; SameSite=Lax; max-age=3600`
-    }
-  }, [lastNodeId])
+  const setLastNodeCookie = useCallback(() => setSoftlinkCookie(lastNodeId), [lastNodeId])
 
   const handleInputChange = useCallback((e) => {
     const newValue = e.target.value

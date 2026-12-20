@@ -426,21 +426,19 @@ sub updateLinks
 
 	return if $to_id == $from_id;
 
-	# Use INSERT ... ON DUPLICATE KEY UPDATE for both directions to avoid race conditions
-	# and handle partial existing links gracefully
+	# A softlink is a pair of rows. Following it counts a hit on the direction travelled; a new
+	# softlink also gets its reverse row, which only its own hits move. (Atomic upserts, so two
+	# requests at once can't collide.)
 	my $dbh = $DB->getDatabaseHandle();
-	my $quoted_type = $dbh->quote($type);
 
-	# Forward direction: from -> to
 	$dbh->do("INSERT INTO links (from_node, to_node, linktype, hits, food)
 		VALUES (?, ?, ?, 1, 500)
 		ON DUPLICATE KEY UPDATE hits = hits + 1, food = food + 1",
 		{}, $from_id, $to_id, $type);
 
-	# Reverse direction: to -> from
 	$dbh->do("INSERT INTO links (from_node, to_node, linktype, hits, food)
 		VALUES (?, ?, ?, 1, 500)
-		ON DUPLICATE KEY UPDATE hits = hits + 1, food = food + 1",
+		ON DUPLICATE KEY UPDATE hits = hits",
 		{}, $to_id, $from_id, $type);
 
 	if ($user_id) {
