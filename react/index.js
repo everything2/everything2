@@ -5,42 +5,27 @@ import { createRoot } from 'react-dom/client'
 import { setupGlobalErrorHandlers } from './utils/reportClientError'
 import { setupAnalytics } from './utils/analytics'
 import { normalizeIntKeys } from './utils/normalizeE2'
+import { setLastNodeCookie, clearLastNodeCookie } from './utils/softlinkCookie'
 
 import PageLayout from './components/PageLayout'
 
 // Set up global error handlers for uncaught errors
 setupGlobalErrorHandlers()
 
-// Set lastnode_id cookie for softlink tracking
-// This enables softlink creation without polluting URLs with query params
-// Only for logged-in users - guests don't create softlinks
-function setLastNodeCookie(nodeId) {
-  if (nodeId && nodeId > 0) {
-    // Set cookie with path=/ so it's sent on all requests
-    // SameSite=Lax allows the cookie to be sent on navigation
-    // Max-Age of 1 hour is sufficient for typical browsing sessions
-    document.cookie = `lastnode_id=${nodeId}; path=/; SameSite=Lax; max-age=3600`
-  }
-}
-
-// Set up click handler to track intentional navigation for softlinks
-// Only links clicked inside #mainbody should create softlinks
-// Nodelet/sidebar links are casual browsing, not topic connections
-// Uses event delegation on document since #mainbody is rendered by React
-function setupSoftlinkTracking(nodeId, isGuest) {
-  if (isGuest || !nodeId) return
+// Softlinks: following a link in the main body of an e2node (or a writeup, which counts as its
+// e2node) tells the next page where the member came from. Sidebar and nodelet links are casual
+// browsing, not topic connections. Uses event delegation since #mainbody is rendered by React.
+function setupSoftlinkTracking(softlinkFrom) {
+  if (!softlinkFrom) return
 
   document.addEventListener('click', (event) => {
-    // Check if the click was on a link inside mainbody
     const link = event.target.closest('a')
-    if (!link || !link.href) return
-
-    // Only track clicks inside mainbody (not sidebar/nodelets)
-    const mainbody = link.closest('#mainbody')
-    if (mainbody) {
-      // Set the cookie so the next page knows where we came from
-      setLastNodeCookie(nodeId)
-    }
+    if (!link || !link.href || !link.closest('#mainbody')) return
+    // Only links that leave the page for another one on the site
+    const url = new URL(link.href, window.location.href)
+    if (url.origin !== window.location.origin) return
+    if (url.pathname === window.location.pathname && url.search === window.location.search) return
+    setLastNodeCookie(softlinkFrom)
   })
 }
 
@@ -57,9 +42,9 @@ function initReact() {
   // The server no longer types these -- moved client-side as the #4381 interim (#4383 to undo).
   normalizeIntKeys(e2)
 
-  // Set up softlink tracking for intentional navigation
-  // Only tracks clicks on links inside main content, not nodelets
-  setupSoftlinkTracking(e2.node_id, e2.guest)
+  // This page has had its softlink (if the click that led here made one); start fresh
+  clearLastNodeCookie()
+  setupSoftlinkTracking(e2.softlink_from)
 
   // Initialize Google Analytics 4 tracking
   setupAnalytics(e2.guest === 1)

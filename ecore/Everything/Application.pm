@@ -8537,6 +8537,14 @@ sub buildNodeInfoStructure
   $e2->{title} = $$NODE{title};
   $e2->{guest} = ($this->isGuest($USER))?(1):(0);
 
+  # The e2node a softlink from this page starts at: the e2node itself, or a writeup's parent.
+  # 0 elsewhere, so following a link from any other page makes no softlink.
+  my $page_type = $NODE->{type}{title} // '';
+  $e2->{softlink_from} = $e2->{guest} ? 0
+    : $page_type eq 'e2node'  ? int($$NODE{node_id})
+    : $page_type eq 'writeup' ? int($$NODE{parent_e2node} || 0)
+    : 0;
+
   # Derive messages nodelet presence from user's nodelet configuration
   # Messages nodelet node_id is 2044453
   $e2->{hasMessagesNodelet} = (($VARS->{nodelets} || '') =~ /2044453/) ? 1 : 0;
