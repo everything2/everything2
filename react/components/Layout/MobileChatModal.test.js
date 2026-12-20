@@ -38,3 +38,22 @@ describe('MobileChatModal input', () => {
     expect(screen.getByText('Please log in to chat')).toBeInTheDocument()
   })
 })
+
+// The drawer shows the room as the Chatterbox nodelet does (#4931)
+describe('MobileChatModal chatter', () => {
+  const chatter = [
+    { message_id: 2, msgtext: '/sanctify bob', author_user: { node_id: 7, title: 'alice' }, timestamp: '2026-12-19 12:00:00' },
+    { message_id: 1, msgtext: '/immolate bob', author_user: { node_id: 7, title: 'alice' }, timestamp: '2026-12-19 11:59:00' },
+  ]
+  beforeEach(() => {
+    global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(chatter) }))
+  })
+
+  it('shows /sanctify and /fireball as the nodelet does', async () => {
+    open({ initialChatter: chatter })
+    expect(await screen.findByText(/has been SANCTIFIED!/)).toBeInTheDocument()
+    expect(screen.getByText(/IMMOLATES!!!/)).toBeInTheDocument()
+    expect(screen.queryByText(/\/sanctify/)).not.toBeInTheDocument()
+  })
+})
+

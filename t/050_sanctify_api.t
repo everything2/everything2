@@ -161,6 +161,7 @@ END {
       my $n = $DB->getNodeById($uid, 'force');
       $DB->nukeNode($n, -1, 0, 1) if $n;
       $DB->sqlDelete('user', "user_id=$uid");
+      $DB->sqlDelete('seclog', "seclog_user=$uid");
     }
   }
 }

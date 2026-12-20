@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { FaTimes, FaComments, FaUsers, FaPaperPlane } from 'react-icons/fa'
 import LinkNode from '../LinkNode'
-import ChatAuthor from '../ChatAuthor'
-import ParseLinks from '../ParseLinks'
+import parseMessageText from '../ChatterText'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 
 /**
@@ -11,89 +10,6 @@ import { formatMessageTimestamp } from '../../utils/dateFormat'
  * Displays chatterbox and other users in a mobile-optimized drawer.
  * Has tabs for Chat (chatterbox) and Users (other users online).
  */
-
-// Parse special message commands for display (/me, /whisper, /sing, /roll, etc.)
-const parseMessageText = (msg) => {
-  const text = msg.msgtext
-  const author = msg.author_user
-
-  // /me action
-  if (text.match(/^\/me(\b)(.*)/i)) {
-    const match = text.match(/^\/me(\b)(.*)/i)
-    return (
-      <em>
-        <ChatAuthor author={author} />
-        {match[1]}
-        <ParseLinks text={match[2]} />
-      </em>
-    )
-  }
-
-  // /me's action
-  if (text.match(/^\/me's\s(.*)/i)) {
-    const match = text.match(/^\/me's\s(.*)/i)
-    return (
-      <em>
-        <ChatAuthor author={author} />'s <ParseLinks text={match[1]} />
-      </em>
-    )
-  }
-
-  // /sing or /sings
-  if (text.match(/^\/sings?\b\s?(.*)/i)) {
-    const match = text.match(/^\/sings?\b\s?(.*)/i)
-    return (
-      <>
-        {'<'}
-        <ChatAuthor author={author} />
-        {'> '}
-        <em>♪ <ParseLinks text={match[1]} /> ♫</em>
-      </>
-    )
-  }
-
-  // /whisper
-  if (text.match(/(^\/whisper)(.*)/i)) {
-    const match = text.match(/(^\/whisper)(.*)/i)
-    return (
-      <small>
-        {'<'}
-        <ChatAuthor author={author} />
-        {'> '}
-        <ParseLinks text={match[2]} />
-      </small>
-    )
-  }
-
-  // /rolls
-  if (text.match(/^\/rolls(.*)/i)) {
-    const match = text.match(/^\/rolls(.*)/i)
-    let rollText = match[1]
-    if (text.match(/^\/rolls 1d2 (&rarr;|→) 1/i)) {
-      rollText = ' flips a coin → heads'
-    } else if (text.match(/^\/rolls 1d2 (&rarr;|→) 2/i)) {
-      rollText = ' flips a coin → tails'
-    } else {
-      rollText = ' rolls' + rollText.replace(/&rarr;/g, '→')
-    }
-    return (
-      <span className="mobile-chat-roll">
-        <ChatAuthor author={author} />
-        <ParseLinks text={rollText} />
-      </span>
-    )
-  }
-
-  // Default: <username> message
-  return (
-    <>
-      {'<'}
-      <ChatAuthor author={author} />
-      {'> '}
-      <ParseLinks text={text} />
-    </>
-  )
-}
 
 const MobileChatModal = ({
   isOpen,

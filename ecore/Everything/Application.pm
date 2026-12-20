@@ -5568,18 +5568,10 @@ sub handleFireballCommand
 {
   my ($this, $user, $target_name, $vars) = @_;
 
+  # Level 15 (admins skip the level, not the egg)
   my $minLvl = 15;
-  my $is_admin = $this->isAdmin($user);
-  my $user_level = $this->getLevel($user);
-
-  # Check authorization
-  unless ($user_level >= $minLvl || $is_admin) {
+  unless ($this->getLevel($user) >= $minLvl || $this->isAdmin($user)) {
     return { success => 0, error => "You must be level $minLvl or higher to use /fireball" };
-  }
-
-  # Check easter eggs (admins bypass this check)
-  unless ($is_admin || ($vars->{easter_eggs} && $vars->{easter_eggs} > 0)) {
-    return { success => 0, error => "You need easter eggs to use /fireball" };
   }
 
   # Find recipient
@@ -5589,7 +5581,7 @@ sub handleFireballCommand
     $recipient = $this->{db}->getNode($target_name, 'user');
   }
 
-  unless ($recipient) {
+  unless ($recipient && !$this->isGuest($recipient)) {
     return { success => 0, error => "User '$target_name' not found" };
   }
 
@@ -5598,62 +5590,106 @@ sub handleFireballCommand
     return { success => 0, error => "You cannot fireball yourself" };
   }
 
-  # Consume egg and award GP (only consume egg if not admin)
-  unless ($is_admin) {
-    $vars->{easter_eggs}--;
-    Everything::setVars($user, $vars);
+  # No egg: the fireball fizzles, in public
+  unless ($vars->{easter_eggs} && $vars->{easter_eggs} > 0) {
+    return $this->sendPublicChatter($user, "/me's fireball fizzles.", $vars);
   }
+
+  # Post first and spend the egg only if it went up, as the other egg commands do
+  my @verbs = qw(fireball conflagrate immolate singe explode limn);
+  my $verb = $verbs[ int(rand(10)) ] // 'fireball';
+  my $posted = $this->sendPublicChatter($user, "/$verb $recipient->{title}", $vars);
+  return $posted unless $posted;
+
+  $vars->{easter_eggs}--;
+  Everything::setVars($user, $vars);
+
+  # 5 GP and a point of sanctity, from a fresh copy so nothing stale is written back
+  $recipient = $this->{db}->getNodeById($recipient->{node_id}, 'force');
+  $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
+  $this->{db}->updateNode($recipient, -1);
   $this->adjustGP($recipient, 5);
 
-  # Send chatter message
-  my $message = "/fireballs $target_name!";
-  return $this->sendPublicChatter($user, $message, $vars);
+  my $from = $this->{db}->getNode('fireball', 'user') || $this->{db}->getNode('Cool Man Eddie', 'user');
+  $this->sendPrivateMessage($from, $recipient->{node_id},
+    "WHOOSH! You feel yourself engulfed in flames! It burns! It burns! Or does it? After a moment, "
+    . "you feel a pleasant sensation. Like a warm embrace. And you realize that this is not fire "
+    . "after all, but [5 GP|love]. The kind of love that could only have come from user [$user->{title}].")
+    if $from;
+
+  return { success => 1 };
 }
 
 sub handleSanctifyCommand
 {
   my ($this, $user, $target_name, $vars) = @_;
 
-  my $minLvl = 15;
-  my $is_admin = $this->isAdmin($user);
-  my $user_level = $this->getLevel($user);
-
-  # Check authorization
-  unless ($user_level >= $minLvl || $is_admin) {
-    return { success => 0, error => "You must be level $minLvl or higher to use /sanctify" };
-  }
-
-  # Check easter eggs (admins bypass this check)
-  unless ($is_admin || ($vars->{easter_eggs} && $vars->{easter_eggs} > 0)) {
-    return { success => 0, error => "You need easter eggs to use /sanctify" };
-  }
-
-  # Find recipient
   my $recipient = $this->{db}->getNode($target_name, 'user');
   unless ($recipient) {
     $target_name =~ s/_/ /g;
     $recipient = $this->{db}->getNode($target_name, 'user');
   }
+  return { success => 0, error => "User '$target_name' not found" } unless $recipient;
 
-  unless ($recipient) {
-    return { success => 0, error => "User '$target_name' not found" };
+  my $result = $this->sanctify_user($user, $recipient, { in_catbox => 1 });
+  return $result unless $result->{success};
+
+  # The GP has moved, so it worked even if the room declines the post (a repeat, chatter off)
+  $this->sendPublicChatter($user, "/sanctify $recipient->{title}", $vars);
+  return { success => 1 };
+}
+
+# Sanctify a member: the giver (level 11+, or an editor) gives 10 GP of their own and the
+# recipient gains a point of sanctity, is told by Cool Man Eddie, and it's logged. Neither
+# may have opted out of GP; only admins may sanctify themselves. Shared by the Sanctify
+# page (API::sanctify) and the chatterbox /sanctify. $opts: anonymous (leave the giver's
+# name out of the message), in_catbox (say it happened in the chatterbox).
+# Returns { success => 1, amount, recipient } or { success => 0, error }.
+our $SANCTIFY_MIN_LEVEL = 11;
+our $SANCTIFY_AMOUNT    = 10;
+
+sub sanctify_user
+{
+  my ($this, $giver, $recipient, $opts) = @_;
+  $opts ||= {};
+  my $db = $this->{db};
+  my ($min_level, $amount) = ($SANCTIFY_MIN_LEVEL, $SANCTIFY_AMOUNT);
+
+  $giver = $db->getNodeById($giver->{node_id}, 'force');
+  return { success => 0, error => 'You must be logged in.' } if !$giver || $this->isGuest($giver);
+  my $vars = $this->getVars($giver) || {};
+
+  return { success => 0, error => 'You have opted out of the GP system.' } if $vars->{GPoptout};
+  return { success => 0, error => "You must be at least Level $min_level to sanctify users." }
+    if $this->getLevel($giver) < $min_level && !$this->isEditor($giver);
+  return { success => 0, error => "You need at least $amount GP to sanctify a user." }
+    if ($giver->{GP} || 0) < $amount;
+
+  $recipient = $db->getNodeById(ref $recipient ? $recipient->{node_id} : $recipient, 'force');
+  return { success => 0, error => 'User not found.' }
+    unless $recipient && $recipient->{type}{title} eq 'user' && !$this->isGuest($recipient);
+  return { success => 0, error => 'You cannot sanctify yourself.' }
+    if $recipient->{node_id} == $giver->{node_id} && !$this->isAdmin($giver);
+  return { success => 0, error => "$recipient->{title} has opted out of the GP system." }
+    if ($this->getVars($recipient) || {})->{GPoptout};
+
+  # A fresh copy, so nothing stale is written back with the sanctity
+  $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
+  $db->updateNode($recipient, -1);
+
+  $this->adjustGP($recipient, $amount);
+  $this->adjustGP($giver, -$amount);
+
+  $this->securityLog(SECLOG_SANCTIFY, $giver, "$giver->{title} sanctified $recipient->{title} with $amount GP"
+    . ($opts->{in_catbox} ? ' in the chatterbox.' : '.'), $recipient);
+
+  if (my $eddie = $db->getNode('Cool Man Eddie', 'user')) {
+    my $where = $opts->{in_catbox} ? ' in the catbox' : '';
+    my $by = $opts->{anonymous} ? '' : " by [$giver->{title}]";
+    $this->sendPrivateMessage($eddie, $recipient->{node_id}, "Whoa! You've been [Sanctify|sanctified]$where$by!");
   }
 
-  # Can't sanctify yourself
-  if ($recipient->{user_id} == $user->{user_id}) {
-    return { success => 0, error => "You cannot sanctify yourself" };
-  }
-
-  # Consume egg and award GP (only consume egg if not admin)
-  unless ($is_admin) {
-    $vars->{easter_eggs}--;
-    Everything::setVars($user, $vars);
-  }
-  $this->adjustGP($recipient, 5);
-
-  # Send chatter message
-  my $message = "/sanctifies $target_name!";
-  return $this->sendPublicChatter($user, $message, $vars);
+  return { success => 1, amount => $amount, recipient => $recipient };
 }
 
 sub handleInviteCommand

@@ -1,5 +1,4 @@
 package Everything::API::sanctify;
-use Everything::SecurityLog qw(:events);
 
 use Moose;
 extends 'Everything::API';
@@ -18,6 +17,9 @@ Actions:
 - Transfers 10 GP from giver to recipient
 - Increments recipient's sanctity count
 - Sends Cool Man Eddie notification
+
+The rules and effects live in Everything::Application::sanctify_user, which
+the chatterbox /sanctify command shares.
 
 =cut
 
@@ -57,8 +59,8 @@ sub status {
   my $level = $APP->getLevel($USER);
   my $is_editor = $APP->isEditor($USER);
 
-  my $min_level = 11;
-  my $sanctify_amount = 10;
+  my $min_level = $Everything::Application::SANCTIFY_MIN_LEVEL;
+  my $sanctify_amount = $Everything::Application::SANCTIFY_AMOUNT;
 
   my $can_sanctify = 1;
   my $reason = '';
@@ -99,28 +101,6 @@ sub give {
   }
 
   my $USER = $user->NODEDATA;
-  my $VARS = $user->VARS;
-  my $level = $APP->getLevel($USER);
-  my $is_editor = $APP->isEditor($USER);
-  my $is_admin = $APP->isAdmin($USER);
-
-  my $min_level = 11;
-  my $sanctify_amount = 10;
-
-  # Check GPoptout
-  if ($VARS->{GPoptout}) {
-    return [$self->HTTP_OK, { success => 0, error => 'You have opted out of the GP system.' }];
-  }
-
-  # Check level
-  if ($level < $min_level && !$is_editor) {
-    return [$self->HTTP_OK, { success => 0, error => "You must be at least Level $min_level to sanctify users." }];
-  }
-
-  # Check GP
-  if ($USER->{GP} < $sanctify_amount) {
-    return [$self->HTTP_OK, { success => 0, error => "You need at least $sanctify_amount GP to sanctify a user." }];
-  }
 
   my $data = $REQUEST->JSON_POSTDATA;
   my $recipient_name = $data->{recipient};
@@ -135,60 +115,19 @@ sub give {
     return [$self->HTTP_OK, { success => 0, error => "User '$recipient_name' not found." }];
   }
 
-  # Can't sanctify yourself (unless admin)
-  if ($recipient->{user_id} == $USER->{user_id} && !$is_admin) {
-    return [$self->HTTP_OK, { success => 0, error => 'You cannot sanctify yourself.' }];
-  }
+  # The rules, the transfer, the log line and the message live in Application::sanctify_user
+  my $result = $APP->sanctify_user($USER, $recipient, { anonymous => $anonymous });
+  return [$self->HTTP_OK, { success => 0, error => $result->{error} }] unless $result->{success};
 
-  if ($APP->getVars($recipient)->{GPoptout}) {
-    return [$self->HTTP_OK, { success => 0, error => "$recipient->{title} has opted out of the GP system." }];
-  }
-
-  # Perform the sanctification
-  # 1. Increment recipient's sanctity
-  $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
-  $DB->updateNode($recipient, -1);
-
-  # 2. Transfer GP
-  $APP->adjustGP($recipient, $sanctify_amount);
-  $APP->adjustGP($USER, -$sanctify_amount);
-
-  # Refresh USER to get updated GP
-  $DB->{cache}->removeNode($USER) if $DB->{cache};
-  $USER = $DB->getNode($USER->{node_id});
-
-  # 3. Log the action
-  $APP->securityLog(SECLOG_SANCTIFY, $USER, "$USER->{title} sanctified $recipient->{title} with $sanctify_amount GP.");
-
-  # 4. Send Cool Man Eddie message
-  my $from = $anonymous ? '!' : " by [$USER->{title}]!";
-  $self->_send_eddie_message(
-    $recipient->{user_id},
-    "Whoa! You've been [Sanctify|sanctified]$from"
-  );
+  $recipient = $result->{recipient};
+  my $fresh = $DB->getNodeById($USER->{node_id}, 'force');
 
   return [$self->HTTP_OK, {
     success => 1,
-    message => "You have sanctified $recipient->{title} with $sanctify_amount GP!",
-    newGP => int($USER->{GP}),
+    message => "You have sanctified $recipient->{title} with $result->{amount} GP!",
+    newGP => int($fresh->{GP} || 0),
     recipientSanctity => int($recipient->{sanctity}),
   }];
-}
-
-# Helper: Send Cool Man Eddie message
-sub _send_eddie_message {
-  my ($self, $recipient_id, $message) = @_;
-
-  my $eddie = $self->DB->getNode('Cool Man Eddie', 'user');
-  return unless $eddie;
-
-  $self->APP->sendPrivateMessage(
-    $eddie,
-    { user_id => $recipient_id },
-    $message
-  );
-
-  return;
 }
 
 # Spends from the member's own balances: one at a time, from fresh values
