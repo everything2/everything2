@@ -13,8 +13,8 @@
 #   --var KEY=VALUE                       a user var, repeatable (e.g. --var spin_wheel=999)
 #   --writeups-this-month N               N published writeups this month, on one e2node
 #   --cools-given N                       N C!s already given (rows for writeups that don't exist)
-#   --writeup                             one writeup someone else can vote on or C!; its id and
-#                                         its e2node's id are in the output
+#   --writeup                             one writeup someone else can vote on or C!; its id, its
+#                                         e2node's id and its writeuptype's id are in the output
 #   --notify                              turn on their achievement notification
 #   --usergroup TITLE                     put them in this usergroup (repeatable)
 #
@@ -95,6 +95,7 @@ sub create {
   if ( $o{writeup} ) {
     $out{e2node}  = $DB->insertNode( "$name writes", 'e2node', $user, {}, 1 ) + 0;
     $out{writeup} = $writeup->( $out{e2node}, "$name writes (thing)" ) + 0;
+    $out{wrtype}  = $thing->{node_id} + 0;
   }
   if ( my $n = $o{'cools-given'} ) {
     # Ids past any real node, offset by the member's id so two members never share one
@@ -131,7 +132,9 @@ sub remove {
       my $in = join ',', map { int } @writeups;
       $DB->sqlDelete( 'coolwriteups', "coolwriteups_id IN ($in)" );
       $DB->sqlDelete( 'vote',         "vote_id IN ($in)" );
+      $DB->sqlDelete( 'publish',      "publish_id IN ($in)" );
     }
+    $DB->sqlDelete( 'publish', "publisher=$id" );
     # Writeups first, so their e2nodes are empty when they go
     for my $nid ( @writeups, grep { my $n = $_; !grep { $_ == $n } @writeups } @mine ) {
       my $n = $DB->getNodeById( $nid, 'force' ) or next;

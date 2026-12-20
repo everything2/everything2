@@ -4,7 +4,7 @@ import LinkNode from '../LinkNode'
 /**
  * Your Insured Writeups - Shows writeups you've insured
  *
- * Staff only - shows writeups in the "publish" table
+ * Staff only - the writeups this editor insured that are still insured (the "publish" table is the insurance ledger)
  */
 const YourInsuredWriteups = ({ data }) => {
   const { writeups = [] } = data

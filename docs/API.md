@@ -1333,7 +1333,7 @@ curl -X POST https://everything2.com/api/drafts/2213271/publish \
 
 - Uses row-level locking on the e2node to prevent race conditions
 - Converts the draft node type to writeup type
-- Creates entries in: writeup, nodegroup, newwriteup, publish tables
+- Creates entries in: writeup, nodegroup, newwriteup tables (not `publish`: that table is the insurance ledger, written only by insure)
 - Updates draft table to mark as published (publication_status = 0)
 - Idempotent: safe to retry if the first request succeeded but client didn't receive response
 - Client should implement retry logic with exponential backoff for transient failures
@@ -4440,7 +4440,7 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 | `GET /api/admin/node/:id` | admins | Node fields for the admin edit form (editable types only) |
 | `POST /api/admin/node/:id/edit` | admins | `{ title?, maintainedby_user? }`; 409 on a duplicate title |
 | `GET`/`POST /api/admin/node/:id/basicedit` | admins | GET returns the raw node fields; POST `{ fields: { name: value } }` writes them |
-| `POST /api/admin/writeup/:id/insure` | editors | Toggles insurance on a writeup |
+| `POST /api/admin/writeup/:id/insure` | editors | Toggles insurance on a writeup. Insuring records the insuring editor in the `publish` table (the insurance ledger behind Your Insured Writeups and `insured_by`); uninsuring removes the row |
 | `POST /api/admin/writeup/:id/remove` | the author, or editors | `{ reason }` (required when an editor removes someone else's writeup). Returns the writeup to draft status (`private` for the author's own removal, `removed` for an editorial one), records a node note and raises the "author/editor removed writeup" notification for the editors who follow removals. An editor can't remove someone else's insured writeup (`{success: 0, error: "Writeup is insured"}`); a writeup in a maintenance node costs its author no XP |
 | `POST /api/admin/remove_writeups` | editors | Bulk editorial removal: `{ writeup_ids: [...], reason }` or `{ author_id, reason }` (all of that author's writeups). Skips insured writeups; notifies authors unless they've opted out |
 | `POST /api/admin/writeup/:id/remove_vote` | admins | Removes the caller's own vote from the writeup |
