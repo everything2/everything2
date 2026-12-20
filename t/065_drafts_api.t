@@ -280,9 +280,10 @@ sub cleanup_test_nodes {
       $DB->sqlSelect( '*', 'newwriteup', "node_id=$draft_id" );
     ok( $newwriteup_row, 'Newwriteup entry created' );
 
-    # Step 9: Verify publish table entry exists
+    # Step 9: Verify there's no publish table entry
+    # The publish table is the insurance ledger: publishing doesn't write it (#4932)
     my $publish_row = $DB->sqlSelect( '*', 'publish', "publish_id=$draft_id" );
-    ok( $publish_row, 'Publish table entry created' );
+    ok( !$publish_row, 'No insurance ledger row is written' );
 
     # Cleanup
     cleanup_test_nodes( $draft_id, $e2node_id );

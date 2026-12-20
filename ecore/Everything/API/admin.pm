@@ -350,10 +350,10 @@ sub insure_writeup
   if ($current_status == $insured_status->{node_id})
   {
     # Uninsure
-    $DB->sqlUpdate('draft', {publication_status => 0}, "draft_id=" . $NODE->{node_id});
+    $self->_set_publication_status($NODE->{node_id}, 0);
     $action = 'uninsured';
 
-    # Remove from publish table
+    # Take it out of the insurance ledger
     $DB->sqlDelete("publish", "publish_id=" . $NODE->{node_id});
 
     # Add nodenote to e2node (user attribution is added automatically by addNodeNote)
@@ -371,12 +371,13 @@ sub insure_writeup
   else
   {
     # Insure
-    $DB->sqlUpdate('draft', {publication_status => $insured_status->{node_id}}, "draft_id=" . $NODE->{node_id});
+    $self->_set_publication_status($NODE->{node_id}, $insured_status->{node_id});
     $action = 'insured';
 
-    # Add to publish table (check if not already there)
-    my $existing = $DB->sqlSelect('publish_id', 'publish', "publish_id=" . $NODE->{node_id});
-    if (!$existing) {
+    # The publish table is the insurance ledger: the insuring editor is the publisher
+    if ($DB->sqlSelect('publish_id', 'publish', "publish_id=" . $NODE->{node_id})) {
+      $DB->sqlUpdate("publish", { publisher => $user->node_id }, "publish_id=" . $NODE->{node_id});
+    } else {
       $DB->sqlInsert("publish", {
         publish_id => $NODE->{node_id},
         publisher => $user->node_id
@@ -413,6 +414,25 @@ sub insure_writeup
   }
 
   return [$self->HTTP_OK, $response];
+}
+
+# A writeup's publication status lives in its draft row. Written through updateNode so every
+# worker sees the change; a writeup published without a draft row (a few from December 2025) gets one
+# first, or the status would have nowhere to go.
+sub _set_publication_status
+{
+  my ($self, $node_id, $status) = @_;
+  my $DB = $self->DB;
+  $node_id = int($node_id);
+
+  $DB->sqlInsert('draft', { draft_id => $node_id, publication_status => 0 })
+    unless $DB->sqlSelect('draft_id', 'draft', "draft_id=$node_id");
+
+  my $node = $DB->getNodeById($node_id, 'force');
+  $node->{publication_status} = $status;
+  # Only the status changes: the writeup update hook (retitling, new-writeups refresh) has nothing to do
+  $DB->updateNode($node, -1, undef, 1);
+  return;
 }
 
 =head2 remove_writeup

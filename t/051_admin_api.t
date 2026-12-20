@@ -171,6 +171,10 @@ SKIP: {
     parent_e2node => $parent_e2node_id
   });
 
+  # A cold insertNode can leave out the writeup row; a real writeup has one, with its parent
+  $DB->sqlInsert('writeup', { writeup_id => $writeup_id, parent_e2node => $parent_e2node_id })
+    unless $DB->sqlSelect('writeup_id', 'writeup', "writeup_id=$writeup_id");
+
   # Create draft entry (required for publication_status)
   $DB->sqlInsert('draft', {
     draft_id => $writeup_id,
@@ -523,6 +527,8 @@ SKIP: {
   $DB->sqlDelete('node', "node_id IN ($writeup_id, $writeup_id2, $writeup_id4, $parent_e2node_id)");
   $DB->sqlDelete('document', "document_id IN ($writeup_id, $writeup_id2, $writeup_id4)");
   $DB->sqlDelete('publish', "publish_id IN ($writeup_id, $writeup_id2)");
+  $DB->sqlDelete('writeup', "writeup_id IN ($writeup_id, $writeup_id2, $writeup_id4)");
+  $DB->sqlDelete('draft', "draft_id IN ($writeup_id, $writeup_id2, $writeup_id4)");
   # Clean up nodenotes on both writeups and e2node (notes now go to e2node)
   $DB->sqlDelete('nodenote', "nodenote_nodeid IN ($writeup_id, $writeup_id2, $parent_e2node_id)");
 }

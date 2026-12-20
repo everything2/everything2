@@ -1351,15 +1351,6 @@ sub publish_draft {
         }
     );
 
-    # Add to publish table for tracking publication
-    $DB->sqlInsert(
-        'publish',
-        {
-            publish_id => $draft_id,
-            publisher  => $user_id
-        }
-    );
-
     # Update cache - increment version and remove from cache
     # The node is now in the wrong type cache (was draft, now writeup)
     $DB->getCache->incrementGlobalVersion($draft);
@@ -1697,15 +1688,6 @@ sub republish_draft {
         {
             node_id => $draft_id,
             notnew  => 1
-        }
-    );
-
-    # Add to publish table
-    $DB->sqlInsert(
-        'publish',
-        {
-            publish_id => $draft_id,
-            publisher  => $user->node_id
         }
     );
 
