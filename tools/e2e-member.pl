@@ -19,6 +19,8 @@
 #   --reputation N                        give that writeup this reputation
 #   --notify                              turn on their achievement notification
 #   --usergroup TITLE                     put them in this usergroup (repeatable)
+#   --new-usergroup TITLE                 make a usergroup they own and belong to (its id is
+#                                         "usergroup" in the output); remove takes it away with them
 #
 # The day's vote and C! top-up is marked done, so balances set here survive signing in.
 # Then the member's achievements are checked once, quietly, so the ones their starting
@@ -49,7 +51,7 @@ sub create {
   my @argv = @_;
   my %o = ( var => [], usergroup => [] );
   GetOptionsFromArray( \@argv, \%o, 'xp=i', 'gp=i', 'karma=i', 'level=i', 'var=s@',
-    'writeups-this-month=i', 'cools-given=i', 'writeup', 'on-e2node=i', 'reputation=i', 'notify', 'usergroup=s@' )
+    'writeups-this-month=i', 'cools-given=i', 'writeup', 'on-e2node=i', 'reputation=i', 'notify', 'usergroup=s@', 'new-usergroup=s' )
     or die "bad options\n";
   my $name = shift @argv;
   die "name must start with $PREFIX\n" unless defined $name && $name =~ /^\Q$PREFIX\E\w+$/;
@@ -117,6 +119,16 @@ sub create {
     $DB->sqlInsert( 'coolwriteups', { coolwriteups_id => $base + $_, cooledby_user => $id } ) for 1 .. $n;
   }
 
+  if ( my $title = $o{'new-usergroup'} ) {
+    die "usergroup '$title' already exists\n" if $DB->getNode( $title, 'usergroup' );
+    # Members can't create usergroups, so root makes it and hands it over
+    my $gid   = $DB->insertNode( $title, 'usergroup', $root, {}, 1 );
+    my $group = $DB->getNodeById( $gid, 'force' );
+    $group->{author_user} = $id;
+    $DB->updateNode( $group, -1 );
+    $DB->insertIntoNodegroup( $DB->getNodeById( $gid, 'force' ), -1, $user );
+    $out{usergroup} = $gid + 0;
+  }
   for my $title ( @{ $o{usergroup} } ) {
     my $group = $DB->getNode( $title, 'usergroup' ) or die "no usergroup '$title'\n";
     $DB->insertIntoNodegroup( $group, -1, $user );

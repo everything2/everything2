@@ -334,6 +334,20 @@ describe('linkParser', () => {
       expect(result[1].type).toBe(LINK_TYPE.EXTERNAL)
       expect(result[3].type).toBe(LINK_TYPE.INTERNAL)
     })
+
+    // Virgil's discussion messages (Everything::API::debatecomments, #4935)
+    it('parses the discussion announcement and reply messages', () => {
+      const announce = parseLinks('Make it known, [some noder[user]] just started a new discussion: [Content Editors: Style guide|Style guide[debate]].')
+      expect(announce.filter((s) => s.type !== 'text').map((s) => [s.type, s.nodetype, s.title, s.display])).toEqual([
+        [LINK_TYPE.TYPED, 'user', 'some noder', 'some noder'],
+        [LINK_TYPE.TYPED, 'debate', 'Style guide', 'Content Editors: Style guide'],
+      ])
+      expect(announce[announce.length - 1]).toEqual({ type: 'text', content: '.' })
+
+      const reply = parseLinks('Attention, [some noder[user]] just replied to [re: Style guide|Style guide[debate]].')
+      expect(reply[1]).toMatchObject({ type: LINK_TYPE.TYPED, nodetype: 'user', title: 'some noder' })
+      expect(reply[3]).toMatchObject({ type: LINK_TYPE.TYPED, nodetype: 'debate', title: 'Style guide', display: 're: Style guide' })
+    })
   })
 
   describe('parseLinksToHtml', () => {
