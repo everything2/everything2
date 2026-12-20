@@ -58,7 +58,9 @@ has 'allowed_preferences' => (isa => 'HashRef', is => 'ro', default => sub { {
   'showrecentwucount' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1]),
   'hidelastnoded' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1]),
   'hideauthore2node' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1]),
-  'repThreshold' => Everything::Preference::String->new(default_value => 'none', allowed_values => qr/^(none|\d+)$/),
+  # Hide writeups at or below this reputation on e2node pages (Node::e2node::writeup_hide_rules).
+  # Thresholds are usually negative; '' deletes the key (back to the site default), 'none' never hides.
+  'repThreshold' => Everything::Preference::String->new(default_value => '', allowed_values => qr/^(none|-?\d{1,4})?\z/),
   'noSoftLinks' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1]),
   'nosocialbookmarking' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1]),
 

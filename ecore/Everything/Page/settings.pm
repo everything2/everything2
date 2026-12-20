@@ -81,7 +81,9 @@ sub buildReactData
   $advanced_prefs{showrecentwucount} = _flag($VARS->{showrecentwucount});
   $advanced_prefs{hidelastnoded} = _flag($VARS->{hidelastnoded});
   $advanced_prefs{hideauthore2node} = int($VARS->{hideauthore2node} || 0);
-  $advanced_prefs{repThreshold} = $VARS->{repThreshold} || 'none';
+  # '' = site default (key unset); 'none' = never hide; otherwise a number
+  $advanced_prefs{repThreshold} = defined($VARS->{repThreshold}) ? "$VARS->{repThreshold}" : '';
+  $advanced_prefs{repThreshold} = '0' if $advanced_prefs{repThreshold} =~ /^\s+$/;
   $advanced_prefs{noSoftLinks} = _flag($VARS->{noSoftLinks});
   $advanced_prefs{nosocialbookmarking} = _flag($VARS->{nosocialbookmarking});
 
@@ -362,6 +364,7 @@ sub buildReactData
     type => 'settings',
     settingsPreferences => \%settings_prefs,
     advancedPreferences => \%advanced_prefs,
+    repThresholdDefault => int($Everything::CONF->writeuplowrepthreshold),
     nodelets => \@nodelets_json,
     availableNodelets => \@available_nodelets,
     notificationPreferences => \@all_notifications,

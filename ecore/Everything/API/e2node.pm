@@ -4,7 +4,7 @@ use Moose;
 extends 'Everything::API';
 
 # API endpoints for e2node management operations
-# These operations are restricted to editors only
+# These operations are restricted to editors only, except GET :id/writeups
 
 sub routes {
     return {
@@ -16,7 +16,29 @@ sub routes {
         ":id/lock"               => "node_lock(:id)",
         ":id/reorder"            => "reorder_writeups(:id)",
         ":id/softlinks"          => "manage_softlinks(:id)",
+        ":id/writeups"           => "all_writeups(:id)",
     };
+}
+
+#############################################################################
+# GET /api/e2node/:id/writeups
+# Every writeup on the e2node, including the ones the viewer's own settings
+# (Pit of Abomination, reputation threshold) leave off the page: the page's
+# "N writeups hidden. show" line and the editors' reorder panel fetch this.
+# Anyone who can read the e2node may ask; the writeups are public.
+#############################################################################
+
+sub all_writeups {
+    my ( $self, $REQUEST, $e2node_id ) = @_;
+    my $user = $REQUEST->user;
+
+    my $e2node = $self->APP->node_by_id($e2node_id);
+    unless ( $e2node && $e2node->type->title eq 'e2node' && $e2node->can_read_node($user) ) {
+        return [ $self->HTTP_OK, { success => 0, error => 'E2node not found' } ];
+    }
+
+    my ($group) = $e2node->writeup_group_display( $user, 'include hidden' );
+    return [ $self->HTTP_OK, { success => 1, group => $group } ];
 }
 
 #############################################################################

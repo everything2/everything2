@@ -2419,6 +2419,22 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   font-weight: bold;
 }
 
+/* Reputation number beside the low-rep select; hint sits flush under the row */
+.settings-number-input {
+  display: block;
+  margin-top: 6px;
+  width: 8em;
+  padding: 6px 8px;
+  border: 1px solid var(--e2-border-light);
+  border-radius: var(--e2-radius-sm);
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.settings-form-row .settings-hint-block {
+  margin-left: 0;
+}
+
 .settings-form-row-inline {
   display: flex;
   align-items: center;
@@ -3052,6 +3068,30 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Locked node warning */
+/* "N writeups hidden. show" below the writeups (viewer's own hide rules) */
+.hidden-writeups-note {
+  margin: 12px 0;
+  font-size: 0.9em;
+  font-style: italic;
+  color: var(--e2-text-muted, #507898);
+}
+
+.hidden-writeups-note__show {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-style: normal;
+  color: var(--e2-color-link, #4060b0);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.hidden-writeups-note__error {
+  font-style: normal;
+  color: var(--e2-error-text, #c62828);
+}
+
 .locked-node-warning {
   background-color: var(--e2-warning-bg);
   border: 1px solid #ffc107;

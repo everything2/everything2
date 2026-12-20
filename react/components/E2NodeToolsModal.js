@@ -18,6 +18,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import './E2NodeToolsModal.css'
+import { fetchAllWriteups } from '../utils/e2nodeWriteups'
 
 /**
  * E2NodeToolsModal - Admin tools modal for e2node management
@@ -513,10 +514,23 @@ function SortableWriteupItem({ id, writeup }) {
  * OrderRepairPanel - Manage writeup ordering with drag-and-drop
  */
 const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) => {
-  const hasWriteups = e2node.group && e2node.group.length > 0
+  // The page leaves out writeups the editor's own settings hide (hidden_count);
+  // reordering needs every one of them, so fetch the full list first.
+  const hiddenCount = e2node.hidden_count || 0
+  const hasWriteups = (e2node.group && e2node.group.length > 0) || hiddenCount > 0
   const [writeups, setWriteups] = useState(e2node.group || [])
+  const [allLoaded, setAllLoaded] = useState(hiddenCount === 0)
   const [isOrderLocked, setIsOrderLocked] = useState(!!e2node.orderlock_user)
   const [hasChanges, setHasChanges] = useState(false)
+
+  useEffect(() => {
+    if (hiddenCount === 0) return
+    let cancelled = false
+    fetchAllWriteups(e2node.node_id)
+      .then(all => { if (!cancelled) { setWriteups(all); setAllLoaded(true) } })
+      .catch(err => { if (!cancelled) setMessage({ type: 'error', text: err.message }) })
+    return () => { cancelled = true }
+  }, [e2node.node_id, hiddenCount, setMessage])
 
   // Drag-and-drop sensors
   const sensors = useSensors(
@@ -689,7 +703,7 @@ const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting })
       <div className="order-actions">
         <button
           onClick={handleSaveOrder}
-          disabled={isSubmitting || !hasChanges}
+          disabled={isSubmitting || !hasChanges || !allLoaded}
           className="submit-button"
         >
           {isSubmitting ? 'Saving...' : 'Save Order'}

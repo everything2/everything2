@@ -33,10 +33,11 @@ override 'json_display' => sub
   # Include orderlock_user so editors can see if writeup ordering is locked
   $values->{orderlock_user} = $self->NODEDATA->{orderlock_user} || 0;
 
-  foreach my $writeup (@{$self->group || []})
-  {
-    push @$group, $writeup->single_writeup_display($user);
-  }
+  # Writeups the viewer's own settings hide aren't sent at all, only counted
+  # ("2 writeups hidden"); GET /api/e2node/:id/writeups fetches them on "show".
+  my $hidden_count;
+  ($group, $hidden_count) = $self->writeup_group_display($user);
+  $values->{hidden_count} = $hidden_count if $hidden_count;
 
   if(scalar(@$group) > 0)
   {
@@ -66,6 +67,63 @@ override 'json_display' => sub
   }
   return $values;
 };
+
+# ([writeup displays], number left out) for this viewer. Hidden writeups are left
+# out unless $include_hidden; the count never says which rule hid them.
+sub writeup_group_display
+{
+  my ($self, $user, $include_hidden) = @_;
+
+  my $rules = $include_hidden ? undef : $self->writeup_hide_rules($user);
+  my ($group, $hidden) = ([], 0);
+  foreach my $writeup (@{$self->group || []})
+  {
+    if ($rules && $self->writeup_is_hidden($writeup, $user, $rules))
+    {
+      $hidden++;
+      next;
+    }
+    push @$group, $writeup->single_writeup_display($user);
+  }
+  return ($group, $hidden);
+}
+
+# Which writeups the viewer has asked not to see on e2node pages: authors in their
+# Pit of Abomination (unfavoriteusers), and writeups at or below their reputation
+# threshold. repThreshold unset = the site default (guests too); 'none' = never hide;
+# blank = 0 (how the old settings form stored zero).
+sub writeup_hide_rules
+{
+  my ($self, $user) = @_;
+
+  my $default = $self->CONF->writeuplowrepthreshold;
+  return { threshold => $default, unfavorite => {} } if !$user || $user->is_guest;
+
+  my $VARS = $user->VARS || {};
+  my %unfavorite = map { $_ => 1 } grep { /^\d+$/ } split(/,/, $VARS->{unfavoriteusers} // '');
+
+  my $threshold = $default;
+  if (defined $VARS->{repThreshold})
+  {
+    my $setting = $VARS->{repThreshold};
+    if ($setting eq 'none') { $threshold = undef }
+    elsif ($setting =~ /^\s*$/) { $threshold = 0 }
+    elsif ($setting =~ /^\s*(-?\d+)\s*$/) { $threshold = int($1) }
+  }
+
+  return { threshold => $threshold, unfavorite => \%unfavorite };
+}
+
+# True when the viewer's rules hide this writeup. A viewer always sees their own writeups.
+sub writeup_is_hidden
+{
+  my ($self, $writeup, $user, $rules) = @_;
+
+  return 0 if $user && !$user->is_guest && $writeup->author_user == $user->node_id;
+  return 1 if $rules->{unfavorite}{$writeup->author_user};
+  return 1 if defined($rules->{threshold}) && ($writeup->reputation // 0) <= $rules->{threshold};
+  return 0;
+}
 
 sub createdby_user
 {

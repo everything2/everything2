@@ -38,7 +38,7 @@ CREATE TABLE `links` (
 
 #### Related User Settings (VARS)
 - `favorite_limit` - Legacy VARS key; **no longer read by any code** (the nodelet query is hard-capped at 5)
-- `unfavoriteusers` - CSV of user IDs whose writeups to hide from New Writeups
+- `unfavoriteusers` - CSV of user IDs whose writeups to hide from New Writeups and leave out of e2node pages (counted in a "N writeups hidden" line)
 
 ### Data Flow
 
