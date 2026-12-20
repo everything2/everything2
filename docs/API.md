@@ -3363,7 +3363,7 @@ Give an easter egg to another user. The recipient can't be yourself.
 | Buy Eggs | 7+ | 25 GP/egg |
 | Give Eggs | 7+ | 0 (uses your eggs) |
 | Give Votes | 9+ | 0 (uses your votes) |
-| Sanctify | 11+ | (via Sanctify page) |
+| Sanctify | 11+ (or editor) | 10 GP to the recipient (Sanctify page or chatterbox `/sanctify`) |
 | Buy C! | 12+ | 100 GP (24hr cooldown) |
 
 **GPoptout Note:** Users with GP opt-out enabled cannot use GP-spending features but can still give away existing inventory (votes, C!s, eggs).
@@ -4559,7 +4559,7 @@ All require login and follow the 200 convention.
 | Endpoint | Notes |
 |---|---|
 | `GET /api/sanctify/status` | Eligibility to sanctify (level 11+, or editors) |
-| `POST /api/sanctify/give` | `{ recipient, anonymous? }` — gift 10 GP; notifies via Cool Man Eddie. Neither member may have opted out of GP |
+| `POST /api/sanctify/give` | `{ recipient, anonymous? }` — gift 10 GP and a point of sanctity; notifies via Cool Man Eddie. Neither member may have opted out of GP. Same rules as the chatterbox `/sanctify` (both use `Application::sanctify_user`) |
 | `POST /api/e2_penny_jar/give` / `take` | Add a penny to, or take one from, the community GP jar |
 | `POST /api/costumes/buy` | `{ costume }` (≤40 chars, not an existing username) — Halloween only; 30 GP (free for admins), not for members who have opted out of GP |
 | `POST /api/costumes/remove` | **Editors.** `{ username }` — strip someone's costume |

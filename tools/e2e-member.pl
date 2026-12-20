@@ -149,6 +149,7 @@ sub remove {
     $DB->sqlDelete( 'message_outbox', "author_user=$id" );
     $DB->sqlDelete( 'suspension',   "suspension_user=$id" );
     $DB->sqlDelete( 'room',         "member_user=$id" );
+    $DB->sqlDelete( 'seclog',       "seclog_user=$id" );
 
     $DB->nukeNode( $DB->getNodeById( $id, 'force' ), -1, 1, 1 );
     $DB->sqlDelete( 'user', "user_id=$id" );
