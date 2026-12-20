@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import WriteupDisplay from './WriteupDisplay'
 import LinkNode from './LinkNode'
 import E2NodeToolsModal from './E2NodeToolsModal'
@@ -7,6 +7,23 @@ import CategoryDisplay from './CategoryDisplay'
 import { InContentAd } from './Layout/GoogleAds'
 import { FaTools } from 'react-icons/fa'
 import { decodeHtmlEntities } from '../utils/textUtils'
+import { fetchAllWriteups } from '../utils/e2nodeWriteups'
+
+/**
+ * HiddenWriteupsNote - one line below the writeups when the viewer's own settings
+ * (Pit of Abomination, reputation threshold) left some off the page: "2 writeups
+ * hidden. show". It doesn't say which rule hid them; the page payload only carries
+ * the count, and "show" fetches them all.
+ */
+export const HiddenWriteupsNote = ({ count, onShow, loading, error }) => (
+  <p className="hidden-writeups-note">
+    {count === 1 ? '1 writeup hidden.' : `${count} writeups hidden.`}{' '}
+    <button type="button" className="hidden-writeups-note__show" onClick={onShow} disabled={loading}>
+      {loading ? 'loading…' : 'show'}
+    </button>
+    {error && <span className="hidden-writeups-note__error"> {error}</span>}
+  </p>
+)
 
 /**
  * E2NodeDisplay - Renders an e2node with all its writeups
@@ -23,11 +40,29 @@ import { decodeHtmlEntities } from '../utils/textUtils'
  */
 const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, bestEntries, categories, focusedCategoryId }) => {
   const [toolsModalOpen, setToolsModalOpen] = useState(!!startWithToolsModalOpen)
+  // Every writeup, once the viewer asks for the ones their settings left out
+  const [allWriteups, setAllWriteups] = useState(null)
+  const [loadingHidden, setLoadingHidden] = useState(false)
+  const [hiddenError, setHiddenError] = useState(null)
+  const hiddenCount = (e2node && e2node.hidden_count) || 0
+
+  const showHidden = useCallback(async () => {
+    if (!e2node || loadingHidden) return
+    setLoadingHidden(true)
+    setHiddenError(null)
+    try {
+      setAllWriteups(await fetchAllWriteups(e2node.node_id))
+    } catch (err) {
+      setHiddenError(err.message)
+    } finally {
+      setLoadingHidden(false)
+    }
+  }, [e2node, loadingHidden])
 
   // Handle hash navigation to scroll to specific author's writeup
   // URLs like /title/Node#AuthorName should scroll to that author's writeup
   useEffect(() => {
-    if (!e2node || !e2node.group) return
+    if (!e2node || !(e2node.group || hiddenCount)) return
 
     const hash = window.location.hash
     if (!hash || hash.length <= 1) return
@@ -37,8 +72,12 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
     if (!authorName) return
 
     // Find the writeup by this author
-    const writeup = e2node.group.find(w => w.author && w.author.title === authorName)
-    if (!writeup) return
+    // A link to a writeup the viewer's settings left out: fetch them all, then scroll
+    const writeup = (allWriteups || e2node.group || []).find(w => w.author && w.author.title === authorName)
+    if (!writeup) {
+      if (hiddenCount > 0 && !allWriteups) showHidden()
+      return
+    }
 
     // Use setTimeout to ensure React has rendered the elements
     setTimeout(() => {
@@ -55,7 +94,7 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
         writeupElement.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }
     }, 100)
-  }, [e2node])
+  }, [e2node, allWriteups]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!e2node) return null
 
@@ -66,7 +105,8 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
     createdby
   } = e2node
 
-  const hasWriteups = group && group.length > 0
+  const shownWriteups = allWriteups || group || []
+  const hasWriteups = shownWriteups.length > 0 || hiddenCount > 0
   const showTools = user && user.editor  // user.editor is from e2.user
 
   // Check if user already has a writeup on this node
@@ -118,18 +158,23 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
       {/* aria-label provides accessible name for landmark navigation */}
       <main className="e2node-writeups" aria-label="Writeups">
         {hasWriteups ? (
-          group.map((writeup, index) => (
-            <React.Fragment key={writeup.node_id}>
-              <WriteupDisplay
-                writeup={writeup}
-                user={user}
-              />
-              {/* In-content ad after each writeup except the last (only for guests, when multiple writeups) */}
-              {index < group.length - 1 && user && user.guest && (
-                <InContentAd show={true} />
-              )}
-            </React.Fragment>
-          ))
+          <>
+            {shownWriteups.map((writeup, index) => (
+              <React.Fragment key={writeup.node_id}>
+                <WriteupDisplay
+                  writeup={writeup}
+                  user={user}
+                />
+                {/* In-content ad after each writeup except the last (only for guests, when multiple writeups) */}
+                {index < shownWriteups.length - 1 && user && user.guest && (
+                  <InContentAd show={true} />
+                )}
+              </React.Fragment>
+            ))}
+            {hiddenCount > 0 && !allWriteups && (
+              <HiddenWriteupsNote count={hiddenCount} onShow={showHidden} loading={loadingHidden} error={hiddenError} />
+            )}
+          </>
         ) : user && user.guest ? (
           // Guest user nodeshell experience - encourage sign in and offer alternatives
           <GuestNodeshellMessage e2nodeTitle={title} bestEntries={bestEntries} />

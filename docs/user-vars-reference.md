@@ -61,7 +61,7 @@ $user->set_vars($VARS);                      # wraps Everything::setVars($self->
 |-----|------|-------------|---------|-------|
 | `userstyle` | node_id | Stylesheet selection | System default | Node/user.pm, the_catwalk.pm, theme_nirvana.pm **(pref)** |
 | `customstyle` | CSS | User custom CSS | Empty | Node/user.pm, the_catwalk/theme_nirvana, API/customstyle.pm **(pref)** |
-| `repThreshold` | 0-50 or 'none' | Hide writeups below this reputation | 'none' | **(pref)** — no reader found outside the settings UI |
+| `repThreshold` | integer (usually negative) or 'none' | Leave writeups at or below this reputation out of e2node pages ("N writeups hidden" line; own writeups never) | unset = site default `writeuplowrepthreshold` (-8, guests too) | Node/e2node.pm (`writeup_hide_rules`), Page/settings.pm, Settings.js **(pref)** |
 | `num_newwus` | 1-40 | Number of new writeups to show | 20 | Application.pm (`display_preferences`), Node/user.pm **(pref)** |
 | `nw_nojunk` | Boolean | Hide junk in New Writeups | 0 | Application.pm, E2ReactRoot.js **(pref)** |
 | `noSoftLinks` | Boolean | Hide softlinks on e2node/writeup pages | 0 | Controller/e2node.pm, Node/e2node.pm **(pref)** |
@@ -209,7 +209,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
 | `nodetrail` | CSV node_ids | Recently visited nodes (Recent Nodes nodelet) | - | PageState.pm (`_build_recentNodes`), Application.pm |
-| `unfavoriteusers` | CSV user_ids | Authors hidden in New Writeups | - | Application.pm, API/userinteractions.pm |
+| `unfavoriteusers` | CSV user_ids | Authors hidden in New Writeups and left out of e2node pages ("N writeups hidden" line) | - | Application.pm, Node/e2node.pm, API/userinteractions.pm |
 | `can_weblog` | CSV node_ids | Weblog destinations | - | Node.pm, Node/user.pm, API/weblog.pm, API/weblogmenu.pm |
 | `nameifyweblogs`, `hidden_weblog` | Boolean | Weblog menu display prefs | 0 | API/weblogmenu.pm, Page/edit_weblog_menu.pm |
 

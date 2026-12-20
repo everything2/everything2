@@ -177,7 +177,7 @@ const UserInteractionsManager = ({ initialBlocked = [], currentUser }) => {
             <span>
               <strong>Hide writeups</strong>
               <div className="user-manager__checkbox-hint">
-                Don't show their writeups in New Writeups
+                Hide their writeups in New Writeups and on writeup pages
               </div>
             </span>
           </label>

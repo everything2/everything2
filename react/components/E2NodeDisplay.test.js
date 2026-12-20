@@ -374,3 +374,74 @@ describe('E2NodeDisplay Component', () => {
     })
   })
 })
+
+describe('E2NodeDisplay hidden writeups', () => {
+  const { fireEvent, waitFor } = require('@testing-library/react')
+  const user = { node_id: 99, title: 'viewer', guest: false }
+  // The page payload leaves hidden writeups out and only counts them
+  const e2node = {
+    node_id: 500,
+    title: 'Hidden Node',
+    hidden_count: 2,
+    group: [{ node_id: 2, title: 'Shown (thing)', author: { title: 'fine' } }]
+  }
+  const everyWriteup = [
+    { node_id: 1, title: 'Pit (idea)', author: { title: 'abominated' } },
+    { node_id: 2, title: 'Shown (thing)', author: { title: 'fine' } },
+    { node_id: 3, title: 'Sunk (thing)', author: { title: 'sunk' } }
+  ]
+  const shown = () => screen.getAllByTestId('writeup').map(n => n.textContent)
+  const reply = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) })
+
+  beforeEach(() => { global.fetch = jest.fn(() => reply({ success: 1, group: everyWriteup })) })
+  afterEach(() => { window.location.hash = ''; delete global.fetch })
+
+  it('counts the hidden writeups in one line below the list', () => {
+    const { container } = render(<E2NodeDisplay e2node={e2node} user={user} />)
+    expect(shown()).toEqual(['Shown (thing)'])
+    const note = container.querySelector('.hidden-writeups-note')
+    expect(note.textContent).toMatch(/^2 writeups hidden\. show$/)
+    // below the writeups, not between them
+    expect(note.previousElementSibling.textContent).toBe('Shown (thing)')
+    expect(note.nextElementSibling).toBeNull()
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it('says "1 writeup" for one', () => {
+    const { container } = render(<E2NodeDisplay e2node={{ ...e2node, hidden_count: 1 }} user={user} />)
+    expect(container.querySelector('.hidden-writeups-note').textContent).toMatch(/^1 writeup hidden\./)
+  })
+
+  it('"show" fetches every writeup and puts them in their places, and the line goes', async () => {
+    const { container } = render(<E2NodeDisplay e2node={e2node} user={user} />)
+    fireEvent.click(screen.getByRole('button', { name: 'show' }))
+    await waitFor(() => expect(shown()).toEqual(['Pit (idea)', 'Shown (thing)', 'Sunk (thing)']))
+    expect(global.fetch).toHaveBeenCalledWith('/api/e2node/500/writeups', expect.anything())
+    expect(container.querySelector('.hidden-writeups-note')).toBeNull()
+  })
+
+  it('keeps the line and says so when the fetch fails', async () => {
+    global.fetch = jest.fn(() => reply({ success: 0, error: 'E2node not found' }))
+    const { container } = render(<E2NodeDisplay e2node={e2node} user={user} />)
+    fireEvent.click(screen.getByRole('button', { name: 'show' }))
+    await waitFor(() => expect(container.querySelector('.hidden-writeups-note').textContent).toContain('E2node not found'))
+    expect(shown()).toEqual(['Shown (thing)'])
+  })
+
+  it('has no line when nothing is hidden', () => {
+    const { container } = render(<E2NodeDisplay e2node={{ ...e2node, hidden_count: 0 }} user={user} />)
+    expect(container.querySelector('.hidden-writeups-note')).toBeNull()
+  })
+
+  it('a page whose writeups are all hidden shows just the line, not "no writeups"', () => {
+    const { container } = render(<E2NodeDisplay e2node={{ ...e2node, group: undefined }} user={user} />)
+    expect(screen.queryByText('There are no writeups for this node yet.')).not.toBeInTheDocument()
+    expect(container.querySelector('.hidden-writeups-note')).not.toBeNull()
+  })
+
+  it('fetches them when a #Author link points at a hidden writeup', async () => {
+    window.location.hash = '#sunk'
+    render(<E2NodeDisplay e2node={e2node} user={user} />)
+    await waitFor(() => expect(shown()).toContain('Sunk (thing)'))
+  })
+})

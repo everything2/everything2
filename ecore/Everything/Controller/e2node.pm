@@ -77,7 +77,8 @@ sub _render_e2node {
 
     # For guest users viewing nodeshells (e2nodes with no writeups),
     # provide best recent entries to suggest browsing
-    my $writeup_count = $e2node->{group} ? scalar(@{$e2node->{group}}) : 0;
+    # Writeups hidden by the low-reputation default still count: it isn't a nodeshell
+    my $writeup_count = ($e2node->{group} ? scalar(@{$e2node->{group}}) : 0) + ($e2node->{hidden_count} || 0);
     if ($user->is_guest && $writeup_count == 0) {
         my $DB = $self->DB;
         my $best_recent = $DB->stashData("bestrecentnodes");

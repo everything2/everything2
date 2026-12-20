@@ -15,6 +15,8 @@
 #   --cools-given N                       N C!s already given (rows for writeups that don't exist)
 #   --writeup                             one writeup someone else can vote on or C!; its id, its
 #                                         e2node's id and its writeuptype's id are in the output
+#   --on-e2node ID                        put that writeup on this existing e2node instead of a new one
+#   --reputation N                        give that writeup this reputation
 #   --notify                              turn on their achievement notification
 #   --usergroup TITLE                     put them in this usergroup (repeatable)
 #
@@ -47,7 +49,7 @@ sub create {
   my @argv = @_;
   my %o = ( var => [], usergroup => [] );
   GetOptionsFromArray( \@argv, \%o, 'xp=i', 'gp=i', 'karma=i', 'level=i', 'var=s@',
-    'writeups-this-month=i', 'cools-given=i', 'writeup', 'notify', 'usergroup=s@' )
+    'writeups-this-month=i', 'cools-given=i', 'writeup', 'on-e2node=i', 'reputation=i', 'notify', 'usergroup=s@' )
     or die "bad options\n";
   my $name = shift @argv;
   die "name must start with $PREFIX\n" unless defined $name && $name =~ /^\Q$PREFIX\E\w+$/;
@@ -93,9 +95,21 @@ sub create {
     $writeup->( $e2node, "${name}'s month ($_)" ) for 1 .. $n;
   }
   if ( $o{writeup} ) {
-    $out{e2node}  = $DB->insertNode( "$name writes", 'e2node', $user, {}, 1 ) + 0;
-    $out{writeup} = $writeup->( $out{e2node}, "$name writes (thing)" ) + 0;
+    if ( my $on = $o{'on-e2node'} ) {
+      my $e2node = $DB->getNodeById( $on, 'force' );
+      die "--on-e2node $on is not an e2node\n" unless $e2node && $e2node->{type}{title} eq 'e2node';
+      $out{e2node}  = $on + 0;
+      $out{writeup} = $writeup->( $on, "$e2node->{title} (thing)" ) + 0;
+    } else {
+      $out{e2node}  = $DB->insertNode( "$name writes", 'e2node', $user, {}, 1 ) + 0;
+      $out{writeup} = $writeup->( $out{e2node}, "$name writes (thing)" ) + 0;
+    }
     $out{wrtype}  = $thing->{node_id} + 0;
+    if ( defined $o{reputation} ) {
+      my $wu = $DB->getNodeById( $out{writeup}, 'force' );
+      $wu->{reputation} = $o{reputation};
+      $DB->updateNode( $wu, -1, undef, 1 );
+    }
   }
   if ( my $n = $o{'cools-given'} ) {
     # Ids past any real node, offset by the member's id so two members never share one

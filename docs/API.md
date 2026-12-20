@@ -4418,7 +4418,7 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 
 ## E2node Editor Tools
 
-`/api/e2node/:id/...` — **editors only**; all errors are 200 with `{success: 0, error}` (`Editor access required`, `E2node not found`, …).
+`/api/e2node/:id/...` — **editors only** (except `GET :id/writeups`); all errors are 200 with `{success: 0, error}` (`Editor access required`, `E2node not found`, …).
 
 | Endpoint | Body / notes |
 |---|---|
@@ -4430,6 +4430,7 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 | `GET`/`POST /api/e2node/:id/lock` | GET (or POST without `action`) returns lock status; POST `{ action: "lock", reason }` or `{ action: "unlock" }` |
 | `POST /api/e2node/:id/reorder` | `{ writeup_ids: [...] }` (must list every writeup in the node), optionally `lock_order`; or `{ reset_to_default: 1 }` |
 | `GET`/`POST /api/e2node/:id/softlinks` | GET (or POST without `delete_ids`) lists softlinks; POST `{ delete_ids: [...] }` removes them |
+| `GET /api/e2node/:id/writeups` | **Anyone who can read the e2node** (not editor-only). `{ success: 1, group: [...] }`: every writeup, including the ones the viewer's settings (Pit of Abomination, `repThreshold`) leave out of the page payload, which sends only `hidden_count`. Used by the "N writeups hidden. show" line and the reorder panel |
 
 ## Writeup Moderation & Admin Node Editing
 

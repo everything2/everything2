@@ -398,6 +398,33 @@ describe('E2NodeToolsModal', () => {
       expect(screen.getByText('Author1')).toBeInTheDocument()
       expect(screen.getByText('Author2')).toBeInTheDocument()
     })
+
+    it('fetches the writeups the page left out, so a reorder lists every one', async () => {
+      // The editor's own settings hid one writeup: the page sent hidden_count, not the writeup
+      const e2nodeWithHidden = {
+        ...mockE2Node,
+        hidden_count: 1,
+        group: [{ node_id: 1, author: { title: 'Author1' }, writeuptype: { title: 'thing' } }]
+      }
+      fetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({
+          success: 1,
+          group: [
+            { node_id: 1, author: { title: 'Author1' }, writeuptype: { title: 'thing' } },
+            { node_id: 2, author: { title: 'HiddenAuthor' }, writeuptype: { title: 'idea' } }
+          ]
+        })
+      })
+
+      render(
+        <E2NodeToolsModal e2node={e2nodeWithHidden} isOpen={true} onClose={mockOnClose} user={mockEditor} />
+      )
+      fireEvent.click(screen.getByText('Order & Repair'))
+
+      expect(await screen.findByText('HiddenAuthor')).toBeInTheDocument()
+      expect(fetch).toHaveBeenCalledWith('/api/e2node/123/writeups', expect.anything())
+    })
   })
 
   describe('close behavior', () => {

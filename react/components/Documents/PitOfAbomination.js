@@ -25,7 +25,7 @@ const PitOfAbomination = ({ data }) => {
       <div className="pit-of-abomination__help-text">
         <div className="pit-of-abomination__help-title">What does blocking do?</div>
         <ul className="pit-of-abomination__help-list">
-          <li><strong>Hide writeups:</strong> Prevents this user's writeups from appearing in your New Writeups list</li>
+          <li><strong>Hide writeups:</strong> Keeps this user's writeups out of your New Writeups list, and off writeup pages (a line below the writeups says how many, and can show them)</li>
           <li><strong>Block messages:</strong> Prevents this user from sending you private messages or chat</li>
         </ul>
         <div className="pit-of-abomination__help-note">

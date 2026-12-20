@@ -134,6 +134,59 @@ const getTryThemeFromUrl = (availableStylesheets) => {
   return validTheme ? tryThemeId : null
 }
 
+// Low-reputation hiding on e2node pages (repThreshold). Stored value: '' = site
+// default (key removed), 'none' = never hide, otherwise a reputation number;
+// writeups at or below it are left out of e2node pages.
+export function RepThresholdSetting({ value, siteDefault, onChange }) {
+  const stored = value === undefined || value === null ? '' : String(value)
+  const fallback = Number.isInteger(siteDefault) ? siteDefault : -8
+  const mode = stored === '' ? 'default' : stored === 'none' ? 'none' : 'custom'
+
+  const handleMode = (e) => {
+    const next = e.target.value
+    if (next === 'default') onChange('')
+    else if (next === 'none') onChange('none')
+    else onChange(String(fallback))
+  }
+
+  const handleNumber = (e) => {
+    const raw = e.target.value
+    // Allow a lone '-' mid-typing to fall back to the site default until a digit arrives
+    if (/^-?\d{1,4}$/.test(raw)) onChange(String(parseInt(raw, 10)))
+    else if (raw === '') onChange('')
+  }
+
+  return (
+    <div className="settings-form-row">
+      <label htmlFor="settings-rep-threshold">Low-reputation writeups:</label>
+      <select
+        id="settings-rep-threshold"
+        value={mode}
+        onChange={handleMode}
+        className="settings-select"
+      >
+        <option value="default">Hide at reputation {fallback} or below (site default)</option>
+        <option value="none">Never hide</option>
+        <option value="custom">Hide at a reputation I choose</option>
+      </select>
+      {mode === 'custom' && (
+        <input
+          type="number"
+          aria-label="Hide writeups at or below this reputation"
+          className="settings-number-input"
+          min="-9999"
+          max="9999"
+          value={stored}
+          onChange={handleNumber}
+        />
+      )}
+      <div className="settings-hint-block">
+        Hidden writeups are left off writeup pages; a line below the list says how many and can show them. Your own writeups are never hidden.
+      </div>
+    </div>
+  )
+}
+
 function Settings({ data, user }) {
   // Viewer role flag now lives on the global e2.user prop (#4390 contentData dedup)
   const isEditor = !!user?.editor
@@ -1328,6 +1381,12 @@ function Settings({ data, user }) {
               />
               <strong>Show who created a writeup page title (a.k.a. e2node)</strong>
             </label>
+
+            <RepThresholdSetting
+              value={advancedPrefs.repThreshold}
+              siteDefault={data.repThresholdDefault}
+              onChange={(v) => handleAdvancedPrefChange('repThreshold', v)}
+            />
 
             <label className="settings-checkbox-label">
               <input
