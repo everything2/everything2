@@ -99,13 +99,17 @@ sub create_debate {
         # Notify e2gods instead of gods
         $notify_ug_id = 829913 if $notify_ug_id == 114;
 
+        # Virgil isn't a member of the group, so the announcement bypasses the
+        # membership check (as the old debate_create hook did).
         my $virgil = $DB->getNode('Virgil', 'user');
         if ($virgil) {
-            $self->APP->sendPrivateMessage({
-                author_id => $virgil->{node_id},
-                recipient_id => $notify_ug_id,
-                message => "Make it known, [" . $user->title . "] just started a new discussion: [" . $usergroup->{title} . ": " . $title . "]."
-            });
+            $self->APP->sendPrivateMessage(
+                $virgil,
+                $notify_ug_id,
+                "Make it known, [" . $user->title . "[user]] just started a new discussion: "
+                    . _discussion_link("$usergroup->{title}: $title", $title) . ".",
+                { bypass_membership => 1 }
+            );
         }
     }
 
@@ -118,6 +122,15 @@ sub create_debate {
         node_id => int($new_id),
         message => 'Discussion created'
     }];
+}
+
+# A message link to a discussion: [shown text|discussion title[debate]]. Typed, so it
+# doesn't land on an e2node of the same name. Messages are shown through the link
+# parser, not as HTML, so brackets and pipes in either title would break the link.
+sub _discussion_link {
+    my ($shown, $title) = @_;
+    s/[\[\]|]//g for $shown, $title;
+    return "[$shown|$title\[debate]]";
 }
 
 # Check if user can access the debatecomment based on root's restricted field
@@ -219,17 +232,13 @@ sub reply {
         if ($parent_author) {
             my $parent_vars = $self->APP->getVars($parent_author);
             unless ($parent_vars && $parent_vars->{no_discussionreplynotify}) {
-                my $replyer = $user->title;
-                my $msg = "Attention, <a href=\"/user/$replyer\">$replyer</a> just replied to ";
-                $msg .= "<a href=\"/?node_id=$root_id#debatecomment_$new_id\">" . $parent->title . "</a>.";
+                my $root = $DB->getNodeById($root_id);
+                my $msg = "Attention, [" . $user->title . "[user]] just replied to "
+                    . _discussion_link($parent->title, $root ? $root->{title} : $parent->title) . ".";
 
                 my $virgil = $DB->getNode('Virgil', 'user');
                 if ($virgil) {
-                    $self->APP->sendPrivateMessage({
-                        author_id => $virgil->{node_id},
-                        recipient_id => $parent_author_id,
-                        message => $msg
-                    });
+                    $self->APP->sendPrivateMessage($virgil, $parent_author_id, $msg);
                 }
             }
         }

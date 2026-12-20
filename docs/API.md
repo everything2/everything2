@@ -4531,8 +4531,8 @@ All require login (guests get 401 or `{success: 0, error}`).
 | `POST /api/collaborations/:id/action/addmember` | editors, admins | `{ name }` (user or usergroup) |
 | `POST /api/collaborations/:id/action/removemember` | editors, admins | `{ node_id }` |
 | `POST /api/collaborations/:id/action/delete` | users with delete permission on the node | Deletes the collaboration (unless it's marked undeletable); denial is 403 |
-| `POST /api/debatecomments/action/create` | members of the chosen usergroup, admins | `{ title, doctext, restricted: <usergroup id>, announce? }` — start a usergroup discussion |
-| `POST /api/debatecomments/:id/action/reply` | users who can see the discussion | `{ title, doctext }` |
+| `POST /api/debatecomments/action/create` | members of the chosen usergroup, admins | `{ title, doctext, restricted: <usergroup id>, announce? }` — start a usergroup discussion; `announce` has Virgil message the group (gods → e2gods) |
+| `POST /api/debatecomments/:id/action/reply` | users who can see the discussion | `{ title, doctext }` — Virgil messages the author of the comment replied to, unless it's the replier or they set `no_discussionreplynotify` |
 | `POST /api/debatecomments/:id/action/save` | the comment's author, admins | `{ title?, doctext? }` |
 | `POST /api/debatecomments/:id/action/delete` | admins | Deletes the comment and its replies |
 | `GET /api/create_a_registry` | logged-in | `{can_create, current_level}` — registries need level 8 |
