@@ -392,8 +392,13 @@ sub e2poll
 {
     my ($DB, $APP, $args) = @_;
 
-    my $str = "New poll: ";
-    $str .= $APP->bracketLink( $args->{node_id}) if $args->{node_id};
+    # A typed link, so it can't land on an e2node with the same title
+    my $str  = "New poll: ";
+    my $poll = $args->{node_id} && $DB->getNodeById($args->{node_id});
+    if ($poll) {
+        (my $title = $poll->{title}) =~ s/[\[\]|]//g;
+        $str .= "[$title\[e2poll]]";
+    }
 
     return $str;
 }

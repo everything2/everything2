@@ -50,6 +50,7 @@ my %serial_tests = (
     "$dirname/034_poll_api.t" => 1,       # Votes on a poll it makes current; making another poll current (070, 243) closes it
     "$dirname/070_polls_api.t" => 1,      # Makes a poll current, which closes the site's current poll (same class as 034)
     "$dirname/243_poll_changes_all_workers.t" => 1, # Makes a poll current (same class as 034/070)
+    "$dirname/307_new_poll_notification.t" => 1, # Makes a poll current (same class as 034/070)
     "$dirname/165_guestchrome_cache.t" => 1, # Stashes a stale-build guest chrome, which 166 (asserts a current one) can read
     "$dirname/279_cron_achievements.t" => 1, # Runs the achievements cron job, which checks every recently seen member (other tests' throwaway users too)
     "$dirname/250_nodetype_permissions.t" => 1, # Compares every nodetype's permission-group members on the page with the DB; 157 and others add throwaway Content Editors members meanwhile
