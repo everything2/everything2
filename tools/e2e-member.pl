@@ -159,6 +159,9 @@ sub remove {
 
     my $writeup = $DB->getType('writeup')->{node_id};
     my @mine = @{ $dbh->selectcol_arrayref( 'SELECT node_id FROM node WHERE author_user=? AND node_id<>?', {}, $id, $id ) };
+    # Their e2nodes change hands when a writeup is moved off them, so find those by title too
+    push @mine, @{ $dbh->selectcol_arrayref( 'SELECT node_id FROM node WHERE title IN (?,?) AND type_nodetype=? AND author_user<>?',
+      {}, "$name writes", "${name}'s month", $DB->getType('e2node')->{node_id}, $id ) };
     my @writeups = @{ $dbh->selectcol_arrayref( 'SELECT node_id FROM node WHERE author_user=? AND type_nodetype=?', {}, $id, $writeup ) };
     if (@writeups) {
       my $in = join ',', map { int } @writeups;

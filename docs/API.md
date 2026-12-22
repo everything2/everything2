@@ -824,6 +824,11 @@ Not available (`CREATE_ALLOWED` is off, so the inherited create returns 405). Wr
 
 The in-place writeup edit (`InlineWriteupEditor`): the writeup's author or an editor; see the field notes under `/api/nodes/:id/action/update`. Test: [t/262_node_updates.t](../t/262_node_updates.t).
 
+A published writeup always has text. Test: [t/311_blanked_writeups.t](../t/311_blanked_writeups.t) (#4939).
+
+* A `doctext` with nothing visible in it (empty, only spaces, only tags) moves the writeup back to its author's drafts, keeping the text it had: `{ "success": 1, "unpublished": 1, "node_id": 123, "message": "..." }`. An editor doing that to someone else's insured writeup gets `{ "success": 0, "error": "writeup_insured", "message": "..." }`.
+* Cutting one from 20 or more visible characters to fewer sends the "a writeup is blanked" notification to the editors who follow it.
+
 ## E2nodes
 
 **Test Coverage: ✅** ([t/061_e2nodes_api.t](../t/061_e2nodes_api.t))
@@ -987,6 +992,7 @@ Creates a new draft with the specified title and optional initial content.
 **Request Body (JSON):**
 * **title** - Draft title (optional, defaults to "Untitled Draft"; cleaned via `cleanNodeName()`)
 * **doctext** - Initial draft content (optional, defaults to empty string)
+* **parent_e2node** - The node ID of an e2node to attach the draft to (optional). Its page lists attached drafts to whoever may read them (`contentData.attached_drafts`: `[{node_id, title, status, author}]`)
 
 **Returns:**
 
@@ -1251,7 +1257,9 @@ Publishes a draft as a writeup, converting it from a draft node to a writeup nod
 * **notnew** - Set to 1 to hide from New Writeups (optional, default: 0)
 * **publish_as** - Optional system account to publish as (one of the titles from `GET /api/drafts/publishas_options`); 403 `cannot_publish_as` if not allowed
 
-The writeup's `publishtime` is always the moment it's published (test: [t/265_publish_time.t](../t/265_publish_time.t)).
+The writeup's `publishtime` is always the moment it's published (test: [t/265_publish_time.t](../t/265_publish_time.t)). A draft that was a writeup before keeps its votes and C!s.
+
+The author gains 5 XP. Nobody does when it's published as another account, or in a maintenance e2node (`maintenance_nodes` in Configuration.pm), where it's also always hidden from New Writeups. Test: [t/308_publish_rules.t](../t/308_publish_rules.t).
 
 **Returns:**
 
@@ -1299,7 +1307,7 @@ If the draft was already published (e.g., retry after network failure), returns:
   { "success": 0, "error": "invalid_writeuptype", "message": "Invalid writeuptype ID" }
   ```
 
-* **200 with `success: 0`** - The publisher is on Node Forbiddance or suspended from writeups (`publish_not_allowed`; test: [t/264_publish_checks.t](../t/264_publish_checks.t)), the writeup type is editor-only (`writeuptype_not_allowed`), or the target e2node is locked against new writeups (`node_locked`)
+* **200 with `success: 0`** - The publisher is on Node Forbiddance or suspended from writeups (`publish_not_allowed`; test: [t/264_publish_checks.t](../t/264_publish_checks.t)), the writeup type is editor-only (`writeuptype_not_allowed`), the target e2node is locked against new writeups (`node_locked`), the draft has no text (`empty_draft`), or its author already has a writeup in the e2node (`already_have_writeup`, with that one's `writeup_id`). Each has a `message` to show the member
 
 * **403 Forbidden** - User doesn't own the draft (`permission_denied`), or `publish_as` isn't permitted (`cannot_publish_as`)
   ```json
@@ -1340,7 +1348,7 @@ curl -X POST https://everything2.com/api/drafts/2213271/publish \
 
 ### POST /api/drafts/:id/parent
 
-Sets the draft's intended parent e2node (author only). Body: `{ "e2node_id": 123 }` or `{ "e2node_title": "Title" }`; a title that doesn't exist yet creates the e2node. Returns `{success: 1, e2node: {node_id, title, created}, message}`. Errors (4xx with `{success: 0, error}`): `invalid_id`, `invalid_json`, `not_found`, `permission_denied`, `invalid_e2node`, `invalid_title`, `missing_e2node`, `create_failed`.
+Attaches the draft to an e2node (author only), in place of any it was attached to; publishing it detaches it. Body: `{ "e2node_id": 123 }` or `{ "e2node_title": "Title" }`; a title that doesn't exist yet creates the e2node. With `publish_as` (an account from `GET /api/drafts/publishas_options`) a new e2node is created by that account; one the member may not use is refused with 200 `{success: 0, error: "cannot_publish_as", message}`. Returns `{success: 1, e2node: {node_id, title, created}, message}`. Errors (4xx with `{success: 0, error}`): `invalid_id`, `invalid_json`, `not_found`, `permission_denied`, `invalid_e2node`, `invalid_title`, `missing_e2node`, `create_failed`.
 
 ### GET /api/drafts/publishas_options
 
@@ -1348,7 +1356,7 @@ Lists the system accounts the current user may publish a writeup as: `{success: 
 
 ### POST /api/drafts/:id/republish
 
-**Editors and admins only.** Republishes a draft whose publication status is `removed` back as a writeup (original createtime becomes the publishtime; hidden from New Writeups; reputation and C!s start from zero). Body: `{ "e2node_title": "...", "e2node_id": 123 (optional), "wrtype_writeuptype": 456 }`; a missing e2node is created. Returns `{success: 1, writeup_id, e2node_id, message}`. Errors are 4xx with `{success: 0, error}` (403 for non-editors; 400 if the draft isn't `removed` or parameters are missing; 409 `node_locked`).
+**Editors and admins only.** Republishes a draft whose publication status is `removed` back as a writeup (original createtime becomes the publishtime; hidden from New Writeups; it keeps the votes and C!s it had). Body: `{ "e2node_title": "...", "e2node_id": 123 (optional), "wrtype_writeuptype": 456 }`; a missing e2node is created. Returns `{success: 1, writeup_id, e2node_id, message}`. Errors are 4xx with `{success: 0, error}` (403 for non-editors; 400 if the draft isn't `removed` or parameters are missing; 409 `node_locked`).
 
 ### POST /api/drafts/:id/mark_reviewed
 
@@ -2154,7 +2162,7 @@ curl -X POST https://everything2.com/api/nodenotes/123/create \
 
 ### DELETE /api/nodenotes/:node_id/:note_id/delete
 
-Deletes a specific note and returns the updated list of remaining notes for the node.
+Deletes a specific note and returns the updated list of remaining notes for the node. Any editor can delete anyone's note; each deletion goes in the security log with the note's text (#4948).
 
 **URL Parameters:**
 * **node_id** - The node_id the note belongs to (required, must be numeric)
@@ -2174,9 +2182,9 @@ Deletes a specific note and returns the updated list of remaining notes for the 
 
 * **401 Unauthorized** - User is not an editor
 
-* **403 Forbidden** - User is not the note author and not an admin
+* **200 with `success: 0`** - A note the site wrote itself (e.g. "Restored from Node Heaven"), which only an admin can delete
   ```json
-  { "error": "You can only delete your own notes" }
+  { "success": 0, "error": "Only an admin can delete the site's own notes" }
   ```
 
 * **404 Not Found** - Node or note does not exist, or note is not associated with this node
@@ -4053,7 +4061,7 @@ Adds a node to a category. The rule (`Application::can_add_to_category`, #4872):
 
 ### POST /api/category/remove_member
 
-Removes a node from a category. Only category owners (or editors) can remove members.
+Removes a node from a category. For whoever can edit it (see `/api/category/update`).
 
 **POST Data (JSON):**
 * **node_id** - Node ID of the category (required)
@@ -4080,7 +4088,7 @@ Removes a node from a category. Only category owners (or editors) can remove mem
 
 ### POST /api/category/reorder_members
 
-Reorders members within a category. Only category owners (or editors) can reorder.
+Reorders members within a category. For whoever can edit it (see `/api/category/update`).
 
 **POST Data (JSON):**
 * **node_id** - Node ID of the category (required)
@@ -4104,7 +4112,7 @@ Reorders members within a category. Only category owners (or editors) can reorde
 
 ### POST /api/category/update
 
-Updates a category's description. User must have permission to edit the category.
+Updates a category's description. Editors can edit every category; otherwise its maintainer, or a member of the usergroup that maintains it. A public category (maintained by Guest User) is edited by editors only, though members can still add to it. Test: [t/309_category_edit_rights.t](../t/309_category_edit_rights.t).
 
 **POST Data (JSON):**
 * **node_id** - Node ID of the category (required)
@@ -4444,7 +4452,7 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 | `POST /api/admin/writeup/:id/insure` | editors | Toggles insurance on a writeup. Insuring records the insuring editor in the `publish` table (the insurance ledger behind Your Insured Writeups and `insured_by`); uninsuring removes the row |
 | `POST /api/admin/writeup/:id/remove` | the author, or editors | `{ reason }` (required when an editor removes someone else's writeup). Returns the writeup to draft status (`private` for the author's own removal, `removed` for an editorial one), records a node note and raises the "author/editor removed writeup" notification for the editors who follow removals. An editor can't remove someone else's insured writeup (`{success: 0, error: "Writeup is insured"}`); a writeup in a maintenance node costs its author no XP |
 | `POST /api/admin/remove_writeups` | editors | Bulk editorial removal: `{ writeup_ids: [...], reason }` or `{ author_id, reason }` (all of that author's writeups). Skips insured writeups; notifies authors unless they've opted out |
-| `POST /api/admin/writeup/:id/remove_vote` | admins | Removes the caller's own vote from the writeup |
+| `POST /api/admin/writeup/:id/remove_vote` | admins | Takes back the caller's own vote on the writeup: its totals, the author's XP from an upvote, and the vote returned to spend again |
 | `POST /api/admin/writeup/:id/remove_cool` | admins | Removes the caller's own C! from the writeup |
 | `POST /api/admin/user/:id/lock` / `unlock` | admins | Lock or unlock an account; returns `{success, message, user}` |
 | `POST /api/admin/users/cleanup` | admins | Mass account review: `{ usernames: [...] or "newline\nseparated", smite? }`. Deletes accounts that are safe to delete (never logged in, no content), locks the rest, and skips staff and the guest account; returns per-user `results` and `saved_users` |
@@ -4454,7 +4462,7 @@ Related editor tools:
 | Endpoint | Access | Body / notes |
 |---|---|---|
 | `GET /api/writeup_reparent?old_e2node_id=&old_writeup_id=&new_e2node_id=` | editors | Resolves source/destination info for the reparent tool |
-| `POST /api/writeup_reparent/reparent` | editors | `{ new_e2node_id, writeup_ids: [...] }` — move writeups to another e2node; per-writeup results |
+| `POST /api/writeup_reparent/reparent` | editors | `{ new_e2node_id, writeup_ids: [...] }` — move writeups to another e2node; per-writeup results. The destination is then put in order (lede first, the rest by date) unless its order is locked |
 | `POST /api/nodeshells/delete` | editors | `{ nodeshells: ["title", ...] }` — delete empty e2nodes; per-title results |
 | `POST /api/userimages/approve` / `delete` | editors | `{ userId }` — approve or clear a pending homenode image |
 | `GET /api/list_nodes/list?type_id=&sort1=&sort2=&filter_user=&filter_user_not=&offset=` | editors, developers | Paged node listing by type (page size grows with role). Only the types the List Nodes of Type page offers the user (`hidden_types`); for debates, discussion comments and collaborations, only the nodes the user can read, and `total` counts only those |
@@ -4541,6 +4549,7 @@ All require login (guests get 401 or `{success: 0, error}`).
 | `POST /api/registrations/:id/action/submit` | logged-in | `{ data (≤255), comments? (≤512), in_user_profile? }` — add or update your entry |
 | `POST /api/registrations/:id/action/delete` | logged-in | Delete your own entry |
 | `POST /api/registrations/:id/action/admin_delete` | admins | `{ user_id }` — delete someone's entry |
+| `POST /api/registrations/:id/action/update` | creator, admins | `{ title? (≤240), doctext? }` — change the registry's title and introduction. Returns `{success: 1, message, registry: {node_id, title, doctext}}`. Test: [t/310_registry_edit.t](../t/310_registry_edit.t) |
 
 All of these use the 200 convention except that guests get 401 and the collaboration-delete denial is 403.
 
@@ -4650,7 +4659,7 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/voting_data` | admins | `voteday`[, `voteday2`] or `votemonth` + `voteyear` |
 | `/api/who_killed_what` | admins | `heavenuser`, `offset`, `limit` |
 | `/api/writeups_by_type` | anyone | `wutype`, `count`, `page` |
-| `/api/writeuptypes` | anyone | — (`{success: 1, writeuptypes: [{node_id, title}]}`) |
+| `/api/writeuptypes` | anyone | — (`{success: 1, writeuptypes: [{node_id, title}], hide_by_default}`; `hide_by_default` is 1 if the member hides new writeups by default, or if `?draft_id=` is their own draft and was a writeup before) |
 
 Related mutation: `POST /api/usergroup_message_archive/copy` — group members copy archived group messages to their own inbox (`{ group, message_ids: [...], reset_time? }`).
 

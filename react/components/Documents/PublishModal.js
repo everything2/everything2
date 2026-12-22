@@ -1,26 +1,7 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useWriteuptypes, useSetParentE2node, usePublishDraft, usePublishAsOptions } from '../../hooks/usePublishDraft'
 import PublishAsPicker from '../PublishAsPicker'
-
-/**
- * Parse a draft title to extract e2node title and writeuptype
- * Writeup titles have format: "e2node title (writeuptype)"
- * Returns { e2nodeTitle, writeuptypeName } or just { e2nodeTitle } if no suffix
- */
-const parseDraftTitle = (title) => {
-  if (!title) return { e2nodeTitle: '' }
-
-  // Match pattern: "some title (writeuptype)" where writeuptype is at the end
-  const match = title.match(/^(.+?)\s+\(([^)]+)\)$/)
-  if (match) {
-    return {
-      e2nodeTitle: match[1],
-      writeuptypeName: match[2]
-    }
-  }
-
-  return { e2nodeTitle: title }
-}
+import { parseDraftTitle, isLogTitle, suggestWriteuptype } from '../../utils/publishDefaults'
 
 /**
  * PublishModal - Modal for publishing drafts as writeups
@@ -46,34 +27,29 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
   const [e2nodeTitle, setE2nodeTitle] = useState(parsedTitle.e2nodeTitle || '')
   const [suggestions, setSuggestions] = useState([])
   const [selectedE2node, setSelectedE2node] = useState(null)
-  const [hideFromNewWriteups, setHideFromNewWriteups] = useState(false)
+  const [hideChoice, setHideChoice] = useState(null) // null until the author ticks or unticks the box
   const [showSuggestions, setShowSuggestions] = useState(false)
-  const hasSetWriteuptypeFromTitleRef = useRef(false) // Track if we've already set writeuptype from title
+  const [typeChosen, setTypeChosen] = useState(false) // the author picked a type, so stop suggesting one
 
   // Use shared hooks
   const {
     writeuptypes,
     selectedWriteuptypeId,
-    setSelectedWriteuptypeId
-  } = useWriteuptypes()
+    setSelectedWriteuptypeId,
+    hideByDefault
+  } = useWriteuptypes({ draftId: draft?.node_id })
 
-  // When writeuptypes load, pre-select the one from the title (if any)
-  // This overrides the default "thing" selection if we have a writeuptype in the title
+  // Daylogs and other logs start out as type "log", hidden from New Writeups. So does anything
+  // else the server says to hide (the member's setting, or a draft that was a writeup before).
+  const isLog = isLogTitle(e2nodeTitle)
+  const hideFromNewWriteups = hideChoice === null ? (isLog || !!hideByDefault) : hideChoice
+  const suggestedTypeId = suggestWriteuptype(writeuptypes, { writeuptypeName: parsedTitle.writeuptypeName, isLog })
+
+  // Until the author picks a type, keep it on the one the title calls for: the type in the
+  // draft's own title if it was a writeup before, "log" for a daylog, otherwise "thing"
   useEffect(() => {
-    if (
-      parsedTitle.writeuptypeName &&
-      writeuptypes.length > 0 &&
-      !hasSetWriteuptypeFromTitleRef.current
-    ) {
-      const matchingType = writeuptypes.find(
-        wt => wt.title.toLowerCase() === parsedTitle.writeuptypeName.toLowerCase()
-      )
-      if (matchingType) {
-        hasSetWriteuptypeFromTitleRef.current = true
-        setSelectedWriteuptypeId(matchingType.node_id)
-      }
-    }
-  }, [writeuptypes, parsedTitle.writeuptypeName, setSelectedWriteuptypeId])
+    if (!typeChosen && suggestedTypeId) setSelectedWriteuptypeId(suggestedTypeId)
+  }, [typeChosen, suggestedTypeId, setSelectedWriteuptypeId])
 
   // Publish-as options (canpublishas, #4354)
   const {
@@ -171,7 +147,8 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
     const parentResult = await setParentE2node(
       draft.node_id,
       e2nodeTitle.trim(),
-      selectedE2node?.node_id || null
+      selectedE2node?.node_id || null,
+      publishAs
     )
 
     if (!parentResult.success) {
@@ -297,7 +274,10 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
             </label>
             <select
               value={selectedWriteuptypeId || ''}
-              onChange={(e) => setSelectedWriteuptypeId(Number(e.target.value))}
+              onChange={(e) => {
+                setTypeChosen(true)
+                setSelectedWriteuptypeId(Number(e.target.value))
+              }}
               className="publish-modal-select"
             >
               {writeuptypes.length > 0 ? (
@@ -318,7 +298,7 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
               <input
                 type="checkbox"
                 checked={hideFromNewWriteups}
-                onChange={(e) => setHideFromNewWriteups(e.target.checked)}
+                onChange={(e) => setHideChoice(e.target.checked)}
                 className="publish-modal-checkbox"
               />
               Don't show in New Writeups nodelet

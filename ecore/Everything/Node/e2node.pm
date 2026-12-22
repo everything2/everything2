@@ -30,6 +30,8 @@ override 'json_display' => sub
     $values->{locked} = 0;
   }
 
+  $values->{maintenance} = 1 if $self->is_maintenance;
+
   # Include orderlock_user so editors can see if writeup ordering is locked
   $values->{orderlock_user} = $self->NODEDATA->{orderlock_user} || 0;
 
@@ -125,6 +127,50 @@ sub writeup_is_hidden
   return 0;
 }
 
+# One of the site's housekeeping e2nodes (Configuration.pm's maintenance_nodes). Writeups there
+# earn nothing and stay out of New Writeups.
+sub is_maintenance
+{
+  my ($self) = @_;
+  return $self->APP->isMaintenanceNode($self->NODEDATA) ? 1 : 0;
+}
+
+# The drafts attached to this e2node (parent_node links) that the viewer may read: their own,
+# ones shared with them, public and findable ones, and for editors those up for review or removed.
+# Newest first, without the text.
+sub attached_drafts
+{
+  my ($self, $user) = @_;
+  return [] if !$user || $user->is_guest;
+
+  my $rows = $self->DB->{dbh}->selectall_arrayref(
+    q|SELECT node.node_id, node.title, node.author_user, status.title AS status
+      FROM links
+      JOIN node AS linktype ON linktype.node_id = links.linktype
+        AND linktype.title = 'parent_node' AND linktype.type_nodetype = ?
+      JOIN node ON node.node_id = links.from_node AND node.type_nodetype = ?
+      JOIN draft ON draft.draft_id = node.node_id
+      LEFT JOIN node AS status ON status.node_id = draft.publication_status
+      WHERE links.to_node = ?
+      ORDER BY node.createtime DESC, node.node_id DESC|,
+    { Slice => {} },
+    $self->DB->getType('linktype')->{node_id}, $self->DB->getType('draft')->{node_id}, $self->node_id);
+
+  my @drafts;
+  foreach my $row (@{$rows || []})
+  {
+    next unless $self->APP->canSeeDraft($user, $row->{node_id}, 'find');
+    my $author = $self->APP->node_by_id($row->{author_user}) or next;
+    push @drafts, {
+      node_id => int($row->{node_id}),
+      title   => $row->{title},
+      status  => $row->{status} // 'unknown',
+      author  => { node_id => int($author->node_id), title => $author->title },
+    };
+  }
+  return \@drafts;
+}
+
 sub createdby_user
 {
   my ($self) = @_;
@@ -162,6 +208,9 @@ sub softlinks
 {
   my ($self, $user) = @_;
 
+  # Maintenance nodes (E2 Nuke Request, Broken nodes, ...) collect links to unrelated nodes
+  return [] if $self->is_maintenance;
+
   # Check if user has disabled softlinks via preference
   unless ($user->is_guest) {
     my $user_vars = $user->VARS;
@@ -170,7 +219,7 @@ sub softlinks
 
   my $limit = 48;
   $limit = 24 if $user->is_guest;
-  $limit = 46 if $user->is_editor;
+  $limit = 64 if $user->is_editor;
 
   my $csr = $self->DB->{dbh}->prepare('select node.type_nodetype, node.title, links.hits, links.to_node from links use index (linktype_fromnode_hits), node where links.from_node='.$self->node_id.' and links.to_node = node.node_id and links.linktype=0 order by links.hits desc limit '.$limit);
 

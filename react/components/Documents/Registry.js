@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import LinkNode from '../LinkNode'
-import { FaClipboardList, FaTimes, FaPlus, FaCheck, FaTrash, FaUser } from 'react-icons/fa'
+import { FaTimes, FaPlus, FaCheck, FaTrash, FaUser, FaEdit } from 'react-icons/fa'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 
 /**
@@ -9,7 +9,7 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer'
  *
  * Registries allow users to submit data entries (text, dates, yes/no).
  * Only logged-in users can view and submit entries.
- * Admins can delete any user's entry.
+ * Admins can delete any user's entry. The creator can edit the title and introduction.
  *
  * input_style options:
  * - 'text' or null: free text input
@@ -17,7 +17,10 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer'
  * - 'yes/no': yes/no dropdown
  */
 const Registry = ({ data }) => {
-  const { registry, entries: initialEntries, user_entry: initialUserEntry, is_guest, is_admin } = data
+  const { registry: initialRegistry, entries: initialEntries, user_entry: initialUserEntry, is_guest, is_admin, can_edit } = data
+
+  const [registry, setRegistry] = useState(initialRegistry)
+  const [details, setDetails] = useState(null) // { title, doctext } while the creator edits them
 
   const [entries, setEntries] = useState(initialEntries || [])
   const [userEntry, setUserEntry] = useState(initialUserEntry)
@@ -61,11 +64,6 @@ const Registry = ({ data }) => {
   if (is_guest) {
     return (
       <div className="registry">
-        <div className="registry__header">
-          <FaClipboardList className="registry__header-icon" />
-          <span className="registry__title">{registry.title}</span>
-        </div>
-
         <div className="registry__guest-message">
           <p className="registry__guest-center">
             <LinkNode nodeId={null} title="Registry Information" />
@@ -118,6 +116,36 @@ const Registry = ({ data }) => {
       }
     } catch (error) {
       setMessage({ type: 'error', text: 'Failed to submit entry' })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  // The creator saving a new title and introduction
+  const handleSaveDetails = async (e) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+    setMessage(null)
+
+    try {
+      const response = await fetch(`/api/registrations/${registry.node_id}/action/update`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(details)
+      })
+      const result = await response.json()
+
+      if (result.success) {
+        setRegistry({ ...registry, title: result.registry.title, doctext: result.registry.doctext })
+        setDetails(null)
+        setMessage({ type: 'success', text: result.message })
+        // The page heading is outside this component
+        window.dispatchEvent(new CustomEvent('e2:nodeTitleUpdate', { detail: { title: result.registry.title } }))
+      } else {
+        setMessage({ type: 'error', text: result.error })
+      }
+    } catch (error) {
+      setMessage({ type: 'error', text: 'Failed to save the registry' })
     } finally {
       setIsSubmitting(false)
     }
@@ -252,18 +280,63 @@ const Registry = ({ data }) => {
 
   return (
     <div className="registry">
-      {/* Header */}
-      <div className="registry__header">
-        <FaClipboardList className="registry__header-icon registry__header-icon--lg" />
-        <span className="registry__title">{registry.title}</span>
-      </div>
-
-      {/* Author and description */}
+      {/* The page heading has the title */}
       <div className="registry__author-section">
         <span>Created by <LinkNode nodeId={registry.author.node_id} title={registry.author.title} /></span>
+        {!!can_edit && !details && (
+          <button
+            type="button"
+            className="e2-action-chip"
+            onClick={() => setDetails({ title: registry.title, doctext: registry.doctext || '' })}
+          >
+            <FaEdit />
+            <span className="e2-action-chip__label">Edit</span>
+          </button>
+        )}
       </div>
 
-      {registry.doctext && (
+      {details && (
+        <form className="registry__form-section registry__details-form" onSubmit={handleSaveDetails}>
+          <h3 className="registry__section-title">
+            <FaEdit className="registry__section-icon" />
+            Edit This Registry
+          </h3>
+          <div className="registry__form-row">
+            <label className="registry__label" htmlFor="registry-title">Title:</label>
+            <input
+              id="registry-title"
+              type="text"
+              className="registry__input"
+              value={details.title}
+              onChange={(e) => setDetails({ ...details, title: e.target.value })}
+              maxLength={240}
+              required
+            />
+          </div>
+          <div className="registry__form-row">
+            <label className="registry__label" htmlFor="registry-introduction">Introduction:</label>
+            <textarea
+              id="registry-introduction"
+              className="registry__textarea"
+              value={details.doctext}
+              onChange={(e) => setDetails({ ...details, doctext: e.target.value })}
+              rows={7}
+            />
+          </div>
+          <div className="registry__button-row">
+            <button type="submit" className="registry__submit-button" disabled={isSubmitting || !details.title.trim()}>
+              <FaCheck className="registry__submit-icon" />
+              {isSubmitting ? 'Saving...' : 'Save'}
+            </button>
+            <button type="button" className="registry__delete-button" onClick={() => setDetails(null)} disabled={isSubmitting}>
+              <FaTimes className="registry__submit-icon" />
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {!details && registry.doctext && (
         <div
           className="registry__description"
           dangerouslySetInnerHTML={{ __html: renderE2Content(registry.doctext).html }}

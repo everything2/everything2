@@ -2,6 +2,27 @@ package Everything::Node::category;
 use Moose;
 extends 'Everything::Node::document';
 
+# Who may edit a category: its title page, description, order and entries. Editors, for every
+# category; otherwise the maintainer, or a member of the usergroup that maintains it. A public
+# category (maintained by Guest User) is open for adding to, but only editors edit it.
+sub can_edit {
+    my ( $self, $user ) = @_;
+
+    return 0 if !$user || $user->is_guest;
+    return 1 if $user->is_editor || $user->is_admin;
+
+    my $maintainer = $self->NODEDATA->{author_user} || 0;
+    return 0 if $self->is_public;
+    return 1 if $maintainer == $user->node_id;
+    return ( grep { $_->node_id == $maintainer } @{ $user->usergroup_memberships || [] } ) ? 1 : 0;
+}
+
+# Maintained by Guest User: any member of Level 2 or above can add to it
+sub is_public {
+    my ($self) = @_;
+    return ( $self->NODEDATA->{author_user} || 0 ) == $self->CONF->guest_user ? 1 : 0;
+}
+
 # Custom meta description for category pages
 sub metadescription {
     my ($self) = @_;

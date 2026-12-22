@@ -416,7 +416,7 @@ sub cleanup_test_nodes {
     cleanup_test_nodes( $draft_id, $e2node_id );
 }
 
-# Test 7: Multiple writeups can be published to same e2node
+# Test 7: Several members can publish to the same e2node (one writeup each, #4940)
 {
     # Create e2node
     my $e2node_title = 'Multi-Writeup E2node ' . time();
@@ -427,9 +427,16 @@ sub cleanup_test_nodes {
 
     # Create and publish 3 drafts to same e2node
     for my $i ( 1 .. 3 ) {
+        my $author = $DB->getNode( "normaluser" . ( 10 + $i ), 'user' );
+        my $author_request = MockRequest->new(
+            node_id  => $author->{node_id},
+            title    => $author->{title},
+            nodedata => $author,
+            vars     => {},
+        );
 
         # Create draft
-        $regular_request->set_postdata(
+        $author_request->set_postdata(
             {
                 title   => "$e2node_title - Draft $i",
                 doctext => "<p>This is writeup number $i.</p>"
@@ -437,12 +444,12 @@ sub cleanup_test_nodes {
         );
 
         my ( $create_status, $create_response ) =
-          @{ $api->create_draft($regular_request) };
+          @{ $api->create_draft($author_request) };
         my $draft_id = $create_response->{draft}{node_id};
         push @draft_ids, $draft_id;
 
         # Publish draft
-        $regular_request->set_postdata(
+        $author_request->set_postdata(
             {
                 parent_e2node      => $e2node_id,
                 wrtype_writeuptype => $idea_writeuptype->{node_id}
@@ -450,7 +457,7 @@ sub cleanup_test_nodes {
         );
 
         my ( $publish_status, $publish_response ) =
-          @{ $api->publish_draft( $regular_request, $draft_id ) };
+          @{ $api->publish_draft( $author_request, $draft_id ) };
         is( $publish_status, $api->HTTP_OK, "Draft $i published successfully" );
     }
 
@@ -1085,15 +1092,16 @@ sub cleanup_test_nodes {
 
 # Test 22: Multiple writeups by same user - most recent is correct
 {
-    # Create e2node
     my $e2node_title = 'Multi Writeup Last Test ' . time();
-    my $e2node_id =
-      $DB->insertNode( $e2node_title, $e2node_type, $regular_user );
 
     my @draft_ids;
+    my @e2node_ids;    # one e2node per writeup: a member has one writeup in each
 
     # Publish 3 writeups in sequence
     for my $i ( 1 .. 3 ) {
+        my $e2node_id =
+          $DB->insertNode( "$e2node_title $i", $e2node_type, $regular_user );
+        push @e2node_ids, $e2node_id;
         $regular_request->set_postdata(
             {
                 title   => "$e2node_title - Draft $i",
@@ -1151,7 +1159,7 @@ sub cleanup_test_nodes {
     is( scalar(@$times), 3, 'All three writeups have publishtimes' );
 
     # Cleanup
-    cleanup_test_nodes( @draft_ids, $e2node_id );
+    cleanup_test_nodes( @draft_ids, @e2node_ids );
 }
 
 # =============================================================================
@@ -2517,18 +2525,18 @@ subtest 'publish finisher parity (#4314)' => sub {
         my $e2node_id =
           $DB->insertNode( $e2node_title, $e2node_type, $admin_user );
 
-        # First, a normal (non-lede) writeup
-        $editor_request->set_postdata(
+        # First, a normal (non-lede) writeup, by someone else
+        $regular_request->set_postdata(
             { title => "$e2node_title first", doctext => '<p>first body</p>' } );
-        my ( undef, $r1 ) = @{ $api->create_draft($editor_request) };
+        my ( undef, $r1 ) = @{ $api->create_draft($regular_request) };
         my $wu1 = $r1->{draft}{node_id};
-        $editor_request->set_postdata(
+        $regular_request->set_postdata(
             {
                 parent_e2node      => $e2node_id,
                 wrtype_writeuptype => $idea_writeuptype->{node_id}
             }
         );
-        @{ $api->publish_draft( $editor_request, $wu1 ) };
+        @{ $api->publish_draft( $regular_request, $wu1 ) };
 
         # Then a writeup published as a lede
         $editor_request->set_postdata(

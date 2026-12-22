@@ -100,7 +100,7 @@ $DB->sqlDelete('notified', "user_id=$uid");   # clean any prior run
     my $root_node = $DB->getNode('root', 'user');
     my $nodenote  = $DB->getNode('nodenote', 'notification');
     SKIP: {
-        skip 'need root + nodenote notification', 3 unless $root_node && $nodenote;
+        skip 'need root + nodenote notification', 4 unless $root_node && $nodenote;
         my $root = $DB->getNodeById($root_node->{node_id}, 'force');
 
         # Broadcast notification (user_id = the notification node_id) — i.e. NOT root's
@@ -136,6 +136,9 @@ $DB->sqlDelete('notified', "user_id=$uid");   # clean any prior run
         ok($ref, 'dismiss() created a reference record');
         ok($ref && $ref->{notified_time} && $ref->{notified_time} !~ /^0000-00-00/,
             'reference record notified_time is real, not a zero-date (#4193 end-to-end)');
+
+        is($ref && $ref->{notification_id}, $nodenote->{node_id},
+            '... and names the notification that was dismissed, not a placeholder (#4950)');
 
         # Cleanup
         $DB->sqlDelete('notified', "reference_notified_id = $broadcast_id");

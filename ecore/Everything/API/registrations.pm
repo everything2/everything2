@@ -15,6 +15,7 @@ Routes:
   POST :registry_id/action/submit - Submit or update user's own entry
   POST :registry_id/action/delete - Delete user's own entry
   POST :registry_id/action/admin_delete - Admin delete any user's entry (admin only)
+  POST :registry_id/action/update - Change the registry's title and introduction (its creator, or an admin)
   GET  :registry_id/entries - Get all entries for a registry
 
 =cut
@@ -26,6 +27,7 @@ around 'routes' => sub {
   $routes->{':id/action/submit'} = 'submit(:id)';
   $routes->{':id/action/delete'} = 'delete_entry(:id)';
   $routes->{':id/action/admin_delete'} = 'admin_delete(:id)';
+  $routes->{':id/action/update'} = 'update_registry(:id)';
   $routes->{':id/entries'} = 'get_entries(:id)';
 
   return $routes;
@@ -315,6 +317,61 @@ sub admin_delete {
     success => 1,
     message => "Deleted entry for $target_user->{title}",
     entries => $entries
+  }];
+}
+
+=head2 update_registry
+
+Change a registry's title and introduction. Its creator, or an admin.
+
+POST body:
+  { title: "New title", doctext: "Introduction" }   (either may be left out)
+
+=cut
+
+sub update_registry {
+  my ($self, $REQUEST, $registry_id) = @_;
+
+  my $user = $REQUEST->user;
+  my $APP = $self->APP;
+  my $DB = $APP->{db};
+
+  return [$self->HTTP_OK, { success => 0, error => 'You must be logged in to edit a registry' }]
+    if $user->is_guest;
+
+  # Fresh from the database: updateNode writes every field that differs from the stored row
+  my $id = $self->as_id($registry_id);
+  my $registry = $id ? $DB->getNodeById($id, 'force') : undef;
+  return [$self->HTTP_OK, { success => 0, error => 'Registry not found' }]
+    unless $registry && $registry->{type}{title} eq 'registry';
+
+  return [$self->HTTP_OK, { success => 0, error => "Only the registry's creator can edit it" }]
+    unless $registry->{author_user} == $user->node_id || $user->is_admin;
+
+  my $data = $REQUEST->JSON_POSTDATA;
+  return [$self->HTTP_OK, { success => 0, error => 'Nothing to change' }]
+    unless ref $data eq 'HASH' && (defined $data->{title} || defined $data->{doctext});
+
+  if (defined $data->{title}) {
+    my $title = $APP->cleanNodeName($data->{title});
+    return [$self->HTTP_OK, { success => 0, error => 'A title is required' }] unless length $title;
+    return [$self->HTTP_OK, { success => 0, error => 'The title must be 240 characters or less' }]
+      if length $title > 240;
+
+    my $same = $DB->getNode($title, 'registry');
+    return [$self->HTTP_OK, { success => 0, error => "A registry called '$title' already exists" }]
+      if $same && $same->{node_id} != $registry->{node_id};
+    $registry->{title} = $title;
+  }
+  $registry->{doctext} = $data->{doctext} if defined $data->{doctext};
+
+  return [$self->HTTP_OK, { success => 0, error => 'Failed to save the registry' }]
+    unless $DB->updateNode($registry, -1);
+
+  return [$self->HTTP_OK, {
+    success => 1,
+    message => 'Registry updated',
+    registry => { node_id => int($registry->{node_id}), title => $registry->{title}, doctext => $registry->{doctext} // '' }
   }];
 }
 

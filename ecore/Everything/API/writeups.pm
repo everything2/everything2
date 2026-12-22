@@ -83,7 +83,34 @@ around 'update' => sub
     }
   }
 
+  # A published writeup always says something. Saving one with no text left in it sends it back
+  # to the author's drafts (with the text it had), and cutting one to a few words tells the
+  # editors who follow blanked writeups.
+  my $just_blanked = 0;
+  if(ref($postdata) eq "HASH" and exists($postdata->{doctext}))
+  {
+    my $writeup = $self->APP->node_by_id(int($id));
+    if($writeup and $writeup->type and $writeup->type->title eq "writeup" and $writeup->can_update_node($REQUEST->user))
+    {
+      my $length = $self->APP->visible_text_length($postdata->{doctext});
+      return $self->_unpublish_blanked($REQUEST->user, $writeup) unless $length;
+      $just_blanked = ($length < 20 and $self->APP->visible_text_length($writeup->NODEDATA->{doctext}) >= 20);
+    }
+  }
+
   my $result = $self->$orig($REQUEST, $id);
+
+  if($just_blanked and ref($result) eq "ARRAY" and $result->[0] == $self->HTTP_OK
+     and ref($result->[1]) eq "HASH" and $result->[1]->{node_id})
+  {
+    my $writeup = $self->APP->node_by_id(int($id));
+    my $parent  = $self->APP->node_by_id($writeup->NODEDATA->{parent_e2node} || 0);
+    $self->APP->add_notification('blankedwriteup', 0, {
+      node_id   => int($id),
+      title     => ($parent ? $parent->title : $writeup->title),
+      author_id => int($writeup->author_user),
+    });
+  }
 
   if($type_is_changing
      and ref($result) eq "ARRAY" and $result->[0] == $self->HTTP_OK
@@ -101,6 +128,27 @@ around 'update' => sub
 
   return $result;
 };
+
+sub _unpublish_blanked
+{
+  my ($self, $user, $writeup) = @_;
+  my $id = int($writeup->node_id);
+
+  # As with removing one: an editor can't take down someone else's insured writeup
+  if($writeup->author_user != $user->node_id and $self->DB->sqlSelect('publication_status', 'draft', "draft_id=$id"))
+  {
+    return [$self->HTTP_OK, {success => 0, error => 'writeup_insured',
+      message => "This writeup is insured, so it can't be blanked."}];
+  }
+
+  unless($self->APP->unpublish_writeup($user->NODEDATA, $writeup->NODEDATA, 'blanked'))
+  {
+    return [$self->HTTP_OK, {success => 0, error => 'unpublish_failed', message => "The writeup couldn't be moved to drafts."}];
+  }
+
+  return [$self->HTTP_OK, {success => 1, unpublished => 1, node_id => $id,
+    message => "A writeup can't be empty, so this one is back in drafts, with the text it had."}];
+}
 
 __PACKAGE__->meta->make_immutable;
 1;

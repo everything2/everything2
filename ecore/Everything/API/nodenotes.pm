@@ -2,6 +2,7 @@ package Everything::API::nodenotes;
 
 use Moose;
 use namespace::autoclean;
+use Everything::SecurityLog qw(:events);
 extends 'Everything::API';
 
 ## no critic (ProhibitBuiltinHomonyms)
@@ -156,7 +157,7 @@ sub delete_note
 
   # Check if note exists and belongs to this node
   my $note = $self->DB->sqlSelectHashref(
-    "nodenote_id, nodenote_nodeid, noter_user",
+    "nodenote_id, nodenote_nodeid, noter_user, notetext",
     "nodenote",
     "nodenote_id=" . $self->DB->quote($note_id)
   );
@@ -179,9 +180,10 @@ sub delete_note
     return [$self->HTTP_NOT_FOUND, { error => "Note not associated with this node" }];
   }
 
-  # Only allow deleting your own notes unless you're an admin
-  if ($note->{noter_user} != $REQUEST->user->node_id && !$REQUEST->user->is_admin) {
-    return [$self->HTTP_FORBIDDEN, { error => "You can only delete your own notes" }];
+  # Any editor may delete another's note (this whole API is editors only), and each deletion is
+  # logged. Notes the site writes itself (noter_user 0) are the node's history: admins only.
+  if (!$note->{noter_user} && !$REQUEST->user->is_admin) {
+    return [$self->HTTP_OK, { success => 0, error => "Only an admin can delete the site's own notes" }];
   }
 
   # Delete the note
@@ -189,6 +191,13 @@ sub delete_note
   if (!$deleted) {
     return [$self->HTTP_INTERNAL_SERVER_ERROR, { error => "Failed to delete note" }];
   }
+
+  my $noted = $self->DB->getNodeById($note->{nodenote_nodeid}) || $node;
+  my $noter = $note->{noter_user} ? $self->DB->getNodeById($note->{noter_user}) : undef;
+  $self->APP->securityLog(SECLOG_NODENOTE, $REQUEST->user->NODEDATA,
+    $REQUEST->user->title . " deleted a node note on \"$noted->{title}\""
+      . ($noter && $note->{noter_user} > 1 ? " by $noter->{title}" : '') . ": $note->{notetext}",
+    $noted);
 
   # Return updated notes list
   return $self->get_node_notes($REQUEST, $node_id);

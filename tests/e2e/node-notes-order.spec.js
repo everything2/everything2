@@ -10,7 +10,8 @@ const demo = require('./fixtures/demo')
  * three typed quickly one after another, and three more posted back to back through the
  * same API the panel uses (so they share a timestamp). After a reload the panel lists all
  * six in the order written, each with its time in the site date format (#4774). e2e_admin,
- * unrecorded, deletes the document afterwards.
+ * unrecorded, then leaves a note, which e2e_editor (not its author, and not an admin) deletes
+ * (#4948); e2e_admin deletes the document afterwards.
  * Master Control is put in the editor's sidebar for the run and the old sidebar restored after.
  * Watch: `./tools/e2e-demo.sh node-notes-order` (desktop: the panel is a sidebar nodelet).
  */
@@ -89,5 +90,19 @@ test('node notes are listed in the order they were written', async ({ browser })
     for (const t of times) expect(t).toMatch(new RegExp(`^${today}, \\d{2}:\\d{2} [AP]M$`))
     await demo.step(page, 'the notes are in the order they were written')
     await demo.show(panel, 2500)
+
+    // 4. Any editor can delete another's note (#4948).
+    const other = await admin.request.post(`/api/nodenotes/${docId}/create`, { data: { notetext: 'seventh: from someone else' } })
+    expect(other.status()).toBe(200)
+    await page.reload()
+    await demo.step(page, "another editor's note arrives; e2e_editor ticks it and clicks Delete")
+    const theirs = panel.locator('.node-notes__entry', { hasText: 'seventh: from someone else' })
+    await expect(theirs).toContainText('e2e_admin', { timeout: 10000 })
+    await theirs.locator('input[type="checkbox"]').check()
+    await demo.show(theirs)
+    await demo.click(panel.getByText('Delete (1)'))
+    await expect(theirs, 'it is gone').toHaveCount(0, { timeout: 10000 })
+    await expect(entries, 'and the rest are not').toHaveCount(6)
+    await demo.show(panel)
   }, { cleanup })
 })

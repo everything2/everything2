@@ -191,6 +191,16 @@ describe('NodeNotes Component', () => {
   })
 
   describe('delete note functionality', () => {
+    it('shows why when a deletion is refused, and keeps the note (#4948)', async () => {
+      const notes = [{ nodenote_id: 1, nodenote_nodeid: 123, notetext: 'Keep this one', noter_user: 789, noter_username: 'other', timestamp: '2025-01-01 12:00:00' }]
+      fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: 0, error: 'Not this one' }) })
+      render(<NodeNotes nodeId={123} initialNotes={notes} currentUserId={456} />)
+      fireEvent.click(screen.getByRole('checkbox'))
+      fireEvent.click(screen.getByText(/Delete \(1\)/))
+      await waitFor(() => expect(screen.getByText(/Not this one/)).toBeInTheDocument())
+      expect(screen.getByText('Keep this one')).toBeInTheDocument()
+    })
+
     it('deletes selected notes and uses API response', async () => {
       const initialNotes = [
         {

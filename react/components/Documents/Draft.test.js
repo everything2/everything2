@@ -64,6 +64,20 @@ describe('Draft - Mark Reviewed button', () => {
     expect(screen.queryByRole('button', { name: /mark reviewed/i })).not.toBeInTheDocument()
   })
 
+  it('prints no stray "0" when the role flags arrive as numbers', () => {
+    const numericUser = { node_id: 100, is_editor: 0, is_admin: 0 }
+    for (const status of ['removed', 'review']) {
+      const { container, unmount } = render(
+        <Draft data={{ draft: { ...baseDraft, is_author: true, publication_status: status }, user: numericUser }} />
+      )
+      const bareText = [...container.querySelectorAll('*')]
+        .flatMap((el) => [...el.childNodes])
+        .filter((n) => n.nodeType === 3 && n.textContent.trim() === '0')
+      expect(bareText).toHaveLength(0)
+      unmount()
+    }
+  })
+
   it('hides the Mark Reviewed button when draft is not in review (e.g. private)', () => {
     render(<Draft data={{ draft: { ...baseDraft, publication_status: 'private' }, user: editorUser }} />)
     expect(screen.queryByRole('button', { name: /mark reviewed/i })).not.toBeInTheDocument()

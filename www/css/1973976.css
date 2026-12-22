@@ -3092,6 +3092,26 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   color: var(--e2-error-text, #c62828);
 }
 
+/* Drafts attached to an e2node, folded away under its writeups */
+.e2node-drafts {
+  margin: 12px 0;
+  font-size: 0.9em;
+}
+
+.e2node-drafts__summary {
+  color: var(--e2-text-muted, #507898);
+  cursor: pointer;
+}
+
+.e2node-drafts__list {
+  margin: 6px 0 0;
+  padding-left: 24px;
+}
+
+.e2node-drafts__status {
+  color: var(--e2-text-muted, #507898);
+}
+
 .locked-node-warning {
   background-color: var(--e2-warning-bg);
   border: 1px solid #ffc107;
@@ -29199,21 +29219,10 @@ a.node-toolset__btn {
   padding: 16px 0;
 }
 
-.registry__header {
+.registry__author-section {
   display: flex;
   align-items: center;
-  font-size: 18px;
-  font-weight: bold;
-  color: #38495e;
-  margin-bottom: 12px;
-}
-
-.registry__title {
-  flex: 1;
-}
-
-.registry__author-section {
-  text-align: center;
+  justify-content: space-between;
   color: #666;
   font-size: 14px;
   margin-bottom: 16px;
@@ -38591,15 +38600,6 @@ a.node-toolset__btn {
 }
 
 /* Registry.js */
-.registry__header-icon {
-  color: #507898;
-  margin-right: 8px;
-}
-
-.registry__header-icon--lg {
-  font-size: 20px;
-}
-
 .registry__guest-center {
   text-align: center;
   font-weight: bold;

@@ -179,8 +179,9 @@ sub handle_post
         $moved_count++ if $result->{success};
     }
 
-    # Note: repair_e2node could be called here to update soft links
-    # but the core reparenting (nodegroup updates, parent_e2node) is sufficient
+    # Put the moved writeups in their place (lede first, Webster 1913 last, otherwise by publish
+    # time, unless an editor locked the order) and drop any leftover draft attachments
+    $APP->repairE2Node( $DB->getNodeById( $new_e2node->{node_id}, 'force' ) ) if $moved_count;
 
     return [
         $self->HTTP_OK,

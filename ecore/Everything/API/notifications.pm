@@ -51,7 +51,8 @@ sub dismiss
     return [$self->HTTP_NOT_FOUND, {error => "Notification not found"}];
   }
 
-  my $for_user = $self->DB->sqlSelect("user_id", "notified", "notified_id = $notified_id");
+  my ($for_user, $notification_id) =
+    $self->DB->sqlSelect("user_id, notification_id", "notified", "notified_id = $notified_id");
 
   my $user = $REQUEST->user;
   my $user_id = $user->NODEDATA->{user_id};
@@ -94,7 +95,7 @@ sub dismiss
       user_id => $user_id,
       reference_notified_id => $notified_id,
       is_seen => 1,
-      notification_id => 1,  # Dummy notification_id required by schema
+      notification_id => $notification_id,
       -notified_time => 'now()',   # E2 sqlInsert honors the -key literal form, NOT \"NOW()" (#4082/#4193)
       args => '{}'
     });

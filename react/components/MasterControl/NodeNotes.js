@@ -56,7 +56,7 @@ const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
     setError(null)
 
     try {
-      let lastResponse = null
+      let latest = null
 
       // Delete notes one by one
       // Each DELETE returns the updated state, so we use the last response
@@ -66,19 +66,18 @@ const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
           credentials: 'include',
         })
 
-        if (!response.ok) {
-          const data = await response.json()
+        const data = await response.json()
+        if (!response.ok || data.success === 0) {
           setError(data.error || 'Failed to delete note')
           break
         }
 
-        lastResponse = response
+        latest = data
       }
 
       // Use the updated state from the last DELETE response (no extra GET needed)
-      if (lastResponse && lastResponse.ok) {
-        const data = await lastResponse.json()
-        setNotes(data.notes)
+      if (latest) {
+        setNotes(latest.notes)
         setSelectedNotes(new Set())
       }
     } catch (err) {

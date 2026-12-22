@@ -12,6 +12,8 @@ with 'Everything::Controller::Role::BasicEdit';
 # Only logged-in users can view and submit entries.
 # Admins can delete any user's entry.
 #
+# The creator (or an admin) can edit the title and introduction in place.
+#
 # input_style options:
 # - NULL or empty: free text input
 # - 'date': date picker (with optional secret year)
@@ -96,7 +98,8 @@ sub display {
         entries => $entries,
         user_entry => $user_entry,
         is_guest => $is_guest,
-        is_admin => $is_admin
+        is_admin => $is_admin,
+        can_edit => ( !$is_guest && ( $is_admin || $node_data->{author_user} == $user->node_id ) ) ? 1 : 0
     };
 
     # Set node on REQUEST for buildNodeInfoStructure
@@ -125,6 +128,13 @@ sub display {
 
     return [$self->HTTP_OK, $html];
 }
+
+# ?displaytype=edit is the raw field editor for admins (BasicEdit). Everyone else gets the page,
+# where the creator has an Edit button.
+around 'edit' => sub {
+    my ($orig, $self, $REQUEST, $node) = @_;
+    return $REQUEST->user->is_admin ? $self->$orig($REQUEST, $node) : $self->display($REQUEST, $node);
+};
 
 __PACKAGE__->meta->make_immutable;
 1;

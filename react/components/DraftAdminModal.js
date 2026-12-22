@@ -178,7 +178,7 @@ const DraftAdminModal = ({ draft, user, isOpen, onClose }) => {
                 This will republish the writeup with:
                 <ul>
                   <li>Hidden from New Writeups nodelet</li>
-                  <li>Reputation and C!s reset to zero</li>
+                  <li>Keeps the votes and C!s it had</li>
                   <li>Original publication date preserved</li>
                 </ul>
               </div>

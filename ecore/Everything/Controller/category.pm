@@ -17,33 +17,8 @@ sub display {
     my $author      = $APP->node_by_id( $node->NODEDATA->{author_user} );
     my $author_name = $author ? $author->title : 'Unknown';
     my $author_type = $author ? ($author->NODEDATA->{type}{title} || '') : '';
-    my $guest_user_id = $self->CONF->guest_user;
-    my $is_public   = $node->NODEDATA->{author_user} == $guest_user_id ? 1 : 0;
-
-    # Check if user can edit this category
-    my $can_edit = 0;
-    unless ( $user->is_guest ) {
-        if ( $user->is_admin ) {
-            $can_edit = 1;
-        }
-        elsif ( $node->NODEDATA->{author_user} == $user->node_id ) {
-            # User owns this category
-            $can_edit = 1;
-        }
-        elsif ($is_public) {
-            # Public category - any logged-in user can edit
-            $can_edit = 1;
-        }
-        else {
-            # Check if user is in the usergroup that maintains this category
-            foreach my $ug ( @{ $user->usergroup_memberships || [] } ) {
-                if ( $ug->node_id == $node->NODEDATA->{author_user} ) {
-                    $can_edit = 1;
-                    last;
-                }
-            }
-        }
-    }
+    my $is_public   = $node->is_public;
+    my $can_edit    = $node->can_edit($user);
 
     # Get category members (nodes linked to this category)
     my $category_linktype = $DB->getNode( 'category', 'linktype' );
@@ -139,36 +114,11 @@ sub edit {
     my $DB   = $self->DB;
     my $APP  = $self->APP;
 
-    # Check permissions
     my $guest_user_id = $self->CONF->guest_user;
-    my $is_public = $node->NODEDATA->{author_user} == $guest_user_id ? 1 : 0;
-
-    my $can_edit = 0;
-    my $is_owner = 0;
-    unless ( $user->is_guest ) {
-        if ( $user->is_admin ) {
-            $can_edit = 1;
-        }
-        elsif ( $node->NODEDATA->{author_user} == $user->node_id ) {
-            $can_edit = 1;
-            $is_owner = 1;
-        }
-        elsif ($is_public) {
-            $can_edit = 1;
-        }
-        else {
-            foreach my $ug ( @{ $user->usergroup_memberships || [] } ) {
-                if ( $ug->node_id == $node->NODEDATA->{author_user} ) {
-                    $can_edit = 1;
-                    $is_owner = 1;  # Usergroup member counts as owner
-                    last;
-                }
-            }
-        }
-    }
+    my $is_public     = $node->is_public;
 
     # If user can't edit, redirect to display
-    unless ($can_edit) {
+    unless ( $node->can_edit($user) ) {
         return $self->display( $REQUEST, $node );
     }
 
@@ -177,19 +127,10 @@ sub edit {
     my $author_name = $author ? $author->title : 'Unknown';
     my $author_type = $author ? ($author->NODEDATA->{type}{title} || '') : '';
 
-    # Determine permissions for meta editing and member management
-    # Editors can edit meta (title/owner) on any category
-    my $can_edit_meta = $user->is_editor ? 1 : 0;
-
-    # Editors can manage members on any category
-    # Owners can manage members on non-public categories
-    my $can_manage_members = 0;
-    if ($user->is_editor) {
-        $can_manage_members = 1;
-    }
-    elsif (!$is_public && $is_owner) {
-        $can_manage_members = 1;
-    }
+    # Editors can change the title and owner of any category. Whoever can edit a category can
+    # reorder and remove its entries.
+    my $can_edit_meta      = $user->is_editor ? 1 : 0;
+    my $can_manage_members = 1;
 
     # Get category members for management UI
     my @members;
