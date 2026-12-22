@@ -821,23 +821,11 @@ sub remove_vote
     }];
   }
 
-  # Remove the vote
-  $DB->sqlDelete("vote", "voter_user=" . $user->node_id . " AND vote_id=" . $writeup->node_id);
-
-  # Sync rep from source of truth instead of delta math. See cluster
-  # #4137 et al — delta accumulated drift over years from missed/concurrent
-  # write paths.
-  my $NODE = $writeup->NODEDATA;
-  $NODE->{reputation} = $DB->sqlSelect(
-      'COALESCE(SUM(weight),0)', 'vote',
-      'vote_id=' . $writeup->node_id
-  ) // 0;
-  $DB->updateNode($NODE, -1);
-
-  # Restore user's vote
-  my $USER = $user->NODEDATA;
-  $USER->{votesleft} = ($USER->{votesleft} || 0) + 1;
-  $DB->updateNode($USER, -1);
+  # The vote, the writeup's totals, the author's XP from it, and the voter's vote back
+  unless ($APP->remove_vote($writeup->NODEDATA, $user->NODEDATA))
+  {
+    return [$self->HTTP_OK, { success => 0, error => 'Failed to remove vote' }];
+  }
 
   return [$self->HTTP_OK, {
     success => 1,

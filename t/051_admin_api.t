@@ -444,6 +444,26 @@ SKIP: {
     is($vote_count, 0, 'Vote removed from database');
   }
 
+  # Taking a vote back undoes all of it: totals, the author's XP and the voter's vote (#4951)
+  subtest 'removing a vote takes back what it gave' => sub {
+    my $author = $DB->getNodeById($writeup_id4)->{author_user};
+    my $read = sub { my ($what, $table, $where) = @_; return int($DB->sqlSelect($what, $table, $where) || 0) };
+    my $xp    = sub { return $read->('experience', 'user', "user_id=$author") };
+    my $votes = sub { return $read->('votesleft', 'user', "user_id=$admin_user->{node_id}") };
+    for my $case ([1, 'an upvote', -1], [-1, 'a downvote', 0]) {
+      my ($weight, $name, $change) = @$case;
+      $DB->sqlInsert('vote', { voter_user => $admin_user->{node_id}, vote_id => $writeup_id4, weight => $weight });
+      $APP->sync_vote_totals($writeup_id4);
+      my ($xp_before, $votes_before, $total) = ($xp->(), $votes->(), $read->('totalvotes', 'node', "node_id=$writeup_id4"));
+      $admin_request->set_postdata({});
+      is($api->remove_vote($admin_request, $writeup_id4)->[1]{success}, 1, "$name is removed");
+      is($read->('totalvotes', 'node', "node_id=$writeup_id4"), $total - 1, '... the writeup has a vote fewer');
+      is($read->('reputation', 'node', "node_id=$writeup_id4"), $read->('SUM(weight)', 'vote', "vote_id=$writeup_id4"), '... and the reputation of those left');
+      is($xp->(), $xp_before + $change, $change ? '... the author gives back the XP' : "... the author's XP is unchanged");
+      is($votes->(), $votes_before + 1, '... and the voter has the vote back');
+    }
+  };
+
   # Test 40: Non-admin cannot remove vote
   {
     # First, regular user votes on the writeup

@@ -81,6 +81,7 @@ describe('InlineWriteupEditor', () => {
       json: () => Promise.resolve({ success: true })
     }))
     localStorageMock.getItem.mockReturnValue(null)
+    require('@tiptap/react').useEditor.mockImplementation(() => mockEditor)
   })
 
   afterEach(() => {
@@ -405,6 +406,58 @@ describe('InlineWriteupEditor', () => {
       fireEvent.change(textarea, { target: { value: '<p>New content</p>' } })
 
       expect(textarea.value).toBe('<p>New content</p>')
+    })
+  })
+
+  describe('typing while the first save is in flight', () => {
+    const type = (value) => fireEvent.change(
+      screen.getByPlaceholderText('Enter HTML content here...'), { target: { value } })
+    const savesTo = (path) => fetch.mock.calls
+      .filter(([url, options]) => url === path && options?.method === 'POST')
+      .map(([, options]) => JSON.parse(options.body).doctext)
+    let draftMade
+
+    beforeEach(() => {
+      localStorageMock.getItem.mockReturnValue('html')
+      fetch.mockImplementation((url, options) => {
+        const reply = { ok: true, status: 200, json: () => Promise.resolve({ success: true, draft: { node_id: 77 } }) }
+        if (url === '/api/drafts' && options?.method === 'POST') {
+          return new Promise((resolve) => { draftMade = () => resolve(reply) })
+        }
+        return Promise.resolve(reply)
+      })
+    })
+
+    it('saves the rest when the draft is made after the autosave was due', async () => {
+      render(<InlineWriteupEditor {...defaultProps} />)
+      type('H')
+      type('Half an idea')
+      await act(async () => { jest.advanceTimersByTime(3100) })
+      expect(savesTo('/api/drafts')).toEqual(['H'])
+      expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
+
+      await act(async () => { draftMade() })
+      expect(savesTo('/api/drafts/77')).toEqual(['Half an idea'])
+      expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument()
+    })
+
+    it('saves the rest once when the draft is made before the autosave is due', async () => {
+      render(<InlineWriteupEditor {...defaultProps} />)
+      type('H')
+      type('Half an idea')
+      await act(async () => { draftMade() })
+      expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
+
+      await act(async () => { jest.advanceTimersByTime(3100) })
+      expect(savesTo('/api/drafts/77')).toEqual(['Half an idea'])
+    })
+
+    it('saves nothing more when the first save had it all', async () => {
+      render(<InlineWriteupEditor {...defaultProps} />)
+      type('Half an idea')
+      await act(async () => { draftMade() })
+      await act(async () => { jest.advanceTimersByTime(3100) })
+      expect(savesTo('/api/drafts/77')).toEqual([])
     })
   })
 
@@ -938,6 +991,82 @@ describe('InlineWriteupEditor', () => {
         // Button should be enabled even without existing e2node
         expect(publishBtn).not.toBeDisabled()
       })
+    })
+  })
+
+  describe('publishing rules (#4939, #4940, #4941)', () => {
+    const TYPES = [{ node_id: 1, title: 'thing' }, { node_id: 9, title: 'log' }]
+    const answer = (routes = {}, types = {}) => {
+      fetch.mockImplementation((url) => {
+        const hit = Object.entries(routes).find(([part]) => url.includes(part))
+        const body = hit ? hit[1] : url.includes('/api/writeuptypes') ? { success: true, writeuptypes: TYPES, ...types } : { success: true }
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })
+      })
+    }
+    const hideBox = () => screen.getByRole('checkbox', { name: /hide from new writeups/i })
+    const sentTo = (part) => fetch.mock.calls.filter(([url]) => url.includes(part))
+
+    afterEach(() => mockEditor.getHTML.mockImplementation(() => '<p>Test content</p>'))
+
+    it('a daylog starts as a log, hidden from New Writeups', async () => {
+      answer()
+      render(<InlineWriteupEditor {...defaultProps} e2nodeTitle="December 22, 2026" draftId={456} />)
+      await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('9'))
+      expect(hideBox()).toBeChecked()
+      fireEvent.click(hideBox())
+      expect(hideBox()).not.toBeChecked()
+    })
+
+    it('starts hidden when the server says to for this draft', async () => {
+      answer({}, { hide_by_default: 1 })
+      render(<InlineWriteupEditor {...defaultProps} draftId={456} />)
+      await waitFor(() => expect(hideBox()).toBeChecked())
+      expect(sentTo('/api/writeuptypes?draft_id=456')).toHaveLength(1)
+    })
+
+    it('is always hidden in a maintenance node', async () => {
+      answer()
+      render(<InlineWriteupEditor {...defaultProps} draftId={456} isMaintenanceNode />)
+      await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('1'))
+      expect(hideBox()).toBeChecked()
+      expect(hideBox()).toBeDisabled()
+    })
+
+    it('shows a refusal once, in words, without retrying', async () => {
+      answer({ '/456/publish': { success: 0, error: 'already_have_writeup', message: 'You already have a writeup in "Test Node".' },
+        '/api/drafts/456': { success: 1, doctext: '<p>Test content</p>' } })
+      render(<InlineWriteupEditor {...defaultProps} draftId={456} />)
+      await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('1'))
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Publish' })) })
+      await waitFor(() => expect(screen.getByText(/You already have a writeup in/)).toBeInTheDocument())
+      await act(async () => { jest.advanceTimersByTime(20000) })
+      expect(sentTo('/456/publish')).toHaveLength(1)
+      expect(defaultProps.onPublish).not.toHaveBeenCalled()
+    })
+
+    it('asks before saving a writeup with nothing in it', async () => {
+      answer()
+      mockEditor.getHTML.mockImplementation(() => '<p> &nbsp;</p>')
+      render(<InlineWriteupEditor {...defaultProps} writeupId={789} isOwnWriteup />)
+      fireEvent.click(screen.getByRole('button', { name: 'Update' }))
+      expect(screen.getByRole('dialog', { name: /move this writeup to drafts/i })).toBeInTheDocument()
+      expect(sentTo('/api/writeups/789')).toHaveLength(0)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(sentTo('/api/writeups/789')).toHaveLength(0)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Update' }))
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Move to drafts' })) })
+      await waitFor(() => expect(sentTo('/api/writeups/789')).toHaveLength(1))
+    })
+
+    it('saves one with text straight away', async () => {
+      answer()
+      render(<InlineWriteupEditor {...defaultProps} writeupId={789} isOwnWriteup />)
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Update' })) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await waitFor(() => expect(sentTo('/api/writeups/789')).toHaveLength(1))
     })
   })
 })

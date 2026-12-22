@@ -518,4 +518,43 @@ describe('PublishModal', () => {
       expect(publishDraft.mock.calls[0][0]).toMatchObject({ publishAs: '' })
     })
   })
+
+  describe('what the form starts with (#4940)', () => {
+    const TYPES = [{ node_id: 1, title: 'thing' }, { node_id: 2, title: 'idea' }, { node_id: 9, title: 'log' }]
+    const open = (title, hideByDefault = false) => {
+      const setSelectedWriteuptypeId = jest.fn()
+      useWriteuptypes.mockReturnValue({ writeuptypes: TYPES, selectedWriteuptypeId: 1, setSelectedWriteuptypeId, hideByDefault })
+      const { container } = render(<PublishModal draft={{ node_id: 123, title }} onSuccess={jest.fn()} onClose={jest.fn()} />)
+      return { setType: setSelectedWriteuptypeId, hide: container.querySelector('.publish-modal-checkbox'), type: container.querySelector('select') }
+    }
+
+    it('a daylog is a log, hidden from New Writeups', () => {
+      const { setType, hide } = open('December 22, 2026')
+      expect(setType).toHaveBeenLastCalledWith(9)
+      expect(hide).toBeChecked()
+      fireEvent.click(hide)
+      expect(hide).not.toBeChecked()
+    })
+
+    it('anything else is a thing, shown', () => {
+      const { setType, hide } = open('good poetry')
+      expect(setType).toHaveBeenLastCalledWith(1)
+      expect(hide).not.toBeChecked()
+    })
+
+    it('follows the title until the author picks a type', () => {
+      const { setType, type } = open('good poetry')
+      const title = screen.getByPlaceholderText(/enter the e2node title/i)
+      fireEvent.change(title, { target: { value: 'December 22, 2026' } })
+      expect(setType).toHaveBeenLastCalledWith(9)
+      fireEvent.change(type, { target: { value: '2' } })
+      fireEvent.change(title, { target: { value: 'poetry' } })
+      expect(setType).toHaveBeenLastCalledWith(2)
+    })
+
+    it('starts hidden when the server says to', () => {
+      expect(open('good poetry', true).hide).toBeChecked()
+      expect(useWriteuptypes).toHaveBeenLastCalledWith({ draftId: 123 })
+    })
+  })
 })

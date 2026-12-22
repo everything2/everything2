@@ -68,4 +68,57 @@ describe('Registry interaction', () => {
     )
     expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ user_id: 5 })
   })
+
+  describe('editing the registry itself (#4945)', () => {
+    const editable = makeData({ can_edit: 1 })
+    editable.registry.doctext = 'When is your birthday?'
+
+    it("offers Edit only to those who can", () => {
+      const { unmount } = render(<Registry data={makeData({ can_edit: 0 })} />)
+      expect(screen.queryByRole('button', { name: /^edit$/i })).toBeNull()
+      unmount()
+      render(<Registry data={editable} />)
+      expect(screen.getByRole('button', { name: /^edit$/i })).toBeInTheDocument()
+    })
+
+    it("leaves the title to the page heading", () => {
+      const { rerender } = render(<Registry data={editable} />)
+      expect(screen.queryByText('The Registry')).toBeNull()
+      rerender(<Registry data={{ ...editable, is_guest: true }} />)
+      expect(screen.queryByText('The Registry')).toBeNull()
+    })
+
+    it('saves a new title and introduction via /action/update and shows them', async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: 1, message: 'Registry updated', registry: { node_id: 900, title: 'Birthdays', doctext: 'The day only' } }),
+      })
+      const heading = jest.fn()
+      window.addEventListener('e2:nodeTitleUpdate', heading)
+      render(<Registry data={editable} />)
+      fireEvent.click(screen.getByRole('button', { name: /^edit$/i }))
+      expect(screen.getByLabelText(/introduction/i)).toHaveValue('When is your birthday?')
+      fireEvent.change(screen.getByLabelText(/title/i), { target: { value: 'Birthdays' } })
+      fireEvent.change(screen.getByLabelText(/introduction/i), { target: { value: 'The day only' } })
+      fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
+
+      await waitFor(() => expect(screen.getByText('Registry updated')).toBeInTheDocument())
+      expect(global.fetch.mock.calls[0][0]).toBe('/api/registrations/900/action/update')
+      expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ title: 'Birthdays', doctext: 'The day only' })
+      expect(screen.getByText('The day only')).toBeInTheDocument()
+      expect(screen.queryByLabelText(/introduction/i)).toBeNull()
+      expect(heading.mock.calls[0][0].detail).toEqual({ title: 'Birthdays' })
+      window.removeEventListener('e2:nodeTitleUpdate', heading)
+    })
+
+    it('keeps the form open with the reason when it is refused', async () => {
+      global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0, error: "A registry called 'Pets' already exists" }) })
+      render(<Registry data={editable} />)
+      fireEvent.click(screen.getByRole('button', { name: /^edit$/i }))
+      fireEvent.change(screen.getByLabelText(/title/i), { target: { value: 'Pets' } })
+      fireEvent.click(screen.getByRole('button', { name: /^save$/i }))
+      await waitFor(() => expect(screen.getByText(/'Pets' already exists/)).toBeInTheDocument())
+      expect(screen.getByLabelText(/title/i)).toHaveValue('Pets')
+    })
+  })
 })

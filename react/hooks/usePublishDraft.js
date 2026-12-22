@@ -9,8 +9,14 @@ import { fetchWithErrorReporting, reportClientError } from '../utils/reportClien
  *
  * @param {Object} options
  * @param {boolean} options.skip - If true, skip fetching (for editing existing writeups)
+ * @param {number} options.draftId - The draft being published, if there is one yet
+ *
+ * hideByDefault: the server says to start with "hide from New Writeups" ticked (the member's
+ * setting, or a draft that was a writeup before)
  */
-export const useWriteuptypes = ({ skip = false } = {}) => {
+export const useWriteuptypes = ({ skip = false, draftId = null } = {}) => {
+  const [forDraftId] = useState(draftId) // the draft the form opened with; a new one was never published
+  const [hideByDefault, setHideByDefault] = useState(false)
   const [writeuptypes, setWriteuptypes] = useState([])
   const [selectedWriteuptypeId, setSelectedWriteuptypeId] = useState(null)
   const [loading, setLoading] = useState(!skip)
@@ -26,7 +32,7 @@ export const useWriteuptypes = ({ skip = false } = {}) => {
       try {
         setLoading(true)
         const response = await fetchWithErrorReporting(
-          '/api/writeuptypes',
+          forDraftId ? `/api/writeuptypes?draft_id=${forDraftId}` : '/api/writeuptypes',
           {},
           'fetching writeup types'
         )
@@ -34,6 +40,7 @@ export const useWriteuptypes = ({ skip = false } = {}) => {
 
         if (result.success && result.writeuptypes) {
           setWriteuptypes(result.writeuptypes)
+          setHideByDefault(!!result.hide_by_default)
           // Default to 'thing' type if available
           const thingType = result.writeuptypes.find(wt => wt.title === 'thing')
           if (thingType) {
@@ -53,12 +60,13 @@ export const useWriteuptypes = ({ skip = false } = {}) => {
     }
 
     fetchWriteuptypes()
-  }, [skip])
+  }, [skip, forDraftId])
 
   return {
     writeuptypes,
     selectedWriteuptypeId,
     setSelectedWriteuptypeId,
+    hideByDefault,
     loading,
     error
   }
@@ -228,7 +236,12 @@ export const usePublishDraft = ({ draftId, onSuccess, maxRetries = 3 }) => {
             'invalid_parent',
             'node_locked',
             'missing_parent',
-            'missing_writeuptype'
+            'missing_writeuptype',
+            'empty_draft',
+            'already_have_writeup',
+            'publish_not_allowed',
+            'writeuptype_not_allowed',
+            'cannot_publish_as'
           ]
 
           if (nonRetryableErrors.includes(result.error)) {
@@ -281,7 +294,8 @@ export const useSetParentE2node = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  const setParentE2node = useCallback(async (draftId, e2nodeTitle, existingE2nodeId = null) => {
+  // publishAs: a new e2node is made by the account the writeup will be published as
+  const setParentE2node = useCallback(async (draftId, e2nodeTitle, existingE2nodeId = null, publishAs = '') => {
     if (!draftId) {
       setError('No draft specified')
       return { success: false }
@@ -304,7 +318,8 @@ export const useSetParentE2node = () => {
           credentials: 'include',
           body: JSON.stringify({
             e2node_title: e2nodeTitle.trim(),
-            e2node_id: existingE2nodeId || null
+            e2node_id: existingE2nodeId || null,
+            ...(publishAs ? { publish_as: publishAs } : {})
           })
         },
         'setting parent e2node'

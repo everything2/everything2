@@ -75,6 +75,12 @@ sub _render_e2node {
     # Add existing draft if found
     $content_data->{existing_draft} = $existing_draft if $existing_draft;
 
+    # Other drafts attached to this e2node that the viewer may read. Their own draft for this
+    # title is already open in the editor.
+    my $editing = $existing_draft ? $existing_draft->{node_id} : 0;
+    my @drafts  = grep { $_->{node_id} != $editing } @{ $node->attached_drafts($user) };
+    $content_data->{attached_drafts} = \@drafts if @drafts;
+
     # For guest users viewing nodeshells (e2nodes with no writeups),
     # provide best recent entries to suggest browsing
     # Writeups hidden by the low-reputation default still count: it isn't a nodeshell
@@ -201,9 +207,8 @@ sub _build_softlinks_xml {
 
     my $node_id = $node->node_id;
 
-    # Check if this is an unlinkable maintenance node
-    my %unlinkables = map { $_ => 1 } @{ $Everything::CONF->maintenance_nodes || [] };
-    return "" if $unlinkables{$node_id};
+    # Maintenance nodes show no softlinks
+    return "" if $node->is_maintenance;
 
     # Determine limit based on user type
     my $limit;

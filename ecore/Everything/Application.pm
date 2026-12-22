@@ -2997,6 +2997,29 @@ sub record_vote {
 
 #########################################################################
 #
+#	remove_vote
+#
+#	Take back a vote: the vote itself, the writeup's totals and the author's XP
+#	from it, and give the voter the vote back to use again. The voter keeps any
+#	GP it earned. Returns false if there was no vote.
+#
+sub remove_vote {
+	my ($this, $writeup, $voter) = @_;
+	my $writeup_id = int($this->{db}->getId($writeup));
+	my $where = 'voter_user=' . int($this->{db}->getId($voter)) . " AND vote_id=$writeup_id";
+
+	my $weight = $this->{db}->sqlSelect('weight', 'vote', $where);
+	return 0 unless defined $weight;
+	return 0 unless int($this->{db}->sqlDelete('vote', $where) || 0);
+
+	$this->add_to_user($voter, 'votesleft', 1);
+	$this->sync_vote_totals($writeup_id);
+	$this->adjust_author_vote_xp($writeup, -1) if $weight > 0;
+	return 1;
+}
+
+#########################################################################
+#
 #	sync_vote_totals
 #
 #	Recount a writeup's stored reputation and vote total from the vote
@@ -3035,12 +3058,18 @@ sub reward_vote {
 
 	my $was_up = ($old_weight || 0) > 0;
 	my $xp = $weight > 0 ? ($was_up ? 0 : 1) : ($was_up ? -1 : 0);
-	if ($xp && $$writeup{author_user} && $$writeup{author_user} != $Everything::CONF->guest_user) {
-		my $author = $this->{db}->getNodeById($$writeup{author_user});
-		$this->adjustExp($author, $xp) if $author && $$author{type}{title} eq 'user';
-	}
+	$this->adjust_author_vote_xp($writeup, $xp) if $xp;
 
 	$this->adjustGP($voter, 1) if !defined $old_weight && rand(1.0) < $this->vote_gp_chance;
+	return;
+}
+
+# Add to (or take from) the XP a writeup's author has from votes
+sub adjust_author_vote_xp {
+	my ($this, $writeup, $xp) = @_;
+	return unless $$writeup{author_user} && $$writeup{author_user} != $Everything::CONF->guest_user;
+	my $author = $this->{db}->getNodeById($$writeup{author_user});
+	$this->adjustExp($author, $xp) if $author && $$author{type}{title} eq 'user';
 	return;
 }
 
@@ -4631,6 +4660,47 @@ sub add_nodenote {
   return $nodenote_id;
 }
 
+# How much of a writeup or draft a reader would see: its length without markup,
+# comments and surrounding or repeated whitespace. 0 = blank, whatever tags it holds.
+sub visible_text_length {
+  my ($this, $html) = @_;
+  my $text = $html // '';
+  $text =~ s/<!--.*?-->//gs;
+  $text =~ s/<[^>]*>//g;
+  $text =~ s/&nbsp;|&#160;|&#xa0;|\x{A0}/ /gi;
+  $text =~ s/\s+/ /g;
+  $text =~ s/^ | $//g;
+  return length $text;
+}
+
+# Has this draft been out in the world before? One that was voted on as a writeup, or came back
+# from Node Heaven, isn't news: publishing it again is hidden from New Writeups by default.
+sub draft_was_published {
+  my ($this, $draft_id) = @_;
+  my $db = $this->{db};
+  $draft_id = int($draft_id || 0) or return 0;
+
+  return 1 if $db->sqlSelect('vote_id', 'vote', "vote_id=$draft_id", 'LIMIT 1');
+  my $first_note = $db->sqlSelect('LEFT(notetext, 25)', 'nodenote',
+    "nodenote_nodeid=$draft_id AND noter_user=0", 'ORDER BY timestamp, nodenote_id LIMIT 1');
+  return ($first_note // '') eq 'Restored from Node Heaven' ? 1 : 0;
+}
+
+# The e2node a draft is attached to (the parent_node link), or one it should be attached to.
+# A draft has at most one. Passing nothing for the e2node detaches it.
+sub attach_draft {
+  my ($this, $draft_id, $e2node_id) = @_;
+  my $db = $this->{db};
+  my $linktype = $db->getId($db->getNode('parent_node', 'linktype')) or return 0;
+  $draft_id = int($draft_id);
+
+  $db->sqlDelete('links', "from_node=$draft_id AND linktype=$linktype");
+  return 1 unless $e2node_id;
+  return $db->sqlInsert('links', {
+    from_node => $draft_id, to_node => int($e2node_id), linktype => $linktype,
+  });
+}
+
 # The accounts a user may publish a writeup AS (ceding authorship), migrated from
 # the canpublishas htmlcode (#4354). Level-1+ non-guests may publish as 'everyone'
 # (anonymous) and 'Virgil' (if approved in the e2docs usergroup); editors may also
@@ -5816,31 +5886,7 @@ sub handleBorgCommand
   $target_vars->{borged} = time();
   Everything::setVars($target, $target_vars);
 
-  # Public announcement
-  my $announcement = '/me has swallowed [' . $target_name . ']. ';
-
-  # Random borg message
-  my @borg_bursts = (
-    '*BURP*',
-    'Mmmm...',
-    '[' . $target_name . '] is good food!',
-    '[' . $target_name . '] was tasty!',
-    'keep \'em coming!',
-    '[' . $target_name . '] yummy! More!',
-    '[EDB] needed that!',
-    '*GULP*',
-    'moist noder flesh',
-    '*B R A P *'
-  );
-  $announcement .= $borg_bursts[int(rand(@borg_bursts))];
-
-  $this->{db}->sqlInsert('message', {
-    msgtext => $announcement,
-    author_user => $borg->{node_id},
-    for_user => 0,
-    room => $user->{in_room}
-  });
-
+  # Nothing is said in the room (off since 2008, #4949): only the two of them are told.
   return 1;
 }
 

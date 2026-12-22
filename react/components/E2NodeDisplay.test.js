@@ -445,3 +445,30 @@ describe('E2NodeDisplay hidden writeups', () => {
     await waitFor(() => expect(shown()).toContain('Sunk (thing)'))
   })
 })
+
+describe('attached drafts (#4946)', () => {
+  const e2node = { node_id: 1, title: 'Test E2Node', createdby: { title: 'creator' }, group: [], softlinks: [] }
+  const drafts = [
+    { node_id: 71, title: 'An idea', status: 'findable', author: { node_id: 5, title: 'alice' } },
+    { node_id: 72, title: 'Another', status: 'public', author: { node_id: 6, title: 'bob' } },
+  ]
+
+  it('lists them, folded away', () => {
+    const { container } = render(<E2NodeDisplay e2node={e2node} attachedDrafts={drafts} />)
+    const list = container.querySelector('details.e2node-drafts')
+    expect(list).not.toHaveAttribute('open')
+    expect(list).toHaveTextContent('2 drafts for this node')
+    expect(list).toHaveTextContent('An idea by alice (findable)')
+    expect(list).toHaveTextContent('Another by bob (public)')
+  })
+
+  it('counts one as one', () => {
+    const { container } = render(<E2NodeDisplay e2node={e2node} attachedDrafts={drafts.slice(0, 1)} />)
+    expect(container.querySelector('summary')).toHaveTextContent('1 draft for this node')
+  })
+
+  it('shows nothing when there are none', () => {
+    const { container } = render(<E2NodeDisplay e2node={e2node} />)
+    expect(container.querySelector('.e2node-drafts')).toBeNull()
+  })
+})

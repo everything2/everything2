@@ -85,17 +85,17 @@ const KlaprothVanLines = ({ data }) => {
       }
 
       // Fetch user info
-      const userResponse = await fetch(`/api/user?username=${encodeURIComponent(username.trim())}`)
+      const userResponse = await fetch(`/api/users/lookup?username=${encodeURIComponent(username.trim())}`)
       const userData = await userResponse.json()
 
-      if (!userData.success || !userData.data) {
+      if (!userData.success) {
         errors.push(`User "${username}" not found`)
         setValidationErrors(errors)
         setIsLoading(false)
         return
       }
 
-      const targetUser = userData.data
+      const targetUser = { node_id: userData.user_id, title: userData.username }
 
       // Validate each writeup and destination
       const validatedWriteups = []
@@ -119,7 +119,7 @@ const KlaprothVanLines = ({ data }) => {
         const writeup = writeupData.data.old_writeup
 
         // Check author matches
-        if (writeup.author_id !== targetUser.node_id) {
+        if (Number(writeup.author_id) !== targetUser.node_id) {
           errors.push(
             `Writeup "${writeup.title}" (ID ${writeupId}): not by ${targetUser.title} (author: ${writeup.author_title})`
           )

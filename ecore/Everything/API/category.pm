@@ -68,33 +68,7 @@ sub update_category {
     return [$self->HTTP_OK, { success => 0, error => 'Node is not a category' }];
   }
 
-  # Check permissions
-  my $guest_user_id = $self->CONF->guest_user;
-  my $is_public = $category->NODEDATA->{author_user} == $guest_user_id;
-  my $can_edit = 0;
-
-  if ($user->is_admin) {
-    $can_edit = 1;
-  }
-  elsif ($category->NODEDATA->{author_user} == $user->node_id) {
-    # User owns this category
-    $can_edit = 1;
-  }
-  elsif ($is_public) {
-    # Public category - any logged-in user can edit
-    $can_edit = 1;
-  }
-  else {
-    # Check if user is in the usergroup that maintains this category
-    foreach my $ug (@{ $user->usergroup_memberships || [] }) {
-      if ($ug->node_id == $category->NODEDATA->{author_user}) {
-        $can_edit = 1;
-        last;
-      }
-    }
-  }
-
-  unless ($can_edit) {
+  unless ($category->can_edit($user)) {
     return [$self->HTTP_OK, { success => 0, error => 'You do not have permission to edit this category' }];
   }
 
@@ -267,28 +241,7 @@ sub reorder_members {
     return [$self->HTTP_OK, { success => 0, error => 'Node is not a category' }];
   }
 
-  # Check permissions - editors can manage any category, owners can manage non-public
-  my $guest_user_id = $self->CONF->guest_user;
-  my $is_public = $category->NODEDATA->{author_user} == $guest_user_id;
-  my $can_manage = 0;
-
-  if ($user->is_editor) {
-    $can_manage = 1;
-  }
-  elsif (!$is_public && $category->NODEDATA->{author_user} == $user->node_id) {
-    $can_manage = 1;
-  }
-  elsif (!$is_public) {
-    # Check usergroup membership
-    foreach my $ug (@{ $user->usergroup_memberships || [] }) {
-      if ($ug->node_id == $category->NODEDATA->{author_user}) {
-        $can_manage = 1;
-        last;
-      }
-    }
-  }
-
-  unless ($can_manage) {
+  unless ($category->can_edit($user)) {
     return [$self->HTTP_OK, { success => 0, error => 'You cannot manage members of this category' }];
   }
 
@@ -355,28 +308,7 @@ sub remove_member {
     return [$self->HTTP_OK, { success => 0, error => 'Node is not a category' }];
   }
 
-  # Check permissions - editors can manage any category, owners can manage non-public
-  my $guest_user_id = $self->CONF->guest_user;
-  my $is_public = $category->NODEDATA->{author_user} == $guest_user_id;
-  my $can_manage = 0;
-
-  if ($user->is_editor) {
-    $can_manage = 1;
-  }
-  elsif (!$is_public && $category->NODEDATA->{author_user} == $user->node_id) {
-    $can_manage = 1;
-  }
-  elsif (!$is_public) {
-    # Check usergroup membership
-    foreach my $ug (@{ $user->usergroup_memberships || [] }) {
-      if ($ug->node_id == $category->NODEDATA->{author_user}) {
-        $can_manage = 1;
-        last;
-      }
-    }
-  }
-
-  unless ($can_manage) {
+  unless ($category->can_edit($user)) {
     return [$self->HTTP_OK, { success => 0, error => 'You cannot manage members of this category' }];
   }
 

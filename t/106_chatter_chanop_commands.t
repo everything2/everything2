@@ -153,8 +153,11 @@ subtest 'borg stores a timestamp and expires on schedule' => sub {
     my $nb_before = $pre->{numborged} || 0;
 
     # /borg (admin) sets the target's `borged` to a RECENT unix timestamp
+    my $newest = int($DB->sqlSelect('MAX(message_id)', 'message') || 0);
     my $r = $APP->processMessageCommand($admin, "/borg $TNAME", $vars);
     ok($r, '/borg ran');
+    is($DB->sqlSelect('COUNT(*)', 'message', "message_id > $newest AND for_user=0 AND msgtext LIKE " . $DB->quote("%$TNAME%")), 0,
+        'nothing is said in the room (#4949)');
     my $tvars = $APP->getVars($DB->getNodeById($tid));
     ok($tvars->{borged} && $tvars->{borged} > (time - 60) && $tvars->{borged} > 1,
         'borged is a recent timestamp, not a 1 flag');

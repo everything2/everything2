@@ -184,20 +184,6 @@ sub writeup_update
   my $param_node_id = $query ? $query->param('node_id') : undef;
   if($query && defined($param_node_id) && $param_node_id == $$WRITEUP{node_id})
   {
-    # Make a notification if someone's about to blank a writeup
-    if(defined($query->param('writeup_doctext')))
-    {
-      my $trimmedNewText = $query->param('writeup_doctext');
-      $trimmedNewText =~ s/^\s+|\s$//;
-
-      return $APP->unpublish_writeup($USER, $WRITEUP, 'blanked') unless $trimmedNewText;
-
-      $APP->add_notification('blankedwriteup', 0, {
-        writeup_id => getId($WRITEUP)
-        , author_id => $$USER{user_id}
-      }) if length $trimmedNewText < 20;
-    }
-
     $APP->updateNewWriteups() unless($query->param('op') and $query->param('op') eq 'vote' or $query -> param('op') eq 'cool');
 
     if($query->param('writeup_wrtype_writeuptype'))
@@ -787,15 +773,17 @@ sub node_forward_update
   my ($FORWARD) = @_;
   $DB->getRef($FORWARD);
 
-  my $forwardTitle = $query->param("forward_to_node");
-  $forwardTitle = $$FORWARD{doctext} if $$FORWARD{doctext} =~ /\D/;
+  # A target typed as a title is stored as the e2node's id
+  my $target = $$FORWARD{doctext} // '';
+  my $forwardTitle = $query ? $query->param("forward_to_node") : undef;
+  $forwardTitle = $target if $target =~ /\D/;
 
   if ($forwardTitle)
   {
     my $forwardId = getId(getNode($forwardTitle, "e2node"));
-    return unless $forwardId && $forwardId ne $$FORWARD{doctext}; # no infinite recursion, please, we're British.
+    return unless $forwardId && $forwardId ne $target; # no infinite recursion, please, we're British.
     $$FORWARD{doctext} = $forwardId;
-    $query->param('node_forward_doctext', $forwardId) if $query -> param('node_forward_doctext');
+    $query->param('node_forward_doctext', $forwardId) if $query && $query->param('node_forward_doctext');
     $DB->updateNode($FORWARD, -1);
   }
   return;

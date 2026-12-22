@@ -49,8 +49,9 @@ const Draft = ({ data }) => {
   const isGuest = !user || user.is_guest
   const isAuthor = draft.is_author
   const canEdit = draft.can_edit
-  const isEditor = user?.is_editor
-  const isAdmin = user?.is_admin
+  // The API sends these as 0/1; a bare 0 would be printed by `{flag && ...}`
+  const isEditor = !!user?.is_editor
+  const isAdmin = !!user?.is_admin
   const authorName = draft.author?.title || 'Unknown'
   // Effective status reflects any client-side mark-reviewed action so the
   // button hides immediately on success without needing a full page reload.

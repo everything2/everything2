@@ -27,7 +27,8 @@ Get a specific draft's content.
 
 =head2 POST /api/drafts
 
-Create a new draft.
+Create a new draft. With C<parent_e2node> (a node id) it's attached to that e2node, which lists
+it for whoever may read it.
 
 =head2 PUT /api/drafts/:id
 
@@ -41,6 +42,10 @@ Publish a draft as a writeup. Converts the draft node to a writeup node,
 adds it to the parent e2node's nodegroup, and updates all relevant tables.
 
 Uses node locking on the e2node to prevent race conditions.
+
+Refused (HTTP 200, success 0) when the draft has no text (C<empty_draft>) or its author already
+has a writeup in the e2node (C<already_have_writeup>). The author gains 5 XP, except in a
+maintenance e2node (which also keeps it out of New Writeups) or when publishing as another account.
 
 Request body:
 {
@@ -458,6 +463,12 @@ sub create_draft {
         { success => 0, error => 'insert_failed' }
       ]
       unless $draft_id;
+
+    if ( my $parent_id = $self->as_id( $data->{parent_e2node} ) ) {
+        my $parent = $DB->getNodeById($parent_id);
+        $APP->attach_draft( $draft_id, $parent_id )
+          if $parent && $parent->{type}{title} eq 'e2node';
+    }
 
     return [
         $self->HTTP_OK,
@@ -952,6 +963,19 @@ sub set_parent_e2node {
         ];
     }
 
+    # A new e2node is made by whoever the writeup will be published as, so its page doesn't
+    # name the real publisher
+    my $creator = $REQUEST->user->NODEDATA;
+    if ( defined $data->{publish_as} && length $data->{publish_as} ) {
+        my $target_id = $APP->can_publish_as( $creator, $data->{publish_as} );
+        return [
+            $self->HTTP_OK,
+            { success => 0, error => 'cannot_publish_as',
+              message => "You are not allowed to publish as '$data->{publish_as}'." }
+        ] unless $target_id;
+        $creator = $DB->getNodeById($target_id);
+    }
+
     my $e2node;
     my $e2node_created = 0;
 
@@ -990,8 +1014,7 @@ sub set_parent_e2node {
         # Create if it doesn't exist
         unless ($e2node) {
             my $e2node_type = $DB->getType('e2node');
-            my $e2node_id = $DB->insertNode( $e2node_title, $e2node_type,
-                $REQUEST->user->NODEDATA );
+            my $e2node_id = $DB->insertNode( $e2node_title, $e2node_type, $creator );
 
             unless ($e2node_id) {
                 return [
@@ -1019,8 +1042,7 @@ sub set_parent_e2node {
         ];
     }
 
-    # Note: The draft table doesn't have a parent_e2node column.
-    # The frontend stores the intended parent and passes it during publish.
+    $APP->attach_draft( $draft_id, $e2node->{node_id} );
 
     # Clear cache
     $DB->getCache->removeNode($draft);
@@ -1189,6 +1211,19 @@ sub publish_draft {
         ];
     }
 
+    # The stored text, not the cached copy: the editor saves just before it publishes
+    my $doctext = $DB->sqlSelect( 'doctext', 'document', "document_id=$draft_id" );
+    unless ( $APP->visible_text_length($doctext) ) {
+        return [
+            $self->HTTP_OK,
+            {
+                success => 0,
+                error   => 'empty_draft',
+                message => "This draft is empty. Write something before you publish it."
+            }
+        ];
+    }
+
     # Validate writeup type
     unless ( $writeuptype_id > 0 ) {
         return [
@@ -1282,6 +1317,32 @@ sub publish_draft {
         ];
     }
 
+    # One writeup per author in an e2node. Checked with the e2node locked, so two publishes at
+    # once can't both pass.
+    my $already = $dbh->selectrow_array(
+        'SELECT writeup_id FROM writeup JOIN node ON node_id = writeup_id
+          WHERE parent_e2node = ? AND author_user = ? AND type_nodetype = ? LIMIT 1',
+        {}, $parent_e2node_id, $publish_author_id, $writeup_type->{node_id}
+    );
+    if ($already) {
+        $dbh->rollback();
+        $dbh->{AutoCommit} = $orig_autocommit if $orig_autocommit;
+        return [
+            $self->HTTP_OK,
+            {
+                success    => 0,
+                error      => 'already_have_writeup',
+                writeup_id => int($already),
+                message    => ( $publish_author_id == $user_id
+                    ? "You already have a writeup in \"$e2node->{title}\". Edit that one instead."
+                    : "$data->{publish_as} already has a writeup in \"$e2node->{title}\"." )
+            }
+        ];
+    }
+
+    # Housekeeping e2nodes: writeups there earn nothing and stay out of New Writeups
+    my $is_maintenance = $APP->isMaintenanceNode($e2node) ? 1 : 0;
+
     # Convert draft to writeup - update node type, title, and (for publish-as) the
     # author. $publish_author_id is the publishing user unless they ceded it above.
     # Writeup title format: "e2node title (writeuptype)"
@@ -1299,7 +1360,7 @@ sub publish_draft {
     # Insert into writeup table
     # Note: Use '-' prefix for column name to pass literal SQL (like NOW())
     my $feedback_policy_id = int( $data->{feedback_policy_id} || 0 );
-    my $notnew             = $data->{notnew} ? 1 : 0;
+    my $notnew             = ( $data->{notnew} || $is_maintenance ) ? 1 : 0;
 
     # Build insert hash - use -publishtime for literal SQL. A writeup is published now.
     my $writeup_data = {
@@ -1307,12 +1368,15 @@ sub publish_draft {
         parent_e2node      => $parent_e2node_id,
         wrtype_writeuptype => $writeuptype_id,
         notnew             => $notnew,
-        cooled             => 0, # Not cooled yet
+        cooled             => $self->_cool_count($draft_id),
         feedback_policy_id => $feedback_policy_id,
         '-publishtime'     => 'NOW()',
     };
 
     $DB->sqlInsert('writeup', $writeup_data);
+
+    # It's a writeup there now, not a draft attached to it
+    $APP->attach_draft( $draft_id, undef );
 
     # Update draft table entry - writeups extend drafts so they need the row
     # Set publication_status to 0 (published/public state) and clear collaborators
@@ -1382,6 +1446,20 @@ sub publish_draft {
         $APP->devLog("Failed to add nodenote for published draft $draft_id: $@");
     };
 
+    my $published = [
+        $self->HTTP_OK,
+        {
+            success    => 1,
+            writeup_id => $draft_id,
+            e2node_id  => $parent_e2node_id,
+            message    => 'Draft published successfully'
+        }
+    ];
+
+    # No XP, last-noded mark, notifications or achievements for a maintenance node, or for
+    # publishing as another account
+    return $published if $is_maintenance || $publish_author_id != $user_id;
+
     # Award the author +5 XP for publishing a writeup. The legacy
     # publishwriteup htmlcode did this ($USER{experience} += 5) but the React
     # publish path dropped it; remove_writeup correspondingly deducts -5 so the
@@ -1408,26 +1486,19 @@ sub publish_draft {
     # writeup achievements) -- ported from publishwriteup so the API publish path
     # is at parity (#4314). Wrapped so a notification hiccup can't fail the publish.
     eval {
-        # Credit the published author (the publish-as target when one was chosen,
-        # else the publishing user) for XP / achievements / favorite notifications.
-        my $publish_author = ( $publish_author_id == $user_id )
-            ? $REQUEST->user->NODEDATA
-            : $DB->getNodeById($publish_author_id);
-        $APP->finalize_published_writeup( $publish_author, $draft_id );
+        $APP->finalize_published_writeup( $REQUEST->user->NODEDATA, $draft_id );
         1;
     } or do {
         $APP->devLog("Post-publish finishers failed for draft $draft_id: $@");
     };
 
-    return [
-        $self->HTTP_OK,
-        {
-            success    => 1,
-            writeup_id => $draft_id,
-            e2node_id  => $parent_e2node_id,
-            message    => 'Draft published successfully'
-        }
-    ];
+    return $published;
+}
+
+# A draft that was a writeup before keeps its C!s, so publishing it again must count them
+sub _cool_count {
+    my ( $self, $draft_id ) = @_;
+    return int( $self->DB->sqlSelect( 'COUNT(*)', 'coolwriteups', "coolwriteups_id=$draft_id" ) || 0 );
 }
 
 sub render_preview {
@@ -1470,7 +1541,7 @@ For editors/admins to restore writeups that were removed.
 - Creates e2node if it doesn't exist
 - Uses createtime as publishtime (original publish date)
 - Sets notnew=1 (hidden from New Writeups)
-- Reputation and C!s are reset to zero
+- Keeps the votes and C!s it had
 
 Request body:
 {
@@ -1660,13 +1731,12 @@ sub republish_draft {
     # Insert into writeup table
     # Use createtime as publishtime (original publication date)
     # notnew=1 to hide from New Writeups
-    # cooled=0, reputation starts at 0
     my $writeup_data = {
         writeup_id         => $draft_id,
         parent_e2node      => $parent_e2node_id,
         wrtype_writeuptype => $writeuptype_id,
         notnew             => 1,  # Always hide from New Writeups
-        cooled             => 0,
+        cooled             => $self->_cool_count($draft_id),
         feedback_policy_id => 0,
         publishtime        => $draft->{createtime}  # Use createtime as publishtime
     };
@@ -1691,11 +1761,8 @@ sub republish_draft {
         }
     );
 
-    # Remove parent_node link if it exists (no longer needed)
-    my $linktype = $DB->getId($DB->getNode('parent_node', 'linktype'));
-    if ($linktype) {
-        $DB->sqlDelete('links', "from_node=$draft_id AND linktype=$linktype");
-    }
+    # It's a writeup there now, not a draft attached to it
+    $APP->attach_draft( $draft_id, undef );
 
     # Update cache
     $DB->getCache->incrementGlobalVersion($draft);
@@ -1727,8 +1794,8 @@ sub republish_draft {
     # Restore the +5 XP to the author. republish only runs on 'removed' drafts,
     # and removal deducted -5 from the author (admin.pm remove_writeup), so
     # restoring the writeup restores the points — keeps the publish/remove/
-    # republish XP accounting symmetric (#3415).
-    $APP->adjustExp( $draft->{author_user}, 5 );
+    # republish XP accounting symmetric (#3415). Nothing was taken in a maintenance node.
+    $APP->adjustExp( $draft->{author_user}, 5 ) unless $APP->isMaintenanceNode($e2node);
 
     # Security log
     my $author = $DB->getNodeById($draft->{author_user});

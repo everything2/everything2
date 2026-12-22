@@ -87,6 +87,8 @@ package MockUser {
     has 'is_admin_flag' => (is => 'rw', default => 0);
     sub is_editor { return shift->is_editor_flag; }
     sub is_admin { return shift->is_admin_flag; }
+    sub NODEDATA { return $main::DB->getNodeById(shift->node_id); }
+    sub title { return shift->NODEDATA->{title}; }
 }
 
 # Mock REQUEST object for testing
@@ -283,6 +285,42 @@ if ($workflow_node) {
     pass("");
     pass("");
 }
+
+#############################################################################
+# Any editor can delete another's note, and it's logged; the site's own notes are admins only (#4948)
+#############################################################################
+subtest "deleting someone else's note" => sub {
+    my $editor = $DB->getNode('genericeditor', 'user');
+    my $noter  = $DB->getNode('e2e_editor', 'user');
+    plan skip_all => 'needs two editors' unless $editor && $noter;
+    my $node = create_test_node("Node note rights $$ " . time(), 'document');
+    my $id   = $node->{node_id};
+    my $req  = sub { my ($u, $admin) = @_; return MockRequest->new(user => MockUser->new(node_id => $u->{node_id}, is_editor_flag => 1, is_admin_flag => $admin)) };
+    my $note = sub {
+        my ($by, $text) = @_;
+        $DB->sqlInsert('nodenote', { nodenote_nodeid => $id, noter_user => $by, notetext => $text, -timestamp => 'NOW()' });
+        return $DB->sqlSelect('LAST_INSERT_ID()');
+    };
+    my $there = sub { my ($n) = @_; return int $DB->sqlSelect('COUNT(*)', 'nodenote', "nodenote_id=$n") };
+    my $log   = sub { return $DB->sqlSelect('seclog_details', 'seclog', "seclog_subject=$id AND seclog_user=$editor->{node_id}", 'ORDER BY seclog_id DESC LIMIT 1') };
+
+    my $theirs = $note->($noter->{node_id}, 'please fix the title');
+    my $r = $api->delete_note($req->($editor, 0), $id, $theirs);
+    is($r->[0], 200, "an editor deletes another editor's note");
+    is($there->($theirs), 0, '... and it is gone');
+    like($log->(), qr/genericeditor deleted a node note .* by e2e_editor: please fix the title/, '... and logged, with what it said');
+
+    my $site = $note->(0, 'Restored from Node Heaven');
+    $r = $api->delete_note($req->($editor, 0), $id, $site);
+    is($r->[0], 200, "the site's own note: HTTP 200");
+    is($r->[1]{success}, 0, '... refused for an editor');
+    is($there->($site), 1, '... and kept');
+    $api->delete_note($req->($editor_user, 1), $id, $site);
+    is($there->($site), 0, '... an admin can delete it');
+
+    $DB->sqlDelete('seclog', "seclog_subject=$id");
+    cleanup_node($id);
+};
 
 #############################################################################
 # Test 7: Note association with node (can't delete note from wrong node)

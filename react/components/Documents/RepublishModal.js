@@ -1,25 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useWriteuptypes } from '../../hooks/usePublishDraft'
-
-/**
- * Parse a draft title to extract e2node title and writeuptype
- * Writeup titles have format: "e2node title (writeuptype)"
- * Returns { e2nodeTitle, writeuptypeName } or just { e2nodeTitle } if no suffix
- */
-const parseDraftTitle = (title) => {
-  if (!title) return { e2nodeTitle: '' }
-
-  // Match pattern: "some title (writeuptype)" where writeuptype is at the end
-  const match = title.match(/^(.+?)\s+\(([^)]+)\)$/)
-  if (match) {
-    return {
-      e2nodeTitle: match[1],
-      writeuptypeName: match[2]
-    }
-  }
-
-  return { e2nodeTitle: title }
-}
+import { parseDraftTitle } from '../../utils/publishDefaults'
 
 /**
  * RepublishModal - Modal for republishing removed drafts as writeups
@@ -30,7 +11,7 @@ const parseDraftTitle = (title) => {
  * - Writeuptype selector dropdown
  * - Always hides from New Writeups (notnew=1)
  * - Uses original createtime as publishtime
- * - Resets reputation and C!s to zero
+ * - Keeps the votes and C!s it had
  * - Creates new e2node if it doesn't exist
  *
  * Props:
@@ -147,7 +128,7 @@ const RepublishModal = ({ draft, onSuccess, onClose }) => {
             This will republish the writeup with:
             <ul>
               <li>Hidden from New Writeups nodelet</li>
-              <li>Reputation and C!s reset to zero</li>
+              <li>Keeps the votes and C!s it had</li>
               <li>Original publication date preserved</li>
             </ul>
           </div>

@@ -10,29 +10,10 @@ import PreviewContent from './Editor/PreviewContent';
 import { useWriteuptypes, usePublishAsOptions } from '../hooks/usePublishDraft';
 import { fetchWithErrorReporting } from '../utils/reportClientError';
 import { decodeHtmlEntities } from '../utils/textUtils';
+import { parseDraftTitle, isLogTitle, suggestWriteuptype } from '../utils/publishDefaults';
 import PublishAsPicker from './PublishAsPicker';
 import './Editor/E2Editor.css';
 import setEditorContent, { loadEditorContent, prepareEditorContent } from './Editor/setEditorContent';
-
-/**
- * Parse a draft title to extract e2node title and writeuptype
- * Writeup titles have format: "e2node title (writeuptype)"
- * Returns { e2nodeTitle, writeuptypeName } or just { e2nodeTitle } if no suffix
- */
-const parseDraftTitle = (title) => {
-  if (!title) return { e2nodeTitle: '' }
-
-  // Match pattern: "some title (writeuptype)" where writeuptype is at the end
-  const match = title.match(/^(.+?)\s+\(([^)]+)\)$/)
-  if (match) {
-    return {
-      e2nodeTitle: match[1],
-      writeuptypeName: match[2]
-    }
-  }
-
-  return { e2nodeTitle: title }
-}
 
 /**
  * InlineWriteupEditor - Inline Tiptap editor for creating/editing writeups on e2node pages
@@ -81,6 +62,7 @@ const InlineWriteupEditor = ({
   draftAuthor = null,
   currentWriteuptype = null,
   isEditor = false,
+  isMaintenanceNode = false,
   onPublish = () => {},
   onSave = () => {},
   onCancel = () => {}
@@ -88,6 +70,7 @@ const InlineWriteupEditor = ({
   // Parse the e2nodeTitle to extract actual e2node title and writeuptype (if present)
   const parsedTitle = parseDraftTitle(e2nodeTitleProp)
   const e2nodeTitle = parsedTitle.e2nodeTitle
+  const isLog = isLogTitle(e2nodeTitle)
 
   // Normalize plain-text paragraph breaks to HTML before the content reaches
   // TipTap. Legacy/HTML-mode drafts store paragraphs as bare "\n\n" with no
@@ -108,7 +91,8 @@ const InlineWriteupEditor = ({
   const [saveStatus, setSaveStatus] = useState('saved'); // 'saved', 'saving', 'unsaved'
   const [publishing, setPublishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
-  const [hideFromNewWriteups, setHideFromNewWriteups] = useState(false);
+  const [hideChoice, setHideChoice] = useState(null); // null until the author ticks or unticks the box
+  const [showBlankConfirm, setShowBlankConfirm] = useState(false); // Updating a writeup to nothing: back to drafts?
   const [showPreview, setShowPreview] = useState(true); // Live preview toggle
   const [previewTrigger, setPreviewTrigger] = useState(0); // Trigger preview updates
   const [resolvedE2nodeId, setResolvedE2nodeId] = useState(e2nodeId); // Resolved e2node ID (from prop or lookup)
@@ -116,6 +100,11 @@ const InlineWriteupEditor = ({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false); // Delete confirmation modal
   const [deleting, setDeleting] = useState(false); // Delete in progress
   const autosaveTimerRef = useRef(null);
+  // The autosave timer runs a closure from the last keystroke, which may be older than the draft
+  // itself, so it reads the draft's id and the text from here
+  const draftIdRef = useRef(initialDraftId);
+  draftIdRef.current = draftId;
+  const latestContentRef = useRef(null);
   const firstEditRef = useRef(false);
   const lastSavedContentRef = useRef(normalizedInitialContent); // Track last saved content from server
   const hasSetWriteuptypeFromTitleRef = useRef(false); // Track if we've already set writeuptype from title
@@ -127,8 +116,13 @@ const InlineWriteupEditor = ({
   const {
     writeuptypes,
     selectedWriteuptypeId,
-    setSelectedWriteuptypeId
-  } = useWriteuptypes();
+    setSelectedWriteuptypeId,
+    hideByDefault
+  } = useWriteuptypes({ draftId: writeupId ? null : initialDraftId });
+
+  // Logs, the member's own setting, and drafts that were writeups before start out hidden;
+  // maintenance nodes always are
+  const hideFromNewWriteups = isMaintenanceNode || (hideChoice === null ? (isLog || hideByDefault) : hideChoice);
 
   // Publish-as options (canpublishas, #4354). Renders nothing when ineligible.
   const {
@@ -137,23 +131,16 @@ const InlineWriteupEditor = ({
     setPublishAs
   } = usePublishAsOptions();
 
-  // When writeuptypes load, pre-select the one from the title (if any)
-  // This overrides the default "thing" selection if we have a writeuptype in the title
+  // When writeuptypes load, pre-select the one the title calls for, once: the type in it (a draft
+  // that was a writeup before), or "log" for a daylog
   useEffect(() => {
-    if (
-      parsedTitle.writeuptypeName &&
-      writeuptypes.length > 0 &&
-      !hasSetWriteuptypeFromTitleRef.current
-    ) {
-      const matchingType = writeuptypes.find(
-        wt => wt.title.toLowerCase() === parsedTitle.writeuptypeName.toLowerCase()
-      )
-      if (matchingType) {
-        hasSetWriteuptypeFromTitleRef.current = true
-        setSelectedWriteuptypeId(matchingType.node_id)
-      }
+    if (writeupId || writeuptypes.length === 0 || hasSetWriteuptypeFromTitleRef.current) return
+    const suggestedId = suggestWriteuptype(writeuptypes, { writeuptypeName: parsedTitle.writeuptypeName, isLog })
+    if (suggestedId) {
+      hasSetWriteuptypeFromTitleRef.current = true
+      setSelectedWriteuptypeId(suggestedId)
     }
-  }, [writeuptypes, parsedTitle.writeuptypeName, setSelectedWriteuptypeId])
+  }, [writeupId, writeuptypes, parsedTitle.writeuptypeName, isLog, setSelectedWriteuptypeId])
 
   // Editing an existing writeup: pre-select its *current* type so the picker
   // shows where it stands (the draft-publish title-parse above doesn't apply —
@@ -261,15 +248,8 @@ const InlineWriteupEditor = ({
         createDraft(updatedEditor.getHTML());
       }
 
-      // Schedule autosave for drafts only
-      if (autosaveTimerRef.current) {
-        clearTimeout(autosaveTimerRef.current);
-      }
-
-      autosaveTimerRef.current = setTimeout(() => {
-        const content = updatedEditor.getHTML();
-        saveDraft(content);
-      }, 3000); // Autosave after 3 seconds of inactivity
+      latestContentRef.current = updatedEditor.getHTML();
+      scheduleAutosave();
     }
   });
 
@@ -281,6 +261,18 @@ const InlineWriteupEditor = ({
       }
     };
   }, []);
+
+  // Save drafts after 3 seconds of inactivity
+  const scheduleAutosave = () => {
+    if (autosaveTimerRef.current) {
+      clearTimeout(autosaveTimerRef.current);
+    }
+
+    autosaveTimerRef.current = setTimeout(() => {
+      autosaveTimerRef.current = null;
+      saveDraft(latestContentRef.current);
+    }, 3000);
+  };
 
   // Create a new draft with retry logic for transient network failures
   const createDraft = async (content) => {
@@ -300,7 +292,8 @@ const InlineWriteupEditor = ({
             credentials: 'include',
             body: JSON.stringify({
               title: e2nodeTitle,
-              doctext: processedContent
+              doctext: processedContent,
+              ...(resolvedE2nodeId ? { parent_e2node: resolvedE2nodeId } : {})
             })
           },
           'creating draft'
@@ -309,7 +302,14 @@ const InlineWriteupEditor = ({
         const result = await response.json();
         if (result.success) {
           setDraftId(result.draft.node_id);
-          setSaveStatus('saved');
+          draftIdRef.current = result.draft.node_id;
+          if (latestContentRef.current === content) {
+            setSaveStatus('saved');
+          } else if (!autosaveTimerRef.current) {
+            // They typed on and stopped while the draft was being made: its autosave has been and
+            // gone with no draft to save to
+            await saveDraft(latestContentRef.current);
+          }
           return; // Success - exit retry loop
         } else {
           lastError = result.error || 'Unknown error';
@@ -336,7 +336,8 @@ const InlineWriteupEditor = ({
   // Save draft content with retry logic for transient network failures
   // Returns the saved doctext on success, null on failure
   const saveDraft = async (content) => {
-    if (!draftId && !writeupId) return null;
+    const savingDraftId = draftIdRef.current;
+    if (!savingDraftId && !writeupId) return null;
 
     setSaveStatus('saving');
 
@@ -351,7 +352,7 @@ const InlineWriteupEditor = ({
       try {
         const endpoint = writeupId
           ? `/api/writeups/${writeupId}/action/update`
-          : `/api/drafts/${draftId}`;
+          : `/api/drafts/${savingDraftId}`;
 
         const response = await fetchWithErrorReporting(
           endpoint,
@@ -373,6 +374,13 @@ const InlineWriteupEditor = ({
         );
 
         const result = await response.json();
+
+        // Saved with nothing in it: the server moved the writeup back to drafts
+        if (writeupId && result.unpublished) {
+          setSaveStatus('saved');
+          window.location.href = `/node/${writeupId}`;
+          return null;
+        }
 
         // Handle both response formats:
         // - Drafts API returns { success: true, doctext: "..." }
@@ -406,7 +414,8 @@ const InlineWriteupEditor = ({
             result.error === 'permission_denied' ||
             result.error === 'not_a_draft' ||
             result.error === 'writeuptype_not_allowed' ||
-            result.error === 'invalid_writeuptype'
+            result.error === 'invalid_writeuptype' ||
+            result.error === 'writeup_insured'
           ) {
             break;
           }
@@ -469,12 +478,12 @@ const InlineWriteupEditor = ({
       if (!targetE2nodeId && e2nodeTitle) {
         try {
           const createResponse = await fetchWithErrorReporting(
-            '/api/e2nodes/create',
+            `/api/drafts/${draftId}/parent`,
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
-              body: JSON.stringify({ title: e2nodeTitle })
+              body: JSON.stringify({ e2node_title: e2nodeTitle, ...(publishAs ? { publish_as: publishAs } : {}) })
             },
             'creating e2node'
           );
@@ -487,13 +496,12 @@ const InlineWriteupEditor = ({
           }
 
           const createResult = await createResponse.json();
-          // The nodes API returns the node directly, not wrapped in { success, e2node }
-          if (createResult.node_id) {
-            targetE2nodeId = createResult.node_id;
+          if (createResult.success && createResult.e2node) {
+            targetE2nodeId = createResult.e2node.node_id;
             setResolvedE2nodeId(targetE2nodeId);
             setE2nodeStatus('found');
           } else {
-            setErrorMessage(`Failed to create e2node: ${createResult.error || createResult.message || 'Unknown error'}`);
+            setErrorMessage(`Failed to create e2node: ${createResult.message || createResult.error || 'Unknown error'}`);
             setPublishing(false);
             return;
           }
@@ -555,7 +563,15 @@ const InlineWriteupEditor = ({
             return; // Success - exit retry loop
           } else {
             // API returned an error response
-            lastError = result.error || result.message || 'Unknown error';
+            lastError = result.message || result.error || 'Unknown error';
+
+            // Our own rules, not a glitch: say so once, without retrying
+            if (['empty_draft', 'already_have_writeup', 'publish_not_allowed',
+                 'writeuptype_not_allowed', 'cannot_publish_as'].includes(result.error)) {
+              setErrorMessage(lastError);
+              setPublishing(false);
+              return;
+            }
 
             // Don't retry on permission/validation errors
             if (result.error === 'permission_denied' ||
@@ -634,6 +650,8 @@ const InlineWriteupEditor = ({
     // Skip autosave when editing existing writeup - only manual Update
     if (writeupId) return;
 
+    latestContentRef.current = newHtml;
+
     // Create draft on first edit (new writeup only) - same logic as TipTap onUpdate
     if (!firstEditRef.current && !draftId) {
       firstEditRef.current = true;
@@ -641,14 +659,7 @@ const InlineWriteupEditor = ({
       return; // createDraft will set draftId, subsequent edits will use saveDraft
     }
 
-    // Schedule autosave for drafts only
-    if (autosaveTimerRef.current) {
-      clearTimeout(autosaveTimerRef.current);
-    }
-
-    autosaveTimerRef.current = setTimeout(() => {
-      saveDraft(newHtml);
-    }, 3000);
+    scheduleAutosave();
   };
 
   // Manual save handler for drafts
@@ -656,6 +667,33 @@ const InlineWriteupEditor = ({
     if (!draftId && !writeupId) return;
     const content = editorMode === 'rich' ? editor.getHTML() : htmlContent;
     await saveDraft(content);
+  };
+
+  // Updating a published writeup
+  const writeupContent = () => (
+    editorMode === 'rich'
+      ? convertToE2Syntax(convertRawBracketsToEntities(editor.getHTML()))
+      : htmlContent
+  );
+
+  const isBlank = (html) => (
+    html.replace(/<!--[\s\S]*?-->|<[^>]*>/g, '').replace(/&nbsp;|&#160;|&#xa0;/gi, ' ').trim() === ''
+  );
+
+  const handleUpdate = async () => {
+    setShowBlankConfirm(false);
+
+    // Save the content and get the server-returned doctext
+    const savedContent = await saveDraft(writeupContent());
+
+    // Only call onSave if save was successful. Pass the new type
+    // title too so the display updates without a refresh (#4224).
+    if (savedContent !== null) {
+      const newType = selectableWriteuptypes.find(
+        wt => wt.node_id === selectedWriteuptypeId
+      )?.title;
+      onSave(savedContent, newType);
+    }
   };
 
   // Delete draft handler
@@ -845,22 +883,12 @@ const InlineWriteupEditor = ({
                   </select>
                 </label>
                 <button
-                  onClick={async () => {
-                    // Get current content
-                    const content = editorMode === 'rich'
-                      ? convertToE2Syntax(convertRawBracketsToEntities(editor.getHTML()))
-                      : htmlContent;
-
-                    // Save the content and get the server-returned doctext
-                    const savedContent = await saveDraft(content);
-
-                    // Only call onSave if save was successful. Pass the new type
-                    // title too so the display updates without a refresh (#4224).
-                    if (savedContent !== null) {
-                      const newType = selectableWriteuptypes.find(
-                        wt => wt.node_id === selectedWriteuptypeId
-                      )?.title;
-                      onSave(savedContent, newType);
+                  onClick={() => {
+                    // A writeup can't be empty: ask before sending it back to drafts
+                    if (isBlank(writeupContent())) {
+                      setShowBlankConfirm(true);
+                    } else {
+                      handleUpdate();
                     }
                   }}
                   disabled={saveStatus === 'saving'}
@@ -929,7 +957,8 @@ const InlineWriteupEditor = ({
               <input
                 type="checkbox"
                 checked={hideFromNewWriteups}
-                onChange={(e) => setHideFromNewWriteups(e.target.checked)}
+                disabled={isMaintenanceNode}
+                onChange={(e) => setHideChoice(e.target.checked)}
               />
               Hide from New Writeups
             </label>
@@ -975,6 +1004,35 @@ const InlineWriteupEditor = ({
           />
         )}
       </div>
+
+      {/* Updating a writeup to nothing */}
+      {showBlankConfirm && (
+        <div className="inline-editor-modal-overlay">
+          <div className="inline-editor-modal" role="dialog" aria-modal="true" aria-labelledby="inline-editor-blank-title">
+            <h3 className="inline-editor-modal-title" id="inline-editor-blank-title">
+              Move this writeup to drafts?
+            </h3>
+            <p className="inline-editor-modal-body">
+              A writeup can&apos;t be empty. Saving it like this takes it off the site and moves it to{' '}
+              {isOwnWriteup ? 'your' : `${writeupAuthor}'s`} drafts, with the text it has now.
+            </p>
+            <div className="inline-editor-modal-actions">
+              <button
+                onClick={() => setShowBlankConfirm(false)}
+                className="inline-editor-btn inline-editor-btn--save"
+              >
+                Keep editing
+              </button>
+              <button
+                onClick={handleUpdate}
+                className="inline-editor-btn inline-editor-btn--delete"
+              >
+                Move to drafts
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete confirmation modal */}
       {showDeleteConfirm && (

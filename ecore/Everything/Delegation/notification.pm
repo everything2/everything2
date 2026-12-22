@@ -325,10 +325,11 @@ sub blankedwriteup
 {
     my ($DB, $APP, $args) = @_;
 
-    my $title = $args->{title} || "A writeup";
-    my $str = "\"$title\" was blanked";
+    my $str = _removed_title($args);
+    my $author = _user_link($DB, $args->{author_id});
+    $str .= " by $author" if $author;
 
-    return $str;
+    return "$str was blanked";
 }
 
 #############################################################################
@@ -529,12 +530,8 @@ sub blankedwriteup_is_valid
     # Check if it's a draft (drafts shouldn't trigger blanked notifications)
     return 0 if $writeup->{type}{title} eq 'draft';
 
-    # Check if it's still blank (less than 20 chars of content)
-    my $doctext = $writeup->{doctext} || '';
-    $doctext =~ s/^\s+|\s+$//g;
-    my $is_blank = ($doctext eq '' || length($doctext) < 20);
-
-    return $is_blank ? 1 : 0;
+    # Check if it's still blank (less than 20 characters of text)
+    return $APP->visible_text_length($writeup->{doctext}) < 20 ? 1 : 0;
 }
 
 #############################################################################

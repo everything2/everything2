@@ -26,6 +26,30 @@ export const HiddenWriteupsNote = ({ count, onShow, loading, error }) => (
 )
 
 /**
+ * AttachedDrafts - drafts attached to this e2node that the viewer may read (the author's own,
+ * shared, public or findable, and for editors those up for review or removed). Folded away
+ * under the writeups.
+ */
+export const AttachedDrafts = ({ drafts }) => (
+  <details className="e2node-drafts" data-reader-ignore="true">
+    <summary className="e2node-drafts__summary">
+      {drafts.length === 1 ? '1 draft' : `${drafts.length} drafts`} for this node
+    </summary>
+    <ul className="e2node-drafts__list">
+      {drafts.map((draft) => (
+        <li key={draft.node_id}>
+          <LinkNode nodeId={draft.node_id} title={draft.title} type="draft" />
+          {' by '}
+          <LinkNode type="user" title={draft.author.title} />
+          {' '}
+          <span className="e2node-drafts__status">({draft.status})</span>
+        </li>
+      ))}
+    </ul>
+  </details>
+)
+
+/**
  * E2NodeDisplay - Renders an e2node with all its writeups
  *
  * Structure matches legacy htmlpage e2node_display_page:
@@ -38,7 +62,7 @@ export const HiddenWriteupsNote = ({ count, onShow, loading, error }) => (
  * Usage:
  *   <E2NodeDisplay e2node={e2nodeData} user={userData} existingDraft={draftData} />
  */
-const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, bestEntries, categories, focusedCategoryId }) => {
+const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, bestEntries, categories, focusedCategoryId, attachedDrafts }) => {
   const [toolsModalOpen, setToolsModalOpen] = useState(!!startWithToolsModalOpen)
   // Every writeup, once the viewer asks for the ones their settings left out
   const [allWriteups, setAllWriteups] = useState(null)
@@ -183,6 +207,8 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
         )}
       </main>
 
+      {attachedDrafts && attachedDrafts.length > 0 && <AttachedDrafts drafts={attachedDrafts} />}
+
       {/* Softlinks - 4-column table matching legacy softlink htmlcode */}
       {softlinks && softlinks.length > 0 && (
         <SoftlinksTable softlinks={softlinks} isLoggedIn={user && !user.guest} />
@@ -220,6 +246,7 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
             initialContent={existingDraft?.doctext || ''}
             draftId={existingDraft?.node_id || null}
             isEditor={!!(user && user.editor)}
+            isMaintenanceNode={!!e2node.maintenance}
             onPublish={(writeupId) => {
               // Reload page to show the new writeup
               window.location.reload()
