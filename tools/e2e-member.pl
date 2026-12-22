@@ -18,6 +18,7 @@
 #   --on-e2node ID                        put that writeup on this existing e2node instead of a new one
 #   --reputation N                        give that writeup this reputation
 #   --notify                              turn on their achievement notification
+#   --follow NOTIFICATION                 turn on this notification by title, e.g. e2poll (repeatable)
 #   --usergroup TITLE                     put them in this usergroup (repeatable)
 #   --new-usergroup TITLE                 make a usergroup they own and belong to (its id is
 #                                         "usergroup" in the output); remove takes it away with them
@@ -49,9 +50,9 @@ if ( ( $command // '' ) eq 'create' ) {
 
 sub create {
   my @argv = @_;
-  my %o = ( var => [], usergroup => [] );
+  my %o = ( var => [], usergroup => [], follow => [] );
   GetOptionsFromArray( \@argv, \%o, 'xp=i', 'gp=i', 'karma=i', 'level=i', 'var=s@',
-    'writeups-this-month=i', 'cools-given=i', 'writeup', 'on-e2node=i', 'reputation=i', 'notify', 'usergroup=s@', 'new-usergroup=s' )
+    'writeups-this-month=i', 'cools-given=i', 'writeup', 'on-e2node=i', 'reputation=i', 'notify', 'follow=s@', 'usergroup=s@', 'new-usergroup=s' )
     or die "bad options\n";
   my $name = shift @argv;
   die "name must start with $PREFIX\n" unless defined $name && $name =~ /^\Q$PREFIX\E\w+$/;
@@ -75,9 +76,14 @@ sub create {
     my ( $k, $v ) = split /=/, $_, 2;
     $vars->{$k} = $v;
   }
-  if ( $o{notify} ) {
-    my $ach = $DB->getNode( 'achievement', 'notification' );
-    $vars->{settings} = encode_json( { notifications => { $ach->{node_id} => 1 } } );
+  my @follow = ( $o{notify} ? ('achievement') : (), @{ $o{follow} } );
+  if (@follow) {
+    my %on;
+    for my $title (@follow) {
+      my $n = $DB->getNode( $title, 'notification' ) or die "no notification '$title'\n";
+      $on{ $n->{node_id} } = 1;
+    }
+    $vars->{settings} = encode_json( { notifications => \%on } );
   }
   Everything::setVars( $user, $vars );
 

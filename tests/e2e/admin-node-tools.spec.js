@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test')
-const { loginAsE2EAdmin } = require('./fixtures/auth')
+const { loginAs, loginAsE2EAdmin } = require('./fixtures/auth')
 const demo = require('./fixtures/demo')
+const { notificationsUI } = require('./fixtures/notifications')
 
 /**
  * Admin node tools, as an admin uses them:
@@ -9,9 +10,16 @@ const demo = require('./fixtures/demo')
  *   - polls: make a poll current in the Poll Directory, vote, then use the admin "delete vote" control;
  *   - dbtable pages: the table's columns and indexes are listed.
  *
+ * And a second test: making a poll current tells the members who follow new polls (#4936).
+ *
  * Fixtures are throwaway (a document and a nodegroup created through the API, deleted after).
  * Watch: `./tools/e2e-demo.sh admin-node-tools` (E2E_DEMO_DEVICE=mobile too).
+ *
+ * Both tests make a poll current, which closes the site's current poll, so they run one after
+ * the other ('default' mode overrides fullyParallel for this file); no other spec does it.
  */
+test.describe.configure({ mode: 'default' })
+
 test('an admin edits a node, prunes a nodegroup, resets a poll vote and views a table', async ({ browser }) => {
   test.setTimeout(demo.DEMO ? 240000 : 90000)
   const admin = await demo.actor(browser, 'e2e_admin', '#38495e')
@@ -139,5 +147,73 @@ test('an admin edits a node, prunes a nodegroup, resets a poll vote and views a 
     await expect(indexes).not.toHaveText(/\(0\)/)
     await demo.step(page, 'the vote table page lists its indexes')
     await demo.show(indexes, 2000)
+  }, { cleanup })
+})
+
+test('making a poll current notifies the members who follow new polls', async ({ browser }) => {
+  test.setTimeout(demo.DEMO ? 180000 : 60000)
+  const admin = await demo.actor(browser, 'e2e_admin', '#38495e')
+  const follower = await demo.actor(browser, 'a member who follows new polls', '#2f6f8f')
+  const MEMBER_TOOL = 'docker exec e2devapp perl /var/everything/tools/e2e-member.pl'
+  const NOTIFICATIONS_NODELET = 1930708
+  const n = Date.now() % 1e5
+  const name = `e2e_tmp_np${n}`
+  const pollTitle = `Picnic food poll ${n}`
+  let pollId
+
+  const cleanup = async () => {
+    if (pollId) await admin.page.request.post('/api/polls/delete', { data: { poll_id: pollId } }).catch(() => {})
+    await demo.shell(follower, `${MEMBER_TOOL} remove ${name}`, 'removes the test member',
+      { result: (o) => o.trim() })
+  }
+
+  await demo.scenario('new-poll-notification', [admin, follower], async () => {
+    await demo.shell(follower, `${MEMBER_TOOL} create ${name} --follow e2poll`,
+      'makes a member who follows "a new e2poll is posted"', { result: () => name })
+
+    const fp = follower.page
+    await Promise.all([loginAsE2EAdmin(admin.page), loginAs(fp, name, 'blah')])
+    const ids = ((await (await fp.request.get('/api/nodelets')).json()).nodelets || []).map((x) => Number(x.node_id))
+    if (!ids.includes(NOTIFICATIONS_NODELET)) {
+      const r = await fp.request.post('/api/nodelets', { data: { nodelet_ids: [NOTIFICATIONS_NODELET, ...ids] } })
+      expect((await r.json()).success).toBeTruthy()
+    }
+    await Promise.all([admin.page.goto('/'), fp.goto('/')]) // warm workers, the way members arrive
+
+    const created = await (await admin.page.request.post('/api/poll_creator/create',
+      { data: { title: pollTitle, question: 'What should we bring?', options: ['Sandwiches', 'Pie'] } })).json()
+    expect(created.success, JSON.stringify(created)).toBeTruthy()
+    pollId = Number(created.poll_id)
+
+    // The admin makes it current from the Poll Directory
+    const ap = admin.page
+    ap.on('dialog', (d) => d.accept())
+    await ap.goto('/title/Everything%20Poll%20Directory')
+    const pollRow = ap.locator('.poll-directory__item', { has: ap.locator('.poll-display__title', { hasText: pollTitle }) })
+    const makeCurrent = pollRow.locator('button', { hasText: 'make current' })
+    await expect(makeCurrent).toBeVisible({ timeout: 10000 })
+    await demo.step(ap, `makes "${pollTitle}" the current poll`)
+    const setCurrent = ap.waitForResponse((r) => r.url().includes('/api/polls/set_current'), { timeout: 10000 })
+    await demo.click(makeCurrent)
+    expect((await (await setCurrent).json()).success).toBeTruthy()
+    await expect(pollRow.locator('.poll-display__title')).toContainText('(current)', { timeout: 10000 })
+    await demo.show(pollRow.locator('.poll-display__title'))
+
+    // The follower is told, and the link opens the poll
+    await demo.step(fp, 'reloads: a new poll notification')
+    await fp.reload()
+    const ui = notificationsUI(follower)
+    await ui.open()
+    const entry = ui.entries.filter({ hasText: pollTitle })
+    await expect(entry, 'the notification names the poll').toHaveCount(1, { timeout: 10000 })
+    await expect(entry).toContainText(`New poll: ${pollTitle}`)
+    await demo.show(entry)
+
+    await demo.step(fp, 'follows the link to the poll')
+    await demo.click(entry.getByRole('link', { name: pollTitle }))
+    await expect(fp.getByRole('heading', { level: 1, name: pollTitle })).toBeVisible({ timeout: 10000 })
+    const question = fp.locator('#mainbody .poll-display__question')
+    await expect(question).toHaveText('What should we bring?')
+    await demo.show(question)
   }, { cleanup })
 })
