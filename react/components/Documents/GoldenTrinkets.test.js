@@ -76,7 +76,7 @@ describe('GoldenTrinkets', () => {
       const data = {
         karma: 10,
         isAdmin: 1,
-        error: 'User not found'
+        error: 'no_such_user'
       }
       render(<GoldenTrinkets data={data} user={{ ...mockUser, admin: true }} />)
 

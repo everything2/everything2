@@ -1,6 +1,11 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 
+const STATE_COPY = {
+  no_such_user: 'User not found',
+  no_username: 'No other given'
+}
+
 /**
  * Your Ignore List - Shows who you're ignoring and who's ignoring you
  *
@@ -16,7 +21,7 @@ const YourIgnoreList = ({ data, user }) => {
       {canCheckOthers && (
         <div className="ignore-list__check-form">
           <p>Check on user: {/* TODO: Add username_selector component */}
-            {error && <em className="ignore-list__error">{error}</em>}
+            {error && <em className="ignore-list__error">{STATE_COPY[error]}</em>}
           </p>
         </div>
       )}

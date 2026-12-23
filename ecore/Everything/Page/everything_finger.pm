@@ -48,13 +48,13 @@ sub buildReactData {
         my @flags;
 
         # Invisible flag
-        push @flags, {type => 'invisible', label => 'invis'} if $row->{visible};
+        push @flags, {type => 'invisible'} if $row->{visible};
 
         # Role flags
-        push @flags, {type => 'admin', label => '@'} if $APP->isAdmin($uid);
-        push @flags, {type => 'editor', label => '$'}
+        push @flags, {type => 'admin'} if $APP->isAdmin($uid);
+        push @flags, {type => 'editor'}
             if $APP->isEditor($uid, "nogods") && !$APP->isAdmin($uid);
-        push @flags, {type => 'developer', label => '%'}
+        push @flags, {type => 'developer'}
             if $APP->isDeveloper($uid, "nogods");
 
         # Newbie days (only shown to editors)
@@ -62,11 +62,7 @@ sub buildReactData {
             my $difftime = time() - $row->{unixcreatetime};
             if ($difftime < 60 * 60 * 24 * 30) {  # Within 30 days
                 my $days = int($difftime / (60 * 60 * 24)) + 1;
-                push @flags, {
-                    type => 'newbie',
-                    label => $days,
-                    highlight => ($days <= 3)  # Highlight first 3 days
-                };
+                push @flags, {type => 'newbie', days => $days};
             }
         }
 

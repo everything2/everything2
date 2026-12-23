@@ -31,7 +31,7 @@ sub buildReactData {
     unless ($APP->isAdmin($USER->NODEDATA)) {
         return {
             type  => 'nodetype_changer',
-            error => 'This page is restricted to administrators.'
+            state => 'admin_only'
         };
     }
 

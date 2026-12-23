@@ -20,3 +20,17 @@ describe('GoOutside (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// The page says what happened, the words live here (#4781)
+describe('GoOutside outcomes', () => {
+  it('steps outside', () => {
+    const { container } = render(<GoOutside data={{ type: 'go_outside', success: 1 }} />)
+    expect(container.querySelector('.go-outside__success-box').textContent).toBe('You step outside. You see many noders here.')
+  })
+  it('is locked in', () => {
+    const { container } = render(<GoOutside data={{ type: 'go_outside', success: 0, locked_in: 1, remaining_time: 7 }} />)
+    expect(container.querySelector('.go-outside__success-box')).toBeNull()
+    expect(container.textContent).toContain('You cannot change rooms for 7 minutes.')
+    expect(container.textContent).toContain('You can still send private messages, however, or talk to people in your current room.')
+  })
+})

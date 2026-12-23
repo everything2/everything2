@@ -679,8 +679,7 @@
     "use_local_assets": 1,
     "contentData": {
         "type": "create_category",
-        "error": "You must be logged in to create a category.",
-        "mustLogin": 1
+        "state": "needs_level"
     },
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",
     "staffpicks": [

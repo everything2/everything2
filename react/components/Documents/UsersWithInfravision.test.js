@@ -20,3 +20,14 @@ describe('UsersWithInfravision (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// The page sends a state, the words live here (#4781)
+describe('UsersWithInfravision states', () => {
+  it.each([
+    ['prepare_failed', 'Database prepare error'],
+    ['execute_failed', 'Database execute error'],
+  ])('%s', (state, text) => {
+    const { container } = render(<UsersWithInfravision data={{ state }} user={{}} />)
+    expect(container.textContent).toBe(text)
+  })
+})

@@ -34,14 +34,14 @@ sub buildReactData {
     unless ($sth) {
         return {
             type  => 'users_with_infravision',
-            error => 'Database prepare error'
+            state => 'prepare_failed'
         };
     }
 
     unless ($sth->execute()) {
         return {
             type  => 'users_with_infravision',
-            error => 'Database execute error'
+            state => 'execute_failed'
         };
     }
 

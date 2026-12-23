@@ -678,8 +678,8 @@
     "architecture": "x86_64",
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",
     "contentData": {
-        "error": "This page is restricted to administrators.",
-        "type": "usergroup_attendance_monitor"
+        "type": "usergroup_attendance_monitor",
+        "state": "admin_only"
     },
     "use_local_assets": 1,
     "staffpicks": [

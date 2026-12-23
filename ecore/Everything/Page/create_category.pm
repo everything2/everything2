@@ -37,16 +37,15 @@ sub buildReactData {
     my $user_id = $USER->node_id;
     if ( $APP->is_node_forbidden($user_id) ) {
         return {
-            type      => 'create_category',
-            error     => 'You are forbidden from creating categories.',
-            forbidden => 1
+            type  => 'create_category',
+            state => 'forbidden'
         };
     }
 
     # Level 2 or an editor, the same rule as adding to a category (#4872): below it,
     # the page explains instead of showing the form.
     unless ( $APP->can_add_to_categories( $USER->NODEDATA ) ) {
-        return { type => 'create_category', needs_level => 1 };
+        return { type => 'create_category', state => 'needs_level' };
     }
 
     # Get usergroups current user is a member of

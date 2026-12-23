@@ -35,19 +35,19 @@ describe('NatesSecretUnborgDoc interaction (#4468)', () => {
   })
 
   it('shows the button for an admin', () => {
-    render(<NatesSecretUnborgDoc data={{ type: 'nate_s_secret_unborg_doc', is_admin: 1 }} />)
+    render(<NatesSecretUnborgDoc data={{ type: 'nate_s_secret_unborg_doc' }} user={{ admin: true }} />)
     expect(screen.getByRole('button', { name: /unborg me/i })).toBeInTheDocument()
   })
 
   it('shows the brush-off (no button) for a non-admin', () => {
-    render(<NatesSecretUnborgDoc data={{ type: 'nate_s_secret_unborg_doc', is_admin: 0, message: "Maybe you'd better just stay in there" }} />)
-    expect(screen.getByText(/stay in there/i)).toBeInTheDocument()
+    render(<NatesSecretUnborgDoc data={{ type: 'nate_s_secret_unborg_doc' }} user={{ admin: false, editor: true }} />)
+    expect(screen.getByText("Maybe you'd better just stay in there")).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('POSTs the unborg and reloads on success', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 1, message: "you're unborged" }) })
-    render(<NatesSecretUnborgDoc data={{ type: 'nate_s_secret_unborg_doc', is_admin: 1 }} />)
+    render(<NatesSecretUnborgDoc data={{ type: 'nate_s_secret_unborg_doc' }} user={{ admin: true }} />)
     fireEvent.click(screen.getByRole('button', { name: /unborg me/i }))
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith('/api/nate_s_secret_unborg_doc/unborg', expect.objectContaining({ method: 'POST' }))
@@ -57,7 +57,7 @@ describe('NatesSecretUnborgDoc interaction (#4468)', () => {
 
   it('shows a message and does NOT reload on failure', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0, message: 'nope' }) })
-    render(<NatesSecretUnborgDoc data={{ type: 'nate_s_secret_unborg_doc', is_admin: 1 }} />)
+    render(<NatesSecretUnborgDoc data={{ type: 'nate_s_secret_unborg_doc' }} user={{ admin: true }} />)
     fireEvent.click(screen.getByRole('button', { name: /unborg me/i }))
     await waitFor(() => expect(screen.getByText(/nope/)).toBeInTheDocument())
     expect(reloadMock).not.toHaveBeenCalled()

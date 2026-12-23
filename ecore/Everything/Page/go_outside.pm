@@ -30,8 +30,7 @@ sub buildReactData
             type           => 'go_outside',
             success        => 0,
             locked_in      => 1,
-            remaining_time => $remaining_time,
-            message        => "You cannot change rooms for $remaining_time minutes. You can still send private messages, however, or talk to people in your current room."
+            remaining_time => $remaining_time
         };
     }
 
@@ -40,8 +39,7 @@ sub buildReactData
 
     return {
         type    => 'go_outside',
-        success => 1,
-        message => 'You step outside. You see many noders here.'
+        success => 1
     };
 }
 

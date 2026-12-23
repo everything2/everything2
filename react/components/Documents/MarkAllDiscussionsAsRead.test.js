@@ -23,7 +23,7 @@ describe('MarkAllDiscussionsAsRead (real pagestate fixture)', () => {
 
 // Role flags now come from the global e2.user prop, not contentData (#4390 dedup)
 describe('MarkAllDiscussionsAsRead (admin gating via user prop)', () => {
-  const baseData = { node_id: 123, ce_marked: 0, admin_marked: 0, messages: [] }
+  const baseData = { type: 'mark_all_discussions_as_read' }
 
   it('shows the admin debates section when user.admin is true', () => {
     const { container } = render(<MarkAllDiscussionsAsRead data={baseData} user={{ admin: true }} />)
@@ -37,10 +37,13 @@ describe('MarkAllDiscussionsAsRead (admin gating via user prop)', () => {
     expect(container.textContent).toMatch(/Mark CE Debates as Read/)
   })
 
-  it('does not crash and hides admin UI when user is undefined', () => {
-    const { container } = render(<MarkAllDiscussionsAsRead data={baseData} user={undefined} />)
-    expect(container.textContent).toMatch(/Mark CE Debates as Read/)
-    expect(container.textContent).not.toMatch(/Mark Admin Debates as Read/)
+  it.each([
+    ['a member', { admin: false, editor: false }],
+    ['nobody', undefined],
+  ])('turns away %s (#4781)', (who, user) => {
+    const { container } = render(<MarkAllDiscussionsAsRead data={baseData} user={user} />)
+    expect(container.textContent).toBe('You must be a Content Editor or Administrator to use this tool.')
+    expect(container.querySelector('button')).toBeNull()
   })
 })
 

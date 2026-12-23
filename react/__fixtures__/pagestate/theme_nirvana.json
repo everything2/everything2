@@ -714,7 +714,7 @@
                     "node_id": 113
                 },
                 "title": "Kernel Blue",
-                "user_count": "[default]"
+                "is_default": 1
             }
         ],
         "type": "theme_nirvana",

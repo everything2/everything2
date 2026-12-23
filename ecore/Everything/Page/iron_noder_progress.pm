@@ -45,7 +45,7 @@ sub buildReactData {
             type => 'iron_noder_progress',
             year => $current_year,
             is_historical => 0,
-            error => 'Unable to find a list of iron noders.'
+            state => 'no_group'
         };
     }
 

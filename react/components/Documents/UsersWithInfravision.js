@@ -1,6 +1,11 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 
+const STATE_COPY = {
+  prepare_failed: 'Database prepare error',
+  execute_failed: 'Database execute error'
+}
+
 /**
  * UsersWithInfravision - List users with infravision enabled
  * Styles in CSS: .users-with-infravision__*
@@ -9,10 +14,10 @@ import LinkNode from '../LinkNode'
  * setting enabled.
  */
 const UsersWithInfravision = ({ data }) => {
-  const { error, users = [], count = 0 } = data
+  const { state, users = [], count = 0 } = data
 
-  if (error) {
-    return <div className="error-message">{error}</div>
+  if (state) {
+    return <div className="error-message">{STATE_COPY[state]}</div>
   }
 
   return (

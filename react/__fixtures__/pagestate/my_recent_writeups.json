@@ -706,8 +706,7 @@
         }
     ],
     "contentData": {
-        "message": "If you logged in, you would know how many writeups you've published recently.",
-        "is_guest": 1,
+        "writeup_count": 0,
         "type": "my_recent_writeups"
     },
     "use_local_assets": 1,

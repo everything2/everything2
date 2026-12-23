@@ -1,6 +1,11 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 
+const STATE_COPY = {
+  no_such_user: 'User not found',
+  no_username: 'No other given'
+}
+
 /**
  * Golden Trinkets - Display user's karma (blessings received)
  * Styles in CSS: .golden-trinkets__*
@@ -53,7 +58,7 @@ const GoldenTrinkets = ({ data, user }) => {
 
           {error && (
             <div className="golden-trinkets__error-box">
-              <em>{error}</em>
+              <em>{STATE_COPY[error]}</em>
             </div>
           )}
 

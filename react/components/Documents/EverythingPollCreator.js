@@ -1,5 +1,11 @@
 import React, { useState } from 'react'
 
+// Who decides which poll goes up next
+const POLL_GOD = 'mauler'
+
+// Switch to true to close the page for a while
+const POLLS_DISABLED = false
+
 /**
  * EverythingPollCreator - Create new E2 user polls
  * Styles in CSS: .poll-creator__*
@@ -11,9 +17,7 @@ import React, { useState } from 'react'
  * - Modern Kernel Blue UI
  * - Real-time character count
  */
-const EverythingPollCreator = ({ data, user }) => {
-  const { poll_god = 'mauler', polls_disabled = false } = data || {}
-
+const EverythingPollCreator = () => {
   // Form state
   const [title, setTitle] = useState('')
   const [question, setQuestion] = useState('')
@@ -141,7 +145,7 @@ const EverythingPollCreator = ({ data, user }) => {
       : 'poll-creator__char-count'
   }
 
-  if (polls_disabled) {
+  if (POLLS_DISABLED) {
     return (
       <div className="poll-creator">
         <div className="poll-creator__alert poll-creator__alert--error">
@@ -167,7 +171,7 @@ const EverythingPollCreator = ({ data, user }) => {
           </li>
           <li className="poll-creator__list-item">
             People cannot vote on a poll until the current poll god,{' '}
-            <a href={`/user/${poll_god}`} className="poll-creator__link">{poll_god}</a>, has made it the{' '}
+            <a href={`/user/${POLL_GOD}`} className="poll-creator__link">{POLL_GOD}</a>, has made it the{' '}
             <a href="/node/Everything%20User%20Poll" className="poll-creator__link">Current User Poll</a>.
           </li>
           <li className="poll-creator__list-item">
@@ -179,7 +183,7 @@ const EverythingPollCreator = ({ data, user }) => {
           </li>
           <li className="poll-creator__list-item">
             If you accidentally submit a poll before it is complete, /msg{' '}
-            <a href={`/user/${poll_god}`} className="poll-creator__link">{poll_god}</a>, who will delete it.
+            <a href={`/user/${POLL_GOD}`} className="poll-creator__link">{POLL_GOD}</a>, who will delete it.
           </li>
           <li className="poll-creator__list-item">
             You cannot create a poll without a question, without a title, or with the same title as

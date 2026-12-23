@@ -20,3 +20,15 @@ describe('GuestFrontPage (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+describe('GuestFrontPage welcome', () => {
+  it('needs nothing from the server (#4781)', () => {
+    const { container } = render(<GuestFrontPage data={{ type: 'guest_front_page' }} e2={{}} />)
+    expect(container.querySelector('.guest-hero-headline').textContent).toBe('Everything2')
+    expect(container.querySelector('.guest-hero-tagline').textContent).toBe('A community-driven writing platform since 1999')
+    expect(container.querySelector('.guest-hero-description').textContent).toBe('Our writers explore everything from personal narratives to technical deep-dives, fiction to philosophy, book reviews to recipes, travel journals to dream logs - all in a space that values craft, curiosity, and genuine human expression.')
+    const button = container.querySelector('.guest-cta-button')
+    expect(button.textContent).toBe('Start Reading')
+    expect(button.getAttribute('href')).toBe('/title/Cool%20Archive')
+  })
+})

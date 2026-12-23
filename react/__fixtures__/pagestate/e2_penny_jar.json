@@ -29,11 +29,8 @@
         }
     ],
     "contentData": {
-        "user_gp": 0,
-        "pennies_in_jar": 0,
-        "type": "e2_penny_jar",
-        "error": "You must be logged in to touch the pennies.",
-        "can_interact": 0
+        "pennies_in_jar": "231",
+        "type": "e2_penny_jar"
     },
     "use_local_assets": 1,
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",

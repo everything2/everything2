@@ -1,6 +1,9 @@
 import React from 'react';
 import LinkNode from '../LinkNode';
 
+// Accounts this many days old or less stand out
+const NEWBIE_HIGHLIGHT_DAYS = 3;
+
 /**
  * Everything Finger - Who's online on Everything2
  * Styles in CSS: .e2-finger__*
@@ -52,29 +55,29 @@ const EverythingFinger = ({ data }) => {
                     {user.flags.map((flag, idx) => (
                       <span key={idx}>
                         {flag.type === 'invisible' && (
-                          <span className="e2-finger__invisible-flag">{flag.label}</span>
+                          <span className="e2-finger__invisible-flag">invis</span>
                         )}
                         {flag.type === 'admin' && (
                           <span className="e2-finger__role-flag" title="Administrator">
-                            {flag.label}
+                            @
                           </span>
                         )}
                         {flag.type === 'editor' && (
                           <span className="e2-finger__role-flag" title="Content Editor">
-                            {flag.label}
+                            $
                           </span>
                         )}
                         {flag.type === 'developer' && (
                           <span className="e2-finger__role-flag" title="Developer">
-                            {flag.label}
+                            %
                           </span>
                         )}
                         {flag.type === 'newbie' && (
                           <span
-                            className={flag.highlight ? 'e2-finger__newbie--highlight' : 'e2-finger__newbie'}
-                            title={`Account is ${flag.label} days old`}
+                            className={flag.days <= NEWBIE_HIGHLIGHT_DAYS ? 'e2-finger__newbie--highlight' : 'e2-finger__newbie'}
+                            title={`Account is ${flag.days} days old`}
                           >
-                            {flag.label}
+                            {flag.days}
                           </span>
                         )}
                       </span>

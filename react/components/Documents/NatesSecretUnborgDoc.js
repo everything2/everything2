@@ -9,16 +9,14 @@ import React, { useState } from 'react'
  * countdown, chat input) is baked into e2.node by buildNodeInfoStructure at load time, so
  * only a fresh load re-enables chat.
  */
-const NatesSecretUnborgDoc = ({ data }) => {
-  const { is_admin, message: initialMessage } = data
-
-  const [message, setMessage] = useState(initialMessage || '')
+const NatesSecretUnborgDoc = ({ user }) => {
+  const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
 
-  if (!is_admin) {
+  if (!user?.admin) {
     return (
       <div className="nates-secret-unborg-doc">
-        <p className="nates-secret-unborg-doc__denied">{message}</p>
+        <p className="nates-secret-unborg-doc__denied">Maybe you'd better just stay in there</p>
       </div>
     )
   }

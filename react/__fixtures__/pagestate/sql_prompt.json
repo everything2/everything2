@@ -689,9 +689,8 @@
     "assets_location": "",
     "developerNodelet": {},
     "contentData": {
-        "message": "You really really shouldn't be playing with this.",
         "type": "sql_prompt",
-        "error": "unauthorized"
+        "state": "unauthorized"
     },
     "use_local_assets": 1,
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",

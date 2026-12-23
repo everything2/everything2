@@ -1,6 +1,10 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 
+const STATE_COPY = {
+  admin_only: 'This page is restricted to administrators.'
+}
+
 /**
  * NodetypeChanger - Admin tool to change a node's type.
  *
@@ -10,7 +14,7 @@ import LinkNode from '../LinkNode'
  * such a target until confirmed.
  */
 const NodetypeChanger = ({ data }) => {
-  const { error: pageError, node_id, nodetypes = [] } = data
+  const { state, node_id, nodetypes = [] } = data
 
   const [nodeIdInput, setNodeIdInput] = useState('')
   const [target, setTarget] = useState(null)
@@ -21,8 +25,8 @@ const NodetypeChanger = ({ data }) => {
   const [needsConfirm, setNeedsConfirm] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  if (pageError) {
-    return <div className="error-message">{pageError}</div>
+  if (state) {
+    return <div className="error-message">{STATE_COPY[state]}</div>
   }
 
   const selectedNt = nodetypes.find((nt) => String(nt.node_id) === String(selectedType))

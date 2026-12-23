@@ -697,7 +697,7 @@
     "use_local_assets": 1,
     "contentData": {
         "type": "cache_dump",
-        "error": "This page is restricted to administrators."
+        "state": "admin_only"
     },
     "developerNodelet": {},
     "recaptcha": {

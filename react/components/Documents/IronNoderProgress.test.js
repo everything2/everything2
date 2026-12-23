@@ -20,3 +20,14 @@ describe('IronNoderProgress (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// This year's page sends a state (#4781); the past-years page still sends its own words
+describe('IronNoderProgress without a list', () => {
+  const box = (data) => render(<IronNoderProgress data={data} />).container.querySelector('.iron-noder__error').textContent
+  it('explains this year', () => {
+    expect(box({ year: 2026, is_historical: 0, state: 'no_group' })).toBe('Unable to find a list of iron noders.')
+  })
+  it('shows what the past-years page says', () => {
+    expect(box({ year: 2012, is_historical: 1, error: 'No list for 2012.' })).toBe('No list for 2012.')
+  })
+})

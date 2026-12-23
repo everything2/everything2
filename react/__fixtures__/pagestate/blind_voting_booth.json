@@ -31,9 +31,8 @@
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",
     "use_local_assets": 1,
     "contentData": {
-        "message": "You must be logged in to use the Blind Voting Booth.",
-        "type": "blind_voting_booth",
-        "error": "guest"
+        "state": "no_votes_left",
+        "type": "blind_voting_booth"
     },
     "hasMessagesNodelet": 0,
     "user": {

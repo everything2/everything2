@@ -31,7 +31,7 @@ sub buildReactData {
     unless ($APP->isAdmin($USER->NODEDATA)) {
         return {
             type  => 'usergroup_message_archive_manager',
-            error => 'This page is restricted to administrators.'
+            state => 'admin_only'
         };
     }
 

@@ -20,3 +20,12 @@ describe('FullTextSearch (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+describe('FullTextSearch form', () => {
+  it('searches our engine from this page (#4781)', () => {
+    const { container } = render(<FullTextSearch data={{ type: 'full_text_search' }} e2={{ node_id: 42 }} />)
+    const value = (name) => container.querySelector(`input[name="${name}"]`).value
+    expect(value('cx')).toBe('017923811620760923756:pspyfx78im4')
+    expect(value('node_id')).toBe('42')
+  })
+})

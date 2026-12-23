@@ -1,15 +1,19 @@
 import React from 'react'
 
+const STATE_COPY = {
+  admin_only: 'This page is restricted to administrators.'
+}
+
 /**
  * UsergroupAttendanceMonitor - Monitor inactive usergroup members
  *
  * Shows users in usergroups who haven't logged in for over 365 days.
  */
 const UsergroupAttendanceMonitor = ({ data }) => {
-  const { error, inactive_users = [], count = 0 } = data
+  const { state, inactive_users = [], count = 0 } = data
 
-  if (error) {
-    return <div className="error-message">{error}</div>
+  if (state) {
+    return <div className="error-message">{STATE_COPY[state]}</div>
   }
 
   return (

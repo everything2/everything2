@@ -20,3 +20,14 @@ describe('GpOptouts (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// The page sends a state, the words live here (#4781)
+describe('GpOptouts states', () => {
+  it.each([
+    ['prepare_failed', 'Database query failed'],
+    ['execute_failed', 'Query execution failed'],
+  ])('%s', (state, text) => {
+    const { container } = render(<GpOptouts data={{ state }} user={{}} />)
+    expect(container.textContent).toBe(text)
+  })
+})

@@ -106,8 +106,8 @@ describe('NodetypeChanger interaction (#4461)', () => {
   })
 
   it('renders the admin-only error with no forms', () => {
-    render(<NodetypeChanger data={{ type: 'nodetype_changer', error: 'This page is restricted to administrators.' }} />)
-    expect(screen.getByText(/restricted to administrators/i)).toBeInTheDocument()
+    render(<NodetypeChanger data={{ type: 'nodetype_changer', state: 'admin_only' }} />)
+    expect(screen.getByText('This page is restricted to administrators.')).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
   })
 })

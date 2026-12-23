@@ -2,6 +2,10 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
 
+const STATE_COPY = {
+  no_writeups: 'The I-Ching hexagram writeups are not available in this database. This page requires the 64 hexagram writeup nodes to function.'
+}
+
 /**
  * EverythingIChing - I-Ching hexagram divination tool
  * Styles in CSS: .e2-iching__*
@@ -10,12 +14,12 @@ import ParseLinks from '../ParseLinks'
  * Displays hexagrams side-by-side with their corresponding writeup text.
  */
 const EverythingIChing = ({ data }) => {
-  const { error, primary, secondary } = data
+  const { state, primary, secondary } = data
 
-  if (error) {
+  if (state) {
     return (
       <div className="e2-iching">
-        <div className="e2-iching__error">{error}</div>
+        <div className="e2-iching__error">{STATE_COPY[state]}</div>
       </div>
     )
   }

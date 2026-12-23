@@ -122,3 +122,15 @@ describe('E2GiftShop: spending your last one keeps the confirmation', () => {
     await waitFor(() => expect(section('The Gift of Eggs').textContent).toContain('You now have 2 eggs.'))
   })
 })
+
+describe('E2GiftShop last topic change', () => {
+  const change = (lastTopicChange) =>
+    render(<E2GiftShop data={{ giftShop: { userLevel: 12, gp: 5, tokens: 1, lastTopicChange } }} user={{}} />).container.textContent
+  it('says when and what, brackets included (#4781)', () => {
+    expect(change({ time: '2026-12-01 10:00:00', details: "someone changed room topic to '[hello] there'" }))
+      .toContain("Last topic change: At 2026-12-01 10:00:00, someone changed room topic to '[hello] there'")
+  })
+  it('says nothing before the first one', () => {
+    expect(change(null)).not.toContain('Last topic change')
+  })
+})

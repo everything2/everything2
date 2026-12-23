@@ -35,12 +35,10 @@ const getInitialEditorMode = () => {
 
 const CreateCategory = ({ data, user = {} }) => {
   const {
-    error,
-    forbidden,
+    state,
     usergroups = [],
     category_type_id,
-    guest_user_id,
-    needs_level
+    guest_user_id
   } = data
 
   // Viewer's own identity comes from the global user prop (e2.user), not
@@ -125,19 +123,10 @@ const CreateCategory = ({ data, user = {} }) => {
     setPreviewTrigger(prev => prev + 1)
   }
 
-  // Show error states
-  if (forbidden) {
+  if (state === 'forbidden') {
     return (
       <div className={`create-category${isMobile ? ' create-category--mobile' : ''}`}>
-        <div className="create-category__error-box">{error}</div>
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className={`create-category${isMobile ? ' create-category--mobile' : ''}`}>
-        <div className="create-category__error-box">{error}</div>
+        <div className="create-category__error-box">You are forbidden from creating categories.</div>
       </div>
     )
   }
@@ -222,7 +211,7 @@ const CreateCategory = ({ data, user = {} }) => {
       </p>
 
       {/* Level 2 or editors, the same rule as adding to a category (#4872) */}
-      {needs_level ? (
+      {state === 'needs_level' ? (
         <div className="create-category__warning-box">
           You can create and add to categories once you reach Level 2.
         </div>

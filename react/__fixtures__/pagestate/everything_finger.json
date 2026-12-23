@@ -23,8 +23,7 @@
                 "experience": 0,
                 "flags": [
                     {
-                        "type": "admin",
-                        "label": "@"
+                        "type": "admin"
                     }
                 ]
             }

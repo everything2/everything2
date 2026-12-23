@@ -478,3 +478,21 @@ UX/disclosure gap, not escalation). Fixed in #4500. Full mixin consolidation gat
 - Node-level permission bits (nodepack XML author/group/other) vs controller mixin, when they disagree:
   which is the oracle? (Working proposal: the controller mixin is authoritative for controller-backed
   pages; node bits only matter for nodes with no React controller. Confirm.)
+
+## Display text in React (#4781)
+
+*(2026-12-22)* Titles, instructions and refusals are written in the page's React Document. A page sends its
+data, or a short `state` naming what it has to say, which the Document looks up in its `STATE_COPY`.
+`t/325_display_text_pages.t` holds the exact keys each page sends.
+
+- **Now pure gates:** `mark_all_discussions_as_read`, `nate_s_secret_unborg_doc`, `the_tokenator`,
+  `e2_full_text_search`. `everything_poll_creator` sends only its type too, and stays a module for its
+  `NoGuest` gate.
+- **Text moved, data kept:** `available_rooms`, `bad_spellings_listing`, `blind_voting_booth`, `cache_dump`,
+  `create_category`, `drafts_for_review`, `e2_gift_shop`, `e2_penny_jar`, `everything_finger`,
+  `everything_i_ching`, `go_outside`, `golden_trinkets`, `gp_optouts`, `guest_front_page`, `ip_blacklist`,
+  `iron_noder_progress`, `mass_ip_blacklister`, `my_recent_writeups`, `nodetype_changer`, `sql_prompt`,
+  `super_mailbox`, `theme_nirvana`, `usergroup_attendance_monitor`, `usergroup_message_archive_manager`,
+  `users_with_infravision`, `your_ignore_list`, `your_nodeshells`.
+- **Still sending text:** `decloaker`, `recalculate_xp`, `sanctify_user`, `gnl`, `list_nodes_of_type`,
+  `viewvars`, `usergroup_press_gang`, `websterbless` (through `Everything::Roles::Bestow`).

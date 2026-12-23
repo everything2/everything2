@@ -18,9 +18,7 @@ const BlindVotingBooth = ({ data }) => {
     hasVoted: initialHasVoted = false,
     votesLeft: initialVotesLeft = 0,
     nodeId,
-    noVotesLeft,
-    error,
-    message
+    state
   } = data;
 
   const [selectedVote, setSelectedVote] = useState(null);
@@ -32,8 +30,7 @@ const BlindVotingBooth = ({ data }) => {
   const [author, setAuthor] = useState(null);
   const [voteError, setVoteError] = useState(null);
 
-  // Error states
-  if (noVotesLeft) {
+  if (state === 'no_votes_left') {
     return (
       <div className="voting-booth">
         <p className="voting-booth__intro">
@@ -47,7 +44,7 @@ const BlindVotingBooth = ({ data }) => {
     );
   }
 
-  if (error === 'no_writeups') {
+  if (state === 'no_writeups') {
     return (
       <div className="voting-booth">
         <p className="voting-booth__intro">
@@ -55,7 +52,7 @@ const BlindVotingBooth = ({ data }) => {
           without knowing who wrote a writeup here, if you so choose.
         </p>
         <div className="voting-booth__notice">
-          {message || 'Could not find a writeup to vote on. Try again later.'}
+          Could not find a writeup to vote on. Try again later.
         </div>
         <p className="voting-booth__try-again-wrapper">
           <button

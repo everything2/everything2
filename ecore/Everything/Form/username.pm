@@ -16,11 +16,11 @@ sub validate_username
   {
     $result = $self->APP->node_by_name($result,'user');
     if(not defined $result) {
-      $error = "User not found";
+      $error = 'no_such_user';
       $result = undef;
     }
   } else {
-    $message = "No other given";
+    $message = 'no_username';
   }
 
   return {error => $error, message => $message, result => $result};

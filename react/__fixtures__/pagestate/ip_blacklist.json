@@ -18,8 +18,8 @@
     ],
     "use_local_assets": 1,
     "contentData": {
-        "error": "Access denied. This tool is restricted to administrators.",
-        "type": "ip_blacklist"
+        "type": "ip_blacklist",
+        "state": "admin_only"
     },
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",
     "recaptcha": {

@@ -20,9 +20,15 @@ describe('MyRecentWriteups (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
   it('sources the viewer identity link from the user prop, not contentData (#4399)', () => {
-    const data = { type: 'my_recent_writeups', is_guest: 0, writeup_count: 3, one_year_ago: 'Monday, June 27, 2025' }
+    const data = { type: 'my_recent_writeups', writeup_count: 3 }
     const { container } = render(<MyRecentWriteups data={data} user={{ node_id: 12345, title: 'Viewer' }} />)
     expect(container.textContent).toContain('you have published')
     expect(container.querySelector('a.my-recent-writeups__link').getAttribute('href')).toBe('/?node_id=12345')
+  })
+  it('says which day a year ago was (#4781)', () => {
+    jest.useFakeTimers({ now: new Date('2026-12-22T23:30:00Z') })
+    const { container } = render(<MyRecentWriteups data={{ writeup_count: 1 }} user={{ node_id: 2 }} />)
+    jest.useRealTimers()
+    expect(container.textContent).toBe('Since one year ago, on Monday, December 22, 2025, you have published 1 writeup.')
   })
 })

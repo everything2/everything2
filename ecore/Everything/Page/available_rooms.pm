@@ -30,7 +30,7 @@ sub buildReactData {
     my $room_type = $DB->getNode('room', 'nodetype');
     return {
         type => 'available_rooms',
-        error => 'Room nodetype not found'
+        state => 'no_room_type'
     } unless $room_type;
 
     # Get all room nodes
@@ -48,21 +48,8 @@ sub buildReactData {
     # Sort rooms alphabetically by title (case-insensitive)
     @rooms = sort { lc($a->{title}) cmp lc($b->{title}) } @rooms;
 
-    # Pick a random quip
-    my @quips = (
-        'Yeah, yeah, get a room...',
-        'I\'ll take door number three...',
-        'Hey, that\'s a llama back there!',
-        'Three doors, down, on your right, just past [Political Asylum]',
-        'They can\'t ALL be locked!?',
-        'Why be so stuffed up in a room? [Go outside]!'
-    );
-
-    my $quip = $quips[int(rand(@quips))];
-
     return {
         type => 'available_rooms',
-        quip => $quip,
         rooms => \@rooms
     };
 }

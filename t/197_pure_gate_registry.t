@@ -56,6 +56,7 @@ my @expected = qw(
     everything_data_pages edev_documentation_index
     everything_document_directory everything_publication_directory
     login
+    mark_all_discussions_as_read nate_s_secret_unborg_doc the_tokenator e2_full_text_search
 );
 for my $name (@expected) {
     ok(exists $reg->{$name}, "registry has '$name'");

@@ -57,3 +57,13 @@ describe('DraftsForReview editor gating (e2.user prop, #4390)', () => {
     expect(container.textContent).not.toContain('Notes')
   })
 })
+
+// The page sends a state, the words live here (#4781)
+describe('DraftsForReview states', () => {
+  it.each([
+    ['no_review_status', 'Review publication status not found'],
+  ])('%s', (state, text) => {
+    const { container } = render(<DraftsForReview data={{ state }} user={{}} />)
+    expect(container.textContent).toBe(text)
+  })
+})

@@ -1,6 +1,11 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 
+const STATE_COPY = {
+  prepare_failed: 'Database query failed',
+  execute_failed: 'Query execution failed'
+}
+
 /**
  * GP Optouts - Display users who have opted out of the GP system
  * Styles in CSS: .gp-optouts__*
@@ -9,12 +14,12 @@ import LinkNode from '../LinkNode'
  * Shows username, level, and current GP for each opted-out user.
  */
 const GpOptouts = ({ data }) => {
-  const { users = [], error } = data
+  const { users = [], state } = data
 
-  if (error) {
+  if (state) {
     return (
       <div className="gp-optouts">
-        <div className="gp-optouts__error">{error}</div>
+        <div className="gp-optouts__error">{STATE_COPY[state]}</div>
       </div>
     )
   }

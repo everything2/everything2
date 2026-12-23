@@ -50,6 +50,7 @@ test('a daylog kept out of New Writeups is in New Logs', async ({ browser }) => 
     await demo.click(writer.page.getByTitle('Publish this draft'))
     const hide = writer.page.locator('.publish-modal-checkbox')
     await expect(hide, 'kept out of New Writeups, as suggested for daylogs').toBeChecked({ timeout: 10000 })
+    await expect(writer.page.locator('.publish-modal-select'), 'the types have loaded').not.toHaveValue('', { timeout: 10000 })
     await demo.show(writer.page.locator('.publish-modal-checkbox-label'))
     await demo.click(writer.page.locator('.publish-modal-submit-btn'))
     await writer.page.waitForURL((url) => url.pathname.startsWith('/title/'), { timeout: 15000 })

@@ -1,5 +1,10 @@
 import React from 'react';
 
+const STATE_COPY = {
+  no_setting: 'Error: unable to get spelling setting.',
+  no_spellings: 'Error: unable to get spelling information.'
+};
+
 /**
  * BadSpellingsListing - Common bad spellings reference
  * Styles in CSS: .bad-spellings-listing__*
@@ -11,18 +16,16 @@ const BadSpellingsListing = ({ data, user }) => {
     total_count,
     user_has_disabled = false,
     setting_node_id,
-    error,
-    message
+    state
   } = data;
 
   const isAdmin = !!user?.admin;
   const isEditor = !!user?.editor;
 
-  // Handle errors
-  if (error === 'config') {
+  if (state) {
     return (
       <div className="bad-spellings-listing">
-        <p className="bad-spellings-listing__error">{message}</p>
+        <p className="bad-spellings-listing__error">{STATE_COPY[state]}</p>
       </div>
     );
   }

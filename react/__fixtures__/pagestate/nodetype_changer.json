@@ -1,7 +1,7 @@
 {
     "contentData": {
-        "error": "This page is restricted to administrators.",
-        "type": "nodetype_changer"
+        "type": "nodetype_changer",
+        "state": "admin_only"
     },
     "use_local_assets": 1,
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",

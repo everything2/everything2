@@ -35,16 +35,14 @@ sub buildReactData {
     unless ($rows) {
         return {
             type => 'gp_optouts',
-            error => 'Database query failed: ' . $DB->{dbh}->errstr,
-            users => []
+            state => 'prepare_failed'
         };
     }
 
     unless ($rows->execute()) {
         return {
             type => 'gp_optouts',
-            error => 'Query execution failed: ' . $rows->errstr,
-            users => []
+            state => 'execute_failed'
         };
     }
 

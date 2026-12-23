@@ -103,7 +103,7 @@ const ThemeNirvana = ({ data, user }) => {
                   )}
                 </td>
                 <td className={`${tdClass} theme-nirvana__td--right`}>
-                  {style.user_count}
+                  {style.is_default ? '[default]' : style.user_count}
                 </td>
                 <td className={tdClass}>
                   {!isGuest && (

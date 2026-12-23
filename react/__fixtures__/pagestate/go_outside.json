@@ -14,9 +14,8 @@
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",
     "use_local_assets": 1,
     "contentData": {
-        "success": 0,
-        "message": "Guests cannot change rooms.",
-        "type": "go_outside"
+        "type": "go_outside",
+        "success": 1
     },
     "staffpicks": [
         {

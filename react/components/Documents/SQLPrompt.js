@@ -10,12 +10,11 @@ export default function SQLPrompt({ data }) {
   const [running, setRunning] = useState(false)
   const [runError, setRunError] = useState(null)
 
-  // Handle unauthorized access
-  if (data.error === 'unauthorized') {
+  if (data.state === 'unauthorized') {
     return (
       <div className="sql-prompt__denied">
         <h2>Access Denied</h2>
-        <p>{data.message}</p>
+        <p>You really really shouldn't be playing with this.</p>
       </div>
     )
   }

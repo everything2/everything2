@@ -156,7 +156,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 |-----|------|-------------|---------|-------|
 | `easter_eggs` | Integer | Easter Egg count | 0 | Application.pm, PageState.pm, API/giftshop.pm |
 | `easter_eggs_bought` | Integer | Lifetime eggs acquired | 0 | API/giftshop.pm, API/wheel.pm, Achievements.pm |
-| `tokens` | Integer | Tokens | 0 | API/giftshop.pm, API/wheel.pm, Page/the_tokenator.pm |
+| `tokens` | Integer | Tokens | 0 | API/giftshop.pm, API/wheel.pm, API/the_tokenator.pm |
 | `tokens_bought` | Integer | Lifetime tokens acquired | 0 | API/giftshop.pm, API/wheel.pm, Achievements.pm |
 | `spin_wheel` | Integer | Total wheel spins | 0 | API/wheel.pm, Achievements.pm |
 | `chingbought` | Timestamp | Last ching purchase (gift shop cooldown) | - | Page/e2_gift_shop.pm, API/giftshop.pm |

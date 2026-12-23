@@ -36,8 +36,7 @@ sub buildReactData {
     my $review_status = $DB->getNode('review', 'publication_status');
     return {
         type => 'drafts_for_review',
-        error => 'config',
-        message => 'Review publication status not found'
+        state => 'no_review_status'
     } unless $review_status;
 
     my $review_id = $review_status->{node_id};

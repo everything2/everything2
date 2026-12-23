@@ -39,3 +39,14 @@ describe('YourIgnoreList check on another user', () => {
     expect(screen.queryByText(/Check on user:/)).toBeNull()
   })
 })
+
+// The page sends a code, the words live here (#4781)
+describe('YourIgnoreList lookup messages', () => {
+  it.each([
+    ['no_username', 'No other given'],
+    ['no_such_user', 'User not found'],
+  ])('%s', (error, text) => {
+    const { container } = render(<YourIgnoreList data={{ error }} user={{ admin: true }} />)
+    expect(container.querySelector('.ignore-list__error').textContent).toBe(text)
+  })
+})

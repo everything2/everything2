@@ -42,8 +42,8 @@ describe('UsergroupMessageArchiveManager interaction (#4479)', () => {
   })
 
   it('shows the admin error branch', () => {
-    render(<UsergroupMessageArchiveManager data={{ error: 'This page is restricted to administrators.' }} />)
-    expect(screen.getByText(/restricted to administrators/i)).toBeInTheDocument()
+    render(<UsergroupMessageArchiveManager data={{ state: 'admin_only' }} />)
+    expect(screen.getByText('This page is restricted to administrators.')).toBeInTheDocument()
   })
 
   it('only posts changes where the checkbox is ticked AND an action is chosen', async () => {

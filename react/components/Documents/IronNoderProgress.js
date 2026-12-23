@@ -1,5 +1,9 @@
 import React from 'react'
 
+const STATE_COPY = {
+  no_group: 'Unable to find a list of iron noders.'
+}
+
 /**
  * IronNoderProgress - Iron Noder challenge progress tracker
  * Styles in CSS: .iron-noder__*
@@ -18,7 +22,8 @@ const IronNoderProgress = ({ data }) => {
     writeup_goal = 30,
     max_daylogs = 5,
     available_years = [],
-    error
+    state,
+    error = STATE_COPY[state]
   } = data
 
   const [expandedUsers, setExpandedUsers] = React.useState({})
