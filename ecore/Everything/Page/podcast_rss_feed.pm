@@ -34,10 +34,10 @@ sub display {
 
     # Get podcast data
     my $csr = $self->DB->sqlSelectMany(
-        "link, title, podcast_id, description, pubDate",
+        "link, title, podcast_id, description, pubdate",
         "podcast JOIN node ON podcast_id = node_id",
         "1",
-        "ORDER BY pubDate DESC LIMIT 100"
+        "ORDER BY pubdate DESC LIMIT 100"
     );
 
     my $now_str = strftime("%a, %d %b %Y %H:%M:%S %z", localtime(time()));
@@ -82,7 +82,9 @@ sub display {
             }
             # XML::Generator auto-escapes, no need for encodeHTML
 
-            my $pub_date_str = strftime("%a, %d %b %Y %H:%M:%S %z", localtime($$pod{pubdate} || time()));
+            # stored in UTC as YYYY-MM-DD HH:MM:SS
+            my ($year, $month, $day, $hour, $minute, $second) = split /[^0-9]/, $$pod{pubdate};
+            my $pub_date_str = strftime("%a, %d %b %Y %H:%M:%S +0000", $second, $minute, $hour, $day, $month - 1, $year - 1900);
 
             $items .= $XG->item(
                 $XG->title($$pod{title}) ,

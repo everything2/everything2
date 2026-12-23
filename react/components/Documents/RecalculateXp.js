@@ -36,6 +36,7 @@ const RecalculateXp = ({ data, user }) => {
     setStatsLoading(true)
     setError(null)
     setStats(null)
+    setConfirmed(false) // agreed to for whoever was shown before
 
     try {
       const response = await fetch('/api/xp/stats', {
@@ -111,7 +112,7 @@ const RecalculateXp = ({ data, user }) => {
       <div className="recalculate-xp">
         <div className="recalculate-xp__success">
           <p><strong>{result.message}</strong></p>
-          <p>You now have <strong>{result.newXP} XP</strong>
+          <p>{stats?.username ? `${stats.username} now has` : 'You now have'} <strong>{result.newXP} XP</strong>
           {result.gpBonus > 0 && (
             <> and <strong>{result.newGP} GP</strong> (including a bonus of {result.gpBonus} GP)</>
           )}.</p>

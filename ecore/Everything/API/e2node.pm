@@ -801,7 +801,7 @@ sub manage_softlinks {
             'links',
             "from_node=$e2node_id AND to_node=$to_node_id AND linktype=0"
         );
-        $deleted_count++ if $rows;
+        $deleted_count++ if int($rows || 0);    # "0E0" (nothing matched) is true
     }
 
     # Get updated softlinks list

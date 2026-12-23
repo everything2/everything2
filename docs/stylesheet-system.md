@@ -158,7 +158,7 @@ Located in: `nodepack/stylesheet/` (node records) and `www/css/` (CSS). "Support
 | **Pamphleteer** | 2029380 | ✓ | ✓ | |
 | **Simplicity** | 2041900 | ✓ | ✓ | |
 | **ResponsiveBase** | 2047469 | ✗ | none | Excluded from Settings |
-| **Responsive2** | 2047530 | ✓ (flag set) | none | Excluded from Settings; no CSS file |
+| **Responsive2** | 2047530 | ✓ (flag set) | none | Excluded from Settings; no CSS file. A member who still has it set gets the default (#4672) |
 
 **Total**: 22 stylesheet nodes, 19 CSS files
 **Supported flag set**: 17 (incl. Kernel Blue and Responsive2)

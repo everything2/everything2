@@ -81,8 +81,9 @@ unless ($confirm_password_node) {
 
 my $link = $APP->urlGen($params, 'no quotes', $confirm_password_node);
 
-# Use localhost for dev
-$link =~ s|https://everything2\.com|http://localhost:9080|;
+# Use localhost for dev (docker/devbuild.sh --slot sets the port)
+my $port = $ENV{E2_DEV_PORT} || 9080;
+$link =~ s|https://everything2\.com|http://localhost:$port|;
 
 print "Activation link (valid for $valid_for_days days):\n\n";
 print "  $link\n\n";
@@ -99,7 +100,7 @@ if ($mail_node) {
     # Substitute template variables
     $mail_content =~ s/<name>/$username/g;
     $mail_content =~ s/<link>/$link/g;
-    $mail_content =~ s/<servername>/localhost:9080/g;
+    $mail_content =~ s/<servername>/localhost:$port/g;
 
     print "Subject: $mail_node->{title}\n";
     print "To: $email\n";

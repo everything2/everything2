@@ -8,7 +8,7 @@ import LinkNode from '../LinkNode'
  * Members who can cloak get a button to recloak.
  * Quote is from Shakespeare's All's Well That Ends Well (Parolles).
  */
-const Decloaker = ({ data, e2 }) => {
+const Decloaker = ({ data }) => {
   const [message, setMessage] = useState(data.message)
   const [hasUncloaked, setHasUncloaked] = useState(false)
   const [isCloaked, setIsCloaked] = useState(false)
@@ -32,9 +32,9 @@ const Decloaker = ({ data, e2 }) => {
         setIsCloaked(cloaked)
         setMessage(cloaked ? 'You have faded back into the shadows.' : '...like a new-born babe....')
 
-        // Update global e2 state if otherUsersData is returned
-        if (result.otherUsersData && e2?.updateOtherUsersData) {
-          e2.updateOtherUsersData(result.otherUsersData)
+        // Tell the sidebar
+        if (result.otherUsersData) {
+          window.dispatchEvent(new CustomEvent('e2:otherUsersUpdate', { detail: result }))
         }
         return true
       } else {

@@ -256,8 +256,8 @@ sub list_entries {
     }
 
     # Get pagination parameters
-    my $limit = int($query->param('limit') || 5);
-    my $offset = int($query->param('offset') || 0);
+    my $limit = $REQUEST->int_param('limit', 5);
+    my $offset = $REQUEST->int_param('offset', 0);
 
     # Enforce limits
     $limit = 20 if $limit > 20;

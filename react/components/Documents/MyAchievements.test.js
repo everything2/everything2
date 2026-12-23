@@ -101,3 +101,64 @@ describe('MyAchievements displays', () => {
     delete global.fetch
   })
 })
+
+describe('MyAchievements check request', () => {
+  const { screen, act } = require('@testing-library/react')
+  const strong = (id, name) => ({ id, display: `<strong>${name}</strong>`, type: 'writeup', subtype: null })
+  const base = {
+    type: 'my_achievements',
+    achieved: [strong(1, 'Old Friend')],
+    unachieved: [strong(2, 'Iron Noder'), strong(3, 'Cooled')],
+    achieved_count: 1,
+    total_count: 3
+  }
+  const show = async () => {
+    render(<MyAchievements data={base} />)
+    await act(async () => {}) // let the check finish
+  }
+  const listItems = () => screen.getAllByRole('list').map((ul) => [...ul.children].map((li) => li.textContent))
+  afterEach(() => {
+    delete global.fetch
+  })
+
+  it('posts once, with no body, as the signed-in member', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 1, awarded: [], ...base }) })
+    await show()
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    const [url, opts] = global.fetch.mock.calls[0]
+    expect(url).toBe('/api/achievements/check')
+    expect(opts).toMatchObject({ method: 'POST', credentials: 'same-origin' })
+    expect(opts.body).toBeUndefined()
+  })
+
+  it('counts several new ones and moves them to the earned list', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: 1,
+        awarded: [2, 3],
+        achieved: [...base.achieved, ...base.unachieved],
+        unachieved: [],
+        achieved_count: 3,
+        total_count: 3
+      })
+    })
+    await show()
+    expect(screen.getByText('You just earned 2 new achievements!')).toBeInTheDocument()
+    expect(listItems()).toEqual([['Old Friend', 'Iron Noder', 'Cooled']])
+  })
+
+  // The check runs by itself, so a failure stays quiet and the list stays as it was
+  it.each([
+    ['the server refuses', () => Promise.resolve({ ok: true, json: async () => ({ success: 0, error: 'You must be signed in to check your achievements' }) })],
+    ['the server breaks', () => Promise.resolve({ ok: false, status: 500, json: async () => { throw new Error('not json') } })],
+    ['the network fails', () => Promise.reject(new Error('offline'))]
+  ])('keeps the list it arrived with when %s', async (_, answer) => {
+    global.fetch = jest.fn(answer)
+    await show()
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    expect(listItems()).toEqual([['Old Friend'], ['Iron Noder', 'Cooled']])
+    expect(screen.getByText(/You have reached/).textContent).toMatch(/1 out of a total of 3/)
+    expect(screen.queryByText(/You just earned/)).toBeNull()
+  })
+})

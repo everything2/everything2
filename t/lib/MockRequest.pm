@@ -254,6 +254,14 @@ sub param {
     return $self->{query_params}{$name};
 }
 
+=head2 int_param($name, $default)
+
+The real thing, over this mock's param().
+
+=cut
+
+sub int_param { require Everything::Request; goto &Everything::Request::int_param }
+
 =head2 cgi()
 
 Returns a mock CGI object for cookie access.

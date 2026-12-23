@@ -52,7 +52,7 @@ sub buildReactData {
 
     # Pagination
     my $page_size = 50;
-    my $start = int($REQUEST->param('start') || 0);
+    my $start = $REQUEST->int_param('start', 0);
     $start = 0 if $start < 0;
 
     # Main query

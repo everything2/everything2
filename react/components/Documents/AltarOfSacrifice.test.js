@@ -1,5 +1,5 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import AltarOfSacrifice from './AltarOfSacrifice'
 import fixture from '../../__fixtures__/pagestate/altar_of_sacrifice.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
@@ -18,5 +18,168 @@ describe('AltarOfSacrifice (real pagestate fixture)', () => {
     render(<AltarOfSacrifice data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
     spy.mockRestore()
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+  })
+})
+
+// Removal goes to POST /api/admin/remove_writeups (Everything::API::admin::remove_writeups).
+describe('AltarOfSacrifice removal', () => {
+  const Modal = require('react-modal')
+  const reply = (body) => ({ ok: true, status: 200, json: async () => body })
+  const removed = (ids) => reply({ success: 1, removed: ids, removed_count: ids.length, skipped: [] })
+  const originalLocation = window.location
+  let reload
+
+  const select = (o = {}) => ({
+    type: 'altar_of_sacrifice',
+    step: 'select',
+    author_id: 42,
+    author_name: 'spammer',
+    writeups: [
+      { node_id: 101, title: 'Coffee (idea)' },
+      { node_id: 102, title: 'Tea (thing)' },
+      { node_id: 103, title: 'Milk (person)' },
+    ],
+    total: 3,
+    page: 1,
+    per_page: 100,
+    total_pages: 1,
+    ...o,
+  })
+  const axe = () => screen.getByRole('button', { name: 'Let the axe fall' })
+  const boxFor = (title) => within(screen.getByRole('row', { name: new RegExp(title) })).getByRole('checkbox')
+  const giveReason = (value) => fireEvent.change(screen.getByLabelText(/reason for removal/i), { target: { value } })
+  const confirmBox = () => screen.getByRole('dialog', { name: 'Confirm Removal' })
+  const confirm = () => fireEvent.click(within(confirmBox()).getByRole('button', { name: 'Let the axe fall' }))
+
+  beforeAll(() => Modal.setAppElement(document.createElement('div')))
+  beforeEach(() => {
+    reload = jest.fn()
+    delete window.location
+    window.location = { href: 'http://localhost/', reload }
+    global.fetch = jest.fn()
+  })
+  afterEach(() => {
+    window.location = originalLocation
+    delete global.fetch
+  })
+
+  it('turns away anyone who is not an editor', () => {
+    render(<AltarOfSacrifice data={{ access_denied: 1 }} />)
+    expect(screen.getByText('This tool is for editors only.')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('looks a user up by name with a GET form, and shows why a lookup failed', () => {
+    render(<AltarOfSacrifice data={{ step: 'input', error: 'nobody is not a user.' }} />)
+    expect(screen.getByText('nobody is not a user.')).toBeInTheDocument()
+    const box = screen.getByLabelText(/user name/i)
+    expect(box).toHaveAttribute('name', 'author')
+    expect(box.form.method).toBe('get')
+  })
+
+  it('says so when the user has no writeups', () => {
+    render(<AltarOfSacrifice data={{ step: 'empty', author_id: 42, author_name: 'spammer' }} />)
+    expect(screen.getByText(/has no writeups/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'spammer' })).toHaveAttribute('href', '/node/42')
+  })
+
+  it('sends the writeups left ticked, with the reason, then reloads', async () => {
+    global.fetch.mockResolvedValue(removed([101, 103]))
+    render(<AltarOfSacrifice data={select()} />)
+    fireEvent.click(boxFor('Tea'))
+    expect(screen.getByText(/2 selected for removal/)).toBeInTheDocument()
+    giveReason('  copied from elsewhere ')
+    fireEvent.click(axe())
+
+    expect(within(confirmBox()).getByText(/return 2 writeups to draft status/)).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalled()
+    confirm()
+
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    const [url, opts] = global.fetch.mock.calls[0]
+    expect(url).toBe('/api/admin/remove_writeups')
+    expect(opts.method).toBe('POST')
+    expect(JSON.parse(opts.body)).toEqual({ writeup_ids: [101, 103], reason: 'copied from elsewhere' })
+  })
+
+  it('sends the author instead of a list when removing everything across pages', async () => {
+    global.fetch.mockResolvedValue(removed([101, 102, 103]))
+    render(<AltarOfSacrifice data={select({ total: 250, total_pages: 3 })} />)
+    fireEvent.click(screen.getByLabelText(/remove all 250 of spammer's writeups/i))
+    expect(screen.getByText(/250 selected for removal/)).toBeInTheDocument()
+    giveReason('spam')
+    fireEvent.click(axe())
+    expect(within(confirmBox()).getByText(/return 250 writeups to draft status/)).toBeInTheDocument()
+    confirm()
+
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ author_id: 42, reason: 'spam' })
+  })
+
+  it('names the ones that could not be removed, and drops the rest from the list', async () => {
+    global.fetch.mockResolvedValue(reply({
+      success: 1, removed: [101, 103], removed_count: 2, skipped: [{ node_id: 102, reason: 'Permission denied' }],
+    }))
+    render(<AltarOfSacrifice data={select()} />)
+    giveReason('spam')
+    fireEvent.click(axe())
+    confirm()
+
+    expect(await screen.findByText('Removed 2. Not removed: Tea (thing) (Permission denied)')).toBeInTheDocument()
+    expect(reload).not.toHaveBeenCalled()
+    expect(screen.getByText(/Showing 1 of 1 total writeups/)).toBeInTheDocument()
+    expect(screen.queryByText('Coffee (idea)')).toBeNull()
+    expect(boxFor('Tea')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(axe()).toBeDisabled()
+  })
+
+  it('needs a reason before it will ask for confirmation', () => {
+    render(<AltarOfSacrifice data={select()} />)
+    giveReason('   ')
+    fireEvent.click(axe())
+    expect(screen.getByText('A removal reason is required.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it('has nothing to do with every writeup spared; Select All arms it again', () => {
+    render(<AltarOfSacrifice data={select()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Select None' }))
+    expect(screen.getByText(/0 selected for removal/)).toBeInTheDocument()
+    expect(axe()).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Select All' }))
+    expect(screen.getByText(/3 selected for removal/)).toBeInTheDocument()
+    expect(axe()).toBeEnabled()
+  })
+
+  it('removes nothing when the confirmation is cancelled', async () => {
+    render(<AltarOfSacrifice data={select()} />)
+    giveReason('spam')
+    fireEvent.click(axe())
+    fireEvent.click(within(confirmBox()).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(global.fetch).not.toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a refusal', () => Promise.resolve(reply({ success: 0, error: 'Editors only' })), 'Editors only'],
+    ['a network failure', () => Promise.reject(new Error('Failed to fetch')), 'Failed to fetch'],
+  ])('shows the reason after %s, does not reload, and can be tried again', async (_, outcome, text) => {
+    global.fetch.mockImplementationOnce(outcome).mockResolvedValueOnce(removed([101, 102, 103]))
+    render(<AltarOfSacrifice data={select()} />)
+    giveReason('spam')
+    fireEvent.click(axe())
+    confirm()
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(reload).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    fireEvent.click(axe())
+    confirm()
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect(global.fetch).toHaveBeenCalledTimes(2)
   })
 })

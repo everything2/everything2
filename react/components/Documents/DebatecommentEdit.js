@@ -30,7 +30,24 @@ const getInitialEditorMode = () => {
   return 'rich'
 }
 
+// A refusal comes without the comment, so it's dealt with before the form
 const DebatecommentEdit = ({ data }) => {
+  if (data.permission_denied) {
+    return (
+      <div className="dc-edit">
+        <div className="dc-edit__permission-denied">
+          <FaExclamationTriangle className="dc-edit__permission-denied-icon" />
+          <h3>Permission Denied</h3>
+          <p>You do not have permission to {data.mode === 'replyto' ? 'reply to' : 'edit'} this discussion.</p>
+        </div>
+      </div>
+    )
+  }
+
+  return <DebatecommentForm data={data} />
+}
+
+const DebatecommentForm = ({ data }) => {
   const isReply = data.mode === 'replyto'
   const parent = isReply ? data.parent : null
   const comment = data.debatecomment
@@ -115,19 +132,6 @@ const DebatecommentEdit = ({ data }) => {
     setError(null)
   }, [])
 
-  // Permission denied view
-  if (data.permission_denied) {
-    return (
-      <div className="dc-edit">
-        <div className="dc-edit__permission-denied">
-          <FaExclamationTriangle className="dc-edit__permission-denied-icon" />
-          <h3>Permission Denied</h3>
-          <p>You do not have permission to {isReply ? 'reply to' : 'edit'} this discussion.</p>
-        </div>
-      </div>
-    )
-  }
-
   const handleSave = async () => {
     if (!title.trim()) {
       setError('Title is required')
@@ -167,7 +171,7 @@ const DebatecommentEdit = ({ data }) => {
       if (result.success) {
         setSuccess(isReply ? 'Reply created!' : 'Comment saved!')
 
-        // Redirect after a short delay
+        // Redirect after a short delay; the button stays off, so a second click can't post it again
         setTimeout(() => {
           if (isReply && result.node_id) {
             // Redirect to the root thread
@@ -179,10 +183,10 @@ const DebatecommentEdit = ({ data }) => {
         }, 1000)
       } else {
         setError(result.error || 'Failed to save')
+        setSaving(false)
       }
     } catch (err) {
       setError('Network error: ' + err.message)
-    } finally {
       setSaving(false)
     }
   }

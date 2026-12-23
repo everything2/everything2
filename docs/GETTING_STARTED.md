@@ -104,6 +104,26 @@ Follow the [Coding Standards](coding-standards.md):
 - Use Moose for new OOP code
 - Run `perlcritic` before committing
 
+### More than one dev site at once
+
+`./docker/devbuild.sh --slot 2` builds a second site beside the first, with its own app, database and network, so two branches can be tested at the same time. It builds whatever directory you run it from, so give each git worktree a slot. The first build of a slot makes its database and takes about five minutes.
+
+| Slot | Site | MySQL | Containers |
+|---|---|---|---|
+| 1 (default) | http://localhost:9080 | 9306 | `e2devapp`, `e2devdb` |
+| 2 | http://localhost:9180 | 9406 | `e2devapp2`, `e2devdb2` |
+| N | 9080 + 100×(N−1) | 9306 + 100×(N−1) | `e2devappN`, `e2devdbN` |
+
+Run tests and tools against a slot through `tools/slot.sh`. Commands keep naming slot 1's containers and it points them at the slot:
+
+```bash
+./tools/slot.sh 2 npx playwright test tests/e2e/signin.spec.js
+./tools/slot.sh 2 docker exec e2devapp prove -I/var/libraries/lib/perl5 t/008_e2nodes.t
+./tools/slot.sh 2 ./tools/parallel-test.sh
+```
+
+`./docker/devbuild.sh --slot 2 --clean` removes that slot only. Each slot uses about 2 GB of memory. Sites on `localhost` share browser cookies whatever their port, so use a private window to be signed in to two of them.
+
 ### Docker Commands
 
 The `devbuild.sh` script intelligently manages both database and application containers.

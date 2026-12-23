@@ -6,7 +6,7 @@ extends 'Everything::API';
 
 sub routes
 {
-  return {"/" => "get"}
+  return {"/" => "get", "/logs" => "logs"}
 }
 
 sub get
@@ -19,6 +19,13 @@ sub get
     return [$self->HTTP_UNAVAILABLE];
   }
   return [$self->HTTP_OK, $writeups_out];
+}
+
+# The New Logs nodelet's list
+sub logs
+{
+  my ($self, $REQUEST) = @_;
+  return [$self->HTTP_OK, $self->APP->filtered_newlogs($REQUEST->user->NODEDATA)];
 }
 
 1;

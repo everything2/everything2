@@ -36,7 +36,7 @@ sub search {
     }
 
     # Pagination - parse early since message_recipients scope also needs it
-    my $limit = int($query->param('limit') || 20);
+    my $limit = $REQUEST->int_param('limit', 20);
     $limit = 20 if $limit < 1 || $limit > 100;
 
     # message_recipients scope has special handling
@@ -65,7 +65,7 @@ sub search {
         unless ($REQUEST->user->is_admin) {
             return [$self->HTTP_OK, { success => 0, error => 'permission_denied' }];
         }
-        my $group_id = int($query->param('group_id') || 0);
+        my $group_id = $REQUEST->int_param('group_id', 0);
         if ($scope eq 'nodegroup_addable' && !$group_id) {
             return [$self->HTTP_OK, {
                 success => 0,
@@ -76,7 +76,7 @@ sub search {
     }
 
     # For group_addable scope, we need the group_id to exclude current members
-    my $group_id = int($query->param('group_id') || 0);
+    my $group_id = $REQUEST->int_param('group_id', 0);
     if ($scope eq 'group_addable' && !$group_id) {
         return [$self->HTTP_OK, {
             success => 0,

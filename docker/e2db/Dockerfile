@@ -1,4 +1,5 @@
-FROM everything2/e2app
+ARG APP_IMAGE=everything2/e2app
+FROM ${APP_IMAGE}
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install mysql-server -y
 RUN mkdir -p /var/run/mysqld 
 RUN chown mysql:mysql /var/run/mysqld

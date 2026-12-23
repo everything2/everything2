@@ -322,7 +322,8 @@ sub remove_member {
     "from_node = $node_id AND to_node = $member_id AND linktype = $linktype_id"
   );
 
-  if ($result) {
+  # DBI answers a delete that matched nothing with "0E0", which is true
+  if (int($result || 0)) {
     return [$self->HTTP_OK, { success => 1, message => 'Member removed from category' }];
   }
   else {

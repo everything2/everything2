@@ -42,6 +42,12 @@ describe('AYearAgoToday with writeup rows (#4579)', () => {
     expect(screen.getByText(/entered on Nov 15, 2025/)).toBeInTheDocument()
   })
 
+  it('says the first page is the start, with no earlier range to link to', () => {
+    render(<AYearAgoToday data={page({ count: 120 })} />)
+    expect(screen.getByText('(start of list)')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/-50/)
+  })
+
   it('tolerates a missing parent and author (server sends null)', () => {
     render(<AYearAgoToday data={page({ nodes: [row({ parent: null, author: null })] })} />)
     expect(screen.getByText('(untitled)')).toBeInTheDocument()

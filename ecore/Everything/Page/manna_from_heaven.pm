@@ -10,7 +10,7 @@ sub buildReactData
 {
   my ($self, $REQUEST) = @_;
 
-  my $numdays = int($REQUEST->param("days")) || 30;
+  my $numdays = $REQUEST->int_param('days', 30);
   $numdays = 365 if($numdays > 365);
 
   my @writeups;

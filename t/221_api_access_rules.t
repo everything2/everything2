@@ -36,7 +36,7 @@ sub call {
 
 my $root   = $DB->getNode( 'root', 'user' );
 my $author = $DB->getNode( 'normaluser1', 'user' );
-my $stamp  = time();
+my $stamp  = 'zq' . time() . $$; # a word of its own: other tests put a bare time() in titles (#4913)
 my @created;
 
 sub make_draft {

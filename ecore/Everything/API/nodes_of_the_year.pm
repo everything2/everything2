@@ -37,8 +37,8 @@ sub list {
     my ($self, $REQUEST) = @_;
     my $DB = $self->DB;
 
-    my $wutype = abs(int($REQUEST->param('wutype') || 0));
-    my $count  = abs(int($REQUEST->param('count')  || 50));
+    my $wutype = abs($REQUEST->int_param('wutype', 0));
+    my $count  = abs($REQUEST->int_param('count', 50));
     $count = 50 if $count < 1 || $count > 500;   # clamp (bounds the LIMIT)
 
     my $orderby = $REQUEST->param('orderby') || 'cooled DESC,reputation DESC';

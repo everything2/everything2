@@ -16,16 +16,7 @@ sub display {
     my $doctext = $node->doctext // '';
     my $author = $self->DB->getNodeById($node->author_user);
 
-    # Determine if user can edit this document
-    # Editors can edit any document, authors can edit their own
-    my $can_edit = 0;
-    if (!$user->is_guest) {
-        if ($self->APP->isEditor($user->NODEDATA)) {
-            $can_edit = 1;
-        } elsif ($node->author_user == $user->node_id) {
-            $can_edit = 1;
-        }
-    }
+    my $can_edit = $node->can_edit($user);
 
     # If displaytype is 'edit' but user can't edit, fall back to display
     if ($displaytype eq 'edit' && !$can_edit) {

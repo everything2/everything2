@@ -109,6 +109,15 @@ sub BUILD
   return;
 }
 
+# A whole-number parameter, or $default when it's missing, zero or not a number. Leading digits
+# count ("25abc" is 25), as int() does, but without its warning: scanners send plenty of junk.
+sub int_param
+{
+  my ($self, $name, $default) = @_;
+  my ($number) = ($self->param($name) // '') =~ /\A\s*([+-]?[0-9]{1,15})/;
+  return $number && int($number) ? int($number) : ($default // 0);
+}
+
 sub POSTDATA
 {
   my $self = shift;

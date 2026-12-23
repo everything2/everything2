@@ -125,8 +125,8 @@ sub list_drafts {
     my $DB      = $self->DB;
 
     # Get pagination parameters from query string
-    my $limit  = int( $REQUEST->param('limit')  || 20 );
-    my $offset = int( $REQUEST->param('offset') || 0 );
+    my $limit  = $REQUEST->int_param('limit', 20);
+    my $offset = $REQUEST->int_param('offset', 0);
 
     # Sanity checks
     $limit  = 20 if $limit < 1 || $limit > 100;
@@ -236,7 +236,7 @@ sub search_drafts {
     }
 
     # Limit results
-    my $limit = int( $REQUEST->param('limit') || 20 );
+    my $limit = $REQUEST->int_param('limit', 20);
     $limit = 20 if $limit < 1;
     $limit = 50 if $limit > 50;
 

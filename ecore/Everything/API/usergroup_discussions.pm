@@ -65,7 +65,7 @@ sub list {
         push @usergroups, { node_id => int($ug_id), title => $ug->{title} };
     }
 
-    my $show_ug = int($REQUEST->param('show_ug') || 0);
+    my $show_ug = $REQUEST->int_param('show_ug', 0);
 
     if ($show_ug) {
         unless (grep { $_ == $show_ug } @mine) {
@@ -93,7 +93,7 @@ sub list {
 
     @nodes = sort { $b->{latesttime} <=> $a->{latesttime} } @nodes;
 
-    my $offset     = int($REQUEST->param('offset') || 0);
+    my $offset     = $REQUEST->int_param('offset', 0);
     my $limit      = 50;
     my $totalnodes = scalar(@nodes);
     my $nodesleft  = $totalnodes - $offset;

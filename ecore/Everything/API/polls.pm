@@ -73,8 +73,8 @@ sub list_polls {
     # Get query parameters
     my $status = $REQUEST->param('status')
       || 'active';    # 'active', 'new', 'current', 'closed'
-    my $startat = int( $REQUEST->param('startat') || 0 );
-    my $limit   = int( $REQUEST->param('limit')   || 8 );
+    my $startat = $REQUEST->int_param('startat', 0);
+    my $limit   = $REQUEST->int_param('limit', 8);
 
     # Build filter
     my $filter = {};

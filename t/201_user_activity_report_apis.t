@@ -20,23 +20,26 @@ use MockRequest;
 initEverything('development-docker');
 ok($DB, 'DB connection established');
 
-my $admin = sub { MockRequest->new(is_admin_flag => 1, is_guest_flag => 0, query_params => { %{$_[0] || {}} }) };
+my $admin = sub { MockRequest->new(is_admin_flag => 1, is_editor_flag => 1, is_guest_flag => 0, query_params => { %{$_[0] || {}} }) };
 my $nonadmin = sub { MockRequest->new(is_admin_flag => 0, is_guest_flag => 0, query_params => { %{$_[0] || {}} }) };
 
 #############################################################################
-# homenode_inspector -- admin only, goneunit whitelisted
+# homenode_inspector -- editors, goneunit whitelisted
 #############################################################################
 my $hi = Everything::API::homenode_inspector->new;
 is_deeply($hi->routes, { '/' => 'list' }, 'homenode_inspector: routes');
 
-is($hi->list($nonadmin->())->[1]{state}, 'admin', 'homenode_inspector: non-admin -> admin state');
+is($hi->list($nonadmin->())->[1]{state}, 'editor', 'homenode_inspector: refused below editor');
+my $editor = MockRequest->new(is_admin_flag => 0, is_editor_flag => 1, is_guest_flag => 0, query_params => {});
+is($hi->list($editor)->[1]{success}, 1, 'homenode_inspector: an editor gets the report, as before the port (#4667)');
 
 my $h = $hi->list($admin->({ gonetime => 0, goneunit => 'month', maxwus => 100 }));
 is($h->[1]{success}, 1, 'homenode_inspector: admin ok');
 ok(ref($h->[1]{items}) eq 'ARRAY', 'homenode_inspector: items array');
 ok(exists $h->[1]{total} && exists $h->[1]{total_pages}, 'homenode_inspector: pagination fields');
 is($h->[1]{filters}{goneunit}, 'MONTH', 'homenode_inspector: goneunit canonicalized');
-ok(exists $h->[1]{pole_id}, 'homenode_inspector: pole_id present');
+ok($h->[1]{pole_id}, "homenode_inspector: an admin gets the Hooked Pole's id, for its link");
+is($hi->list($editor)->[1]{pole_id}, undef, "homenode_inspector: ... and an editor, who can't open that page, doesn't");
 
 # a non-whitelisted goneunit (injection attempt) is rejected as a param error, never interpolated
 is($hi->list($admin->({ goneunit => 'month; DROP TABLE node' }))->[1]{state}, 'param',

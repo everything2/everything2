@@ -43,8 +43,8 @@ sub list_writeups {
     my $orderby = $REQUEST->param('orderby') || 'tstamp DESC';
     my $useraction = $REQUEST->param('useraction') || 'cooled';
     my $cooluser = $REQUEST->param('cooluser') || '';
-    my $limit = int($REQUEST->param('limit') || 50);
-    my $offset = int($REQUEST->param('offset') || 0);
+    my $limit = $REQUEST->int_param('limit', 50);
+    my $offset = $REQUEST->int_param('offset', 0);
 
     # Sanity checks
     $limit = 50 if $limit < 1 || $limit > 100;

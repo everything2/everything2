@@ -45,7 +45,7 @@ sub list {
     }
 
     my $interval    = 10;
-    my $next_weblog = int($REQUEST->param('nextweblog') || 0);
+    my $next_weblog = $REQUEST->int_param('nextweblog', 0);
     my $end_at      = $next_weblog > 0 ? $next_weblog : $interval;
     my $offset      = ($end_at == $interval) ? 0 : ($end_at - $interval);
     $offset = 0 if $offset < 0;

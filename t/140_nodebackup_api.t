@@ -59,6 +59,31 @@ is($r->[1]{success}, 0, 'dev environment refuses the backup');
 like($r->[1]{error}, qr/development environment|S3/i,
     'refusal explains S3 is unavailable in dev');
 
+#############################################################################
+# With storage (stood in for here): the link is given only once the file is there
+#############################################################################
+{
+    no warnings 'redefine';
+    my $works = 1;
+    my @sent;
+    local *Everything::Configuration::environment = sub { return 'test' };
+    local *Everything::S3::new = sub { return bless {}, 'Everything::S3' };
+    local *Everything::S3::upload_data = sub { push @sent, $_[1]; return $works };
+
+    $r = $api->create_backup($logged_in)->[1];
+    is($r->{success}, 1, 'a backup that was stored succeeds');
+    like($r->{downloadUrl}, qr/\Q$sent[0]\E\z/, '... with a link to it');
+
+    $works = 0;
+    $r = $api->create_backup($logged_in)->[1];
+    is($r->{success}, 0, 'one that could not be stored does not');
+    like($r->{error}, qr/could not be saved/, '... and says so');
+    ok(!exists $r->{downloadUrl}, '... without a dead link');
+
+    local *Everything::S3::new = sub { return };
+    is($api->create_backup($logged_in)->[1]{success}, 0, 'nor with no storage to reach');
+}
+
 done_testing();
 
 =head1 NAME

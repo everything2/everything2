@@ -80,7 +80,7 @@ const QuickRename = ({ data }) => {
     }
   }
 
-  const filledCount = renames.filter(r => r.from.trim() || r.to.trim()).length
+  const filledCount = renames.filter(r => r.from.trim() && r.to.trim()).length
 
   return (
     <div className="quick-rename">
@@ -110,7 +110,6 @@ const QuickRename = ({ data }) => {
                 {results.results?.map((r, i) => (
                   <li key={i} style={{ color: getStatusColor(r.status), marginBottom: '4px' }}>
                     <strong>{r.from}</strong> → <strong>{r.to}</strong>: {r.message}
-                    {r.repairSuccess === false && ' (repair failed)'}
                   </li>
                 ))}
               </ul>

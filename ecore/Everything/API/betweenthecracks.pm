@@ -58,7 +58,7 @@ sub search {
     }
 
     # Parse parameters
-    my $max_votes = int($REQUEST->param('max_votes') || 5);
+    my $max_votes = $REQUEST->int_param('max_votes', 5);
     $max_votes = 5 if $max_votes <= 0;
     $max_votes = 10 if $max_votes > 10;
 

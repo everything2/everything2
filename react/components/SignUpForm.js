@@ -62,9 +62,10 @@ const SignUpForm = ({
   const [confirmEmail, setConfirmEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [recaptchaReady, setRecaptchaReady] = useState(!useRecaptcha)
+  const [recaptchaBlocked, setRecaptchaBlocked] = useState(false) // often an ad blocker
 
   // Username availability state
-  const [usernameStatus, setUsernameStatus] = useState('idle') // idle, checking, available, taken, invalid
+  const [usernameStatus, setUsernameStatus] = useState('idle') // idle, checking, available, taken, invalid, unchecked
   const [usernameProblemText, setUsernameProblemText] = useState('') // which rule an invalid name breaks (#4693)
   const [usernameCheckTimeout, setUsernameCheckTimeout] = useState(null)
 
@@ -99,7 +100,8 @@ const SignUpForm = ({
     script.onload = markReady
     script.onerror = () => {
       console.error('Failed to load reCAPTCHA script')
-      setRecaptchaReady(true) // Allow submission, server will reject
+      setRecaptchaBlocked(true)
+      setRecaptchaReady(true) // so pressing the button can say why
     }
 
     document.head.appendChild(script)
@@ -136,7 +138,7 @@ const SignUpForm = ({
       }
     } catch (err) {
       console.error('Username check failed:', err)
-      setUsernameStatus('idle')
+      setUsernameStatus('unchecked') // signing up checks it again
     }
   }, [])
 
@@ -180,7 +182,7 @@ const SignUpForm = ({
   // Check if form is valid
   const isFormValid = () => {
     if (!recaptchaReady) return false
-    if (!username || usernameStatus !== 'available') return false
+    if (!username || !['available', 'unchecked'].includes(usernameStatus)) return false
     if (!password || !passwordsMatch) return false
     if (!email) return false
     if (showConfirmEmail && !emailsMatch) return false
@@ -196,7 +198,7 @@ const SignUpForm = ({
       newErrors.username = usernameProblemMessage(problem)
     } else if (usernameStatus === 'taken') {
       newErrors.username = 'Username is already taken'
-    } else if (usernameStatus !== 'available') {
+    } else if (usernameStatus !== 'available' && usernameStatus !== 'unchecked') {
       newErrors.username = 'Please wait for username check to complete'
     }
 
@@ -233,7 +235,6 @@ const SignUpForm = ({
     const errorMessages = {
       username_taken: 'That username is already taken. Please choose another.',
       invalid_password: 'Password is required',
-      invalid_email: 'Please enter a valid email address',
       email_spam: 'Sign up rejected. Please contact support.',
       email_locked: 'Sign up rejected. Please contact support.',
       ip_blacklisted: 'Sign up rejected. Please contact support.',
@@ -264,7 +265,9 @@ const SignUpForm = ({
         const recaptcha = window.grecaptcha?.enterprise || window.grecaptcha
         if (!recaptcha) {
           setIsSubmitting(false)
-          setServerError('reCAPTCHA is still loading. Please try again.')
+          setServerError(recaptchaBlocked
+            ? "The reCAPTCHA check couldn't load, and we can't sign you up without it. If you use an ad or script blocker, allow google.com and gstatic.com here, then reload the page."
+            : 'reCAPTCHA is still loading. Please try again.')
           return
         }
 
@@ -368,11 +371,11 @@ const SignUpForm = ({
           />
           {renderUsernameStatus()}
         </div>
-        {(usernameStatus === 'taken' || usernameStatus === 'invalid' || errors.username) && (
+        {(['taken', 'invalid', 'unchecked'].includes(usernameStatus) || errors.username) && (
           <div className="signup-form__field-error">
             {usernameStatus === 'taken' ? 'Username is already taken' :
              usernameStatus === 'invalid' ? usernameProblemText :
-             errors.username}
+             errors.username || "Couldn't check this name just now. We'll check it when you sign up."}
           </div>
         )}
 
@@ -460,11 +463,11 @@ const SignUpForm = ({
           />
           {renderUsernameStatus()}
         </label>
-        {(usernameStatus === 'taken' || usernameStatus === 'invalid' || errors.username) && (
+        {(['taken', 'invalid', 'unchecked'].includes(usernameStatus) || errors.username) && (
           <div className="signup-form__field-error">
             {usernameStatus === 'taken' ? 'Username is already taken' :
              usernameStatus === 'invalid' ? usernameProblemText :
-             errors.username}
+             errors.username || "Couldn't check this name just now. We'll check it when you sign up."}
           </div>
         )}
       </div>

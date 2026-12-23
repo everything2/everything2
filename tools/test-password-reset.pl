@@ -83,7 +83,8 @@ unless ($href) {
 }
 ( my $link = $href ) =~ s/&amp;/&/g;
 my $host = $Everything::CONF->canonical_web_server;
-$link =~ s{^https?://\Q$host\E}{http://localhost:9080};
+my $port = $ENV{E2_DEV_PORT} || 9080;    # set by docker/devbuild.sh --slot
+$link =~ s{^https?://\Q$host\E}{http://localhost:$port};
 
 print '-' x 60, "\nCOPY-PASTE URL\n", '-' x 60, "\n\n$link\n\n";
 print "Open it, enter the new password, then log in as $username with it.\n" unless $sent_only;

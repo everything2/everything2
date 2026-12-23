@@ -9,7 +9,7 @@ import { test, expect } from '@playwright/test'
 
 test('votesafety preference persists across page loads', async ({ page }) => {
   // Login as e2e_admin
-  await page.goto('http://localhost:9080/')
+  await page.goto('/')
 
   // Expand Sign In nodelet if collapsed
   const signInHeader = page.locator('h2:has-text("Sign In")')
@@ -31,7 +31,7 @@ test('votesafety preference persists across page loads', async ({ page }) => {
   await page.waitForSelector('#epicenter', { timeout: 10000 })
 
   // Navigate to Settings
-  await page.goto('http://localhost:9080/title/Settings')
+  await page.goto('/title/Settings')
   await page.waitForLoadState('load')
 
   // Wait for React Settings page to render

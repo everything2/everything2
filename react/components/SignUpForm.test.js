@@ -51,3 +51,50 @@ describe('SignUpForm email limit', () => {
     }
   })
 })
+
+describe('SignUpForm when something outside fails', () => {
+  const change = (placeholder, value) => fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } })
+  const fill = async () => {
+    change('Username', 'new comer')
+    change('Password', 'fake-password')
+    change('Confirm Password', 'fake-password')
+    change('Email', 'newcomer@example.com')
+    await act(async () => { jest.advanceTimersByTime(600) })
+  }
+  const submit = () => act(async () => { fireEvent.submit(document.querySelector('form')) })
+  const signups = () => global.fetch.mock.calls.filter(([url]) => url === '/api/signup')
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+    jest.restoreAllMocks()
+    delete global.fetch
+    document.head.querySelectorAll('script[src*="recaptcha"]').forEach((s) => s.remove())
+  })
+
+  it("can still sign up when the name couldn't be checked", async () => {
+    global.fetch = jest.fn((url) => url === '/api/signup'
+      ? Promise.resolve({ ok: true, json: async () => ({ success: 1, username: 'new comer', linkvalid: 7 }) })
+      : Promise.reject(new Error('offline')))
+    const onSuccess = jest.fn()
+    render(<SignUpForm compact showConfirmEmail={false} onSuccess={onSuccess} />)
+    await fill()
+    expect(screen.getByText(/Couldn't check this name just now/)).toBeInTheDocument()
+    expect(screen.getByRole('button')).toBeEnabled()
+    await submit()
+    expect(onSuccess).toHaveBeenCalledWith({ username: 'new comer', linkValid: 7, email: 'newcomer@example.com' })
+  })
+
+  it('says what to do when reCAPTCHA is blocked', async () => {
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ available: 1 }) }))
+    render(<SignUpForm compact showConfirmEmail={false} useRecaptcha recaptchaKey="fake-site-key" />)
+    await fill()
+    fireEvent.error(document.head.querySelector('script[src*="recaptcha"]'))
+    await submit()
+    expect(signups()).toHaveLength(0)
+    expect(screen.getByText(/allow google.com and gstatic.com here, then reload/)).toBeInTheDocument()
+  })
+})

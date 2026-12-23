@@ -27,6 +27,7 @@ E2 is a 1999-vintage Perl/MySQL community writing site mid-modernization: PSGI/S
 | Apache logs | `/var/log/apache2/error.log` is **always empty** in dev. All app logging goes to `/tmp/development.log` (`docker exec e2devapp tail -f /tmp/development.log`). |
 | HTML testing | `curl` only returns server-rendered scaffolding; React mounts client-side. Use `tools/browser-debug.js` (it has `--help`). curl is fine for liveness or pure JSON API checks. |
 | Container names | `e2devapp` (Apache+app), `e2devdb` (MySQL). |
+| More than one dev site | `./docker/devbuild.sh --slot 2` builds the directory you're in (e.g. a git worktree) as a second site with its own database, on port 9180 (slot N: 9080 + 100×(N−1)). Run tests and tools against it with `./tools/slot.sh 2 <command>`; the names in the command stay `e2devapp`/`e2devdb`. |
 | MySQL access | `docker exec -it e2devdb mysql -u root -pblah everything` |
 
 **Test users**: `root` / `genericdev` / `genericeditor` / `genericchanop` use password `blah`. The `e2e_*` user family (`e2e_admin`, `e2e_editor`, `e2e_user`, etc.) uses password `test123`. `normaluser1` through `normaluser30` use `blah`. Full list in `tools/seeds.pl`.

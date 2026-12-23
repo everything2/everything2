@@ -125,6 +125,30 @@ subtest 'podcasts update - guest denied' => sub {
     is($result->[0], 401, "HTTP 401 Unauthorized for guest");
 };
 
+subtest 'podcasts update - publication date' => sub {
+    my $podcast_id = create_test_podcast("Test Podcast Date " . time());
+    my $save = sub {
+        my ($pubdate) = @_;
+        return $podcasts_api->update(MockRequest->new(
+            node_id => $admin_user->{node_id}, title => $admin_user->{title}, is_admin_flag => 1,
+            nodedata => $admin_user, request_method => 'POST', postdata => { pubdate => $pubdate },
+        ), $podcast_id)->[1];
+    };
+    my $stored = sub { return $DB->sqlSelect('pubdate', 'podcast', "podcast_id=$podcast_id") };
+
+    foreach my $bad ('', 'soon', '2026-13-01', '2026-02-30', '2026-01-01 25:00:00', "2026-01-01\n") {
+        my $r = $save->($bad);
+        is($r->{success}, 0, "'$bad' is refused");
+        like($r->{error}, qr/must be a date/, '... with the reason');
+    }
+    is($stored->(), '2026-01-01 00:00:00', 'and the stored date is untouched');
+
+    is($save->('2026-02-03 04:05:06')->{success}, 1, 'a date and time is saved');
+    is($stored->(), '2026-02-03 04:05:06', '... as given');
+    is($save->('2026-02-04')->{success}, 1, 'so is a date alone');
+    is($stored->(), '2026-02-04 00:00:00', '... from midnight');
+};
+
 subtest 'podcasts update - podcast not found' => sub {
     my $req = MockRequest->new(
         node_id => $admin_user->{node_id},
@@ -434,6 +458,31 @@ subtest 'recordings create - title too long rejected' => sub {
 
     is($result->[1]->{success}, 0, "Long title rejected");
     like($result->[1]->{error}, qr/too long/i, "Error mentions too long");
+};
+
+subtest 'recordings update - half a writeup is refused, neither clears it' => sub {
+    $DB->sqlInsert('node', { title => 'Test Recording Link ' . time(), type_nodetype => $recording_type->{node_id},
+        author_user => $admin_user->{node_id}, -createtime => 'now()' });
+    my $id = $DB->{dbh}->last_insert_id(undef, undef, 'node', 'node_id');
+    $DB->sqlInsert('recording', { recording_id => $id, link => 'https://example.com/r.mp3', recording_of => 123 });
+    push @created_recordings, $id;
+    my $save = sub {
+        my (%names) = @_;
+        return $recordings_api->update(MockRequest->new(
+            node_id => $admin_user->{node_id}, title => $admin_user->{title}, is_admin_flag => 1,
+            nodedata => $admin_user, request_method => 'POST', postdata => \%names,
+        ), $id)->[1];
+    };
+    my $stored = sub { return $DB->sqlSelect('recording_of', 'recording', "recording_id=$id") };
+
+    foreach my $half ({ writeup_author => '', writeup_title => 'Tea' }, { writeup_author => 'root', writeup_title => ' ' }) {
+        my $r = $save->(%$half);
+        is($r->{success}, 0, 'one without the other is refused');
+        like($r->{error}, qr/both the writeup author and the writeup title/, '... with the reason');
+    }
+    is($stored->(), 123, 'and the writeup stays linked');
+    is($save->(writeup_author => '', writeup_title => '')->{success}, 1, 'both empty is saved');
+    is($stored->(), 0, '... and unlinks it');
 };
 
 done_testing();

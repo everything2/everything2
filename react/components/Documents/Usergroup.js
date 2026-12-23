@@ -53,6 +53,8 @@ const Usergroup = ({ data, user, e2 }) => {
   const handleMemberUpdate = (updatedData) => {
     if (updatedData?.group) {
       setMembers(updatedData.group)
+      const newOwner = updatedData.group.find(m => m.is_owner)
+      if (newOwner) setCurrentOwner({ node_id: newOwner.node_id, title: newOwner.title })
     }
   }
 
@@ -131,18 +133,7 @@ const Usergroup = ({ data, user, e2 }) => {
 
       if (result.success) {
         setMessage({ type: 'success', text: result.message || 'Ownership transferred successfully' })
-        // Update members list if returned (includes updated is_owner flags)
-        if (result.group) {
-          setMembers(result.group)
-          // Find the new owner from the group and update owner state
-          const newOwnerMember = result.group.find(m => m.is_owner)
-          if (newOwnerMember) {
-            setCurrentOwner({
-              node_id: newOwnerMember.node_id,
-              title: newOwnerMember.title
-            })
-          }
-        }
+        handleMemberUpdate(result)
         // Clear the form field
         e.target.new_leader.value = ''
         setTimeout(() => setMessage(null), 3000)
@@ -289,8 +280,8 @@ const Usergroup = ({ data, user, e2 }) => {
         </div>
       )}
 
-      {/* Editor tools - owner change */}
-      {!!userData.is_editor && (
+      {/* Owner change: the API takes it from admins and the owner, who also has the member editor */}
+      {!!(userData.is_admin || (userData.is_editor && owner?.node_id === userData.node_id)) && (
         <div className="usergroup-admin-panel usergroup-admin-panel--editor">
           <form onSubmit={handleOwnerChange} className="usergroup-editor-form">
             <span>

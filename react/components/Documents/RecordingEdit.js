@@ -416,7 +416,11 @@ const RecordingEdit = ({ data }) => {
           <label className="recording-edit__label">Writeup Author:</label>
           <UserSearchField
             value={formData.writeup_author}
-            onChange={(value) => handleChange('writeup_author', value)}
+            onChange={(value) => {
+              handleChange('writeup_author', value)
+              // No author, no writeup: leaving its title behind would block the change
+              if (!value) handleChange('writeup_title', '')
+            }}
             placeholder="Search for author..."
           />
         </div>

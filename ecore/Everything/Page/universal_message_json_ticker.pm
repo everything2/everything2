@@ -39,7 +39,7 @@ sub display {
     my $query = $REQUEST->cgi;
 
     # Sanitize msglimit to prevent SQL injection
-    my $msglimit = int($query->param("msglimit") || 0);
+    my $msglimit = $REQUEST->int_param('msglimit', 0);
     if ($msglimit !~ /^[0-9]*$/) {
         $msglimit = 0;
     }

@@ -164,6 +164,7 @@ const EverythingPollDirectory = ({ user }) => {
 
   const openDeleteModal = (poll) => {
     setPollToDelete(poll)
+    setIsDeleting(false)
     setDeleteModalOpen(true)
     setError(null)
   }

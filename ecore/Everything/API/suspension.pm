@@ -164,7 +164,7 @@ sub suspend_user
   }
 
   my $sustype = $DB->getNodeById($sustype_id);
-  unless ($sustype) {
+  unless ($sustype && $sustype->{type}{title} eq 'sustype') {
     return [$self->HTTP_NOT_FOUND, {
       error => 'Suspension type not found',
       message => 'Invalid suspension type ID'
@@ -260,7 +260,7 @@ sub unsuspend_user
   }
 
   my $sustype = $DB->getNodeById($sustype_id);
-  unless ($sustype) {
+  unless ($sustype && $sustype->{type}{title} eq 'sustype') {
     return [$self->HTTP_NOT_FOUND, {
       error => 'Suspension type not found',
       message => 'Invalid suspension type ID'
@@ -281,8 +281,10 @@ sub unsuspend_user
     "suspension_user = $target_user->{node_id} AND suspension_sustype = $sustype_id"
   );
 
-  unless ($deleted) {
-    return [$self->HTTP_BAD_REQUEST, {
+  # DBI answers a delete that matched nothing with "0E0", which is true
+  unless (int($deleted || 0)) {
+    return [$self->HTTP_OK, {
+      success => 0,
       error => 'Not suspended',
       message => "$target_user->{title} is not suspended from $sustype->{title}"
     }];

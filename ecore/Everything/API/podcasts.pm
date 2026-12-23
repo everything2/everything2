@@ -1,6 +1,7 @@
 package Everything::API::podcasts;
 
 use Moose;
+use Time::Local qw(timegm);
 extends 'Everything::API';
 
 # API for managing podcasts
@@ -80,7 +81,12 @@ sub update {
 
     # Update pubdate if provided
     if (exists $data->{pubdate}) {
-        $node->{pubdate} = $data->{pubdate} // '';
+        my $pubdate = $data->{pubdate} // '';
+        my ($y, $m, $d) = $pubdate =~ /\A([12][0-9]{3})-([0-9]{2})-([0-9]{2})(?:[ T](?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?)?\z/;
+        unless ($y && eval { timegm(0, 0, 0, $d, $m - 1, $y); 1 }) {    # timegm dies on a day the month doesn't have
+            return [$self->HTTP_OK, {success => 0, error => 'Publication date must be a date, like 2026-01-31 or 2026-01-31 12:00:00'}];
+        }
+        $node->{pubdate} = $pubdate;
         push @updated_fields, 'pubdate';
     }
 

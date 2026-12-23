@@ -22,7 +22,7 @@ my @chrome    = Everything::PageState->chrome_keys;
 my @content   = Everything::PageState->content_keys;
 my @ambiguous = Everything::PageState->ambiguous_keys;
 
-is(scalar(@chrome),    34, 'chrome manifest has 34 keys');
+is(scalar(@chrome),    35, 'chrome manifest has 35 keys');
 is(scalar(@content),   10, 'content manifest has 10 keys');
 is(scalar(@ambiguous),  2, 'ambiguous set has 2 keys (bounties, otherUsersData)');
 
@@ -30,7 +30,7 @@ my %seen;
 $seen{$_}++ for (@chrome, @content, @ambiguous);
 my @dupes = grep { $seen{$_} > 1 } keys %seen;
 is_deeply(\@dupes, [], 'no key is classified into more than one bucket');
-is(scalar(keys %seen), 46, 'manifest covers exactly 46 distinct blob keys');
+is(scalar(keys %seen), 47, 'manifest covers exactly 47 distinct blob keys');
 
 # The exact key inventory of buildNodeInfoStructure (Application.pm:6787), captured
 # 2026-06-10. If buildNodeInfoStructure gains/loses a key, this list and the manifest
@@ -39,13 +39,13 @@ my @blob_keys = qw(
     architecture assets_location bounties chatterbox contentData currentNodeId
     currentNodeTitle currentPoll currentUserId daylogLinks developerNodelet
     display_prefs epicenter favoriteWriteups forReviewData guest hasMessagesNodelet
-    lastCommit masterControl messagesData neglectedDrafts newWriteups news
+    lastCommit masterControl messagesData neglectedDrafts newLogs newWriteups news
     nodeCategories node_id nodetype node nonodeletcollapser noquickvote noteletData
     notificationsData otherUsersData pageheader personalLinks quickRefSearchTerm
     randomNodes reactPageMode recaptcha recentNodes statistics title use_local_assets
     usergroupData user coolnodes staffpicks
 );
-is(scalar(@blob_keys), 46, 'reference blob inventory is 46 keys');
+is(scalar(@blob_keys), 47, 'reference blob inventory is 47 keys');
 
 #############################################################################
 # unclassified_keys: the migration safety net

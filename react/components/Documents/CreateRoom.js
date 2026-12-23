@@ -7,7 +7,7 @@ import React, { useState } from 'react';
  * Requires a minimum level, admin status, or chanop privileges.
  * Uses the /api/chatroom/create_room endpoint.
  */
-const CreateRoom = ({ data, e2 }) => {
+const CreateRoom = ({ data }) => {
   const {
     can_create = false,
     is_suspended = false,
@@ -62,9 +62,9 @@ const CreateRoom = ({ data, e2 }) => {
         setRoomName('');
         setDescription('');
 
-        // Update global e2 state if otherUsersData is returned
-        if (json.otherUsersData && e2?.updateOtherUsersData) {
-          e2.updateOtherUsersData(json.otherUsersData);
+        // Tell the sidebar, which now has them in the new room
+        if (json.otherUsersData) {
+          window.dispatchEvent(new CustomEvent('e2:otherUsersUpdate', { detail: json }));
         }
       }
     } catch (err) {

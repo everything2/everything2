@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import UserDisplay from './UserDisplay'
 
 // Mock child components that pull in network/state we don't care about for
@@ -164,5 +164,109 @@ describe('UserDisplay daily votes and C!s (#4659)', () => {
   it('shows nothing when the server leaves them out (someone else, or hidevotedata)', () => {
     render(<UserDisplay {...baseProps} />)
     expect(screen.queryByText('your daily votes and C!s')).not.toBeInTheDocument()
+  })
+})
+
+// The star posts to /api/favorites, the cure to /api/user/cure (#4779)
+describe('UserDisplay actions', () => {
+  const roles = { is_guest: 0, is_editor: 0, is_chanop: 0, is_admin: 0 }
+  const page = ({ viewer, ...o } = {}) => render(
+    <UserDisplay {...baseProps} data={{ ...baseProps.data, is_own: 0, is_infected: 0, is_favorited: 0, ...o, viewer: { ...roles, ...viewer } }} />
+  )
+  const reply = (body) => Promise.resolve({ ok: true, status: 200, json: async () => body })
+  const button = (name) => screen.getByRole('button', { name })
+  const click = (name) => act(async () => { fireEvent.click(button(name)) })
+  const cutOff = () => Promise.reject(new Error('offline'))
+
+  beforeEach(() => { jest.spyOn(console, 'error').mockImplementation(() => {}) })
+  afterEach(() => { jest.restoreAllMocks(); delete global.fetch })
+
+  describe('favorite', () => {
+    const favorited = (is_favorited) => reply({ success: 1, node_id: 1, title: 'Oolong', is_favorited })
+    const requests = () => global.fetch.mock.calls.map(([url, o]) => [o.method, url])
+
+    it('favorites, then unfavorites', async () => {
+      global.fetch = jest.fn().mockReturnValueOnce(favorited(1)).mockReturnValueOnce(favorited(0))
+      page()
+      expect(button('Favorite')).toHaveAttribute('title', "Get notifications for Oolong's writeups")
+      await click('Favorite')
+      expect(button('Favorited')).toHaveAttribute('title', "Stop notifications for Oolong's writeups")
+      await click('Favorited')
+      expect(button('Favorite')).toBeInTheDocument()
+      expect(requests()).toEqual([
+        ['POST', '/api/favorites/1/action/favorite'],
+        ['POST', '/api/favorites/1/action/unfavorite'],
+      ])
+    })
+
+    it('starts from what the server says', async () => {
+      global.fetch = jest.fn(() => favorited(0))
+      page({ is_favorited: 1 })
+      await click('Favorited')
+      expect(requests()).toEqual([['POST', '/api/favorites/1/action/unfavorite']])
+    })
+
+    it.each([
+      ['refused', () => reply({ success: 0, error: 'User not found' }), 'User not found'],
+      ['cut off', cutOff, 'Network error while changing your favorites'],
+    ])("doesn't light the star when the request is %s, says why, and can try again", async (_, failure, text) => {
+      global.fetch = jest.fn().mockImplementationOnce(failure).mockReturnValueOnce(favorited(1))
+      page()
+      await click('Favorite')
+      expect(button('Favorite')).toBeEnabled()
+      expect(screen.getByRole('alert')).toHaveTextContent(text)
+      await click('Favorite')
+      expect(button('Favorited')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it.each([
+      ['your own homenode', { is_own: 1 }],
+      ['guests', { viewer: { is_guest: 1 } }],
+    ])('has no star for %s', (_, o) => {
+      page(o)
+      expect(screen.queryByRole('button', { name: /favorite/i })).toBeNull()
+    })
+  })
+
+  describe('curing an infection', () => {
+    const admin = { is_editor: 1, is_admin: 1 }
+    const cured = () => reply({ success: 1, message: 'Infection cured for user Oolong', username: 'Oolong' })
+
+    it('sends the user and takes the warning down', async () => {
+      global.fetch = jest.fn(cured)
+      page({ is_infected: 1, viewer: admin })
+      expect(screen.getByText('infected')).toBeInTheDocument()
+      await click('Cure Infection')
+      expect(global.fetch).toHaveBeenCalledTimes(1)
+      const [url, options] = global.fetch.mock.calls[0]
+      expect(url).toBe('/api/user/cure')
+      expect(options.method).toBe('POST')
+      expect(JSON.parse(options.body)).toEqual({ user_id: 1 })
+      expect(screen.queryByText('infected')).toBeNull()
+      expect(screen.getByText('Infection cured successfully')).toBeInTheDocument()
+    })
+
+    it.each([
+      ["the server's reason", () => reply({ success: 0, error: 'User is not infected' }), 'User is not infected'],
+      ['a network failure', cutOff, 'Network error while curing infection'],
+    ])('shows %s, keeps the warning and can try again', async (_, failure, message) => {
+      global.fetch = jest.fn().mockImplementationOnce(failure).mockImplementationOnce(cured)
+      page({ is_infected: 1, viewer: admin })
+      await click('Cure Infection')
+      expect(screen.getByText(message)).toBeInTheDocument()
+      expect(screen.getByText('infected')).toBeInTheDocument()
+      await click('Cure Infection')
+      expect(screen.queryByText('infected')).toBeNull()
+    })
+
+    it('warns editors without offering the cure, and tells members nothing', () => {
+      const { unmount } = page({ is_infected: 1, viewer: { is_editor: 1 } })
+      expect(screen.getByText('infected')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Cure Infection' })).toBeNull()
+      unmount()
+      page({ is_infected: 1 })
+      expect(screen.queryByText('infected')).toBeNull()
+    })
   })
 })

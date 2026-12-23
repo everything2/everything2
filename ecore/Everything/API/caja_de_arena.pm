@@ -43,11 +43,11 @@ sub list {
     }
     $gonesince = "$gnum $gunit";
 
-    my $showlength = int($REQUEST->param('showlength') // 1000);
+    my $showlength = $REQUEST->int_param('showlength', 1000);
     $showlength = 1000 if $showlength < 100 || $showlength > 5000;
     my $published = $REQUEST->param('published') ? 1 : 0;
     my $extlinks  = $REQUEST->param('extlinks') ? 1 : 0;
-    my $page = int($REQUEST->param('page') || 1);
+    my $page = $REQUEST->int_param('page', 1);
     $page = 1 if $page < 1;
 
     my $pole = $DB->getNode('The Old Hooked Pole', 'restricted_superdoc');

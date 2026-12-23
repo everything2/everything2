@@ -32,8 +32,8 @@ sub list {
 
     return [$self->HTTP_OK, { success => 0, state => 'admin' }] unless $USER->is_admin;
 
-    my $offset     = int($REQUEST->param('offset') || 0);
-    my $limit      = int($REQUEST->param('limit')  || 100);
+    my $offset     = $REQUEST->int_param('offset', 0);
+    my $limit      = $REQUEST->int_param('limit', 100);
     my $heavenuser = $REQUEST->param('heavenuser');
     $heavenuser = defined($heavenuser) ? $heavenuser : '';
     $offset = 0   if $offset < 0;

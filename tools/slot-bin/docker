@@ -1,0 +1,12 @@
+#!/bin/bash
+# Stands in for docker while tools/slot.sh runs something: the specs and tools name slot 1's
+# containers (e2devapp, e2devdb), so point those at the slot being used.
+args=()
+for arg in "$@"; do
+  case $arg in
+    e2devapp|e2devdb) args+=("$arg$E2_SLOT_SUFFIX") ;;
+    e2devapp:*|e2devdb:*) args+=("${arg%%:*}$E2_SLOT_SUFFIX:${arg#*:}") ;; # docker cp
+    *) args+=("$arg") ;;
+  esac
+done
+exec "$E2_REAL_DOCKER" "${args[@]}"

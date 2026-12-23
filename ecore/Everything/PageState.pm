@@ -30,7 +30,7 @@ our @CHROME_KEYS = qw(
     epicenter messagesData notificationsData personalLinks favoriteWriteups
     chatterbox developerNodelet
     masterControl neglectedDrafts forReviewData
-    newWriteups news randomNodes recentNodes statistics daylogLinks currentPoll
+    newWriteups news randomNodes recentNodes statistics daylogLinks newLogs currentPoll
     coolnodes staffpicks
 );
 

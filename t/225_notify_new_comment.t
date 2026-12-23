@@ -94,7 +94,7 @@ my $args = from_json($args_json);
 is($args->{node_id}, $reply_id, 'args carry the reply as node_id');
 is($args->{root}, $debate_id, 'args carry the discussion as root');
 my $text = Everything::Delegation::notification::newcomment($DB, $APP, $args);
-like($text, qr/^\[\Q$replier->{title}\E\] replied in \[\Q$debate_title\E\]$/, 'renders who replied and in which discussion');
+like($text, qr/^\[\Q$replier->{title}\E\[user\]\] replied in \[\Q$debate_title\E\[debate\]\]$/, 'renders who replied and in which discussion');
 ok(Everything::Delegation::notification::newcomment_is_valid($DB, $APP, $args), 'passes the newcomment validity check');
 
 # A reply that's gone no longer shows.

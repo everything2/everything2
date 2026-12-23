@@ -300,13 +300,10 @@ SKIP: {
         ok($seclog_unsuspend && $seclog_unsuspend->{seclog_details} =~ /unsuspended/, 'Security log entry created for unsuspension');
     }
 
-    # Try to unsuspend again (should fail - not suspended)
-    # Note: Due to MySQL DBI returning "0E0" (zero but true) for DELETE with no rows,
-    # the API may incorrectly report success. This test documents actual behavior.
+    # Nothing left to lift: say so, rather than reporting (and logging) a repeal
     $result = $api->unsuspend_user($admin_request);
-    is($result->[0], $api->HTTP_OK, "Double unsuspend returns HTTP 200");
-    # The API currently doesn't properly detect when no suspension existed
-    # This is expected behavior (bug) - sqlDelete returns "0E0" which is truthy
+    is($result->[1]{success}, 0, "Lifting it a second time is not a success");
+    is($result->[1]{error}, 'Not suspended', '... and says why');
 }
 
 #############################################################################

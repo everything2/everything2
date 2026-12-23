@@ -42,8 +42,8 @@ sub list {
 
     my $uid = int($target_user->{node_id});
 
-    my $start = int($REQUEST->param('start') || 0);
-    my $limit = int($REQUEST->param('limit') || 50);
+    my $start = $REQUEST->int_param('start', 0);
+    my $limit = $REQUEST->int_param('limit', 50);
     $limit = 100 if $limit > 100;
     $limit = 50  if $limit < 1;
     $start = 0   if $start < 0;

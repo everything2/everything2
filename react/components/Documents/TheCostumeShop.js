@@ -16,7 +16,7 @@ const TheCostumeShop = ({ data, user }) => {
   // Viewer identity reads from the global user prop, not page contentData (#4390)
   const isAdmin = !!user?.admin
   const isEditor = !!user?.editor
-  const userGP = user?.gp ?? 0
+  const [userGP, setUserGP] = useState(user?.gp ?? 0)
 
   const [costume, setCostume] = useState('')
   const [loading, setLoading] = useState(false)
@@ -44,6 +44,10 @@ const TheCostumeShop = ({ data, user }) => {
         setSuccess(result.message)
         setNewCostume(result.newCostume)
         setCostume('')
+        if (result.newGP !== undefined) {
+          setUserGP(result.newGP)
+          window.dispatchEvent(new CustomEvent('e2:userUpdate', { detail: { gp: result.newGP } }))
+        }
       } else {
         setError(result.error || 'Something went wrong')
       }

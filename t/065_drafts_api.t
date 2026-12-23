@@ -100,6 +100,8 @@ my $idea_writeuptype = $DB->getNode( 'idea', 'writeuptype' );
         return;
     }
 
+    sub int_param { require Everything::Request; goto &Everything::Request::int_param }
+
     sub set_params {
         my ( $self, $params ) = @_;
         $self->{params} = $params;

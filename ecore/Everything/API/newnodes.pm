@@ -33,7 +33,7 @@ sub list {
     # int() strips anything non-numeric; clamp to a sane window (1..1024). Never
     # interpolate a user-supplied count into SQL unbounded.
     my $max_records = 1024;
-    my $records = int($REQUEST->param('records') || 25);
+    my $records = $REQUEST->int_param('records', 25);
     $records = 1            if $records < 1;
     $records = $max_records if $records > $max_records;
 

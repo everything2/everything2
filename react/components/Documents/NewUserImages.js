@@ -92,17 +92,15 @@ const ImageCard = ({ image, onApprove, onDelete }) => {
 }
 
 const NewUserImages = ({ data }) => {
-  const { images: initialImages, count } = data?.newUserImages || { images: [], count: 0 }
-  const [images, setImages] = useState(initialImages)
-
-  const handleProcessed = useCallback((id) => {
-    // We keep the card visible but mark it as processed via the component state
-  }, [])
+  const { images, count } = data?.newUserImages || { images: [], count: 0 }
+  // The card stays on the page, marked as done
+  const [pending, setPending] = useState(count)
+  const handleProcessed = useCallback(() => setPending((n) => n - 1), [])
 
   return (
     <div className="new-user-images">
       <div className="new-user-images__header">
-        <div className="new-user-images__count">{count} pending image{count !== 1 ? 's' : ''}</div>
+        <div className="new-user-images__count">{pending} pending image{pending !== 1 ? 's' : ''}</div>
       </div>
 
       {images.length === 0 ? (

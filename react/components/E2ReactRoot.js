@@ -126,6 +126,7 @@ class E2ReactRoot extends React.Component {
       coolnodes: [],
       staffpicks: [],
       daylogLinks: [],
+      newLogs: [],
       news: [],
 
       randomNodes: [],
@@ -146,7 +147,7 @@ class E2ReactRoot extends React.Component {
       roomTopic: null
     }
 
-    const toplevelkeys = ["user","node","developerNodelet","newWriteups","lastCommit","architecture","collapsedNodelets","coolnodes","staffpicks","daylogLinks", "news", "randomNodes","neglectedDrafts", "quickRefSearchTerm", "epicenter", "masterControl", "statistics", "categories", "currentNodeId", "nodeCategories", "bounties", "recentNodes", "favoriteWriteups", "personalLinks", "canAddCurrent", "currentNodeTitle", "currentPoll", "usergroupData", "otherUsersData", "noteletData", "messagesData", "notificationsData", "forReviewData", "nodeletorder"]
+    const toplevelkeys = ["user","node","developerNodelet","newWriteups","lastCommit","architecture","collapsedNodelets","coolnodes","staffpicks","daylogLinks", "newLogs", "news", "randomNodes","neglectedDrafts", "quickRefSearchTerm", "epicenter", "masterControl", "statistics", "categories", "currentNodeId", "nodeCategories", "bounties", "recentNodes", "favoriteWriteups", "personalLinks", "canAddCurrent", "currentNodeTitle", "currentPoll", "usergroupData", "otherUsersData", "noteletData", "messagesData", "notificationsData", "forReviewData", "nodeletorder"]
     const managedNodelets = ["newwriteups","vitals","epicenter","everythingdeveloper","recommendedreading","readthis","newlogs","neglecteddrafts","quickreference","mastercontrol","statistics","categories","mostwanted","recentnodes","favoritenoders","personallinks","currentuserpoll","usergroupwriteups","otherusers","chatterbox","messages","notifications","forreview","randomnodes","notelet"]
     const urlParams = new URLSearchParams(window.location.search)
 
@@ -237,11 +238,14 @@ class E2ReactRoot extends React.Component {
     window.addEventListener('e2:userUpdate', this.handleUserUpdate)
     // Listen for room topic updates from gift shop
     window.addEventListener('e2:roomTopicUpdate', this.handleRoomTopicUpdate)
+    // Create Room and the Decloaker change who and where the user is
+    window.addEventListener('e2:otherUsersUpdate', this.handleOtherUsersUpdate)
   }
 
   componentWillUnmount() {
     window.removeEventListener('e2:userUpdate', this.handleUserUpdate)
     window.removeEventListener('e2:roomTopicUpdate', this.handleRoomTopicUpdate)
+    window.removeEventListener('e2:otherUsersUpdate', this.handleOtherUsersUpdate)
   }
 
   handleUserUpdate = (event) => {
@@ -299,32 +303,21 @@ class E2ReactRoot extends React.Component {
   }
 
   refreshNewWriteups = async () => {
-    let idleString = ''
-    if(this.idleTimer.isIdle())
-    {
-      idleString = '?ajaxIdle=1'
-    }
+    const lists = [['newWriteups', '/newwriteups']]
+    // Only members with the New Logs nodelet have that list to refresh
+    if (this.state.newLogs.length !== 0) lists.push(['newLogs', '/newwriteups/logs'])
+    const idleString = this.idleTimer.isIdle() ? '?ajaxIdle=1' : ''
 
-    let newWriteups = await fetch (this.apiEndpoint() + '/newwriteups'+idleString, {credentials: "same-origin", mode: "same-origin"})
-      .then((resp) => {
-        if(resp.status === 200) {
-          return resp.json()        
-        }else{
-          return Promise.reject("e2error")
-        }
-      })
-      .then((dataReceived) => {
-        return dataReceived
-      })
-      .catch(err => {
-        if(err === "e2error") return
+    await Promise.all(lists.map(async ([key, path]) => {
+      try {
+        const resp = await fetch(this.apiEndpoint() + path + idleString, {credentials: "same-origin", mode: "same-origin"})
+        if (resp.status !== 200) return
+        const list = await resp.json()
+        if (Array.isArray(list) && list.length > 0) this.setState({[key]: list})
+      } catch (err) {
         console.log(err)
-      })
-
-    if(newWriteups !== undefined && Array.isArray(newWriteups) && newWriteups.length > 0)
-    {
-      this.setState({"newWriteups": newWriteups})
-    }
+      }
+    }))
   }
 
   toggleSection = async (event,sectionid) => {
@@ -390,6 +383,8 @@ class E2ReactRoot extends React.Component {
     await this.refreshNewWriteups()
     return notnew
   }
+
+  handleOtherUsersUpdate = (event) => this.updateOtherUsersData(event.detail)
 
   updateOtherUsersData = (data) => {
     // Update otherUsersData and extract currentRoomId for chatterbox filtering
@@ -521,11 +516,10 @@ class E2ReactRoot extends React.Component {
           <Suspense fallback={<NodeletLoadingFallback />}>
             <NewLogs
             id="new_logs"
-              newWriteups={this.state.newWriteups}
+            newLogs={this.state.newLogs}
             daylogLinks={this.state.daylogLinks}
             showNodelet={this.showNodelet}
             nodeletIsOpen={this.state.newlogs_show}
-            limit={20}
           />
           </Suspense>
         </ErrorBoundary>
