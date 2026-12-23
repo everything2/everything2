@@ -25,7 +25,7 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::borgclinic->new();
 ok($api, 'Created borgclinic API instance');
-is_deeply($api->routes, {'setborg' => 'set_borg_count'}, 'routes: setborg -> set_borg_count');
+is_deeply($api->routes, {'/' => 'show', 'setborg' => 'set_borg_count'}, 'routes: show, setborg');
 
 #############################################################################
 # Non-admin -> refused (200 + success=0, never a 4xx from an API)

@@ -13,15 +13,9 @@ sub buildReactData
   my $APP = $self->APP;
   my $DB = $self->DB;
   my $user = $REQUEST->user;
-  my $VARS = $REQUEST->VARS;
-  my $query = $REQUEST->cgi;
 
   my $is_admin = $user->is_admin;
   my $is_editor = $user->is_editor;
-
-  # Check for spy_user parameter (viewing another user's inbox)
-  my $spy_user_name = $query->param('spy_user');
-  my $viewing_bot = undef;
 
   # Get bot inboxes configuration - maps bot username to required usergroup
   # Only editors and above can access bot inboxes
@@ -39,17 +33,11 @@ sub buildReactData
       if ($is_admin || ($group_node && $DB->isApproved($user->NODEDATA, $group_node))) {
         my $bot_user = $DB->getNode($bot_name, 'user');
         if ($bot_user) {
-          my $bot_info = {
+          push @accessible_bots, {
             node_id => $bot_user->{node_id},
             title => $bot_user->{title},
             requiredGroup => $required_group
           };
-          push @accessible_bots, $bot_info;
-
-          # If this is the spy_user, set it as viewing_bot
-          if ($spy_user_name && $bot_user->{title} eq $spy_user_name) {
-            $viewing_bot = $bot_info;
-          }
         }
       }
     }
@@ -105,41 +93,15 @@ sub buildReactData
       = sort { lc( $a->{title} ) cmp lc( $b->{title} ) } @$accessible_usergroups;
   }
 
-  # Determine which user's inbox to display (current user or bot)
-  my $target_user_data = $viewing_bot ?
-    $DB->getNodeById($viewing_bot->{node_id}) :
-    $user->NODEDATA;
+  # The first page of the viewer's own messages. For a bot's inbox (?spy_user=) or one sender's
+  # messages (?fromuser=), React reads the URL and asks the messages API, which checks access itself.
+  my $inbox_messages = $APP->get_messages($user->NODEDATA, 25, 0, 0);
+  my $inbox_count = $APP->get_message_count($user->NODEDATA, 'inbox', 0);
+  my $inbox_archived_count = $APP->get_message_count($user->NODEDATA, 'inbox', 1);
 
-  # Sender filter — `?fromuser=alice` on this page (set by the "/msgs from me"
-  # link on homenodes, #4042). Resolve username → user node here so React
-  # can render a filter chip and pass the id back on subsequent API calls
-  # without re-doing the lookup.
-  my $fromuser_param = $query->param('fromuser');
-  my $from_user = undef;
-  my $from_user_id = undef;
-  if ( defined $fromuser_param && length $fromuser_param ) {
-    $from_user = $DB->getNode( $fromuser_param, 'user' );
-    if ($from_user) {
-      $from_user_id = $from_user->{node_id};
-    }
-  }
-
-  # Get initial inbox messages (first page) — applies the sender filter
-  # if one was supplied AND resolved to a real user.
-  my $inbox_messages = $APP->get_messages($target_user_data, 25, 0, 0, undef, $from_user_id);
-  my $inbox_count = $APP->get_message_count($target_user_data, 'inbox', 0, undef, $from_user_id);
-  my $inbox_archived_count = $APP->get_message_count($target_user_data, 'inbox', 1, undef, $from_user_id);
-
-  # Get initial outbox messages. Mirror the inbox-side bot-impersonation:
-  # when an editor has switched to a bot's inbox via ?spy_user=<bot>, the
-  # Sent tab should also show messages SENT BY that bot, not by the
-  # editor. Otherwise the bot-inbox view is half-blind.
-  # If ?fromuser= was supplied, treat it as the recipient filter for Sent
-  # so the page lands with the same logical filter active on either tab.
-  my $outbox_author = $target_user_data;
-  my $outbox_messages = $APP->get_sent_messages($outbox_author, 25, 0, 0, $from_user_id, undef);
-  my $outbox_count = $APP->get_message_count($outbox_author, 'outbox', 0, undef, undef, $from_user_id);
-  my $outbox_archived_count = $APP->get_message_count($outbox_author, 'outbox', 1, undef, undef, $from_user_id);
+  my $outbox_messages = $APP->get_sent_messages($user->NODEDATA, 25, 0, 0);
+  my $outbox_count = $APP->get_message_count($user->NODEDATA, 'outbox', 0);
+  my $outbox_archived_count = $APP->get_message_count($user->NODEDATA, 'outbox', 1);
 
   return {
     type => 'message_inbox',
@@ -164,12 +126,6 @@ sub buildReactData
       node_id => $user->node_id,
       title => $user->title
     },
-    viewingBot => $viewing_bot,  # Initial bot inbox to display (if spy_user param present)
-    # Initial sender filter (null if no ?fromuser= or it didn't resolve)
-    fromUser => $from_user ? {
-      node_id => $from_user->{node_id},
-      title   => $from_user->{title},
-    } : undef,
   };
 }
 

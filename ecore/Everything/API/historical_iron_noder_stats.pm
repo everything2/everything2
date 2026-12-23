@@ -1,35 +1,35 @@
-package Everything::Page::historical_iron_noder_stats;
+package Everything::API::historical_iron_noder_stats;
 
 use Moose;
-extends 'Everything::Page';
+use namespace::autoclean;
+
+extends 'Everything::API';
 
 =head1 NAME
 
-Everything::Page::historical_iron_noder_stats - Historical Iron Noder statistics
+Everything::API::historical_iron_noder_stats - a past year's Iron Noder challenge
 
 =head1 DESCRIPTION
 
-Shows historical Iron Noder challenge statistics for past years.
-Currently defaults to 2013 but supports year parameter.
+  GET /api/historical_iron_noder_stats?year=<2008 to 2030>
 
-=head1 METHODS
-
-=head2 buildReactData($REQUEST)
-
-Returns React data structure with historical Iron Noder stats.
+Public. Each iron noder's November writeups for the year (2013 unless given) and the totals.
+C<has_voted> and the vote figures are the viewer's own.
 
 =cut
 
-sub buildReactData {
+sub routes { return { "/" => "show" }; }
+
+sub show {
     my ($self, $REQUEST) = @_;
 
     my $APP = $self->APP;
     my $DB = $self->DB;
     my $USER = $REQUEST->user;
 
-    # Get year from parameter or default to 2013 (the original hardcoded year)
-    my $year = $REQUEST->cgi->param('year') || 2013;
-    $year = int($year);
+    # Default to 2013 (the original hardcoded year)
+    my ($year) = ($REQUEST->param('year') || '') =~ /\A\s*([0-9]{1,6})/;
+    $year = int($year || 2013);
 
     # Validate year is reasonable (Iron Noder started around 2008)
     if ($year < 2008 || $year > 2030) {
@@ -56,13 +56,12 @@ sub buildReactData {
     }
 
     unless ($group) {
-        return {
-            type => 'iron_noder_progress',
-            year => $year,
-            is_historical => 1,
-            available_years => [$self->_get_available_years($DB)],
+        return [$self->HTTP_OK, {
+            success => 0,
+            year => 0 + $year,
+            available_years => [$self->_get_available_years],
             error => 'Unable to find a list of iron noders for this year.'
-        };
+        }];
     }
 
     # Get group members
@@ -170,20 +169,19 @@ sub buildReactData {
     }
 
     # List of available historical years (years that have ironnoders groups)
-    my @available_years = $self->_get_available_years($DB);
+    my @available_years = $self->_get_available_years;
 
-    return {
-        type => 'iron_noder_progress',
-        year => $year,
+    return [$self->HTTP_OK, {
+        success => 1,
+        year => 0 + $year,
         group_title => $group_title,
         participants => \@participants,
         stats => $stats,
         is_participant => (grep { $_->{user}{node_id} == $user_id } @participants) ? 1 : 0,
-        is_historical => 1,
         writeup_goal => $WRITEUP_COUNT_FOR_IRON,
         max_daylogs => $MAX_DAYLOG_COUNT,
         available_years => \@available_years
-    };
+    }];
 }
 
 sub _get_member_writeups {
@@ -243,7 +241,7 @@ sub _is_daylog_node {
 }
 
 sub _get_available_years {
-    my ($self, $DB) = @_;
+    my ($self) = @_;
 
     # Return all years from 2013 to current year
     # Iron Noder challenge has run annually since 2008, but user requested 2013+
@@ -258,11 +256,11 @@ sub _get_available_years {
     return @years;
 }
 
-__PACKAGE__->meta->make_immutable;
+__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO
 
-L<Everything::Page>
+L<Everything::API>, L<Everything::PureGates>
 
 =cut

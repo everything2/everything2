@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * SanctifyUser - GP gifting tool
@@ -19,8 +20,7 @@ const SanctifyUser = ({ data }) => {
 
   // Pre-fill recipient from query parameter if provided
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search)
-    const recipientParam = urlParams.get('recipient')
+    const recipientParam = urlParams().text('recipient')
     if (recipientParam) {
       setRecipient(recipientParam)
     }

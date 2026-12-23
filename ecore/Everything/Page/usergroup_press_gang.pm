@@ -17,27 +17,13 @@ More convenient than adding them one at a time via the node bucket.
 sub buildReactData {
     my ($self, $REQUEST) = @_;
 
-    my $APP  = $self->APP;
-    my $DB   = $self->DB;
-    my $USER = $REQUEST->user;
+    # The Simple Usergroup Editor, for admins only
+    return {
+        type  => 'simple_usergroup_editor',
+        error => 'This page is restricted to administrators.'
+    } unless $REQUEST->user->is_admin;
 
-    # Admin-only page
-    unless ($APP->isAdmin($USER->NODEDATA)) {
-        return {
-            type  => 'simple_usergroup_editor',
-            error => 'This page is restricted to administrators.'
-        };
-    }
-
-    # This is just a wrapper around simple_usergroup_editor
-    # Delegate to that Page class
-    require Everything::Page::simple_usergroup_editor;
-    my $editor = Everything::Page::simple_usergroup_editor->new(
-        APP => $APP,
-        DB  => $DB
-    );
-
-    return $editor->buildReactData($REQUEST);
+    return { type => 'simple_usergroup_editor' };
 }
 
 __PACKAGE__->meta->make_immutable;

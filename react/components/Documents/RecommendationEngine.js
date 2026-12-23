@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 /**
  * RecommendationEngine - the two writeup recommendation documents, which run the same algorithm and
@@ -40,8 +41,8 @@ const REC_CONFIG = {
 }
 
 const paramsFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search)
-  return { cooluser: qs.get('cooluser') || '', maxcools: qs.get('maxcools') || '10' }
+  const params = urlParams()
+  return { cooluser: params.text('cooluser'), maxcools: params.text('maxcools', '10') }
 }
 
 const RecommendationEngine = ({ data }) => {
@@ -58,13 +59,7 @@ const RecommendationEngine = ({ data }) => {
     const api = new URLSearchParams({ signal: cfg.signal, maxcools: String(params.maxcools || 10) })
     if (params.cooluser) api.set('cooluser', params.cooluser)
 
-    if (push) {
-      const url = new URL(window.location.href)
-      if (params.cooluser) url.searchParams.set('cooluser', params.cooluser)
-      else url.searchParams.delete('cooluser')
-      url.searchParams.set('maxcools', String(params.maxcools || 10))
-      window.history.pushState({}, '', url.pathname + url.search)
-    }
+    if (push) pushParams({ cooluser: params.cooluser, maxcools: params.maxcools || 10 })
 
     setLoading(true)
     return fetch(`/api/recommendations?${api}`, { credentials: 'same-origin' })
@@ -75,13 +70,11 @@ const RecommendationEngine = ({ data }) => {
 
   useEffect(() => {
     load(initial)
-    const onPop = () => {
+    return onUrlChange(() => {
       const q = paramsFromUrl()
       setUsername(q.cooluser); setMaxCoolsInput(q.maxcools)
       load(q)
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    })
   }, [load, initial])
 
   const onSubmit = (e) => {

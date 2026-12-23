@@ -1,16 +1,17 @@
 import React from 'react'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * TheNodeCrypt - View deleted nodes in the tomb
  *
  * Admin tool for viewing nodes stored in the tomb table after deletion.
- * Allows viewing details and provides resurrection links.
+ * Allows viewing details (?opencoffin=) and provides resurrection links.
  * Styles are in CSS classes (node-crypt__*)
  */
-const TheNodeCrypt = ({ data }) => {
+const TheNodeCrypt = () => {
+  const { data, error } = usePageData('/api/the_node_crypt', { opencoffin: urlParams().text('opencoffin') })
   const {
-    error,
-    node_id,
     items = [],
     count = 0,
     viewing_coffin,
@@ -21,10 +22,13 @@ const TheNodeCrypt = ({ data }) => {
     resurrect_refusal,
     fields = [],
     field_count = 0
-  } = data
+  } = data || {}
 
   if (error) {
     return <div className="error-message">{error}</div>
+  }
+  if (!data) {
+    return <div className="node-crypt"><p>Loading...</p></div>
   }
 
   // Viewing a specific coffin (deleted node details)
@@ -32,7 +36,7 @@ const TheNodeCrypt = ({ data }) => {
     return (
       <div className="node-crypt coffin-view">
         <h2 className="node-crypt__heading">
-          <a href={`/?node_id=${node_id}`}>close the coffin</a>
+          <a href={hrefWithParams({ opencoffin: null })}>close the coffin</a>
         </h2>
 
         {Boolean(is_resurrected) && (
@@ -110,7 +114,7 @@ const TheNodeCrypt = ({ data }) => {
           {items.map((item) => (
             <tr key={item.node_id}>
               <td className="node-crypt__list-td">
-                <a href={`/?node_id=${node_id}&opencoffin=${item.node_id}`}>{item.title}</a>
+                <a href={hrefWithParams({ opencoffin: item.node_id })}>{item.title}</a>
               </td>
               <td className="node-crypt__list-td">
                 <a href={`/?node_id=${item.type_id}&lastnode_id=0`}>{item.type_title}</a>

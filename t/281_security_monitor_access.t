@@ -14,23 +14,21 @@ use lib "$FindBin::Bin/lib";
 
 use Test::More;
 use Everything;
-use Everything::Page::security_monitor;
+use Everything::API::security_monitor;
 use Everything::SecurityLog qw(SECLOG_FAILED_SIGNIN SECLOG_PASSWORD_RESET);
 
 initEverything('development-docker');
 ok($DB,  'Database connection established');
 ok($APP, 'Application object created');
 
-# A real blessed user and the request methods the page reads.
+# A real blessed user and the request methods the API reads.
 package RealUserRequest {
     sub new { my ($class, %args) = @_; return bless \%args, $class }
     sub user  { return $_[0]->{user} }
-    sub node  { return $_[0]->{node} }
     sub param { my ($self, $name) = @_; return ($self->{params} || {})->{$name} }
 }
 
-my $page_node = $APP->node_by_id($DB->getNode('Security Monitor', 'oppressor_superdoc')->{node_id});
-ok($page_node, 'Security Monitor is an oppressor_superdoc');
+ok($DB->getNode('Security Monitor', 'oppressor_superdoc'), 'Security Monitor is an oppressor_superdoc');
 
 my %user = map { $_ => $APP->node_by_id($DB->getNode($_, 'user')->{node_id}) } qw(normaluser1 genericeditor root);
 ok(!$user{normaluser1}->is_editor, 'normaluser1 is a member');
@@ -43,10 +41,10 @@ my $max_before = $DB->sqlSelect('COALESCE(MAX(seclog_id), 0)', 'seclog') || 0;
 ok($APP->record_failed_signin($DB->getNode('normaluser1', 'user'), '192.0.2.44'), 'planted a failed sign-in');
 $APP->securityLog(SECLOG_PASSWORD_RESET, $DB->getNode('normaluser1', 'user'), 'planted for t/281');
 
-my $page = Everything::Page::security_monitor->new;
+my $api = Everything::API::security_monitor->new;
 my $view = sub {
     my ($who, %params) = @_;
-    return $page->buildReactData(RealUserRequest->new(user => $user{$who}, node => $page_node, params => \%params));
+    return $api->list(RealUserRequest->new(user => $user{$who}, params => \%params))->[1];
 };
 my $ids = sub { return { map { $_->{id} => 1 } @{ $_[0]->{categories} || [] } } };
 

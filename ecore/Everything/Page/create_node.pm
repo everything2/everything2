@@ -5,7 +5,7 @@ extends 'Everything::Page';
 
 =head1 Everything::Page::create_node
 
-React page for Create Node - allows users to create new nodes.
+React page for Create Node: the nodetypes to choose from. React reads ?newtitle= to start the form.
 
 =cut
 
@@ -13,8 +13,7 @@ sub buildReactData
 {
     my ( $self, $REQUEST ) = @_;
 
-    my $DB    = $self->DB;
-    my $query = $REQUEST->cgi;
+    my $DB = $self->DB;
 
     # Get all nodetypes for the dropdown
     my $nodetype_type = $DB->getType('nodetype');
@@ -36,15 +35,13 @@ sub buildReactData
     }
 
     # Get the default nodetype (e2node)
-    my $e2node_type    = $DB->getType('e2node');
-    my $default_type   = $e2node_type ? $e2node_type->{node_id} : undef;
-    my $newtitle       = $query->param('newtitle') || '';
+    my $e2node_type  = $DB->getType('e2node');
+    my $default_type = $e2node_type ? $e2node_type->{node_id} : undef;
 
     return {
         type           => 'create_node',
         nodetypes      => \@nodetypes,
-        default_type   => $default_type,
-        newtitle       => $newtitle
+        default_type   => $default_type
     };
 }
 

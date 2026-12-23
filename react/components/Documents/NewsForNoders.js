@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
 import { renderE2Content } from '../Editor/E2HtmlSanitizer';
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
 
 /**
  * News for Noders - Displays announcements from the News usergroup.
@@ -10,10 +11,7 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer';
  * reading nextweblog off the URL; the older/newer nav refetches IN PLACE (no reload) via
  * history.pushState. Admin/owner removal still DELETEs /api/weblog/:weblog_id/:node_id.
  */
-const paramsFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search);
-  return { nextweblog: qs.get('nextweblog') || '' };
-};
+const paramsFromUrl = () => ({ nextweblog: urlParams().text('nextweblog') });
 
 const NewsForNoders = () => {
   const [data, setData] = useState(null);
@@ -26,12 +24,7 @@ const NewsForNoders = () => {
     const api = new URLSearchParams();
     if (params.nextweblog) api.set('nextweblog', String(params.nextweblog));
 
-    if (push) {
-      const url = new URL(window.location.href);
-      if (params.nextweblog) url.searchParams.set('nextweblog', String(params.nextweblog));
-      else url.searchParams.delete('nextweblog');
-      window.history.pushState({}, '', url.pathname + url.search);
-    }
+    if (push) pushParams({ nextweblog: params.nextweblog });
 
     setLoading(true);
     return fetch(`/api/news_for_noders?${api}`, { credentials: 'same-origin' })
@@ -42,9 +35,7 @@ const NewsForNoders = () => {
 
   useEffect(() => {
     load(paramsFromUrl());
-    const onPop = () => load(paramsFromUrl());
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return onUrlChange(() => load(paramsFromUrl()));
   }, [load]);
 
   const { weblog_id = 0, can_remove = false, has_older = false, has_newer = false, next_older = 0, next_newer = 0, state } = data || {};

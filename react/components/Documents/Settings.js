@@ -31,6 +31,7 @@ import { MAX_EMAIL_LENGTH, MAX_REALNAME_LENGTH } from '../../utils/emailRules'
 import PendingEmailNotice from '../PendingEmailNotice'
 import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
+import { urlParams, replaceParams } from '../../utils/urlParams'
 
 // Maximum length for macros (from legacy system)
 const MAX_MACRO_LENGTH = 768
@@ -122,9 +123,7 @@ const getInitialTab = (defaultTab) => {
 
 // Helper to get trytheme from URL (called once during initialization)
 const getTryThemeFromUrl = (availableStylesheets) => {
-  if (typeof window === 'undefined') return null
-  const urlParams = new URLSearchParams(window.location.search)
-  const tryThemeId = urlParams.get('trytheme')
+  const tryThemeId = urlParams().text('trytheme')
   if (!tryThemeId) return null
 
   // Validate that the theme ID is in the available stylesheets
@@ -240,12 +239,7 @@ function Settings({ data, user }) {
     }
 
     // Clean up the URL to remove the trytheme parameter
-    const urlParams = new URLSearchParams(window.location.search)
-    urlParams.delete('trytheme')
-    const newUrl = urlParams.toString()
-      ? `${window.location.pathname}?${urlParams.toString()}#advanced`
-      : `${window.location.pathname}#advanced`
-    window.history.replaceState(null, '', newUrl)
+    replaceParams({ trytheme: null }, '#advanced')
   }, [initialTryTheme])
 
   // Advanced preferences state (Tab 2)
@@ -829,15 +823,12 @@ function Settings({ data, user }) {
   // Following the link sent to a new email address (#4908): confirm it once, show the outcome on
   // the profile tab, and take the token out of the address bar.
   useEffect(() => {
-    if (typeof window === 'undefined' || confirmStarted.current) return
-    const params = new URLSearchParams(window.location.search)
-    const token = params.get('confirm_email')
+    if (confirmStarted.current) return
+    const token = urlParams().text('confirm_email')
     if (!token) return
     confirmStarted.current = true
     setActiveTab('profile')
-    params.delete('confirm_email')
-    const rest = params.toString()
-    window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + '#profile')
+    replaceParams({ confirm_email: null }, '#profile')
     ;(async () => {
       try {
         const res = await fetch('/api/user/confirm_email', {

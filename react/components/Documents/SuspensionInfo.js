@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import ParseLinks from '../ParseLinks'
+import { urlParams } from '../../utils/urlParams'
 
 // Refusals come with an error status today, and may come as a 200 with success 0 (#3768)
 const accepted = (response, data) => response.ok && !data.error && data.success !== 0
@@ -18,8 +19,7 @@ const accepted = (response, data) => response.ok && !data.error && data.success 
  */
 const SuspensionInfo = ({ user }) => {
   // Check for suspendee query parameter to pre-fill username
-  const urlParams = new URLSearchParams(window.location.search)
-  const initialUsername = urlParams.get('suspendee') || ''
+  const [initialUsername] = useState(() => urlParams().text('suspendee'))
 
   const [username, setUsername] = useState(initialUsername)
   const [lookupData, setLookupData] = useState(null)

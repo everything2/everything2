@@ -754,8 +754,6 @@
     "use_local_assets": 1,
     "contentData": {
         "nwing": {},
-        "show_weblog": 0,
-        "weblog": {},
         "type": "clientdev_home",
         "can_create": 0,
         "clients": [

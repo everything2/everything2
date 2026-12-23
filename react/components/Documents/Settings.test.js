@@ -122,7 +122,7 @@ describe('Settings email confirmation', () => {
     const [url, opts] = global.fetch.mock.calls[0]
     expect(url).toBe('/api/user/confirm_email')
     expect(JSON.parse(opts.body)).toEqual({ token: 'abc123' })
-    expect(replaceState).toHaveBeenCalledWith(null, '', '/title/Settings#profile')
+    expect(replaceState).toHaveBeenCalledWith({}, '', '/title/Settings#profile')
     expect(screen.getByText('Currently: new@example.org')).toBeInTheDocument()
     expect(screen.queryByText(/we sent a link to/)).toBeNull()
   })

@@ -1,40 +1,44 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import LinkNode from '../LinkNode'
 import { formatDateTime } from '../../utils/dateFormat'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Clientdev Home - E2 Client Development homepage
  * Styles in CSS: .clientdev-home__*
  *
- * Shows registered E2 clients, registration form, and clientdev weblog.
+ * Shows registered E2 clients, registration form, and, for members of the clientdev group, its
+ * weblog (GET /api/clientdev_home; ?nextweblog= pages back).
  */
-const ClientdevHome = ({ data, e2 }) => {
+const ClientdevHome = ({ data, user }) => {
   const {
     clients = [],
     can_create = false,
-    nwing = {},
-    show_weblog = false,
-    weblog = {}
+    nwing = {}
   } = data
 
+  // Everyone else is refused, and simply sees no weblog
+  const { data: weblog } = usePageData(
+    user?.guest ? null : '/api/clientdev_home',
+    { nextweblog: urlParams().text('nextweblog') }
+  )
   const {
-    entries: initialEntries = [],
     weblog_id = 0,
     can_remove = false,
     has_older = false,
     has_newer = false,
     next_older = 0,
     next_newer = 0
-  } = weblog
+  } = weblog || {}
 
-  const [entries, setEntries] = useState(initialEntries)
+  const [entries, setEntries] = useState([])
+  useEffect(() => { setEntries(weblog?.entries || []) }, [weblog])
   const [confirmModal, setConfirmModal] = useState(null)
   const [removing, setRemoving] = useState(false)
   const [clientName, setClientName] = useState('')
   const [createError, setCreateError] = useState('')
-
-  const currentNodeId = e2?.node_id || data.node_id
 
   // Create the e2client via the generic node API (was op=new). #4340 Phase 2.
   const handleSubmit = async (e) => {
@@ -184,7 +188,7 @@ const ClientdevHome = ({ data, e2 }) => {
 
       <hr className="clientdev-home__hr" />
 
-      {Boolean(show_weblog) && entries.length > 0 && (
+      {entries.length > 0 && (
         <div className="clientdev-home__weblog-section">
           <h2 className="clientdev-home__subheading">Clientdev Weblog</h2>
           <div className="clientdev-home__weblog">
@@ -233,7 +237,7 @@ const ClientdevHome = ({ data, e2 }) => {
             <div className="clientdev-home__more-link">
               {Boolean(has_newer) && (
                 <a
-                  href={`/node/${currentNodeId}?nextweblog=${next_newer}`}
+                  href={hrefWithParams({ nextweblog: next_newer })}
                   className="clientdev-home__nav-link"
                 >
                   &larr; newer
@@ -242,7 +246,7 @@ const ClientdevHome = ({ data, e2 }) => {
               {Boolean(has_newer && has_older) && <span className="clientdev-home__separator"> | </span>}
               {Boolean(has_older) && (
                 <a
-                  href={`/node/${currentNodeId}?nextweblog=${next_older}`}
+                  href={hrefWithParams({ nextweblog: next_older })}
                   className="clientdev-home__nav-link"
                 >
                   older &rarr;

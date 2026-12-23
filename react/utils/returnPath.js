@@ -12,6 +12,8 @@
  * back to the default page.
  */
 
+import { urlParams } from './urlParams'
+
 export const LOGIN_PATH = '/node/superdoc/login'
 const MAX_LENGTH = 2048
 
@@ -59,10 +61,7 @@ export const safeReturnPath = (path) => {
 }
 
 // The validated ?return= on the current page, or null.
-export const returnPathFromLocation = (search) => {
-  const query = search ?? (typeof window !== 'undefined' ? window.location.search : '')
-  return safeReturnPath(new URLSearchParams(query).get('return'))
-}
+export const returnPathFromLocation = (search) => safeReturnPath(urlParams(search).text('return'))
 
 // The login page, set to bring the visitor back to returnPath (default: where they are now).
 export const loginHref = (returnPath) => {

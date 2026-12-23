@@ -1,4 +1,5 @@
 import React, { Suspense, lazy } from 'react'
+import { urlParams } from '../utils/urlParams'
 
 // EAGER LOADING: Guest-default nodelets (always needed for first page load)
 // These are the nodelets shown to non-logged-in users per guest_nodelets config
@@ -149,7 +150,6 @@ class E2ReactRoot extends React.Component {
 
     const toplevelkeys = ["user","node","developerNodelet","newWriteups","lastCommit","architecture","collapsedNodelets","coolnodes","staffpicks","daylogLinks", "newLogs", "news", "randomNodes","neglectedDrafts", "quickRefSearchTerm", "epicenter", "masterControl", "statistics", "categories", "currentNodeId", "nodeCategories", "bounties", "recentNodes", "favoriteWriteups", "personalLinks", "canAddCurrent", "currentNodeTitle", "currentPoll", "usergroupData", "otherUsersData", "noteletData", "messagesData", "notificationsData", "forReviewData", "nodeletorder"]
     const managedNodelets = ["newwriteups","vitals","epicenter","everythingdeveloper","recommendedreading","readthis","newlogs","neglecteddrafts","quickreference","mastercontrol","statistics","categories","mostwanted","recentnodes","favoritenoders","personallinks","currentuserpoll","usergroupwriteups","otherusers","chatterbox","messages","notifications","forreview","randomnodes","notelet"]
-    const urlParams = new URLSearchParams(window.location.search)
 
     toplevelkeys.forEach((key) => {
       initialState[key] = e2[key]
@@ -194,7 +194,7 @@ class E2ReactRoot extends React.Component {
         initialState["loginGoto"] = E2Constants["defaultNode"]
       }
 
-      if(urlParams.has("trylogin"))
+      if(urlParams().flag("trylogin"))
       {
         initialState["loginMessage"] = "Login failed. Try resetting your password or contacting support"
         initialState["signin_show"] = true

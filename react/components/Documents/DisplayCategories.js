@@ -1,87 +1,34 @@
-import React, { useState, useCallback } from 'react'
+import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { useIsMobile } from '../../hooks/useMediaQuery'
+import { usePageData } from '../../hooks/usePageData'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
 
-const DisplayCategories = ({ data, user }) => {
+// ?p= (page, from 0), ?m= (maintainer) and ?o= (m sorts by maintainer) pick what's listed
+const DisplayCategories = ({ user }) => {
   const isMobile = useIsMobile()
   const isGuest = !!user?.guest
-  const initialData = data.displayCategories || {}
-  const {
-    categories: initialCategories,
-    page: initialPage,
-    pageSize,
-    hasMore: initialHasMore,
-    maintainerName: initialMaintainer,
-    sortOrder: initialOrder,
-  } = initialData
 
-  const [categories, setCategories] = useState(initialCategories || [])
-  const [page, setPage] = useState(initialPage || 0)
-  const [hasMore, setHasMore] = useState(initialHasMore)
-  const [maintainerName, setMaintainerName] = useState(initialMaintainer || '')
-  const [sortOrder, setSortOrder] = useState(initialOrder || '')
-  const [loading, setLoading] = useState(false)
+  const [asked] = useState(() => {
+    const params = urlParams()
+    return { p: params.number('p', 0, { min: 0 }), m: params.text('m'), o: params.oneOf('o', ['', 'm']) }
+  })
+  const { data, error } = usePageData('/api/display_categories', asked)
+  const { categories = [], page = asked.p, hasMore = false } = data || {}
+  const loading = !data && !error
 
-  const loadPage = useCallback(async (newPage, newMaintainer, newOrder) => {
-    setLoading(true)
+  // The API gives back an empty maintainer when there's nobody by that name
+  const listedMaintainer = data?.maintainerName ?? asked.m
+  const [typedMaintainer, setMaintainerName] = useState(null)
+  const maintainerName = typedMaintainer ?? listedMaintainer
+  const [sortOrder, setSortOrder] = useState(asked.o)
 
-    // Build URL with query params
-    const params = new URLSearchParams()
-    params.set('p', newPage.toString())
-    if (newMaintainer) params.set('m', newMaintainer)
-    if (newOrder) params.set('o', newOrder)
+  const pageHref = (p) => hrefWithParams({ p: p || null })
 
-    try {
-      const response = await fetch(`/title/Display%20Categories?${params.toString()}`, {
-        headers: { 'Accept': 'application/json' },
-        credentials: 'include',
-      })
-
-      if (response.ok) {
-        const result = await response.json()
-        if (result.contentData?.displayCategories) {
-          const newData = result.contentData.displayCategories
-          setCategories(newData.categories || [])
-          setPage(newData.page)
-          setHasMore(newData.hasMore)
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load categories:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  const handleSubmit = useCallback((e) => {
+  const handleSubmit = (e) => {
     e.preventDefault()
-    // Update URL and reload with new filters
-    const params = new URLSearchParams()
-    if (maintainerName) params.set('m', maintainerName)
-    if (sortOrder) params.set('o', sortOrder)
-
-    window.location.href = `/title/Display%20Categories?${params.toString()}`
-  }, [maintainerName, sortOrder])
-
-  const handlePrevPage = useCallback(() => {
-    if (page > 0) {
-      const params = new URLSearchParams()
-      params.set('p', (page - 1).toString())
-      if (maintainerName) params.set('m', maintainerName)
-      if (sortOrder) params.set('o', sortOrder)
-      window.location.href = `/title/Display%20Categories?${params.toString()}`
-    }
-  }, [page, maintainerName, sortOrder])
-
-  const handleNextPage = useCallback(() => {
-    if (hasMore) {
-      const params = new URLSearchParams()
-      params.set('p', (page + 1).toString())
-      if (maintainerName) params.set('m', maintainerName)
-      if (sortOrder) params.set('o', sortOrder)
-      window.location.href = `/title/Display%20Categories?${params.toString()}`
-    }
-  }, [page, hasMore, maintainerName, sortOrder])
+    window.location.href = hrefWithParams({ p: null, m: maintainerName, o: sortOrder })
+  }
 
   const containerClass = isMobile
     ? 'display-categories display-categories--mobile'
@@ -136,6 +83,8 @@ const DisplayCategories = ({ data, user }) => {
         </button>
       </form>
 
+      {error && <div className="error-message">{error}</div>}
+
       <table className="display-categories__table">
         <thead>
           <tr>
@@ -148,7 +97,7 @@ const DisplayCategories = ({ data, user }) => {
           {categories.length === 0 ? (
             <tr>
               <td colSpan={isGuest ? 2 : 3} className="display-categories__empty">
-                No categories found!
+                {loading ? 'Loading...' : 'No categories found!'}
               </td>
             </tr>
           ) : (
@@ -193,7 +142,7 @@ const DisplayCategories = ({ data, user }) => {
       {(page > 0 || hasMore) && (
         <div className="display-categories__pagination">
           {page > 0 ? (
-            <a onClick={handlePrevPage} className="display-categories__page-link">
+            <a href={pageHref(page - 1)} className="display-categories__page-link">
               &lt;&lt; Previous
             </a>
           ) : (
@@ -203,7 +152,7 @@ const DisplayCategories = ({ data, user }) => {
           <span className="display-categories__current-page">Page {page + 1}</span>
           <span>|</span>
           {hasMore ? (
-            <a onClick={handleNextPage} className="display-categories__page-link">
+            <a href={pageHref(page + 1)} className="display-categories__page-link">
               Next &gt;&gt;
             </a>
           ) : (

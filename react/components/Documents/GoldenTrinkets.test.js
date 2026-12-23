@@ -109,7 +109,7 @@ describe('GoldenTrinkets', () => {
       expect(form).toHaveAttribute('method', 'GET')
 
       const input = screen.getByPlaceholderText('Enter username')
-      expect(input).toHaveAttribute('name', 'for_user')
+      expect(input).toHaveAttribute('name', 'username')
     })
   })
 

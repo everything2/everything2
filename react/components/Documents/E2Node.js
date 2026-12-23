@@ -1,5 +1,6 @@
 import React from 'react'
 import E2NodeDisplay from '../E2NodeDisplay'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * E2Node Document Component
@@ -19,8 +20,7 @@ const E2Node = ({ data, user }) => {
   }
 
   // Check for category_id URL parameter to focus on a specific category
-  const urlParams = new URLSearchParams(window.location.search)
-  const focusedCategoryId = urlParams.get('category_id') ? parseInt(urlParams.get('category_id'), 10) : null
+  const focusedCategoryId = urlParams().number('category_id', null)
 
   return (
     <div className="e2node-page">

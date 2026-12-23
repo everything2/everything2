@@ -4,16 +4,22 @@
 
 > **Status (verified 2026-12-19).** The goal tightened after this doc was written: **zero param reads in
 > Page controllers** (URL params and display-only text move into React; the controller is a pure gate).
-> That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **91 pages are
+> That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **111 pages are
 > now pure-gate registry entries** in `Everything::PureGates` (#4513; no Page module at all; `login`
 > joined them in #4900, six trivial or StaffOnly pages in #4776, four display-only pages in #4781), and
-> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 58 of 164 Page
-> modules still read params — 17 feeds/tickers (out of scope) + **41 real pages** (including
+> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 26 of 144 Page
+> modules still read params — 16 feeds/tickers (out of scope) + **10 real pages** (including
 > `confirm_password`, the auth-token flow). Since 2026-12-05 `login` became a pure gate and
 > `my_achievements` stopped reading params (achievements refactor, #4866). The per-tranche lists below
 > are updated to match. Recount:
 > `grep -lE '\$REQUEST->param|->cgi->param|\$query->param|->param\(' ecore/Everything/Page/*.pm`.
 > Permission follow-ups: #4498, #4463 (both open).
+>
+> **#4789 (2026-12-22)** took the params out of 27 more pages: 20 became pure gates and 7 keep a Page
+> module that reads none (`clientdev_home`, `create_node`, `drafts`, `e2_bouncer`, `e2_editor_beta`,
+> `message_inbox`, `the_oracle`). React reads the URL only through
+> `react/utils/urlParams.js`, the place a client router will plug into, and `react/hooks/usePageData.js`
+> loads a pure gate's data.
 
 The denominator + classification for the module-by-module controller sweep. Three intertwined
 goals, tracked together so each module is touched once:
@@ -38,9 +44,9 @@ scope** (legacy APIs, per Jay).
 
 *(2026-07-05 figures, with 2026-12-19 values in brackets.)*
 
-- **255** Page controllers [**164** Page modules + **91** pure-gate registry entries]. **154** already
-  free of `$query`/`param`/CGI [**106** Page modules + all 91 pure gates]. **~101** touch it [**58**];
-  ~30 of those are feeds/tickers [17] → **~70 real Page controllers** to sweep [**41**].
+- **255** Page controllers [**144** Page modules + **111** pure-gate registry entries]. **229** already
+  free of `$query`/`param`/CGI [**118** Page modules + all 111 pure gates]. **26** touch it;
+  ~30 of those are feeds/tickers [16] → **~70 real Page controllers** to sweep [**10**].
 - **97** API controllers [**133** routed modules, plus the empty `catchall`]. **14** share an exact name with a Page (confirmed twins); many more pair
   semantically via the React Document they render.
 - **4** `Everything::Security::*` mixins [still 4: NoGuest, Permissive, StaffOnly, StaffOrDeveloper; pure
@@ -326,14 +332,14 @@ filter/display params, so they're done for T4 too). `a_year_ago_today`/`recent_n
 via `/api/pagestate?year=2020&count=7` reflects the params on the client-router path (not just SSR). No
 `->cgi` param reads remain in the 13.
 
-### Tranche 3 — Entity deep-link (26) — 🟡 11 done (2026-11-16)
+### Tranche 3 — Entity deep-link (26) — 🟡 25 done (2026-12-22)
 **Status:** pure gates: `reputation_graph`, `reputation_graph_horizontal`, `do_you_c_what_i_c`,
 `the_recommender`, `editor_endorsements`, `noding_speedometer`, `ip_hunter`, `node_notes_by_editor`,
-`who_killed_what`; param-free Page modules: `e2node_reparenter`, `magical_writeup_reparenter`.
-**Still read params (15):** `show_user_vars`, `node_parameter_editor`, `simple_usergroup_editor`,
-`the_borg_clinic`, `e2_bouncer`, `ip2name`, `renunciation_chainsaw`, `drafts`, `e2_editor_beta`,
-`message_inbox`, `node_heaven_title_search`, `create_node`, `the_oracle`, `dr_nate_s_secret_lab`,
-`altar_of_sacrifice`.
+`who_killed_what`, and since #4789 `show_user_vars`, `node_parameter_editor`, `the_borg_clinic`,
+`ip2name`, `renunciation_chainsaw`, `node_heaven_title_search`, `dr_nate_s_secret_lab`,
+`simple_usergroup_editor`; param-free Page modules: `e2node_reparenter`, `magical_writeup_reparenter`, and
+since #4789 `e2_bouncer`, `drafts`, `e2_editor_beta`, `message_inbox`, `create_node`, `the_oracle`.
+**Still reads params (1):** `altar_of_sacrifice`.
 
 Parity: `entity-deeplink.spec.js` (Gap D). Params: `id/username/user/for_node/for_usergroup/author/
 editor/cooluser/…` (single-entity selector).
@@ -344,20 +350,20 @@ editor/cooluser/…` (single-entity selector).
 `dr_nate_s_secret_lab`, `e2node_reparenter`, `magical_writeup_reparenter`, `node_notes_by_editor`,
 `who_killed_what`, `altar_of_sacrifice`
 
-### Tranche 4 — Filter / display / date options (23) — 🟡 9 done (2026-12-19)
+### Tranche 4 — Filter / display / date options (23) — 🟡 17 done (2026-12-22)
 **Status:** pure gates: `everything_document_directory`, `my_big_writeup_list`, `everything_s_best_users`,
 `voting_data`, `the_registries`, `content_reports`, `news_for_noders_stuff_that_matters`, `news_archives`;
-param-free Page module: `my_achievements` (#4866).
-**Still read params (14):** `display_categories`, `the_everything2_voting_experience_system`,
-`the_catwalk`, `buffalo_generator`, `buffalo_haiku_generator`, `the_node_crypt`, `manna_from_heaven`,
-`who_is_doing_what`, `historical_iron_noder_stats`, `site_trajectory`, `site_trajectory_2`,
-`log_archive`, `clientdev_home`, `usergroup_picks`. (`my_achievements` dropped its param read in #4866.)
+since #4789 also `display_categories`, `the_everything2_voting_experience_system`, `buffalo_generator`,
+`buffalo_haiku_generator`, `the_node_crypt`, `who_is_doing_what`, `historical_iron_noder_stats`,
+`usergroup_picks`; param-free Page modules: `my_achievements` (#4866), `clientdev_home` (#4789).
+**Still read params (5):** `the_catwalk`, `manna_from_heaven`, `site_trajectory`, `site_trajectory_2`,
+`log_archive`.
 
-**Also still reading params, outside T3/T4 (13):** T1 route-recovery pages (`nothing_found`, `findings`,
-`duplicates_found`, `short_url_lookup`, `e2_rot13_encoder` — PageState-owned parsing, may stay
-until the client router), T2 leftovers (`a_year_ago_today`, `fresh_blood`, `freshly_bloodied`,
-`security_monitor`, `topic_archive`), `the_old_hooked_pole`, `confirm_password` (#4512 to promote to
-an API), `e2_xml_search_interface`.
+**Also still reading params, outside T3/T4 (9):** T1 route-recovery pages (`nothing_found`, `findings`,
+`duplicates_found`, `short_url_lookup` — PageState-owned parsing, may stay until the client router), T2
+leftovers (`a_year_ago_today`, `fresh_blood`, `freshly_bloodied`), `confirm_password` (#4512 to promote
+to an API), `e2_xml_search_interface`. (`e2_rot13_encoder`, `security_monitor`, `topic_archive` and
+`the_old_hooked_pole` became pure gates in #4789.)
 
 *(Original 2026-07 list:)*
 Params: filter/sort/date/toggle (`filter_*`, `orderby`, `y`/`m`/`year`, `days`, boolean toggles).
@@ -383,7 +389,7 @@ the Page and the API twin via `with`. Replicate this shape.
 - `Everything::Roles::Bestow` — ✅ **created 2026-07-09 (#4497), websterbless pilot.** Delivered: Page
   is `$DB`-free (`webster_user`/`webster_message_count`/`webster_payload` on the role, shared with the
   API twin; `t/196` mock-DB unit test — testable with no live DB); the `prefill_username` URL hint moved
-  **out of the server into React** (`Websterbless.js` reads `window.location.search` — a pure client
+  **out of the server into React** (`Websterbless.js` reads the URL — a pure client
   concern); a friendly **soft-gate** (`StaffOnly.js` / `staff_only` type, `is_editor` since admins are
   editors) replaces the server-shipped "Access denied…" string. **Interim:** the gate is still an inline
   `buildReactData` check (gates both the render + `/api/pagestate` paths) — the self-documenting

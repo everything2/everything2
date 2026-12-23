@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import MessageInbox from './MessageInbox'
+import { mockApi, openAt } from '../../test-utils'
 
 // MessageInbox seeds its message list + counts from `data` (no mount fetch); network calls
 // fire only on interaction (tab change -> reload, archive -> POST). Mock MessageList to surface
@@ -82,5 +83,56 @@ describe('MessageInbox', () => {
       .find((u) => u.startsWith('/api/messages/?'))
     expect(messagesCall).toBeTruthy()
     expect(messagesCall).toContain('outbox=1')
+  })
+})
+
+describe('MessageInbox opened from a link', () => {
+  const bot = { node_id: 77, title: 'Webster 1913', requiredGroup: 'Content Editors' }
+  const answers = {
+    '/api/messages/': [{ message_id: 5, author: { title: 'carol', node_id: 3 }, msgtext: 'for the bot', tstamp: '2020-01-01 00:00:00' }],
+    '/api/messages/count': { count: 1 },
+    // as the server does: names starting with it, an exact match first
+    '/api/node_search': (url) => ({ success: 1, results: [{ node_id: 3, title: 'Carol D', type: 'user' }, { node_id: 4, title: 'nobody2', type: 'user' }]
+      .filter(({ title }) => title.toLowerCase().startsWith(new URLSearchParams(url.split('?')[1]).get('q'))) })
+  }
+  const asked = (fetch) => fetch.mock.calls.map((c) => c[0]).find((url) => url.startsWith('/api/messages/?'))
+  afterEach(() => { delete global.fetch; openAt() })
+
+  it('?spy_user= opens the inbox of a bot the viewer may use, never flashing their own', async () => {
+    openAt('?spy_user=Webster%201913')
+    const fetch = mockApi(answers)
+    render(<MessageInbox data={inboxData({ accessibleBots: [bot] })} />)
+    expect(screen.queryByTestId('mlist')?.getAttribute('data-count')).not.toBe('2')
+    await waitFor(() => expect(screen.getByTestId('mlist')).toHaveAttribute('data-count', '1'))
+    expect(asked(fetch)).toBe('/api/messages/?limit=25&for_user=77')
+    expect(screen.getByText(/Webster 1913's Inbox/)).toBeInTheDocument()
+  })
+
+  it("?spy_user= with a name that isn't one of theirs shows their own", () => {
+    openAt('?spy_user=root')
+    const fetch = mockApi(answers)
+    render(<MessageInbox data={inboxData({ accessibleBots: [bot] })} />)
+    expect(screen.getByTestId('mlist')).toHaveAttribute('data-count', '2')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it("?fromuser= shows that sender's messages, on Sent as the recipient", async () => {
+    openAt('?fromuser=carol%20d')
+    const fetch = mockApi(answers)
+    const { unmount } = render(<MessageInbox data={inboxData()} />)
+    await waitFor(() => expect(screen.getByTestId('mlist')).toHaveAttribute('data-count', '1'))
+    expect(asked(fetch)).toBe('/api/messages/?limit=25&from_user=3')
+    unmount()
+
+    fetch.mockClear()
+    render(<MessageInbox data={inboxData({ defaultTab: 'outbox' })} />)
+    await waitFor(() => expect(asked(fetch)).toBe('/api/messages/?limit=25&outbox=1&to_user=3'))
+  })
+
+  it('?fromuser= with an unknown name filters nothing', async () => {
+    openAt('?fromuser=nobody')
+    const fetch = mockApi(answers)
+    render(<MessageInbox data={inboxData()} />)
+    await waitFor(() => expect(asked(fetch)).toBe('/api/messages/?limit=25'))
   })
 })

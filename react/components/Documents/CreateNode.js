@@ -1,13 +1,14 @@
 import React, { useState } from 'react'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * CreateNode - Form for creating new nodes of various types.
  * Styles in CSS: .create-node__*
  */
 const CreateNode = ({ data }) => {
-  const { nodetypes, default_type, newtitle } = data
+  const { nodetypes, default_type } = data
 
-  const [nodeName, setNodeName] = useState(newtitle || '')
+  const [nodeName, setNodeName] = useState(() => urlParams().text('newtitle'))
   const [nodeType, setNodeType] = useState(default_type || '')
   const [error, setError] = useState('')
 

@@ -5,6 +5,7 @@ import InlineWriteupEditor from '../InlineWriteupEditor'
 import LinkNode from '../LinkNode'
 import CategoryDisplay from '../CategoryDisplay'
 import { FaTools, FaEdit } from 'react-icons/fa'
+import { urlParams, replaceParams } from '../../utils/urlParams'
 
 /**
  * Writeup Document Component
@@ -72,8 +73,8 @@ const Writeup = ({ data }) => {
   const [toolsModalOpen, setToolsModalOpen] = useState(false)
 
   // Check for ?edit=1 query parameter OR start_in_edit_mode from controller (displaytype=edit)
-  const urlParams = new URLSearchParams(window.location.search)
-  const startInEditMode = urlParams.get('edit') === '1' || data?.start_in_edit_mode
+  const params = urlParams()
+  const startInEditMode = params.text('edit') === '1' || data?.start_in_edit_mode
   const [isEditing, setIsEditing] = useState(startInEditMode)
 
   // Track current doctext for live updates after editing
@@ -88,7 +89,7 @@ const Writeup = ({ data }) => {
   const { writeup, user, parent_e2node, existing_draft, categories, parent_categories } = data
 
   // Check for category_id URL parameter to focus on a specific category
-  const focusedCategoryId = urlParams.get('category_id') ? parseInt(urlParams.get('category_id'), 10) : null
+  const focusedCategoryId = params.number('category_id', null)
 
   // Use currentDoctext if set (after editing), otherwise use original
   const displayDoctext = currentDoctext !== null ? currentDoctext : writeup?.doctext
@@ -201,20 +202,12 @@ const Writeup = ({ data }) => {
               }
               setIsEditing(false)
               // Remove ?edit=1 from URL if present
-              if (window.history.replaceState && urlParams.get('edit') === '1') {
-                const url = new URL(window.location)
-                url.searchParams.delete('edit')
-                window.history.replaceState({}, '', url)
-              }
+              if (params.text('edit') === '1') replaceParams({ edit: null })
             }}
             onCancel={() => {
               setIsEditing(false)
               // Remove ?edit=1 from URL if present
-              if (window.history.replaceState && urlParams.get('edit') === '1') {
-                const url = new URL(window.location)
-                url.searchParams.delete('edit')
-                window.history.replaceState({}, '', url)
-              }
+              if (params.text('edit') === '1') replaceParams({ edit: null })
             }}
           />
         </aside>

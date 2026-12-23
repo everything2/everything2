@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { urlParams } from '../../utils/urlParams';
 
 // Display copy for each report driver, keyed on the driver id (#4511). The server ships only the
 // driver id + backend-derived data (counts, resolved nodes); React owns the labels/descriptions.
@@ -56,7 +57,7 @@ const ContentReports = () => {
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
-    const driverParam = new URLSearchParams(window.location.search).get('driver') || '';
+    const driverParam = urlParams().text('driver');
     const url = driverParam
       ? `/api/content_reports/${encodeURIComponent(driverParam)}`
       : '/api/content_reports';

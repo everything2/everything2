@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * NodeHeavenTitleSearch - Admin tool for searching deleted writeups by title
@@ -8,15 +10,13 @@ import LinkNode from '../LinkNode'
  * Searches the Node Heaven database for writeups matching a title pattern.
  * Shows createtime, title, reputation, author, and killa user.
  */
-const NodeHeavenTitleSearch = ({ data }) => {
-  const {
-    error,
-    search_title: initialSearchTitle = '',
-    results = [],
-    total_count,
-    self_kill_count,
-    visit_node_id
-  } = data
+const NodeHeavenTitleSearch = () => {
+  const [initialSearchTitle] = useState(() => urlParams().text('heaventitle'))
+  const { data, error } = usePageData(
+    initialSearchTitle ? '/api/node_heaven_title_search' : null,
+    { heaventitle: initialSearchTitle }
+  )
+  const { results = [], total_count, self_kill_count, visit_node_id } = data || {}
 
   const [searchTitle, setSearchTitle] = useState(initialSearchTitle)
 
@@ -26,10 +26,6 @@ const NodeHeavenTitleSearch = ({ data }) => {
         <div className="node-heaven-search__error-box">{error}</div>
       </div>
     )
-  }
-
-  const handleSubmit = (e) => {
-    // Let form submit naturally with GET parameters
   }
 
   return (
@@ -52,7 +48,7 @@ const NodeHeavenTitleSearch = ({ data }) => {
 
       <div className="node-heaven-search__search-box">
         <p>Since you are a god, you can also see other nuked nodes.</p>
-        <form method="get" onSubmit={handleSubmit} className="node-heaven-search__form">
+        <form method="get" className="node-heaven-search__form">
           <input type="hidden" name="node_id" value={window.e2?.node_id || ''} />
           <label className="node-heaven-search__label">
             Title:
@@ -71,7 +67,9 @@ const NodeHeavenTitleSearch = ({ data }) => {
         </form>
       </div>
 
-      {initialSearchTitle && (
+      {initialSearchTitle && !data && <p className="node-heaven-search__center-text">Loading...</p>}
+
+      {data?.search_title && (
         <>
           <p className="node-heaven-search__center-text">Here are the little Angels:</p>
 

@@ -1,70 +1,65 @@
 import React from 'react'
-import { render, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import SimpleUsergroupEditor from './SimpleUsergroupEditor'
-import fixture from '../../__fixtures__/pagestate/simple_usergroup_editor.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('SimpleUsergroupEditor (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<SimpleUsergroupEditor data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<SimpleUsergroupEditor data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// #4412: add/remove drive the usergroups API (lookup -> adduser/removeuser)
-// instead of a POST form that mutated membership in the page controller.
-describe('SimpleUsergroupEditor — add/remove via usergroups API (#4412)', () => {
-  const data = {
-    usergroups: [{ node_id: 100, title: 'Test Group' }],
-    selected_usergroup: { node_id: 100, title: 'Test Group' },
-    members: [{ node_id: 5, title: 'alice' }, { node_id: 6, title: 'bob' }],
-    ignoring_users: [],
-  }
+afterEach(() => { delete global.fetch; openAt() })
 
-  it('resolves usernames, calls removeuser/adduser, and updates the list + message', async () => {
-    global.fetch = jest.fn((url) => {
-      if (url.includes('/api/nodes/lookup/user/carol')) return Promise.resolve({ ok: true, json: async () => ({ node_id: 9, title: 'carol' }) })
-      if (url.includes('/action/removeuser')) return Promise.resolve({ ok: true, json: async () => ({ group: {} }) })
-      if (url.includes('/action/adduser')) return Promise.resolve({ ok: true, json: async () => ({ group: {} }) })
-      return Promise.resolve({ ok: false, status: 404, json: async () => ({}) })
+const group = {
+  success: 1,
+  usergroups: [{ node_id: 100, title: 'Test Group' }, { node_id: 101, title: 'Other Group' }],
+  selected_usergroup: { node_id: 100, title: 'Test Group' },
+  members: [{ node_id: 5, title: 'alice' }, { node_id: 6, title: 'bob' }],
+  ignoring_users: []
+}
+
+describe('SimpleUsergroupEditor', () => {
+  it('opens the group in ?for_usergroup= and links to the others', async () => {
+    openAt('?node_id=7&for_usergroup=100')
+    const fetch = mockApi({ '/api/simple_usergroup_editor': group })
+    render(<SimpleUsergroupEditor />)
+    expect(await screen.findByText('alice')).toBeInTheDocument()
+    expect(fetch.mock.calls[0][0]).toBe('/api/simple_usergroup_editor?for_usergroup=100')
+    expect(screen.getByText('Other Group').closest('a').getAttribute('href')).toBe('/title/Page?node_id=7&for_usergroup=101')
+  })
+
+  it('tells someone with no group to edit', async () => {
+    mockApi({ '/api/simple_usergroup_editor': { success: 1, no_access: 1 } })
+    const { container } = render(<SimpleUsergroupEditor />)
+    await waitFor(() => expect(container.textContent).not.toContain('Loading'))
+    expect(container.textContent).not.toBe('')
+    expect(screen.queryByRole('button', { name: /update group/i })).toBeNull()
+  })
+
+  // #4412: add/remove drive the usergroups API (lookup -> adduser/removeuser)
+  it('resolves usernames, calls removeuser/adduser, and updates the list and message', async () => {
+    const fetch = mockApi({
+      '/api/simple_usergroup_editor': group,
+      '/api/nodes/lookup/user/carol': { node_id: 9, title: 'carol' },
+      '/api/usergroups/100/action/removeuser': { group: {} },
+      '/api/usergroups/100/action/adduser': { group: {} }
     })
-    try {
-      const { getAllByRole, getByRole, getByText, queryByText } = render(<SimpleUsergroupEditor data={data} />)
-      fireEvent.click(getAllByRole('checkbox')[1]) // bob (node 6)
-      fireEvent.change(getByRole('textbox'), { target: { value: 'carol' } })
-      fireEvent.click(getByRole('button', { name: /update group/i }))
+    render(<SimpleUsergroupEditor />)
+    await screen.findByText('alice')
+    fireEvent.click(screen.getAllByRole('checkbox')[1]) // bob (node 6)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'carol' } })
+    fireEvent.click(screen.getByRole('button', { name: /update group/i }))
 
-      await waitFor(() => expect(getByText(/Added: carol/)).toBeInTheDocument())
-      const calls = global.fetch.mock.calls
-      const rm = calls.find((c) => c[0].includes('/api/usergroups/100/action/removeuser'))
-      const ad = calls.find((c) => c[0].includes('/api/usergroups/100/action/adduser'))
-      expect(calls.some((c) => c[0].includes('/api/nodes/lookup/user/carol'))).toBe(true)
-      expect(JSON.parse(rm[1].body)).toEqual([6])   // removed bob
-      expect(JSON.parse(ad[1].body)).toEqual([9])   // added carol
-      // optimistic list update: bob gone, carol present
-      expect(getByText('carol')).toBeInTheDocument()
-      expect(queryByText('bob')).toBeNull()
-      expect(getByText(/Removed: bob/)).toBeInTheDocument()
-    } finally { delete global.fetch }
+    expect(await screen.findByText(/Added: carol/)).toBeInTheDocument()
+    const sent = (action) => JSON.parse(fetch.mock.calls.find((c) => c[0] === `/api/usergroups/100/action/${action}`)[1].body)
+    expect(sent('removeuser')).toEqual([6])
+    expect(sent('adduser')).toEqual([9])
+    expect(screen.getByText('carol')).toBeInTheDocument()
+    expect(screen.queryByText('bob')).toBeNull()
+    expect(screen.getByText(/Removed: bob/)).toBeInTheDocument()
   })
 
-  it('reports not-found usernames (lookup 404) without throwing', async () => {
-    global.fetch = jest.fn(() => Promise.resolve({ ok: false, status: 404, json: async () => ({}) }))
-    try {
-      const { getByRole, getByText } = render(<SimpleUsergroupEditor data={data} />)
-      fireEvent.change(getByRole('textbox'), { target: { value: 'ghostuser' } })
-      fireEvent.click(getByRole('button', { name: /update group/i }))
-      await waitFor(() => expect(getByText(/Not found: ghostuser/)).toBeInTheDocument())
-    } finally { delete global.fetch }
+  it('reports names nobody has without throwing', async () => {
+    mockApi({ '/api/simple_usergroup_editor': group })
+    render(<SimpleUsergroupEditor />)
+    await screen.findByText('alice')
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'ghostuser' } })
+    fireEvent.click(screen.getByRole('button', { name: /update group/i }))
+    expect(await screen.findByText(/Not found: ghostuser/)).toBeInTheDocument()
   })
 })

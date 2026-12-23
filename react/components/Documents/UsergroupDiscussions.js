@@ -10,6 +10,7 @@ import LinkNode from '../LinkNode'
 import { FaComments, FaSpinner, FaBullhorn } from 'react-icons/fa'
 import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 /**
  * UsergroupDiscussions - View and manage usergroup discussions.
@@ -23,8 +24,8 @@ const NO_UG_COPY = 'You have no usergroups! Find some friends first, and then st
 const ACCESS_DENIED_COPY = 'You are not a member of the selected usergroup.'
 
 const paramsFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search)
-  return { show_ug: qs.get('show_ug') || '', offset: qs.get('offset') || '' }
+  const params = urlParams()
+  return { show_ug: params.text('show_ug'), offset: params.text('offset') }
 }
 
 const UsergroupDiscussions = ({ user }) => {
@@ -36,16 +37,8 @@ const UsergroupDiscussions = ({ user }) => {
     if (params.show_ug) api.set('show_ug', String(params.show_ug))
     if (params.offset) api.set('offset', String(params.offset))
 
-    if (push) {
-      const url = new URL(window.location.href)
-      for (const k of ['show_ug', 'offset']) {
-        if (params[k] !== undefined && params[k] !== '' && String(params[k]) !== '0') url.searchParams.set(k, String(params[k]))
-        else url.searchParams.delete(k)
-      }
-      // show_ug=0 (all groups) is meaningful; keep it explicit
-      if (String(params.show_ug) === '0') url.searchParams.set('show_ug', '0')
-      window.history.pushState({}, '', url.pathname + url.search)
-    }
+    // show_ug=0 means all groups, so it stays in the address; offset=0 is just the first page
+    if (push) pushParams({ show_ug: params.show_ug, offset: Number(params.offset) || null })
 
     setLoading(true)
     return fetch(`/api/usergroup_discussions?${api}`, { credentials: 'same-origin' })
@@ -56,9 +49,7 @@ const UsergroupDiscussions = ({ user }) => {
 
   useEffect(() => {
     load(paramsFromUrl())
-    const onPop = () => load(paramsFromUrl())
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    return onUrlChange(() => load(paramsFromUrl()))
   }, [load])
 
   if (loading && !data) {

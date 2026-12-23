@@ -8,8 +8,32 @@ extends 'Everything::API';
 # which wrote a user's vars off query params during buildReactData. A user stays
 # borged 4 + 2*numborged minutes; negatives are "borg insurance" (instant unborg).
 
+#
+# GET /api/borgclinic?clinic_user=<name> -- admin-only: that user's borg count.
 sub routes {
-    return { 'setborg' => 'set_borg_count' };
+    return { '/' => 'show', 'setborg' => 'set_borg_count' };
+}
+
+sub show {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, {success => 0, error => 'This page is restricted to administrators.'}]
+        unless $REQUEST->user->is_admin;
+
+    my $name = $REQUEST->param('clinic_user');
+    return [$self->HTTP_OK, {success => 0, error => 'A user is required'}]
+        unless (defined $name && length $name);
+
+    my $target = $self->DB->getNode($name, 'user');
+    return [$self->HTTP_OK, {success => 0, error => "Can't find a user \"$name\" on the system!"}]
+        unless $target;
+
+    return [$self->HTTP_OK, {
+        success    => 1,
+        user       => $target->{title},
+        user_id    => int($target->{node_id}),
+        borg_count => int($self->APP->getVars($target)->{numborged} || 0),
+    }];
 }
 
 sub set_borg_count {

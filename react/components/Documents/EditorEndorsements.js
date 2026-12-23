@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import LinkNode from '../LinkNode';
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
 
 /**
  * Editor Endorsements - Shows nodes endorsed (cooled) by editors.
@@ -10,8 +11,7 @@ import LinkNode from '../LinkNode';
  * IN PLACE -- no full page reload. The URL is kept in sync via history.pushState so a selected
  * editor is shareable and back/forward work (popstate refetches).
  */
-const editorFromUrl = () =>
-  (new URLSearchParams(window.location.search).get('editor') || '').replace(/[^\d]/g, '');
+const editorFromUrl = () => urlParams().text('editor').replace(/[^\d]/g, '');
 
 const EditorEndorsements = () => {
   const [data, setData] = useState(null);
@@ -25,12 +25,7 @@ const EditorEndorsements = () => {
     const params = new URLSearchParams();
     if (editorId) params.set('editor', editorId);
 
-    if (push) {
-      const url = new URL(window.location.href);
-      if (editorId) url.searchParams.set('editor', editorId);
-      else url.searchParams.delete('editor');
-      window.history.pushState({}, '', url.pathname + url.search);
-    }
+    if (push) pushParams({ editor: editorId });
 
     setLoading(true);
     return fetch(`/api/editor_endorsements?${params}`, { credentials: 'same-origin' })
@@ -41,13 +36,11 @@ const EditorEndorsements = () => {
 
   useEffect(() => {
     load(editorFromUrl());
-    const onPop = () => {
+    return onUrlChange(() => {
       const id = editorFromUrl();
       setSelectedEditorId(id);
       load(id);
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    });
   }, [load]);
 
   const handleSubmit = (e) => {

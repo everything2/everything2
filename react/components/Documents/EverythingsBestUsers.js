@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * Everything's Best Users - leaderboard by XP / devotion / addiction.
@@ -11,12 +12,12 @@ export default function EverythingsBestUsers() {
   const nodeId = (typeof window !== 'undefined' && window.e2 && window.e2.node_id) || ''
 
   const initial = useMemo(() => {
-    const qs = new URLSearchParams(window.location.search)
+    const params = urlParams()
     return {
-      showDevotion: qs.get('ebu_showdevotion') ? '1' : '',
-      showAddiction: qs.get('ebu_showaddiction') ? '1' : '',
-      showNewUsers: qs.get('ebu_newusers') ? '1' : '',
-      showRecent: qs.get('ebu_showrecent') ? '1' : ''
+      showDevotion: params.flag('ebu_showdevotion'),
+      showAddiction: params.flag('ebu_showaddiction'),
+      showNewUsers: params.flag('ebu_newusers'),
+      showRecent: params.flag('ebu_showrecent')
     }
   }, [])
 

@@ -14,7 +14,7 @@ use lib "/var/libraries/lib/perl5";
 use Test::More;
 use Data::Dumper;
 use Everything;
-use Everything::Page::the_node_crypt;
+use Everything::API::the_node_crypt;
 use Everything::API::resurrect;
 use MockRequest;
 
@@ -60,7 +60,7 @@ sub api {
     return Everything::API::resurrect->new->resurrect_node($req)->[1];
 }
 
-sub coffin { return Everything::Page::the_node_crypt->new->_view_coffin($DB, $_[0], 0) }
+sub coffin { return Everything::API::the_node_crypt->new->_view_coffin($_[0]) }
 
 my $doc = { title => "Refusal doc $$", doctext => 'some text', document_id => 0 };
 my $oldtype = "oldtype$$";

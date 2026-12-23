@@ -1,18 +1,26 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * ShowUserVars - Displays user variables for debugging.
  * Styles in CSS: .show-user-vars__*
- * Admin/Developer tool.
+ * Admin/Developer tool. Viewvars comes with its data; Show User Vars asks for the
+ * member in ?username= (admins only, otherwise the viewer).
  */
-const ShowUserVars = ({ data, user }) => {
-  const { access_denied, message, inspect_user, vars_data, user_data, viewvars_mode } = data
+const ShowUserVars = ({ data: pageData, user }) => {
+  const viewvars_mode = pageData?.viewvars_mode
+  const needsData = !viewvars_mode && !pageData?.access_denied
+  const loaded = usePageData(needsData ? '/api/show_user_vars' : null, { username: urlParams().text('username') })
+  const { inspect_user, vars_data = [], user_data = [] } = (needsData ? loaded.data : pageData) || {}
+  const message = needsData ? loaded.error : pageData.access_denied && pageData.message
   const isAdmin = !!user?.admin
 
-  const [username, setUsername] = useState(inspect_user?.title || '')
+  const [typedName, setUsername] = useState(null)
+  const username = typedName ?? inspect_user?.title ?? ''
 
-  if (access_denied) {
+  if (message) {
     return (
       <div className="show-user-vars">
         <div className="show-user-vars__error-box">
@@ -20,6 +28,9 @@ const ShowUserVars = ({ data, user }) => {
         </div>
       </div>
     )
+  }
+  if (!inspect_user) {
+    return <div className="show-user-vars"><p>Loading...</p></div>
   }
 
   const nodeId = window.e2?.node_id || ''

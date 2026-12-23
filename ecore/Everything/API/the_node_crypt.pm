@@ -1,59 +1,47 @@
-package Everything::Page::the_node_crypt;
+package Everything::API::the_node_crypt;
 
 use Moose;
-extends 'Everything::Page';
+use namespace::autoclean;
+
+extends 'Everything::API';
+
 use Everything::Serialization qw(safe_deserialize_dumper);
 
 =head1 NAME
 
-Everything::Page::the_node_crypt - View deleted nodes in the tomb
+Everything::API::the_node_crypt - deleted nodes in the tomb
 
 =head1 DESCRIPTION
 
-Admin tool for viewing nodes that have been deleted and stored in the tomb table.
-Allows viewing details of deleted nodes and provides resurrection links.
+  GET /api/the_node_crypt
+  GET /api/the_node_crypt?opencoffin=<node id>
+
+Admin-only. Lists what's in the tomb, or with C<opencoffin> shows one deleted node: its fields,
+without credentials, and C<resurrect_refusal> when it can't be brought back.
 
 =cut
 
-sub buildReactData {
+sub routes { return { "/" => "show" }; }
+
+sub show {
     my ($self, $REQUEST) = @_;
 
-    my $APP  = $self->APP;
-    my $DB   = $self->DB;
-    my $USER = $REQUEST->user;
-    my $q    = $REQUEST->cgi;
+    return [$self->HTTP_OK, { success => 0, error => 'This page is restricted to administrators.' }]
+        unless $REQUEST->user->is_admin;
 
-    # Admin-only page
-    unless ($APP->isAdmin($USER->NODEDATA)) {
-        return {
-            type  => 'the_node_crypt',
-            error => 'This page is restricted to administrators.'
-        };
-    }
-
-    my $node_id = $REQUEST->node->node_id;
-
-    # Viewing a specific coffin (deleted node details)
-    if (my $coffin_id = $q->param('opencoffin')) {
-        return $self->_view_coffin($DB, $coffin_id, $node_id);
-    }
-
-    # List all nodes in the tomb
-    return $self->_list_tomb($DB, $node_id);
+    my $coffin_id = $REQUEST->param('opencoffin');
+    return [$self->HTTP_OK, $coffin_id ? $self->_view_coffin($coffin_id) : $self->_list_tomb];
 }
 
 sub _view_coffin {
-    my ($self, $DB, $coffin_id, $page_node_id) = @_;
+    my ($self, $coffin_id) = @_;
+    my $DB = $self->DB;
 
     my $dbh = $DB->getDatabaseHandle();
     my $N = $DB->sqlSelectHashref('*', 'tomb', 'node_id=' . $dbh->quote($coffin_id));
 
     unless ($N) {
-        return {
-            type      => 'the_node_crypt',
-            error     => "Node $coffin_id not found in tomb",
-            node_id   => $page_node_id
-        };
+        return { success => 0, error => "Node $coffin_id not found in tomb" };
     }
 
     # Why it can't be resurrected, if it can't: shown in place of the RESURRECT link.
@@ -104,10 +92,9 @@ sub _view_coffin {
     }
 
     return {
-        type            => 'the_node_crypt',
+        success         => 1,
         viewing_coffin  => 1,
         coffin_id       => int($coffin_id),
-        node_id         => $page_node_id,
         is_resurrected  => $is_resurrected,
         existing_title  => $existing_title,
         lab_id          => $lab_id,
@@ -118,7 +105,8 @@ sub _view_coffin {
 }
 
 sub _list_tomb {
-    my ($self, $DB, $page_node_id) = @_;
+    my ($self) = @_;
+    my $DB = $self->DB;
 
     my $csr = $DB->sqlSelectMany('title, type_nodetype, author_user, killa_user, node_id', 'tomb');
 
@@ -154,18 +142,17 @@ sub _list_tomb {
     $csr->finish;
 
     return {
-        type      => 'the_node_crypt',
-        items     => \@items,
-        count     => scalar(@items),
-        node_id   => $page_node_id
+        success => 1,
+        items   => \@items,
+        count   => scalar(@items)
     };
 }
 
-__PACKAGE__->meta->make_immutable;
+__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO
 
-L<Everything::Page>
+L<Everything::API>, L<Everything::PureGates>
 
 =cut

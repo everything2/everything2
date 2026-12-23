@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from './LinkNode'
 import { returnPathFromLocation } from '../utils/returnPath'
+import { urlParams, hrefWithParams } from '../utils/urlParams'
 
 /**
  * LoginForm - Reusable user login form
@@ -77,10 +78,8 @@ const LoginForm = ({
         }
         // Reload page to apply session
         // Strip any op= parameter to avoid re-triggering opcodes like logout
-        const url = new URL(window.location.href)
-        if (url.searchParams.has('op')) {
-          url.searchParams.delete('op')
-          window.location.href = url.toString()
+        if (urlParams().text('op')) {
+          window.location.href = hrefWithParams({ op: null })
         } else {
           window.location.reload()
         }

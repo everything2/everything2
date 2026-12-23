@@ -10,6 +10,8 @@ import PublishModal from './PublishModal';
 import '../Editor/E2Editor.css';
 import { formatDateTime, formatShortDate } from '../../utils/dateFormat';
 import setEditorContent, { loadEditorContent } from '../Editor/setEditorContent';
+import { urlParams } from '../../utils/urlParams';
+import { usePageData } from '../../hooks/usePageData';
 
 // Inline styles for spinner animation (mode toggle styles now in E2Editor.css)
 const editorStyles = `
@@ -209,9 +211,26 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
  * - Client-side preview with E2 link parsing (uses DOMPurify)
  * - Autosave: saves to main draft every 60s, stashes previous version to history
  * - Version history popup to view/restore previous versions
+ *
+ * ?other_user= shows that member's drafts instead, the ones the viewer may find
+ * (GET /api/user_drafts), read-only.
  */
 const EditorBeta = ({ data, user = {} }) => {
-  const { approvedTags, drafts: initialDrafts, pagination: initialPagination, statuses = [], preferRawHtml, pageTitle = 'Drafts', viewingOther = false, targetUser = null } = data || {};
+  const otherUser = user.guest ? '' : urlParams().text('other_user');
+  const { data: found, error } = usePageData(otherUser ? '/api/user_drafts' : null, { other_user: otherUser });
+
+  if (otherUser && error) return <div className="error-message">{error}</div>;
+  if (otherUser && !found) return <div className="editor-beta-container"><p>Loading...</p></div>;
+
+  // Your own name, or nobody's: your own drafts
+  const pageData = found?.user
+    ? { ...data, drafts: found.drafts, pagination: found.pagination, viewingOther: true, targetUser: found.user }
+    : data;
+  return <DraftEditor data={pageData} user={user} />;
+};
+
+const DraftEditor = ({ data, user }) => {
+  const { approvedTags, drafts: initialDrafts, pagination: initialPagination, statuses = [], preferRawHtml, viewingOther = false, targetUser = null } = data || {};
 
   // The viewer's own username comes from the shared `user` prop (e2.user.title),
   // not from a per-page contentData duplicate. Per-draft author info is in
@@ -594,7 +613,9 @@ const EditorBeta = ({ data, user = {} }) => {
     setLoadingMore(true);
     try {
       const nextOffset = pagination.offset + pagination.limit;
-      const response = await fetch(`/api/drafts?limit=${pagination.limit}&offset=${nextOffset}`);
+      const response = await fetch(targetUser?.title
+        ? `/api/user_drafts?other_user=${encodeURIComponent(targetUser.title)}&offset=${nextOffset}`
+        : `/api/drafts?limit=${pagination.limit}&offset=${nextOffset}`);
       const result = await response.json();
 
       if (result.success && result.drafts) {
@@ -610,7 +631,7 @@ const EditorBeta = ({ data, user = {} }) => {
       console.error('Failed to load more drafts:', err);
     }
     setLoadingMore(false);
-  }, [pagination]);
+  }, [pagination, targetUser]);
 
   // Delete a draft
   const deleteDraft = useCallback(async (draft) => {

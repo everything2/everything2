@@ -1,5 +1,6 @@
 import React from 'react'
 import { render, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import CreateNode from './CreateNode'
 import fixture from '../../__fixtures__/pagestate/create_node.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
@@ -56,5 +57,14 @@ describe('create-node API migration', () => {
     })
 
     await waitFor(() => expect(window.location.href).toBe('/node/999'))
+  })
+})
+
+describe('CreateNode title', () => {
+  afterEach(() => openAt())
+  it('starts with ?newtitle=', () => {
+    openAt('?newtitle=A%20%26%20B')
+    const { container } = render(<CreateNode data={fixture.contentData} />)
+    expect(container.querySelector('input[name="node"]').value).toBe('A & B')
   })
 })

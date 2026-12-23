@@ -1,5 +1,6 @@
 import React from 'react'
-import { render, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import ClientdevHome from './ClientdevHome'
 import fixture from '../../__fixtures__/pagestate/clientdev_home.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
@@ -23,22 +24,38 @@ describe('ClientdevHome (real pagestate fixture)', () => {
 })
 
 describe('ClientdevHome weblog', () => {
-  it('renders entry content through the content sanitizer, links included', () => {
-    const content = '<p>See [Coffee] and <form><input name="q"></form><span data-x="1">notes</span></p>'
-    const data = {
-      clients: [],
-      show_weblog: 1,
-      weblog: {
-        weblog_id: 1, can_remove: 0, has_older: 0, has_newer: 0,
-        entries: [{ node_id: 42, title: 'Client news', author: 'alice', author_id: 7,
-          linkedtime: '2026-01-02 10:00:00', type: 'document', content }],
-      },
-    }
-    const { container } = render(<ClientdevHome data={data} e2={{}} user={{}} />)
+  const page = { clients: [] }
+  const entry = { node_id: 42, title: 'Client news', author: 'alice', author_id: 7, linkedtime: '2026-01-02 10:00:00', type: 'document' }
+  afterEach(() => { delete global.fetch; openAt() })
+
+  it('shows members the entries from ?nextweblog= on, with links either way', async () => {
+    openAt('?nextweblog=10')
+    const fetch = mockApi({ '/api/clientdev_home': {
+      success: 1, weblog_id: 1, can_remove: 0, has_older: 1, has_newer: 1, next_older: 20, next_newer: 0,
+      entries: [{ ...entry, content: '<p>See [Coffee] and <form><input name="q"></form><span data-x="1">notes</span></p>' }]
+    } })
+    const { container } = render(<ClientdevHome data={page} user={{}} />)
+    expect(await screen.findByText('Client news')).toBeInTheDocument()
+    expect(fetch.mock.calls[0][0]).toBe('/api/clientdev_home?nextweblog=10')
+    expect(container.querySelector('a[href="/title/Page?nextweblog=20"]')).not.toBeNull()
+
+    // content goes through the sanitizer, links included
     const box = container.querySelector('.clientdev-home__content')
     expect(box.querySelector('a[href="/title/Coffee"]')).not.toBeNull()
     expect(box.querySelector('form, input, [data-x]')).toBeNull()
     expect(box.textContent).toContain('notes')
+  })
+
+  it('leaves it out for everyone else, and never asks for a guest', async () => {
+    const fetch = mockApi({ '/api/clientdev_home': { success: 0, error: 'Members of clientdev only' } })
+    const { container, unmount } = render(<ClientdevHome data={page} user={{}} />)
+    await new Promise((done) => setTimeout(done))
+    expect(container.querySelector('.clientdev-home__content')).toBeNull()
+    expect(container.textContent).not.toContain('Members of clientdev only')
+    unmount()
+    fetch.mockClear()
+    render(<ClientdevHome data={page} user={{ guest: true }} />)
+    expect(fetch).not.toHaveBeenCalled()
   })
 })
 
@@ -63,7 +80,7 @@ describe('ClientdevHome register-client create form', () => {
     global.fetch = fetchMock
 
     const { container, getByDisplayValue } = render(
-      <ClientdevHome data={{ clients: [], can_create: true }} e2={{}} user={{}} />
+      <ClientdevHome data={{ clients: [], can_create: true }} e2={{}} user={{ guest: true }} />
     )
 
     const input = container.querySelector('input[name="node"]')

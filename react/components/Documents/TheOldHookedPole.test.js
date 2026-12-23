@@ -1,21 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import TheOldHookedPole from './TheOldHookedPole'
-import fixture from '../../__fixtures__/pagestate/the_old_hooked_pole.json'
-
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate
-// payload, pinning the int-typed contract (#4152/#4108).
-describe('TheOldHookedPole (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(
-      <TheOldHookedPole data={fixture.contentData} e2={fixture} user={fixture.user || {}} />
-    )
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-})
 
 // API-backed behaviour: the form POSTs to /api/admin/users/cleanup and the UI
 // reports the exact per-user state the API returns (deleted/locked/skipped).
@@ -24,10 +10,7 @@ describe('TheOldHookedPole (API-backed)', () => {
 
   it('a non-admin (even an editor) sees the brush-off and no form', () => {
     render(
-      <TheOldHookedPole
-        data={{ message: "You've got other things to snoop on, don't ya." }}
-        user={{ admin: false, editor: true }}
-      />
+      <TheOldHookedPole user={{ admin: false, editor: true }} />
     )
     expect(screen.getByText(/snoop on/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Get The Hook/ })).toBeNull()
@@ -36,16 +19,13 @@ describe('TheOldHookedPole (API-backed)', () => {
   it('the gate comes from user.admin, not contentData (global dedup #4399)', () => {
     // No flag in data; gating is driven purely by the user prop.
     const { container: gated } = render(
-      <TheOldHookedPole
-        data={{ message: "You've got other things to snoop on, don't ya." }}
-        user={{ admin: false, editor: true }}
-      />
+      <TheOldHookedPole user={{ admin: false, editor: true }} />
     )
     expect(gated.textContent).toMatch(/snoop on/)
     expect(gated.querySelector('button')).toBeNull()
 
     const { container: open } = render(
-      <TheOldHookedPole data={{ prefill: '' }} user={{ admin: true }} e2={{ node: { node_id: 1 } }} />
+      <TheOldHookedPole user={{ admin: true }} e2={{ node: { node_id: 1 } }} />
     )
     expect(open.textContent).toMatch(/Get The Hook/)
     expect(open.textContent).not.toMatch(/snoop on/)
@@ -53,11 +33,18 @@ describe('TheOldHookedPole (API-backed)', () => {
 
   it('node_id comes from e2.node.node_id, not contentData (global dedup #4399)', () => {
     const { container } = render(
-      <TheOldHookedPole data={{ prefill: '' }} user={{ admin: true }} e2={{ node: { node_id: 4242 } }} />
+      <TheOldHookedPole user={{ admin: true }} e2={{ node: { node_id: 4242 } }} />
     )
     // form renders (admin), and node_id is sourced from the e2 prop
     expect(container.textContent).toMatch(/Get The Hook/)
     expect(container.querySelector('input[name="node_id"]').value).toBe('4242')
+  })
+
+  it('starts with the names in ?prefill=', () => {
+    openAt('?prefill=spam1%0Aspam2')
+    render(<TheOldHookedPole user={{ admin: true }} e2={{}} />)
+    expect(screen.getByPlaceholderText(/Enter usernames/).value).toBe('spam1\nspam2')
+    openAt()
   })
 
   it('submits the list and reports each user state (deleted / locked / skipped)', async () => {
@@ -79,7 +66,7 @@ describe('TheOldHookedPole (API-backed)', () => {
       })
     }))
 
-    render(<TheOldHookedPole data={{ prefill: '' }} user={{ admin: true }} e2={{ node: { node_id: 999 } }} />)
+    render(<TheOldHookedPole user={{ admin: true }} e2={{ node: { node_id: 999 } }} />)
     fireEvent.change(screen.getByPlaceholderText(/Enter usernames/), {
       target: { value: 'spam1\nrealuser\nghost' }
     })
@@ -106,7 +93,7 @@ describe('TheOldHookedPole (API-backed)', () => {
     const fetchMock = (global.fetch = jest.fn().mockResolvedValue({
       json: async () => ({ success: 1, results: [], saved_users: [] })
     }))
-    render(<TheOldHookedPole data={{}} user={{ admin: true }} e2={{ node: { node_id: 1 } }} />)
+    render(<TheOldHookedPole user={{ admin: true }} e2={{ node: { node_id: 1 } }} />)
     fireEvent.change(screen.getByPlaceholderText(/Enter usernames/), { target: { value: 'x' } })
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: /Get The Hook/ }))
@@ -118,7 +105,7 @@ describe('TheOldHookedPole (API-backed)', () => {
     global.fetch = jest.fn().mockResolvedValue({
       json: async () => ({ success: 0, message: 'Admin access required' })
     })
-    render(<TheOldHookedPole data={{}} user={{ admin: true }} e2={{ node: { node_id: 1 } }} />)
+    render(<TheOldHookedPole user={{ admin: true }} e2={{ node: { node_id: 1 } }} />)
     fireEvent.click(screen.getByRole('button', { name: /Get The Hook/ }))
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Admin access required'))
   })

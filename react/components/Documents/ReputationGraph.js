@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { urlParams } from '../../utils/urlParams';
 
 /**
  * ReputationGraph - Monthly reputation visualization for writeups.
@@ -22,7 +23,7 @@ const ReputationGraph = ({ data, user }) => {
   const [view, setView] = useState(layout === 'horizontal' ? 'horizontal' : 'vertical');
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('id');
+    const id = urlParams().text('id');
     if (!id) {
       setErrorMessage(friendlyError('Invalid writeup ID'));
       setLoading(false);

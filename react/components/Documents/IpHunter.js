@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 /**
  * IP Hunter - Admin tool for tracking IP addresses and user logins
@@ -16,8 +17,8 @@ const ERROR_COPY = {
 }
 
 const paramsFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search)
-  return { hunt_name: qs.get('hunt_name') || '', hunt_ip: qs.get('hunt_ip') || '' }
+  const params = urlParams()
+  return { hunt_name: params.text('hunt_name'), hunt_ip: params.text('hunt_ip') }
 }
 
 const IpHunter = () => {
@@ -32,14 +33,7 @@ const IpHunter = () => {
     if (params.hunt_ip) api.set('hunt_ip', params.hunt_ip)
     else if (params.hunt_name) api.set('hunt_name', params.hunt_name)
 
-    if (push) {
-      const url = new URL(window.location.href)
-      url.searchParams.delete('hunt_name')
-      url.searchParams.delete('hunt_ip')
-      if (params.hunt_ip) url.searchParams.set('hunt_ip', params.hunt_ip)
-      else if (params.hunt_name) url.searchParams.set('hunt_name', params.hunt_name)
-      window.history.pushState({}, '', url.pathname + url.search)
-    }
+    if (push) pushParams({ hunt_ip: params.hunt_ip, hunt_name: params.hunt_ip ? null : params.hunt_name })
 
     setLoading(true)
     return fetch(`/api/ip_hunter?${api}`, { credentials: 'same-origin' })
@@ -50,13 +44,11 @@ const IpHunter = () => {
 
   useEffect(() => {
     load(paramsFromUrl())
-    const onPop = () => {
+    return onUrlChange(() => {
       const p = paramsFromUrl()
       setHuntName(p.hunt_name); setHuntIp(p.hunt_ip)
       load(p)
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    })
   }, [load])
 
   // IP reputation lookup links (external).

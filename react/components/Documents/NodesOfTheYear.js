@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import LinkNode from '../LinkNode'
 import { formatShortDate } from '../../utils/dateFormat'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
 
 /**
  * Nodes of the Year - Best writeups by year
@@ -12,12 +13,12 @@ import { formatShortDate } from '../../utils/dateFormat'
  */
 const NodesOfTheYear = () => {
   const initial = useMemo(() => {
-    const qs = new URLSearchParams(window.location.search)
+    const params = urlParams()
     return {
-      year: qs.get('year') || '',
-      wutype: parseInt(qs.get('wutype') || '0', 10) || 0,
-      count: parseInt(qs.get('count') || '50', 10) || 50,
-      orderby: qs.get('orderby') || 'cooled DESC,reputation DESC'
+      year: params.text('year'),
+      wutype: params.number('wutype'),
+      count: params.number('count', 50, { min: 1 }),
+      orderby: params.text('orderby', 'cooled DESC,reputation DESC')
     }
   }, [])
 
@@ -50,16 +51,7 @@ const NodesOfTheYear = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    // Preserve the current URL -- its pathname AND any node identifier already in the query (e.g.
-    // ?node_id=) -- and only override the filter params. A bare `?${params}` REPLACED the whole
-    // query string, so when the page was reached via a node_id URL it dropped node_id and sent the
-    // user to the homepage. Building from window.location.href keeps the node in every entry shape.
-    const url = new URL(window.location.href)
-    url.searchParams.set('year', year)
-    url.searchParams.set('wutype', wutype)
-    url.searchParams.set('count', count)
-    url.searchParams.set('orderby', orderby)
-    window.location.href = url.toString()
+    window.location.href = hrefWithParams({ year, wutype, count, orderby })
   }
 
   const formatDate = (dateStr) => formatShortDate(dateStr) ?? ''

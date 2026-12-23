@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
+import { urlParams } from '../../utils/urlParams';
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * Who Is Doing What - Recent nodes viewer
@@ -10,21 +12,18 @@ import { formatDateTime } from '../../utils/dateFormat';
 // Node type names as plurals: "category" -> "categories", "writeup" -> "writeups".
 const pluralType = (type) => (/[^aeiou]y$/.test(type) ? `${type.slice(0, -1)}ies` : `${type}s`)
 
-const WhoIsDoingWhat = ({ data, e2, user }) => {
-  const {
-    access_denied,
-    nodes = [],
-    days = 2,
-    node_count = 0
-  } = data;
+const WhoIsDoingWhat = ({ e2, user }) => {
+  const [askedDays] = useState(() => urlParams().number('days', 2, { min: 1, max: 30 }));
+  const { data, error } = usePageData(user?.admin ? '/api/who_is_doing_what' : null, { days: askedDays });
+  const { nodes = [], days = askedDays, node_count = 0 } = data || {};
 
   // Viewer's own identity comes from the user prop (e2.user), not contentData (#4399).
   const username = user?.title || '';
 
-  const [daysInput, setDaysInput] = useState(days.toString());
+  const [daysInput, setDaysInput] = useState(askedDays.toString());
 
   // Access denied for non-admins
-  if (access_denied) {
+  if (!user?.admin) {
     return (
       <div className="who-is-doing-what">
         <p className="who-is-doing-what__denied">
@@ -33,6 +32,13 @@ const WhoIsDoingWhat = ({ data, e2, user }) => {
         </p>
       </div>
     );
+  }
+
+  if (error) {
+    return <div className="error-message">{error}</div>;
+  }
+  if (!data) {
+    return <div className="who-is-doing-what"><p>Loading...</p></div>;
   }
 
   const handleSubmit = (e) => {

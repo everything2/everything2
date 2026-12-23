@@ -1,15 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { formatShortDate } from '../../utils/dateFormat';
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
 
 const FILTER_KEYS = ['filter_user', 'filter_nodetype', 'edd_limit'];
 
 const readFilters = () => {
-  const q = new URLSearchParams(window.location.search);
-  return {
-    filter_user: q.get('filter_user') || '',
-    filter_nodetype: q.get('filter_nodetype') || '',
-    edd_limit: q.get('edd_limit') || ''
-  };
+  const params = urlParams();
+  return Object.fromEntries(FILTER_KEYS.map((k) => [k, params.text(k)]));
 };
 
 /**
@@ -31,14 +28,7 @@ const EverythingDocumentDirectory = ({ e2, user }) => {
     setLoading(true);
     const qs = new URLSearchParams();
     FILTER_KEYS.forEach((k) => { if (params[k]) qs.set(k, params[k]); });
-    if (push) {
-      const url = new URL(window.location.href);
-      FILTER_KEYS.forEach((k) => {
-        if (params[k]) url.searchParams.set(k, params[k]);
-        else url.searchParams.delete(k);
-      });
-      window.history.pushState({}, '', url.pathname + url.search);
-    }
+    if (push) pushParams(Object.fromEntries(FILTER_KEYS.map((k) => [k, params[k]])));
     return fetch(`/api/everything_document_directory?${qs}`, { credentials: 'same-origin' })
       .then((r) => r.json())
       .then((j) => {
@@ -57,9 +47,7 @@ const EverythingDocumentDirectory = ({ e2, user }) => {
       load(p);
     };
     apply(readFilters());
-    const onPop = () => apply(readFilters());
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return onUrlChange(() => apply(readFilters()));
   }, [load]);
 
   const {

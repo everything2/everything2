@@ -14,7 +14,6 @@
     "contentData": {
         "default_type": "116",
         "type": "create_node",
-        "newtitle": "",
         "nodetypes": [
             {
                 "title": "achievement",

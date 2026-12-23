@@ -1,4 +1,14 @@
 import React, { useState } from 'react';
+import { urlParams } from '../../utils/urlParams';
+
+const QUIPS = [
+  'Yeah, yeah, get a room...',
+  "I'll take door number three...",
+  "Hey, that's a llama back there!",
+  'Three doors, down, on your right, just past Political Asylum',
+  "They can't ALL be locked!?",
+  'Why be so stuffed up in a room? Go outside!'
+];
 
 /**
  * E2 Bouncer - Chanop tool for bulk user room management
@@ -8,15 +18,12 @@ import React, { useState } from 'react';
  * by moving them to different chat rooms instead of borging them.
  */
 const E2Bouncer = ({ data, e2, user }) => {
-  const {
-    rooms = [],
-    quip = '',
-    prefill_user = ''
-  } = data;
+  const { rooms = [] } = data;
+  const [quip] = useState(() => QUIPS[Math.floor(Math.random() * QUIPS.length)]);
 
   const isChanop = !!user?.chanop;
 
-  const [usernames, setUsernames] = useState(prefill_user);
+  const [usernames, setUsernames] = useState(() => urlParams().text('borguser'));
   const [selectedRoom, setSelectedRoom] = useState('outside');
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState(null);

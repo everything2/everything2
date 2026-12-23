@@ -56,11 +56,11 @@ sub post_json {
     return ( $res->code, eval { decode_json( $res->content ) } || {} );
 }
 sub page_data {
-    my ( $who, $title, $query ) = @_;
+    my ( $who, $title ) = @_;
     my $node = $DB->getNode( $title, 'superdoc' ) || $DB->getNode( $title, 'restricted_superdoc' )
         || $DB->getNode( $title, 'oppressor_superdoc' );
     my $res = $test->request( HTTP::Request::Common::GET(
-        "/api/pagestate?node_id=$node->{node_id}" . ( $query // '' ), Cookie => cookie_for($who) ) );
+        "/api/pagestate?node_id=$node->{node_id}", Cookie => cookie_for($who) ) );
     return ( eval { decode_json( $res->content ) } || {} )->{contentData} || {};
 }
 
@@ -104,8 +104,12 @@ sub page_data {
         $DB->updateNode( $c, -1 );
         push @nodes, $id;
     }
-    my $q = '&m=' . uri_escape_utf8($sheriff_title);
-    my $d = page_data( $sheriff, 'Display Categories', $q )->{displayCategories} || {};
+    my $listing = sub {
+        my ($more) = @_;
+        my $path = '/api/display_categories?m=' . uri_escape_utf8($sheriff_title) . $more;
+        return eval { decode_json( $test->request( HTTP::Request::Common::GET( $path, cookie_for($sheriff) ) )->content ) } || {};
+    };
+    my $d = $listing->('');
     is( scalar @{ $d->{categories} || [] }, $size, 'exactly one full page of categories' );
     ok( !$d->{hasMore}, '  and no next page is offered' );
 
@@ -114,10 +118,10 @@ sub page_data {
     $c->{author_user} = $sheriff->{node_id};
     $DB->updateNode( $c, -1 );
     push @nodes, $id;
-    $d = page_data( $sheriff, 'Display Categories', $q )->{displayCategories} || {};
+    $d = $listing->('');
     is( scalar @{ $d->{categories} || [] }, $size, 'one more category still shows a page of 50' );
     ok( $d->{hasMore}, '  and now offers the next page' );
-    my $next = page_data( $sheriff, 'Display Categories', "$q&p=1" )->{displayCategories} || {};
+    my $next = $listing->('&p=1');
     is( scalar @{ $next->{categories} || [] }, 1, '  which holds the last one' );
 }
 

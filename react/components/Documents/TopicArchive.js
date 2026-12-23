@@ -1,11 +1,13 @@
 import React from 'react'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * TopicArchive - Room topic change log
  * Styles in CSS: .topic-archive__*
  */
-const TopicArchive = ({ data }) => {
-  const archiveData = data || {}
+const TopicArchive = () => {
+  const { data, error } = usePageData('/api/topic_archive', { startat: urlParams().text('startat') })
   const {
     entries = [],
     startat = 0,
@@ -13,8 +15,7 @@ const TopicArchive = ({ data }) => {
     totalCount = 0,
     hasNext,
     hasPrev,
-    error,
-  } = archiveData
+  } = data || {}
 
   if (error) {
     return (
@@ -22,6 +23,10 @@ const TopicArchive = ({ data }) => {
         <div className="topic-archive__error">{error}</div>
       </div>
     )
+  }
+
+  if (!data) {
+    return <div className="topic-archive"><p>Loading...</p></div>
   }
 
   const prevStart = Math.max(0, startat - pageSize)
@@ -59,7 +64,7 @@ const TopicArchive = ({ data }) => {
 
           <div className="topic-archive__pager">
             {hasPrev ? (
-              <a href={`?startat=${prevStart}`} className="topic-archive__pager-link">
+              <a href={hrefWithParams({ startat: prevStart })} className="topic-archive__pager-link">
                 Previous ({prevStart + 1}-{startat})
               </a>
             ) : (
@@ -71,7 +76,7 @@ const TopicArchive = ({ data }) => {
             </span>
 
             {hasNext ? (
-              <a href={`?startat=${nextStart}`} className="topic-archive__pager-link">
+              <a href={hrefWithParams({ startat: nextStart })} className="topic-archive__pager-link">
                 Next ({nextStart + 1}-{Math.min(nextStart + pageSize, totalCount)})
               </a>
             ) : (

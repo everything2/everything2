@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * SimpleUsergroupEditor - Editor for usergroup membership.
@@ -12,8 +14,19 @@ import LinkNode from '../LinkNode'
  *             POST /api/usergroups/:id/action/adduser      (resolved node_ids)
  * The member list is updated optimistically; a message reports added / removed /
  * not-found, matching the old controller's behaviour.
+ *
+ * GET /api/simple_usergroup_editor lists the groups the viewer may edit, and opens the one in
+ * ?for_usergroup=.
  */
-const SimpleUsergroupEditor = ({ data }) => {
+const SimpleUsergroupEditor = () => {
+  const { data, error } = usePageData('/api/simple_usergroup_editor', { for_usergroup: urlParams().text('for_usergroup') })
+
+  if (error) return <div className="error-message">{error}</div>
+  if (!data) return <div className="simple-usergroup-editor"><p>Loading...</p></div>
+  return <UsergroupMembers data={data} />
+}
+
+const UsergroupMembers = ({ data }) => {
   const {
     no_access,
     usergroups,
@@ -36,8 +49,6 @@ const SimpleUsergroupEditor = ({ data }) => {
       </div>
     )
   }
-
-  const nodeId = window.e2?.node_id || ''
 
   const toggleRemove = (id) => {
     setRemoveIds((prev) => {
@@ -138,7 +149,7 @@ const SimpleUsergroupEditor = ({ data }) => {
                 {usergroups.map((ug) => (
                   <li key={ug.node_id}>
                     <a
-                      href={`?node_id=${nodeId}&for_usergroup=${ug.node_id}`}
+                      href={hrefWithParams({ for_usergroup: ug.node_id })}
                       className={
                         selected_usergroup && selected_usergroup.node_id === ug.node_id
                           ? 'simple-usergroup-editor__link--selected'

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 const ERROR_COPY = {
   admin: 'This page is restricted to administrators.',
@@ -14,12 +15,12 @@ const ERROR_COPY = {
  * (popstate refetches). During a refetch the current results stay on screen (no blank flash).
  */
 const paramsFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search)
+  const params = urlParams()
   return {
-    targetUser: qs.get('targetUser') || '',
-    gotime: qs.get('gotime') || '',
-    start: parseInt(qs.get('start') || '0', 10) || 0,
-    limit: parseInt(qs.get('limit') || '50', 10) || 50
+    targetUser: params.text('targetUser'),
+    gotime: params.text('gotime'),
+    start: params.number('start', 0, { min: 0 }),
+    limit: params.number('limit', 50, { min: 1 })
   }
 }
 
@@ -32,22 +33,20 @@ const NodeNotesByEditor = () => {
 
   // Fetch for a param set and update state. When `push` is set, reflect the params
   // in the URL (pushState) so the view is shareable and back/forward work -- without
-  // reloading. The node identity lives in the query (?node_id=...), preserved here.
+  // reloading.
   const load = useCallback((params, { push } = {}) => {
     const api = new URLSearchParams({ start: String(params.start || 0), limit: String(params.limit || 50) })
     if (params.targetUser) api.set('targetUser', params.targetUser)
     if (params.gotime) api.set('gotime', params.gotime)
 
     if (push) {
-      const url = new URL(window.location.href)
-      url.searchParams.set('node_id', String(nodeId))
-      if (params.targetUser) url.searchParams.set('targetUser', params.targetUser)
-      else url.searchParams.delete('targetUser')
-      if (params.gotime) url.searchParams.set('gotime', params.gotime)
-      else url.searchParams.delete('gotime')
-      url.searchParams.set('start', String(params.start || 0))
-      url.searchParams.set('limit', String(params.limit || 50))
-      window.history.pushState({}, '', url.pathname + url.search)
+      pushParams({
+        node_id: nodeId,
+        targetUser: params.targetUser,
+        gotime: params.gotime,
+        start: params.start || 0,
+        limit: params.limit || 50
+      })
     }
 
     setLoading(true)
@@ -59,13 +58,11 @@ const NodeNotesByEditor = () => {
 
   useEffect(() => {
     load(paramsFromUrl())
-    const onPop = () => {
+    return onUrlChange(() => {
       const p = paramsFromUrl()
       setUsername(p.targetUser)
       load(p)
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    })
   }, [load])
 
   // First paint only: keep results on screen during later refetches to avoid a flash.

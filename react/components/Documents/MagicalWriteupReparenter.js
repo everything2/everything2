@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams, pushParams } from '../../utils/urlParams'
 
 /**
  * MagicalWriteupReparenter - Admin/Editor tool to move writeups between e2nodes.
@@ -11,17 +12,24 @@ import LinkNode from '../LinkNode'
  * reading, no page reload. "Look Up Nodes" re-fetches and updates the URL via history.pushState.
  * The reparent itself is POST /api/writeup_reparent/reparent, after which we re-fetch to refresh.
  */
+const paramsFromUrl = () => {
+  const params = urlParams()
+  return {
+    e2: params.text(['old_e2node_id', 'repare']),
+    writeup: params.text('old_writeup_id'),
+    dest: params.text('new_e2node_id')
+  }
+}
+
 const MagicalWriteupReparenter = ({ data }) => {
   const { access_denied } = data
 
   // Seed the input fields from the URL so the form reflects the current lookup and a re-lookup
   // preserves the source (which arrives via ?repare=… or ?old_e2node_id=…).
-  const initialParams = new URLSearchParams(window.location.search)
-  const [oldE2nodeInput, setOldE2nodeInput] = useState(
-    initialParams.get('old_e2node_id') || initialParams.get('repare') || ''
-  )
-  const [oldWriteupInput, setOldWriteupInput] = useState(initialParams.get('old_writeup_id') || '')
-  const [newE2nodeInput, setNewE2nodeInput] = useState(initialParams.get('new_e2node_id') || '')
+  const [initial] = useState(paramsFromUrl)
+  const [oldE2nodeInput, setOldE2nodeInput] = useState(initial.e2)
+  const [oldWriteupInput, setOldWriteupInput] = useState(initial.writeup)
+  const [newE2nodeInput, setNewE2nodeInput] = useState(initial.dest)
 
   const [resolved, setResolved] = useState({
     old_e2node: null,
@@ -71,13 +79,8 @@ const MagicalWriteupReparenter = ({ data }) => {
   // On mount, resolve whatever is already in the URL (?repare=…, ?old_e2node_id=…, …).
   useEffect(() => {
     if (access_denied) return
-    const p = new URLSearchParams(window.location.search)
-    lookup({
-      e2: p.get('old_e2node_id') || p.get('repare'),
-      writeup: p.get('old_writeup_id'),
-      dest: p.get('new_e2node_id')
-    })
-  }, [access_denied, lookup])
+    lookup(initial)
+  }, [access_denied, lookup, initial])
 
   // Auto-select the orphaned writeup once a suggested parent is found.
   useEffect(() => {
@@ -101,11 +104,12 @@ const MagicalWriteupReparenter = ({ data }) => {
   const handleLookup = (e) => {
     e.preventDefault()
     // Update the URL (shareable) without a reload, then re-resolve.
-    const params = new URLSearchParams()
-    if (oldE2nodeInput) params.set('old_e2node_id', oldE2nodeInput)
-    else if (oldWriteupInput) params.set('old_writeup_id', oldWriteupInput)
-    if (newE2nodeInput) params.set('new_e2node_id', newE2nodeInput)
-    window.history.pushState({}, '', params.toString() ? `?${params.toString()}` : window.location.pathname)
+    pushParams({
+      old_e2node_id: oldE2nodeInput,
+      repare: null,
+      old_writeup_id: oldE2nodeInput ? null : oldWriteupInput,
+      new_e2node_id: newE2nodeInput
+    })
     lookup({ e2: oldE2nodeInput, writeup: oldWriteupInput, dest: newE2nodeInput })
   }
 
