@@ -148,20 +148,15 @@ subtest 'a domain is logged as plain text' => sub {
 package RealUserRequest {
     sub new { my ($class, %args) = @_; return bless \%args, $class }
     sub user  { return $_[0]->{user} }
-    sub node  { return $_[0]->{node} }
     sub param { my ($self, $name) = @_; return ($self->{params} || {})->{$name} }
 }
 
 subtest 'only admins see email changes on the Security Monitor' => sub {
-    require Everything::Page::security_monitor;
-    my $monitor = $DB->getNode( 'Security Monitor', 'oppressor_superdoc' );
-    plan skip_all => 'no Security Monitor node' unless $monitor;
-    my $page_node = $APP->node_by_id( $monitor->{node_id} );
-    my $page = Everything::Page::security_monitor->new;
+    require Everything::API::security_monitor;
+    my $api = Everything::API::security_monitor->new;
     my $view = sub {
         my ( $who, %params ) = @_;
-        return $page->buildReactData( RealUserRequest->new(
-            user => $APP->node_by_id( $who->{node_id} ), node => $page_node, params => \%params ) );
+        return $api->list( RealUserRequest->new( user => $APP->node_by_id( $who->{node_id} ), params => \%params ) )->[1];
     };
     my $listed = sub { return grep { $_->{id} == SECLOG_EMAIL_CHANGE } @{ $_[0]->{categories} || [] } };
 

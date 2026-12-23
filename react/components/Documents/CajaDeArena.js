@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import { urlParams } from '../../utils/urlParams'
 
 const ERROR_COPY = {
   admin: 'This page is restricted to administrators.'
@@ -15,13 +16,13 @@ const CajaDeArena = () => {
   const nodeId = (typeof window !== 'undefined' && window.e2 && window.e2.node_id) || ''
 
   const initial = useMemo(() => {
-    const qs = new URLSearchParams(window.location.search)
+    const params = urlParams()
     return {
-      gonesince: qs.get('gonesince') || '1 YEAR',
-      showlength: qs.get('showlength') || '1000',
-      published: qs.get('published') ? '1' : '',
-      extlinks: qs.get('extlinks') ? '1' : '',
-      page: qs.get('page') || '1'
+      gonesince: params.text('gonesince', '1 YEAR'),
+      showlength: params.text('showlength', '1000'),
+      published: params.flag('published'),
+      extlinks: params.flag('extlinks'),
+      page: params.text('page', '1')
     }
   }, [])
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 /**
  * VotingData - Admin tool for analyzing voting patterns (by date range or by month).
@@ -10,14 +11,11 @@ import React, { useState, useEffect, useCallback } from 'react'
  */
 const ERROR_COPY = { admin: 'Access denied. This tool is restricted to administrators.' }
 
+const FIELDS = ['voteday', 'voteday2', 'votemonth', 'voteyear']
+
 const paramsFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search)
-  return {
-    voteday: qs.get('voteday') || '',
-    voteday2: qs.get('voteday2') || '',
-    votemonth: qs.get('votemonth') || '',
-    voteyear: qs.get('voteyear') || ''
-  }
+  const params = urlParams()
+  return Object.fromEntries(FIELDS.map((k) => [k, params.text(k)]))
 }
 
 const VotingData = () => {
@@ -29,18 +27,12 @@ const VotingData = () => {
 
   const load = useCallback((params, { push } = {}) => {
     const api = new URLSearchParams()
-    for (const k of ['voteday', 'voteday2', 'votemonth', 'voteyear']) {
+    for (const k of FIELDS) {
       if (params[k]) api.set(k, params[k])
     }
 
     if (push) {
-      const url = new URL(window.location.href)
-      url.searchParams.set('node_id', String(nodeId))
-      for (const k of ['voteday', 'voteday2', 'votemonth', 'voteyear']) {
-        if (params[k]) url.searchParams.set(k, params[k])
-        else url.searchParams.delete(k)
-      }
-      window.history.pushState({}, '', url.pathname + url.search)
+      pushParams({ node_id: nodeId, ...Object.fromEntries(FIELDS.map((k) => [k, params[k]])) })
     }
 
     setLoading(true)
@@ -52,13 +44,11 @@ const VotingData = () => {
 
   useEffect(() => {
     load(paramsFromUrl())
-    const onPop = () => {
+    return onUrlChange(() => {
       const p = paramsFromUrl()
       setForm(p)
       load(p)
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    })
   }, [load])
 
   if (loading && !data) {

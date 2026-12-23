@@ -3,6 +3,7 @@ import { FaUser, FaTimes } from 'react-icons/fa'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import { useAutocompleteSearch } from '../../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../../hooks/useClickOutside'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * UserSearchField - Inline user search input with dropdown suggestions
@@ -167,8 +168,7 @@ const CoolArchive = ({ data, user }) => {
   const isMobile = useIsMobile()
 
   // Pre-fill with foruser parameter from URL (e.g., from homenode links)
-  const urlParams = new URLSearchParams(window.location.search)
-  const initialUsername = urlParams.get('foruser') || ''
+  const initialUsername = urlParams().text('foruser')
 
   // Filter state
   const [sortBy, setSortBy] = useState('tstamp DESC')

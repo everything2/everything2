@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 /**
  * UsergroupMessageArchive - View archived messages sent to usergroups.
@@ -17,11 +18,11 @@ const ERROR_COPY = {
 }
 
 const paramsFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search)
+  const params = urlParams()
   return {
-    viewgroup: qs.get('viewgroup') || '',
-    max_show: qs.get('max_show') || '',
-    startnum: qs.get('startnum') || ''
+    viewgroup: params.text('viewgroup'),
+    max_show: params.text('max_show'),
+    startnum: params.text('startnum')
   }
 }
 
@@ -37,12 +38,7 @@ const UsergroupMessageArchive = ({ user }) => {
     if (params.startnum !== undefined && params.startnum !== '') api.set('startnum', String(params.startnum))
 
     if (push) {
-      const url = new URL(window.location.href)
-      for (const k of ['viewgroup', 'max_show', 'startnum']) {
-        if (params[k] !== undefined && params[k] !== '') url.searchParams.set(k, String(params[k]))
-        else url.searchParams.delete(k)
-      }
-      window.history.pushState({}, '', url.pathname + url.search)
+      pushParams({ viewgroup: params.viewgroup, max_show: params.max_show, startnum: params.startnum })
     }
 
     setLoading(true)
@@ -54,9 +50,7 @@ const UsergroupMessageArchive = ({ user }) => {
 
   useEffect(() => {
     load(paramsFromUrl())
-    const onPop = () => load(paramsFromUrl())
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    return onUrlChange(() => load(paramsFromUrl()))
   }, [load])
 
   const isAdmin = !!user?.admin

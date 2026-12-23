@@ -27,8 +27,8 @@ ok($APP, 'Application object created');
 my $api = Everything::API::renunciation->new();
 ok($api, 'Created renunciation API instance');
 is_deeply($api->routes,
-    { transfer => 'transfer_writeups', nodes => 'list_user_nodes' },
-    'routes: transfer / nodes');
+    { '/' => 'show_writeup', transfer => 'transfer_writeups', nodes => 'list_user_nodes' },
+    'routes: show / transfer / nodes');
 
 #############################################################################
 # Gates + validation

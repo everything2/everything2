@@ -305,24 +305,12 @@ is(scalar(@{$blank->[1]{levels}}), 13, 'blank levels give the default range');
 my $edges = levels_with(sub { $api->get_levels($request) }, first_level => 9900, second_level => 9999);
 is(scalar(@{$edges->[1]{levels}}), 100, 'the highest levels can be listed');
 
-# The help page reads its own fstlevel/sndlevel parameters and shows the default range for any the API would refuse
-require Everything::Page::the_everything2_voting_experience_system;
-my $page = Everything::Page::the_everything2_voting_experience_system->new();
-for my $case ([ '1e20', '1e20' ], [ '1e20', '0' ], [ '7', '3' ]) {
-    my ($first, $second) = @$case;
-    my $data = levels_with(sub { $page->buildReactData($request) }, fstlevel => $first, sndlevel => $second);
-    ok(ref $data eq 'HASH' && $data->{first_level} == 0 && $data->{second_level} == 12,
-        "the help page shows the default range for $first to $second") or diag explain $data;
-}
-my $chosen = levels_with(sub { $page->buildReactData($request) }, fstlevel => 3, sndlevel => 8);
-is(scalar(@{$chosen->{levels}}), 6, 'and the range asked for when it is valid');
-
 # The voting GP chance comes from vote settings, the value reward_vote uses (#4882)
 my $vote_settings = $APP->getVars($DB->getNode('vote settings', 'setting'));
 ok(defined $vote_settings->{voterExpChance}, 'vote settings has a voter GP chance');
-is($chosen->{vote_gp_chance}, $vote_settings->{voterExpChance} + 0,
-    'the help page shows the voter GP chance from vote settings');
-is($chosen->{vote_gp_chance}, $APP->vote_gp_chance + 0, 'and it is the chance voting uses');
+is($edges->[1]{vote_gp_chance}, $vote_settings->{voterExpChance} + 0,
+    'the levels come with the voter GP chance from vote settings');
+is($edges->[1]{vote_gp_chance}, $APP->vote_gp_chance + 0, 'and it is the chance voting uses');
 
 done_testing();
 

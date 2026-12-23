@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
+import { urlParams } from '../../utils/urlParams';
 
 /**
  * ListNodesOfType - Node listing by type (GNL)
@@ -59,8 +60,7 @@ const ListNodesOfType = ({ data, user = {} }) => {
   // that param (#4416) -- the React owns it: on mount, if it names a type in
   // our list, pre-select it and persist it through the preferences API.
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const deepLink = new URLSearchParams(window.location.search).get('setvars_ListNodesOfType_Type');
+    const deepLink = urlParams().text('setvars_ListNodesOfType_Type');
     if (deepLink && /^\d+$/.test(deepLink) && node_types.some((t) => String(t.node_id) === deepLink)) {
       setSelectedType(deepLink);
       setOffset(0);

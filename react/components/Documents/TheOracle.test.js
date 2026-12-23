@@ -1,104 +1,85 @@
 import React from 'react'
-import { render, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import TheOracle from './TheOracle'
-import fixture from '../../__fixtures__/pagestate/the_oracle.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('TheOracle (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<TheOracle data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<TheOracle data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// Role flags now come from the global e2.user prop, not contentData (#4390)
-describe('TheOracle role gating via user prop', () => {
-  const searchData = {
-    type: 'the_oracle',
-    classic_mode: 0,
-    search_result: {
-      username: 'someuser',
-      user_id: 123,
-      vars: [{ key: 'easter_eggs', value: '5' }]
-    }
-  }
+afterEach(() => { delete global.fetch; openAt() })
 
-  it('admin viewer (user.admin) sees the per-var edit link', () => {
-    const { container } = render(<TheOracle data={searchData} user={{ admin: true }} />)
-    expect(container.textContent).toContain('edit')
-  })
+const page = { type: 'the_oracle', classic_mode: 0 }
+const admin = { admin: true, editor: true }
+const editor = { admin: false, editor: true }
+const listing = { success: 1, username: 'someuser', user_id: 123, vars: [{ key: 'easter_eggs', value: '5' }] }
 
-  it('non-admin viewer (user.admin false) does not see the edit link', () => {
-    const { container } = render(<TheOracle data={searchData} user={{ admin: false }} />)
-    expect(container.textContent).not.toContain('edit')
-  })
-
-  it('missing user prop does not crash and hides admin controls', () => {
-    const { container } = render(<TheOracle data={searchData} user={undefined} />)
-    expect(container.textContent).toContain('someuser')
-    expect(container.textContent).not.toContain('edit')
-  })
-})
-
-// #4405: the edit form POSTs to /api/oracle/setvar (was a GET that mutated
-// another user's vars during render) and reloads into the user's var listing.
-describe('TheOracle — edit saves via POST /api/oracle/setvar (#4405)', () => {
-  const editData = {
-    type: 'the_oracle',
-    edit_mode: { username: 'someuser', var_name: 'easter_eggs', old_value: '5' },
-  }
-
-  it('POSTs the var edit and reloads into the user var listing on success', async () => {
-    const savedLocation = window.location
-    delete window.location
-    window.location = { href: '' }
-    const fetchMock = (global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ success: 1, user: 'someuser', var: 'easter_eggs', value: '9' }),
-    }))
-    try {
-      const { getByRole, getByDisplayValue } = render(<TheOracle data={editData} user={{ admin: true }} />)
-      fireEvent.change(getByDisplayValue('5'), { target: { value: '9' } })
-      fireEvent.click(getByRole('button', { name: /save/i }))
-      await waitFor(() =>
-        expect(fetchMock).toHaveBeenCalledWith('/api/oracle/setvar', expect.objectContaining({ method: 'POST' }))
-      )
-      expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
-        user: 'someuser', var: 'easter_eggs', value: '9',
-      })
-      await waitFor(() => expect(window.location.href).toContain('the_oracle_subject=someuser'))
-    } finally {
-      window.location = savedLocation
-      delete global.fetch
-    }
-  })
-
-  it('shows an error and does not reload when the API rejects', async () => {
-    const savedLocation = window.location
-    delete window.location
-    window.location = { href: '' }
-    global.fetch = jest.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ success: 0, error: 'Admin access required' }),
+describe('TheOracle', () => {
+  it.each([[page, {}, 'Access denied. This tool is restricted to Content Editors and administrators.'],
+    [page, undefined, 'Access denied. This tool is restricted to Content Editors and administrators.'],
+    [{ ...page, classic_mode: 1 }, editor, 'Access denied. The Oracle Classic is restricted to administrators.']])(
+    'refuses those it is not for, asking for nothing', (data, user, message) => {
+      openAt('?the_oracle_subject=someuser')
+      const fetch = mockApi()
+      render(<TheOracle data={data} user={user} />)
+      expect(screen.getByText(message)).toBeInTheDocument()
+      expect(fetch).not.toHaveBeenCalled()
     })
-    try {
-      const { getByRole, getByText } = render(<TheOracle data={editData} user={{ admin: true }} />)
-      fireEvent.click(getByRole('button', { name: /save/i }))
-      await waitFor(() => expect(getByText(/admin access required/i)).toBeInTheDocument())
-      expect(window.location.href).toBe('')
-    } finally {
-      window.location = savedLocation
-      delete global.fetch
-    }
+
+  it("lists a member's vars, with edit links for admins", async () => {
+    openAt('?node_id=4&the_oracle_subject=someuser')
+    const fetch = mockApi({ '/api/oracle/vars': listing })
+    render(<TheOracle data={page} user={admin} />)
+    expect((await screen.findByText('edit')).getAttribute('href')).toBe('/title/Page?node_id=4&userEdit=someuser&varEdit=easter_eggs')
+    expect(fetch.mock.calls[0][0]).toBe('/api/oracle/vars?user=someuser')
+    expect(screen.queryByText(/abbreviated list/)).toBeNull()
+  })
+
+  it('gives editors the short list and what it means, without edit links', async () => {
+    openAt('?the_oracle_subject=someuser&userEdit=someuser&varEdit=easter_eggs')
+    const fetch = mockApi({ '/api/oracle/vars': listing })
+    const { container } = render(<TheOracle data={page} user={editor} />)
+    expect(await screen.findByText('someuser')).toBeInTheDocument()
+    expect(fetch.mock.calls[0][0]).toBe('/api/oracle/vars?user=someuser')
+    expect(screen.getByText(/abbreviated list/)).toBeInTheDocument()
+    expect(screen.getByText('how many easter eggs the noder has')).toBeInTheDocument()
+    expect(container.querySelector('.oracle__table a[href*="varEdit"]')).toBeNull()
+  })
+
+  it('asks for the raw view on the Classic', async () => {
+    openAt('?the_oracle_subject=someuser')
+    const fetch = mockApi({ '/api/oracle/vars': listing })
+    render(<TheOracle data={{ ...page, classic_mode: 1 }} user={admin} />)
+    await screen.findByText('someuser')
+    expect(fetch.mock.calls[0][0]).toBe('/api/oracle/vars?user=someuser&classic=1')
+  })
+
+  it('says when there is no such member', async () => {
+    openAt('?the_oracle_subject=nobody')
+    mockApi({ '/api/oracle/vars': { success: 0, error: 'User not found: nobody' } })
+    render(<TheOracle data={page} user={admin} />)
+    expect(await screen.findByText('User not found: nobody')).toBeInTheDocument()
+  })
+})
+
+// #4405: saving a var is a POST, then a trip to the member's listing
+describe('TheOracle editing', () => {
+  const opened = { success: 1, username: 'someuser', var_name: 'easter_eggs', value: '5' }
+  beforeEach(() => openAt('?node_id=4&userEdit=someuser&varEdit=easter_eggs'))
+
+  it('opens the var, saves it and returns to the listing', async () => {
+    const fetch = mockApi({ '/api/oracle/var': opened, '/api/oracle/setvar': { success: 1 } })
+    render(<TheOracle data={page} user={admin} />)
+    fireEvent.change(await screen.findByDisplayValue('5'), { target: { value: '9' } })
+    expect(fetch.mock.calls[0][0]).toBe('/api/oracle/var?user=someuser&var=easter_eggs')
+    fireEvent.click(screen.getByRole('button', { name: /save/i }))
+    await waitFor(() => expect(window.location.href).toBe('/title/Page?node_id=4&the_oracle_subject=someuser'))
+    expect(fetch.mock.calls[1][0]).toBe('/api/oracle/setvar')
+    expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ user: 'someuser', var: 'easter_eggs', value: '9' })
+  })
+
+  it('stays put and says why when it is refused', async () => {
+    mockApi({ '/api/oracle/var': opened, '/api/oracle/setvar': { success: 0, error: 'Admin access required' } })
+    render(<TheOracle data={page} user={admin} />)
+    const before = window.location.href
+    fireEvent.click(await screen.findByRole('button', { name: /save/i }))
+    expect(await screen.findByText('Admin access required')).toBeInTheDocument()
+    expect(window.location.href).toBe(before)
   })
 })

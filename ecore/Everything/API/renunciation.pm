@@ -9,12 +9,37 @@ extends 'Everything::API';
 # (a POST form that reparented writeups' author_user + adjusted numwriteups inside
 # buildReactData). `transfer` does the bulk re-owner; `nodes` lists a user's
 # writeup parent-nodes (the "generate nodelist" read).
+#
+# GET /api/renunciation?wu_id=<writeup> -- editors: the author and e2node of one writeup,
+# to fill the form in for it.
 
 sub routes {
     return {
+        '/'        => 'show_writeup',
         'transfer' => 'transfer_writeups',
         'nodes'    => 'list_user_nodes',
     };
+}
+
+sub show_writeup {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, {success => 0, error => 'Editor access required'}]
+        unless $REQUEST->user->is_editor;
+
+    my $DB = $self->DB;
+    my ($wu_id) = ($REQUEST->param('wu_id') || '') =~ /\A([0-9]+)\z/;
+    my $writeup = $wu_id && $DB->getNodeById($wu_id);
+    return [$self->HTTP_OK, {success => 0, error => 'No such writeup'}]
+        unless $writeup && $writeup->{type_nodetype} == $DB->getType('writeup')->{node_id};
+
+    my $author = $DB->getNodeById($writeup->{author_user}, 'light');
+    my $parent = $DB->getNodeById($writeup->{parent_e2node}, 'light');
+    return [$self->HTTP_OK, {
+        success => 1,
+        user    => $author ? $author->{title} : '',
+        node    => $parent ? $parent->{title} : '',
+    }];
 }
 
 sub transfer_writeups {

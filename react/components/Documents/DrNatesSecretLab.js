@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * DrNatesSecretLab - Tool for resurrecting deleted nodes
@@ -7,15 +8,11 @@ import React, { useState, useCallback } from 'react'
  * Allows admins to resurrect nodes from tomb or heaven. The Node Crypt's RESURRECT link fills in
  * the form; the admin presses the button.
  */
-const DrNatesSecretLab = ({ data }) => {
-  const {
-    prefillNodeId = '',
-    prefillSource = 'tomb',
-    error: pageError,
-  } = data || {}
-
+const DrNatesSecretLab = ({ user }) => {
+  // The Node Crypt's RESURRECT link sends ?olde2nodeid=; &heaven=1 looks in Node Heaven instead
+  const [prefillNodeId] = useState(() => (user?.admin ? urlParams().text('olde2nodeid') : ''))
   const [nodeId, setNodeId] = useState(prefillNodeId)
-  const [source, setSource] = useState(prefillSource)
+  const [source, setSource] = useState(() => (urlParams().flag('heaven') ? 'heaven' : 'tomb'))
   const [processing, setProcessing] = useState(false)
   const [result, setResult] = useState(null)
 
@@ -73,11 +70,11 @@ const DrNatesSecretLab = ({ data }) => {
     }
   }, [nodeId, source])
 
-  if (pageError) {
+  if (!user?.admin) {
     return (
       <div className="dr-nates-lab">
         <div className="dr-nates-lab__result dr-nates-lab__result--error">
-          {pageError}
+          This page is restricted to administrators.
         </div>
       </div>
     )

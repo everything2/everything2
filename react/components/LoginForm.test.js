@@ -265,6 +265,8 @@ describe('LoginForm Component', () => {
       const user = userEvent.setup()
       window.location = {
         href: 'http://localhost/?op=logout',
+        pathname: '/',
+        search: '?op=logout',
         reload: jest.fn(),
         toString: () => 'http://localhost/?op=logout'
       }
@@ -282,7 +284,7 @@ describe('LoginForm Component', () => {
 
       await waitFor(() => {
         // Should redirect to URL without op parameter
-        expect(window.location.href).not.toContain('op=logout')
+        expect(window.location.href).toBe('/')
       })
     })
   })

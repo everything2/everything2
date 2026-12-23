@@ -1,31 +1,41 @@
 import React from 'react'
 import ParseLinks from '../ParseLinks'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * SecurityMonitor - Security audit log viewer
  *
- * Admin tool for viewing security-related actions across the site.
- * Shows categorized logs for various security events.
+ * Staff tool for viewing security-related actions across the site.
+ * Shows categorized logs for various security events: ?sectype= picks one, ?startat= pages.
  * Styles are in CSS classes (security-monitor__*)
  */
-const SecurityMonitor = ({ data }) => {
+const SecurityMonitor = () => {
+  const params = urlParams()
+  const { data, error } = usePageData('/api/security_monitor', {
+    sectype: params.text('sectype'),
+    startat: params.text('startat')
+  })
   const {
-    error,
-    node_id,
     categories = [],
     viewing_type,
     entries = [],
     startat = 0,
     total = 0,
     page_size = 50
-  } = data
+  } = data || {}
 
   if (error) {
     return <div className="error-message">{error}</div>
   }
+  if (!data) {
+    return <div className="security-monitor"><p>Loading...</p></div>
+  }
+
+  const viewing = viewing_type !== undefined
 
   // Find the name of the currently viewed category
-  const viewingCategory = viewing_type
+  const viewingCategory = viewing
     ? categories.find(c => c.id === viewing_type)
     : null
 
@@ -43,7 +53,7 @@ const SecurityMonitor = ({ data }) => {
                     {categories.slice(i, i + 5).map(cat => (
                       <td key={cat.id} className="security-monitor__category-cell">
                         <div className="security-monitor__category-box">
-                          <a href={`/?node_id=${node_id}&sectype=${cat.id}`}>
+                          <a href={hrefWithParams({ sectype: cat.id, startat: null })}>
                             {cat.name}
                           </a>
                           <br />
@@ -61,7 +71,7 @@ const SecurityMonitor = ({ data }) => {
       </div>
 
       {/* Log entries table */}
-      {viewing_type && (
+      {viewing && (
         <>
           <h3 className="security-monitor__heading">
             {viewingCategory ? viewingCategory.name : 'Security Log'} Entries
@@ -122,7 +132,7 @@ const SecurityMonitor = ({ data }) => {
                 <tr>
                   <td className="security-monitor__pagination-cell">
                     {startat > 0 ? (
-                      <a href={`/?node_id=${node_id}&sectype=${viewing_type}&startat=${startat - page_size}`}>
+                      <a href={hrefWithParams({ sectype: viewing_type, startat: Math.max(0, startat - page_size) })}>
                         {startat - page_size}-{startat}
                       </a>
                     ) : (
@@ -131,7 +141,7 @@ const SecurityMonitor = ({ data }) => {
                   </td>
                   <td className="security-monitor__pagination-cell">
                     {startat + page_size < total ? (
-                      <a href={`/?node_id=${node_id}&sectype=${viewing_type}&startat=${startat + page_size}`}>
+                      <a href={hrefWithParams({ sectype: viewing_type, startat: startat + page_size })}>
                         {startat + page_size}-{Math.min(startat + page_size * 2, total)}
                       </a>
                     ) : (

@@ -1,30 +1,11 @@
 import React from 'react'
 import { render, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import RenunciationChainsaw from './RenunciationChainsaw'
-import fixture from '../../__fixtures__/pagestate/renunciation_chainsaw.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('RenunciationChainsaw (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<RenunciationChainsaw data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<RenunciationChainsaw data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
-
 // #4414: transfer + generate-nodelist drive the renunciation API; the result is
 // held in client state (was a POST form that reparented inside the controller).
 describe('RenunciationChainsaw — transfer/generate via API (#4414)', () => {
-  const base = { data: { type: 'renunciation_chainsaw' }, e2: { node: { node_id: 555 } } }
+  const base = { user: { editor: true }, e2: { node: { node_id: 555 } } }
 
   it('renders the form (Generate nodelist + Do It), no legacy POST action/hidden input', () => {
     const { container, getByText, getByRole } = render(<RenunciationChainsaw {...base} />)
@@ -68,5 +49,36 @@ describe('RenunciationChainsaw — transfer/generate via API (#4414)', () => {
       fireEvent.click(getByRole('button', { name: /^back$/i }))
       expect(getByRole('button', { name: /do it/i })).toBeInTheDocument()
     } finally { delete global.fetch }
+  })
+})
+
+// ?wu_id=, the link from the writeup admin modal
+describe('RenunciationChainsaw opened for a writeup', () => {
+  const boxes = (container) => [...container.querySelectorAll('input[type="text"], textarea')].map((box) => box.value)
+  afterEach(() => { delete global.fetch; openAt() })
+
+  it("fills in the writeup's author and e2node", async () => {
+    openAt('?wu_id=42')
+    const fetch = mockApi({ '/api/renunciation': { success: 1, user: 'alice', node: 'Foo' } })
+    const { container } = render(<RenunciationChainsaw user={{ editor: true }} e2={{}} />)
+    await waitFor(() => expect(boxes(container)).toEqual(['alice', '', 'Foo']))
+    expect(fetch.mock.calls[0][0]).toBe('/api/renunciation?wu_id=42')
+  })
+
+  it('stays empty for something else', async () => {
+    openAt('?wu_id=43')
+    const fetch = mockApi({ '/api/renunciation': { success: 0, error: 'Not a writeup' } })
+    const { container } = render(<RenunciationChainsaw user={{ editor: true }} e2={{}} />)
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await new Promise((done) => setTimeout(done))
+    expect(boxes(container)).toEqual(['', '', ''])
+  })
+
+  it('is for editors', () => {
+    openAt('?wu_id=42')
+    const fetch = mockApi()
+    const { container } = render(<RenunciationChainsaw user={{}} e2={{}} />)
+    expect(container.textContent).toBe('This page is restricted to editors.')
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

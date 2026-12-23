@@ -1,29 +1,28 @@
 import React, { useState } from 'react'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * TheBorgClinic - Admin tool for managing user borg counts
  *
  * Users stay borged for 4 + (2 * borgcount) minutes. As of #4449 the borg-count
- * write goes to POST /api/borgclinic/setborg (admin-gated); the user lookup is a
- * read (navigation), so this page no longer mutates on render.
+ * write goes to POST /api/borgclinic/setborg (admin-gated); the user lookup (?clinic_user=)
+ * is GET /api/borgclinic, so this page no longer mutates on render.
  */
-const TheBorgClinic = ({ data }) => {
-  const {
-    error,
-    node_id,
-    clinic_user = '',
-    user_found,
-    user_id,
-    user_title,
-    borg_count = 0,
-    show_editor,
-  } = data
+const TheBorgClinic = ({ user }) => {
+  const clinicUser = urlParams().text('clinic_user')
+  const { data, error } = usePageData(user?.admin && clinicUser ? '/api/borgclinic' : null, { clinic_user: clinicUser })
+  const { user: user_title, user_id, borg_count = 0 } = data || {}
 
-  const [username, setUsername] = useState(clinic_user)
-  const [count, setCount] = useState(String(borg_count))
+  const [username, setUsername] = useState(clinicUser || user?.title || '')
+  const [typedCount, setCount] = useState(null)
+  const count = typedCount ?? String(borg_count)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
 
+  if (!user?.admin) {
+    return <div className="error-message">This page is restricted to administrators.</div>
+  }
   if (error) {
     return <div className="error-message">{error}</div>
   }
@@ -32,7 +31,7 @@ const TheBorgClinic = ({ data }) => {
   const handleLookup = (e) => {
     e.preventDefault()
     if (!username.trim()) return
-    window.location.href = `/?node_id=${node_id}&clinic_user=${encodeURIComponent(username)}`
+    window.location.href = hrefWithParams({ clinic_user: username })
   }
 
   // Set the borg count through the admin API, then reload into the updated view.
@@ -49,8 +48,7 @@ const TheBorgClinic = ({ data }) => {
       })
       const json = res.ok ? await res.json() : null
       if (json && json.success) {
-        window.location.href =
-          `/?node_id=${node_id}&clinic_user=${encodeURIComponent(user_title)}`
+        window.location.href = hrefWithParams({ clinic_user: user_title })
       } else {
         setSaveError((json && json.error) || 'Failed to set borg count')
         setSaving(false)
@@ -60,8 +58,6 @@ const TheBorgClinic = ({ data }) => {
       setSaving(false)
     }
   }
-
-  const showEditor = Boolean(user_found) && Boolean(show_editor)
 
   return (
     <div className="borg-clinic">
@@ -84,7 +80,7 @@ const TheBorgClinic = ({ data }) => {
         </p>
       </form>
 
-      {showEditor && (
+      {data && (
         <form onSubmit={handleSetBorg} className="borg-clinic__user-section">
           <p>
             <strong>User:</strong>{' '}

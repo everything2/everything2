@@ -131,3 +131,24 @@ export function cleanupPortalContainer(id = 'portal-root') {
 // Re-export everything from React Testing Library
 export * from '@testing-library/react';
 export { default as userEvent } from '@testing-library/user-event';
+
+/**
+ * Answer fetch() by path: mockApi({ '/api/topic_archive': { success: 1, entries: [] } }).
+ * An answer is the JSON body, or a function of (url, options) returning it; undefined is a 404.
+ * Returns the jest mock, whose calls hold what was asked.
+ */
+export function mockApi(answers = {}) {
+  global.fetch = jest.fn(async (url, options) => {
+    const answer = answers[url.split('?')[0]];
+    const body = typeof answer === 'function' ? answer(url, options) : answer;
+    return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body ?? {} };
+  });
+  return global.fetch;
+}
+
+/**
+ * Open the page at an address, e.g. openAt('?username=root') or openAt('?page=2', '/title/Foo')
+ */
+export function openAt(search = '', pathname = '/title/Page') {
+  window.location = { href: `http://localhost${pathname}${search}`, pathname, search, hash: '' };
+}

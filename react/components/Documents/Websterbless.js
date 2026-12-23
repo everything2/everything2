@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * Websterbless - Tool for rewarding users who suggest corrections to Webster 1913
@@ -13,8 +14,7 @@ const Websterbless = ({ data }) => {
 
   // Prefill the first username from the URL hint (user-tools / spam-detection tool links pass
   // ?prefill_username=…). This is a pure client concern — the server doesn't read or ship it.
-  const prefill_username =
-    new URLSearchParams(window.location.search).get('prefill_username') || ''
+  const prefill_username = urlParams().text('prefill_username')
 
   const [rows, setRows] = useState(
     Array(5)

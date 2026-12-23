@@ -198,6 +198,29 @@ my %REGISTRY = (
     e2_collaboration_nodes     => { security => 'StaffOnly' },
     quick_rename               => { security => 'StaffOnly', quickRename => { maxItems => 10 } },
     the_nodeshell_hopper       => { security => 'StaffOnly', nodeshellHopper => {} },
+
+    # Pages that read URL parameters (#4789): React reads them (react/utils/urlParams.js) and asks
+    # an API, which decides who may see what.
+    buffalo_generator           => {},
+    buffalo_haiku_generator     => {},
+    display_categories          => {},   # superdoc            -> public
+    dr_nate_s_secret_lab        => {},   # restricted_superdoc -> admin
+    e2_rot13_encoder            => {},   # superdoc            -> public
+    historical_iron_noder_stats => {},   # superdoc            -> public
+    ip2name                     => {},   # restricted_superdoc -> admin
+    node_heaven_title_search    => {},   # restricted_superdoc -> admin
+    node_parameter_editor       => {},   # restricted_superdoc -> admin
+    renunciation_chainsaw       => {},   # oppressor_superdoc  -> editor
+    security_monitor            => {},   # oppressor_superdoc  -> editor; two kinds of entry admin
+    simple_usergroup_editor     => {},   # superdoc            -> whoever may edit a group
+    show_user_vars              => {},   # superdoc            -> NoGuest; admin, or edev for themselves
+    the_borg_clinic             => {},   # restricted_superdoc -> admin
+    the_node_crypt              => {},   # restricted_superdoc -> admin
+    the_old_hooked_pole         => {},   # restricted_superdoc -> admin
+    topic_archive               => {},   # superdoc            -> NoGuest
+    usergroup_picks             => {},   # superdoc            -> NoGuest; staff groups' lists editor
+    who_is_doing_what           => {},   # oppressor_superdoc  -> admin (always checked by the page)
+    the_everything2_voting_experience_system => { type => 'voting_experience_system' },
 );
 
 # Pure gates that need a signed-in member (#4895): the same as security => 'NoGuest' on the entry. A
@@ -215,6 +238,9 @@ my %NO_GUEST = map { $_ => 1 } qw(
     usergroup_discussions
     usergroup_message_archive
     between_the_cracks
+    show_user_vars
+    topic_archive
+    usergroup_picks
 );
 
 # The security field comes out of the payloads here, once, so nothing that reads registry() can send

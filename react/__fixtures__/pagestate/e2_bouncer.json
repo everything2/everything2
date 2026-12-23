@@ -19,9 +19,7 @@
     "use_local_assets": 1,
     "contentData": {
         "is_chanop": 0,
-        "quip": "I'll take door number three...",
         "type": "e2_bouncer",
-        "prefill_user": "",
         "rooms": [
             {
                 "title": "Debriefing Room",

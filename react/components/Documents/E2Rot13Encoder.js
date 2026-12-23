@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * E2 Rot13 Encoder/Decoder
@@ -6,16 +7,18 @@ import React, { useState, useEffect } from 'react'
  * A simple ROT13 cipher tool that rotates letters by 13 positions.
  * ROT13 is its own inverse (encoding and decoding are the same operation).
  */
-const E2Rot13Encoder = ({ data }) => {
-  const { lastNodeText = '' } = data || {}
-  const [text, setText] = useState(lastNodeText)
+const E2Rot13Encoder = () => {
+  const [text, setText] = useState('')
 
-  // Update text if lastNodeText changes (when visiting from a writeup)
+  // Coming from a writeup (?lastnode_id=), start with its text. Any other node starts empty.
   useEffect(() => {
-    if (lastNodeText) {
-      setText(lastNodeText)
-    }
-  }, [lastNodeText])
+    const id = urlParams().number('lastnode_id', 0, { min: 1 })
+    if (!id) return
+    fetch(`/api/writeups/${id}`, { credentials: 'same-origin' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((writeup) => { if (writeup?.doctext) setText((typed) => typed || writeup.doctext) })
+      .catch(() => {})
+  }, [])
 
   // ROT13 transformation function
   const rot13 = (str) => {

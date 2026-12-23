@@ -1,22 +1,28 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import TopicArchive from './TopicArchive'
-import fixture from '../../__fixtures__/pagestate/topic_archive.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('TopicArchive (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<TopicArchive data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+afterEach(() => { delete global.fetch; openAt() })
+
+describe('TopicArchive', () => {
+  it('shows the page in ?startat= and links to those around it', async () => {
+    openAt('?startat=50')
+    const fetch = mockApi({ '/api/topic_archive': {
+      success: 1, startat: 50, pageSize: 50, totalCount: 160, hasNext: true, hasPrev: true,
+      entries: [{ time: '2026-06-10 15:26:16', details: "root changed room topic to 'hello'" }]
+    } })
+    const { container } = render(<TopicArchive />)
+    expect(await screen.findByText(/changed room topic to 'hello'/)).toBeInTheDocument()
+    expect(fetch.mock.calls[0][0]).toBe('/api/topic_archive?startat=50')
+    const links = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    expect(links).toContain('/title/Page?startat=0')
+    expect(links).toContain('/title/Page?startat=100')
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<TopicArchive data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+  it('shows the error', async () => {
+    mockApi({ '/api/topic_archive': { success: 0, error: 'Login required' } })
+    render(<TopicArchive />)
+    expect(await screen.findByText(/Login required/)).toBeInTheDocument()
   })
 })

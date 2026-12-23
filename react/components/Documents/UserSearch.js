@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import UserSearchInput from '../UserSearchInput'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import { formatShortDate } from '../../utils/dateFormat'
+import { urlParams } from '../../utils/urlParams'
 
 // Notable E2 contributors for suggestions
 const NOTABLE_USERS = [
@@ -77,15 +78,13 @@ const usernameFromPath = () => {
 }
 
 const readInitialFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search)
-  const rawOrderby = qs.get('orderby') || 'publishtime_desc'
-  const pageParam = qs.get('page') || ''
-  const filterParam = qs.get('filterhidden') || ''
+  const params = urlParams()
+  const rawOrderby = params.text('orderby', 'publishtime_desc')
   return {
-    username: qs.get('usersearch') || usernameFromPath(),
+    username: params.text('usersearch') || usernameFromPath(),
     orderby: LEGACY_ORDERBY_MAP[rawOrderby] || rawOrderby,
-    page: /^\d+$/.test(pageParam) ? parseInt(pageParam, 10) : 1,
-    filterHidden: /^\d+$/.test(filterParam) ? parseInt(filterParam, 10) : 0
+    page: params.number('page', 1, { min: 0 }),
+    filterHidden: params.number('filterhidden', 0, { min: 0 })
   }
 }
 

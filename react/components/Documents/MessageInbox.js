@@ -8,6 +8,7 @@ import UserSearchInput from '../UserSearchInput'
 import ConfirmActionModal from '../ConfirmActionModal'
 import { formatMessageTimestamp, formatDateTime } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
+import { urlParams, replaceParams } from '../../utils/urlParams'
 
 // Sanitize legacy HTML messages - only allow <a> tags with href attribute
 // Legacy messages from sendPrivateMessage htmlcode contain pre-parsed HTML links
@@ -35,25 +36,34 @@ const sanitizeMessageHtml = (html) => {
 const MessageInbox = ({ data }) => {
   // Core state - default to inbox unless page specifies outbox
   const defaultTab = data.defaultTab || 'inbox'
+
+  // ?spy_user= opens a bot's inbox the viewer may use, ?fromuser= one sender's messages.
+  // The page only ships the viewer's own messages, so either means asking the API first.
+  const [asked] = React.useState(() => ({
+    bot: (data.accessibleBots || []).find(bot => bot.title === urlParams().text('spy_user')) || null,
+    fromUser: urlParams().text('fromuser')
+  }))
+  const filtered = Boolean(asked.bot || asked.fromUser)
+
   const [activeTab, setActiveTab] = React.useState(defaultTab)
   const [showArchived, setShowArchived] = React.useState(false)
   const [messages, setMessages] = React.useState(
-    defaultTab === 'outbox' ? (data.outbox?.messages || []) : (data.inbox?.messages || [])
+    filtered ? [] : defaultTab === 'outbox' ? (data.outbox?.messages || []) : (data.inbox?.messages || [])
   )
   // totalCount/archivedCount are the Inbox tab's counts whichever tab opens first;
   // the Sent tab has its own outboxCount.
   const [totalCount, setTotalCount] = React.useState(data.inbox?.count || 0)
   const [archivedCount, setArchivedCount] = React.useState(data.inbox?.archivedCount || 0)
   const [outboxCount, setOutboxCount] = React.useState(data.outbox?.count || 0)
-  const [loading, setLoading] = React.useState(false)
+  const [loading, setLoading] = React.useState(filtered)
   const [error, setError] = React.useState(null)
   const [page, setPage] = React.useState(0)
   const pageSize = data.pageSize || 25
 
   // Filtering state
-  const [viewingBot, setViewingBot] = React.useState(data.viewingBot || null) // Bot user being viewed (from spy_user param)
+  const [viewingBot, setViewingBot] = React.useState(asked.bot) // Bot user being viewed
   const [filterUsergroup, setFilterUsergroup] = React.useState(null) // Usergroup filter
-  const [fromUser, setFromUser] = React.useState(data.fromUser || null) // Sender filter from "/msgs from me" link (#4042)
+  const [fromUser, setFromUser] = React.useState(null) // Sender filter from "/msgs from me" link (#4042)
   const [showFilters, setShowFilters] = React.useState(false) // Collapsible filter panel
 
   // Bot and usergroup data from server
@@ -187,6 +197,31 @@ const MessageInbox = ({ data }) => {
     }
   }, [pageSize, viewingBot, filterUsergroup, fromUser])
 
+  React.useEffect(() => {
+    if (!filtered) return
+    const open = async () => {
+      let sender = null
+      if (asked.fromUser) {
+        try {
+          const response = await fetch(
+            `/api/node_search?q=${encodeURIComponent(asked.fromUser)}&scope=users&limit=1`,
+            { credentials: 'include' }
+          )
+          // An exact match comes first; an unknown name filters nothing
+          const [match] = (await response.json()).results || []
+          if (match?.title.toLowerCase() === asked.fromUser.toLowerCase()) {
+            sender = { node_id: match.node_id, title: match.title }
+          }
+        } catch (err) {
+          setError(err.message)
+        }
+      }
+      setFromUser(sender)
+      loadMessages(defaultTab, false, 0, asked.bot, null, sender)
+    }
+    open()
+  }, []) // once, for the address the page was opened with
+
   // Handle tab change. All three filters persist across tabs now:
   // - fromUser doubles as recipient filter on Sent
   // - filterUsergroup applies on both
@@ -241,11 +276,7 @@ const MessageInbox = ({ data }) => {
   const handleClearFromUser = () => {
     setFromUser(null)
     setPage(0)
-    if (typeof window !== 'undefined' && window.history?.replaceState) {
-      const url = new URL(window.location.href)
-      url.searchParams.delete('fromuser')
-      window.history.replaceState({}, '', url.toString())
-    }
+    replaceParams({ fromuser: null })
     loadMessages(activeTab, showArchived, 0, viewingBot, filterUsergroup, null)
   }
 

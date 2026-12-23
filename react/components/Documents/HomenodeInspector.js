@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import { urlParams } from '../../utils/urlParams'
 
 // Copy for the API error states (#4526): the server ships { state }, React owns the words.
 const ERROR_COPY = {
@@ -17,15 +18,15 @@ const HomenodeInspector = () => {
   const nodeId = (typeof window !== 'undefined' && window.e2 && window.e2.node_id) || ''
 
   const initial = useMemo(() => {
-    const qs = new URLSearchParams(window.location.search)
+    const params = urlParams()
     return {
-      gonetime: qs.get('gonetime') || '0',
-      goneunit: (qs.get('goneunit') || 'month').toLowerCase(),
-      showlength: qs.get('showlength') || '1000',
-      maxwus: qs.get('maxwus') || '0',
-      extlinks: qs.get('extlinks') ? '1' : '',
-      dotstoo: qs.get('dotstoo') ? '1' : '',
-      page: qs.get('page') || '1'
+      gonetime: params.text('gonetime', '0'),
+      goneunit: params.text('goneunit', 'month').toLowerCase(),
+      showlength: params.text('showlength', '1000'),
+      maxwus: params.text('maxwus', '0'),
+      extlinks: params.flag('extlinks') ? '1' : '',
+      dotstoo: params.flag('dotstoo') ? '1' : '',
+      page: params.text('page', '1')
     }
   }, [])
 

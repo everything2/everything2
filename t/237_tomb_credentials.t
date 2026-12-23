@@ -15,7 +15,7 @@ use Test::More;
 use Data::Dumper;
 use Everything;
 use Everything::Serialization qw(safe_deserialize_dumper);
-use Everything::Page::the_node_crypt;
+use Everything::API::the_node_crypt;
 use Everything::API::resurrect;
 use MockRequest;
 use TestSeed;
@@ -120,7 +120,7 @@ subtest 'The Node Crypt does not show credential fields' => sub {
     my $user = member('crypt');
     $DB->nukeNode($user, $root, 1);
     plant_old_copy($user);
-    my $page = Everything::Page::the_node_crypt->new->_view_coffin($DB, $user->{node_id}, 0);
+    my $page = Everything::API::the_node_crypt->new->_view_coffin($user->{node_id});
     my %shown = map { $_->{key} => $_->{value} } @{ $page->{fields} || [] };
     ok(%shown, 'the coffin lists fields');
     ok(!exists $shown{$_}, "not $_") for @CREDENTIALS;
@@ -193,7 +193,7 @@ subtest 'tomb copies never keep the _ORIGINAL_VALUES snapshot' => sub {
     my $old = member('snapcrypt');
     $DB->nukeNode($old, $root, 1);
     plant_old_copy($old, _ORIGINAL_VALUES => { passwd => $old->{passwd}, email => $old->{email} });
-    my $page = Everything::Page::the_node_crypt->new->_view_coffin($DB, $old->{node_id}, 0);
+    my $page = Everything::API::the_node_crypt->new->_view_coffin($old->{node_id});
     my %shown = map { $_->{key} => 1 } @{ $page->{fields} || [] };
     ok(%shown, 'the coffin lists fields');
     ok(!$shown{_ORIGINAL_VALUES}, 'The Node Crypt does not list the snapshot');

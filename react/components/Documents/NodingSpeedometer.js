@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 /**
  * Noding Speedometer - a user's noding speed (days per node) + level-up projection.
@@ -31,8 +32,8 @@ const ERROR_COPY = {
 }
 
 const paramsFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search)
-  return { speedyuser: qs.get('speedyuser') || '', clocknodes: qs.get('clocknodes') || '50' }
+  const params = urlParams()
+  return { speedyuser: params.text('speedyuser'), clocknodes: params.text('clocknodes', '50') }
 }
 
 const NodingSpeedometer = () => {
@@ -46,13 +47,7 @@ const NodingSpeedometer = () => {
     const api = new URLSearchParams({ clocknodes: String(params.clocknodes || 50) })
     if (params.speedyuser) api.set('speedyuser', params.speedyuser)
 
-    if (push) {
-      const url = new URL(window.location.href)
-      if (params.speedyuser) url.searchParams.set('speedyuser', params.speedyuser)
-      else url.searchParams.delete('speedyuser')
-      url.searchParams.set('clocknodes', String(params.clocknodes || 50))
-      window.history.pushState({}, '', url.pathname + url.search)
-    }
+    if (push) pushParams({ speedyuser: params.speedyuser, clocknodes: params.clocknodes || 50 })
 
     setLoading(true)
     return fetch(`/api/noding_speedometer?${api}`, { credentials: 'same-origin' })
@@ -63,13 +58,11 @@ const NodingSpeedometer = () => {
 
   useEffect(() => {
     load(initial)
-    const onPop = () => {
+    return onUrlChange(() => {
       const q = paramsFromUrl()
       setUsername(q.speedyuser); setClockNodes(q.clocknodes)
       load(q)
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    })
   }, [load, initial])
 
   const onSubmit = (e) => {

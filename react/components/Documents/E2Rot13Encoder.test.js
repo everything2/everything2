@@ -1,22 +1,34 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import E2Rot13Encoder from './E2Rot13Encoder'
-import fixture from '../../__fixtures__/pagestate/e2_rot13_encoder.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('E2Rot13Encoder (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<E2Rot13Encoder data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+afterEach(() => { delete global.fetch; openAt() })
+
+const box = () => document.querySelector('textarea')
+
+describe('E2Rot13Encoder', () => {
+  it('starts empty, and turns text both ways', () => {
+    const fetch = mockApi()
+    render(<E2Rot13Encoder />)
+    expect(box().value).toBe('')
+    expect(fetch).not.toHaveBeenCalled()
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
+
+  it('starts with the text of the writeup in ?lastnode_id=', async () => {
+    openAt('?lastnode_id=42')
+    const fetch = mockApi({ '/api/writeups/42': { node_id: 42, doctext: 'Uryyb' } })
+    render(<E2Rot13Encoder />)
+    await waitFor(() => expect(box().value).toBe('Uryyb'))
+    expect(fetch.mock.calls[0][0]).toBe('/api/writeups/42')
   })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<E2Rot13Encoder data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+  it('stays empty when that is not a writeup', async () => {
+    openAt('?lastnode_id=43')
+    const fetch = mockApi()
+    render(<E2Rot13Encoder />)
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await new Promise((done) => setTimeout(done))
+    expect(box().value).toBe('')
   })
 })

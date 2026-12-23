@@ -1,30 +1,28 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import BuffaloGenerator from './BuffaloGenerator'
-import regularFixture from '../../__fixtures__/pagestate/buffalo_generator.json'
-import haikuFixture from '../../__fixtures__/pagestate/buffalo_haiku_generator.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payloads,
-// pinning the int-typed contract (#4152/#4108). One component serves both the buffalo_generator
-// and buffalo_haiku_generator document types.
-describe('BuffaloGenerator (real pagestate fixtures)', () => {
-  it('mounts against the buffalo_generator payload', () => {
-    const { container } = render(<BuffaloGenerator data={regularFixture.contentData} e2={regularFixture} user={regularFixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+afterEach(() => { delete global.fetch; openAt() })
+
+const page = (type) => render(<BuffaloGenerator data={{ type }} />)
+const words = (container) => container.textContent
+
+describe('BuffaloGenerator', () => {
+  it.each(['buffalo_generator', 'buffalo_haiku_generator'])('%s uses every word by default', (type) => {
+    // Math.random() near 1 picks the last word, "pants", which only-buffalo mode never has
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0.05).mockReturnValueOnce(0.99)
+    const { container } = page(type)
+    expect(words(container)).toMatch(/pants/i)
+    random.mockRestore()
   })
-  it('mounts against the buffalo_haiku_generator payload', () => {
-    const { container } = render(<BuffaloGenerator data={haikuFixture.contentData} e2={haikuFixture} user={haikuFixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixtures have integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(regularFixture).match(/"node_id":"\d/g)).toBeNull()
-    expect(JSON.stringify(haikuFixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<BuffaloGenerator data={regularFixture.contentData} e2={regularFixture} user={regularFixture.user || {}} />)
-    render(<BuffaloGenerator data={haikuFixture.contentData} e2={haikuFixture} user={haikuFixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+  it.each(['buffalo_generator', 'buffalo_haiku_generator'])('%s?onlybuffalo=1 has only buffalo', (type) => {
+    openAt('?onlybuffalo=1')
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0.05).mockReturnValueOnce(0.99)
+    const { container } = page(type)
+    expect(words(container)).toMatch(/buffalo/i)
+    expect(words(container)).not.toMatch(/pants/i)
+    random.mockRestore()
   })
 })

@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 # Simple Usergroup Editor (#4844): a group's owner sees the groups they own and the members of the
-# one they pick; anyone else who isn't staff has nothing to edit. Pages are read through the
+# one they pick; anyone else who isn't staff has nothing to edit. The page's API is read through the
 # running app. The members and the groups are planted.
 use strict;
 use warnings;
@@ -12,7 +12,7 @@ use JSON;
 use HTTP::Tiny;
 use URI::Escape qw(uri_escape_utf8);
 use Everything;
-use Everything::Page::simple_usergroup_editor;
+use Everything::API::simple_usergroup_editor;
 use MockRequest;
 use TestSeed;
 
@@ -51,39 +51,37 @@ END {
 }
 $DB->insertIntoNodegroup( $DB->getNodeById( $owned, 'force' ), -1, [ map { $_->{node_id} } $owner, $shower, $hider ] );
 $DB->setNodeParam( $DB->getNodeById( $owned, 'force' ), 'usergroup_owner', $owner->{node_id} );
-my $page_id = $DB->getNode( 'simple usergroup editor', 'superdoc' )->{node_id};
 
-sub page_as {
+sub editor_as {
     my ( $who, $group ) = @_;
     my %headers;
     if ($who) {
         my $row = $DB->sqlSelectHashref( 'n.title, u.passwd', 'node n JOIN user u ON u.user_id=n.node_id', "n.node_id=$who->{node_id}" );
         $headers{Cookie} = $Everything::CONF->cookiepass . '=' . uri_escape_utf8("$row->{title}|$row->{passwd}");
     }
-    my $r = $http->get( "$BASE/node/$page_id" . ( $group ? "?for_usergroup=$group" : '' ), { headers => \%headers } );
-    my ($json) = ( $r->{content} // '' ) =~ m{<script id="nodeinfojson"[^>]*>e2 = (.*?)</script>}s;
-    return ( eval { decode_json($json) } || {} )->{contentData} || {};
+    my $r = $http->get( "$BASE/api/simple_usergroup_editor" . ( $group ? "?for_usergroup=$group" : '' ), { headers => \%headers } );
+    return eval { decode_json( $r->{content} ) } || {};
 }
 
 subtest 'the owner' => sub {
-    my $d = page_as($owner);
+    my $d = editor_as($owner);
     is_deeply( [ map { $_->{node_id} } @{ $d->{usergroups} || [] } ], [$owned], 'is offered the group they own, and no other' );
 
-    $d = page_as( $owner, $owned );
+    $d = editor_as( $owner, $owned );
     is( ( $d->{selected_usergroup} || {} )->{node_id}, $owned, 'opens it' );
     my %m = map { $_->{node_id} => $_ } @{ $d->{members} || [] };
     is( scalar( keys %m ), 3, '  and sees its members' );
     is( ( $m{ $shower->{node_id} } || {} )->{lasttime}, $SEEN, '  with when a member was last here' );
     ok( $m{ $hider->{node_id} } && !$m{ $hider->{node_id} }{lasttime}, '  unless that member keeps it to themselves' );
 
-    $d = page_as( $owner, $unowned );
+    $d = editor_as( $owner, $unowned );
     ok( $d->{usergroups} && !$d->{selected_usergroup}, 'a group they don\'t own does not open' );
 };
 
 subtest 'everyone else' => sub {
-    ok( page_as( $other, $owned )->{no_access}, 'a member who owns no group has nothing to edit' );
-    ok( page_as( undef,  $owned )->{no_access}, 'nor does a signed-out visitor' );
-    my $d = page_as( $DB->getNode( 'genericeditor', 'user' ), $unowned );
+    ok( editor_as( $other, $owned )->{no_access}, 'a member who owns no group has nothing to edit' );
+    ok( editor_as( undef,  $owned )->{no_access}, 'nor does a signed-out visitor' );
+    my $d = editor_as( $DB->getNode( 'genericeditor', 'user' ), $unowned );
     is( ( $d->{selected_usergroup} || {} )->{node_id}, $unowned, 'an editor opens any ordinary group' );
 };
 
@@ -93,7 +91,7 @@ subtest 'a staff group' => sub {
     local *Everything::Application::is_admin_managed_usergroup = sub { return $_[1] eq "sue owned $stamp" ? 1 : 0 };
     my $req = MockRequest->new( node_id => $owner->{node_id}, title => $owner->{title},
         nodedata => $DB->getNodeById( $owner->{node_id}, 'force' ), query_params => { for_usergroup => $owned } );
-    ok( Everything::Page::simple_usergroup_editor->new->buildReactData($req)->{no_access}, 'is not offered to its owner' );
+    ok( Everything::API::simple_usergroup_editor->new->show($req)->[1]{no_access}, 'is not offered to its owner' );
 };
 
 done_testing;

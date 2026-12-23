@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * RenunciationChainsaw - Bulk transfer writeup ownership (editors).
@@ -9,23 +10,38 @@ import LinkNode from '../LinkNode'
  * controller:
  *   - transfer: POST /api/renunciation/transfer { user_from, user_to, namelist }
  *   - nodelist: POST /api/renunciation/nodes    { user }
- * The result buckets are held in client state; the ?wu_id prefill still arrives
- * as initial pagestate data.
+ * The result buckets are held in client state. ?wu_id= (the writeup admin modal's link)
+ * fills in that writeup's author and e2node, from GET /api/renunciation.
  */
-const RenunciationChainsaw = ({ data, e2 }) => {
+const RenunciationChainsaw = ({ user, e2 }) => {
   const node_id = e2?.node?.node_id ?? window.e2?.node?.node_id
-  const { error, prefill_user = '', prefill_node = '' } = data
 
-  const [userFrom, setUserFrom] = useState(prefill_user)
+  const [userFrom, setUserFrom] = useState('')
   const [userTo, setUserTo] = useState('')
-  const [namelist, setNamelist] = useState(prefill_node)
+  const [namelist, setNamelist] = useState('')
   const [result, setResult] = useState(null)
   const [listError, setListError] = useState(null)
   const [apiError, setApiError] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  if (error) {
-    return <div className="error-message">{error}</div>
+  const canUse = Boolean(user?.editor || user?.admin)
+
+  useEffect(() => {
+    const writeupId = urlParams().number('wu_id', 0, { min: 1 })
+    if (!writeupId || !canUse) return
+    fetch(`/api/renunciation?wu_id=${writeupId}`, { credentials: 'same-origin' })
+      .then((res) => res.json())
+      .then((writeup) => {
+        if (!writeup.success) return
+        // Leave anything typed meanwhile alone
+        setUserFrom((typed) => typed || writeup.user)
+        setNamelist((typed) => typed || writeup.node)
+      })
+      .catch(() => {})
+  }, [canUse])
+
+  if (!canUse) {
+    return <div className="error-message">This page is restricted to editors.</div>
   }
 
   const post = async (route, body) => {

@@ -1,5 +1,6 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import E2Bouncer from './E2Bouncer'
 import fixture from '../../__fixtures__/pagestate/e2_bouncer.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
@@ -56,6 +57,14 @@ describe('E2Bouncer interaction', () => {
     move()
     expect(screen.getByText(/enter at least one username/i)).toBeInTheDocument()
     expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it('starts with the member in ?borguser=, and a quip', () => {
+    openAt('?borguser=normaluser1')
+    const { container } = render(<E2Bouncer data={{ rooms }} user={chanop} />)
+    expect(usersBox()).toHaveValue('normaluser1')
+    expect(container.textContent).toMatch(/get a room|door number three|a llama|Three doors|be locked|so stuffed up/)
+    openAt()
   })
 
   it('posts the parsed usernames + selected room and renders the moved list', async () => {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import { formatDateTime } from '../../utils/dateFormat'
+import { urlParams, hrefWithParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 /**
  * Recent Node Notes - Shows recent editor/admin notes on writeups
@@ -12,14 +13,19 @@ import { formatDateTime } from '../../utils/dateFormat'
  * refetches). During a refetch the current list stays on screen (no blank flash).
  */
 const paramsFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search)
-  const hs = qs.get('hidesystemnotes')
+  const params = urlParams()
   return {
-    onlymynotes: qs.get('onlymynotes') ? 1 : 0,
-    hidesystemnotes: hs === null ? 1 : (hs === '0' ? 0 : 1),
-    page: parseInt(qs.get('page') || '0', 10) || 0
+    onlymynotes: params.flag('onlymynotes') ? 1 : 0,
+    hidesystemnotes: params.flag('hidesystemnotes', true) ? 1 : 0,
+    page: params.number('page', 0, { min: 0 })
   }
 }
+
+const changesFor = (params) => ({
+  onlymynotes: Boolean(params.onlymynotes),
+  hidesystemnotes: params.hidesystemnotes ? 1 : 0,
+  page: params.page || 0
+})
 
 const RecentNodeNotes = () => {
   const [data, setData] = useState(null)
@@ -27,9 +33,7 @@ const RecentNodeNotes = () => {
 
   // Fetch for an explicit param set and update state. When `push` is set, also
   // reflect the params in the URL (pushState) so the view is shareable/bookmarkable
-  // and the back button works -- without reloading the page. Preserve the full
-  // current URL (path AND existing query) so a superdoc's node identity in the
-  // query string survives (#4389).
+  // and the back button works -- without reloading the page.
   const load = useCallback((params, { push } = {}) => {
     const api = new URLSearchParams({
       hidesystemnotes: params.hidesystemnotes ? '1' : '0',
@@ -37,14 +41,7 @@ const RecentNodeNotes = () => {
     })
     if (params.onlymynotes) api.set('onlymynotes', '1')
 
-    if (push) {
-      const url = new URL(window.location.href)
-      url.searchParams.set('hidesystemnotes', params.hidesystemnotes ? '1' : '0')
-      if (params.onlymynotes) url.searchParams.set('onlymynotes', '1')
-      else url.searchParams.delete('onlymynotes')
-      url.searchParams.set('page', String(params.page || 0))
-      window.history.pushState({}, '', url.pathname + url.search)
-    }
+    if (push) pushParams(changesFor(params))
 
     setLoading(true)
     return fetch(`/api/recent_node_notes?${api}`, { credentials: 'same-origin' })
@@ -55,9 +52,7 @@ const RecentNodeNotes = () => {
 
   useEffect(() => {
     load(paramsFromUrl())
-    const onPop = () => load(paramsFromUrl())
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    return onUrlChange(() => load(paramsFromUrl()))
   }, [load])
 
   // First paint only: keep the list on screen during later refetches to avoid a flash.
@@ -75,14 +70,7 @@ const RecentNodeNotes = () => {
   const hasNext = page < totalPages - 1
 
   // Real href (path + query) for shareability / open-in-new-tab; click is intercepted for SPA nav.
-  const hrefFor = (params) => {
-    const url = new URL(window.location.href)
-    if (params.onlymynotes) url.searchParams.set('onlymynotes', '1')
-    else url.searchParams.delete('onlymynotes')
-    url.searchParams.set('hidesystemnotes', params.hidesystemnotes ? '1' : '0')
-    url.searchParams.set('page', String(params.page || 0))
-    return url.pathname + url.search
-  }
+  const hrefFor = (params) => hrefWithParams(changesFor(params))
   const goTo = (params) => (e) => { e.preventDefault(); load(params, { push: true }) }
 
   return (

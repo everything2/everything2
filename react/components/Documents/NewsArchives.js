@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import WeblogViewer from '../Common/WeblogViewer'
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 /**
  * NewsArchives - browse the webloggable news archives (thin shell over WeblogViewer).
@@ -8,7 +9,7 @@ import WeblogViewer from '../Common/WeblogViewer'
  * reading view_weblog off the URL; the group-select + back link refetch IN PLACE (no reload) via
  * history.pushState, using WeblogViewer's optional onSelectGroup/onBack callbacks.
  */
-const viewWeblogFromUrl = () => (new URLSearchParams(window.location.search).get('view_weblog') || '')
+const viewWeblogFromUrl = () => urlParams().text('view_weblog')
 
 const PERMISSION_ERROR = 'You do not have permission to view this group.'
 const CONFIG_ERROR = 'Configuration not found'
@@ -22,12 +23,7 @@ const NewsArchives = ({ user }) => {
     const api = new URLSearchParams()
     if (viewWeblog) api.set('view_weblog', String(viewWeblog))
 
-    if (push) {
-      const url = new URL(window.location.href)
-      if (viewWeblog) url.searchParams.set('view_weblog', String(viewWeblog))
-      else url.searchParams.delete('view_weblog')
-      window.history.pushState({}, '', url.pathname + url.search)
-    }
+    if (push) pushParams({ view_weblog: viewWeblog })
 
     setLoading(true)
     return fetch(`/api/news_archives?${api}`, { credentials: 'same-origin' })
@@ -38,9 +34,7 @@ const NewsArchives = ({ user }) => {
 
   useEffect(() => {
     load(viewWeblogFromUrl())
-    const onPop = () => load(viewWeblogFromUrl())
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    return onUrlChange(() => load(viewWeblogFromUrl()))
   }, [load])
 
   if (loading && !data) {

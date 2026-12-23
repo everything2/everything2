@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import AdminCreateNodeLink from '../AdminCreateNodeLink';
 import { decodeHtmlEntities } from '../../utils/textUtils';
 import { InContentAd } from '../Layout/GoogleAds';
+import { hrefWithParams } from '../../utils/urlParams';
 
 // Show an ad every N items in the best entries list (for guests only)
 const AD_INTERVAL = 4;
@@ -91,7 +92,7 @@ const NothingFound = ({ data, user }) => {
         <p className="nothing-found__small-note">
           <small>
             You could{' '}
-            <a href={`${window.location.pathname}${window.location.search}&tinopener=1`}>
+            <a href={hrefWithParams({ tinopener: 1 })}>
               use the godly tin-opener
             </a>{' '}
             to show a censored version of any draft that may be here, but only do that if you really need to.

@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * TOOL_CONFIG - the flavor text + behavior for each bestow tool, keyed by document type.
@@ -146,7 +147,7 @@ const AdminBestowTool = ({ data, user }) => {
   // off the URL (user-tools modal links pass it), with a legacy data.prefill_username fallback.
   const prefill_username = config.prefill_self
     ? (user?.title || '')
-    : (data.prefill_username || new URLSearchParams(window.location.search).get('prefill_username') || '')
+    : (data.prefill_username || urlParams().text('prefill_username'))
 
   // Initialize rows with usernames and optional amounts
   const createEmptyRows = useCallback(() => {

@@ -1,23 +1,24 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Ip2name - Look up users by IP address.
  * Styles in CSS: .ip2name__*
- * Admin/Editor tool that searches user settings for matching IP addresses.
+ * Admin tool that searches user settings for matching IP addresses (?ipaddy=).
  */
-const Ip2name = ({ data }) => {
-  const { access_denied, ipaddy: initialIp, results: initialResults } = data
+const Ip2name = () => {
+  const [searchedIp] = useState(() => urlParams().text('ipaddy'))
+  const [ipaddy, setIpaddy] = useState(searchedIp)
+  const { data, error } = usePageData(searchedIp ? '/api/ip2name' : null, { ipaddy: searchedIp })
+  const results = data?.results || []
 
-  const [ipaddy, setIpaddy] = useState(initialIp || '')
-  const [results, setResults] = useState(initialResults || [])
-  const [searched, setSearched] = useState(Boolean(initialIp))
-
-  if (access_denied) {
+  if (error) {
     return (
       <div className="ip2name">
         <div className="ip2name__error-box">
-          <p>Access denied. Editors and admins only.</p>
+          <p>{error}</p>
         </div>
       </div>
     )
@@ -25,11 +26,7 @@ const Ip2name = ({ data }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    // Submit to server via page reload with query param
-    const params = new URLSearchParams()
-    params.set('node_id', window.e2?.node_id || '')
-    params.set('ipaddy', ipaddy)
-    window.location.href = `?${params.toString()}`
+    window.location.href = hrefWithParams({ ipaddy })
   }
 
   return (
@@ -39,7 +36,9 @@ const Ip2name = ({ data }) => {
         with people that have dynamic IP addresses.
       </p>
 
-      {searched && (
+      {searchedIp && !data && <p>Loading...</p>}
+
+      {data && (
         <div className="ip2name__results">
           {results.length > 0 ? (
             <>

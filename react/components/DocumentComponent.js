@@ -332,6 +332,7 @@ const COMPONENT_MAP = {
 
   // Iron Noder (both use same component, differentiated by is_historical flag)
   iron_noder_progress: lazy(() => import('./Documents/IronNoderProgress')),
+  historical_iron_noder_stats: lazy(() => import('./Documents/HistoricalIronNoderStats')),
 
   // CSS demonstration & testing
   zenmastery: lazy(() => import('./Documents/Zenmastery')),
@@ -406,7 +407,7 @@ const COMPONENT_MAP = {
   // Admin security & moderation tools
   security_monitor: lazy(() => import('./Documents/SecurityMonitor')),
   renunciation_chainsaw: lazy(() => import('./Documents/RenunciationChainsaw')),
-  node_parameter_editor: lazy(() => import('./Documents/NodeParameterEditor')),
+  node_parameter_editor: lazy(() => import('./Documents/NodeParameterEditorPage')),
   homenode_inspector: lazy(() => import('./Documents/HomenodeInspector')),
   style_defacer: lazy(() => import('./Documents/StyleDefacer')),
   caja_de_arena: lazy(() => import('./Documents/CajaDeArena')),

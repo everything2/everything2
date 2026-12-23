@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * VotingExperienceSystem - Help document explaining E2's voting and XP system
@@ -18,13 +19,21 @@ export const voteGpText = (chance) => {
   return `Each new vote you cast has a ${pct}% chance of earning you 1 GP.${optOut}`
 }
 
-const VotingExperienceSystem = ({ data }) => {
-  const { levels: initialLevels, first_level: initialFirst, second_level: initialSecond, user_level: userLevel } = data
+// The levels asked for in ?fstlevel=&sndlevel=: 0 to 12 unless both make sense, 100 at most
+export const levelsFromUrl = () => {
+  const params = urlParams()
+  const [first, second] = [params.text('fstlevel', '0'), params.text('sndlevel', '12')]
+  const valid = [first, second].every((level) => /^-?\d{1,4}$/.test(level)) && Number(second) >= Number(first)
+  return valid ? [Number(first), Math.min(Number(second), Number(first) + 99)] : [0, 12]
+}
 
-  const [levels, setLevels] = useState(initialLevels || [])
-  const [firstLevel, setFirstLevel] = useState(initialFirst || 0)
-  const [secondLevel, setSecondLevel] = useState(initialSecond || 12)
-  const [loading, setLoading] = useState(false)
+const VotingExperienceSystem = () => {
+  const [initial] = useState(levelsFromUrl)
+  const [levels, setLevels] = useState([])
+  const [firstLevel, setFirstLevel] = useState(initial[0])
+  const [secondLevel, setSecondLevel] = useState(initial[1])
+  const [voteGpChance, setVoteGpChance] = useState(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   const loadLevels = async (first, second) => {
@@ -39,6 +48,7 @@ const VotingExperienceSystem = ({ data }) => {
         setLevels(result.levels || [])
         setFirstLevel(result.first_level)
         setSecondLevel(result.second_level)
+        setVoteGpChance(result.vote_gp_chance)
       } else {
         setError(result.error || 'Failed to load level data')
       }
@@ -48,6 +58,8 @@ const VotingExperienceSystem = ({ data }) => {
       setLoading(false)
     }
   }
+
+  useEffect(() => { loadLevels(...initial) }, [initial])
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -242,7 +254,7 @@ const VotingExperienceSystem = ({ data }) => {
 
       <h3 className="voting-experience__heading voting-experience__h3">You can gain or lose GP in the following ways, and possibly others:</h3>
       <ul className="voting-experience__list">
-        <li>{voteGpText(data.vote_gp_chance)}</li>
+        {voteGpChance !== null && <li>{voteGpText(voteGpChance)}</li>}
         <li>+10 GP (usually) every time you are blessed by a member of staff.</li>
         <li>+10 GP every time you are sanctified by another user.</li>
         <li>+5 GP every time you are fireballed by another user in the chatterbox.</li>

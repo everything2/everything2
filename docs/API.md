@@ -4263,6 +4263,14 @@ Success:
 
 Errors: `{ "success": 0, "error": "Admin access required" }`, `"A user and a variable name are required"`, `"User not found: <user>"`.
 
+### GET /api/oracle/vars and /api/oracle/var
+
+**Test Coverage: ✅** (t/330_url_param_pages.t)
+
+`/api/oracle/vars?user=<name>` lists a member's vars: `{ success, username, user_id, vars: [{ key, value, ... }] }`. **Editors** get only `easter_eggs`, `nodelets`, `userstyle`, `wuhead` and `browser`; **admins** get everything but the notelet. Vars that hold node ids come with the nodes' titles. `&classic=1` (The Oracle Classic, admins only) gives the raw values.
+
+`/api/oracle/var?user=<name>&var=<key>` (admins only) gives one: `{ success, username, var_name, value }`.
+
 ## Node Forbiddance (Admin)
 
 Forbids / unforbids a user from creating nodes (the `nodelock` table). Replaces the render-time mutations in `Everything::Page::node_forbiddance` — a POST `forbid` form and a GET `?unforbid=` link that wrote `nodelock` on load (#4408). Both endpoints are **admin-only**.
@@ -4532,6 +4540,7 @@ All require login (guests get 401 or `{success: 0, error}`).
 | `GET /api/weblog/:id?limit=5&offset=0` | anyone | Entries in a weblog; `can_remove` reflects the caller |
 | `POST /api/weblog/:id` | members of the usergroup | `{ to_node }` — post a document-type node to the group's weblog |
 | `DELETE /api/weblog/:id/:to_node` | admins, the group owner, or whoever linked the entry | Remove an entry |
+| `GET /api/usergrouppicks` | logged-in (gods and Content Editors lists: editors) | `view_weblog`: a group's id. The groups with a weblog, and that one's entries |
 | `POST /api/usergrouppicks/unlink` | admins | `{ weblog_id, node_id }` |
 
 ## Collaborations, Discussions & Registries
@@ -4603,11 +4612,11 @@ Unless noted, these follow the 200 convention.
 | `POST /api/easter_eggs/bestow` | admins | `{ users: [{ username, amount? }] }` or `{ usernames: [...] }` (older-style 4xx errors) |
 | `POST /api/websterbless/bless` | editors, admins | `{ blessings: [...] }` — thank users for Webster 1913 corrections (PM, karma, GP) |
 | `POST /api/the_tokenator/tokenate` | admins | `{ users: [...] }` — give chatterbox-topic tokens |
-| `POST /api/borgclinic/setborg` | admins | `{ user, count }` |
+| `GET /api/borgclinic?clinic_user=` · `POST /api/borgclinic/setborg` | admins | The member's borg count (`{ user, user_id, borg_count }`); `{ user, count }` |
 | `POST /api/nate_s_secret_unborg_doc/unborg` | admins | Unborg yourself |
 | `POST /api/ip_blacklist/list` / `add` / `remove` | admins | `{ offset? }`; add `{ ips: "one per line", reason }`; remove `{ id }`. Each returns the refreshed list page |
 | `POST /api/nodetype_changer/lookup` / `change` | admins | `{ node_id }`; `{ change_id, new_nodetype, confirmed? }` (core types need `confirmed`) |
-| `POST /api/renunciation/transfer` / `nodes` | editors, admins | `{ user_from, user_to, namelist }`; `{ user }` |
+| `GET /api/renunciation?wu_id=` · `POST /api/renunciation/transfer` / `nodes` | editors, admins | A writeup's author and e2node (`{ user, node }`), to fill the form in; `{ user_from, user_to, namelist }`; `{ user }` |
 | `POST /api/resurrect/node` | admins | `{ node_id, source: "tomb"|"heaven" }` — restore a deleted node. Returns `{ success, message, node_id, title, source, e2nodeAttached, passwordResetNeeded }`; a resurrected account has no usable password (`passwordResetNeeded`) until its owner resets it. A copy whose type no longer exists or is retired (NodeBase `%RETIRED_NODETYPES`), or that can't be read back, is refused with `success: 0` and the reason in `error` (`$DB->resurrect_refusal`) |
 | `GET /api/node_parameter?node_id=` · `POST /api/node_parameter/set` / `delete` | admins | `{ node_id, param_name, param_value }` / `{ node_id, param_name }` |
 | `POST /api/nodegroups/:id/action/addnode` / `removenode` | admins | `{ node_ids: [...] }` |
@@ -4625,8 +4634,10 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 |---|---|---|
 | `/api/betweenthecracks/search` | logged-in | `max_votes` (5), `min_rep` |
 | `/api/caja_de_arena` | admins | `gonesince`, `showlength`, `published`, `extlinks`, `page` |
+| `/api/clientdev_home` | clientdev members, admins | `nextweblog` |
 | `/api/content_reports`, `/api/content_reports/:driver` | editors | — |
 | `/api/cool_archive` | anyone | `orderby`, `useraction`, `cooluser`, `limit`, `offset` |
+| `/api/display_categories` | anyone | `p` (page, from 0), `m` (maintainer), `o` (`m`: by maintainer) |
 | `/api/edev_documentation_index` | anyone (`is_developer` flag) | — |
 | `/api/editor_endorsements` | anyone | `editor` (user id) |
 | `/api/everything_data_pages` | anyone | — |
@@ -4640,11 +4651,14 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/homenode_inspector` | editors | `gonetime`, `goneunit`, `maxwus`, `showlength`, `extlinks`, `dotstoo`, `page` |
 | `/api/ip_hunter` | admins | `hunt_name` or `hunt_ip` |
 | `/api/level_distribution` | anyone | — |
-| `/api/levels/get_levels` | anyone | `first_level` (0), `second_level` (12): whole numbers within ±9999, second ≥ first; at most 100 levels |
+| `/api/levels/get_levels` | anyone | `first_level` (0), `second_level` (12): whole numbers within ±9999, second ≥ first; at most 100 levels. Also gives `vote_gp_chance` |
+| `/api/historical_iron_noder_stats` | anyone | `year` (2013) |
+| `/api/ip2name` | admins | `ipaddy` |
 | `/api/my_big_writeup_list` | logged-in | `usersearch`, `orderby`, `raw`, `delimiter` |
 | `/api/newnodes` | anyone (hidden writeups for editors) | `records` (25) |
 | `/api/news_archives` | logged-in (staff weblogs: editors) | `view_weblog` |
 | `/api/news_for_noders` | anyone | `nextweblog` |
+| `/api/node_heaven_title_search` | admins | `heaventitle` |
 | `/api/node_notes_by_editor` | admins | `targetUser`, `gotime`, `start`, `limit` |
 | `/api/nodes_of_the_year` | anyone | `year`, `wutype`, `count`, `orderby` |
 | `/api/noding_speedometer` | logged-in | `speedyuser`, `clocknodes` (50) |
@@ -4655,12 +4669,19 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/recent_registry_entries` | logged-in | — |
 | `/api/recommendations` | anyone | `signal` (`cool`/`bookmark`), `cooluser`, `maxcools` |
 | `/api/registry_information` | logged-in | — |
+| `/api/security_monitor` | editors (failed sign-ins and email changes: admins) | `sectype`, `startat` |
+| `/api/show_user_vars` | admins; developers, for themselves only | `username` (admins) |
+| `/api/simple_usergroup_editor` | anyone (`no_access: 1` with no group to edit) | `for_usergroup` |
+| `/api/the_node_crypt` | admins | `opencoffin` (a deleted node's id) |
 | `/api/the_registries` | logged-in | `include_empty` |
+| `/api/topic_archive` | logged-in | `startat` |
 | `/api/trajectory/get_data` | logged-in (guests get `success: 0`) | `back_to_year` |
+| `/api/user_drafts` | logged-in (drafts the viewer may find) | `other_user`, `offset`. Your own are at `/api/drafts` |
 | `/api/user_statistics` | admins | — |
 | `/api/usergroup_discussions` | logged-in (your groups) | `show_ug`, `offset` |
 | `/api/usergroup_message_archive` | logged-in group members | `viewgroup`, `max_show` (at most 500), `startnum` |
 | `/api/voting_data` | admins | `voteday`[, `voteday2`] or `votemonth` + `voteyear` |
+| `/api/who_is_doing_what` | admins | `days` (2, up to 30) |
 | `/api/who_killed_what` | admins | `heavenuser`, `offset`, `limit` |
 | `/api/writeups_by_type` | anyone | `wutype`, `count`, `page` |
 | `/api/writeuptypes` | anyone | — (`{success: 1, writeuptypes: [{node_id, title}], hide_by_default}`; `hide_by_default` is 1 if the member hides new writeups by default, or if `?draft_id=` is their own draft and was a writeup before) |

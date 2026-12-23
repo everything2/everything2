@@ -1,5 +1,6 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { openAt } from '../../test-utils'
 import EditorBeta from './EditorBeta'
 
 // Mock Tiptap editor - the real editor requires a DOM environment
@@ -412,6 +413,38 @@ describe('EditorBeta', () => {
       render(<EditorBeta data={{ ...draftWith(), viewingOther: true }} />)
       fireEvent.click(screen.getByText('Shared Draft'))
       expect(screen.queryByLabelText('Collaborators')).not.toBeInTheDocument()
+    })
+  })
+
+  describe("another member's drafts (?other_user=)", () => {
+    const theirs = (n, extra = {}) => ({ node_id: n, title: `Their draft ${n}`, status: 'findable', doctext: '<p>x</p>', createtime: '2025-01-15', ...extra })
+    const own = { ...mockData, drafts: [theirs(1, { title: 'My own draft' })] }
+    const reply = (extra) => ({ json: () => Promise.resolve({ success: 1, user: { node_id: 9, title: 'normaluser8' }, drafts: [], pagination: { offset: 0, limit: 20, total: 0, has_more: 0 }, ...extra }) })
+    beforeEach(() => { openAt('?other_user=normaluser8') })
+    afterEach(() => openAt())
+
+    it('shows theirs, read-only, and loads more of theirs', async () => {
+      global.fetch
+        .mockResolvedValueOnce(reply({ drafts: [theirs(2)], pagination: { offset: 0, limit: 20, total: 21, has_more: 1 } }))
+        .mockResolvedValueOnce(reply({ drafts: [theirs(3)], pagination: { offset: 20, limit: 20, total: 21, has_more: 0 } }))
+      render(<EditorBeta data={own} user={{ title: 'root' }} />)
+      expect(screen.queryByText('My own draft')).toBeNull()
+      expect(await screen.findByText('Their draft 2')).toBeInTheDocument()
+      expect(global.fetch.mock.calls[0][0]).toBe('/api/user_drafts?other_user=normaluser8')
+      expect(screen.getByText(/findable drafts \(read-only\)/)).toBeInTheDocument()
+      expect(screen.queryByText('My own draft')).toBeNull()
+      expect(screen.queryByText('+ New Draft')).toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: /load more/i }))
+      expect(await screen.findByText('Their draft 3')).toBeInTheDocument()
+      expect(global.fetch.mock.calls[1][0]).toBe('/api/user_drafts?other_user=normaluser8&offset=20')
+    })
+
+    it("shows your own when the name is yours or nobody's", async () => {
+      global.fetch.mockResolvedValueOnce(reply({ user: null }))
+      render(<EditorBeta data={own} user={{ title: 'root' }} />)
+      expect(await screen.findByText('My own draft')).toBeInTheDocument()
+      expect(screen.getByText('+ New Draft')).toBeInTheDocument()
     })
   })
 

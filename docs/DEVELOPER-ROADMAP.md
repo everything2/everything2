@@ -145,10 +145,10 @@ display-only text moves into React too. Controllers become pure gates.
 5. 🟡 **API test coverage** — 133 of the 134 `Everything::API::*` modules are exercised by a `t/` test, but
    only about 30 through the real route (`app.psgi`); see [test-coverage-worklist.md](test-coverage-worklist.md)
    for where to add tests next. CSRF guard **#4301 still open**.
-6. ⬜ **Param-free controllers** — 41 non-feed Page modules still read params (58 with the 17 feeds/tickers;
-   131 call sites incl. feeds, 77 in the non-feed pages). Of the 164 remaining Page modules the other 106
-   are param-free; 91 more pages are pure gates. Since 2026-12-05 `login` became a pure gate and
-   `my_achievements` stopped reading params. *(Re-measured 2026-12-19 with
+6. ⬜ **Param-free controllers** — 10 non-feed Page modules still read params (26 with the 16 feeds/tickers;
+   81 call sites incl. feeds, 29 in the non-feed pages). Of the 144 remaining Page modules the other 118
+   are param-free; 111 more pages are pure gates. Since 2026-12-05 `login` became a pure gate and
+   `my_achievements` stopped reading params. *(Re-measured 2026-12-23 with
    `grep -lE '\$REQUEST->param|->cgi->param|\$query->param|->param\(' ecore/Everything/Page/*.pm`.)*
    Tracking: [controller-rationalization-inventory.md](controller-rationalization-inventory.md); related
    issue #4781 (hoist display strings out of 48 Page modules).

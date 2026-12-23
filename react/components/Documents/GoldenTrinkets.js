@@ -42,7 +42,7 @@ const GoldenTrinkets = ({ data, user }) => {
             <div className="golden-trinkets__form-row">
               <input
                 type="text"
-                name="for_user"
+                name="username"
                 placeholder="Enter username"
                 defaultValue=""
                 className="golden-trinkets__input"

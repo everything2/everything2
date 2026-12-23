@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * BuffaloGenerator - Generates random buffalo-style sentences
@@ -16,12 +17,12 @@ import React, { useState, useCallback } from 'react'
  */
 
 const BuffaloGenerator = ({ data }) => {
-  const { type, only_buffalo: initialOnlyBuffalo } = data
+  const { type } = data
 
   const isHaiku = type === 'buffalo_haiku_generator'
 
-  // State for "only buffalo" mode - can be toggled client-side
-  const [onlyBuffalo, setOnlyBuffalo] = useState(initialOnlyBuffalo)
+  // "Only buffalo" mode: ?onlybuffalo=1, or the button below
+  const [onlyBuffalo, setOnlyBuffalo] = useState(() => urlParams().flag('onlybuffalo'))
 
   // Word lists with syllable counts for haiku mode
   // Format: [word, syllables]

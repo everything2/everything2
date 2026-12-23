@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { formatDateTime } from '../../utils/dateFormat'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
 
 // Static per-page choices are UI config (owned here); the writeup-type options are DB data (#4524).
 const COUNT_OPTIONS = [10, 25, 50, 75, 100, 150, 200, 250, 500]
@@ -15,11 +16,11 @@ const COUNT_OPTIONS = [10, 25, 50, 75, 100, 150, 200, 250, 500]
  */
 const WriteupsByType = () => {
   const initial = useMemo(() => {
-    const qs = new URLSearchParams(window.location.search)
+    const params = urlParams()
     return {
-      wutype: parseInt(qs.get('wutype') || '0', 10) || 0,
-      count: parseInt(qs.get('count') || '50', 10) || 50,
-      page: parseInt(qs.get('page') || '0', 10) || 0
+      wutype: params.number('wutype'),
+      count: params.number('count', 50, { min: 1 }),
+      page: params.number('page', 0, { min: 0 })
     }
   }, [])
 
@@ -57,18 +58,8 @@ const WriteupsByType = () => {
   }
   const formatDate = (dateStr) => isValidDate(dateStr) ? formatDateTime(dateStr) : '—'
 
-  // Build pagination URL. Preserve the current URL (pathname + any node identifier in the query)
-  // and only override the filter params -- a bare `?${params}` dropped node_id and could land the
-  // user on the homepage when the page was reached via a node_id URL (same class of bug as #4524's
-  // Nodes of the Year "Get Writeups" fix).
-  const buildPageUrl = (pageNum) => {
-    const url = new URL(window.location.href)
-    if (current_type) url.searchParams.set('wutype', current_type)
-    else url.searchParams.delete('wutype')
-    url.searchParams.set('count', current_count)
-    url.searchParams.set('page', pageNum)
-    return url.pathname + url.search
-  }
+  const buildPageUrl = (pageNum) =>
+    hrefWithParams({ wutype: current_type || null, count: current_count, page: pageNum })
 
   // Helper for table cell classes
   const tdClass = (isOdd, isRight = false) => {

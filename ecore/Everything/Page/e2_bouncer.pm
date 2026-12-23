@@ -17,8 +17,8 @@ without borging them.
 
 =head2 buildReactData($REQUEST)
 
-Returns data about available rooms and chanop status.
-Requires chanop privileges to use.
+Returns the rooms to choose from. Moving people is POST /api/bouncer, for chanops; React reads
+?borguser= to start the list of names.
 
 =cut
 
@@ -26,9 +26,6 @@ sub buildReactData {
     my ($self, $REQUEST) = @_;
 
     my $DB = $self->DB;
-
-    # Get borguser parameter to pre-fill the username field
-    my $borguser = $REQUEST->param('borguser') || '';
 
     # Get all rooms for the dropdown
     my $room_type = $DB->getNode('room', 'nodetype');
@@ -49,21 +46,9 @@ sub buildReactData {
         @rooms = sort { lc($a->{title}) cmp lc($b->{title}) } @rooms;
     }
 
-    # Random quips for the room list
-    my @quips = (
-        'Yeah, yeah, get a room...',
-        'I\'ll take door number three...',
-        'Hey, that\'s a llama back there!',
-        'Three doors, down, on your right, just past Political Asylum',
-        'They can\'t ALL be locked!?',
-        'Why be so stuffed up in a room? Go outside!'
-    );
-
     return {
         type => 'e2_bouncer',
-        rooms => \@rooms,
-        quip => $quips[int(rand(@quips))],
-        prefill_user => $borguser
+        rooms => \@rooms
     };
 }
 

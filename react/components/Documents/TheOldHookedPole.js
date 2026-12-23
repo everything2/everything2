@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * TheOldHookedPole - Admin tool for mass user account management (a restricted_superdoc).
@@ -16,12 +17,11 @@ const ACTION_LABEL = {
   skipped: 'Skipped'
 }
 
-const TheOldHookedPole = ({ data, user = {}, e2 }) => {
-  const { message, prefill } = data
+const TheOldHookedPole = ({ user = {}, e2 }) => {
   const is_admin = !!user.admin // the page is a restricted_superdoc
   const node_id = e2?.node?.node_id ?? (typeof window !== 'undefined' ? window.e2?.node?.node_id : undefined)
 
-  const [usernames, setUsernames] = useState(prefill || '')
+  const [usernames, setUsernames] = useState(() => urlParams().text('prefill'))
   const [smite, setSmite] = useState(false)
   const [results, setResults] = useState(null)
   const [savedUsers, setSavedUsers] = useState([])
@@ -31,7 +31,7 @@ const TheOldHookedPole = ({ data, user = {}, e2 }) => {
   if (!is_admin) {
     return (
       <div className="hooked-pole">
-        <p>{message}</p>
+        <p>You&apos;ve got other things to snoop on, don&apos;t ya.</p>
       </div>
     )
   }

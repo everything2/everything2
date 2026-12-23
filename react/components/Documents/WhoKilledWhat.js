@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 /**
  * WhoKilledWhat - Admin tool to view a user's writeup kill history.
@@ -17,11 +18,11 @@ const OFFSET_OPTIONS = Array.from({ length: 26 }, (_, i) => i * 200)   // 0, 200
 const LIMIT_OPTIONS = Array.from({ length: 10 }, (_, i) => (i + 1) * 50) // 50, 100, ... 500
 
 const paramsFromUrl = () => {
-  const qs = new URLSearchParams(window.location.search)
+  const params = urlParams()
   return {
-    heavenuser: qs.get('heavenuser') || '',
-    offset: parseInt(qs.get('offset') || '0', 10) || 0,
-    limit: parseInt(qs.get('limit') || '100', 10) || 100
+    heavenuser: params.text('heavenuser'),
+    offset: params.number('offset', 0, { min: 0 }),
+    limit: params.number('limit', 100, { min: 1 })
   }
 }
 
@@ -38,13 +39,12 @@ const WhoKilledWhat = () => {
     if (params.heavenuser) api.set('heavenuser', params.heavenuser)
 
     if (push) {
-      const url = new URL(window.location.href)
-      url.searchParams.set('node_id', String(nodeId))
-      if (params.heavenuser) url.searchParams.set('heavenuser', params.heavenuser)
-      else url.searchParams.delete('heavenuser')
-      url.searchParams.set('offset', String(params.offset || 0))
-      url.searchParams.set('limit', String(params.limit || 100))
-      window.history.pushState({}, '', url.pathname + url.search)
+      pushParams({
+        node_id: nodeId,
+        heavenuser: params.heavenuser,
+        offset: params.offset || 0,
+        limit: params.limit || 100
+      })
     }
 
     setLoading(true)
@@ -64,13 +64,11 @@ const WhoKilledWhat = () => {
 
   useEffect(() => {
     load(paramsFromUrl())
-    const onPop = () => {
+    return onUrlChange(() => {
       const p = paramsFromUrl()
       setForm({ heavenuser: p.heavenuser, offset: p.offset, limit: p.limit })
       load(p)
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    })
   }, [load])
 
   if (loading && !data) {

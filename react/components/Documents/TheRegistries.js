@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
+import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 
 /**
  * TheRegistries - List all registries by most recent entry
@@ -17,12 +18,7 @@ const TheRegistries = () => {
     setLoading(true)
     const params = new URLSearchParams()
     if (includeEmpty) params.set('include_empty', '1')
-    if (push) {
-      const url = new URL(window.location.href)
-      if (includeEmpty) url.searchParams.set('include_empty', '1')
-      else url.searchParams.delete('include_empty')
-      window.history.pushState({}, '', url.pathname + url.search)
-    }
+    if (push) pushParams({ include_empty: Boolean(includeEmpty) })
     fetch(`/api/the_registries?${params}`, { credentials: 'same-origin' })
       .then((r) => r.json())
       .then((j) => setData(j))
@@ -31,11 +27,9 @@ const TheRegistries = () => {
   }, [])
 
   useEffect(() => {
-    const readEmpty = () => Boolean(new URLSearchParams(window.location.search).get('include_empty'))
+    const readEmpty = () => urlParams().flag('include_empty')
     load(readEmpty())
-    const onPop = () => load(readEmpty())
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    return onUrlChange(() => load(readEmpty()))
   }, [load])
 
   if (loading && !data) {

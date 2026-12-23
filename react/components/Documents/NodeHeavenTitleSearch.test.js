@@ -1,22 +1,34 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import NodeHeavenTitleSearch from './NodeHeavenTitleSearch'
-import fixture from '../../__fixtures__/pagestate/node_heaven_title_search.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('NodeHeavenTitleSearch (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<NodeHeavenTitleSearch data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+afterEach(() => { delete global.fetch; openAt() })
+
+describe('NodeHeavenTitleSearch', () => {
+  it('asks for nothing until a title is searched', () => {
+    const fetch = mockApi()
+    const { container } = render(<NodeHeavenTitleSearch />)
+    expect(container.querySelector('input[name="heaventitle"]').value).toBe('')
+    expect(fetch).not.toHaveBeenCalled()
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
+
+  it('shows what was found for ?heaventitle=', async () => {
+    openAt('?heaventitle=lost%20node')
+    const fetch = mockApi({ '/api/node_heaven_title_search': {
+      success: 1, search_title: 'lost node', total_count: 1, self_kill_count: 0, visit_node_id: 3,
+      results: [{ node_id: 77, title: 'lost node', createtime: '2001-01-01 00:00:00', reputation: 2, killa_id: 5, killa_title: 'reaper' }]
+    } })
+    const { container } = render(<NodeHeavenTitleSearch />)
+    expect(await screen.findByText('reaper')).toBeInTheDocument()
+    expect(fetch.mock.calls[0][0]).toBe('/api/node_heaven_title_search?heaventitle=lost+node')
+    expect(container.querySelector('input[name="heaventitle"]').value).toBe('lost node')
   })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<NodeHeavenTitleSearch data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+  it('shows the refusal', async () => {
+    openAt('?heaventitle=x')
+    mockApi({ '/api/node_heaven_title_search': { success: 0, error: 'Access denied.' } })
+    render(<NodeHeavenTitleSearch />)
+    expect(await screen.findByText('Access denied.')).toBeInTheDocument()
   })
 })

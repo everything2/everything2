@@ -64,9 +64,9 @@ my @surfaces = (
     [ 'News for Noders',          undef, '/api/news_for_noders',                          'Opentext',  'Closedtext' ],
     [ 'the weblog API',           $dev,  "/api/weblog/$edev_id?limit=20",                 'Opentext',  'Closedtext' ],
     [ 'the usergroup page',       undef, "/node/$edev_id",                                'Opentext',  'Closedtext' ],
-    [ 'Clientdev Home',           $dev,  '/title/Clientdev%20Home',                       'Opentext',  'Closedtext' ],
+    [ 'Clientdev Home',           $dev,  '/api/clientdev_home',                            'Opentext',  'Closedtext' ],
     [ 'News Archives',            $dev,  "/api/news_archives?view_weblog=$edev_id",       'Weblog open', 'Weblog closed' ],
-    [ 'Usergroup Picks',          $dev,  "/title/Usergroup%20Picks?view_weblog=$edev_id", 'Weblog open', 'Weblog closed' ],
+    [ 'Usergroup Picks',          $dev,  "/api/usergrouppicks?view_weblog=$edev_id",     'Weblog open', 'Weblog closed' ],
     [ 'the usergroup writeups nodelet', $dev, "/api/usergroups/$edev_id/writeups",        'Weblog open', 'Weblog closed' ],
 );
 for my $s (@surfaces) {

@@ -24,7 +24,8 @@ ok($APP, 'Application object created');
 
 my $api = Everything::API::oracle->new();
 ok($api, 'Created oracle API instance');
-is_deeply($api->routes, { 'setvar' => 'set_user_var' }, 'routes: setvar -> set_user_var');
+is_deeply($api->routes, { 'vars' => 'list_user_vars', 'var' => 'show_user_var', 'setvar' => 'set_user_var' },
+    'routes: vars, var, setvar');
 
 #############################################################################
 # Non-admin -> admin access required (even a logged-in non-admin)
