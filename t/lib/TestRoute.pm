@@ -32,12 +32,22 @@ sub new {
 
 sub status { my ($self) = @_; return $self->{status}; }
 
+# The last response as text, for XML and other pages that aren't JSON
+sub content { my ($self) = @_; return $self->{content}; }
+
 sub get { my ($self, $user, $path) = @_; return $self->_send($user, HTTP::Request::Common::GET($path)); }
 
 sub post {
     my ($self, $user, $path, $body) = @_;
     return $self->_send($user, HTTP::Request::Common::POST($path,
         'Content-Type' => 'application/json', Content => encode_json($body || {})));
+}
+
+# A JSON request whose body is sent as it is
+sub raw_post {
+    my ($self, $user, $path, $body) = @_;
+    return $self->_send($user, HTTP::Request::Common::POST($path,
+        'Content-Type' => 'application/json', Content => $body));
 }
 
 # What an e2node's (or any node's) page is given: its React contentData
@@ -54,7 +64,8 @@ sub _send {
         $req->header(Cookie => $Everything::CONF->cookiepass . '=' . uri_escape_utf8("$u->{title}|$u->{passwd}"));
     }
     my $res = $self->{test}->request($req);
-    $self->{status} = $res->code;
+    $self->{status}  = $res->code;
+    $self->{content} = $res->decoded_content;
     return eval { decode_json($res->content) } || { success => 0, error => 'HTTP ' . $res->code };
 }
 

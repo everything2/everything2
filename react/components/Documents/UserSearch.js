@@ -125,6 +125,12 @@ const UserSearch = ({ data, user }) => {
     { value: 'random', label: 'Random' }
   ]
 
+  // Sorting by reputation is for those who can see it
+  const shownSortOptions = sortOptions.filter(
+    ({ value }) => !value.startsWith('reputation_') || !results || results.can_see_rep === 1
+  )
+  const shownOrderby = shownSortOptions.some(({ value }) => value === orderby) ? orderby : 'publishtime_desc'
+
   // Column sort configuration - maps column key to sort field
   const columnSortMap = {
     cools: 'cools',
@@ -389,11 +395,11 @@ const UserSearch = ({ data, user }) => {
             <label htmlFor="sort-select" className="user-search__label">Sort by</label>
             <select
               id="sort-select"
-              value={orderby}
+              value={shownOrderby}
               onChange={handleSortChange}
               className="user-search__select"
             >
-              {sortOptions.map(opt => (
+              {shownSortOptions.map(opt => (
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </select>

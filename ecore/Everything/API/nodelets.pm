@@ -89,7 +89,7 @@ sub get_nodelets {
         next unless $node_id =~ /^\d+$/;  # skip non-numeric
 
         my $nodelet = $DB->getNodeById($node_id);
-        if ($nodelet) {
+        if ($nodelet && $nodelet->{type}{title} eq 'nodelet') {
             push @nodelets, {
                 node_id => int($nodelet->{node_id}),
                 title => $nodelet->{title}
@@ -155,7 +155,7 @@ sub update_nodelets {
             }];
         }
 
-        push @validated_ids, $id;
+        push @validated_ids, $id if $nodelet->{type}{title} eq 'nodelet';
     }
 
     # Store as comma-separated string in VARS

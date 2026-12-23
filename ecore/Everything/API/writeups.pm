@@ -34,6 +34,8 @@ around 'update' => sub
 {
   my ($orig, $self, $REQUEST, $id) = @_;
 
+  return $self->$orig($REQUEST, $id) if $REQUEST->user->is_guest;   # refused there
+
   my $postdata = $REQUEST->JSON_POSTDATA;
   my ($new_writeuptype, $type_is_changing);
 

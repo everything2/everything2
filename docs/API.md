@@ -4412,7 +4412,7 @@ Title-prefix search used by the site's autocomplete widgets. `q` is required (20
 
 ### GET /api/user_search?username=NAME
 
-A user's writeup list (the "writeups by user" view). Params: `page` (default 1), `per_page` (default 50), `orderby` (one of `publishtime_desc|asc`, `title_asc|desc`, `reputation_desc|asc`, `type_asc|desc`, `hits_desc|asc`, `cools_desc|asc`, `random`; unknown values fall back to newest first), `filter_hidden`. Returns `{username, user_id, writeups, total, page, per_page, total_pages, orderby, can_see_rep, is_self, is_editor}`; reputation is only included for yourself and editors. A missing username is 400 (older-style error); an unknown user returns 200 with `error: "User not found"` and an empty list.
+A user's writeup list (the "writeups by user" view). Params: `page` (default 1), `per_page` (default 50), `orderby` (one of `publishtime_desc|asc`, `title_asc|desc`, `reputation_desc|asc`, `type_asc|desc`, `hits_desc|asc`, `cools_desc|asc`, `random`; unknown values, and the reputation orders on another member's list unless you're an editor, fall back to newest first), `filter_hidden`. Returns `{username, user_id, writeups, total, page, per_page, total_pages, orderby, can_see_rep, is_self, is_editor}`; reputation is only included for yourself and editors. A missing username is 400 (older-style error); an unknown user returns 200 with `error: "User not found"` and an empty list.
 
 ### GET /api/drafts/search
 
@@ -4452,7 +4452,7 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 |---|---|---|
 | `GET /api/admin/node/:id` | admins | Node fields for the admin edit form (editable types only) |
 | `POST /api/admin/node/:id/edit` | admins | `{ title?, maintainedby_user? }`; 409 on a duplicate title |
-| `GET`/`POST /api/admin/node/:id/basicedit` | admins | GET returns the raw node fields; POST `{ fields: { name: value } }` writes them |
+| `GET`/`POST /api/admin/node/:id/basicedit` | admins | GET returns the raw node fields; POST `{ fields: { name: value } }` writes them. Login details aren't among them |
 | `POST /api/admin/writeup/:id/insure` | editors | Toggles insurance on a writeup. Insuring records the insuring editor in the `publish` table (the insurance ledger behind Your Insured Writeups and `insured_by`); uninsuring removes the row |
 | `POST /api/admin/writeup/:id/remove` | the author, or editors | `{ reason }` (required when an editor removes someone else's writeup). Returns the writeup to draft status (`private` for the author's own removal, `removed` for an editorial one), records a node note and raises the "author/editor removed writeup" notification for the editors who follow removals. An editor can't remove someone else's insured writeup (`{success: 0, error: "Writeup is insured"}`); a writeup in a maintenance node costs its author no XP |
 | `POST /api/admin/remove_writeups` | editors | Bulk editorial removal: `{ writeup_ids: [...], reason }` or `{ author_id, reason }` (all of that author's writeups). Skips insured writeups; notifies authors unless they've opted out |
@@ -4514,7 +4514,7 @@ All require login (guests get 401 or `{success: 0, error}`).
 | Endpoint | Notes |
 |---|---|
 | `GET /api/nodelets` | `{success: true, nodelets: [{node_id, title}, ...]}` — the caller's nodelet order |
-| `POST /api/nodelets` | `{ nodelet_ids: [...] }` — save a new order; 4xx `{success: 0, error}` for bad ids |
+| `POST /api/nodelets` | `{ nodelet_ids: [...] }` — save a new order; ids that aren't nodelets are left out; 4xx `{success: 0, error}` for bad ids |
 | `POST /api/notelet/save` | `{ notelet_source, keep_comments? }` — save the Notelet nodelet source |
 | `POST /api/notelet/castrate` | Comment out all JavaScript in the caller's notelet |
 | `POST /api/weblogmenu/update` | `{ nameifyWeblogs?, weblogs?: { "<group id>": 0/1 } }` — Usergroup Weblog menu settings |
@@ -4659,7 +4659,7 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/trajectory/get_data` | logged-in (guests get `success: 0`) | `back_to_year` |
 | `/api/user_statistics` | admins | — |
 | `/api/usergroup_discussions` | logged-in (your groups) | `show_ug`, `offset` |
-| `/api/usergroup_message_archive` | logged-in group members | `viewgroup`, `max_show`, `startnum` |
+| `/api/usergroup_message_archive` | logged-in group members | `viewgroup`, `max_show` (at most 500), `startnum` |
 | `/api/voting_data` | admins | `voteday`[, `voteday2`] or `votemonth` + `voteyear` |
 | `/api/who_killed_what` | admins | `heavenuser`, `offset`, `limit` |
 | `/api/writeups_by_type` | anyone | `wutype`, `count`, `page` |
@@ -4671,7 +4671,7 @@ Related mutation: `POST /api/usergroup_message_archive/copy` — group members c
 
 ### POST /api/node/create
 
-Creates a node of any type by name (replaces the legacy `op=new`). Body: `{ "type": "<nodetype title or id>", "title": "..." }`. Logged-in users only (401 for guests); the type's create permission applies (403 `Permission denied`). If a node of that type and title already exists, its id is returned instead. Returns `{success: 1, node_id, title}`; an unknown type is 200 `{success: 0, error: "Unknown node type"}` and a missing type/title is 400.
+Creates a node by type and title (replaces the legacy `op=new`). Members make e2nodes, drafts and the types whose own permissions name them; admins any type. Body: `{ "type": "<nodetype title or id>", "title": "..." }`. Logged-in users only (401 for guests); the type's create permission applies (403 `Permission denied`). If a node of that type and title already exists, its id is returned instead. Returns `{success: 1, node_id, title}`; an unknown type is 200 `{success: 0, error: "Unknown node type"}` and a missing type/title is 400.
 
 ## Client Error Reporting
 

@@ -211,7 +211,6 @@ sub list_writeups {
             cooled_by_id => $_->{cooledby_user},
             cooled_by_name => $_->{cooled_by_name} || 'Unknown',
             writeup_type => $_->{writeup_type},
-            reputation => $_->{reputation} || 0,
             cooled_count => $_->{cooled} || 0,
             tstamp => $_->{tstamp}
         }

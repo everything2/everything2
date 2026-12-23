@@ -29,7 +29,7 @@ sub create
 
   my $data = $REQUEST->JSON_POSTDATA;
 
-  if($data->{ignore})
+  if($data->{ignore} && !ref $data->{ignore})
   {
     # By name: a usergroup first, then a user. Pass on the id, not the node (#4665).
     my $target = $self->DB->getNode($data->{ignore},"usergroup") ||
@@ -37,9 +37,12 @@ sub create
     $data->{ignore_id} = $target ? $target->{node_id} : 0;
   }
 
-  if(int($data->{ignore_id} || 0))
+  # Only what can send a message can be ignored: a user or a usergroup
+  my $ignore_id = $self->as_id($data->{ignore_id});
+  my $ignored = $ignore_id ? $self->DB->getNodeById($ignore_id) : undef;
+  if(ref $ignored && $ignored->{type}{title} =~ /\A(?:user|usergroup)\z/)
   {
-    return [$self->HTTP_OK, $REQUEST->user->set_message_ignore($data->{ignore_id}, 1)];
+    return [$self->HTTP_OK, $REQUEST->user->set_message_ignore($ignored->{node_id}, 1)];
   }else{
     return [$self->HTTP_BAD_REQUEST];
   }

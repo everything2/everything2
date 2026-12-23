@@ -108,6 +108,12 @@ is_deeply($empty, { chrome => {}, content => {} }, 'undef blob -> empty partitio
     # same fixture, since the TTL cache is irrelevant to the builders' transform logic.
     sub cached_stash { return $_[0]->{stash} }
     sub getNodeById { return $_[0]->{nodes}{ $_[1] } }
+
+    # An app over the same nodes; the ids after them can't be read
+    package T141::MockApp;
+    sub new { my ($class, $nodes, @unreadable) = @_;
+        return bless { db => T141::MockDB->new( undef, $nodes ), unreadable => { map { $_ => 1 } @unreadable } }, $class; }
+    sub can_read_node_as { return !$_[0]->{unreadable}{ $_[1]{node_id} } }
 }
 
 my $news_nodes = {
@@ -148,11 +154,12 @@ is(Everything::PageState->_build_stash( T141::MockDB->new( undef, {} ), 'randomn
         1 => { node_id => 1, title => 'One' },
         2 => { node_id => 2, title => 'Two' },
         3 => { node_id => 3, title => 'Three' },
+        4 => { node_id => 4, title => 'Four' },    # not readable by this member
         # node 999 absent -> getNodeById undef -> skipped (removed node)
     };
-    my $VARS = { nodetrail => '1,2,2,3,999,' };  # dupe (2 twice), missing (999)
+    my $VARS = { nodetrail => '1,2,2,3,4,999,x(,' };  # dupe (2 twice), unreadable (4), missing (999), not an id
     my $recent = Everything::PageState->_build_recentNodes(
-        T141::MockDB->new( undef, $nodes ), { node_id => 100 }, $VARS );
+        T141::MockApp->new( $nodes, 4 ), { node_id => 100 }, $VARS, { node_id => 7 } );
 
     is_deeply($recent,
         [ { node_id => 1, title => 'One' }, { node_id => 2, title => 'Two' }, { node_id => 3, title => 'Three' } ],
@@ -164,7 +171,7 @@ is(Everything::PageState->_build_stash( T141::MockDB->new( undef, {} ), 'randomn
     my %many  = map { $_ => { node_id => $_, title => "N$_" } } ( 1 .. 12 );
     my $VARS2 = { nodetrail => join( ',', 1 .. 12 ) . ',' };
     my $capped = Everything::PageState->_build_recentNodes(
-        T141::MockDB->new( undef, \%many ), { node_id => 500 }, $VARS2 );
+        T141::MockApp->new( \%many ), { node_id => 500 }, $VARS2, { node_id => 7 } );
     is(scalar(@$capped), 9, '_build_recentNodes caps the list at 9 (last if count > 8)');
 }
 

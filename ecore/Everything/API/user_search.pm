@@ -75,6 +75,12 @@ sub search {
     my $can_see_rep     = $is_self || $is_editor;
     my $can_see_hidden  = $can_see_rep;
 
+    # Sorting by reputation is for those who can see it
+    if (!$can_see_rep && $orderby =~ /\Areputation_/) {
+        $orderby   = 'publishtime_desc';
+        $sql_order = $allowed_orders{$orderby};
+    }
+
     # Build writeup type ID
     my $writeup_type_id = $self->DB->getId( $self->DB->getType('writeup') );
 

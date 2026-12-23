@@ -517,6 +517,14 @@ my %STOP_WORDS = map { $_ => 1 } qw(
     can will just should would could may might must
 );
 
+# Types whose nodes each have their own readers
+my %OWN_READERS = map { $_ => 1 } qw(debate debatecomment collaboration);
+
+sub _only_readable {
+    my ($self, $user, @results) = @_;
+    return grep { !$OWN_READERS{ $_->{type} } || $self->APP->can_read_node_as($_->{node_id}, $user) } @results;
+}
+
 # Site-wide search - permission-based type filtering for the main search bar
 # Admins/devs: any non-writeup node type
 # Regular users: major content types only (e2nodes, users, usergroups, superdocs, etc.)
@@ -617,6 +625,7 @@ sub _search_site_wide {
 
             last if scalar(@results) >= $limit;
         }
+        @results = $self->_only_readable($REQUEST->user, @results) unless $is_admin;
     } else {
         # Regular users: search only major content types they should access
         # Note: oppressor_superdoc is admin-only so not included here
@@ -664,6 +673,7 @@ sub _search_site_wide {
                 type => $row->{type_title}
             };
         }
+        @results = $self->_only_readable($REQUEST->user, @results);
     }
 
     return [$self->HTTP_OK, {

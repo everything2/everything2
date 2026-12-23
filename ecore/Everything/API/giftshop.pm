@@ -207,7 +207,7 @@ sub give_star {
   $recipient->{stars} = ($recipient->{stars} || 0) + 1;
 
   $DB->updateNode($USER, -1);
-  $DB->updateNode($recipient, -1);
+  $DB->update_node_except_balances($recipient, -1);
 
   # Determine article
   my $article = ($color =~ /^\s*[aeiou]/i) ? 'an' : 'a';
@@ -329,11 +329,11 @@ sub give_votes {
 
   # Transfer votes
   $USER->{votesleft} -= $amount;
-  $recipient->{votesleft} = ($recipient->{votesleft} || 0) + $amount;
   $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
 
   $DB->updateNode($USER, -1);
-  $DB->updateNode($recipient, -1);
+  $DB->update_node_except_balances($recipient, -1);
+  $APP->add_to_user($recipient, 'votesleft', $amount);
 
   # Log the action
   $APP->securityLog(SECLOG_VOTES_GIVEN, $USER, "$USER->{title} gave $amount of their votes to $recipient->{title} at the [E2 Gift Shop].", $recipient);
@@ -405,7 +405,7 @@ sub give_ching {
   Everything::setVars($recipient, $recipient_vars);
 
   $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
-  $DB->updateNode($recipient, -1);
+  $DB->update_node_except_balances($recipient, -1);
 
   # Log the action
   $APP->securityLog(SECLOG_CHING_GIVEN, $USER, "$USER->{title} gave a C! to $recipient->{title} at the [E2 Gift Shop].", $recipient);

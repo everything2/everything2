@@ -418,7 +418,7 @@ sub truncated_params
   {
     my $value = $self->cgi->param($item);
     $value = "" if not defined($value);
-    $outparams->{$item} = substr($value,0,1024);
+    $outparams->{$item} = $item =~ /pass|token|secret/i ? '[not logged]' : substr($value,0,1024);
   }
 
   return $outparams;

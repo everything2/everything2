@@ -133,9 +133,11 @@ sub get_endorsements {
     # Find all nodes this editor has cooled
     # The link goes FROM the node TO the editor
     my $sql = q|
-        SELECT links.from_node AS node_id, node.title, node.type_nodetype
+        SELECT links.from_node AS node_id, node.title, type.title AS type,
+            (SELECT COUNT(*) FROM nodegroup WHERE nodegroup.nodegroup_id = node.node_id) AS writeup_count
         FROM links
         INNER JOIN node ON node.node_id = links.from_node
+        INNER JOIN node type ON type.node_id = node.type_nodetype
         WHERE links.linktype = ?
         AND links.to_node = ?
         ORDER BY node.title
@@ -146,21 +148,8 @@ sub get_endorsements {
 
     my @nodes;
     for my $row (@$rows) {
-        my $node = $DB->getNodeById($row->{node_id});
-        next unless $node;
-
-        my $node_data = {
-            node_id => $node->{node_id},
-            title => $node->{title},
-            type => $node->{type}{title}
-        };
-
-        # If it's an e2node, count writeups
-        if ($node->{type}{title} eq 'e2node') {
-            my $group = $node->{group} || [];
-            $node_data->{writeup_count} = scalar(@$group);
-        }
-
+        my $node_data = { map { $_ => $row->{$_} } qw(node_id title type) };
+        $node_data->{writeup_count} = int($row->{writeup_count}) if $row->{type} eq 'e2node';
         push @nodes, $node_data;
     }
 

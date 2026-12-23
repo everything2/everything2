@@ -61,24 +61,18 @@ sub list {
 
             my $coollink_id = $DB->getId($DB->getNode('coollink', 'linktype'));
             my $to = int($editor_id);   # digits-only above -> injection-safe
-            my $csr = $DB->sqlSelectMany(
-                'node_id',
-                'links LEFT JOIN node ON links.from_node = node.node_id',
-                "linktype = $coollink_id AND to_node = $to ORDER BY title"
-            );
+            my $rows = $DB->{dbh}->selectall_arrayref(qq|
+                SELECT node.node_id, node.title, type.title AS type,
+                    (SELECT COUNT(*) FROM nodegroup WHERE nodegroup_id = node.node_id) AS writeup_count
+                FROM links
+                JOIN node ON node.node_id = links.from_node
+                JOIN node type ON type.node_id = node.type_nodetype
+                WHERE links.linktype = $coollink_id AND links.to_node = $to
+                ORDER BY node.title|, { Slice => {} }) || [];
 
-            while (my $row = $csr->fetchrow_hashref) {
-                my $node = $DB->getNodeById($row->{node_id});
-                next unless $node;
-                my $endorsement = {
-                    node_id => int($node->{node_id}),
-                    title   => $node->{title},
-                    type    => $node->{type}{title},
-                };
-                if ($node->{type}{title} eq 'e2node') {
-                    $node->{group} ||= [];
-                    $endorsement->{writeup_count} = scalar(@{ $node->{group} });
-                }
+            foreach my $row (@$rows) {
+                my $endorsement = { node_id => int($row->{node_id}), title => $row->{title}, type => $row->{type} };
+                $endorsement->{writeup_count} = int($row->{writeup_count}) if $row->{type} eq 'e2node';
                 push @endorsements, $endorsement;
             }
         }

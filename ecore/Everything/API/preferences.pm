@@ -19,7 +19,7 @@ has 'allowed_preferences' => (isa => 'HashRef', is => 'ro', default => sub { {
   'edn_hideutil' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1]),
   'edn_hideedev' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1]),
   'collapsedNodelets' => Everything::Preference::String->new(default_value => '', allowed_values => qr/.?/),
-  'nodetrail' => Everything::Preference::String->new(default_value => '', allowed_values => qr/.?/),
+  'nodetrail' => Everything::Preference::String->new(default_value => '', allowed_values => qr/\A[\d,]*\z/),
   # Usergroup Writeups nodelet: which usergroup's writeups to list. A usergroup
   # title; read back via getNode($title,'usergroup') (parameterized, falls back
   # to the default group on a missing/bad title). Empty clears -> default group.

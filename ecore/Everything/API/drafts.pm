@@ -1359,7 +1359,7 @@ sub publish_draft {
 
     # Insert into writeup table
     # Note: Use '-' prefix for column name to pass literal SQL (like NOW())
-    my $feedback_policy_id = int( $data->{feedback_policy_id} || 0 );
+    my $feedback_policy_id = $self->as_id( $data->{feedback_policy_id} ) || 0;
     my $notnew             = ( $data->{notnew} || $is_maintenance ) ? 1 : 0;
 
     # Build insert hash - use -publishtime for literal SQL. A writeup is published now.

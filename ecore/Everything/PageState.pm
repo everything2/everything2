@@ -181,7 +181,7 @@ sub _build_stash {
 # effect #4257 flags as the route-through-render cost to retire later. Returns the recent
 # list as an arrayref of { node_id, title }.
 sub _build_recentNodes {
-    my ( $class, $db, $NODE, $VARS ) = @_;
+    my ( $class, $app, $NODE, $VARS, $USER ) = @_;
 
     $VARS->{nodetrail} ||= "";
     my @trail_ids = split( ",", $VARS->{nodetrail} );
@@ -191,14 +191,15 @@ sub _build_recentNodes {
 
     my @recent_nodes = ();
     my $count = 0;
+    my %seen = ( $NODE->{node_id} => 1 );
 
     foreach my $nid (@trail_ids) {
-        next unless $nid;
+        next unless $nid =~ /\A[1-9]\d*\z/;
         # Skip if already in our updated trail (avoids dupes)
-        next if $VARS->{nodetrail} =~ /\b$nid\b/;
+        next if $seen{$nid}++;
 
-        my $node = $db->getNodeById($nid);
-        if ( $node && $node->{node_id} ) {
+        my $node = $app->{db}->getNodeById($nid);
+        if ( $node && $node->{node_id} && $app->can_read_node_as( $node, $USER ) ) {
             push @recent_nodes, {
                 node_id => $node->{node_id},
                 title   => $node->{title}

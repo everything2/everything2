@@ -140,7 +140,7 @@ sub xml {
     my ($self, $REQUEST, $node) = @_;
 
     # E2node XML outputs all writeups in the group, excluding reputation
-    my $except = ['reputation'];
+    my $except = ['reputation', 'totalvotes'];
 
     return $self->xml_not_readable unless $node->can_read_node($REQUEST->user);
 

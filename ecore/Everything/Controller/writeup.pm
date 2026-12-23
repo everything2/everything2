@@ -158,7 +158,7 @@ sub xml {
     # Generate XML, hiding reputation if user can't update the node
     my $xml = $can_update
         ? $node->to_xml([])
-        : $node->to_xml(['reputation']);
+        : $node->to_xml(['reputation', 'totalvotes']);
 
     my $content = qq|<?xml version="1.0" standalone="yes"?>\n$xml|;
 

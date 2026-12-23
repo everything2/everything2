@@ -56,6 +56,7 @@ sub list {
 
     my $max_show_p = $REQUEST->param('max_show');
     my $max_show = (defined $max_show_p && $max_show_p =~ /^\d+$/ && $max_show_p > 0) ? int($max_show_p) : 25;
+    $max_show = 500 if $max_show > 500;
 
     my $start_default = $numMsg - $max_show;
     $start_default = 0 if $start_default < 0;
@@ -134,7 +135,7 @@ sub copy_messages {
     my $VARS = $self->APP->getVars($USER);
     $VARS->{ugma_resettime} = $reset_time;
     setVars($USER, $VARS);
-    $self->DB->updateNode($USER, -1);
+    $self->DB->update_node_except_balances($USER, -1);
 
     # Copy each selected message that genuinely belongs to this group's archive.
     my $ids = $data->{message_ids};

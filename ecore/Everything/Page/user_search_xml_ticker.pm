@@ -41,9 +41,18 @@ sub display {
 
     my $XG = Everything::XML::generator();
 
-    my $csr = $self->DB->sqlSelectMany('*', 'node JOIN writeup ON node_id=writeup_id',
-        "author_user=$otherid",
-        'order by publishtime desc');
+    # One query for the whole list. A guest gets the latest 500; members get everything.
+    my $limit = $REQUEST->user->is_guest ? 'LIMIT 500' : '';
+    my $csr = $self->DB->{dbh}->prepare(qq|
+        SELECT w.*, cooler.title AS cooler_title,
+            (SELECT COUNT(*) FROM vote WHERE vote_id = w.node_id) AS votescast
+        FROM (SELECT node_id, title, reputation, parent_e2node, cooled, publishtime,
+                (SELECT cooledby_user FROM coolwriteups WHERE coolwriteups_id = node_id LIMIT 1) AS cooledby
+                FROM node JOIN writeup ON node_id=writeup_id
+               WHERE author_user=$otherid ORDER BY publishtime DESC $limit) w
+        LEFT JOIN node cooler ON cooler.node_id = w.cooledby
+        ORDER BY w.publishtime DESC|);
+    $csr->execute;
     my @parts;
     my $U = $self->DB->getNodeById($otherid);
 
@@ -55,14 +64,8 @@ sub display {
     }, 'Rendered by the User Search XML Ticker'), "\n";
 
     while (my $N = $csr->fetchrow_hashref) {
-        my $cooledby_user = '';
-        if ($N->{cooled}) {
-            ($cooledby_user) = $self->DB->sqlSelect('cooledby_user', 'coolwriteups', 'coolwriteups_id=' . $N->{node_id});
-            $cooledby_user = $self->DB->getNodeById($cooledby_user);
-            $cooledby_user = $cooledby_user->{title} if $cooledby_user;
-            $cooledby_user ||= '(a former user)';
-        }
-        my ($votescast) = $self->DB->sqlSelect('count(*)', 'vote', 'vote_id=' . $N->{node_id});
+        my $cooledby_user = $N->{cooled} ? ($N->{cooler_title} || '(a former user)') : '';
+        my $votescast = $N->{votescast};
         my $p = ($votescast + $N->{reputation}) / 2;
         my $m = ($votescast - $N->{reputation}) / 2;
 
