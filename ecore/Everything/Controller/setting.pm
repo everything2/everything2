@@ -2,9 +2,6 @@ package Everything::Controller::setting;
 
 use Moose;
 extends 'Everything::Controller';
-with 'Everything::Controller::Role::BasicEdit';
-
-use JSON;
 
 # Controller for setting nodes
 # Settings store key-value pairs in the vars field
@@ -18,7 +15,7 @@ sub display {
 
     # Only gods can view setting details
     unless ($APP->isAdmin($user->NODEDATA)) {
-        return $self->error_page($REQUEST, 'Access denied', 'Setting display is restricted to administrators.');
+        return $self->refuse;
     }
 
     my $displaytype = $REQUEST->param('displaytype') // 'display';
@@ -56,31 +53,7 @@ sub display {
         user => $user_data,
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData with our directly-built data
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout (includes sidebar/header/footer)
-    my $html = $self->layout(
-        '/pages/react_page',
-        e2 => $e2,
-        REQUEST => $REQUEST,
-        node => $node
-    );
-
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 sub edit {

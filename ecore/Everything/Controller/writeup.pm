@@ -17,17 +17,9 @@ sub edit {
 
     my $user = $REQUEST->user;
 
-    # Check permissions - must be logged in and either the owner or an editor
-    if ($user->is_guest) {
-        return $self->redirect_to_login($REQUEST);
-    }
-
-    my $is_owner = $node->author_user == $user->node_id;
-    my $is_editor = $user->is_editor;
-
-    unless ($is_owner || $is_editor) {
-        # Not authorized to edit - redirect to display
-        return $self->redirect("/?node_id=" . $node->node_id);
+    # The author and editors can edit; everyone else reads
+    unless ( !$user->is_guest && ( $node->author_user == $user->node_id || $user->is_editor ) ) {
+        return $self->display( $REQUEST, $node );
     }
 
     return $self->_render_writeup($REQUEST, $node, { start_in_edit_mode => \1 });
@@ -119,30 +111,7 @@ sub _render_writeup {
         $content_data = { %$content_data, %$extra_content_data };
     }
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $self->APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData with our directly-built data
-    $e2->{contentData}   = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout (includes sidebar/header/footer)
-    my $html = $self->layout(
-        '/pages/react_page',
-        e2      => $e2,
-        REQUEST => $REQUEST,
-        node    => $node
-    );
-    return [ $self->HTTP_OK, $html ];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 sub xml {

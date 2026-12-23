@@ -2,7 +2,7 @@ package Everything::Controller::maintenance;
 
 use Moose;
 extends 'Everything::Controller';
-with 'Everything::Controller::Role::BasicEdit';
+with 'Everything::Security::StaffOrDeveloper';
 
 # Maintenance Controller
 #
@@ -18,11 +18,8 @@ sub display
   my $APP = $REQUEST->APP;
   my $node_data = $node->NODEDATA;
 
-  # Maintenance nodes are only viewable by staff, developers, or admins
-  unless ($user->is_editor || $user->is_developer || $user->is_admin)
-  {
-    return [$self->HTTP_FOUND, '', {Location => '/title/Permission+Denied'}];
-  }
+  my $permission = $self->check_permission($REQUEST, $node);
+  return $self->refuse($permission) unless $permission->allowed;
 
   # Get the nodetype this maintenance operates on
   my $maintain_nodetype_title;
@@ -101,30 +98,7 @@ sub display
     sourceMap => $source_map
   };
 
-  # Set node on REQUEST for buildNodeInfoStructure
-  $REQUEST->node($node);
-
-  # Build e2 data structure
-  my $e2 = $self->APP->buildNodeInfoStructure(
-    $node_data,
-    $REQUEST->user->NODEDATA,
-    $REQUEST->user->VARS,
-    $REQUEST->cgi,
-    $REQUEST
-  );
-
-  # Override contentData with our directly-built data
-  $e2->{contentData}   = $content_data;
-  $e2->{reactPageMode} = \1;
-
-  # Use react_page layout
-  my $html = $self->layout(
-    '/pages/react_page',
-    e2      => $e2,
-    REQUEST => $REQUEST,
-    node    => $node
-  );
-  return [$self->HTTP_OK, $html];
+  return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 # Check if this maintenance node has a delegated implementation

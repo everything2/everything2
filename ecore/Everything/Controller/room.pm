@@ -5,7 +5,7 @@ extends 'Everything::Controller';
 
 # Controller for room nodes
 # Migrated from Everything::Delegation::htmlpage::room_display_page
-# Edit uses standard basicedit form
+# Edit is the base controller's: basicedit
 
 sub display {
     my ($self, $REQUEST, $node) = @_;
@@ -62,38 +62,7 @@ sub display {
         go_outside_id => $go_outside_id,
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $APP->buildNodeInfoStructure(
-        $NODE,
-        $USER,
-        $VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout
-    my $html = $self->layout(
-        '/pages/react_page',
-        e2 => $e2,
-        REQUEST => $REQUEST,
-        node => $node
-    );
-
-    return [$self->HTTP_OK, $html];
-}
-
-sub edit {
-    my ($self, $REQUEST, $node) = @_;
-
-    # room edit uses the standard basicedit form
-    return $self->basicedit($REQUEST, $node);
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 __PACKAGE__->meta->make_immutable();

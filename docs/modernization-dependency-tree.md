@@ -223,7 +223,7 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
   - ⬜ #4301 — API-wide CSRF guard (belt-and-suspenders Origin/header check). Baseline browser headers + report-only script policy shipped separately (#4858).
   - ⬜ #4257 — structural PageState split · #4129 — mod_rewrite title hacks · #4355 — login-sensitive pages redirect-to-login.
   - ⬜ #4498 / #4463 — permission consolidation via Security mixins (pagestate path + API gates).
-  - ⬜ #4775 one `render_react_page` helper · #4776 per-entry security role in PureGates · #4781 hoist display strings out of 48 Page modules · #4789 Voting/Experience System page → pure gate · #4779 mutation tests for render-only Documents.
+  - ✅ #4775 one `render_react_page` helper · ✅ #4776 per-entry security role in PureGates · ⬜ #4781 hoist display strings out of 48 Page modules · #4789 Voting/Experience System page → pure gate · #4779 mutation tests for render-only Documents.
   - ⬜ Client router itself — no issue yet.
 - #11 — normalize `user.imgsrc` path (drop `images/userimages/` prefix) *(homenode-images cluster)*
 - #91 — rework `homenode_image_host` for the TLS/prod setup *(homenode-images cluster)*

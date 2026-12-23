@@ -224,25 +224,7 @@ sub display {
         $content_data->{daily_votes_and_cools} = $daily;
     }
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $self->APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData with our directly-built data
-    $e2->{contentData}   = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout (includes sidebar/header/footer)
-    my $html = $self->layout( '/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node );
-    return [ $self->HTTP_OK, $html ];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 sub edit {
@@ -302,25 +284,7 @@ sub edit {
         can_have_image => $can_have_image ? 1 : 0
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $self->APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData with our directly-built data
-    $e2->{contentData}   = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout
-    my $html = $self->layout( '/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node );
-    return [ $self->HTTP_OK, $html ];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 sub _get_writeups_since_last_year {
@@ -405,7 +369,7 @@ sub editvars {
 
     # Only admins can edit user vars directly
     unless ( $APP->isAdmin($user->NODEDATA) ) {
-        return $self->error_page( $REQUEST, 'Access denied', 'User vars editing is restricted to administrators.' );
+        return $self->refuse;
     }
 
     # Get vars for this user
@@ -441,25 +405,7 @@ sub editvars {
         viewer      => $viewer_data,
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData with our directly-built data
-    $e2->{contentData}   = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout
-    my $html = $self->layout( '/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node );
-    return [ $self->HTTP_OK, $html ];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 __PACKAGE__->meta->make_immutable();

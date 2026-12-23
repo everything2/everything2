@@ -57,6 +57,8 @@ my @expected = qw(
     everything_document_directory everything_publication_directory
     login
     mark_all_discussions_as_read nate_s_secret_unborg_doc the_tokenator e2_full_text_search
+    what_to_do_if_e2_goes_down reset_password costume_remover
+    e2_collaboration_nodes quick_rename the_nodeshell_hopper
 );
 for my $name (@expected) {
     ok(exists $reg->{$name}, "registry has '$name'");
@@ -106,11 +108,21 @@ ok(scalar(keys %$no_guest), 'no_guest() lists members-only gates');
 for my $name (sort keys %$no_guest) {
     ok(exists $reg->{$name}, "members-only '$name' is a registered gate");
 }
-require Everything::PureGatePage::NoGuest;
-my $members = Everything::PureGatePage::NoGuest->new(content => { type => 'noding_speedometer' });
+my $members = Everything::PureGatePage->with_security('NoGuest')->new(content => { type => 'noding_speedometer' });
 isa_ok($members, 'Everything::PureGatePage', 'the members-only gate');
 ok($members->does('Everything::Security::NoGuest'), '  carries Security::NoGuest');
 ok(!$gate->does('Everything::Security::NoGuest'), '  and the ordinary gate does not');
+
+# The security field (#4776): names an Everything::Security role, and never reaches the payload.
+is(Everything::PureGates::security('login'), 'Permissive', 'a gate with no security field is open to anyone');
+is(Everything::PureGates::security('noding_speedometer'), 'NoGuest', 'no_guest() entries are NoGuest');
+is(Everything::PureGates::security($_), 'StaffOnly', "$_ is StaffOnly")
+    for qw(costume_remover e2_collaboration_nodes quick_rename the_nodeshell_hopper);
+for my $name (sort keys %$reg) {
+    ok(!exists $reg->{$name}{security}, "$name: the security field is not in the payload");
+    ok(Everything::PureGatePage->known_role(Everything::PureGates::security($name)),
+        "$name: names a security role we have");
+}
 
 # The folded-in modules must be GONE -- otherwise a stale .pm would shadow the registry.
 for my $name (@expected) {

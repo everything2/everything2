@@ -2,7 +2,6 @@ package Everything::Controller::nodegroup;
 
 use Moose;
 extends 'Everything::Controller';
-with 'Everything::Controller::Role::BasicEdit';
 
 # Controller for nodegroup nodes
 # Migrated from Everything::Delegation::htmlpage::nodegroup_display_page
@@ -17,7 +16,6 @@ sub display {
     my ($self, $REQUEST, $node) = @_;
 
     my $user = $REQUEST->user;
-    my $DB = $self->DB;
     my $APP = $self->APP;
 
     # Get nodegroup data
@@ -80,31 +78,7 @@ sub display {
         can_edit => $can_edit
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $APP->buildNodeInfoStructure(
-        $node_data,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData with our directly-built data
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout (includes sidebar/header/footer)
-    my $html = $self->layout(
-        '/pages/react_page',
-        e2 => $e2,
-        REQUEST => $REQUEST,
-        node => $node
-    );
-
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 __PACKAGE__->meta->make_immutable;
