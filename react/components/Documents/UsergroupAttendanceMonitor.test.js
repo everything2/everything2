@@ -20,3 +20,13 @@ describe('UsergroupAttendanceMonitor (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// The page sends a state, the words live here (#4781)
+describe('UsergroupAttendanceMonitor states', () => {
+  it.each([
+    ['admin_only', 'This page is restricted to administrators.'],
+  ])('%s', (state, text) => {
+    const { container } = render(<UsergroupAttendanceMonitor data={{ state }} user={{}} />)
+    expect(container.textContent).toBe(text)
+  })
+})

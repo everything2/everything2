@@ -33,8 +33,7 @@ sub buildReactData {
     unless ($spell_info_node) {
         return {
             type => 'bad_spellings_listing',
-            error => 'config',
-            message => 'Error: unable to get spelling setting.'
+            state => 'no_setting'
         };
     }
 
@@ -43,8 +42,7 @@ sub buildReactData {
     unless ($spell_info) {
         return {
             type => 'bad_spellings_listing',
-            error => 'config',
-            message => 'Error: unable to get spelling information.'
+            state => 'no_spellings'
         };
     }
 

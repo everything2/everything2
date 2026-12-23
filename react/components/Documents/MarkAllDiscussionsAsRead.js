@@ -7,9 +7,7 @@ import React, { useState } from 'react'
  * Each button POSTs to /api/markdiscussionsread/{ce,admin} (#4410) instead of a
  * GET link that marked debates read inside the page controller on render.
  */
-const MarkAllDiscussionsAsRead = ({ data, user }) => {
-  const { error } = data
-
+const MarkAllDiscussionsAsRead = ({ user }) => {
   // Viewer role flag comes from the global e2.user prop (#4390 dedup)
   const isAdmin = !!user?.admin
 
@@ -43,8 +41,8 @@ const MarkAllDiscussionsAsRead = ({ data, user }) => {
     }
   }
 
-  if (error) {
-    return <div className="error-message">{error}</div>
+  if (!isAdmin && !user?.editor) {
+    return <div className="error-message">You must be a Content Editor or Administrator to use this tool.</div>
   }
 
   return (

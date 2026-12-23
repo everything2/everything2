@@ -102,13 +102,9 @@ sub _get_last_topic_change {
     "ORDER BY seclog_id DESC LIMIT 1"
   );
 
-  return '' unless $lastChange;
+  return unless $lastChange;
 
-  # Escape brackets for display
-  $lastChange =~ s/\[/&#91;/g;
-  $lastChange =~ s/\]/&#93;/g;
-
-  return "At $lastTime, $lastChange";
+  return { time => $lastTime, details => $lastChange };
 }
 
 __PACKAGE__->meta->make_immutable;

@@ -1,5 +1,9 @@
 import React, { useState } from 'react'
 
+const STATE_COPY = {
+  admin_only: 'This page is restricted to administrators.'
+}
+
 /**
  * UsergroupMessageArchiveManager - Manage usergroup message archiving
  *
@@ -9,7 +13,7 @@ import React, { useState } from 'react'
  */
 const UsergroupMessageArchiveManager = ({ data }) => {
   const {
-    error,
+    state,
     node_id,
     archive_node_id,
     usergroups: initialUsergroups = [],
@@ -27,8 +31,8 @@ const UsergroupMessageArchiveManager = ({ data }) => {
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
-  if (error) {
-    return <div className="error-message">{error}</div>
+  if (state) {
+    return <div className="error-message">{STATE_COPY[state]}</div>
   }
 
   const selFor = (id) => selections[id] || { sure: false, action: '0' }

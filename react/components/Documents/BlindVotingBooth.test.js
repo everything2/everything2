@@ -91,3 +91,15 @@ describe('BlindVotingBooth vote count', () => {
     window.removeEventListener('e2:userUpdate', listener)
   })
 })
+
+// The page sends a state, the words live here (#4781)
+describe('BlindVotingBooth states', () => {
+  it.each([
+    ['no_votes_left', "You're done for today - no votes remaining."],
+    ['no_writeups', 'Could not find a writeup to vote on. Try again later.'],
+  ])('%s', (state, text) => {
+    const { container } = render(<BlindVotingBooth data={{ type: 'blind_voting_booth', state }} />)
+    expect(container.querySelector('.voting-booth__notice').textContent).toBe(text)
+    expect(container.querySelector('.voting-booth__card')).toBeNull()
+  })
+})

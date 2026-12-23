@@ -26,8 +26,9 @@ sub buildReactData {
     my $VARS = $REQUEST->user->VARS;
 
     # Side effect (affects the CHROME, not the cached contentData): ensure guests have
-    # nodelets configured for proper e2 config generation. Runs every request.
-    unless ($VARS->{nodelets}) {
+    # nodelets configured for proper e2 config generation. Runs every request. Guests only: a
+    # member's VARS are saved, so this would become their own sidebar.
+    if ($REQUEST->user->is_guest && !$VARS->{nodelets}) {
         my $guest_nodelets = $Everything::CONF->guest_nodelets;
         if ($guest_nodelets && ref($guest_nodelets) eq 'ARRAY' && @$guest_nodelets) {
             $VARS->{nodelets} = join(',', @$guest_nodelets);
@@ -47,7 +48,7 @@ sub buildReactData {
     return $DB->memoized_build("guest_front_page", $version, sub { $self->_build_content });
 }
 
-# The non-personalized contentData: static hero + the two feed-derived lists (Best of The
+# The non-personalized contentData: the two feed-derived lists (Best of The
 # Week, News for Noders). No $USER/$VARS -- safe to cache + share across all guests.
 sub _build_content {
     my ($self) = @_;
@@ -59,22 +60,10 @@ sub _build_content {
     my $rec_reading_id = $DB->getNode('Recommended Reading', 'nodelet')->{node_id};
     my $new_writeups_id = $DB->getNode('New Writeups', 'nodelet')->{node_id};
 
-    # Hero section content
-    my $hero = {
-        headline => 'Everything2',
-        tagline => 'A community-driven writing platform since 1999',
-        description => 'Our writers explore everything from personal narratives to technical deep-dives, fiction to philosophy, book reviews to recipes, travel journals to dream logs - all in a space that values craft, curiosity, and genuine human expression.',
-        cta => {
-            text => 'Start Reading',
-            url => '/title/Cool%20Archive'
-        }
-    };
-
     my $data = {
         type => 'guest_front_page',
         is_guest => 1,
         hidePageHeader => 1,
-        hero => $hero,
         pagenodelets => [$sign_in_id, $rec_reading_id, $new_writeups_id]
     };
 

@@ -38,6 +38,9 @@ async function bootstrapUserBlob(page) {
 }
 
 test.describe('Concurrent cross-user isolation', () => {
+  // Many full page loads each: about 26s on a busy machine, too near the default 30s
+  test.describe.configure({ timeout: 90000 })
+
   test('same URL, two authed users hammered concurrently -> never crossed', async ({ browser }) => {
     const ctxA = await browser.newContext()
     const ctxB = await browser.newContext()

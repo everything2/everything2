@@ -48,9 +48,8 @@ sub buildReactData {
 
     unless ($is_authorized) {
         return {
-            type    => 'sql_prompt',
-            error   => 'unauthorized',
-            message => 'You really really shouldn\'t be playing with this.'
+            type  => 'sql_prompt',
+            state => 'unauthorized'
         };
     }
 

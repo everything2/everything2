@@ -25,7 +25,7 @@ sub buildReactData {
     unless ($APP->isAdmin($USER->NODEDATA)) {
         return {
             type => 'cache_dump',
-            error => 'This page is restricted to administrators.'
+            state => 'admin_only'
         };
     }
 
@@ -126,8 +126,7 @@ sub buildReactData {
             } else {
                 push @members, {
                     node_id => int($member_id),
-                    title   => "(deleted node $member_id)",
-                    type    => 'unknown'
+                    deleted => 1
                 };
             }
         }

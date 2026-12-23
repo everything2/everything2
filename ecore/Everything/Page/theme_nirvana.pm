@@ -61,9 +61,6 @@ sub buildReactData {
     my @keys = sort { $styles{$b} <=> $styles{$a} } (keys %styles);
     unshift(@keys, $default_style_id);
 
-    # Mark default with special count
-    $styles{$default_style_id} = '[default]';
-
     # Build stylesheets list
     my @stylesheets;
     for my $style_id (@keys) {
@@ -71,7 +68,6 @@ sub buildReactData {
         next unless $n;
 
         my $author = $DB->getNodeById($n->{author_user});
-        my $user_count = $styles{$style_id};
 
         push @stylesheets, {
             node_id => $n->{node_id},
@@ -80,7 +76,7 @@ sub buildReactData {
                 node_id => $author->{node_id},
                 title => $author->{title}
             } : undef,
-            user_count => $user_count
+            ($style_id == $default_style_id ? (is_default => 1) : (user_count => $styles{$style_id}))
         };
     }
 

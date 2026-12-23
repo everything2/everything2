@@ -31,8 +31,7 @@
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",
     "use_local_assets": 1,
     "contentData": {
-        "type": "the_tokenator",
-        "access_denied": 1
+        "type": "the_tokenator"
     },
     "hasMessagesNodelet": 0,
     "user": {

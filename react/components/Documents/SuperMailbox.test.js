@@ -20,3 +20,14 @@ describe('SuperMailbox (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// The page sends a state, the words live here (#4781)
+describe('SuperMailbox states', () => {
+  it.each([
+    ['no_setting', 'Configuration error: bot inboxes setting not found'],
+    ['no_mailboxes', 'Restricted area. You are not allowed in here. Leave now or suffer the consequences.'],
+  ])('%s', (state, text) => {
+    const { container } = render(<SuperMailbox data={{ state }} user={{}} />)
+    expect(container.textContent).toBe(text)
+  })
+})

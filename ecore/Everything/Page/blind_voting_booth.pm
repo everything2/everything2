@@ -34,7 +34,7 @@ sub buildReactData {
     if ($votes_left == 0) {
         return {
             type => 'blind_voting_booth',
-            noVotesLeft => 1,
+            state => 'no_votes_left',
         };
     }
 
@@ -76,8 +76,7 @@ sub buildReactData {
     if (!$writeup) {
         return {
             type => 'blind_voting_booth',
-            error => 'no_writeups',
-            message => 'Could not find a writeup to vote on. Try again later.',
+            state => 'no_writeups',
         };
     }
 

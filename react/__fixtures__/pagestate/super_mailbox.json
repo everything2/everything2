@@ -679,9 +679,8 @@
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",
     "use_local_assets": 1,
     "contentData": {
-        "message": "Restricted area. You are not allowed in here. Leave now or suffer the consequences.",
         "type": "super_mailbox",
-        "access_denied": 1
+        "state": "no_mailboxes"
     },
     "staffpicks": [
         {

@@ -31,8 +31,8 @@
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",
     "use_local_assets": 1,
     "contentData": {
-        "error": "Access denied. This tool is restricted to administrators.",
-        "type": "mass_ip_blacklister"
+        "type": "mass_ip_blacklister",
+        "state": "admin_only"
     },
     "hasMessagesNodelet": 0,
     "user": {

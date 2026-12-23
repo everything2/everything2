@@ -69,3 +69,12 @@ describe('ThemeNirvana (real pagestate fixture)', () => {
     }
   })
 })
+
+describe('ThemeNirvana user counts', () => {
+  it('names the default instead of counting it (#4781)', () => {
+    const stylesheets = [{ node_id: 1, title: 'Kernel Blue', is_default: 1 }, { node_id: 2, title: 'Other', user_count: 7 }]
+    const { container } = render(<ThemeNirvana data={{ stylesheets }} user={{}} />)
+    const counts = [...container.querySelectorAll('.theme-nirvana__td--right')].map((td) => td.textContent)
+    expect(counts).toEqual(['[default]', '7'])
+  })
+})

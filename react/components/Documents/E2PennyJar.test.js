@@ -30,14 +30,15 @@ describe('E2PennyJar interaction (#4453)', () => {
     delete global.fetch
   })
 
-  const active = { type: 'e2_penny_jar', user_gp: 5, pennies_in_jar: 3, can_interact: 1 }
+  const active = { type: 'e2_penny_jar', pennies_in_jar: 3 }
+  const member = { gp: 5, gpOptOut: false }
 
   it('give posts to /give and updates jar count + GP in place', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ success: 1, message: 'You gave a penny to the jar!', pennies_in_jar: 4, user_gp: 4 }),
     })
-    render(<E2PennyJar data={active} />)
+    render(<E2PennyJar data={active} user={member} />)
     fireEvent.click(screen.getByRole('button', { name: /give!/i }))
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith('/api/e2_penny_jar/give', expect.objectContaining({ method: 'POST' }))
@@ -52,7 +53,7 @@ describe('E2PennyJar interaction (#4453)', () => {
       ok: true,
       json: async () => ({ success: 1, message: 'You took a penny from the jar!', pennies_in_jar: 2, user_gp: 6 }),
     })
-    render(<E2PennyJar data={active} />)
+    render(<E2PennyJar data={active} user={member} />)
     fireEvent.click(screen.getByRole('button', { name: /take!/i }))
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith('/api/e2_penny_jar/take', expect.objectContaining({ method: 'POST' }))
@@ -66,25 +67,25 @@ describe('E2PennyJar interaction (#4453)', () => {
       ok: true,
       json: async () => ({ success: 0, message: 'Sorry, you do not have any GP to give!', pennies_in_jar: 3, user_gp: 0 }),
     })
-    render(<E2PennyJar data={active} />)
+    render(<E2PennyJar data={active} user={member} />)
     fireEvent.click(screen.getByRole('button', { name: /give!/i }))
     await waitFor(() => expect(screen.getByText(/do not have any GP to give/i)).toBeInTheDocument())
   })
 
   it('disables the give button when the user has no GP', () => {
-    render(<E2PennyJar data={{ type: 'e2_penny_jar', user_gp: 0, pennies_in_jar: 3, can_interact: 1 }} />)
+    render(<E2PennyJar data={active} user={{ gp: 0 }} />)
     expect(screen.getByRole('button', { name: /give!/i })).toBeDisabled()
   })
 
   it('shows the donate prompt with Give still available when the jar is empty (#4873)', () => {
-    render(<E2PennyJar data={{ type: 'e2_penny_jar', user_gp: 5, pennies_in_jar: 0, can_interact: 1 }} />)
+    render(<E2PennyJar data={{ type: 'e2_penny_jar', pennies_in_jar: 0 }} user={{ gp: 5 }} />)
     expect(screen.getByText(/donate one/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /give!/i })).toBeEnabled()
   })
 
-  it('renders a hard error banner (guest/opt-out) with no controls', () => {
-    render(<E2PennyJar data={{ type: 'e2_penny_jar', error: 'You must be logged in to touch the pennies.' }} />)
-    expect(screen.getByText(/logged in to touch the pennies/i)).toBeInTheDocument()
+  it('turns away a member who opted out of GP, with no controls', () => {
+    const { container } = render(<E2PennyJar data={active} user={{ gp: 5, gpOptOut: true }} />)
+    expect(container.textContent).toBe('Sorry, it seems you are not interested in pennies right now.')
     expect(screen.queryByRole('button')).toBeNull()
   })
 })
@@ -98,7 +99,7 @@ describe('E2PennyJar when empty', () => {
       ok: true,
       json: async () => ({ success: 1, message: 'You gave a penny to the jar!', pennies_in_jar: 1, user_gp: 4 }),
     })
-    render(<E2PennyJar data={{ type: 'e2_penny_jar', user_gp: 5, pennies_in_jar: 0, can_interact: 1 }} />)
+    render(<E2PennyJar data={{ type: 'e2_penny_jar', pennies_in_jar: 0 }} user={{ gp: 5 }} />)
     expect(screen.getByText(/no more pennies in the jar/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /take!/i })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: /give!/i }))

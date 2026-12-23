@@ -20,3 +20,13 @@ describe('EverythingIChing (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+// The page sends a state, the words live here (#4781)
+describe('EverythingIChing states', () => {
+  it.each([
+    ['no_writeups', 'The I-Ching hexagram writeups are not available in this database. This page requires the 64 hexagram writeup nodes to function.'],
+  ])('%s', (state, text) => {
+    const { container } = render(<EverythingIChing data={{ state }} user={{}} />)
+    expect(container.textContent).toBe(text)
+  })
+})

@@ -76,7 +76,8 @@ describe('SQLPrompt interaction (#4442)', () => {
   })
 
   it('renders the access-denied view for unauthorized users', () => {
-    render(<SQLPrompt data={{ type: 'sql_prompt', error: 'unauthorized', message: 'nope' }} user={{}} />)
+    render(<SQLPrompt data={{ type: 'sql_prompt', state: 'unauthorized' }} user={{}} />)
     expect(screen.getByText('Access Denied')).toBeInTheDocument()
+    expect(screen.getByText("You really really shouldn't be playing with this.")).toBeInTheDocument()
   })
 })

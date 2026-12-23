@@ -1,6 +1,10 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 
+const STATE_COPY = {
+  admin_only: 'Access denied. This tool is restricted to administrators.'
+}
+
 /**
  * IP Blacklist - Admin tool for managing blocked IP addresses (#4464).
  * Styles in CSS: .ip-blacklist__*
@@ -12,7 +16,7 @@ import LinkNode from '../LinkNode'
  */
 const IpBlacklist = ({ data }) => {
   const {
-    error,
+    state,
     source,
     guest_user_id,
     page_size = 200,
@@ -27,10 +31,10 @@ const IpBlacklist = ({ data }) => {
   const [banner, setBanner] = useState('')
   const [loading, setLoading] = useState(false)
 
-  if (error) {
+  if (state) {
     return (
       <div className="ip-blacklist">
-        <div className="ip-blacklist__error">{error}</div>
+        <div className="ip-blacklist__error">{STATE_COPY[state]}</div>
       </div>
     )
   }

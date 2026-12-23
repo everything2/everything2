@@ -707,9 +707,6 @@
     ],
     "use_local_assets": 1,
     "contentData": {
-        "polls_disabled": 0,
-        "poll_god": "mauler",
-        "can_create": 0,
         "type": "everything_poll_creator"
     },
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152"

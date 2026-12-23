@@ -694,15 +694,6 @@
         }
     ],
     "contentData": {
-        "hero": {
-            "tagline": "A community-driven writing platform since 1999",
-            "description": "Our writers explore everything from personal narratives to technical deep-dives, fiction to philosophy, book reviews to recipes, travel journals to dream logs - all in a space that values craft, curiosity, and genuine human expression.",
-            "cta": {
-                "text": "Start Reading",
-                "url": "/title/Cool%20Archive"
-            },
-            "headline": "Everything2"
-        },
         "is_guest": 1,
         "news": [
             {

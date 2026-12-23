@@ -109,8 +109,8 @@ describe('IpBlacklist interaction (#4464)', () => {
   })
 
   it('renders the admin-only error with no form', () => {
-    render(<IpBlacklist data={{ type: 'ip_blacklist', error: 'Access denied. This tool is restricted to administrators.' }} />)
-    expect(screen.getByText(/restricted to administrators/i)).toBeInTheDocument()
+    render(<IpBlacklist data={{ type: 'ip_blacklist', state: 'admin_only' }} />)
+    expect(screen.getByText('Access denied. This tool is restricted to administrators.')).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
   })
 })

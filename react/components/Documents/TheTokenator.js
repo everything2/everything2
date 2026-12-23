@@ -5,14 +5,12 @@ import React, { useState } from 'react'
  * Tokens can be used to reset the chatterbox topic.
  * Styles in CSS: .tokenator__*
  */
-const TheTokenator = ({ data }) => {
-  const { access_denied, results: initialResults } = data
-
+const TheTokenator = ({ user: viewer }) => {
   const [users, setUsers] = useState(['', '', '', '', ''])
-  const [results, setResults] = useState(initialResults || [])
+  const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
 
-  if (access_denied) {
+  if (!viewer?.admin) {
     return (
       <div className="tokenator">
         <div className="tokenator__error-box">

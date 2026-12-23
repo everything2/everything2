@@ -6,7 +6,7 @@ import React from 'react'
  * Styles in CSS: .go-outside__*
  */
 const GoOutside = ({ data }) => {
-  const { success, locked_in, remaining_time, message } = data
+  const { locked_in, remaining_time } = data
 
   return (
     <div className="go-outside">
@@ -17,13 +17,9 @@ const GoOutside = ({ data }) => {
           </p>
           <p>You can still send private messages, however, or talk to people in your current room.</p>
         </div>
-      ) : success ? (
-        <div className="go-outside__success-box">
-          <p>{message}</p>
-        </div>
       ) : (
-        <div className="go-outside__error-box">
-          <p>{message}</p>
+        <div className="go-outside__success-box">
+          <p>You step outside. You see many noders here.</p>
         </div>
       )}
     </div>

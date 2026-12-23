@@ -33,3 +33,14 @@ describe('BadSpellingsListing (real pagestate fixture)', () => {
     expect(container.textContent).not.toContain('Site administrators can edit this setting')
   })
 })
+
+// The page sends a state, the words live here (#4781)
+describe('BadSpellingsListing states', () => {
+  it.each([
+    ['no_setting', 'Error: unable to get spelling setting.'],
+    ['no_spellings', 'Error: unable to get spelling information.'],
+  ])('%s', (state, text) => {
+    const { container } = render(<BadSpellingsListing data={{ state }} user={{}} />)
+    expect(container.textContent).toBe(text)
+  })
+})

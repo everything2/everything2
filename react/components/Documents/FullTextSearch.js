@@ -1,5 +1,8 @@
 import React, { useEffect } from 'react'
 
+// Our Google Custom Search Engine
+const CSE_ID = '017923811620760923756:pspyfx78im4'
+
 /**
  * FullTextSearch - Google Custom Search Engine integration
  * Styles in CSS: .full-text-search__*
@@ -8,12 +11,8 @@ import React, { useEffect } from 'react'
  *
  * Provides full-text search of Everything2 writeups using Google CSE.
  * All search processing happens on Google's servers - no database impact.
- *
- * Props:
- * - data.cseId: Google Custom Search Engine ID
- * - data.nodeId: Current node ID (for form submission)
  */
-const FullTextSearch = ({ data }) => {
+const FullTextSearch = ({ e2 }) => {
   useEffect(() => {
     // Load Google CSE branding stylesheet
     const link = document.createElement('link')
@@ -57,8 +56,8 @@ const FullTextSearch = ({ data }) => {
         <div className="cse-branding-form">
           <form action="" id="cse-search-box">
             <div>
-              <input type="hidden" name="node_id" value={data.nodeId} />
-              <input type="hidden" name="cx" value={data.cseId} />
+              <input type="hidden" name="node_id" value={e2?.node_id} />
+              <input type="hidden" name="cx" value={CSE_ID} />
               <input type="hidden" name="cof" value="FORID:9" />
               <input type="hidden" name="ie" value="UTF-8" />
               <input type="text" name="q" size="31" />

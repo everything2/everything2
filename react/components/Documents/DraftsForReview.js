@@ -1,19 +1,22 @@
 import React from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
 
+const STATE_COPY = {
+  no_review_status: 'Review publication status not found'
+};
+
 /**
  * DraftsForReview - Editor drafts pending review
  * Styles in CSS: .drafts-for-review__*
  */
 const DraftsForReview = ({ data, user }) => {
-  const { drafts = [], error, message } = data;
+  const { drafts = [], state } = data;
   const isEditor = !!user?.editor;
 
-  // Handle errors
-  if (error === 'config') {
+  if (state) {
     return (
       <div className="drafts-for-review">
-        <p className="drafts-for-review__error">{message}</p>
+        <p className="drafts-for-review__error">{STATE_COPY[state]}</p>
       </div>
     );
   }

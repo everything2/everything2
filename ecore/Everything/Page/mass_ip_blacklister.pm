@@ -30,7 +30,7 @@ sub buildReactData {
         return {
             type   => 'mass_ip_blacklister',
             source => 'mass_ip_blacklister',
-            error  => 'Access denied. This tool is restricted to administrators.'
+            state  => 'admin_only'
         };
     }
 

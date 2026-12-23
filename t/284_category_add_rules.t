@@ -142,7 +142,7 @@ ok( !$r->{success}, "a member below Level 2 can't create a category" );
 like( $r->{error}, qr/Level 2/, '  and is told they need Level 2' );
 ok( !category_named($wanted), '  and none is made' );
 my $page = create_page($newbie);
-is( $page->{needs_level}, 1, '  Create Category tells them so' );
+is( $page->{state}, 'needs_level', '  Create Category tells them so' );
 ok( !exists $page->{usergroups}, '  and sends no form data' );
 
 for my $who ( [ 'a Level 2 member', $member ], [ 'an editor below Level 2', $editor ] ) {

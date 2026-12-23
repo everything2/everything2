@@ -25,7 +25,7 @@ sub buildReactData {
     unless ($APP->isAdmin($USER->NODEDATA)) {
         return {
             type  => 'usergroup_attendance_monitor',
-            error => 'This page is restricted to administrators.'
+            state => 'admin_only'
         };
     }
 

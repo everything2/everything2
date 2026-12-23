@@ -15,7 +15,10 @@
     "use_local_assets": 1,
     "contentData": {
         "giftShop": {
-            "lastTopicChange": "At 2026-06-10 15:26:16, normaluser1 changed room topic to 'Test topic from gift shop test'",
+            "lastTopicChange": {
+                "time": "2026-06-10 15:26:16",
+                "details": "normaluser1 changed room topic to 'Test topic from gift shop test'"
+            },
             "canBuyChing": true,
             "starCost": 80,
             "tokens": 0,

@@ -32,3 +32,29 @@ describe('EverythingFinger count wording', () => {
     expect(container.querySelector('.e2-finger__intro').textContent).toBe(text)
   })
 })
+
+// The page sends what each flag is, how it looks is decided here (#4781)
+describe('EverythingFinger flags', () => {
+  const cell = (flag) => {
+    const { container } = render(<EverythingFinger data={{ total: 1, users: [{ user_id: 2, username: 'someone', flags: [flag], room: null }] }} />)
+    return container.querySelector('.e2-finger__flags span span')
+  }
+  it.each([
+    ['invisible', 'invis', ''],
+    ['admin', '@', 'Administrator'],
+    ['editor', '$', 'Content Editor'],
+    ['developer', '%', 'Developer'],
+  ])('%s', (type, text, title) => {
+    expect(cell({ type }).textContent.trim()).toBe(text)
+    expect(cell({ type }).title).toBe(title)
+  })
+  it.each([
+    [3, 'e2-finger__newbie--highlight'],
+    [4, 'e2-finger__newbie'],
+  ])('newbie, day %s', (days, className) => {
+    const flag = cell({ type: 'newbie', days })
+    expect(flag).toHaveTextContent(String(days))
+    expect(flag.className).toBe(className)
+    expect(flag.title).toBe(`Account is ${days} days old`)
+  })
+})

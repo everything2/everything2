@@ -4,6 +4,12 @@ import ContentItem from './ContentItem'
 import NewWriteupsCard from '../NewWriteupsCard'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 
+const HERO = {
+  tagline: 'A community-driven writing platform since 1999',
+  description: 'Our writers explore everything from personal narratives to technical deep-dives, fiction to philosophy, book reviews to recipes, travel journals to dream logs - all in a space that values craft, curiosity, and genuine human expression.',
+  cta: { text: 'Start Reading', url: '/title/Cool%20Archive' }
+}
+
 /**
  * GuestFrontPage - Landing page for non-authenticated users
  *
@@ -12,7 +18,6 @@ import { useIsMobile } from '../../hooks/useMediaQuery'
  */
 const GuestFrontPage = ({ data, e2 }) => {
   const {
-    hero = {},
     bestofweek = [],
     news = []
   } = data || {}
@@ -34,13 +39,11 @@ const GuestFrontPage = ({ data, e2 }) => {
         <h1 className={headlineClass}>
           Everything<span>2</span>
         </h1>
-        <p className="guest-hero-tagline">{hero.tagline}</p>
-        <p className="guest-hero-description">{hero.description}</p>
-        {hero.cta && (
-          <a href={hero.cta.url} className="guest-cta-button">
-            {hero.cta.text}
-          </a>
-        )}
+        <p className="guest-hero-tagline">{HERO.tagline}</p>
+        <p className="guest-hero-description">{HERO.description}</p>
+        <a href={HERO.cta.url} className="guest-cta-button">
+          {HERO.cta.text}
+        </a>
       </section>
 
       {/* New Writeups card - below hero */}

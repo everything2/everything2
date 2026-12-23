@@ -1,17 +1,22 @@
 import React from 'react';
 
+const STATE_COPY = {
+  no_setting: 'Configuration error: bot inboxes setting not found',
+  no_mailboxes: 'Restricted area. You are not allowed in here. Leave now or suffer the consequences.'
+};
+
 /**
  * SuperMailbox - Bot message inbox checker
  * Styles in CSS: .super-mailbox__*
  */
 const SuperMailbox = ({ data }) => {
-  const { access_denied, message, bots = [] } = data;
+  const { state, bots = [] } = data;
 
-  if (access_denied) {
+  if (state) {
     return (
       <div className="super-mailbox">
         <div className="super-mailbox__access-denied">
-          <p>{message}</p>
+          <p>{STATE_COPY[state]}</p>
         </div>
       </div>
     );

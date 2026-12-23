@@ -1,17 +1,15 @@
 import React, { useState } from 'react';
 
-export default function E2PennyJar({ data }) {
-  const { error, message: initialMessage } = data;
-  const [message, setMessage] = useState(initialMessage || '');
-  const [gp, setGp] = useState(data.user_gp || 0);
+export default function E2PennyJar({ data, user }) {
+  const [message, setMessage] = useState('');
+  const [gp, setGp] = useState(user?.gp || 0);
   const [pennies, setPennies] = useState(data.pennies_in_jar || 0);
   const [loading, setLoading] = useState(false);
-  const canInteract = !!data.can_interact;
 
-  if (error) {
+  if (user?.gpOptOut) {
     return (
       <div className="penny-jar">
-        <p>{error}</p>
+        <p>Sorry, it seems you are not interested in pennies right now.</p>
       </div>
     );
   }
@@ -71,26 +69,24 @@ export default function E2PennyJar({ data }) {
       )}
 
       {/* Give stays available when the jar is empty: it's the only way to refill it. */}
-      {canInteract && (
-        <div className="penny-jar__buttons">
-          <button
-            onClick={() => handleAction('give')}
-            disabled={gp < 1 || loading}
-            className="penny-jar__btn penny-jar__btn--give"
-            title={gp < 1 ? 'You need at least 1 GP to give' : ''}
-          >
-            The more you give the more you get. Give!
-          </button>
+      <div className="penny-jar__buttons">
+        <button
+          onClick={() => handleAction('give')}
+          disabled={gp < 1 || loading}
+          className="penny-jar__btn penny-jar__btn--give"
+          title={gp < 1 ? 'You need at least 1 GP to give' : ''}
+        >
+          The more you give the more you get. Give!
+        </button>
 
-          <button
-            onClick={() => handleAction('take')}
-            disabled={pennies < 1 || loading}
-            className="penny-jar__btn penny-jar__btn--take"
-          >
-            No! Giving is for the weak. Take!
-          </button>
-        </div>
-      )}
+        <button
+          onClick={() => handleAction('take')}
+          disabled={pennies < 1 || loading}
+          className="penny-jar__btn penny-jar__btn--take"
+        >
+          No! Giving is for the weak. Take!
+        </button>
+      </div>
 
       <p className="penny-jar__count">
         {getPennyMessage()}

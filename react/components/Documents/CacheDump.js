@@ -1,6 +1,10 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 
+const STATE_COPY = {
+  admin_only: 'This page is restricted to administrators.'
+}
+
 /**
  * CacheDump - Display node cache contents for this httpd process
  *
@@ -21,15 +25,15 @@ const CacheDump = ({ data = {} }) => {
     memoize_cache = [],
     group_cache = [],
     group_cache_size = 0,
-    error
+    state
   } = data
 
   const [filterType, setFilterType] = useState('')
   const [showPermanentOnly, setShowPermanentOnly] = useState(false)
   const [expandedGroups, setExpandedGroups] = useState({})
 
-  if (error) {
-    return <div className="error-message">{error}</div>
+  if (state) {
+    return <div className="error-message">{STATE_COPY[state]}</div>
   }
 
   // Filter nodes based on user selections
@@ -289,10 +293,10 @@ const CacheDump = ({ data = {} }) => {
                 <ul className="cache-dump__member-list">
                   {group.members.map(member => (
                     <li key={member.node_id}>
-                      <LinkNode node_id={member.node_id} title={member.title} />
+                      <LinkNode node_id={member.node_id} title={member.deleted ? `(deleted node ${member.node_id})` : member.title} />
                       {' '}
                       <span className="cache-dump__meta--small">
-                        ({member.type})
+                        ({member.deleted ? 'unknown' : member.type})
                       </span>
                     </li>
                   ))}

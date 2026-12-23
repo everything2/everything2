@@ -22,3 +22,10 @@ describe('YourNodeshells (real pagestate fixture)', () => {
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
   })
 })
+
+describe('YourNodeshells for a name that is nobody', () => {
+  it('says so', () => {
+    const { container } = render(<YourNodeshells data={{ error: 'no_such_user', nodeshells: [] }} user={{}} />)
+    expect(container.querySelector('.your-nodeshells__error').textContent).toBe('User not found')
+  })
+})

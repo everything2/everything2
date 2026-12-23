@@ -669,7 +669,7 @@ const GiftOfTopic = ({ data, user, onUpdate }) => {
             Violators will lose their topic-setting privileges.
           </p>
           {lastTopicChange && (
-            <p className="giftshop-paragraph"><strong>Last topic change:</strong> {lastTopicChange}</p>
+            <p className="giftshop-paragraph"><strong>Last topic change:</strong> At {lastTopicChange.time}, {lastTopicChange.details}</p>
           )}
           <form onSubmit={handleSetTopic} className="giftshop-form">
             <div className="giftshop-form-row">

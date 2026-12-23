@@ -100,8 +100,7 @@ sub buildReactData {
     unless ( $pnode && $pnode->{group} && $pnode->{group}[0] ) {
         return {
             type  => 'everything_i_ching',
-            error =>
-"The I-Ching hexagram writeups are not available in this database. This page requires the 64 hexagram writeup nodes to function."
+            state => 'no_writeups'
         };
     }
 
@@ -113,8 +112,7 @@ sub buildReactData {
     unless ( $snode && $snode->{group} && $snode->{group}[0] ) {
         return {
             type  => 'everything_i_ching',
-            error =>
-"The I-Ching hexagram writeups are not available in this database. This page requires the 64 hexagram writeup nodes to function."
+            state => 'no_writeups'
         };
     }
 

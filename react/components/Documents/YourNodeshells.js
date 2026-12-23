@@ -13,7 +13,7 @@ const YourNodeshells = ({ data, user }) => {
   return (
     <div className="document">
       {error && (
-        <p className="your-nodeshells__error">{error}</p>
+        <p className="your-nodeshells__error">User not found</p>
       )}
 
       <p>

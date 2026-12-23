@@ -40,8 +40,7 @@
                 "node_id": 545263
             }
         ],
-        "type": "available_rooms",
-        "quip": "I'll take door number three..."
+        "type": "available_rooms"
     },
     "use_local_assets": 1,
     "developerNodelet": {},

@@ -13,9 +13,27 @@
     "developerNodelet": {},
     "use_local_assets": 1,
     "contentData": {
-        "error": "guest",
-        "message": "Only logged-in users can see drafts.",
-        "type": "drafts_for_review"
+        "type": "drafts_for_review",
+        "drafts": [
+            {
+                "author_id": 2213888,
+                "publishtime": "2026-11-22 23:17:24",
+                "author": "normaluser1",
+                "title": "Really, really old draft, user neglected (thing)"
+            },
+            {
+                "publishtime": "2026-12-07 23:17:24",
+                "author_id": 2213888,
+                "title": "Really old draft, user neglected (thing)",
+                "author": "normaluser1"
+            },
+            {
+                "author_id": 2213888,
+                "publishtime": "2026-12-07 23:17:24",
+                "author": "normaluser1",
+                "title": "Really old draft, editor neglected (thing)"
+            }
+        ]
     },
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",
     "staffpicks": [

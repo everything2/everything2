@@ -31,8 +31,7 @@ sub buildReactData {
     my $bot_inboxes_setting = $DB->getNode('bot inboxes', 'setting');
     return {
         type => 'super_mailbox',
-        access_denied => 1,
-        message => 'Configuration error: bot inboxes setting not found'
+        state => 'no_setting'
     } unless $bot_inboxes_setting;
 
     my $options = $APP->getVars($bot_inboxes_setting);
@@ -63,14 +62,12 @@ sub buildReactData {
     unless (@accessible_bots) {
         return {
             type => 'super_mailbox',
-            access_denied => 1,
-            message => 'Restricted area. You are not allowed in here. Leave now or suffer the consequences.'
+            state => 'no_mailboxes'
         };
     }
 
     return {
         type => 'super_mailbox',
-        access_denied => 0,
         bots => \@accessible_bots
     };
 }

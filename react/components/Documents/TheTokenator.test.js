@@ -34,7 +34,7 @@ describe('TheTokenator interaction (#4455)', () => {
       ok: true,
       json: async () => ({ success: 1, results: [{ success: 1, username: 'bob', message: 'User bob was given one token' }] }),
     })
-    render(<TheTokenator data={{ type: 'the_tokenator' }} />)
+    render(<TheTokenator data={{ type: 'the_tokenator' }} user={{ admin: true }} />)
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'bob' } })
     fireEvent.click(screen.getByRole('button', { name: /give tokens/i }))
     await waitFor(() =>
@@ -49,7 +49,7 @@ describe('TheTokenator interaction (#4455)', () => {
       ok: true,
       json: async () => ({ success: 1, results: [{ success: 0, username: 'bob', message: "Couldn't find user bob" }] }),
     })
-    render(<TheTokenator data={{ type: 'the_tokenator' }} />)
+    render(<TheTokenator data={{ type: 'the_tokenator' }} user={{ admin: true }} />)
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'bob' } })
     fireEvent.click(screen.getByRole('button', { name: /give tokens/i }))
     await waitFor(() => expect(screen.getByText(/Couldn't find user bob/)).toBeInTheDocument())
@@ -57,14 +57,14 @@ describe('TheTokenator interaction (#4455)', () => {
 
   it('does not fetch when all rows are blank', () => {
     global.fetch = jest.fn()
-    render(<TheTokenator data={{ type: 'the_tokenator' }} />)
+    render(<TheTokenator data={{ type: 'the_tokenator' }} user={{ admin: true }} />)
     fireEvent.click(screen.getByRole('button', { name: /give tokens/i }))
     expect(global.fetch).not.toHaveBeenCalled()
   })
 
   it('renders the access-denied box with no form', () => {
-    render(<TheTokenator data={{ type: 'the_tokenator', access_denied: 1 }} />)
-    expect(screen.getByText(/Admins only/i)).toBeInTheDocument()
+    render(<TheTokenator data={{ type: 'the_tokenator' }} user={{ admin: false, editor: true }} />)
+    expect(screen.getByText('Access denied. Admins only.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /give tokens/i })).toBeNull()
   })
 })

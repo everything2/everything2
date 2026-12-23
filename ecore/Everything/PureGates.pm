@@ -176,6 +176,13 @@ my %REGISTRY = (
     # The login page (#4895): React reads ?return= and the signed-in state; sign-in is
     # /api/sessions/create. (The old op=login form post it used to report on is gone.)
     login => {},
+
+    # Display text moved to React (#4781). Who may use each staff tool comes from the user prop, and
+    # its API asks again.
+    mark_all_discussions_as_read => {},   # /api/markdiscussionsread         -> editor, admin
+    nate_s_secret_unborg_doc     => {},   # /api/nate_s_secret_unborg_doc    -> admin
+    the_tokenator                => {},   # /api/the_tokenator               -> admin
+    e2_full_text_search          => { type => 'full_text_search' },
 );
 
 # Pure gates that need a signed-in member (#4895). The page table builds these as

@@ -170,7 +170,7 @@ describe('CreateCategory below Level 2', () => {
   const member = { node_id: 5, title: 'normaluser1', level: 0 }
 
   it('explains the rule instead of showing the form', () => {
-    const { container } = render(<CreateCategory data={{ type: 'create_category', needs_level: 1 }} user={member} />)
+    const { container } = render(<CreateCategory data={{ type: 'create_category', state: 'needs_level' }} user={member} />)
     expect(container.querySelector('form')).toBeNull()
     expect(container.querySelector('.create-category__warning-box').textContent)
       .toBe('You can create and add to categories once you reach Level 2.')
@@ -182,5 +182,13 @@ describe('CreateCategory below Level 2', () => {
     const { container } = render(<CreateCategory data={{ guest_user_id: 1, category_type_id: 1522375, usergroups: [] }} user={member} />)
     expect(container.querySelector('form')).not.toBeNull()
     expect(container.querySelector('.create-category__warning-box')).toBeNull()
+  })
+})
+
+describe('CreateCategory for someone forbidden from it', () => {
+  it('says so instead of showing the form', () => {
+    const { container } = render(<CreateCategory data={{ type: 'create_category', state: 'forbidden' }} user={{ node_id: 7, title: 'someone' }} />)
+    expect(container.textContent).toBe('You are forbidden from creating categories.')
+    expect(container.querySelector('form')).toBeNull()
   })
 })

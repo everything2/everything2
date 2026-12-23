@@ -30,7 +30,7 @@ describe('EverythingPollCreator submission', () => {
     poll_title: 'Best drink',
     message: 'Poll created successfully. It will appear in the poll queue.',
   })
-  const data = { type: 'everything_poll_creator', polls_disabled: 0, can_create: 1, poll_god: 'mauler' }
+  const data = { type: 'everything_poll_creator' }
   const titleBox = () => screen.getByPlaceholderText(/unique, descriptive title/i)
   const questionBox = () => screen.getByPlaceholderText(/what question/i)
   const optionBoxes = () => screen.getAllByPlaceholderText(/^Option \d+\.\.\.$/)
@@ -128,9 +128,11 @@ describe('EverythingPollCreator submission', () => {
     expect(screen.queryByText(text)).toBeNull()
   })
 
-  it('shows no form while polls are disabled', () => {
-    render(<EverythingPollCreator data={{ ...data, polls_disabled: 1 }} />)
-    expect(screen.getByText(/temporarily disabled/)).toBeInTheDocument()
-    expect(screen.queryByRole('button')).toBeNull()
+  it('names the poll god in the instructions', () => {
+    const { container } = render(<EverythingPollCreator data={data} />)
+    const text = container.textContent.replace(/\s+/g, ' ')
+    expect(text).toContain('until the current poll god, mauler, has made it the Current User Poll.')
+    expect(text).toContain('/msg mauler, who will delete it.')
+    expect(container.querySelectorAll('a[href="/user/mauler"]')).toHaveLength(2)
   })
 })

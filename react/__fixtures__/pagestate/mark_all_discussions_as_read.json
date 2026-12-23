@@ -678,7 +678,6 @@
     "guest": 1,
     "use_local_assets": 1,
     "contentData": {
-        "error": "You must be a Content Editor or Administrator to use this tool.",
         "type": "mark_all_discussions_as_read"
     },
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",
