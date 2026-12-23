@@ -20,7 +20,7 @@ Supports query parameters:
 - startat: Offset for pagination (default 0)
 - count: Number of results (default 50)
 - sort: Sort order (rep, title, creation, publication)
-- nolimit: Remove LIMIT clause
+- nolimit: Remove LIMIT clause (members; a guest gets at most 500 at a time)
 - nosort: Remove ORDER BY clause
 
 =head1 METHODS
@@ -46,8 +46,13 @@ sub generate_xml {
 
     my $limit = $query->param("count") || "50";
     $limit =~ s/[^\d]//g;
+    # Digits only by here; a member may ask for a whole list, a guest gets a page of it
+    $startat = "0"  if $startat !~ /\A\d{1,9}\z/;
+    $limit   = "50" if $limit !~ /\A\d{1,9}\z/;
+    my $guest = $REQUEST->user->is_guest;
+    $limit = 500 if $guest && ($limit > 500 || $query->param("nolimit"));
     $limit = " LIMIT $startat,$limit ";
-    $limit = "" if $query->param("nolimit");
+    $limit = "" if $query->param("nolimit") && !$guest;
 
     my $o = " ORDER BY ";
     my $sortchoices = {
@@ -66,41 +71,36 @@ sub generate_xml {
     my $wuCount = $self->DB->sqlSelect('count(*)','node',
         "author_user=$searchuser->{node_id} AND type_nodetype=117");
 
-    my $csr = $self->DB->sqlSelectMany("node_id", "node JOIN writeup ON node_id=writeup_id",
-        "author_user=$searchuser->{node_id} $sort $limit");
+    my $own = $searchuser->{node_id} == $USER->{node_id};
+
+    # The page of writeups first, then what's shown about each, all in one query. The votes are only
+    # counted for the writer's own list, the only one that shows them.
+    my $votes = $own ? q|,
+            (SELECT COUNT(*) FROM vote WHERE vote_id = w.node_id AND weight = 1) AS up,
+            (SELECT COUNT(*) FROM vote WHERE vote_id = w.node_id AND weight = -1) AS down| : '';
+    my $rows = $self->DB->{dbh}->selectall_arrayref(qq|
+        SELECT w.*, parent.title AS parent_title, wrtype.title AS wrtype,
+            (SELECT COUNT(*) FROM coolwriteups WHERE coolwriteups_id = w.node_id) AS cools$votes
+        FROM (SELECT node_id, title, reputation, publishtime, notnew, parent_e2node, wrtype_writeuptype,
+                ROW_NUMBER() OVER ($sort) AS place
+                FROM node JOIN writeup ON node_id=writeup_id
+               WHERE author_user=$searchuser->{node_id} $sort $limit) w
+        LEFT JOIN node parent ON parent.node_id = w.parent_e2node
+        LEFT JOIN node wrtype ON wrtype.node_id = w.wrtype_writeuptype
+        ORDER BY w.place|, { Slice => {} }) || [];
 
     my @writeups;
 
-    while(my $row = $csr->fetchrow_hashref)
+    foreach my $n (@$rows)
     {
-        my $n = $self->DB->getNodeById($row->{node_id});
-        next unless $n;
-        my $parent = $self->DB->getNodeById($n->{parent_e2node});
-
-        my %attrs = (createtime => $n->{publishtime});
-
-        my $hidden = $n->{notnew} || 0;
-        $attrs{hidden} = $hidden if($searchuser->{node_id} == $USER->{node_id});
-
-        my $c = $self->DB->sqlSelect("count(*)", "coolwriteups",
-            "coolwriteups_id=$n->{node_id}") || 0;
-        $attrs{cools} = $c;
-
-        my $wrtype = $self->DB->getNodeById($n->{wrtype_writeuptype});
-        $attrs{wrtype} = $wrtype->{title};
-
-        my $up = $self->DB->sqlSelect("count(*)", "vote",
-            "vote_id=$n->{node_id} AND weight=1");
-        my $down = $self->DB->sqlSelect("count(*)", "vote",
-            "vote_id=$n->{node_id} AND weight=-1");
+        my %attrs = (createtime => $n->{publishtime}, cools => $n->{cools}, wrtype => $n->{wrtype});
+        $attrs{hidden} = $n->{notnew} || 0 if $own;
 
         my @wu_content;
-        if($searchuser->{node_id} == $USER->{node_id}) {
-            push @wu_content, $XG->rep({up => $up, down => $down}, $n->{reputation});
-        }
+        push @wu_content, $XG->rep({up => $n->{up}, down => $n->{down}}, $n->{reputation}) if $own;
         push @wu_content, $XG->e2link({node_id => $n->{node_id}}, $n->{title});
         push @wu_content, $XG->parent(
-            $XG->e2link({node_id => $parent->{node_id}}, $parent->{title})
+            $XG->e2link({node_id => $n->{parent_e2node}}, $n->{parent_title})
         );
 
         push @writeups, $XG->wu(\%attrs, @wu_content);

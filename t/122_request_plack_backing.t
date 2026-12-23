@@ -68,6 +68,15 @@ subtest 'req is a Plack::Request built from the threaded env' => sub {
     is($req->headers->header('User-Agent'), 'parity-test-agent', 'user-agent header');
 };
 
+subtest 'the copy of the parameters that goes with an error report' => sub {
+    local $Everything::Request::PSGI_ENV = make_env(
+        QUERY_STRING => 'op=login&node_id=42&passwd=one&token=two&note=' . 'x' x 2000 );
+    my $params = Everything::Request->new->truncated_params;
+    is($params->{node_id}, 42, 'has the ordinary ones');
+    is(length $params->{note}, 1024, 'cut short');
+    is($params->{$_}, '[not logged]', "but only the name of $_") for qw(passwd token);
+};
+
 subtest 'req method reflects POST and the env is per-request (localized)' => sub {
     my $env = make_env(REQUEST_METHOD => 'POST', QUERY_STRING => 'a=1');
     local $Everything::Request::PSGI_ENV = $env;

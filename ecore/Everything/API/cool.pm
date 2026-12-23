@@ -349,6 +349,15 @@ sub toggle_bookmark
       bookmarked => 0
     }];
   } else {
+    # A member can bookmark what they can read; removing one never needs that check.
+    unless ($APP->can_read_node_as($node, $user)) {
+      return [$self->HTTP_OK, {
+        success => 0,
+        error => 'Node not found',
+        message => 'The specified node does not exist'
+      }];
+    }
+
     # Add the bookmark
     $DB->sqlInsert('links', {
       from_node => $user_id,

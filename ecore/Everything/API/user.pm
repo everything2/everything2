@@ -294,6 +294,15 @@ sub edit_profile {
     }
   }
 
+  if (!$editing_self && $APP->has_sql_console($target_user) && !$APP->has_sql_console($user)
+    && (length($data->{passwd} // '')
+      || (exists $data->{email} && ($data->{email} // '') ne ($target_user->NODEDATA->{email} // '')))) {
+    return [$self->HTTP_OK, {
+      success => 0,
+      error => "This account's password and email can only be changed by its owner."
+    }];
+  }
+
   my $nodedata = $target_user->NODEDATA;
   my $vars = $target_user->VARS || {};
   my @changes = ();
@@ -382,7 +391,7 @@ sub edit_profile {
   }
 
   # Save the changes
-  my $saved = $DB->updateNode($nodedata, $user->NODEDATA);
+  my $saved = $DB->update_node_except_balances($nodedata, $user->NODEDATA);
   $target_user->set_vars($vars);
 
   # Record an email change, so there's a history of the addresses an account used (#4907)
@@ -660,7 +669,7 @@ sub upload_image {
 
   # Update user node with image path (versioned: see Application::homenode_image_url)
   $nodedata->{imgsrc} = "/$basename?v=" . time();
-  $DB->updateNode($nodedata, $nodedata);
+  $DB->update_node_except_balances($nodedata, $nodedata);
 
   # Queue for moderator approval (skip for admin actions - trust the admin)
   unless ($is_admin_action) {

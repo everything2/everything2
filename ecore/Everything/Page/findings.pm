@@ -24,6 +24,15 @@ Returns data about search findings.
 Readonly my $EXCERPT_LENGTH => 400;
 Readonly my $EXCERPT_COUNT => 10;
 
+# Whether a search may list a node for this reader. A draft has its own, wider rule for searches
+# (canSeeDraft 'find'), applied below.
+sub _may_find {
+    my ($self, $ND, $USER) = @_;
+    my $type = ($ND->{type} || {})->{title} // '';
+    return $self->DB->canReadNode($USER, $ND) if $type eq 'draft' || $type eq 'e2node' || $type eq 'writeup';
+    return $self->APP->can_read_node_as($ND, $USER);
+}
+
 sub buildReactData {
     my ($self, $REQUEST) = @_;
 
@@ -92,7 +101,7 @@ sub buildReactData {
     my $excerpt_count = 0;
 
     foreach my $ND (@{$NODE->{group} || []}) {
-        next unless $DB->canReadNode($USER, $ND);
+        next unless $self->_may_find($ND, $USER);
         my $cur_type = $ND->{type}{title} // '';
         next unless $cur_type;  # Skip nodes without a valid type
 
@@ -164,6 +173,7 @@ sub buildReactData {
         foreach my $ND (@nodes) {
             my $cur_type = $ND->{type}{title} // '';
             next unless $cur_type;  # Skip nodes without a valid type
+            next unless $self->_may_find($ND, $USER);
 
             # Apply same basic filters as first pass
             next if $cur_type eq 'writeup';

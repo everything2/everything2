@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import UserSearch from './UserSearch'
 import fixture from '../../__fixtures__/pagestate/everything_user_search.json'
 
@@ -150,5 +150,29 @@ describe('UserSearch recovers the username from the /user/<name>/writeups path (
     const url = global.fetch.mock.calls[0][0]
     expect(url).toContain('username=fromquery')
     expect(url).not.toContain('frompath')
+  })
+})
+
+describe('UserSearch sort options', () => {
+  const show = async (canSeeRep) => {
+    setSearch('?usersearch=root&orderby=reputation_desc')
+    global.fetch = jest.fn(() => Promise.resolve({
+      ok: true,
+      json: () => Promise.resolve({ writeups: [], total: 0, can_see_rep: canSeeRep, user: { title: 'root', node_id: 113 } })
+    }))
+    render(<UserSearch data={{}} user={{}} />)
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled())
+  }
+
+  it('offers the reputation orders to those who can see it', async () => {
+    await show(1)
+    expect(await screen.findByRole('option', { name: 'Highest Reputation' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Highest Reputation' }).selected).toBe(true)
+  })
+
+  it('leaves them out for everyone else, and shows the order they get', async () => {
+    await show(0)
+    await waitFor(() => expect(screen.queryByRole('option', { name: 'Highest Reputation' })).toBeNull())
+    expect(screen.getByRole('option', { name: 'Newest First' }).selected).toBe(true)
   })
 })

@@ -374,7 +374,7 @@ sub _setup_user_vars {
         # strict mode rejects a non-integer (e.g. a stray ' ' from VARS, which is
         # truthy so `|| 0` won't catch it). Mirrors the recompute on line 367.
         $user_data->{numwriteups} = int( $settings->{numwriteups} || 0 );
-        $self->DB->updateNode( $user_data, $user_data );
+        $self->DB->update_node_except_balances( $user_data, $user_data );
 
         # Update weblog permissions
         delete $user->VARS->{can_weblog};

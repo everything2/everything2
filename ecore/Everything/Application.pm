@@ -547,6 +547,15 @@ sub getToken
 	return $token;
 }
 
+# The accounts with the SQL console (Everything::API::sqlprompt checks the same two names itself).
+# Only they change each other's password, email address or name. Takes a user (blessed or hashref).
+sub has_sql_console
+{
+	my ($this, $user) = @_;
+	my $title = (blessed($user) ? $user->title : $user->{title}) // '';
+	return $title =~ /\A(?:jaybonci|root)\z/i ? 1 : 0;
+}
+
 #############################################################################
 #	Sub
 #		getTokenLinkParameters
@@ -593,9 +602,12 @@ sub checkToken
 	# the /api/users/confirm endpoint can call it. Returns 1 on success, 0 on
 	# invalid/expired/mismatched token. #4335
 	my ($this, $user, $action, $expiry, $passwd, $token) = @_;
+	$_ //= '' foreach ($action, $expiry, $passwd, $token);
 
-	return 0 if ($expiry && time() > $expiry)
-		or ($action ne 'activate' && $action ne 'reset')
+	# Every link carries its expiry, a ten-digit time, and is made from the account's salt.
+	return 0 if $expiry !~ /\A[0-9]{10}\z/ || time() > $expiry;
+	return 0 if !length($user->{salt} // '') || ref($passwd) || ref($token);
+	return 0 if ($action ne 'activate' && $action ne 'reset')
 		or $this->getToken($user, $passwd
 			, $action, $expiry) ne $token;
 
@@ -2525,7 +2537,7 @@ sub changeRoom {
 
   unless ($$user{in_room} == $room_id) {
     $$user{in_room} = $room_id;
-    $this->{db}->updateNode($user, -1);
+    $this->{db}->update_node_except_balances($user, -1);
   }
   $this->{db}->sqlDelete("room", "member_user=".$this->{db}->getId($user));
 
@@ -2903,6 +2915,7 @@ sub refreshVotesAndCools
 {
   my ($this, $user, $vars) = @_;
   my ($time) = split " ", ($$user{lasttime} || '');
+  my $votes_before = $$user{votesleft} // 0;
 
  if (not $this->isGuest($user)
   and (not exists $$vars{votetime} or $$vars{votetime} ne $time)) {
@@ -2923,10 +2936,17 @@ sub refreshVotesAndCools
    $$vars{votesrefreshed} ||= 0;
    $$vars{votesrefreshed}++;
    $$vars{votetime} = $time;
+
+   # Saved with the votes, not at the end of the page: a request that stops before then (a HEAD, a
+   # redirect) has had today's refill too
+   Everything::setVars($user, $vars);
  }
 
  $$user{votesleft} = 0 if $this->isSuspended($user, "vote");
  $$vars{cools} = 0 if $this->isSuspended($user, "cool");
+
+ # Saved here: the settings save at the end of the page leaves the member's balances alone
+ $this->set_votesleft($user) if !$this->isGuest($user) && $$user{votesleft} != $votes_before;
 
  return;
 }
@@ -3154,9 +3174,24 @@ sub add_to_user {
 	my $now = $db->sqlSelect($column, 'user', "user_id=$user_id");
 	return 0 unless defined $now;
 	$$user{$column} = $now;
+	$this->_member_changed($user, $user_id);
+	return 1;
+}
 
-	# Every worker reloads the user. This worker keeps its cached copy only if that's the one
-	# updated here.
+# Save a member's votesleft as it is in $user: the daily refill
+sub set_votesleft {
+	my ($this, $user) = @_;
+	my $user_id = int($this->{db}->getId($user) || 0) or return 0;
+	$this->{db}->sqlUpdate('user', { votesleft => int($$user{votesleft} || 0) }, "user_id=$user_id") or return 0;
+	$this->_member_changed($user, $user_id);
+	return 1;
+}
+
+# Every worker reloads the user. This worker keeps its cached copy only if that's the one
+# updated here.
+sub _member_changed {
+	my ($this, $user, $user_id) = @_;
+	my $db = $this->{db};
 	my $cached = $db->{cache}->getCachedNodeById($user_id);
 	if ($cached && $cached == $user) {
 		$db->{cache}->bumpVersionAndRecache($user);
@@ -4890,7 +4925,7 @@ sub unpublish_writeup {
     $vars->{numwriteups}--;
     $author->{numwriteups} = $vars->{numwriteups};
     Everything::setVars($author, $vars);
-    $db->updateNode($author, -1);
+    $db->update_node_except_balances($author, -1);
   }
 
   return 1;
@@ -5677,7 +5712,7 @@ sub handleFireballCommand
   # 5 GP and a point of sanctity, from a fresh copy so nothing stale is written back
   $recipient = $this->{db}->getNodeById($recipient->{node_id}, 'force');
   $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
-  $this->{db}->updateNode($recipient, -1);
+  $this->{db}->update_node_except_balances($recipient, -1);
   $this->adjustGP($recipient, 5);
 
   my $from = $this->{db}->getNode('fireball', 'user') || $this->{db}->getNode('Cool Man Eddie', 'user');
@@ -5745,7 +5780,7 @@ sub sanctify_user
 
   # A fresh copy, so nothing stale is written back with the sanctity
   $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
-  $db->updateNode($recipient, -1);
+  $db->update_node_except_balances($recipient, -1);
 
   $this->adjustGP($recipient, $amount);
   $this->adjustGP($giver, -$amount);
@@ -7752,7 +7787,7 @@ sub move_users_outside
   {
     my $user = $this->{db}->getNodeById($user_id) or next;
     $user->{in_room} = 0;
-    $this->{db}->updateNode($user, -1);
+    $this->{db}->update_node_except_balances($user, -1);
   }
   $this->{db}->sqlDelete('room', "room_id IN ($in_list)");
 
@@ -8921,7 +8956,7 @@ sub buildNodeInfoStructure
   # rewrites $VARS->{nodetrail} in place (the page side-effect), exactly as before.
   if($nodelets =~ /1322699/)
   {
-    $e2->{recentNodes} = Everything::PageState->_build_recentNodes($this->{db}, $NODE, $VARS);
+    $e2->{recentNodes} = Everything::PageState->_build_recentNodes($this, $NODE, $VARS, $USER);
   }
 
   # Favorite Noders nodelet - latest writeups by favorited authors. Assembly moved to

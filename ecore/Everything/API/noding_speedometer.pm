@@ -72,23 +72,21 @@ sub list {
     my $speed = $days_elapsed / $actual_count;   # days per node
 
     # XP-per-writeup average over the clocked window.
-    my $csr = $DB->sqlSelectMany(
-        'title, node_id, reputation, cooled',
-        'node INNER JOIN writeup ON node_id=writeup_id',
-        "author_user=$uid AND type_nodetype=$writeup_type_id",
-        "ORDER BY publishtime DESC LIMIT 0, $actual_count"
-    );
+    my $csr = $DB->{dbh}->prepare(qq|
+        SELECT w.title, w.cooled, COALESCE(SUM(vote.weight = 1), 0) AS upvotes
+        FROM (SELECT node_id, title, cooled, publishtime
+                FROM node INNER JOIN writeup ON node_id=writeup_id
+               WHERE author_user=$uid AND type_nodetype=$writeup_type_id
+               ORDER BY publishtime DESC LIMIT $actual_count) w
+        LEFT JOIN vote ON vote.vote_id = w.node_id
+        GROUP BY w.node_id, w.title, w.cooled|);
+    $csr->execute;
 
     my $total_upvotes = 0;
     my $total_cools   = 0;
     while (my $row = $csr->fetchrow_hashref) {
         next if $row->{title} =~ /^(E2 Nuke Request|Edit these E2 titles|Nodeshells marked for destruction|Broken Nodes) \(/;
-        my $votes_cast = $DB->sqlSelect('COUNT(*)', 'vote', 'vote_id=' . int($row->{node_id}));
-        my $upvotes = ($votes_cast + $row->{reputation}) / 2;
-        if (int($upvotes) != $upvotes) {
-            $upvotes = $DB->sqlSelect('COUNT(*)', 'vote', 'vote_id=' . int($row->{node_id}) . ' AND weight=1');
-        }
-        $total_upvotes += $upvotes;
+        $total_upvotes += $row->{upvotes};
         $total_cools   += ($row->{cooled} || 0);
     }
 

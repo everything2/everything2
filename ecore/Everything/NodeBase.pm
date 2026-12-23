@@ -31,6 +31,12 @@ use Scalar::Util ();   # called fully-qualified: Test::Deep::NoTest already expo
 # insertNode still sets these on a brand-new node.
 our %UPDATE_NEVER_WRITES = ( user => { lasttime => 1 } );
 
+# A member's spendable numbers. Whatever spends or grants them writes them itself, one at a time
+# and from a fresh row (one_spend_at_a_time, add_to_user). Every other save of a member works from
+# a copy read earlier, so it leaves these alone: see setVars and update_node_except_balances.
+our %BALANCES = ( user => { map { $_ => 1 } qw(GP experience votesleft) } );
+our $leave_balances = 0;
+
 # Columns a tomb copy never keeps, by table: an account's credentials. A resurrected account
 # comes back with no usable password and sets a new one through a password reset (its email
 # address stays in the copy for that).
@@ -1037,6 +1043,8 @@ sub closeTransaction
 	# Prevent AutoCommit mistakes from propgating, creating weird superlong transactions
 	if (!$this->{dbh}->{AutoCommit}) {
 		Everything::printLog('AutoCommit was left off after the last page served.');
+		# Whatever left it open didn't finish. Turning AutoCommit on would commit the half it did.
+		eval { $this->{dbh}->rollback; 1 } or Everything::printLog("Rollback failed: $@");
 		$this->{dbh}->{AutoCommit} = 1;
 	}
 
@@ -1054,7 +1062,7 @@ sub closeTransaction
 #		$NODE - the node to update
 #		$USER - the user attempting to update this node (used for
 #			authorization)
-#		$light - used by setVars(), don't update document table
+#		$light - used by setVars(), don't update document table or a member's balances
 #
 #	Returns
 #		True if successful, false otherwise.
@@ -1102,6 +1110,7 @@ sub updateNode
 				$NODE->{$field} = $ORIGINAL_NODE->{$field} if UNIVERSAL::isa($ORIGINAL_NODE, 'HASH');
 				next;
 			}
+			next if ($light || $leave_balances) && ($BALANCES{$table} || {})->{$field};
 			# don't write a value if we haven't changed it since we read the node
 			if(UNIVERSAL::isa($ORIGINAL_NODE,'HASH') and eq_deeply($ORIGINAL_NODE->{$field}, $NODE->{$field}))
 			{
@@ -1178,6 +1187,14 @@ sub updateNode
 	$this->nodeMaintenance($NODE, 'update') unless $skip_maintenance;
 
 	return 1;
+}
+
+# updateNode for a member, without writing their GP, experience or votes left
+sub update_node_except_balances
+{
+	my ($this, @args) = @_;
+	local $leave_balances = 1;
+	return $this->updateNode(@args);
 }
 
 ############################################################################

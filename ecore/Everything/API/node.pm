@@ -41,7 +41,7 @@ sub create
     return [$self->HTTP_OK, {success => 0, error => 'Unknown node type'}];
   }
 
-  unless ($DB->canCreateNode($user->NODEDATA, $TYPE))
+  unless ($DB->canCreateNode($user->NODEDATA, $TYPE) && $self->_may_create_here($user, $TYPE))
   {
     return [$self->HTTP_FORBIDDEN, {success => 0, error => 'Permission denied'}];
   }
@@ -57,6 +57,19 @@ sub create
   }
 
   return [$self->HTTP_OK, {success => 1, node_id => int($node_id), title => $nodename}];
+}
+
+# A type that says who may create it has been checked by canCreateNode. One that doesn't is open to
+# every member, but most of those have an endpoint of their own with more rules, or are made by the
+# site itself, so members make only these here.
+sub _may_create_here
+{
+  my ($self, $user, $TYPE) = @_;
+  return 1 if $TYPE->{writers_user} || $user->is_admin;
+  return 1 if $TYPE->{title} eq 'e2node' || $TYPE->{title} eq 'draft';
+  # The publication directory's form
+  return 1 if $TYPE->{title} eq 'debate' && $self->APP->inUsergroup($user->NODEDATA, 'thepub');
+  return 0;
 }
 
 around ['create'] => \&Everything::API::unauthorized_if_guest;

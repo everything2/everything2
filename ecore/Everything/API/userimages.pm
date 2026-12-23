@@ -68,7 +68,7 @@ sub remove_image {
 
     # Clear the image
     $target_user->NODEDATA->{imgsrc} = '';
-    $self->DB->updateNode($target_user->NODEDATA, -1);
+    $self->DB->update_node_except_balances($target_user->NODEDATA, -1);
 
     # Remove from pending queue
     $self->DB->getDatabaseHandle()->do(

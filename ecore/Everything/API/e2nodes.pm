@@ -14,6 +14,16 @@ around 'routes' => sub {
     };
 };
 
+# The title is cleaned the way every other form's is
+sub translate_create_params
+{
+    my ($self, $postdata) = @_;
+    return unless ref $postdata eq 'HASH' && defined $postdata->{title} && !ref $postdata->{title};
+    my $title = $self->APP->cleanNodeName($postdata->{title}, 1);
+    return unless length $title && length $title <= 240;
+    return { %$postdata, title => $title };
+}
+
 =head2 bulk_rename
 
 POST /api/e2nodes/bulk-rename

@@ -38,6 +38,20 @@ sub _touch_penny {
     return [$self->HTTP_OK, {success => 0, error => 'The penny jar is missing.'}]
         unless $pennynode;
 
+    # The jar is shared: one hand in it at a time, counting what's there now
+    my $dbh = $self->DB->{dbh};
+    my ($got) = $dbh->selectrow_array('SELECT GET_LOCK(?, ?)', undef, 'e2_penny_jar', 5);
+    return [$self->HTTP_OK, {success => 0, error => 'Someone else has a hand in the jar. Please try again.'}]
+        unless $got;
+    my $result = eval { $self->_move_penny($action, $USER, $self->DB->getNodeById($pennynode->{node_id}, 'force')) };
+    my $err = $@;
+    eval { $dbh->do('SELECT RELEASE_LOCK(?)', undef, 'e2_penny_jar'); 1 } or $self->devLog('could not release the penny jar');
+    die $err unless $result;
+    return $result;
+}
+
+sub _move_penny {
+    my ($self, $action, $USER, $pennynode) = @_;
     my $pennies = $self->APP->getVars($pennynode);
     my $count   = $pennies->{1} || 0;
     my $user_gp = $USER->{GP} || 0;

@@ -556,7 +556,7 @@ sub to_xml
 {
   my ($self, $except) = @_;
   return $self->SUPER::to_xml([ @{ $except || [] },
-    qw(realname validemail in_room infected votesleft message_forward_to) ]);
+    qw(realname validemail in_room infected votesleft message_forward_to acctlock karma) ]);
 }
 
 sub in_room

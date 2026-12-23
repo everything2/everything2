@@ -1452,6 +1452,11 @@ sub basicedit_node
   my $NODE = $node->NODEDATA;
   my $nodetype = $node->type->title;
 
+  # Credentials aren't shown or edited here: an account's password is changed on its profile
+  my %not_here = map { $_ => 1 } $DB->tomb_never_stores($NODE->{type_nodetype});
+  # ...and only the SQL console accounts rename each other or change each other's address
+  my $console_only = $nodetype eq 'user' && !$APP->has_sql_console($user);
+
   # GET request - return node data with field metadata
   my $method = uc($REQUEST->request_method());
   if ($method eq 'GET')
@@ -1471,6 +1476,7 @@ sub basicedit_node
       {
         my $field_name = $field->{Field};
         my $field_type = $field->{Type};
+        next if $not_here{$field_name};
 
         # Determine input type based on database type
         my $input_type = 'text';
@@ -1547,7 +1553,9 @@ sub basicedit_node
 
     my $value = $fields_to_update->{$field_name};
     my $type  = $column_type{$field_name};
-    if (!defined $type || ref $value
+    if (!defined $type || ref $value || $not_here{$field_name}
+      || ($console_only && $field_name =~ /\A(?:title|email)\z/
+        && ($APP->has_sql_console($NODE) || $APP->has_sql_console({ title => $value })))
       || ($integer_type{$type} && !(defined $value && "$value" =~ /\A-?\d{1,19}\z/)))
     {
       push @skipped_fields, $field_name;

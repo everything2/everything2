@@ -141,6 +141,8 @@ my $app = sub {
         # error response never depended on captured bytes.
         my $err = $@ || 'unknown error';
         warn "app.psgi: request failed (path=$path, is_api=$is_api): $err";
+        # Undo whatever transaction the failure left open, and let go of its locks.
+        eval { $Everything::DB->closeTransaction if $Everything::DB; 1 } or warn "app.psgi: $@";
         return error_response( $is_api, $err );
     }
 
