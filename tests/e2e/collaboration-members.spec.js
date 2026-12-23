@@ -65,8 +65,12 @@ test('a member added to a collaboration can open and edit it', async ({ browser 
 
     // Opening the edit page locked the collaboration to e2e_admin; unlocking hands it over
     await demo.step(admin.page, 'unlocks it so others can edit')
-    await demo.click(admin.page.locator('.collab-edit__unlock-btn'))
-    await expect(admin.page).toHaveURL(new RegExp(`/node/${collabId}$`), { timeout: 10000 })
+    await admin.page.goto(`/node/${collabId}`)
+    await demo.click(admin.page.locator('.collab__unlock-btn'))
+    const unlocked = admin.page.locator('.collab__unlock-message')
+    await expect(unlocked).toHaveText('Document unlocked.', { timeout: 10000 })
+    await expect(admin.page.locator('.collab__lock-status')).toHaveCount(0)
+    await demo.show(unlocked)
 
     // normaluser16 can now open it and save an edit
     await demo.step(member.page, 'reloads the collaboration: it opens now')

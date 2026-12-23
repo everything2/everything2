@@ -73,6 +73,7 @@ test('an admin views a deleted node in The Node Crypt and resurrects it', async 
     await demo.show(doctextRow)
 
     await demo.click(page.locator('.node-crypt__heading a', { hasText: 'RESURRECT' }))
+    await demo.click(page.getByRole('button', { name: 'Resurrect Node' }))
     const done = page.locator('.dr-nates-lab__result--success')
     await expect(done).toContainText('Resurrected as', { timeout: 10000 })
     await demo.step(page, "follows RESURRECT: Dr. Nate's Secret Lab restores it")
@@ -163,6 +164,7 @@ test('a deleted node whose type no longer exists is view-only in The Node Crypt'
     await demo.show(refusal)
 
     await page.goto(`/title/Dr.%20Nate%27s%20Secret%20Lab?olde2nodeid=${relicId}`)
+    await demo.click(page.getByRole('button', { name: 'Resurrect Node' }))
     const refused = page.locator('.dr-nates-lab__result--error')
     await expect(refused).toContainText(`Node ${relicId} can't be resurrected. ${reason}`, { timeout: 10000 })
     await demo.step(page, "asks Dr. Nate's Secret Lab for it anyway: the Lab gives the same reason")

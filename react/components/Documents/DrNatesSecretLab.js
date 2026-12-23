@@ -1,10 +1,11 @@
-import React, { useState, useCallback, useEffect } from 'react'
+import React, { useState, useCallback } from 'react'
 
 /**
  * DrNatesSecretLab - Tool for resurrecting deleted nodes
  * Styles in CSS: .dr-nates-lab__*
  *
- * Allows admins to resurrect nodes from tomb or heaven.
+ * Allows admins to resurrect nodes from tomb or heaven. The Node Crypt's RESURRECT link fills in
+ * the form; the admin presses the button.
  */
 const DrNatesSecretLab = ({ data }) => {
   const {
@@ -17,13 +18,6 @@ const DrNatesSecretLab = ({ data }) => {
   const [source, setSource] = useState(prefillSource)
   const [processing, setProcessing] = useState(false)
   const [result, setResult] = useState(null)
-
-  // If prefilled, attempt resurrection automatically
-  useEffect(() => {
-    if (prefillNodeId && !result) {
-      handleResurrect()
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleResurrect = useCallback(async (e) => {
     if (e) e.preventDefault()

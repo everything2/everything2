@@ -67,6 +67,7 @@ test('an admin resurrects a deleted account and its owner resets the password', 
     await demo.show(row('email'))
 
     await demo.click(page.locator('.node-crypt__heading a', { hasText: 'RESURRECT' }))
+    await demo.click(page.getByRole('button', { name: 'Resurrect Node' }))
     const done = page.locator('.dr-nates-lab__result--success')
     await expect(done).toContainText('Resurrected as', { timeout: 10000 })
     const note = done.locator('.dr-nates-lab__password-note')

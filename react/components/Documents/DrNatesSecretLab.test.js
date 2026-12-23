@@ -49,4 +49,15 @@ describe('DrNatesSecretLab resurrecting', () => {
       title: 'a draft', passwordResetNeeded: false, e2nodeAttached: false })
     expect(screen.queryByText(/The account has no password/)).toBeNull()
   })
+
+  it('fills in the form from a link, and waits for the button', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ json: () => Promise.resolve({ success: 1, message: 'ok', node_id: 456, title: 'a draft' }) })
+    render(<DrNatesSecretLab data={{ prefillNodeId: '456', prefillSource: 'heaven' }} />)
+    expect(screen.getByLabelText('Node ID to resurrect:').value).toBe('456')
+    expect(global.fetch).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resurrect Node' }))
+    await waitFor(() => expect(screen.getByText('Success!')).toBeTruthy())
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ node_id: 456, source: 'heaven' })
+  })
 })
