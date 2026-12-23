@@ -2,7 +2,6 @@ package Everything::Controller::e2poll;
 
 use Moose;
 extends 'Everything::Controller';
-with 'Everything::Controller::Role::BasicEdit';
 
 # E2Poll Controller
 #
@@ -14,7 +13,7 @@ with 'Everything::Controller::Role::BasicEdit';
 # - Show results after voting or when closed
 # - Voting via /api/poll/vote endpoint
 # - Admin vote deletion via /api/poll/delete_vote
-# - BasicEdit for raw editing (gods only)
+# - basicedit for raw editing (gods only)
 
 sub display {
     my ($self, $REQUEST, $node) = @_;
@@ -95,30 +94,7 @@ sub display {
         user => $user_data
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $self->APP->buildNodeInfoStructure(
-        $node_data,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData with our directly-built data
-    $e2->{contentData}   = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout (includes sidebar/header/footer)
-    my $html = $self->layout(
-        '/pages/react_page',
-        e2      => $e2,
-        REQUEST => $REQUEST,
-        node    => $node
-    );
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 __PACKAGE__->meta->make_immutable;

@@ -3,7 +3,6 @@ package Everything::Controller::debatecomment;
 use Moose;
 extends 'Everything::Controller';
 
-use Everything qw(getNodeById);
 use URI::Escape qw(uri_escape);
 
 # CGI::escape parity (UTF-8-encode wide strings only, then escape) -- see
@@ -95,7 +94,6 @@ sub display {
 
     my $user = $REQUEST->user;
     my $user_id = $user->node_id;
-    my $cgi = $REQUEST->cgi;
 
     # Check access
     my $can_access = $self->_check_access($user, $node);
@@ -108,21 +106,7 @@ sub display {
             permission_denied => 1
         };
 
-        $REQUEST->node($node);
-
-        my $e2 = $self->APP->buildNodeInfoStructure(
-            $node->NODEDATA,
-            $user->NODEDATA,
-            $user->VARS,
-            $cgi,
-            $REQUEST
-        );
-
-        $e2->{contentData} = $content_data;
-        $e2->{reactPageMode} = \1;
-
-        my $html = $self->layout('/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node);
-        return [$self->HTTP_OK, $html];
+        return $self->render_react_page($REQUEST, $node, $content_data);
     }
 
     # Determine display mode
@@ -193,23 +177,7 @@ sub display {
         # Note: user info available globally via e2.user - no need to duplicate in contentData
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $self->APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $user->NODEDATA,
-        $user->VARS,
-        $cgi,
-        $REQUEST
-    );
-
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    my $html = $self->layout('/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node);
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 sub compact {
@@ -217,7 +185,6 @@ sub compact {
 
     my $user = $REQUEST->user;
     my $user_id = $user->node_id;
-    my $cgi = $REQUEST->cgi;
 
     # Check access
     my $can_access = $self->_check_access($user, $node);
@@ -291,23 +258,7 @@ sub compact {
         # Note: user info available globally via e2.user - no need to duplicate in contentData
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $self->APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $user->NODEDATA,
-        $user->VARS,
-        $cgi,
-        $REQUEST
-    );
-
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    my $html = $self->layout('/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node);
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 sub edit {
@@ -315,7 +266,6 @@ sub edit {
 
     my $user = $REQUEST->user;
     my $user_id = $user->node_id;
-    my $cgi = $REQUEST->cgi;
 
     # Check access
     my $can_access = $self->_check_access($user, $node);
@@ -333,21 +283,7 @@ sub edit {
             mode => 'edit'
         };
 
-        $REQUEST->node($node);
-
-        my $e2 = $self->APP->buildNodeInfoStructure(
-            $node->NODEDATA,
-            $user->NODEDATA,
-            $user->VARS,
-            $cgi,
-            $REQUEST
-        );
-
-        $e2->{contentData} = $content_data;
-        $e2->{reactPageMode} = \1;
-
-        my $html = $self->layout('/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node);
-        return [$self->HTTP_OK, $html];
+        return $self->render_react_page($REQUEST, $node, $content_data);
     }
 
     # Get root and usergroup info
@@ -386,29 +322,13 @@ sub edit {
         # Note: user info available globally via e2.user - no need to duplicate in contentData
     };
 
-    $REQUEST->node($node);
-
-    my $e2 = $self->APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $user->NODEDATA,
-        $user->VARS,
-        $cgi,
-        $REQUEST
-    );
-
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    my $html = $self->layout('/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node);
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 sub replyto {
     my ($self, $REQUEST, $node) = @_;
 
     my $user = $REQUEST->user;
-    my $user_id = $user->node_id;
-    my $cgi = $REQUEST->cgi;
 
     # Check access
     my $can_access = $self->_check_access($user, $node);
@@ -422,21 +342,7 @@ sub replyto {
             mode => 'replyto'
         };
 
-        $REQUEST->node($node);
-
-        my $e2 = $self->APP->buildNodeInfoStructure(
-            $node->NODEDATA,
-            $user->NODEDATA,
-            $user->VARS,
-            $cgi,
-            $REQUEST
-        );
-
-        $e2->{contentData} = $content_data;
-        $e2->{reactPageMode} = \1;
-
-        my $html = $self->layout('/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node);
-        return [$self->HTTP_OK, $html];
+        return $self->render_react_page($REQUEST, $node, $content_data);
     }
 
     # Get root and usergroup info
@@ -484,21 +390,7 @@ sub replyto {
         # Note: user info available globally via e2.user - no need to duplicate in contentData
     };
 
-    $REQUEST->node($node);
-
-    my $e2 = $self->APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $user->NODEDATA,
-        $user->VARS,
-        $cgi,
-        $REQUEST
-    );
-
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    my $html = $self->layout('/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node);
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 # Generate Atom feed for a debatecomment thread

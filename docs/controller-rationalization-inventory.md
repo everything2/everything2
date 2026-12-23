@@ -4,10 +4,10 @@
 
 > **Status (verified 2026-12-19).** The goal tightened after this doc was written: **zero param reads in
 > Page controllers** (URL params and display-only text move into React; the controller is a pure gate).
-> That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **81 pages are
+> That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **91 pages are
 > now pure-gate registry entries** in `Everything::PureGates` (#4513; no Page module at all; `login`
-> joined them in #4900, backed by the new `Everything::PureGatePage::NoGuest` redirect-to-login gate), and
-> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 58 of 174 Page
+> joined them in #4900, six trivial or StaffOnly pages in #4776, four display-only pages in #4781), and
+> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 58 of 164 Page
 > modules still read params — 17 feeds/tickers (out of scope) + **41 real pages** (including
 > `confirm_password`, the auth-token flow). Since 2026-12-05 `login` became a pure gate and
 > `my_achievements` stopped reading params (achievements refactor, #4866). The per-tranche lists below
@@ -38,13 +38,14 @@ scope** (legacy APIs, per Jay).
 
 *(2026-07-05 figures, with 2026-12-19 values in brackets.)*
 
-- **255** Page controllers [**174** Page modules + **81** pure-gate registry entries]. **154** already
-  free of `$query`/`param`/CGI [**116** Page modules + all 81 pure gates]. **~101** touch it [**58**];
+- **255** Page controllers [**164** Page modules + **91** pure-gate registry entries]. **154** already
+  free of `$query`/`param`/CGI [**106** Page modules + all 91 pure gates]. **~101** touch it [**58**];
   ~30 of those are feeds/tickers [17] → **~70 real Page controllers** to sweep [**41**].
 - **97** API controllers [**133** routed modules, plus the empty `catchall`]. **14** share an exact name with a Page (confirmed twins); many more pair
   semantically via the React Document they render.
 - **4** `Everything::Security::*` mixins [still 4: NoGuest, Permissive, StaffOnly, StaffOrDeveloper; pure
-  gates use `Everything::PureGates::no_guest` / `Everything::PureGatePage::NoGuest` instead].
+  gates name one with a `security` field, #4776, and a name that isn't one of the four gets
+  `Security::Nobody`, which refuses everyone].
   **~35** Pages use a mixin explicitly; many more gate inline.
 - **2** shared roles exist today (`NodeTrackerStats`, `IPBlacklist`) [**5**: + `Notelet`,
   `UsergroupArchive`, `Bestow`].
@@ -154,8 +155,8 @@ non-trivial SSR seam worth a shared role. **AdminBestowTool** backs websterbless
 ## Part C — Permission audit framework (#4463)
 
 **Two mechanisms today:**
-- **Page** — declarative `Everything::Security::*` mixin (enforced by `Controller/fullpage.pm` +
-  `superdoc.pm`) *and/or* inline `$user->is_*` checks in `buildReactData`, *and* the node-level
+- **Page** — declarative `Everything::Security::*` mixin (enforced by `Controller/page.pm`, for
+  every view of the page: html, xml and `/api/pagestate`) *and/or* inline `$user->is_*` checks in `buildReactData`, *and* the node-level
   permission bits on the superdoc/document node itself (nodepack XML).
 - **API** — inline `$user->is_admin`/`is_editor`/`is_guest` per method; **no** `check_permission`
   wiring (#4463). 30+ API controllers gate this way (category 21, admin 17, collaborations 12, …).
@@ -163,7 +164,7 @@ non-trivial SSR seam worth a shared role. **AdminBestowTool** backs websterbless
 **The 4 mixins (the canonical gates):**
 | Mixin | Gate | API equivalent |
 |---|---|---|
-| `NoGuest` | not guest → RedirectLogin (302 to login `?return=<page>`, #4895; pure gates via `Everything::PureGates::no_guest`) | `return … if $user->is_guest` |
+| `NoGuest` | not guest → RedirectLogin (302 to login `?return=<page>`, #4895; pure gates via `security => 'NoGuest'` or the `%NO_GUEST` list) | `return … if $user->is_guest` |
 | `Permissive` | always OK | (no gate) |
 | `StaffOnly` | `is_editor` | `return … unless $user->is_editor` |
 | `StaffOrDeveloper` | `is_editor \|\| is_developer` | `unless is_editor \|\| is_developer` |

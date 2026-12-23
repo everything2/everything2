@@ -82,7 +82,7 @@ $VARS->{treats} = 0;                # Reset on costume purchase (legacy)
 | `ecore/Everything/Application.pm` | `inHalloweenPeriod()` - centralized date check |
 | `ecore/Everything/Page/the_costume_shop.pm` | Costume Shop page |
 | `ecore/Everything/API/costumes.pm` | Buy/remove costume endpoints |
-| `ecore/Everything/Page/costume_remover.pm` | Editor costume removal tool |
+| `ecore/Everything/PureGates.pm` (`costume_remover`) | Editor costume removal tool |
 | `react/components/Documents/TheCostumeShop.js` | React frontend |
 | `react/components/Documents/CostumeRemover.js` | React costume remover |
 

@@ -34,6 +34,12 @@ auto-adds C<type =E<gt> $page_name>, so an entry only needs C<type> when it diff
 (e.g. the horizontal reputation graph reuses the C<reputation_graph> component with a layout flag),
 and may be C<{}> when the name IS the type.
 
+An entry may also carry C<security =E<gt> 'StaffOnly'>: the L<Everything::Security> role that decides
+who may see the page (NoGuest, StaffOnly, StaffOrDeveloper; none means anyone). It is not part of the
+payload: C<registry()> never includes it, and C<security($name)> returns it. A role we don't have
+closes the page to everyone. The page's node type can narrow this further, and its API still checks on
+its own.
+
 =cut
 
 my %REGISTRY = (
@@ -183,11 +189,20 @@ my %REGISTRY = (
     nate_s_secret_unborg_doc     => {},   # /api/nate_s_secret_unborg_doc    -> admin
     the_tokenator                => {},   # /api/the_tokenator               -> admin
     e2_full_text_search          => { type => 'full_text_search' },
+
+    # Trivial Page modules (#4776). Quick Rename, the Nodeshell Hopper and the Costume Remover are also
+    # oppressor_superdocs; E2 Collaboration Nodes is a plain superdoc, so its role is the only gate.
+    what_to_do_if_e2_goes_down => {},
+    reset_password             => { resetPassword => { validForMinutes => 20 } },
+    costume_remover            => { security => 'StaffOnly' },
+    e2_collaboration_nodes     => { security => 'StaffOnly' },
+    quick_rename               => { security => 'StaffOnly', quickRename => { maxItems => 10 } },
+    the_nodeshell_hopper       => { security => 'StaffOnly', nodeshellHopper => {} },
 );
 
-# Pure gates that need a signed-in member (#4895). The page table builds these as
-# Everything::PureGatePage::NoGuest, so a guest is sent to the login page and brought back after
-# signing in. Each API still refuses guests on its own; this only decides what the page does.
+# Pure gates that need a signed-in member (#4895): the same as security => 'NoGuest' on the entry. A
+# guest is sent to the login page and brought back after signing in. Each API still refuses guests on
+# its own; this only decides what the page does.
 my %NO_GUEST = map { $_ => 1 } qw(
     noding_speedometer
     create_a_registry
@@ -202,7 +217,22 @@ my %NO_GUEST = map { $_ => 1 } qw(
     between_the_cracks
 );
 
+# The security field comes out of the payloads here, once, so nothing that reads registry() can send
+# it to the browser.
+my %SECURITY = map { $_ => 'NoGuest' } keys %NO_GUEST;
+foreach my $name (keys %REGISTRY) {
+    next unless exists $REGISTRY{$name}{security};
+    $SECURITY{$name} = delete $REGISTRY{$name}{security};
+}
+
 sub registry { return \%REGISTRY; }
 sub no_guest { return \%NO_GUEST; }
+
+# The Everything::Security role for a gate. An empty one is returned as it is, for PureGatePage to
+# refuse; only a gate that names none is open to anyone.
+sub security {
+    my ($name) = @_;
+    return exists $SECURITY{$name} ? $SECURITY{$name} : 'Permissive';
+}
 
 1;

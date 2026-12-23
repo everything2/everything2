@@ -2,7 +2,7 @@
 
 > **Status (verified 2026-12-19):** living direction doc. Steps 0 and 1 are **done** (CGI removed #4244;
 > return-based controllers + capture deleted #4483). Step 2 is **partial** (guest chrome cached via
-> #4371; the structural `PageState` split is #4257, open). Step 3 is **well along**: 81 pages are pure
+> #4371; the structural `PageState` split is #4257, open). Step 3 is **well along**: 91 pages are pure
 > gates in `Everything::PureGates` (#4513) and mutations are API-only (#4298), but ~41 non-feed Page
 > modules (58 counting the XML/Atom/JSON tickers) still read params. Steps 4–5 (React-owned routing,
 > delete page-render machinery) are **not started**: `react/` has no client router yet.
@@ -50,7 +50,7 @@ This is already *most* of the API shape — `Everything::API::*` controllers ret
 | Response format | ✅ `Everything::Response` (Plack::Response/Cookie::Baker) — CGI gone | unchanged |
 | Emission | ✅ controllers **return** an `Everything::Response`; app.psgi `finalize`s it — capture deleted (#4483) | unchanged |
 | API controllers | return `[status, body, headers]`; router prints | return `[status, body, signals]`; router builds `Everything::Response` |
-| Page controllers | 🟡 return `buildReactData` content; 81 are pure gates (`{type}` only); HTML shell still server-rendered | return content data; shell + data served via the API |
+| Page controllers | 🟡 return `buildReactData` content; 91 are pure gates (`{type}` only); HTML shell still server-rendered | return content data; shell + data served via the API |
 | Page data (`e2` blob) | 🟡 `buildNodeInfoStructure` (~575 lines, Dec 2026) still builds it; guest chrome comes from the guestchrome datastash (#4371) | `PageState` → `/api/pagestate` (chrome) + `/api/nodes/:id` (content) |
 | Routing | ⬜ server decides page vs API; renders HTML per page | React owns routing; server serves a static shell + JSON |
 

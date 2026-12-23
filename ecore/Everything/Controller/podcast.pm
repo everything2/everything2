@@ -82,31 +82,7 @@ sub display {
         is_admin => $is_admin,
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $APP->buildNodeInfoStructure(
-        $node_data,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData with our directly-built data
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout (includes sidebar/header/footer)
-    my $html = $self->layout(
-        '/pages/react_page',
-        e2 => $e2,
-        REQUEST => $REQUEST,
-        node => $node
-    );
-
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 sub edit {
@@ -183,31 +159,7 @@ sub edit {
         is_admin => $user->is_admin ? 1 : 0,
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $APP->buildNodeInfoStructure(
-        $node_data,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData with our edit data
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout
-    my $html = $self->layout(
-        '/pages/react_page',
-        e2 => $e2,
-        REQUEST => $REQUEST,
-        node => $node
-    );
-
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 __PACKAGE__->meta->make_immutable;

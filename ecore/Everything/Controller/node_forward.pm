@@ -2,7 +2,6 @@ package Everything::Controller::node_forward;
 
 use Moose;
 extends 'Everything::Controller';
-with 'Everything::Controller::Role::BasicEdit';
 
 # Controller for node_forward nodes
 # Handles HTTP redirects properly (headers before body)

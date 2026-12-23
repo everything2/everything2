@@ -3,8 +3,6 @@ package Everything::Controller::registry;
 use Moose;
 extends 'Everything::Controller';
 
-with 'Everything::Controller::Role::BasicEdit';
-
 # Controller for registry nodes
 # Migrated from Everything::Delegation::htmlpage::registry_display_page
 #
@@ -102,34 +100,10 @@ sub display {
         can_edit => ( !$is_guest && ( $is_admin || $node_data->{author_user} == $user->node_id ) ) ? 1 : 0
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $APP->buildNodeInfoStructure(
-        $node_data,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    # Override contentData with our directly-built data
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    # Use react_page layout (includes sidebar/header/footer)
-    my $html = $self->layout(
-        '/pages/react_page',
-        e2 => $e2,
-        REQUEST => $REQUEST,
-        node => $node
-    );
-
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-# ?displaytype=edit is the raw field editor for admins (BasicEdit). Everyone else gets the page,
+# ?displaytype=edit is the raw field editor for admins (basicedit). Everyone else gets the page,
 # where the creator has an Edit button.
 around 'edit' => sub {
     my ($orig, $self, $REQUEST, $node) = @_;

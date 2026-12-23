@@ -1,6 +1,7 @@
 package Everything::PureGatePage;
 
 use Moose;
+use Moose::Util;
 extends 'Everything::Page';
 
 =head1 NAME
@@ -25,6 +26,24 @@ sub buildReactData {
     my ($self, $REQUEST) = @_;
     # Shallow copy so a caller can't mutate the shared registry payload.
     return { %{ $self->content } };
+}
+
+=head2 with_security($role)
+
+The class for a gate only some people may see: this one with C<Everything::Security::$role>
+applied. A name that isn't one of the roles below gives a page nobody can see, so a typo in the
+registry can't open one up.
+
+=cut
+
+my %ROLES = map { $_ => 1 } qw(Permissive NoGuest StaffOnly StaffOrDeveloper);
+
+sub known_role { my ($class, $role) = @_; return $ROLES{ $role // '' } ? 1 : 0; }
+
+sub with_security {
+    my ($class, $role) = @_;
+    $role = 'Nobody' unless $class->known_role($role);
+    return Moose::Util::with_traits($class, "Everything::Security::$role");
 }
 
 __PACKAGE__->meta->make_immutable;

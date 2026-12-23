@@ -7,9 +7,9 @@ with 'Everything::HTTP';
 use Everything::HTML;
 use Everything::HTMLShell;
 use Everything::PageState;
+use Everything::PermissionResult::PermissionDenied;
 use Everything::PureGates;
 use Everything::PureGatePage;
-use Everything::PureGatePage::NoGuest;
 
 has 'PAGE_TABLE' => (isa => "HashRef", is => "ro", builder => "_build_page_table", lazy => 1);
 
@@ -22,15 +22,13 @@ sub _build_page_table
   # payload gets a generic Everything::PureGatePage instance instead of a dedicated
   # Everything::Page::* module. A real module of the same name still wins (checked below), so this
   # is purely additive -- a page can be migrated by deleting its module + adding a registry entry.
-  my $gates    = Everything::PureGates::registry();
-  my $no_guest = Everything::PureGates::no_guest();
+  my $gates = Everything::PureGates::registry();
   foreach my $name (keys %$gates)
   {
     next if exists $table->{$name};
     # buildNodeInfoStructure auto-adds type => $name; mirror that here so page_class sees the same
     # contentData shape the client will (type defaults to the page name, registry payload overrides).
-    # Members-only gates send guests to the login page (#4895).
-    my $class = $no_guest->{$name} ? 'Everything::PureGatePage::NoGuest' : 'Everything::PureGatePage';
+    my $class = Everything::PureGatePage->with_security(Everything::PureGates::security($name));
     $table->{$name} = $class->new(content => { type => $name, %{$gates->{$name}} });
   }
 
@@ -70,31 +68,7 @@ sub display
     $content_data->{doctext} = $self->APP->htmlScreen($node->NODEDATA->{doctext});
   }
 
-  # Set node on REQUEST for buildNodeInfoStructure
-  $REQUEST->node($node);
-
-  # Build e2 data structure
-  my $e2 = $self->APP->buildNodeInfoStructure(
-    $node->NODEDATA,
-    $REQUEST->user->NODEDATA,
-    $REQUEST->user->VARS,
-    $REQUEST->cgi,
-    $REQUEST
-  );
-
-  # Override contentData with our default display data
-  $e2->{contentData} = $content_data;
-  $e2->{reactPageMode} = \1;
-
-  # Use react_page layout
-  my $html = $self->layout(
-    '/pages/react_page',
-    e2 => $e2,
-    REQUEST => $REQUEST,
-    node => $node
-  );
-
-  return [$self->HTTP_OK, $html];
+  return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 sub edit
@@ -150,31 +124,7 @@ sub basicedit
     nodeType => $node->NODEDATA->{type}->{title},
   };
 
-  # Set node on REQUEST for buildNodeInfoStructure
-  $REQUEST->node($node);
-
-  # Build e2 data structure
-  my $e2 = $self->APP->buildNodeInfoStructure(
-    $node->NODEDATA,
-    $REQUEST->user->NODEDATA,
-    $REQUEST->user->VARS,
-    $REQUEST->cgi,
-    $REQUEST
-  );
-
-  # Override contentData with our basicedit data
-  $e2->{contentData} = $content_data;
-  $e2->{reactPageMode} = \1;
-
-  # Use react_page layout
-  my $html = $self->layout(
-    '/pages/react_page',
-    e2 => $e2,
-    REQUEST => $REQUEST,
-    node => $node
-  );
-
-  return [$self->HTTP_OK, $html];
+  return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 # xmltrue (?displaytype=xmltrue node XML export) RETIRED -- ~zero real traffic
@@ -182,9 +132,41 @@ sub basicedit
 # whitelist; the formxml/xml* htmlcode chain it drove is deleted too. The Atom/RSS
 # feeds (displaytype=atom) are unaffected. #4300 / htmlcode burndown.
 
+# Every controller's React page: the page data for $node with $content_data as its contentData, in the
+# page shell. Without $content_data the page keeps the contentData buildNodeInfoStructure found for it
+# (a Page module's buildReactData, or a PureGates entry). %layout is anything else for layout().
+sub render_react_page
+{
+  my ($self, $REQUEST, $node, $content_data, %layout) = @_;
+
+  # Page modules read the node from the request
+  $REQUEST->node($node);
+
+  my $user = $REQUEST->user;
+  my $e2 = $self->APP->buildNodeInfoStructure($node->NODEDATA, $user->NODEDATA, $user->VARS, $REQUEST->cgi, $REQUEST);
+  if ($content_data)
+  {
+    $e2->{contentData} = $content_data;
+    $e2->{reactPageMode} = \1;
+  }
+
+  my $html = $self->layout(%layout, e2 => $e2, REQUEST => $REQUEST, node => $node);
+  return [$self->HTTP_OK, $html];
+}
+
+# Send someone away from a page they may not see: where the permission result (an Everything::Security
+# role's check_permission) says, or to Permission Denied.
+sub refuse
+{
+  my ($self, $permission) = @_;
+
+  $permission ||= Everything::PermissionResult::PermissionDenied->new;
+  return [$self->HTTP_FOUND, '', {Location => $permission->redirect}];
+}
+
 sub layout
 {
-  my ($self, $template, @p) = @_;
+  my ($self, @p) = @_;
   my $params = {@p};
   my $REQUEST = $params->{REQUEST};
   my $node = $params->{node};
@@ -248,8 +230,7 @@ sub layout
     push @nodeletorder, $title;
   }
 
-  # Use e2 data from controller if already built, otherwise build fresh
-  my $e2 = $params->{e2} || $self->APP->buildNodeInfoStructure($node->NODEDATA, $REQUEST->user->NODEDATA, $REQUEST->user->VARS, $REQUEST->cgi, $REQUEST);
+  my $e2 = $params->{e2};
   $e2->{lastnode_id} = $params->{lastnode_id};
   $e2->{nodeletorder} = \@nodeletorder;
 
@@ -336,24 +317,6 @@ sub layout
   return $output;
 }
 
-sub epicenter
-{
-  my ($self, $REQUEST, $node) = @_;
-  
-  if($REQUEST->is_guest)
-  {
-    return;
-  }
-
-  my $params = {};
-  foreach my $property (qw|is_borged level coolsleft votesleft newxp newgp writeups_to_level xp_to_level|)
-  {
-    $params->{$property} = $REQUEST->user->$property;
-  }
-
-  return $params;
-}
-
 =head2 build_writeup_viewer_data($user)
 
 Returns the user-permissions/preferences hash that any page rendering
@@ -398,14 +361,6 @@ sub title_to_page
   $title =~ s/_+/_/g;
   $title =~ s/_$//g;
   return $title;
-}
-
-sub page_exists
-{
-  my ($self, $page) = @_;
-
-  my $page_to_find = $self->title_to_page($page);
-  return exists($self->PAGE_TABLE->{$page_to_find});
 }
 
 1;

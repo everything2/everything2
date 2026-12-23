@@ -171,23 +171,7 @@ sub display {
         }
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $self->APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $user->NODEDATA,
-        $user->VARS,
-        $cgi,
-        $REQUEST
-    );
-
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    my $html = $self->layout('/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node);
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 sub useredit {
@@ -267,23 +251,7 @@ sub useredit {
         }
     };
 
-    # Set node on REQUEST for buildNodeInfoStructure
-    $REQUEST->node($node);
-
-    # Build e2 data structure
-    my $e2 = $self->APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $user->NODEDATA,
-        $user->VARS,
-        $REQUEST->cgi,
-        $REQUEST
-    );
-
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-
-    my $html = $self->layout('/pages/react_page', e2 => $e2, REQUEST => $REQUEST, node => $node);
-    return [$self->HTTP_OK, $html];
+    return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
 __PACKAGE__->meta->make_immutable();

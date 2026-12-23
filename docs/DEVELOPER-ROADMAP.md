@@ -54,9 +54,10 @@ The prior version (Dec 2025, 5,281 lines) tried to be both index and per-phase p
   app.psgi STDOUT capture is deleted.
 - ✅ **Guest chrome cache** — shipped as `Everything::DataStash::guestchrome` (#4371) plus the guest-request
   diet (#4419). #4257 stays open but is now only the structural `buildNodeInfoStructure` → `PageState` move.
-- ✅ **Pure-gate controllers** (#4513 onward) — 81 pages are now registry entries in `Everything::PureGates`
+- ✅ **Pure-gate controllers** (#4513 onward) — 91 pages are now registry entries in `Everything::PureGates`
   (no Page module); display text and URL params moved into React for those pages. The login page joined
-  them in #4895, along with one shared guest-rejection redirect (`Everything::PureGatePage::NoGuest`).
+  them in #4895. An entry's `security` field names the `Everything::Security` role that decides who may see
+  the page (#4776), and every controller renders through `Everything::Controller::render_react_page` (#4775).
 - ✅ **TipTap v3** (#4598), dependency/CVE batches, CodeBuild fixes, and a security hardening pass (Nov 2026).
 
 **Shipped since the 2026-11-16 refresh** (see `git log --since=2026-11-16`):
@@ -145,13 +146,12 @@ display-only text moves into React too. Controllers become pure gates.
    only about 30 through the real route (`app.psgi`); see [test-coverage-worklist.md](test-coverage-worklist.md)
    for where to add tests next. CSRF guard **#4301 still open**.
 6. ⬜ **Param-free controllers** — 41 non-feed Page modules still read params (58 with the 17 feeds/tickers;
-   131 call sites incl. feeds, 77 in the non-feed pages). Of the 174 remaining Page modules the other 116
-   are param-free; 81 more pages are pure gates. Since 2026-12-05 `login` became a pure gate and
+   131 call sites incl. feeds, 77 in the non-feed pages). Of the 164 remaining Page modules the other 106
+   are param-free; 91 more pages are pure gates. Since 2026-12-05 `login` became a pure gate and
    `my_achievements` stopped reading params. *(Re-measured 2026-12-19 with
    `grep -lE '\$REQUEST->param|->cgi->param|\$query->param|->param\(' ecore/Everything/Page/*.pm`.)*
    Tracking: [controller-rationalization-inventory.md](controller-rationalization-inventory.md); related
-   issues #4775 (`render_react_page` helper), #4776 (per-entry PureGates security role), #4781 (hoist
-   display strings out of 48 Page modules).
+   issue #4781 (hoist display strings out of 48 Page modules).
 7. ⬜ **React-based routing** — client router/resolver + `useDocumentMeta` + routing-parity harness + the
    progressive flip. Not started in `react/`. Server-side primitives (pagestate, route recovery,
    `normalize_types`) are done. Related: #4129 (mod_rewrite title hacks), #4355 (login-redirects).
