@@ -7,18 +7,20 @@ import { useActivityDetection } from './useActivityDetection'
  *
  * @param {number} pollIntervalMs - Milliseconds between polls (default: 120000 = 2 minutes)
  * @param {object} initialData - Initial data to use (skips initial API call if provided)
+ * @param {boolean} isOpen - Whether the nodelet is expanded; there's no polling while it isn't
  * @returns {Object} { otherUsersData, loading, error, refresh, setOtherUsersData }
  *   - setOtherUsersData lets callers inject the fresh otherUsersData payload
  *     that POST endpoints (change_room, set_cloaked, create_room) return in
  *     their responses, so we don't need an extra GET round-trip to see the
  *     change reflected in the polled state.
  */
-export const useOtherUsersPolling = (pollIntervalMs = 120000, initialData = null) => {
+export const useOtherUsersPolling = (pollIntervalMs = 120000, initialData = null, isOpen = true) => {
   const [otherUsersData, setOtherUsersData] = useState(initialData)
   const [loading, setLoading] = useState(!initialData)
   const [error, setError] = useState(null)
   const { isActive, isTabVisible } = useActivityDetection(10)
   const pollInterval = useRef(null)
+  const wentStale = useRef(false) // collapsed for a while: refresh when it's opened
 
   const fetchOtherUsers = async () => {
     try {
@@ -67,9 +69,16 @@ export const useOtherUsersPolling = (pollIntervalMs = 120000, initialData = null
     // 1. User is active (not idle for 10+ minutes)
     // 2. This is the active tab (multi-tab detection)
     // 3. Not currently loading
-    const shouldPoll = isActive && isTabVisible && !loading
+    // 4. The nodelet is expanded
+    const shouldPoll = isActive && isTabVisible && !loading && isOpen
+
+    if (!isOpen) wentStale.current = true
 
     if (shouldPoll) {
+      if (wentStale.current) {
+        wentStale.current = false
+        fetchOtherUsers()
+      }
       pollInterval.current = setInterval(() => {
         fetchOtherUsers()
       }, pollIntervalMs)
@@ -86,7 +95,7 @@ export const useOtherUsersPolling = (pollIntervalMs = 120000, initialData = null
         pollInterval.current = null
       }
     }
-  }, [isActive, isTabVisible, loading, pollIntervalMs])
+  }, [isActive, isTabVisible, loading, pollIntervalMs, isOpen])
 
   return { otherUsersData, loading, error, refresh, setOtherUsersData }
 }

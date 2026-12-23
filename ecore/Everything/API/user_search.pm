@@ -13,12 +13,11 @@ sub routes {
 sub search {
     my ( $self, $REQUEST ) = @_;
 
-    my $query = $REQUEST->cgi;
     my $USER  = $REQUEST->user->NODEDATA;
     my $VARS  = $REQUEST->VARS;
 
     # Get parameters
-    my $username = $query->param('username');
+    my $username = $REQUEST->param('username');
     unless ($username) {
         return [ $self->HTTP_BAD_REQUEST, { error => 'username parameter is required' } ];
     }
@@ -38,14 +37,14 @@ sub search {
     }
 
     # Pagination
-    my $page     = int( $query->param('page') || 1 );
-    my $per_page = int( $query->param('per_page') || 50 );
+    my $page     = $REQUEST->int_param('page', 1);
+    my $per_page = $REQUEST->int_param('per_page', 50);
     $per_page = 50 if $per_page > 100 || $per_page < 1;
     $page = 1 if $page < 1;
     my $offset = ( $page - 1 ) * $per_page;
 
     # Sort order - validate against allowed values
-    my $orderby = $query->param('orderby') || 'publishtime_desc';
+    my $orderby = $REQUEST->param('orderby') || 'publishtime_desc';
     my %allowed_orders = (
         'publishtime_desc' => 'writeup.publishtime DESC',
         'publishtime_asc'  => 'writeup.publishtime ASC',
@@ -65,7 +64,7 @@ sub search {
     my $sql_order = $allowed_orders{$orderby} || 'writeup.publishtime DESC';
 
     # Filter hidden writeups
-    my $filter_hidden = int( $query->param('filter_hidden') || 0 );
+    my $filter_hidden = $REQUEST->int_param('filter_hidden', 0);
 
     # Determine what the viewing user can see
     my $search_user_id  = $search_user->{node_id};

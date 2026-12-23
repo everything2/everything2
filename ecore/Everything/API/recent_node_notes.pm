@@ -36,7 +36,7 @@ sub list {
     # "Hide automated notes" defaults ON; an explicit hidesystemnotes=0 turns it off.
     my $hs = $REQUEST->param('hidesystemnotes');
     my $hidesystemnotes = defined($hs) ? ($hs ? 1 : 0) : 1;
-    my $page = int($REQUEST->param('page') || 0);
+    my $page = $REQUEST->int_param('page', 0);
     $page = 0 if $page < 0;
 
     my $where = "1=1 ";

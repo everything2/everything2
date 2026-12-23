@@ -27,7 +27,8 @@ module.exports = defineConfig({
 
   use: {
     // Base URL for all tests
-    baseURL: 'http://localhost:9080',
+    // (tools/slot.sh sets E2_BASE_URL for a second dev site)
+    baseURL: process.env.E2_BASE_URL || 'http://localhost:9080',
 
     // Run headless by default (use --headed flag to show browser)
     headless: true,

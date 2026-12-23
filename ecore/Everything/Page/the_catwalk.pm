@@ -58,7 +58,7 @@ sub buildReactData {
 
     # Get pagination
     my $page_size = 100;
-    my $offset = int($query->param('next') || 0);
+    my $offset = $REQUEST->int_param('next', 0);
     $offset = 0 if $offset < 0;
 
     # Build SQL

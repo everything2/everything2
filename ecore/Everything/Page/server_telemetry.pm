@@ -149,8 +149,8 @@ sub _get_app_memory {
 
         open my $fh, '<', $status_file or next;
         my %mem;
-        while (<$fh>) {
-            if (/^(VmRSS|VmSize):\s+(\d+)\s+kB/) {
+        while (my $line = <$fh>) {
+            if ($line =~ /^(VmRSS|VmSize):\s+(\d+)\s+kB/) {
                 $mem{$1} = $2;
             }
         }
@@ -259,8 +259,8 @@ sub _read_kv {
     my ($f) = @_;
     my %h;
     open my $fh, '<', $f or return %h;
-    while (<$fh>) {
-        if (/^(\w+)\s+(\d+)/) { $h{$1} = $2; }
+    while (my $line = <$fh>) {
+        if ($line =~ /^(\w+)\s+(\d+)/) { $h{$1} = $2; }
     }
     close $fh;
     return %h;

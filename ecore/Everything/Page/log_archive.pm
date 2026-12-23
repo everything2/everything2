@@ -24,13 +24,13 @@ sub buildReactData
     my $max_year  = $cur_date->year;
 
     # Parse month parameter
-    my $month = int( $query->param('m') || 0 );
+    my $month = $REQUEST->int_param('m', 0);
     if ( $month < 1 || $month > 12 ) {
         $month = $cur_date->month;
     }
 
     # Parse year parameter
-    my $year = int( $query->param('y') || 0 );
+    my $year = $REQUEST->int_param('y', 0);
     if ( $year < $min_year || $year > $max_year ) {
         $year = $cur_date->year;
     }

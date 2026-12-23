@@ -131,7 +131,7 @@ sub test_notification {
         'newcomment',
         \&Everything::Delegation::notification::newcomment,
         $args,
-        qr/^\[root\] replied/,
+        qr/^\[root\[user\]\] replied/,
         'names the replier'
     );
 

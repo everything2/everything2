@@ -35,7 +35,7 @@ sub list {
 
     my $speedyuser  = $REQUEST->param('speedyuser');
     $speedyuser = defined($speedyuser) ? $speedyuser : '';
-    my $clock_nodes = int($REQUEST->param('clocknodes') || 50);
+    my $clock_nodes = $REQUEST->int_param('clocknodes', 50);
     $clock_nodes = 50 if $clock_nodes < 1;
 
     # No user yet: form-only shell (default to the viewer's own name).

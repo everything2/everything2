@@ -33,10 +33,14 @@ async function createDocument(page, title, lead) {
   return created.node_id
 }
 
-async function removeDocument(page, groupId, docId) {
+async function removeDocument(actor, page, groupId, docId) {
   if (!docId) return
   await page.request.delete(`/api/weblog/${groupId}/${docId}`).catch(() => {})
   await page.request.post(`/api/nodes/${docId}/action/delete`).catch(() => {})
+  // Taking an entry off a weblog keeps its row, which would point at nothing now (#4805)
+  await demo.shell(actor,
+    `docker exec e2devdb mysql -u root -pblah everything -e "DELETE FROM weblog WHERE to_node=${Number(docId)}" 2>/dev/null`,
+    'clears the weblog entry')
 }
 
 // The entry on a weblog page: rendered formatting, and a link that leads to the node.
@@ -76,7 +80,7 @@ test.describe('Usergroup weblog pages', () => {
       const entry = reader.page.locator('.news-for-noders__entry', { hasText: title })
       await expect(entry).toHaveCount(1, { timeout: 10000 })
       await checkEntry(reader, entry, '.news-for-noders__content')
-    }, { cleanup: () => removeDocument(reader.page, NEWS_GROUP, docId) })
+    }, { cleanup: () => removeDocument(reader, reader.page, NEWS_GROUP, docId) })
   })
 
   test('Clientdev Home shows a document a member posted to its weblog', async ({ browser }) => {
@@ -88,7 +92,7 @@ test.describe('Usergroup weblog pages', () => {
     let docId
 
     const cleanup = async () => {
-      await removeDocument(admin, CLIENTDEV_GROUP, docId)
+      await removeDocument(member, admin, CLIENTDEV_GROUP, docId)
       await adminCtx.close()
     }
 

@@ -32,7 +32,7 @@ sub generate_xml {
     my $XG = $self->xml_generator;
 
     my $count = 100;
-    my $page = int($query->param('p') || 0);
+    my $page = $REQUEST->int_param('p', 0);
 
     my $sql = "SELECT node.node_id,node.title,vote.weight,node.reputation,vote.votetime
            FROM vote,node

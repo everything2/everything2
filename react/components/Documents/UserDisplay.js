@@ -19,6 +19,7 @@ const UserDisplay = ({ data, e2 }) => {
   const [isToolsModalOpen, setIsToolsModalOpen] = useState(false)
   const [isFavorited, setIsFavorited] = useState(data?.is_favorited || false)
   const [favoriteLoading, setFavoriteLoading] = useState(false)
+  const [favoriteError, setFavoriteError] = useState(null)
   const [isInfected, setIsInfected] = useState(data?.is_infected || false)
   const [cureLoading, setCureLoading] = useState(false)
   const [cureMessage, setCureMessage] = useState(null)
@@ -43,6 +44,7 @@ const UserDisplay = ({ data, e2 }) => {
   const handleFavoriteToggle = async () => {
     if (favoriteLoading) return
     setFavoriteLoading(true)
+    setFavoriteError(null)
 
     try {
       const action = isFavorited ? 'unfavorite' : 'favorite'
@@ -53,9 +55,12 @@ const UserDisplay = ({ data, e2 }) => {
       const result = await response.json()
       if (result.success) {
         setIsFavorited(result.is_favorited)
+      } else {
+        setFavoriteError(result.error || 'Could not change your favorites')
       }
     } catch (err) {
       console.error('Failed to toggle favorite:', err)
+      setFavoriteError('Network error while changing your favorites')
     } finally {
       setFavoriteLoading(false)
     }
@@ -142,6 +147,8 @@ const UserDisplay = ({ data, e2 }) => {
         </div>
       )}
 
+      {favoriteError && <p className="user-display__cure-message" role="alert">{favoriteError}</p>}
+
       {/* Homenode header - matches legacy #homenodeheader. Icon row was
           previously absolutely positioned inside this div; now lives above
           it as a top strip (#4008). */}
@@ -169,15 +176,12 @@ const UserDisplay = ({ data, e2 }) => {
                     {cureLoading ? 'Curing...' : 'Cure Infection'}
                   </button>
                 </p>
-                {cureMessage && (
-                  <p className="user-display__cure-message">
-                    {cureMessage}
-                  </p>
-                )}
               </div>
             )}
           </div>
         )}
+        {/* Outside the warning, which goes away once cured */}
+        {cureMessage && <p className="user-display__cure-message" role="status">{cureMessage}</p>}
 
         {/* Account lock warning for editors */}
         {user.acctlock && !!viewer.is_editor && (

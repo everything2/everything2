@@ -9,6 +9,12 @@
 #   ./docker/devbuild.sh --skip-tests # Build app but skip all tests (faster)
 #   ./docker/devbuild.sh --coverage # Run full build with tests and code coverage
 #   ./docker/devbuild.sh --clean   # Clean all containers, images, and network
+#   ./docker/devbuild.sh --slot 2  # Any of the above, for a second (3rd...) site beside the first
+#
+# Slots: slot 1 (the default) is e2devapp + e2devdb on port 9080. Slot N is a separate app, database
+# and network, e2devappN + e2devdbN on port 9080 + 100*(N-1), so slot 2 is http://localhost:9180.
+# The code built is the directory you run this from, so a git worktree can have a slot of its own.
+# Run tests and tools against a slot with ./tools/slot.sh N <command>.
 #
 # Build Dependencies:
 # - Database Dockerfile uses 'FROM everything2/e2app', so e2app image is built first
@@ -23,8 +29,37 @@
 
 SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-LOG_FILE="/tmp/devbuild.log"
-LOCK_FILE="$PROJECT_ROOT/.devbuild.lock"
+
+# The slot decides every name and port below, so it's read before the other options
+SLOT="${E2_SLOT:-1}"
+ARGS=()
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --slot) SLOT="$2"; shift; shift ;;
+    *) ARGS+=("$1"); shift ;;
+  esac
+done
+set -- "${ARGS[@]}"
+if ! [[ "$SLOT" =~ ^[1-9]$ ]]; then
+  echo "--slot takes a number from 1 to 9"
+  exit 1
+fi
+SUFFIX=""
+HTTPS_PORT=443
+if [ "$SLOT" != 1 ]; then
+  SUFFIX="$SLOT"
+  HTTPS_PORT=$((9443 + 100 * (SLOT - 1)))
+fi
+HTTP_PORT=$((9080 + 100 * (SLOT - 1)))
+DB_PORT=$((9306 + 100 * (SLOT - 1)))
+APP_NAME="e2devapp$SUFFIX"
+DB_NAME="e2devdb$SUFFIX"
+NET_NAME="e2-dev-net$SUFFIX"
+APP_IMAGE="everything2/e2app$SUFFIX"
+DB_IMAGE="everything2/e2db$SUFFIX"
+
+LOG_FILE="/tmp/devbuild$SUFFIX.log"
+LOCK_FILE="$PROJECT_ROOT/.devbuild$SUFFIX.lock"
 
 # Initialize log file
 echo "=== Everything2 Development Build - $(date) ===" | tee "$LOG_FILE"
@@ -111,7 +146,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     *)
       echo "Unknown option: $1"
-      echo "Usage: $0 [--db-only] [--app-only] [--skip-tests] [--coverage] [--force] [--clean]"
+      echo "Usage: $0 [--db-only] [--app-only] [--skip-tests] [--coverage] [--force] [--clean] [--slot N]"
       exit 1
       ;;
   esac
@@ -124,22 +159,25 @@ if [ "$CLEAN_ONLY" = true ]; then
   echo "========================================="
 
   echo "Stopping containers..."
-  docker container stop e2devapp 2>/dev/null
-  docker container stop e2devdb 2>/dev/null
+  docker container stop $APP_NAME 2>/dev/null
+  docker container stop $DB_NAME 2>/dev/null
 
   echo "Removing containers..."
-  docker rm e2devapp 2>/dev/null
-  docker rm e2devdb 2>/dev/null
+  docker rm $APP_NAME 2>/dev/null
+  docker rm $DB_NAME 2>/dev/null
 
   echo "Removing images..."
-  docker image rm everything2/e2app 2>/dev/null
-  docker image rm everything2/e2db 2>/dev/null
+  docker image rm $APP_IMAGE 2>/dev/null
+  docker image rm $DB_IMAGE 2>/dev/null
 
   echo "Removing network..."
-  docker network rm e2-dev-net 2>/dev/null
+  docker network rm $NET_NAME 2>/dev/null
 
-  echo "Pruning Docker build cache..."
-  docker builder prune --all --force
+  # The cache is shared by every slot
+  if [ "$SLOT" = 1 ]; then
+    echo "Pruning Docker build cache..."
+    docker builder prune --all --force
+  fi
 
   echo ""
   echo "========================================="
@@ -151,23 +189,23 @@ fi
 # If no flags specified, build both (or auto-detect what's needed)
 if [ "$BUILD_DB" = false ] && [ "$BUILD_APP" = false ]; then
   # Auto-detect mode: check if DB exists
-  if ! docker ps --format '{{.Names}}' | grep -q '^e2devdb$'; then
+  if ! docker ps --format '{{.Names}}' | grep -q "^$DB_NAME\$"; then
     BUILD_DB=true
   fi
   BUILD_APP=true
 fi
 
 # Create network if needed
-docker network inspect e2-dev-net >/dev/null 2>&1 || docker network create e2-dev-net
+docker network inspect $NET_NAME >/dev/null 2>&1 || docker network create $NET_NAME
 
 # Function to build application image (needed by database)
 build_app_image() {
   echo "========================================="
   echo "Building application image..."
   echo "========================================="
-  docker image rm everything2/e2app 2>/dev/null
+  docker image rm $APP_IMAGE 2>/dev/null
   # Read the Node version from the single source of truth (.nvmrc) so local dev == prod build.
-  if ! docker build -t everything2/e2app --build-arg NODE_VERSION="$(cat .nvmrc)" -f docker/e2app/Dockerfile .; then
+  if ! docker build -t $APP_IMAGE --build-arg NODE_VERSION="$(cat .nvmrc)" --build-arg GIT_COMMIT="$(git rev-parse HEAD)" -f "$SCRIPT_DIR/e2app/Dockerfile" .; then
     echo ""
     echo "ERROR: Application image build failed!"
     exit 1
@@ -180,9 +218,9 @@ build_app_container() {
   echo "========================================="
   echo "Starting application container..."
   echo "========================================="
-  docker container stop e2devapp 2>/dev/null
-  docker rm e2devapp 2>/dev/null
-  docker run -d --publish 9080:80 --publish 443:9443 --env E2_DOCKER=development --env E2_DBSERV=e2devdb --name=e2devapp --net=e2-dev-net everything2/e2app
+  docker container stop $APP_NAME 2>/dev/null
+  docker rm $APP_NAME 2>/dev/null
+  docker run -d --publish $HTTP_PORT:80 --publish $HTTPS_PORT:9443 --env E2_DOCKER=development --env E2_DBSERV=$DB_NAME --env E2_DEV_PORT=$HTTP_PORT --name=$APP_NAME --net=$NET_NAME $APP_IMAGE
 
   # Wait for container to be ready
   echo ""
@@ -196,7 +234,7 @@ build_app_container() {
   echo "Verifying Apache is responding..."
   RETRY=0
   MAX_RETRIES=180
-  until curl -sf http://localhost:9080/ > /dev/null 2>&1; do
+  until curl -sf "http://localhost:$HTTP_PORT/" > /dev/null 2>&1; do
     RETRY=$((RETRY + 1))
     if [ $RETRY -ge $MAX_RETRIES ]; then
       echo "ERROR: Apache did not start within ${MAX_RETRIES} seconds"
@@ -213,8 +251,8 @@ build_app_container() {
 
 # Function to build database (requires e2app image)
 build_database() {
-  # Database Dockerfile uses 'FROM everything2/e2app', so ensure app image exists
-  if ! docker image inspect everything2/e2app >/dev/null 2>&1; then
+  # Database Dockerfile builds on the app image, so ensure app image exists
+  if ! docker image inspect $APP_IMAGE >/dev/null 2>&1; then
     echo "Application image required for database build..."
     build_app_image
   fi
@@ -222,15 +260,15 @@ build_database() {
   echo "========================================="
   echo "Building database container..."
   echo "========================================="
-  docker container stop e2devdb 2>/dev/null
-  docker rm e2devdb 2>/dev/null
-  docker image rm everything2/e2db 2>/dev/null
-  if ! docker build -t everything2/e2db -f docker/e2db/Dockerfile .; then
+  docker container stop $DB_NAME 2>/dev/null
+  docker rm $DB_NAME 2>/dev/null
+  docker image rm $DB_IMAGE 2>/dev/null
+  if ! docker build -t $DB_IMAGE --build-arg APP_IMAGE=$APP_IMAGE -f "$SCRIPT_DIR/e2db/Dockerfile" .; then
     echo ""
     echo "ERROR: Database image build failed!"
     exit 1
   fi
-  docker run -d --publish 9306:3306 --env E2_DOCKER=development --env E2_DBSERV=localhost --name=e2devdb --net=e2-dev-net everything2/e2db
+  docker run -d --publish $DB_PORT:3306 --env E2_DOCKER=development --env E2_DBSERV=localhost --name=$DB_NAME --net=$NET_NAME $DB_IMAGE
 
   echo ""
   echo "Waiting for database to initialize (nodepack + seeds)..."
@@ -239,7 +277,7 @@ build_database() {
   WAIT_TIME=0
   MAX_WAIT=300  # 5 minutes maximum
   while [ $WAIT_TIME -lt $MAX_WAIT ]; do
-    if docker exec e2devdb test -f /etc/everything/dev_db_ready 2>/dev/null; then
+    if docker exec $DB_NAME test -f /etc/everything/dev_db_ready 2>/dev/null; then
       echo "Database initialization complete!"
       break
     fi
@@ -271,7 +309,7 @@ fi
 
 if [ "$BUILD_APP" = true ]; then
   # Verify database container is running before starting app container
-  if ! docker ps --format '{{.Names}}' | grep -q '^e2devdb$'; then
+  if ! docker ps --format '{{.Names}}' | grep -q "^$DB_NAME\$"; then
     echo "ERROR: Database container is required but not running."
     echo "The app container needs the database to connect to."
     echo "Run './docker/devbuild.sh' without flags to build both."
@@ -287,7 +325,7 @@ if [ "$BUILD_APP" = true ]; then
     echo "========================================="
 
     # Ensure output is not buffered
-    stdbuf -o0 -e0 $SCRIPT_DIR/../tools/parallel-test.sh
+    stdbuf -o0 -e0 "$SCRIPT_DIR/../tools/slot.sh" "$SLOT" ./tools/parallel-test.sh
     TEST_EXIT=$?
 
     if [ $TEST_EXIT -ne 0 ]; then
@@ -330,9 +368,9 @@ echo ""
 echo "========================================="
 echo "Build complete!"
 if [ "$BUILD_DB" = true ]; then
-  echo "Database available at: localhost:9306"
+  echo "Database available at: localhost:$DB_PORT"
 fi
 if [ "$BUILD_APP" = true ]; then
-  echo "Application available at: http://localhost:9080"
+  echo "Application available at: http://localhost:$HTTP_PORT"
 fi
 echo "========================================="

@@ -2727,7 +2727,7 @@ sub flattenNodegroup
 
 		foreach my $groupref (@{ $$NODE{group} })
 		{
-			$group = $this->flattenNodegroup($groupref);
+			$group = $this->flattenNodegroup($groupref, $groupsTraversed);
 			push(@listref, @$group) if(defined $group);
 		}
 

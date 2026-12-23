@@ -8,11 +8,13 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer';
 export default function Room({ data }) {
   const { room, is_admin, entered, go_outside_id } = data;
   const [roomLocked, setRoomLocked] = useState(room.roomlocked ? 1 : 0);
+  const [lockError, setLockError] = useState('');
 
   // Admin lock/unlock -> POST /api/chatroom/lock_room (canEnterRoom enforces it).
   // Replaces the legacy ?roomlocked= page-reload link.
   const toggleLock = async () => {
     const next = roomLocked ? 0 : 1;
+    setLockError('');
     try {
       const res = await fetch('/api/chatroom/lock_room', {
         method: 'POST',
@@ -20,12 +22,14 @@ export default function Room({ data }) {
         credentials: 'same-origin',
         body: JSON.stringify({ room_id: room.node_id, locked: next }),
       });
-      if (res.ok) {
-        const d = await res.json();
+      const d = await res.json();
+      if (res.ok && d.success) {
         setRoomLocked(d.roomlocked ? 1 : 0);
+      } else {
+        setLockError(d.error || `Could not ${next ? 'lock' : 'unlock'} the room`);
       }
     } catch (e) {
-      // leave state unchanged on failure
+      setLockError(`Could not ${next ? 'lock' : 'unlock'} the room: ${e.message}`);
     }
   };
 
@@ -48,6 +52,7 @@ export default function Room({ data }) {
           >
             {roomLocked ? 'unlock' : 'lock'}
           </button>
+          {lockError && <span role="alert"> {lockError}</span>}
         </div>
       )}
 

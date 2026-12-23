@@ -155,6 +155,31 @@ describe('textUtils', () => {
       expect(decodeHtmlEntities(input)).toBe(input)
     })
 
+    it('decodes once only: escaped entities stay readable as text (#4590)', () => {
+      expect(decodeHtmlEntities('&amp;lt;b&amp;gt;')).toBe('&lt;b&gt;')
+      expect(decodeHtmlEntities('&amp;amp;')).toBe('&amp;')
+    })
+
+    it('knows the accented, Greek and punctuation names', () => {
+      expect(decodeHtmlEntities('&eacute;&Uuml;&yuml;&nbsp;')).toBe('\u00e9\u00dc\u00ff\u00a0')
+      expect(decodeHtmlEntities('&Alpha;&Omega;&alpha;&sigmaf;&sigma;&omega;')).toBe('\u0391\u03a9\u03b1\u03c2\u03c3\u03c9')
+      expect(decodeHtmlEntities('&mdash;&hellip;&euro;&hearts;')).toBe('\u2014\u2026\u20ac\u2665')
+    })
+
+    it('leaves what it does not know alone', () => {
+      expect(decodeHtmlEntities('&bogus; &constructor; &#0; &#x110000;')).toBe('&bogus; &constructor; &#0; &#x110000;')
+    })
+
+    it('works without a DOM', () => {
+      const { createElement } = document
+      document.createElement = () => { throw new Error('no DOM') }
+      try {
+        expect(decodeHtmlEntities('caf&eacute;')).toBe('caf\u00e9')
+      } finally {
+        document.createElement = createElement
+      }
+    })
+
     it('handles entities in URLs', () => {
       const input = 'http://example.com?foo=bar&amp;baz=qux'
       const expected = 'http://example.com?foo=bar&baz=qux'

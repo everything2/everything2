@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, act } from '@testing-library/react';
 import { renderWithProviders, createMockUser, createMockGuest } from '../test-utils';
 import E2ReactRoot from './E2ReactRoot';
 
@@ -10,7 +10,7 @@ jest.mock('./Nodelets/Developer', () => () => null);
 jest.mock('./Nodelets/NewWriteups', () => () => null);
 jest.mock('./Nodelets/RecommendedReading', () => () => null);
 jest.mock('./Nodelets/ReadThis', () => () => null);
-jest.mock('./Nodelets/NewLogs', () => () => null);
+jest.mock('./Nodelets/NewLogs', () => ({ newLogs }) => <p>{newLogs.length} logs</p>);
 jest.mock('./Nodelets/RandomNodes', () => () => null);
 jest.mock('./Nodelets/SignIn', () => () => null);
 jest.mock('./Nodelets/NeglectedDrafts', () => () => null);
@@ -25,7 +25,7 @@ jest.mock('./Nodelets/FavoriteNoders', () => () => null);
 jest.mock('./Nodelets/PersonalLinks', () => () => null);
 jest.mock('./Nodelets/CurrentUserPoll', () => () => null);
 jest.mock('./Nodelets/UsergroupWriteups', () => () => null);
-jest.mock('./Nodelets/OtherUsers', () => () => null);
+jest.mock('./Nodelets/OtherUsers', () => ({ otherUsersData }) => otherUsersData ? <p>room {otherUsersData.currentRoomId}</p> : null);
 jest.mock('./Nodelets/Chatterbox', () => () => null);
 jest.mock('./Nodelets/Messages', () => () => null);
 jest.mock('./Nodelets/Notifications', () => () => null);
@@ -283,6 +283,35 @@ describe('E2ReactRoot Component', () => {
       global.e2.quickRefSearchTerm = '';
       render(<E2ReactRoot />);
       // Component should handle empty search
+    });
+  });
+
+  describe('Other Users', () => {
+    // Create Room and the Decloaker send what the server said about who is where
+    it('follows a change made elsewhere on the page', async () => {
+      global.e2.user = createMockUser();
+      global.e2.nodeletorder = ['other_users'];
+      global.e2.otherUsersData = { currentRoomId: 0, rooms: [] };
+      const { unmount } = render(<E2ReactRoot />);
+      expect(await screen.findByText('room 0')).toBeInTheDocument();
+      const move = () => window.dispatchEvent(new CustomEvent('e2:otherUsersUpdate', {
+        detail: { success: 1, otherUsersData: { currentRoomId: 555, rooms: [] } },
+      }));
+      act(() => { move(); });
+      expect(screen.getByText('room 555')).toBeInTheDocument();
+      unmount();
+      expect(move).not.toThrow();
+    });
+  });
+
+  describe('New Logs', () => {
+    it('gets its own list, not the one New Writeups has', async () => {
+      global.e2.user = createMockUser();
+      global.e2.nodeletorder = ['new_logs'];
+      global.e2.newWriteups = [];
+      global.e2.newLogs = [{ node_id: 1 }, { node_id: 2 }];
+      render(<E2ReactRoot />);
+      expect(await screen.findByText('2 logs')).toBeInTheDocument();
     });
   });
 });

@@ -24,7 +24,7 @@ sub buildReactData
     $year += 1900;
 
     # Get back_to_year parameter (default to 5 years ago)
-    my $back_to_year = int($REQUEST->param("y") || ($year - 5));
+    my $back_to_year = $REQUEST->int_param('y', $year - 5);
 
     # Minimum year is 1999
     $back_to_year = 1999 if $back_to_year < 1999;

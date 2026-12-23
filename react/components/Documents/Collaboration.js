@@ -16,6 +16,7 @@ import ConfirmActionModal from '../ConfirmActionModal'
 const Collaboration = ({ data }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
 
   if (!data) return null
 
@@ -34,6 +35,8 @@ const Collaboration = ({ data }) => {
 
   const handleDelete = async () => {
     setIsDeleting(true)
+    setDeleteError(null)
+    let problem = 'The collaboration could not be deleted. Please try again.'
     // Delete via the collaborations API (was op=nuke). #4335 Phase 2.
     try {
       const res = await fetch(`/api/collaborations/${collaboration.node_id}/action/delete`, {
@@ -47,9 +50,11 @@ const Collaboration = ({ data }) => {
         window.location.href = '/node/1256403'
         return
       }
+      problem = data?.error || problem
     } catch (err) {
       // fall through to re-enable the control
     }
+    setDeleteError(problem)
     setIsDeleting(false)
   }
 
@@ -117,7 +122,7 @@ const Collaboration = ({ data }) => {
             ) : null}
             {user.is_admin ? (
               <button
-                onClick={() => setShowDeleteModal(true)}
+                onClick={() => { setDeleteError(null); setShowDeleteModal(true) }}
                 className="collab__delete-btn"
               >
                 <FaTrash className="collab__icon-mr" />
@@ -210,7 +215,7 @@ const Collaboration = ({ data }) => {
         onClose={() => setShowDeleteModal(false)}
         onConfirm={handleDelete}
         title="Delete Collaboration"
-        message={`Do you really want to delete this collaboration "${collaboration.title}"? This action cannot be undone.`}
+        message={deleteError || `Do you really want to delete this collaboration "${collaboration.title}"? This action cannot be undone.`}
         confirmLabel="Delete"
         confirmStyle="danger"
         isSubmitting={isDeleting}

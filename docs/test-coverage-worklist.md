@@ -7,28 +7,31 @@
 > the next places to add tests are in "Current state" below; sections 1–4 are the July 2026 working
 > record.
 
-## Current state (2026-12-19)
+## Current state (2026-12-22)
 
-Counts are of tracked files (`git ls-files`); recount commands are in the bullets.
+Counts are of the working tree; recount commands are in the bullets.
 
-**Perl (`t/*.t`): 296 files.**
-- 65 go through the real route: 52 with `Plack::Test` against `app.psgi`, 13 more over HTTP to the dev
-  container (`LWP::UserAgent`/`HTTP::Tiny`).
-- 127 call controllers directly with the shared `t/lib/MockRequest.pm`; about two dozen define their
-  own mock packages instead.
+**Perl (`t/*.t`): 318 files.** The nets under the controller and API work, all through the real route
+(`t/lib/TestRoute.pm` → `app.psgi`):
+- `t/315_staff_pages_and_apis.t` — every restricted/oppressor page as guest, member, chanop, editor
+  and admin, and the same five against each API behind those pages. **Moving a staff page's data to an
+  API? Add the API to its table.**
+- `t/319_public_pages_load.t` — every other page loads as guest, member and admin. The members-only
+  and staff-only ones are listed by name, so a page can't change audience unnoticed.
+- `t/318_write_apis_real_route.t` — XP recalculation, suspensions, e2node tools, reparenting,
+  favorites, blocking, guest likes, grants.
+- `t/316_datastash_generators.t` — every `Everything::DataStash` generator runs and returns what its
+  readers expect. `t/317_html_screen.t` — the HTML screen. `t/314_shared_helpers.t` — shared helpers.
 
-**APIs: 134 modules in `ecore/Everything/API/`** (133 routed + the empty `catchall`).
-- 133 have some Perl test, but only about 30 have a real-route test (request → `app.psgi` → response).
-- Of the 104 without one, 48 write to the database, and 28 of those have no Playwright spec either.
-  The economy endpoints are in that set (sanctify, xp, superbless, suspension); `giftshop` is the
-  exception with real-route tests (`t/263`, `t/271`).
+**APIs: 134 modules in `ecore/Everything/API/`** (133 routed + the empty `catchall`). All have some
+Perl test. The rest of the database-writing APIs with only a mock-request test are the next ones to
+move to the real route.
 
 **React Documents (`react/components/Documents/`): 235 components.**
-- 79 have interaction tests (`<Name>.test.js` or `<Name>.*.test.js` uses `fireEvent`/`userEvent`);
-  156 are render-only; none are untested.
-- 53 render-only components call `fetch(` (list in §3b). 27 of them send POST/PUT/DELETE; those are the
-  #4779 set. #4779's list is slightly stale: `E2GiftShop`, `SignUp` and `WheelOfSurprise` now have
-  interaction tests, and `MyAchievements` (which now posts) is missing from it.
+- 105 have interaction tests (`<Name>.test.js` or `<Name>.*.test.js` uses `fireEvent`/`userEvent`);
+  none are untested.
+- Every Document that sends a write now has submit → result → error tests (#4779). About 25 that only
+  load data on mount are still render-only (list in §3b).
 
 **Playwright (`tests/e2e/`): 109 spec files.**
 - 42 `waitForTimeout` calls remain (fixed sleeps; replace with `expect(...).toBeVisible()`-style waits).
@@ -36,23 +39,14 @@ Counts are of tracked files (`git ls-files`); recount commands are in the bullet
   (`loginAs*`), and nothing reuses a `storageState`, so login time is paid per test.
 - #4856 tracks the 11 skipped tests.
 
-**Cron:** `Everything::DataStash` has 22 generators; 11 are not referenced by any `t/` file (eight of the
-nine `editing_*` content reports, `bestrecentnodes`, `creamofthecool`, `uservarsstats`). The
-`iqm-recalc` job is registered in `t/128_cron_schedule.t` but its work is untested.
+**Cron:** all 22 `Everything::DataStash` generators run in `t/316`. The `iqm-recalc` job is registered in
+`t/128_cron_schedule.t` but its work is untested.
 
 ### Where to add tests next
-1. **Real-route tests for the economy write APIs** — sanctify, xp, superbless, suspension (then the
-   rest of the 28 DB-writing APIs with neither a real-route test nor an e2e spec). Template:
-   `t/263_giftshop_amounts.t` (Plack::Test against `app.psgi` with seeded users).
-2. **A datastash generator smoke test** — one `t/` file that runs every `Everything::DataStash::*`
-   generator against the seeded dev DB and checks it returns well-formed data, covering the 11
-   untested generators in one pass (and the IQM recalculation job alongside it).
-3. **A restricted-page API access matrix** — for every restricted/oppressor superdoc whose React page
-   reads through an API, one table-driven test asserting guest / user / editor / admin outcomes on
-   that API, so a page's gate and its API's gate can't drift apart.
-4. **#4779 mutation tests** — submit → result → error jest tests for the 27 render-only Documents that
-   write (templates: `TheOldHookedPole.test.js`, `EverythingsMostWanted.test.js`).
-5. **Playwright speed/stability** — a shared `storageState` per test user, and the 42 fixed sleeps.
+1. **Real-route tests for the remaining write APIs** that only have mock-request tests. Templates:
+   `t/318_write_apis_real_route.t`, `t/263_giftshop_amounts.t`.
+2. **Load → empty → error jest tests** for the ~25 Documents in §3b that fetch on mount.
+3. **Playwright speed/stability** — a shared `storageState` per test user, and the 42 fixed sleeps.
 
 **Purpose:** The checklist that (a) captures the controller→React-routing gap, (b) builds the
 "before/after" test net that lets us flip pages to the client router fast and safely, and (c)
@@ -173,22 +167,16 @@ that matters for an API-first site). After e2e dedupe the true fetch-gap is **�
 - [x] `UnimplementedPage` (3 tests: identity echo, encoded GitHub issue link, missing-data degrade)
 
 ### 3b. Render-only but calls `fetch(` (untested API interaction) — HIGH
-**Recomputed 2026-12-19** (component has no `fireEvent`/`userEvent` in `<Name>.test.js` or its
-`<Name>.*.test.js` siblings, and the component calls `fetch(`): **53**. Since 2026-12-05
-`E2GiftShop`, `SignUp`, `SilverTrinkets` and `WheelOfSurprise` gained interaction tests;
-`MyAchievements` and `OnlineOnlyMsg` joined the set. Many pure-gate conversions moved data loading
-into React, so report pages now fetch on mount. Current list:
-AltarOfSacrifice, BetweenTheCracks, CajaDeArena, Collaboration, ContentReports, CoolArchive,
-CostumeRemover, CreateRoom, DebatecommentEdit, Decloaker, DisplayCategories, Document,
-E2clientEdit, EditWeblogMenu, EverythingDataPages,
-EverythingPollArchive, EverythingPollCreator, EverythingPollDirectory, EverythingSRichestNoders,
-EverythingStatistics, EverythingUserPoll, EverythingsBestUsers, EverythingsBestWriteups,
-EverythingsBiggestStars, HomenodeInspector, KlaprothVanLines, LevelDistribution, MyAchievements,
-MyBigWriteupList, NewUserImages, NodeBackup, NodeParameterEditor, NodesOfTheYear, OnlineOnlyMsg,
-PageOfCool, PodcastEdit, PopularRegistries, QuickRename, RecalculateXp, RecentRegistryEntries,
-RecordingEdit, RegistryInformation, Room, SiteTrajectory, SuspensionInfo, TheCostumeShop,
-TheNodeshellHopper, UserDisplay, UserSearch, UserStatistics, Usergroup, VotingExperienceSystem,
-WriteupsByType.
+**Recomputed 2026-12-22** (component has no `fireEvent`/`userEvent` in `<Name>.test.js` or its
+`<Name>.*.test.js` siblings, and the component calls `fetch(`): 27, down from 53. None of them saves
+anything on a click; `MyAchievements` posts its check on mount and has tests for that. The rest load
+data on mount:
+BetweenTheCracks, CajaDeArena, ContentReports, CoolArchive, DisplayCategories, EverythingDataPages,
+EverythingPollArchive, EverythingSRichestNoders, EverythingStatistics, EverythingsBestUsers,
+EverythingsBestWriteups, EverythingsBiggestStars, HomenodeInspector, LevelDistribution,
+MyAchievements, MyBigWriteupList, NodesOfTheYear, OnlineOnlyMsg, PageOfCool, PopularRegistries,
+RecentRegistryEntries, RegistryInformation, SiteTrajectory, UserSearch, UserStatistics,
+VotingExperienceSystem, WriteupsByType.
 
 *(The 2026-07-05 list — AdminBestowTool, E2Bouncer, MessageInbox, Settings, SpamCannon, UserEdit,
 Registry, etc. — has since gained interaction tests.)*
@@ -218,7 +206,7 @@ Registry, etc. — has since gained interaction tests.)*
 - [x] `Registry` (4, `.interaction.`) — guest gate; submit → `/action/submit`; delete-own (confirm) → `/action/delete`; admin_delete
 - [x] `CategoryEdit` (2, `.interaction.`) — remove_member; update_meta (public → author_user = guest id)
 
-**True remaining jest gap ≈ 39** after this batch *(2026-07-05; see the 2026-12-19 recount above — 53, with a different mix)*. **Next tier:** `NodeParameterEditor`, `CreateRoom`,
+**True remaining jest gap ≈ 39** after this batch *(2026-07-05; see the 2026-12-22 recount above)*. **Next tier:** `NodeParameterEditor`, `CreateRoom`,
 `QuickRename`, `RecalculateXp`, `MagicalWriteupReparenter`, `Collaboration` (single-action), the poll
 family (`EverythingPollCreator`/`EverythingPollArchive`), `SignUp` (jest side — e2e-covered).
 
@@ -298,7 +286,7 @@ signup-confirm e2e; validates client-side gates before the network + the reset-r
 ### Still TODO (documented, not yet written)
 - Gap C: ~~writeups_by_type~~ done; parametric pagination-parity spec (ugma pages, who_killed_what, homenode_inspector…) still open
 - Gap D: ~~reputation_graph?id, show_user_vars?username~~ done; ip_hunter / node_parameter_editor / the_borg_clinic deep-links still open
-- Jest §3b: 53 fetch-driven render-only components (recomputed 2026-12-19, see §3b) (next tier: MessageInbox, Settings, UserEdit,
+- Jest §3b: 27 fetch-driven render-only components (recomputed 2026-12-22, see §3b) (next tier: MessageInbox, Settings, UserEdit,
   E2Poll, SpamCannon — see §3b "Suggested next tier by value")
 - ~~Pre-existing e2e failure: `bookmark-notification.spec.js`~~ **RESOLVED (Jay's call, 2026-07-05):**
   a writeup isn't bookmarkable (writeup/draft nodetypes carry `disable_bookmark=1`), so bookmarking a

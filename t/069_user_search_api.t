@@ -87,6 +87,12 @@ sub param {
 
 package main;
 
+# The mock request takes its parameters from whichever MockCGI a test sets
+{
+    no warnings 'redefine';
+    *MockRequest::param = sub { my ($self, $name) = @_; return $self->cgi->param($name) };
+}
+
 #############################################################################
 # Test: Basic routes check
 #############################################################################

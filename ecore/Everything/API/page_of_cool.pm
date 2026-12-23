@@ -39,8 +39,8 @@ sub list_coolnodes {
     my ($self, $REQUEST) = @_;
 
     my $DB = $self->DB;
-    my $limit = int($REQUEST->param('limit') || 50);
-    my $offset = int($REQUEST->param('offset') || 0);
+    my $limit = $REQUEST->int_param('limit', 50);
+    my $offset = $REQUEST->int_param('offset', 0);
 
     # Sanity checks
     $limit = 50 if $limit < 1 || $limit > 100;

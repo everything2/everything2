@@ -87,6 +87,16 @@ sub feed_req {
     # code concatenated $XG->title(...) . $XG->link(...) with '.', stringifying
     # them before $XG->item() so item() escaped the whole thing to &lt;title&gt;.
     unlike($r->[1], qr/&lt;title&gt;/, 'podcast item children are real XML, not escaped');
+
+    # Each episode carries the date it was published, in UTC
+    my $id = 990_000_889;
+    my $clear = sub { $DB->sqlDelete('podcast', "podcast_id=$id"); $DB->sqlDelete('node', "node_id=$id"); };
+    $clear->();
+    $DB->sqlInsert('node', { node_id => $id, title => 'Test episode', type_nodetype => $DB->getType('podcast')->{node_id}, author_user => 113 });
+    $DB->sqlInsert('podcast', { podcast_id => $id, link => 'https://example.com/e.mp3', description => 'x', pubdate => '2013-10-29 14:05:06' });
+    my $body = eval { $page->display(feed_req())->[1] } // '';
+    $clear->();
+    like($body, qr{<guid>https://example.com/e.mp3</guid>.*?<pubDate>Tue, 29 Oct 2013 14:05:06 \+0000</pubDate>}s, "podcast: the episode's own date");
 }
 
 # --- Every feed is well-formed XML, whatever the request or stored names hold ---

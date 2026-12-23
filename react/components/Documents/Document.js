@@ -281,7 +281,7 @@ const WeblogModal = ({ nodeId, nodeTitle, onClose }) => {
 
           {isLoading ? (
             <p className="document-modal__help-text">Loading available groups...</p>
-          ) : availableGroups.length === 0 ? (
+          ) : availableGroups.length === 0 && actionStatus?.type === 'error' ? null : availableGroups.length === 0 ? (
             <p className="document-modal__help-text">
               You don't have permission to post to any usergroup weblogs.
             </p>

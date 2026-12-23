@@ -286,6 +286,7 @@ a.penny-jar__btn--give,
 a.podcast-edit__submit-button,
 a.podcast__download-link,
 a.poll-creator__submit-btn,
+a.poll-directory__action-btn,
 a.poll-display__vote-btn,
 a.recording-edit__submit-button,
 a.recording__download-link,
@@ -1519,7 +1520,7 @@ border-bottom: 1px solid;
 display: flex;
 flex-wrap: wrap;
 align-items: baseline;
-gap: 4px 12px;
+gap: 4px 5px;
 padding: 2px 0;
 }
 .wu_header .wu_type {
@@ -1656,7 +1657,7 @@ flex-shrink: 0;
   }
   .wu_header {
     padding: 0 !important;
-    gap: 4px 8px !important;
+    gap: 4px 5px !important;
   }
 
   /* Writeup footer padding on mobile - match header spacing */
@@ -25282,6 +25283,11 @@ a.node-toolset__btn {
 /* ==========================================================================
    Document - Document display and edit page
    ========================================================================== */
+
+/* The page title already has a line under it (#4577) */
+.document-page .content {
+  border-top: 0;
+}
 
 .document-page__action-bar {
   display: flex;

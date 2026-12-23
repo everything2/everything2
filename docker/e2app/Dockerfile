@@ -100,4 +100,6 @@ CMD ["/etc/everything/apache2_wrapper.rb"]
 # so only local builds run webpack here; a failure must fail the build (#4599).
 FROM final AS dev
 RUN /usr/bin/npx webpack --config etc/webpack.config.js --mode=development
-RUN git -C /var/everything rev-parse HEAD > /etc/everything/last_commit
+# devbuild.sh passes the commit: in a git worktree, .git only points at the main checkout
+ARG GIT_COMMIT=""
+RUN echo "${GIT_COMMIT:-$(git -C /var/everything rev-parse HEAD)}" > /etc/everything/last_commit

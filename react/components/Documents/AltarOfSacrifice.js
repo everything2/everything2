@@ -122,7 +122,7 @@ const StepSelect = ({
   nodeId,
   authorId,
   authorName,
-  writeups,
+  writeups: listed,
   total,
   page,
   perPage,
@@ -130,6 +130,10 @@ const StepSelect = ({
   reason,
   setReason
 }) => {
+  // Those already removed, when some of the others couldn't be
+  const [removed, setRemoved] = useState([])
+  const writeups = listed.filter((w) => !removed.includes(w.node_id))
+
   // Track which writeups to remove (checked = remove)
   const [selectedForRemoval, setSelectedForRemoval] = useState(
     () => new Set(writeups.map(w => w.node_id))
@@ -189,6 +193,17 @@ const StepSelect = ({
       })
       const data = await res.json()
       if (!data.success) throw new Error(data.error || 'Removal failed')
+      if (data.skipped?.length) {
+        const nameOf = (id) => listed.find((w) => w.node_id === id)?.title || `writeup ${id}`
+        setRemoved([...removed, ...data.removed])
+        selectNone()
+        setRemoveAll(false)
+        setError(`Removed ${data.removed_count}. Not removed: ` +
+          data.skipped.map((s) => `${nameOf(s.node_id)} (${s.reason})`).join(', '))
+        setIsSubmitting(false)
+        setShowConfirmModal(false)
+        return
+      }
       window.location.reload() // writeups are now drafts; reload to reflect
     } catch (err) {
       setError(err.message)
@@ -209,7 +224,7 @@ const StepSelect = ({
         </h3>
 
         <p className="altar__summary">
-          Showing {writeups.length} of {total} total writeups.
+          Showing {writeups.length} of {total - removed.length} total writeups.
           {' '}{count} selected for removal.
         </p>
 
@@ -296,7 +311,7 @@ const StepSelect = ({
             onClick={handleSubmitClick}
             className="altar__btn--danger"
             title="Remove these writeups"
-            disabled={selectedForRemoval.size === 0}
+            disabled={count === 0}
           >
             Let the axe fall
           </button>
@@ -309,7 +324,7 @@ const StepSelect = ({
         onClose={() => setShowConfirmModal(false)}
         onConfirm={handleConfirmRemoval}
         title="Confirm Removal"
-        message={`Do you really want to return ${selectedForRemoval.size} writeup${selectedForRemoval.size !== 1 ? 's' : ''} to draft status? This will remove them from public view.`}
+        message={`Do you really want to return ${count} writeup${count !== 1 ? 's' : ''} to draft status? This will remove them from public view.`}
         confirmLabel="Let the axe fall"
         confirmStyle="danger"
         isSubmitting={isSubmitting}

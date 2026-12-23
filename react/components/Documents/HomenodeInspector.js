@@ -2,15 +2,15 @@ import React, { useState, useEffect, useMemo } from 'react'
 
 // Copy for the API error states (#4526): the server ships { state }, React owns the words.
 const ERROR_COPY = {
-  admin: 'This page is restricted to administrators.',
+  editor: 'This page is restricted to editors.',
   param: 'Parameter error'
 }
 
 /**
- * HomenodeInspector - Inspect user homenodes for spam (admin).
+ * HomenodeInspector - Inspect user homenodes for spam (editors).
  *
  * Fully client-resolved (#4526): the Page is a pure gate. This reads the filters off the URL and
- * fetches GET /api/homenode_inspector (which enforces the admin gate + runs the query). The filter
+ * fetches GET /api/homenode_inspector (which enforces the editor gate + runs the query). The filter
  * form + pagination navigate by query param (full page load, node preserved); read back on mount.
  */
 const HomenodeInspector = () => {

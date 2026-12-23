@@ -65,7 +65,7 @@ const AYearAgoToday = ({ data }) => {
                 {hasPrev ? (
                   pageLink(`${startat - perPage}-${startat}`, { yearsago, startat: startat - perPage })
                 ) : (
-                  <span>{startat - perPage}-{startat}</span>
+                  <span>(start of list)</span>
                 )}
               </td>
               <td width="50%" className="year-ago-today__pagination-cell">

@@ -301,7 +301,8 @@ sub admin_delete {
     "from_user = $target_user_id AND for_registry = $registry_id"
   );
 
-  unless ($deleted) {
+  # DBI answers a delete that matched nothing with "0E0", which is true
+  unless (int($deleted || 0)) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'Entry not found or already deleted'

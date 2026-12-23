@@ -7,6 +7,7 @@ extends 'Everything::Page';
 with 'Everything::Security::NoGuest';
 
 use Everything::Constants;
+use Everything::Node::stylesheet;
 
 ## no critic (RegularExpressions RequireExtendedFormatting RequireLineBoundaryMatching RequireDotMatchAnything)
 ## no critic (ValuesAndExpressions ProhibitMagicNumbers)
@@ -153,7 +154,7 @@ sub buildReactData
     my $csr = $DB->sqlSelectMany(
       'node_id, title',
       'node',
-      "type_nodetype=" . $stylesheet_type->{node_id} . " AND title NOT IN ('basesheet', 'print', 'ResponsiveBase', 'Responsive2')",
+      "type_nodetype=" . $stylesheet_type->{node_id} . ' AND title NOT IN (' . join(',', map { $DB->quote($_) } Everything::Node::stylesheet->not_themes) . ')',
       'ORDER BY title'
     );
 

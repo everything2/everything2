@@ -11,14 +11,9 @@ const NewLogs = (props) => {
   })}
   </ul>
   <ul className="infolist">{
-    (props.newWriteups.length === 0)?(<em>No logs!</em>):(
-      props.newWriteups.filter((entry) => {return entry.is_log }).map((entry,index) => {
-        if(index < props.limit)
-        {
-          return <WriteupEntry entry={entry} key={"nl_"+entry.node_id} mode="full" />
-        }
-      })
-    )
+    props.newLogs.length === 0
+      ? <em>No logs!</em>
+      : props.newLogs.map((entry) => <WriteupEntry entry={entry} key={"nl_"+entry.node_id} mode="full" />)
   }</ul>
 
   {/* Note that 1871573 is the "log" writeuptype */}

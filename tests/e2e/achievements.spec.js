@@ -33,6 +33,9 @@ test('votes and My Achievements award achievements', async ({ browser }) => {
   let made
   let nodelets
 
+  const FORGET_XP_ACHIEVEMENTS = '$DB->sqlDelete("achieved", "achieved_user=$w->{node_id} AND achieved_achievement IN (" . ' +
+    'join(",", map { $DB->getNode($_, "achievement")->{node_id} } qw(experience01000 experience10000 experience50000)) . ")");'
+
   const cleanup = async () => {
     if (nodelets && !nodelets.includes(NOTIFICATIONS_NODELET)) {
       await writer.page.request.post('/api/nodelets', { data: { nodelet_ids: nodelets } }).catch(() => {})
@@ -44,7 +47,7 @@ test('votes and My Achievements award achievements', async ({ browser }) => {
       `for my $id (${made.writeup}, ${made.e2node}) { my $n = $DB->getNodeById($id, "force") or next; $DB->nukeNode($n, -1, 1, 1) } ` +
       `my $w = $DB->getNode("${WRITER}", "user"); my $r = $DB->getNode("${READER}", "user"); ` +
       `my $ach = $DB->getNode("achievement", "notification"); ` +
-      `$DB->sqlDelete("achieved", "achieved_user=$w->{node_id} AND achieved_achievement IN (" . join(",", map { $DB->getNode($_, "achievement")->{node_id} } qw(experience01000 experience10000 experience50000)) . ")"); ` +
+      `${FORGET_XP_ACHIEVEMENTS} ` +
       `$DB->sqlDelete("notified", "user_id=$w->{node_id} AND notification_id=$ach->{node_id}"); ` +
       `my $v = Everything::getVars($w); my $s = ${JSON.stringify(made.settings)}; ` +
       `if (length $s) { $v->{settings} = $s } else { delete $v->{settings} } Everything::setVars($w, $v); ` +
@@ -82,6 +85,8 @@ test('votes and My Achievements award achievements', async ({ browser }) => {
       `my $v = Everything::getVars($w); my $old = $v->{settings} // ""; ` +
       `print "made=$e:$wu:$w->{experience}:$r->{votesleft}:", encode_json([$old]); ` +
       `my $ach = $DB->getNode("achievement", "notification"); $v->{settings} = encode_json({ notifications => { $ach->{node_id} => 1 } }); Everything::setVars($w, $v); ` +
+      // the daily job (t/279 runs it) may have awarded them already (#4913)
+      `${FORGET_XP_ACHIEVEMENTS} ` +
       `$w->{experience} = 999; $DB->updateNode($w, -1); $r->{votesleft} = 10; $DB->updateNode($r, -1)'`,
       `gives ${WRITER} a writeup and 999 XP and turns on their achievement notification; gives ${READER} 10 votes`,
       { result: () => 'done' })

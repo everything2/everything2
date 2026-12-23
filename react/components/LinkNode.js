@@ -3,31 +3,7 @@ import React from 'react'
 // Helper to decode HTML entities (numeric and named) to actual characters
 // This is needed because node titles may contain entities like &#9608; (█)
 // which must be decoded before URL encoding
-const decodeHtmlEntities = (str) => {
-  if (!str || typeof str !== 'string') return str
-
-  // First decode numeric entities (&#NNN; or &#xHH;)
-  let decoded = str.replace(/&#(\d+);/g, (match, dec) => {
-    return String.fromCodePoint(parseInt(dec, 10))
-  }).replace(/&#x([0-9A-Fa-f]+);/g, (match, hex) => {
-    return String.fromCodePoint(parseInt(hex, 16))
-  })
-
-  // Decode common named entities
-  const namedEntities = {
-    '&amp;': '&',
-    '&lt;': '<',
-    '&gt;': '>',
-    '&quot;': '"',
-    '&apos;': "'",
-    '&nbsp;': '\u00A0'
-  }
-  for (const [entity, char] of Object.entries(namedEntities)) {
-    decoded = decoded.split(entity).join(char)
-  }
-
-  return decoded
-}
+import { decodeHtmlEntities } from '../utils/textUtils'
 
 // Note: nodeType and titleAttr are destructured but intentionally handled specially -
 // this prevents React warnings when parent components pass these as props

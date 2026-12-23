@@ -22,6 +22,14 @@ sub doctext
   return $self->NODEDATA->{doctext};
 }
 
+# Who edits it on its page and through /api/documents: editors, and whoever wrote it
+sub can_edit
+{
+  my ($self, $user) = @_;
+  return 0 if $user->is_guest;
+  return ($user->is_editor || $self->author_user == $user->node_id) ? 1 : 0;
+}
+
 sub field_whitelist
 {
   my ($self, $user) = @_;

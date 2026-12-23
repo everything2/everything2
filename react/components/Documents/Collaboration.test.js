@@ -1,5 +1,5 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import Collaboration from './Collaboration'
 import fixture from '../../__fixtures__/pagestate/collaboration.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
@@ -18,5 +18,46 @@ describe('Collaboration (collaboration real pagestate fixture)', () => {
     render(<Collaboration data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
     spy.mockRestore()
     expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+  })
+})
+
+describe('deleting a collaboration', () => {
+  const { collaboration } = fixture.contentData
+  const page = (is_admin) => (
+    <Collaboration data={{ ...fixture.contentData, can_access: true, can_edit: true, user: { ...fixture.contentData.user, is_admin } }} />
+  )
+  const openAndConfirm = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  }
+  afterEach(() => { delete global.fetch })
+
+  it('is offered to admins only', () => {
+    const { rerender } = render(page(false))
+    expect(screen.queryByRole('button', { name: 'delete' })).toBeNull()
+    rerender(page(true))
+    expect(screen.getByRole('button', { name: 'delete' })).toBeInTheDocument()
+  })
+
+  it('asks first, and sends nothing when cancelled', () => {
+    global.fetch = jest.fn()
+    render(page(true))
+    fireEvent.click(screen.getByRole('button', { name: 'delete' }))
+    expect(screen.getByText(/Do you really want to delete/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a refusal', async () => ({ ok: true, json: async () => ({ success: 0, error: 'This collaboration cannot be deleted' }) }), /cannot be deleted/],
+    ['a dropped connection', async () => { throw new Error('offline') }, /could not be deleted/]
+  ])('says why after %s, and can be tried again', async (_what, answer, message) => {
+    global.fetch = jest.fn(answer)
+    render(page(true))
+    openAndConfirm()
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(global.fetch).toHaveBeenCalledWith(
+      `/api/collaborations/${collaboration.node_id}/action/delete`, expect.objectContaining({ method: 'POST' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled())
   })
 })

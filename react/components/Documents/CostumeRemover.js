@@ -29,6 +29,7 @@ const CostumeRemover = ({ data }) => {
     setResults([])
 
     const newResults = []
+    const failed = []
 
     for (const username of usersToProcess) {
       try {
@@ -47,12 +48,14 @@ const CostumeRemover = ({ data }) => {
             message: result.message,
           })
         } else {
+          failed.push(username)
           newResults.push({
             type: 'error',
             message: result.error || `Failed to remove costume from ${username}`,
           })
         }
       } catch (err) {
+        failed.push(username)
         newResults.push({
           type: 'error',
           message: `Failed to connect to server for ${username}`,
@@ -63,10 +66,8 @@ const CostumeRemover = ({ data }) => {
     setResults(newResults)
     setProcessing(false)
 
-    // Clear the input fields on success
-    if (newResults.some(r => r.type === 'success')) {
-      setUsernames(['', '', '', '', ''])
-    }
+    // Clear the names that are done; the rest stay to be corrected
+    setUsernames([...failed, '', '', '', '', ''].slice(0, 5))
   }, [usernames])
 
   return (

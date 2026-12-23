@@ -1691,14 +1691,14 @@ curl -X DELETE https://everything2.com/api/autosave/456 \
 
 ### POST /api/documents/:id
 
-Updates the `doctext` of a document-family node. Body: `{ "doctext": "..." }`. Logged-in users only (401 for guests). Editors may edit any document type; authors may edit their own documents except `oppressor_*` types. Returns `{success: 1, document: {node_id, title, doctext}}`; errors are 200 with `{success: 0, error}` (`Document not found`, `Permission denied`, `Missing doctext`).
+Updates the `doctext` of a document-family node. Body: `{ "doctext": "..." }`. Logged-in users only (401 for guests). For `document`, `edevdoc` and `oppressor_document` nodes; anything else is `Document not found` (drafts, writeups and the like have endpoints of their own). Editors may edit any of them; authors may edit their own, except an `oppressor_document`. Returns `{success: 1, document: {node_id, title, doctext}}`; errors are 200 with `{success: 0, error}` (`Document not found`, `Permission denied`, `Missing doctext`).
 
 Related single-type editors (all logged-in, gated by the node's update permission; guests get 401, other errors are 200 `{success: 0, error}`):
 
 * **POST /api/e2clients/:id** — update an e2client: any of `title` (≤240), `version`, `homeurl`, `dlurl`, `clientstr` (≤255 each), `doctext`. `homeurl`/`dlurl` must be `http(s)://` addresses (`{success: 0, error}` otherwise).
-* **POST /api/podcasts/:id** — update a podcast: `title` (≤240), `link` (an `http(s)://` address), `description`, `pubdate`.
+* **POST /api/podcasts/:id** — update a podcast: `title` (≤240), `link` (an `http(s)://` address), `description`, `pubdate` (a real date, `YYYY-MM-DD` with an optional time).
 * **POST /api/recordings** — create a recording: `{ title (≤64), appears_in: <podcast id> }`; requires edit permission on the podcast.
-* **POST /api/recordings/:id** — update a recording: `title`, `link` (an `http(s)://` address), `read_by_name`, or `writeup_author` + `writeup_title` (resolves the writeup).
+* **POST /api/recordings/:id** — update a recording: `title`, `link` (an `http(s)://` address), `read_by_name`, or `writeup_author` + `writeup_title` (resolves the writeup; send both, or both empty to clear it).
 
 ## Messages
 
@@ -2684,9 +2684,13 @@ The guest "I like it!" button. **Guests only** (logged-in users are told to vote
 
 **Test Coverage: ✅ 100%** (1/1 endpoints tested - t/030_newwriteups_api.t)
 
+### /api/newwriteups/logs
+
+The New Logs nodelet's list, in the same form: the 20 most recent logs, including those hidden from New Writeups (where daylogs start). Junk ones are for editors only.
+
 ### /api/newwriteups
 
-Returns a JSON array of new writeups (a bare array, not wrapped in `{success}`), read from the `newwriteups` DataStash and filtered for the caller: it scans the first 40 stash entries, drops writeups by users the caller has unfavorited, and shows hidden (`notnew`) and junk writeups only to editors. Takes no parameters (the display count comes from the `num_newwus` preference on the client).
+Returns a JSON array of new writeups (a bare array, not wrapped in `{success}`), read from the `newwriteups` DataStash and filtered for the caller: the 40 most recent the caller may see. It leaves out writeups by users the caller has unfavorited, and shows hidden (`notnew`) and junk writeups only to editors. Takes no parameters (the display count comes from the `num_newwus` preference on the client).
 
 New writeups keys:
 * **node_id** - Node ID
@@ -4591,7 +4595,7 @@ Unless noted, these follow the 200 convention.
 | Endpoint | Access | Body / notes |
 |---|---|---|
 | `GET /api/suspension/user/:username` | chanops, editors, admins | A user's suspensions plus the types the caller may manage (chanops: chat/room/topic only) |
-| `POST /api/suspension/suspend` / `unsuspend` | chanops, editors, admins | `{ username, sustype_id }` (older-style 4xx errors) |
+| `POST /api/suspension/suspend` / `unsuspend` | chanops, editors, admins | `{ username, sustype_id }`, where `sustype_id` is a `sustype` node; lifting a suspension the user doesn't have is 200 `{success: 0, error: "Not suspended"}` (other errors are older-style 4xx) |
 | `POST /api/spamcannon` | editors | `{ recipients: [...] (≤20), message }` — send one message to several users |
 | `POST /api/superbless/grant_gp` | editors | `{ users: [{ username, amount }] }` |
 | `POST /api/superbless/grant_xp` / `grant_cools` / `fiery_hug` | admins | Same body shape (older-style 4xx errors) |
@@ -4633,7 +4637,7 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/everything_s_biggest_stars` | anyone | — |
 | `/api/everything_s_richest_noders` | admins | — |
 | `/api/everything_statistics` | admins | — |
-| `/api/homenode_inspector` | admins | `gonetime`, `goneunit`, `maxwus`, `showlength`, `extlinks`, `dotstoo`, `page` |
+| `/api/homenode_inspector` | editors | `gonetime`, `goneunit`, `maxwus`, `showlength`, `extlinks`, `dotstoo`, `page` |
 | `/api/ip_hunter` | admins | `hunt_name` or `hunt_ip` |
 | `/api/level_distribution` | anyone | — |
 | `/api/levels/get_levels` | anyone | `first_level` (0), `second_level` (12): whole numbers within ±9999, second ≥ first; at most 100 levels |

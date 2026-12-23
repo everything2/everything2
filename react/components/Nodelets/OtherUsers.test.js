@@ -272,5 +272,12 @@ describe('OtherUsers', () => {
         expect(cloakBox.checked).toBe(false) // reverted
       })
     })
+
+    test('takes newer data from elsewhere on the page (Create Room, the Decloaker)', () => {
+      const { rerender } = render(<OtherUsers otherUsersData={{ ...mockData, canCloak: true, isCloaked: false }} />)
+      expect(document.getElementById('otherusers-cloaked').checked).toBe(false)
+      rerender(<OtherUsers otherUsersData={{ ...mockData, canCloak: true, isCloaked: true }} />)
+      expect(document.getElementById('otherusers-cloaked').checked).toBe(true)
+    })
   })
 })

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import ParseLinks from '../ParseLinks'
 
+// Refusals come with an error status today, and may come as a 200 with success 0 (#3768)
+const accepted = (response, data) => response.ok && !data.error && data.success !== 0
+
 /**
  * SuspensionInfo - Manage user suspensions for Chanops, Editors, and Admins
  *
@@ -48,10 +51,10 @@ const SuspensionInfo = ({ user }) => {
       const response = await fetch(`/api/suspension/user/${encodeURIComponent(lookupUsername)}`)
       const data = await response.json()
 
-      if (response.ok) {
+      if (accepted(response, data)) {
         setLookupData(data)
       } else {
-        setError(data.error || 'Failed to fetch suspension info')
+        setError(data.message || data.error || 'Failed to fetch suspension info')
         setLookupData(null)
       }
     } catch (err) {
@@ -84,16 +87,16 @@ const SuspensionInfo = ({ user }) => {
 
       const data = await response.json()
 
-      if (response.ok) {
+      if (accepted(response, data)) {
         setSuccessMessage(data.message)
         // Refresh the data
         const refreshResponse = await fetch(`/api/suspension/user/${encodeURIComponent(lookupData.username)}`)
         const refreshData = await refreshResponse.json()
-        if (refreshResponse.ok) {
+        if (accepted(refreshResponse, refreshData)) {
           setLookupData(refreshData)
         }
       } else {
-        setError(data.error || 'Failed to suspend user')
+        setError(data.message || data.error || 'Failed to suspend user')
       }
     } catch (err) {
       setError('Network error: ' + err.message)
@@ -119,16 +122,16 @@ const SuspensionInfo = ({ user }) => {
 
       const data = await response.json()
 
-      if (response.ok) {
+      if (accepted(response, data)) {
         setSuccessMessage(data.message)
         // Refresh the data
         const refreshResponse = await fetch(`/api/suspension/user/${encodeURIComponent(lookupData.username)}`)
         const refreshData = await refreshResponse.json()
-        if (refreshResponse.ok) {
+        if (accepted(refreshResponse, refreshData)) {
           setLookupData(refreshData)
         }
       } else {
-        setError(data.error || 'Failed to unsuspend user')
+        setError(data.message || data.error || 'Failed to unsuspend user')
       }
     } catch (err) {
       setError('Network error: ' + err.message)

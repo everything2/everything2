@@ -33,10 +33,10 @@ describe('HomenodeInspector (fetch-driven)', () => {
     expect(container.querySelector('.homenode-inspector__options')).toBeTruthy()
   })
 
-  it('shows the admin gate message on the admin error state', async () => {
-    global.fetch = mockFetch({ success: 0, state: 'admin' })
+  it('says it is for editors when the API refuses', async () => {
+    global.fetch = mockFetch({ success: 0, state: 'editor' })
     const { container } = render(<HomenodeInspector />)
-    await waitFor(() => expect(container.textContent).toMatch(/restricted to administrators/i))
+    await waitFor(() => expect(container.textContent).toMatch(/restricted to (content )?editors/i))
   })
 
   it('shows the parameter-error message on the param error state', async () => {

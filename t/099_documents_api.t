@@ -95,29 +95,20 @@ if ($oppressor_doc) {
 }
 
 # ==========================================
-# Test: _is_document_type helper
+# Test: only the types whose pages edit here (#4666)
 # ==========================================
-subtest '_is_document_type helper' => sub {
-    plan tests => 4;
-
-    SKIP: {
-        skip "document node not found", 1 unless $document_node;
-        ok( $api->_is_document_type($document_node), 'document type is recognized as document' );
-    }
-
-    SKIP: {
-        skip "edevdoc node not found", 1 unless $edevdoc_node;
-        ok( $api->_is_document_type($edevdoc_node), 'edevdoc type is recognized as document (extends document)' );
-    }
-
-    SKIP: {
-        skip "oppressor_document node not found", 1 unless $oppressor_doc;
-        ok( $api->_is_document_type($oppressor_doc), 'oppressor_document type is recognized as document (extends document)' );
-    }
-
-    SKIP: {
-        skip "user node not found", 1 unless $user_node;
-        ok( !$api->_is_document_type($user_node), 'user type is NOT recognized as document' );
+subtest 'Other types built on document are not edited here' => sub {
+    my $root = $DB->getNode('root', 'user');
+    for my $type (qw(draft writeup superdoc stylesheet)) {
+        my $id = $DB->insertNode("docs api $type $$", $type, $root, { doctext => 'as it was' }, 1);
+        my $request = MockRequest->new(node_id => $root->{node_id}, title => 'root', nodedata => $root,
+            is_guest_flag => 0, is_admin_flag => 1, is_editor_flag => 1, request_method => 'POST',
+            postdata => { doctext => 'changed' });
+        my $result = $api->update($request, $id);
+        is($result->[1]{error}, 'Document not found', "$type: refused, for root too");
+        my $n = $DB->getNodeById($id, 'force');
+        is($n->{doctext}, 'as it was', "$type: unchanged");
+        $DB->nukeNode($n, -1, 1, 1);
     }
 };
 

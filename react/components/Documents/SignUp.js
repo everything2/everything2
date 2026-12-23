@@ -63,6 +63,7 @@ const SignUp = ({ data, user, e2 }) => {
   const [confirmEmail, setConfirmEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [recaptchaReady, setRecaptchaReady] = useState(!use_recaptcha)
+  const [recaptchaBlocked, setRecaptchaBlocked] = useState(false) // often an ad blocker
 
   // Result state
   const [success, setSuccess] = useState(data.success || false)
@@ -70,7 +71,7 @@ const SignUp = ({ data, user, e2 }) => {
   const [linkValid, setLinkValid] = useState(data.linkvalid || 10)
 
   // Username availability state
-  const [usernameStatus, setUsernameStatus] = useState('idle') // idle, checking, available, taken, invalid
+  const [usernameStatus, setUsernameStatus] = useState('idle') // idle, checking, available, taken, invalid, unchecked
   const [usernameProblemText, setUsernameProblemText] = useState('') // which rule an invalid name breaks (#4693)
   const [usernameCheckTimeout, setUsernameCheckTimeout] = useState(null)
 
@@ -105,7 +106,8 @@ const SignUp = ({ data, user, e2 }) => {
     script.onload = markReady
     script.onerror = () => {
       console.error('Failed to load reCAPTCHA script')
-      setRecaptchaReady(true) // Allow submission, server will reject
+      setRecaptchaBlocked(true)
+      setRecaptchaReady(true) // so pressing the button can say why
     }
 
     document.head.appendChild(script)
@@ -142,7 +144,7 @@ const SignUp = ({ data, user, e2 }) => {
       }
     } catch (err) {
       console.error('Username check failed:', err)
-      setUsernameStatus('idle')
+      setUsernameStatus('unchecked') // signing up checks it again
     }
   }, [])
 
@@ -188,7 +190,7 @@ const SignUp = ({ data, user, e2 }) => {
     return (
       recaptchaReady &&
       username &&
-      usernameStatus === 'available' &&
+      (usernameStatus === 'available' || usernameStatus === 'unchecked') &&
       password &&
       passwordsMatch &&
       email &&
@@ -205,7 +207,7 @@ const SignUp = ({ data, user, e2 }) => {
       newErrors.username = usernameProblemMessage(problem)
     } else if (usernameStatus === 'taken') {
       newErrors.username = 'Username is already taken'
-    } else if (usernameStatus !== 'available') {
+    } else if (usernameStatus !== 'available' && usernameStatus !== 'unchecked') {
       newErrors.username = 'Please wait for username check to complete'
     }
 
@@ -239,7 +241,6 @@ const SignUp = ({ data, user, e2 }) => {
     const errorMessages = {
       username_taken: 'That username is already taken. Please choose another.',
       invalid_password: 'Password is required',
-      invalid_email: 'Please enter a valid email address',
       email_spam: 'Sign up rejected. Please contact support.',
       email_locked: 'Sign up rejected. Please contact support.',
       ip_blacklisted: 'Sign up rejected. Please contact support.',
@@ -270,7 +271,9 @@ const SignUp = ({ data, user, e2 }) => {
         const recaptcha = window.grecaptcha?.enterprise || window.grecaptcha
         if (!recaptcha) {
           setIsSubmitting(false)
-          setServerError('reCAPTCHA is still loading. Please try again.')
+          setServerError(recaptchaBlocked
+            ? "The reCAPTCHA check couldn't load, and we can't sign you up without it. If you use an ad or script blocker, allow google.com and gstatic.com here, then reload the page."
+            : 'reCAPTCHA is still loading. Please try again.')
           return
         }
 
@@ -425,6 +428,11 @@ const SignUp = ({ data, user, e2 }) => {
             {usernameStatus === 'invalid' && (
               <div className={isMobile ? 'signup__field-error signup__field-error--mobile' : 'signup__field-error'}>
                 {usernameProblemText}
+              </div>
+            )}
+            {usernameStatus === 'unchecked' && !errors.username && (
+              <div className={isMobile ? 'signup__field-error signup__field-error--mobile' : 'signup__field-error'}>
+                {"Couldn't check this name just now. We'll check it when you sign up."}
               </div>
             )}
             {errors.username && usernameStatus !== 'taken' && usernameStatus !== 'invalid' && (

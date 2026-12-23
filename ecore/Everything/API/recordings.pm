@@ -224,13 +224,14 @@ sub update {
             } else {
                 return [$self->HTTP_OK, {success => 0, error => "No writeup by '$author_name' found under '$writeup_title'"}];
             }
-        } elsif (!$author_name && !$writeup_title) {
+        } elsif ($author_name || $writeup_title) {
+            return [$self->HTTP_OK, {success => 0, error => 'Give both the writeup author and the writeup title, or neither'}];
+        } else {
             # Clear the recording_of
             $node->{recording_of} = 0;
             $result->{recording_of} = undef;
             push @updated_fields, 'recording_of';
         }
-        # If only one is provided, ignore (partial info)
     }
 
     unless (@updated_fields) {

@@ -20,7 +20,7 @@ import { loginAsE2EUser } from './fixtures/auth'
 // Helper: Login and go to editor
 async function loginAndGoToEditor(page, username = 'e2e_user', password = 'test123') {
   await loginAsE2EUser(page)
-  await page.goto('http://localhost:9080/title/E2%20Editor%20Beta')
+  await page.goto('/title/E2%20Editor%20Beta')
   await page.waitForLoadState('load')
   // Wait for React to fully render the page
   await page.waitForSelector('#e2-react-page-root', { timeout: 20000 })
@@ -311,7 +311,7 @@ test.describe('Inline Writeup Editor', () => {
 
     // Go to an existing e2node (one that exists and user doesn't have writeup on)
     // Using "about nobody" as it's a known existing node
-    await page.goto('http://localhost:9080/title/about+nobody')
+    await page.goto('/title/about+nobody')
     await page.waitForLoadState('load')
 
     // Wait for React to render
@@ -443,7 +443,7 @@ test.describe('API Integration', () => {
 
   test('guest cannot create drafts', async ({ page }) => {
     // Go to page without logging in
-    await page.goto('http://localhost:9080/')
+    await page.goto('/')
     await page.waitForLoadState('load')
 
     // Try to create draft via API (should fail)

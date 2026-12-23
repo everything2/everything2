@@ -24,7 +24,7 @@
  */
 const fs = require('fs')
 const path = require('path')
-const { execFileSync, execSync } = require('child_process')
+const { execFileSync, execSync, spawnSync } = require('child_process')
 const { devices } = require('@playwright/test')
 
 const DEMO = !!process.env.E2E_DEMO
@@ -190,7 +190,8 @@ async function note(actors, title, detail = '') {
   }, [title, detail]).catch(() => {})))
   await list[0].page.waitForTimeout(Math.max(PAUSE_MS * 2, 3000))
   await snap(list[0].page, `harness ${title}`)
-  await Promise.all(list.map(a => a.page.evaluate(() => {
+  // Before an actor's first page, the card stays up until that page replaces it
+  await Promise.all(list.filter(a => a.page.url() !== 'about:blank').map(a => a.page.evaluate(() => {
     const c = document.getElementById('__e2e_demo_card')
     if (c) c.remove()
   }).catch(() => {})))
@@ -226,8 +227,21 @@ function duration(file) {
 }
 
 /**
+ * Seconds of white page before a video first shows something. The recording starts with the
+ * browser, so this is start-up plus any setup the spec does before opening a page. The bottom of
+ * the picture is left out: the banner is already there on a blank page.
+ */
+function blankStart(file) {
+  const { stderr } = spawnSync('ffmpeg', ['-hide_banner', '-i', file, '-an', '-vf',
+    'crop=iw:ih*0.85:0:0,negate,blackdetect=d=0.1:pic_th=0.98:pix_th=0.05', '-f', 'null', '-'], { encoding: 'utf8' })
+  const [, start, end] = String(stderr).match(/black_start:([\d.]+) black_end:([\d.]+)/) || []
+  return Number(start) < 0.5 ? Number(end) : 0
+}
+
+/**
  * Close every actor's context and, in demo mode, stitch their videos left-to-right
- * into e2e-demos/<name>.mp4. Shorter videos hold their last frame.
+ * into e2e-demos/<name>.mp4. Shorter videos hold their last frame. The blank start is cut, by
+ * the same amount for everyone so the actors stay in step.
  */
 async function finishDemo(actors, name) {
   const pages = actors.map(a => a.page)
@@ -244,16 +258,18 @@ async function finishDemo(actors, name) {
   fs.mkdirSync(outDir, { recursive: true })
   const out = path.join(outDir, `${name}.mp4`)
   const longest = Math.max(...videos.map(duration))
+  const blank = Math.max(0, Math.min(...videos.map(blankStart)) - 0.3)
+  const cut = blank < longest - 1 ? blank : 0   // a video that never shows anything is kept whole
   const inputs = videos.flatMap(v => ['-i', v])
   const tallest = Math.max(...actors.map(a => (contextOptions(a.device).viewport || DESKTOP).height))
   const height = tallest + (tallest % 2)   // x264/yuv420p needs even dimensions
   const padded = videos.map((_, i) =>
     `[${i}:v]scale=-2:${height},tpad=stop_mode=clone:stop_duration=${Math.ceil(longest) + 1}[p${i}]`)
   const stack = videos.length > 1
-    ? `${padded.join(';')};${videos.map((_, i) => `[p${i}]`).join('')}hstack=inputs=${videos.length}[v]`
-    : `${padded[0]};[p0]null[v]`
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', stack, '-map', '[v]',
-    '-t', String(longest), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'veryfast', '-crf', '26', out])
+    ? `${padded.join(';')};${videos.map((_, i) => `[p${i}]`).join('')}hstack=inputs=${videos.length}[s]`
+    : `${padded[0]};[p0]null[s]`
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', `${stack};[s]trim=start=${cut},setpts=PTS-STARTPTS[v]`, '-map', '[v]',
+    '-t', String(longest - cut), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'veryfast', '-crf', '26', out])
   return out
 }
 

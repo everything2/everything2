@@ -3646,19 +3646,19 @@ sub urlGenNoParams {
 sub tableWellFormed {
     my $this = shift;
     my @stack = ();
-    for ($_[0] =~ m{<(/?table|/?tr|/?th|/?td/?tbody/?thead)[\s>]}ig) {
+    for ($_[0] =~ m{<(/?(?:table|tr|th|td|tbody|thead))[\s>]}ig) {
         my $tag = lc $_;
-        my $top = $stack[$#stack];
+        my $top = @stack ? $stack[-1] : '';
 
         if (substr($tag, 0, 1) eq '/') {
             # Closing tag. Pop from stack and check that they match.
             return (0, "$top closed with $tag")
-              if pop @stack ne substr($tag, 1);
+              if (pop @stack // '') ne substr($tag, 1);
         } else {
             # Opening tag. Push, and check context is valid.
             push @stack, $tag;
             return (0, "$tag inside $top") 
-                if (($top.$tag) !~ /^(table(tr|tbody)?|(tbody|thead)tr|tr(td|th)|(td|th)(table))$/);
+                if (($top.$tag) !~ /^(table(tr|thead|tbody)?|(tbody|thead)tr|tr(td|th)|(td|th)(table))$/);
         }
     }
     return (0, "Unclosed table elements: " . join ", ", @stack)
@@ -7980,69 +7980,62 @@ sub weblogs_structure
   return $structure;
 }
 
+# What the New Writeups nodelet, page and feeds list for this user
 sub filtered_newwriteups
 {
   my ($this, $USER, $limit) = @_;
 
-  $limit ||= 40;
+  my $iseditor = $this->isEditor($USER);
+  return $this->_newwriteups_for($USER, $limit || 40,
+    sub { my ($wu) = @_; return $iseditor || (!$wu->{notnew} && !$wu->{is_junk}) });
+}
+
+# What the New Logs nodelet lists: every recent log, including the ones kept out of New Writeups,
+# which is where daylogs start (#3350)
+sub filtered_newlogs
+{
+  my ($this, $USER, $limit) = @_;
 
   my $iseditor = $this->isEditor($USER);
+  return $this->_newwriteups_for($USER, $limit || 20,
+    sub { my ($wu) = @_; return $wu->{is_log} && ($iseditor || !$wu->{is_junk}) });
+}
+
+# The first $limit recent writeups that $wanted accepts, less those by authors the user hides
+sub _newwriteups_for
+{
+  my ($this, $USER, $limit, $wanted) = @_;
+
   my $isguest = $this->isGuest($USER);
 
-  # Get list of unfavorite user IDs for filtering (users whose writeups should be hidden)
   my %unfavorite_users;
   if(not $isguest)
   {
     my $VARS = Everything::getVars($USER);
-    if($VARS->{unfavoriteusers})
-    {
-      my @unfavorites = split(/,/, $VARS->{unfavoriteusers});
-      foreach my $uid (@unfavorites)
-      {
-        $uid =~ s/^\s+|\s+$//g; # trim whitespace
-        $unfavorite_users{$uid} = 1 if $uid =~ /^\d+$/;
-      }
-    }
+    %unfavorite_users = map { $_ => 1 } (($VARS->{unfavoriteusers} // '') =~ /(\d+)/g);
   }
 
   my $writeupsdata = $this->{db}->stashData("newwriteups");
-  $writeupsdata = [] unless(defined($writeupsdata) and UNIVERSAL::isa($writeupsdata,"ARRAY"));
+  return [] unless UNIVERSAL::isa($writeupsdata,"ARRAY");
 
   my $filteredwriteups = [];
-  my $count = 0;
-
-  while($count < $limit and $count < scalar(@$writeupsdata))
+  foreach my $wu (@$writeupsdata)
   {
-    my $wu = $writeupsdata->[$count];
+    last if @$filteredwriteups >= $limit;
+    next if $wu->{author} and $unfavorite_users{$wu->{author}{node_id}};
+    next unless $wanted->($wu);
 
-    # Skip writeups from unfavorite users
-    if(not $isguest and $wu->{author} and $unfavorite_users{$wu->{author}{node_id}})
+    foreach my $key (qw(is_junk notnew is_log))
     {
-      $count++;
-      next;
+      $wu->{$key} = $wu->{$key} ? \1 : \0;
     }
 
-    if($iseditor or (not $wu->{notnew} and not $wu->{is_junk}))
+    if(not $isguest)
     {
-      foreach my $key (qw(is_junk notnew is_log))
-      {
-        if($wu->{$key})
-        {
-          $wu->{$key} = \1;
-        }else{
-          $wu->{$key} = \0;
-        }
-      }
-
-      if(not $isguest)
-      {
-        $wu->{hasvoted} = ($this->hasVoted($wu->{node_id},$USER))?(\1):(\0);
-      }
-
-      push(@$filteredwriteups, $wu);
+      $wu->{hasvoted} = ($this->hasVoted($wu->{node_id},$USER))?(\1):(\0);
     }
 
-    $count++;
+    push(@$filteredwriteups, $wu);
   }
 
   return $filteredwriteups;
@@ -8716,6 +8709,7 @@ sub buildNodeInfoStructure
   if($nodelets =~ /1923735/)
   {
     $e2->{daylogLinks} = Everything::PageState->_build_stash($this->{db}, "dayloglinks");
+    $e2->{newLogs} = $this->filtered_newlogs($USER);
   }
 
   # Recommended Reading or ReadThis
@@ -10007,7 +10001,9 @@ sub getRenderedNotifications
 #############################################################################
 # Helper method to generate bracket link from node_id
 # Used by notification delegation functions
-# Returns: "[Node Title]" for ParseLinks to convert to HTML link
+# Returns a link for ParseLinks to convert to HTML. Titles are shared between types ("root" can be
+# a user and an e2node), so anything but an e2node says which it is: [Node Title[type]], and a
+# writeup goes by its e2node and author.
 #############################################################################
 
 sub bracketLink
@@ -10016,7 +10012,19 @@ sub bracketLink
   return '' unless $node_id;
 
   my $node = $this->{db}->getNodeById($node_id);
-  return $node ? "[$node->{title}]" : '';
+  return '' unless $node;
+
+  my $type = $node->{type}{title};
+  return "[$node->{title}]" if $type eq 'e2node';
+
+  if($type eq 'writeup')
+  {
+    my $parent = $this->{db}->getNodeById($node->{parent_e2node});
+    my $author = $this->{db}->getNodeById($node->{author_user});
+    return "[$parent->{title}\[by $author->{title}]|$node->{title}]" if $parent && $author;
+  }
+
+  return "[$node->{title}\[$type]]";
 }
 
 sub buildForReviewData

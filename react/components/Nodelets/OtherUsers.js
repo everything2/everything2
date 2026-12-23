@@ -16,7 +16,12 @@ const OtherUsers = (props) => {
 
   // Use polling hook for automatic updates every 2 minutes
   // Pass initial data from props to skip initial API call
-  const { otherUsersData: polledData, loading: pollingLoading, error: pollingError, refresh, setOtherUsersData } = useOtherUsersPolling(120000, props.otherUsersData)
+  const { otherUsersData: polledData, loading: pollingLoading, error: pollingError, refresh, setOtherUsersData } = useOtherUsersPolling(120000, props.otherUsersData, Boolean(props.nodeletIsOpen))
+
+  // Newer data from elsewhere on the page (Create Room, the Decloaker)
+  React.useEffect(() => {
+    if (props.otherUsersData) setOtherUsersData(props.otherUsersData)
+  }, [props.otherUsersData, setOtherUsersData])
 
   // Use polled data (which now includes initial data from props)
   const otherUsersData = polledData

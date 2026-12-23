@@ -19,7 +19,7 @@ e2e-demos/
 *.webm
 
 # Build lock file (prevents concurrent builds)
-.devbuild.lock
+.devbuild*.lock
 
 # Claude Code per-user config and ephemeral state
 # (shared .claude/settings.json or .claude/agents/ stay committable)

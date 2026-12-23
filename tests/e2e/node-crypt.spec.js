@@ -2,6 +2,9 @@ const { test, expect } = require('@playwright/test')
 const demo = require('./fixtures/demo')
 const { loginAsE2EAdmin } = require('./fixtures/auth')
 
+// The Crypt lists every deleted node (15,000+ in a well-used dev database), so it can take a while.
+const LIST_TIMEOUT = 45000
+
 /**
  * The Node Crypt and Dr. Nate's Secret Lab: a deleted node's stored copy can be viewed and the
  * node brought back.
@@ -13,7 +16,7 @@ const { loginAsE2EAdmin } = require('./fixtures/auth')
  * Watch: `./tools/e2e-demo.sh node-crypt`.
  */
 test('an admin views a deleted node in The Node Crypt and resurrects it', async ({ browser }) => {
-  test.setTimeout(demo.DEMO ? 180000 : 60000)
+  test.setTimeout(demo.DEMO ? 180000 : 120000)
   const admin = await demo.actor(browser, 'e2e_admin (admin)', '#38495e')
   const { page } = admin
   const stamp = Date.now()
@@ -57,7 +60,7 @@ test('an admin views a deleted node in The Node Crypt and resurrects it', async 
 
     await page.goto('/title/The%20Node%20Crypt')
     const entry = page.locator('.node-crypt__list-table a', { hasText: title })
-    await expect(entry).toHaveCount(1, { timeout: 10000 })
+    await expect(entry).toHaveCount(1, { timeout: LIST_TIMEOUT })
     await demo.step(page, 'opens The Node Crypt and finds the deleted draft')
     await demo.show(entry)
 
@@ -92,7 +95,7 @@ test('an admin views a deleted node in The Node Crypt and resurrects it', async 
  * asking the Lab for it directly gives the same reason. Cleanup removes both tomb rows.
  */
 test('a deleted node whose type no longer exists is view-only in The Node Crypt', async ({ browser }) => {
-  test.setTimeout(demo.DEMO ? 180000 : 60000)
+  test.setTimeout(demo.DEMO ? 180000 : 120000)
   const admin = await demo.actor(browser, 'e2e_admin (admin)', '#38495e')
   const { page } = admin
   const stamp = Date.now()
@@ -138,7 +141,7 @@ test('a deleted node whose type no longer exists is view-only in The Node Crypt'
 
     await page.goto('/title/The%20Node%20Crypt')
     const entry = page.locator('.node-crypt__list-table a', { hasText: title })
-    await expect(entry).toHaveCount(1, { timeout: 10000 })
+    await expect(entry).toHaveCount(1, { timeout: LIST_TIMEOUT })
     // The list stays inside the content column (long unbroken titles once pushed it under the sidebar).
     const overhang = await page.evaluate(() => {
       const table = document.querySelector('.node-crypt__list-table')

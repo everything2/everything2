@@ -7,17 +7,17 @@ extends 'Everything::API';
 
 =head1 NAME
 
-Everything::API::homenode_inspector - admin report: homenodes of long-gone, low-writeup users
+Everything::API::homenode_inspector - editor report: homenodes of long-gone, low-writeup users
 
 =head1 DESCRIPTION
 
-Admin tool for finding potentially spammy homenodes -- users inactive for a while with few writeups,
+Editor tool for finding potentially spammy homenodes -- users inactive for a while with few writeups,
 optionally only those with external links. Moved out of C<Everything::Page::homenode_inspector>'s
 buildReactData (#4526): the Page is a pure gate, React reads the filters off the URL and calls this.
 
   GET /api/homenode_inspector?gonetime=<n>&goneunit=<year|month|week|day>&maxwus=<n>&showlength=<n>&extlinks=<0|1>&dotstoo=<0|1>&page=<n>
 
-Admin-only. Ships data + an error C<state> ('admin' / 'param'); the copy lives in React. C<goneunit>
+Editors only, like the page (an oppressor_superdoc). Ships data + an error C<state> ('editor' / 'param'); the copy lives in React. C<goneunit>
 is whitelisted (it's interpolated into a DATE_SUB INTERVAL).
 
 =cut
@@ -31,7 +31,7 @@ sub list {
     my $DB   = $self->DB;
     my $USER = $REQUEST->user;
 
-    return [$self->HTTP_OK, { success => 0, state => 'admin' }] unless $USER->is_admin;
+    return [$self->HTTP_OK, { success => 0, state => 'editor' }] unless $USER->is_editor;
 
     my $gonetime   = $REQUEST->param('gonetime');
     $gonetime = 0 if defined($gonetime) && $gonetime eq '0';
@@ -54,7 +54,8 @@ sub list {
     $page = 1 if $page < 1;
     my $unit = $GONEUNIT{$goneunit};   # canonical, whitelisted SQL keyword
 
-    my $pole = $DB->getNode('The Old Hooked Pole', 'restricted_superdoc');
+    # "Smite Spammer" goes to an admins' page, so only they get the link
+    my $pole = $USER->is_admin ? $DB->getNode('The Old Hooked Pole', 'restricted_superdoc') : undef;
     my $pole_id = $pole ? int($pole->{node_id}) : undef;
 
     # All interpolated values are ints or the whitelisted $unit -> injection-safe.

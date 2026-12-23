@@ -61,7 +61,8 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
   // Check if current user is the owner
   const currentUserIsOwner = members.some(m => m.is_owner && m.node_id === currentUserId)
 
-  // Initialize members when modal opens
+  // Start from the page's members when the modal opens. The page is told of each change made here,
+  // so its list changing while open is no reason to start over (and lose an unsaved order).
   useEffect(() => {
     if (isOpen && usergroup?.group) {
       setMembers(usergroup.group.map(m => ({
@@ -76,7 +77,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
       setSearchQuery('')
       clearSearchResults()
     }
-  }, [isOpen, usergroup, clearSearchResults])
+  }, [isOpen, usergroup?.node_id, clearSearchResults]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isOpen || !usergroup) return null
 
@@ -256,7 +257,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
       if (data.success) {
         setHasChanges(false)
         setMessage({ type: 'success', text: 'Order saved' })
-        if (onUpdate) onUpdate(data.group)
+        if (onUpdate) onUpdate(data)
       } else {
         setMessage({ type: 'error', text: data.error || 'Failed to save order' })
       }

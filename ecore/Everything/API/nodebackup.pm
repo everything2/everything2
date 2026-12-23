@@ -159,7 +159,9 @@ sub create_backup {
 
     # Upload to S3
     my $s3 = Everything::S3->new('nodebackup');
-    $s3->upload_data($filename, $zipbuffer, {content_type => 'application/zip'});
+    unless ($s3 && $s3->upload_data($filename, $zipbuffer, {content_type => 'application/zip'})) {
+        return [$self->HTTP_OK, {success => 0, error => 'Your backup could not be saved. Please try again later.'}];
+    }
 
     my $url = "https://s3-us-west-2.amazonaws.com/nodebackup.everything2.com/$filename";
 

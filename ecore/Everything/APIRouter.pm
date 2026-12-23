@@ -43,6 +43,7 @@ sub dispatcher
 
   if(my ($endpoint, $extra) = $urlform =~ m|^/api/([^/]+)/?(.*)|)
   {
+    utf8::decode($extra); # names in the path are characters, like parameters (#4570)
     if(exists $self->CONTROLLER_TABLE->{$endpoint})
     {
       return $self->output($REQUEST, $self->CONTROLLER_TABLE->{$endpoint}->route($REQUEST, $extra));

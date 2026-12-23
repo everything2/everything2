@@ -54,7 +54,7 @@ sub buildReactData
     }
 
     # Get pagination params
-    my $page = int( $query->param('page') || 1 );
+    my $page = $REQUEST->int_param('page', 1);
     my $per_page = 100;
     my $offset = ( $page - 1 ) * $per_page;
 

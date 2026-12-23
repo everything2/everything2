@@ -52,7 +52,7 @@ SKIP: {
 is($call->({ records => 99999 })->[1]{records}, 1024, 'records capped at 1024');
 is($call->({ records => 0 })->[1]{records},     25,   'records 0 is falsy -> default 25');
 is($call->({ records => -5 })->[1]{records},    1,    'negative records -> 1');
-is($call->({ records => 'abc' })->[1]{records}, 1,    'non-numeric records -> 1 (int strips)');
+is($call->({ records => 'abc' })->[1]{records}, 25,   'non-numeric records -> default 25');
 is($call->({})->[1]{records},                   25,   'default records = 25 when absent');
 
 # an injection attempt is stripped to its leading digits by int(), never interpolated raw
