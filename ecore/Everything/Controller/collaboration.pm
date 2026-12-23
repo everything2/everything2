@@ -96,22 +96,6 @@ sub display {
     my $locktime = $node->NODEDATA->{locktime};
     my $is_public = $node->NODEDATA->{public} ? 1 : 0;
 
-    # Handle unlock action
-    my $unlock_msg;
-    if ($cgi->param('unlock') && $cgi->param('unlock') eq 'true') {
-        if ($can_access) {
-            my $can_unlock = $user->is_admin || $user->is_editor ||
-                            $lockedby_user == $user_id ||
-                            $self->_is_lock_expired($locktime);
-            if ($can_unlock) {
-                $self->_clear_lock($node);
-                $lockedby_user = 0;
-                $locktime = undef;
-                $unlock_msg = 'Document unlocked.';
-            }
-        }
-    }
-
     # Auto-expire stale locks
     if ($lockedby_user && $self->_is_lock_expired($locktime)) {
         $self->_clear_lock($node);
@@ -178,7 +162,6 @@ sub display {
         is_locked => $is_locked,
         is_locked_by_me => $is_locked_by_me,
         is_public => $is_public,
-        unlock_msg => $unlock_msg,
         user => {
             node_id => $user_id,
             title => $user->title,

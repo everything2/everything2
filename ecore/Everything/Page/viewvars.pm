@@ -56,10 +56,11 @@ sub buildReactData
 
     # Build user data
     my @user_data;
+    my %hidden = map { $_ => 1 } ('vars', $DB->tomb_never_stores($inspect_user->{type_nodetype}));
     my @user_keys = sort keys %$inspect_user;
     foreach my $key (@user_keys) {
         next unless length($key);
-        next if $key eq 'vars' || $key eq 'passwd';
+        next if $hidden{$key};
         my $val = $inspect_user->{$key};
         $val = '(null)' unless defined $val;
         # Skip complex refs

@@ -173,7 +173,6 @@
     "contentData": {
         "is_public": 0,
         "members": [],
-        "unlock_msg": null,
         "type": "collaboration",
         "is_locked_by_me": 0,
         "user": {

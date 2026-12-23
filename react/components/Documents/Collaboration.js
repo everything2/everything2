@@ -17,6 +17,8 @@ const Collaboration = ({ data }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
+  const [unlocked, setUnlocked] = useState(false)
+  const [unlockError, setUnlockError] = useState(null)
 
   if (!data) return null
 
@@ -26,12 +28,29 @@ const Collaboration = ({ data }) => {
     lockedby,
     can_access,
     can_edit,
-    is_locked,
+    is_locked: wasLocked,
     is_locked_by_me,
     is_public,
-    unlock_msg,
     user
   } = data
+
+  const is_locked = wasLocked && !unlocked
+
+  const handleUnlock = async () => {
+    setUnlockError(null)
+    try {
+      const res = await fetch(`/api/collaborations/${collaboration.node_id}/action/unlock`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' },
+      })
+      const result = await res.json()
+      if (result.success) setUnlocked(true)
+      else setUnlockError(result.error || 'Failed to unlock')
+    } catch (err) {
+      setUnlockError('Network error: ' + err.message)
+    }
+  }
 
   const handleDelete = async () => {
     setIsDeleting(true)
@@ -112,13 +131,10 @@ const Collaboration = ({ data }) => {
               edit
             </a>
             {is_locked && is_locked_by_me ? (
-              <a
-                href={`/?node_id=${collaboration.node_id}&unlock=true`}
-                className="collab__unlock-link"
-              >
+              <button onClick={handleUnlock} className="collab__unlock-btn">
                 <FaLockOpen className="collab__icon-mr" />
                 unlock
-              </a>
+              </button>
             ) : null}
             {user.is_admin ? (
               <button
@@ -134,11 +150,12 @@ const Collaboration = ({ data }) => {
       </div>
 
       {/* Unlock message */}
-      {unlock_msg && (
+      {unlocked && (
         <div className="collab__unlock-message">
-          {unlock_msg}
+          Document unlocked.
         </div>
       )}
+      {unlockError && <div className="error-message">{unlockError}</div>}
 
       {/* Lock status */}
       {is_locked && can_access ? (

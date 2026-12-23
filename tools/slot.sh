@@ -21,7 +21,10 @@ if [ "$slot" != 1 ]; then
   export E2_BASE_URL="http://localhost:$port"
   export E2_URL="http://development.everything2.com:$port"
   export E2_TEST_OUTPUT_DIR="${E2_TEST_OUTPUT_DIR:-/tmp/e2-test-output$slot}"
-  PATH="$(dirname "$(readlink -f "$0")")/slot-bin:$PATH"
+  bin="$(dirname "$(readlink -f "$0")")/slot-bin"
+  # Without it the command would run against slot 1
+  [ -x "$bin/docker" ] || { echo "$bin/docker is not executable: chmod +x it" >&2; exit 1; }
+  PATH="$bin:$PATH"
   export PATH
 fi
 exec "$@"

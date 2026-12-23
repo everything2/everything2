@@ -19595,12 +19595,15 @@ a.node-toolset__btn {
   text-decoration: none;
 }
 
-.collab__unlock-link {
+.collab__unlock-btn {
   display: flex;
   align-items: center;
   font-size: 14px;
   color: #28a745;
-  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
 }
 
 .collab__delete-btn {

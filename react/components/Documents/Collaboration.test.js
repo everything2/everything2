@@ -61,3 +61,37 @@ describe('deleting a collaboration', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled())
   })
 })
+
+describe('Collaboration unlocking', () => {
+  const locked = {
+    ...fixture.contentData,
+    can_access: 1, can_edit: 1, is_locked: 1, is_locked_by_me: 1,
+    lockedby: { node_id: 1, title: 'someone' }
+  }
+  const unlock = (reply) => {
+    global.fetch = jest.fn(reply)
+    render(<Collaboration data={locked} />)
+    fireEvent.click(screen.getByRole('button', { name: 'unlock' }))
+  }
+  afterEach(() => { delete global.fetch })
+
+  it('unlocks through the API and says so', async () => {
+    unlock(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ success: 1 }) }))
+    expect(await screen.findByText('Document unlocked.')).toBeInTheDocument()
+    expect(screen.queryByText('Locked by you')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'unlock' })).toBeNull()
+    expect(global.fetch).toHaveBeenCalledWith(
+      `/api/collaborations/${locked.collaboration.node_id}/action/unlock`,
+      expect.objectContaining({ method: 'POST' })
+    )
+  })
+
+  it.each([
+    ['a refusal', () => Promise.resolve({ ok: true, json: () => Promise.resolve({ success: 0, error: 'Permission denied' }) }), 'Permission denied'],
+    ['a failed request', () => Promise.reject(new Error('offline')), 'Network error: offline']
+  ])('shows %s and stays locked', async (_name, reply, message) => {
+    unlock(reply)
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByText('Locked by you')).toBeInTheDocument()
+  })
+})
