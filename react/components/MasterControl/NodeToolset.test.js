@@ -131,4 +131,36 @@ describe('NodeToolset (API-backed)', () => {
     )
     expect(window.location.href).toBe('')
   })
+
+  const confirmDelete = async () => {
+    render(<NodeToolset {...baseProps} />)
+    fireEvent.click(screen.getByRole('button', { name: /Delete Node/ }))
+    await screen.findByText(/removes it immediately/)
+    const buttons = screen.getAllByRole('button', { name: /Delete Node/ })
+    fireEvent.click(buttons[buttons.length - 1])
+  }
+
+  it('shows a wheel on the delete button while the delete is under way', async () => {
+    global.fetch = jest.fn(() => new Promise(() => {}))
+    await confirmDelete()
+
+    const busy = await screen.findByRole('button', { name: /Deleting/ })
+    expect(busy).toBeDisabled()
+    expect(busy.querySelector('.fa-spin')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['says why', () => errJson({ error: 'This node is protected.' }), 'This node is protected.'],
+    ['has no body', () => Promise.resolve({ ok: false, json: () => Promise.reject(new Error('no body')) }), 'Failed to delete node'],
+    ['never arrives', () => Promise.reject(new Error('offline')), 'Network error: offline']
+  ])('keeps the delete dialog open with the error when the refusal %s', async (_, answer, message) => {
+    global.fetch = jest.fn(answer)
+    await confirmDelete()
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    const buttons = screen.getAllByRole('button', { name: /Delete Node/ })
+    expect(buttons[buttons.length - 1]).toBeEnabled()
+    expect(screen.getByText(/removes it immediately/)).toBeInTheDocument()
+    expect(window.location.href).toBe('')
+  })
 })

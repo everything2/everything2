@@ -1,10 +1,10 @@
 # Toward a 100% API-driven E2 — architecture & the I/O testing story
 
-> **Status (verified 2026-12-19):** living direction doc. Steps 0 and 1 are **done** (CGI removed #4244;
+> **Status (verified 2026-12-23):** living direction doc. Steps 0 and 1 are **done** (CGI removed #4244;
 > return-based controllers + capture deleted #4483). Step 2 is **partial** (guest chrome cached via
-> #4371; the structural `PageState` split is #4257, open). Step 3 is **well along**: 91 pages are pure
-> gates in `Everything::PureGates` (#4513) and mutations are API-only (#4298), but 10 non-feed Page
-> modules (58 counting the XML/Atom/JSON tickers) still read params. Steps 4–5 (React-owned routing,
+> #4371; the structural `PageState` split is #4257, open). Step 3 is **well along**: 111 pages are pure
+> gates in `Everything::PureGates` (#4513) and mutations are API-only (#4298), but 17 non-feed Page
+> modules (36 counting the feeds and the short-link redirect) still read params. Steps 4–5 (React-owned routing,
 > delete page-render machinery) are **not started**: `react/` has no client router yet.
 
 **Status:** design / direction (2026-06-09). Written to think through the end state Jay
@@ -87,7 +87,7 @@ become the same code path (fetch pagestate + node content).
    Chrome becomes `/api/pagestate`; content is `/api/nodes/:id`. (Design: the deferred
    `plack-request-migration.md` Appendix C.)
 
-3. **Controllers return content, not HTML.** 🟡 *mostly — pure gates (#4513) + no-params work; 10 non-feed
+3. **Controllers return content, not HTML.** 🟡 *mostly — pure gates (#4513) + no-params work; 17 non-feed
    Pages still read params.* Each page controller's `display` returns its content
    data + signals; the shell mounts with `pagestate + content`. Controllers stop touching HTML.
 

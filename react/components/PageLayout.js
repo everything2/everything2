@@ -131,6 +131,7 @@ const PageLayout = ({ e2 }) => {
           user={user}
           epicenter={e2.epicenter}
           lastNodeId={parseInt(e2.softlink_from, 10) || 0}
+          lastNodeTitle={e2.lastnode_title || ''}
           showEpicenterZen={showEpicenterZen}
           onShowAuth={() => setShowAuthModal(true)}
         />

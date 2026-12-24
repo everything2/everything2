@@ -15,6 +15,7 @@ import { useIsMobile } from '../../hooks/useMediaQuery'
  * - user: Current user object { node_id, title, guest, admin, editor, etc. }
  * - epicenter: Epicenter data { serverTime, userSettingsId, etc. }
  * - lastNodeId: Last node ID for softlink tracking
+ * - lastNodeTitle: The e2node the member came from; the search box starts with it
  * - showEpicenterZen: Whether to show the compact linkbar (for users without Epicenter nodelet)
  * - onShowAuth: Callback to show auth modal (optional, for mobile)
  */
@@ -22,6 +23,7 @@ const Header = ({
   user,
   epicenter,
   lastNodeId = 0,
+  lastNodeTitle = '',
   showEpicenterZen = false,
   onShowAuth
 }) => {
@@ -41,7 +43,7 @@ const Header = ({
         {/* Search bar - takes center stage */}
         <div className="e2-header-mobile-search" id="searchform">
           <SearchBar
-            initialValue=""
+            initialValue={lastNodeTitle}
             lastNodeId={lastNodeId}
             showOptions={false}
             compact={true}
@@ -89,7 +91,7 @@ const Header = ({
           {/* Search form - centered, but pushes right if needed */}
           <div className="e2-header-search" id="searchform">
             <SearchBar
-              initialValue=""
+              initialValue={lastNodeTitle}
               lastNodeId={lastNodeId}
               showOptions={true}
               compact={false}

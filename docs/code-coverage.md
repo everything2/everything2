@@ -1,6 +1,6 @@
 # Code Coverage for Everything2
 
-**Last verified: 2026-12-19** (tooling and suite sizes; the coverage figures are from the last `--coverage` run, 2026-12-07)
+**Last verified: 2026-12-23** (coverage figures and suite sizes)
 
 ## Overview
 
@@ -10,12 +10,18 @@ Everything2 uses [Devel::Cover](https://metacpan.org/pod/Devel::Cover) for Perl 
 
 | Suite | Coverage | Source |
 |-------|----------|--------|
-| Perl (statements) | **69.8%** (branches 51.7%, conditions 42.7%, subroutines 81.2%; 62.2% combined) | `coverage/PERL-MODULE-COVERAGE.md`, 2026-12-07 |
-| React (lines) | **55.95%** (statements 54.96%, branches 50.75%, functions 46.32%) | `coverage/REACT-MODULE-COVERAGE.md`, 2026-12-07 |
+| Perl (statements) | **84.7%** (branches 63.9%, conditions 55%, subroutines 90.2%; 75.5% combined) | `coverage/PERL-MODULE-COVERAGE.md`, 2026-12-23 |
+| React (lines) | **69.58%** (statements 68.35%, branches 64.13%, functions 58.53%) | `coverage/REACT-MODULE-COVERAGE.md`, 2026-12-23 |
 
 The Perl figure covers the `ecore/` modules the tests load and leaves out the test files. Figures before 2026-12-07 (such as 53.1% in June 2026) came from Devel::Cover's overall total, which mixes in branches, conditions and any test files it recorded, so they can't be compared directly.
 
-Suite size at that run: 274 Perl test files (`t/*.t`) and 318 Jest test files with 2859 tests. On 2026-12-19 there are 296 Perl test files and 333 Jest test files; rerun `./docker/devbuild.sh --coverage` to refresh the figures.
+On 2026-12-07 the figures were 69.8% (Perl) and 55.95% (React). Most of the Perl gain comes from tests that load every page and run every datastash job through the real app: Page modules went from 43% to 92% on average, and datastash modules from 50% to 97%.
+
+Suite size at the 2026-12-23 run: 328 Perl test files (`t/*.t`), and 346 Jest test files with 3607 tests.
+
+**Least covered now:** the node-type controllers (`Everything::Controller::*`), 58% on average, with several under 20% (`recording`, `podcast`, `dbtable`, `e2client`, `node_forward`, `room`, `nodegroup`, `e2poll`, `setting`).
+
+`t/110_request_path_leak.t` fails under Devel::Cover, which adds Perl objects of its own to the ones that test counts. It passes in a normal run.
 
 ### History: how coverage started working (Dec 2025)
 
@@ -127,16 +133,16 @@ A text summary is displayed after each coverage run showing:
 
 ## Coverage Goals
 
-### Current (2026-12-07)
-- **Perl**: 69.8% statements
-- **React**: 55.95% lines
+### Current (2026-12-23)
+- **Perl**: 84.7% statements
+- **React**: 69.58% lines
 
 ### Short-term Goals (set for Q1 2026)
 - ✅ **Perl**: 40% — met
-- 🎯 **React**: 60% — close (55.95%)
+- ✅ **React**: 60% — met
 
 ### Long-term Goals (2026+)
-- 🎯 **Perl**: 70% (full request-path coverage, now unblocked — PSGI migration is done/live as of 2026-06)
+- ✅ **Perl**: 70% — met
 - 🎯 **React**: 80% (full component coverage)
 
 ### By Module Type

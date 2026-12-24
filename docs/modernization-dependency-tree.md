@@ -1,6 +1,6 @@
 # Everything2 Modernization — Epoch Tree
 
-**Last updated**: 2026-12-19 (issue states re-checked against GitHub; closed items struck or annotated; issues filed since 2026-11-16 added)
+**Last updated**: 2026-12-23 (routing prerequisites and SEO issues; other issue states as of 2026-12-19)
 **Maintainer**: Jay Bonci
 
 > **The two hard roots are cleared.** `epoch:mysql-8.4` (migrated 2026-06-07, #4226) and
@@ -48,7 +48,7 @@ epoch:mysql-8.4   ✅ DONE — migrated 2026-06-07 (#4226). Was the July 2026 ha
          │   │     deleted (#4483) · guest chrome cache (#4371/#4419) · e2-blob
          │   │     de-dup (#3981) + int normalization (#4152) · pure gates (#4513+)
          │   └─ ▶ NEXT: React client router (not started). Remaining prereqs: param-free
-         │         Page controllers (41 non-feed modules still read params), maintenance-
+         │         Page controllers (17 non-feed modules still read params), maintenance-
          │         hook $query sweep, #4257 structural PageState split, CSRF guard #4301.
          │         Design: docs/api-driven-architecture.md.
          │
@@ -177,6 +177,7 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 - **VARS/data** — #291 numcools contains HTML · #292 cache numcools (ties to #4173) · #268 settings unignore warning · #333 bookmark usergroup attribution
 - **signup/reset** — #391 signup dev error · #392 debuggable reset/signup confirmation links (enables #235 test)
 - #405 — routechooser caching
+- **SEO (filed 2026-12-22)** — #4963 redirect double-encoded URLs · #4964 canonicals match the sitemap · #4965 drop empty profiles from the sitemap · #4966 ISO dates · #4967 page titles · #4968 descriptions and share image · #4969 article text in the served HTML *(later)* · #4970 consolidate one-writeup e2nodes *(last)*
 - **SEO meta** — #526 meta-robots in user templates · #527 meta-descriptions per type *(t/041 exists — partly done)*
 - **session/borged** — #524 borged in session display · #531 cookie storage for GP/borged client notifications
 - **nodelet schema dead-columns** — #532 parent_container/updateinterval · #564 nltext
@@ -223,8 +224,8 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
   - ⬜ #4301 — API-wide CSRF guard (belt-and-suspenders Origin/header check). Baseline browser headers + report-only script policy shipped separately (#4858).
   - ⬜ #4257 — structural PageState split · #4129 — mod_rewrite title hacks · #4355 — login-sensitive pages redirect-to-login.
   - ⬜ #4498 / #4463 — permission consolidation via Security mixins (pagestate path + API gates).
-  - ✅ #4775 one `render_react_page` helper · ✅ #4776 per-entry security role in PureGates · ⬜ #4781 hoist display strings out of 48 Page modules · #4789 Voting/Experience System page → pure gate · #4779 mutation tests for render-only Documents.
-  - ⬜ Client router itself — no issue yet.
+  - ✅ #4775 one `render_react_page` helper · ✅ #4776 per-entry security role in PureGates · ✅ #4781 display strings moved into React · ✅ #4789 Voting/Experience System page and 27 others read their URL in React · #4779 mutation tests for render-only Documents.
+  - ⬜ Client router itself — no issue yet; the groundwork is in the roadmap's Wave 1.
 - #11 — normalize `user.imgsrc` path (drop `images/userimages/` prefix) *(homenode-images cluster)*
 - #91 — rework `homenode_image_host` for the TLS/prod setup *(homenode-images cluster)*
 - #116 — move robots.txt blocks → Apache UA blocking (`apache_blocks.json`)
@@ -252,6 +253,8 @@ Many of the ancient issues are one-line 2012–2017 stubs that share a subject. 
 Once everything's tagged, sweep for duplicates/near-dups and merge. The tag pass is already surfacing pairs — e.g. #933/#934 (well-formed tables), #781/#855/#325 (logging), #836/#837 (numwriteups, already folded into #4173), #822/#840/#366 (title validation). Merge each cluster into a single canonical issue; close the rest pointing at it.
 
 ## Enrichment pass (planned — after tagging + dedupe)
+
+*(The roadmap's Wave 1 "backlog triage" lane does this and the dedupe pass, oldest issues first.)*
 
 Then a pass **per surviving issue**: enrich each terse old ticket with (a) current code state / file refs, (b) repro status today, (c) crisp acceptance criteria. This is what makes the 2012-era stubs actually actionable instead of "more robust" in name only. Tracks as its own activity, not part of the tag pass.
 

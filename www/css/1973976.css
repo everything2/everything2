@@ -10341,6 +10341,11 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   100% { transform: rotate(360deg); }
 }
 
+/* The wheel on a busy button: <FaSpinner className="fa-spin" /> */
+.fa-spin {
+  animation: e2-spin 0.8s linear infinite;
+}
+
 /* Modal overlay */
 .editor-beta-modal-overlay {
   position: fixed;
@@ -12756,8 +12761,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   font-weight: bold;
   color: var(--e2-color-primary, #38495e);
   margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid var(--e2-color-primary, #38495e);
 }
 
 .collab-edit__header-icon {
@@ -19551,8 +19554,6 @@ a.node-toolset__btn {
   display: flex;
   align-items: center;
   margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 2px solid #38495e;
   flex-wrap: wrap;
   gap: 8px;
 }
@@ -34850,6 +34851,16 @@ a.node-toolset__btn {
   margin-bottom: 2px;
 }
 
+/* A draft has a row of buttons on each side of the line: keep both off it */
+.page-header__title-row--draft {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.page-header__title-row--draft .action-btn-row {
+  gap: 8px;
+}
+
 .page-header__title-with-feed {
   display: flex;
   align-items: baseline;
@@ -38628,6 +38639,7 @@ a.node-toolset__btn {
   text-align: right;
   margin-bottom: 8px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { FaSpinner } from 'react-icons/fa'
 import LinkNode from './LinkNode'
 import { useWriteuptypes } from '../hooks/usePublishDraft'
 
@@ -230,7 +231,7 @@ const DraftAdminModal = ({ draft, user, isOpen, onClose }) => {
                 disabled={loading || !e2nodeTitle.trim()}
                 className="modal-compact__action-btn"
               >
-                {loading ? 'Republishing...' : 'Republish writeup'}
+                {loading ? <><FaSpinner className="fa-spin" /> Republishing...</> : 'Republish writeup'}
               </button>
             </div>
           )}

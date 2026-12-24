@@ -12,7 +12,8 @@ import { setLastNodeCookie as setSoftlinkCookie } from '../../utils/softlinkCook
  * "Show all results" option at bottom of dropdown for full search.
  *
  * Props:
- * - initialValue: Initial value for search input (e.g., current node title)
+ * - initialValue: Initial value for search input (the title of the e2node the member came from);
+ *   the first click or tab into the box selects it, so typing replaces it
  * - lastNodeId: The e2node a search from this page softlinks from (e2.softlink_from; 0 for none)
  * - compact: Use compact styling (default: false)
  */
@@ -26,6 +27,7 @@ const SearchBar = ({
   const [selectedIndex, setSelectedIndex] = useState(-1)
 
   const containerRef = useRef(null)
+  const keepSelection = useRef(false) // the click that focused the box would unselect its text
 
   // Debounce / abort / stale-guard live in useAutocompleteSearch.
   const searchNodes = useCallback(async (query, { signal }) => {
@@ -87,6 +89,19 @@ const SearchBar = ({
     setLastNodeCookie()
     // Let form submit naturally
   }, [setLastNodeCookie])
+
+  const handleFocus = useCallback((e) => {
+    if (suggestions.length > 0) setShowSuggestions(true)
+    if (initialValue && searchValue === initialValue) {
+      e.target.select()
+      keepSelection.current = true
+    }
+  }, [suggestions, initialValue, searchValue])
+
+  const handleMouseUp = useCallback((e) => {
+    if (keepSelection.current) e.preventDefault()
+    keepSelection.current = false
+  }, [])
 
   // Handle keyboard navigation
   const handleKeyDown = useCallback((e) => {
@@ -174,7 +189,8 @@ const SearchBar = ({
             value={searchValue}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
-            onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+            onFocus={handleFocus}
+            onMouseUp={handleMouseUp}
             placeholder="Search"
             maxLength={230}
             className={inputClass}

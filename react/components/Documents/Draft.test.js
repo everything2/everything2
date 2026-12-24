@@ -177,3 +177,43 @@ describe('Draft - collaborators (#4760)', () => {
     expect(screen.queryByRole('button', { name: /edit/i })).not.toBeInTheDocument()
   })
 })
+
+describe('Draft - while a request is out', () => {
+  const draft = {
+    node_id: 5003,
+    title: 'my draft',
+    author: { node_id: 100, title: 'alice' },
+    is_author: true,
+    can_edit: true,
+    publication_status: 'review',
+    doctext: 'hello world',
+    createtime: '2026-05-28 10:00:00'
+  }
+  const editor = { node_id: 100, title: 'alice', is_editor: true, is_admin: false }
+
+  afterEach(() => {
+    delete global.fetch
+    jest.restoreAllMocks()
+  })
+
+  it.each([
+    [/delete/i, /deleting/i],
+    [/mark reviewed/i, /marking/i]
+  ])('%s shows a wheel, then the error, and comes back', async (label, busyLabel) => {
+    jest.spyOn(window, 'confirm').mockReturnValue(true)
+    let answer
+    global.fetch = jest.fn(() => new Promise((resolve) => { answer = resolve }))
+    render(<Draft data={{ draft, user: editor }} />)
+    fireEvent.click(screen.getByRole('button', { name: label }))
+
+    const busy = await screen.findByRole('button', { name: busyLabel })
+    expect(busy).toBeDisabled()
+    expect(busy.querySelector('.fa-spin')).toBeInTheDocument()
+
+    answer({ json: () => Promise.resolve({ success: 0, error: 'not today' }) })
+    expect(await screen.findByText(/not today/)).toBeInTheDocument()
+    const back = screen.getByRole('button', { name: label })
+    expect(back).toBeEnabled()
+    expect(back.querySelector('.fa-spin')).toBeNull()
+  })
+})

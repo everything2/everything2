@@ -52,6 +52,25 @@ describe('SearchBar', () => {
       expect(input).toBeInTheDocument()
     })
 
+    it('selects the title it starts with, so typing replaces it', () => {
+      render(<SearchBar initialValue="where I was" />)
+      const input = screen.getByDisplayValue('where I was')
+      fireEvent.focus(input)
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'where I was'.length])
+      expect(fireEvent.mouseUp(input)).toBe(false) // the click that focused it keeps the selection
+      expect(fireEvent.mouseUp(input)).toBe(true) // the next one places the cursor
+      expect(fetch).not.toHaveBeenCalled()
+    })
+
+    it('leaves the cursor alone in text the member typed', () => {
+      render(<SearchBar initialValue="where I was" />)
+      const input = screen.getByDisplayValue('where I was')
+      fireEvent.change(input, { target: { value: 'something else' } })
+      input.setSelectionRange(3, 3)
+      fireEvent.focus(input)
+      expect([input.selectionStart, input.selectionEnd]).toEqual([3, 3])
+    })
+
     it('renders compact version', () => {
       const { container } = render(<SearchBar compact={true} />)
       // Check for compact styling (implementation-dependent)

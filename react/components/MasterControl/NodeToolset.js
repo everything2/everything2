@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import Modal from 'react-modal'
-import { FaExclamationTriangle, FaTrashAlt, FaEdit, FaBook, FaClone, FaEye, FaSave } from 'react-icons/fa'
+import { FaExclamationTriangle, FaTrashAlt, FaEdit, FaBook, FaClone, FaEye, FaSave, FaSpinner } from 'react-icons/fa'
 import LinkNode from '../LinkNode'
 
 // System node types that use the modal edit interface instead of legacy edit pages
@@ -181,7 +181,8 @@ const NodeToolset = ({
         credentials: 'include',
       })
 
-      const data = await response.json()
+      // A refusal can come back with no body
+      const data = await response.json().catch(() => ({}))
 
       if (response.ok) {
         // Navigate to the deleted node page which will show "not found"
@@ -189,12 +190,10 @@ const NodeToolset = ({
       } else {
         setError(data.error || 'Failed to delete node')
         setIsDeleting(false)
-        closeNukeModal()
       }
     } catch (err) {
       setError('Network error: ' + err.message)
       setIsDeleting(false)
-      closeNukeModal()
     }
   }
 
@@ -397,7 +396,7 @@ const NodeToolset = ({
               disabled={isDeleting}
               className="node-toolset__modal-action node-toolset__modal-action--delete"
             >
-              <FaTrashAlt size={12} /> {isDeleting ? 'Deleting...' : 'Delete Node'}
+              {isDeleting ? <FaSpinner size={12} className="fa-spin" /> : <FaTrashAlt size={12} />} {isDeleting ? 'Deleting...' : 'Delete Node'}
             </button>
           </div>
         </div>
@@ -460,7 +459,7 @@ const NodeToolset = ({
               disabled={isCloning || !cloneTitle.trim()}
               className="node-toolset__modal-action node-toolset__modal-action--clone"
             >
-              <FaClone size={12} /> {isCloning ? 'Cloning...' : 'Clone Node'}
+              {isCloning ? <FaSpinner size={12} className="fa-spin" /> : <FaClone size={12} />} {isCloning ? 'Cloning...' : 'Clone Node'}
             </button>
           </div>
         </div>
@@ -552,7 +551,7 @@ const NodeToolset = ({
               disabled={isSaving || isLoadingEdit || !editTitle.trim()}
               className="node-toolset__modal-action node-toolset__modal-action--save"
             >
-              <FaSave size={12} /> {isSaving ? 'Saving...' : 'Save Changes'}
+              {isSaving ? <FaSpinner size={12} className="fa-spin" /> : <FaSave size={12} />} {isSaving ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
         </div>

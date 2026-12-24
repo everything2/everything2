@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import { FaSpinner } from 'react-icons/fa'
 import { useWriteuptypes, useSetParentE2node, usePublishDraft, usePublishAsOptions } from '../../hooks/usePublishDraft'
 import PublishAsPicker from '../PublishAsPicker'
 import { parseDraftTitle, isLogTitle, suggestWriteuptype } from '../../utils/publishDefaults'
@@ -30,6 +31,7 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
   const [hideChoice, setHideChoice] = useState(null) // null until the author ticks or unticks the box
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [typeChosen, setTypeChosen] = useState(false) // the author picked a type, so stop suggesting one
+  const [published, setPublished] = useState(false) // done, and on the way to the e2node
 
   // Use shared hooks
   const {
@@ -72,13 +74,14 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
   } = usePublishDraft({
     draftId: draft?.node_id,
     onSuccess: (result) => {
+      setPublished(true)
       if (onSuccess) onSuccess(result)
       // Redirect to the e2node page
       window.location.href = `/title/${encodeURIComponent(e2nodeTitle.trim())}`
     }
   })
 
-  const loading = settingParent || publishing
+  const loading = settingParent || publishing || published
   const error = parentError || publishError
 
   // Debounced autocomplete search
@@ -133,6 +136,8 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
 
   // Publish the draft
   const handlePublish = async () => {
+    if (loading) return // Enter in the title field gets here too
+
     if (!e2nodeTitle.trim()) {
       setPublishError('Please enter an e2node title')
       return
@@ -333,7 +338,7 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
             disabled={loading || !e2nodeTitle.trim()}
             className={`publish-modal-submit-btn${loading || !e2nodeTitle.trim() ? ' publish-modal-submit-btn--disabled' : ''}`}
           >
-            {loading ? 'Publishing...' : 'Publish'}
+            {loading ? <><FaSpinner className="fa-spin" /> Publishing...</> : 'Publish'}
           </button>
         </div>
       </div>

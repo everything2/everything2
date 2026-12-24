@@ -2,17 +2,19 @@
 
 **Created:** 2026-07-05 · **Owner:** Jay · **Status:** living recon doc
 
-> **Status (verified 2026-12-19).** The goal tightened after this doc was written: **zero param reads in
+> **Status (verified 2026-12-23).** The goal tightened after this doc was written: **zero param reads in
 > Page controllers** (URL params and display-only text move into React; the controller is a pure gate).
 > That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **111 pages are
 > now pure-gate registry entries** in `Everything::PureGates` (#4513; no Page module at all; `login`
 > joined them in #4900, six trivial or StaffOnly pages in #4776, four display-only pages in #4781), and
-> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 26 of 144 Page
-> modules still read params — 16 feeds/tickers (out of scope) + **10 real pages** (including
-> `confirm_password`, the auth-token flow). Since 2026-12-05 `login` became a pure gate and
+> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 36 of 144 Page
+> modules still read params — 18 feeds/tickers (out of scope), `short_url_lookup` (a redirect) and **17
+> real pages** (listed in [the roadmap](DEVELOPER-ROADMAP.md), step 6; they include `confirm_password`, the
+> auth-token flow). Since 2026-12-05 `login` became a pure gate and
 > `my_achievements` stopped reading params (achievements refactor, #4866). The per-tranche lists below
 > are updated to match. Recount:
-> `grep -lE '\$REQUEST->param|->cgi->param|\$query->param|->param\(' ecore/Everything/Page/*.pm`.
+> `grep -lE '\b(int_)?param\(|->cgi\b|validate_username' ecore/Everything/Page/*.pm`. (Counts before 2026-12-23
+> missed pages that read params through `int_param` or `validate_username`.)
 > Permission follow-ups: #4498, #4463 (both open).
 >
 > **#4789 (2026-12-22)** took the params out of 27 more pages: 20 became pure gates and 7 keep a Page
@@ -42,12 +44,12 @@ scope** (legacy APIs, per Jay).
 
 ## Headline numbers
 
-*(2026-07-05 figures, with 2026-12-19 values in brackets.)*
+*(2026-07-05 figures, with 2026-12-23 values in brackets.)*
 
 - **255** Page controllers [**144** Page modules + **111** pure-gate registry entries]. **229** already
-  free of `$query`/`param`/CGI [**118** Page modules + all 111 pure gates]. **26** touch it;
-  ~30 of those are feeds/tickers [16] → **~70 real Page controllers** to sweep [**10**].
-- **97** API controllers [**133** routed modules, plus the empty `catchall`]. **14** share an exact name with a Page (confirmed twins); many more pair
+  free of `$query`/`param`/CGI [**108** Page modules + all 111 pure gates]. **26** touch it [**36**, counted
+  more widely]; ~30 of those are feeds/tickers [18] → **~70 real Page controllers** to sweep [**17**].
+- **97** API controllers [**145** routed modules, plus the empty `catchall`]. **14** share an exact name with a Page (confirmed twins); many more pair
   semantically via the React Document they render.
 - **4** `Everything::Security::*` mixins [still 4: NoGuest, Permissive, StaffOnly, StaffOrDeveloper; pure
   gates name one with a `security` field, #4776, and a name that isn't one of the four gets
