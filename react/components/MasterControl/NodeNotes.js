@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
-import { FaStickyNote, FaPlus, FaTrash, FaClock } from 'react-icons/fa'
+import { FaStickyNote, FaPlus, FaTrash, FaClock, FaSpinner } from 'react-icons/fa'
 import { formatDateTime } from '../../utils/dateFormat'
 
 /**
@@ -12,14 +12,15 @@ const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
   const [notes, setNotes] = useState(initialNotes || [])
   const [noteText, setNoteText] = useState('')
   const [selectedNotes, setSelectedNotes] = useState(new Set())
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [busy, setBusy] = useState(null) // 'add' or 'delete' while that request is out
+  const isSubmitting = busy !== null
   const [error, setError] = useState(null)
 
   const handleAddNote = async (e) => {
     e.preventDefault()
     if (!noteText.trim()) return
 
-    setIsSubmitting(true)
+    setBusy('add')
     setError(null)
 
     try {
@@ -44,7 +45,7 @@ const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
     } catch (err) {
       setError('Network error: ' + err.message)
     } finally {
-      setIsSubmitting(false)
+      setBusy(null)
     }
   }
 
@@ -52,7 +53,7 @@ const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
     e.preventDefault()
     if (selectedNotes.size === 0) return
 
-    setIsSubmitting(true)
+    setBusy('delete')
     setError(null)
 
     try {
@@ -83,7 +84,7 @@ const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
     } catch (err) {
       setError('Network error: ' + err.message)
     } finally {
-      setIsSubmitting(false)
+      setBusy(null)
     }
   }
 
@@ -204,7 +205,7 @@ const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
             disabled={isSubmitting || !noteText.trim()}
             className="node-notes__btn node-notes__btn--add"
           >
-            <FaPlus size={10} /> Add Note
+            {busy === 'add' ? <FaSpinner size={10} className="fa-spin" /> : <FaPlus size={10} />} Add Note
           </button>
           {selectedNotes.size > 0 && (
             <button
@@ -213,7 +214,7 @@ const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
               disabled={isSubmitting}
               className="node-notes__btn node-notes__btn--delete"
             >
-              <FaTrash size={10} /> Delete ({selectedNotes.size})
+              {busy === 'delete' ? <FaSpinner size={10} className="fa-spin" /> : <FaTrash size={10} />} Delete ({selectedNotes.size})
             </button>
           )}
         </p>

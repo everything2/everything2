@@ -91,6 +91,7 @@ These are available on every page load for all users.
 | `e2.reactPageMode` | boolean | Set when `contentData` is present (redundant with it) |
 | `e2.pageheader` | object | Page header data (e.g. e2node `createdby`) from `buildPageheaderData` |
 | `e2.lastnode_id` | int | Previous node (for softlink tracking), set by `layout` |
+| `e2.lastnode_title` | string | Title of the e2node whose link or search led here; the search box starts with it. Absent for guests and when the member came any other way |
 
 ### Display Preferences
 

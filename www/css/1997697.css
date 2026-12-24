@@ -199,6 +199,44 @@ a:visited {
   color: var(--e2-nodelet-header-text);
 }
 
+/* The nodelet icons: the left end of the theme's header images (transparent above the bar, the
+   bar's own colour behind the icon), so the live title and the open/close arrow stay. */
+#epicenter h2.nodelet_title,
+#chatterbox h2.nodelet_title,
+#other_users h2.nodelet_title,
+#new_writeups h2.nodelet_title,
+#vitals h2.nodelet_title,
+#readthis h2.nodelet_title,
+#everything_developer h2.nodelet_title {
+  position: relative;
+  padding-left: 51px;
+}
+
+#epicenter h2.nodelet_title::before,
+#chatterbox h2.nodelet_title::before,
+#other_users h2.nodelet_title::before,
+#new_writeups h2.nodelet_title::before,
+#vitals h2.nodelet_title::before,
+#readthis h2.nodelet_title::before,
+#everything_developer h2.nodelet_title::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  bottom: 0;
+  width: 38px;
+  height: 27px;
+  background-position: left bottom;
+  background-repeat: no-repeat;
+}
+
+#epicenter h2.nodelet_title::before { background-image: url(../static/epicenter.gif); }
+#chatterbox h2.nodelet_title::before { background-image: url(../static/chatterbox.gif); }
+#other_users h2.nodelet_title::before { background-image: url(../static/otherusers.gif); }
+#new_writeups h2.nodelet_title::before { background-image: url(../static/newwriteups.gif); }
+#vitals h2.nodelet_title::before { background-image: url(../static/vitals.gif); }
+#readthis h2.nodelet_title::before { background-image: url(../static/readthis.gif); }
+#everything_developer h2.nodelet_title::before { background-image: url(../static/everything_developer.gif); }
+
 .nodelet .title {
   background-color: var(--e2-color-accent);
   text-align: center;

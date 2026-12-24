@@ -531,11 +531,12 @@ sub gotoNode
 	}
 
 	# Check if we were just silently redirected from a softlink creation,
-	#  and pass that node_id through
+	#  and pass that node_id through. Only a softlink made in the last minute can be
+	#  that one: following a link without a redirect leaves its row unshown.
 	if (!$fromNodeLinked) {
 		my $dbh = $DB->getDatabaseHandle();
 
-		# Atomically find and mark the oldest unshown softlink creation
+		# Atomically find and mark the newest unshown softlink creation
 		# This replaces the get_recent_softlink stored procedure
 		$dbh->begin_work;
 		my $txn_ok = eval {
@@ -545,7 +546,8 @@ sub gotoNode
 				WHERE creater_user_id = ?
 					AND to_node = ?
 					AND displayed = 0
-				ORDER BY create_time ASC
+					AND create_time > NOW() - INTERVAL 1 MINUTE
+				ORDER BY softlink_creation_id DESC
 				LIMIT 1
 				FOR UPDATE
 			");

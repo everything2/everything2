@@ -801,7 +801,7 @@ sub makeCleanWords
 sub searchNodeName {
 	my ($this, $searchWords, $TYPE, $useSoundex, $matchAny) = @_;
 
-	# clean the search words, aggressively if needed.
+	# clean the search words, aggressively if needed: once, as titles are when they are indexed
 	my @prewords = $this->makeCleanWords($searchWords, 1);
 	
 	my ($typestr, $wherestr, $havingstr, $rankingstr) = ('') x 4;
@@ -858,11 +858,6 @@ sub searchNodeName {
 	{
 		$typestr = "AND $typestr" if ($typestr);
 		
-		if ($this->{conf}->clean_search_words_aggressively)
-		{
-			@words = map {$this->cleanWordAggressive($_) } @words;
-		}
-
     	@words = map {$this->{db}->{dbh}->quote($_)} @words;
 
     	if ($useSoundex)
@@ -8618,6 +8613,15 @@ sub buildNodeInfoStructure
     : $page_type eq 'e2node'  ? int($$NODE{node_id})
     : $page_type eq 'writeup' ? int($$NODE{parent_e2node} || 0)
     : 0;
+
+  # The e2node whose link or search led here (gotoNode sets softlinkedFrom). The search box
+  # starts with its title, so going back to it softlinks the other way too.
+  my $came_from = ($e2->{guest} || !$query) ? undef : $query->param('softlinkedFrom');
+  if ($came_from && $came_from =~ /\A\d+\z/)
+  {
+    my $FROM = $this->{db}->getNodeById($came_from);
+    $e2->{lastnode_title} = $FROM->{title} if $FROM && $FROM->{type}{title} eq 'e2node';
+  }
 
   # Derive messages nodelet presence from user's nodelet configuration
   # Messages nodelet node_id is 2044453

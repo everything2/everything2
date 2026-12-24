@@ -450,6 +450,82 @@ describe('AdminModal', () => {
     })
   })
 
+  describe('while an action waits for its answer', () => {
+    // Each action's request stays out until answer() is called
+    const holdRequest = () => {
+      let answer
+      const held = new Promise((resolve, reject) => {
+        answer = {
+          with: (body) => resolve({ json: () => Promise.resolve(body) }),
+          fail: (message) => reject(new Error(message))
+        }
+      })
+      global.fetch = jest.fn((url) => (
+        url === '/api/weblog/available'
+          ? Promise.resolve({ json: () => Promise.resolve({ success: true, groups: [] }) })
+          : held
+      ))
+      return answer
+    }
+    const adminProps = {
+      ...defaultProps,
+      user: mockAdminUser,
+      writeup: { ...mockWriteup, vote: 1, cools: [{ node_id: 999 }] }
+    }
+
+    it.each([
+      ['Hide writeup', 'Hiding...'],
+      ['Insure writeup', 'Insuring...'],
+      ['Remove my vote', 'Removing...'],
+      ['Remove my C!', 'Removing...'],
+      ['Remove writeup', 'Removing...']
+    ])('"%s" shows a wheel, waits, and comes back with the error', async (label, busyLabel) => {
+      const answer = holdRequest()
+      render(<AdminModal {...adminProps} />)
+      fireEvent.change(screen.getByPlaceholderText('Reason for removal'), { target: { value: 'a test' } })
+      fireEvent.click(screen.getByRole('button', { name: label }))
+
+      const busy = await screen.findByRole('button', { name: busyLabel })
+      expect(busy).toBeDisabled()
+      expect(busy.querySelector('.fa-spin')).toBeInTheDocument()
+
+      // The other actions wait too, and a second click sends nothing more
+      const others = ['Hide writeup', 'Insure writeup', 'Remove my vote', 'Remove my C!', 'Remove writeup']
+        .filter(other => other !== label)
+      others.forEach(other => expect(screen.getByRole('button', { name: other })).toBeDisabled())
+      const sent = global.fetch.mock.calls.length
+      fireEvent.click(busy)
+      expect(global.fetch.mock.calls.length).toBe(sent)
+
+      answer.with({ success: 0, error: 'That did not work' })
+      expect(await screen.findByText('That did not work')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: label })).toBeEnabled()
+      expect(document.querySelector('.fa-spin')).toBeNull()
+    })
+
+    it('comes back when the request itself fails', async () => {
+      const answer = holdRequest()
+      render(<AdminModal {...defaultProps} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Insure writeup' }))
+      await screen.findByRole('button', { name: 'Insuring...' })
+
+      answer.fail('offline')
+      expect(await screen.findByText('offline')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Insure writeup' })).toBeEnabled()
+    })
+
+    it('stays busy after a removal, until the page reloads', async () => {
+      const answer = holdRequest()
+      render(<AdminModal {...defaultProps} user={mockAuthorUser} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Return to drafts' }))
+      expect(await screen.findByRole('button', { name: 'Returning...' })).toBeDisabled()
+
+      answer.with({ success: true })
+      expect(await screen.findByText('Writeup removed')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Returning...' })).toBeDisabled()
+    })
+  })
+
   describe('post to usergroup', () => {
     const mockGroups = [
       { node_id: 100, title: 'E2science' },

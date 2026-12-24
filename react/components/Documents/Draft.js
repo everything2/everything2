@@ -4,7 +4,7 @@ import InlineWriteupEditor from '../InlineWriteupEditor'
 import PublishModal from './PublishModal'
 import DraftAdminModal from '../DraftAdminModal'
 import LinkNode from '../LinkNode'
-import { FaEdit, FaTrash, FaPaperPlane, FaCheckCircle } from 'react-icons/fa'
+import { FaEdit, FaTrash, FaPaperPlane, FaCheckCircle, FaSpinner } from 'react-icons/fa'
 
 /**
  * Draft Document Component
@@ -164,7 +164,7 @@ const Draft = ({ data }) => {
                 title="Delete this draft"
                 className="e2-action-chip"
               >
-                <FaTrash />
+                {isDeleting ? <FaSpinner className="fa-spin" /> : <FaTrash />}
                 <span className="e2-action-chip__label">{isDeleting ? 'Deleting…' : 'Delete'}</span>
               </button>
             </>
@@ -176,7 +176,7 @@ const Draft = ({ data }) => {
               title="Mark this draft as reviewed (drops it from the For Review nodelet and returns it to private)"
               className="e2-action-chip"
             >
-              <FaCheckCircle />
+              {isMarkingReviewed ? <FaSpinner className="fa-spin" /> : <FaCheckCircle />}
               <span className="e2-action-chip__label">{isMarkingReviewed ? 'Marking…' : 'Mark Reviewed'}</span>
             </button>
           )}

@@ -270,4 +270,23 @@ describe('NodeNotes Component', () => {
       expect(container.querySelector('.node-notes__timestamp').textContent).not.toMatch(/Invalid Date|1969|1970/)
     })
   })
+
+  describe('while a request is out', () => {
+    it('puts a wheel on the button that was used, then the error', async () => {
+      let answer
+      fetch.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+      render(<NodeNotes nodeId={123} initialNotes={[]} currentUserId={456} />)
+      fireEvent.change(screen.getByPlaceholderText('Add note...'), { target: { value: 'a note' } })
+      const add = screen.getByRole('button', { name: /Add Note/ })
+      fireEvent.click(add)
+
+      await waitFor(() => expect(add.querySelector('.fa-spin')).toBeInTheDocument())
+      expect(add).toBeDisabled()
+
+      answer({ ok: false, json: async () => ({ error: 'Failed to create note' }) })
+      expect(await screen.findByText('Failed to create note')).toBeInTheDocument()
+      expect(add).toBeEnabled()
+      expect(add.querySelector('.fa-spin')).toBeNull()
+    })
+  })
 })

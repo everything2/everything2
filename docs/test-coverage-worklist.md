@@ -7,11 +7,11 @@
 > the next places to add tests are in "Current state" below; sections 1–4 are the July 2026 working
 > record.
 
-## Current state (2026-12-22)
+## Current state (2026-12-23)
 
 Counts are of the working tree; recount commands are in the bullets.
 
-**Perl (`t/*.t`): 318 files.** The nets under the controller and API work, all through the real route
+**Perl (`t/*.t`): 328 files.** The nets under the controller and API work, all through the real route
 (`t/lib/TestRoute.pm` → `app.psgi`):
 - `t/315_staff_pages_and_apis.t` — every restricted/oppressor page as guest, member, chanop, editor
   and admin, and the same five against each API behind those pages. **Moving a staff page's data to an
@@ -23,19 +23,19 @@ Counts are of the working tree; recount commands are in the bullets.
 - `t/316_datastash_generators.t` — every `Everything::DataStash` generator runs and returns what its
   readers expect. `t/317_html_screen.t` — the HTML screen. `t/314_shared_helpers.t` — shared helpers.
 
-**APIs: 134 modules in `ecore/Everything/API/`** (133 routed + the empty `catchall`). All have some
-Perl test. The rest of the database-writing APIs with only a mock-request test are the next ones to
+**APIs: 146 modules in `ecore/Everything/API/`** (145 routed + the empty `catchall`). All the routed ones
+have some Perl test, and 97 are requested through the real route, many only for the access checks in `t/315`. The rest of the database-writing APIs with only a mock-request test are the next ones to
 move to the real route.
 
-**React Documents (`react/components/Documents/`): 235 components.**
-- 105 have interaction tests (`<Name>.test.js` or `<Name>.*.test.js` uses `fireEvent`/`userEvent`);
+**React Documents (`react/components/Documents/`): 237 components.**
+- 120 have interaction tests (`<Name>.test.js` or `<Name>.*.test.js` uses `fireEvent`/`userEvent`);
   none are untested.
 - Every Document that sends a write now has submit → result → error tests (#4779). About 25 that only
   load data on mount are still render-only (list in §3b).
 
-**Playwright (`tests/e2e/`): 109 spec files.**
+**Playwright (`tests/e2e/`): 135 spec files.**
 - 42 `waitForTimeout` calls remain (fixed sleeps; replace with `expect(...).toBeVisible()`-style waits).
-- Specs sign in through the UI on every test: 148 logins go through `fixtures/auth.js`
+- Specs sign in through the UI on every test: 212 logins go through `fixtures/auth.js`
   (`loginAs*`), and nothing reuses a `storageState`, so login time is paid per test.
 - #4856 tracks the 11 skipped tests.
 
@@ -63,7 +63,7 @@ of the APIs, ORM sits *behind* them. Decision (see chat): **routing epoch next**
 last (unless login-with-Google is pulled forward, in which case do only the account-model slice
 first). This doc is the routing epoch's test readiness.
 
-The routing epoch converts **80 Page controllers** (58 as of 2026-12-19, 41 excluding feeds/tickers) that still read query params for their own logic
+The routing epoch converts **80 Page controllers** (36 as of 2026-12-23, 17 excluding feeds and the short-link redirect) that still read query params for their own logic
 (pagination / entity-selection / prefill / external-link landing — all reads; mutations are already
 gone) into a **client router + GET APIs** world. The single sanctioned SSR CGI-parsing element is
 `Everything::PageState` (`node`, `displaytype`); no role/mixin or the `Everything::Page` base class

@@ -10,7 +10,9 @@ const NodeletSection = (props) => {
       </a>
       <strong>{props.title}</strong>
     </div>
-    <div className={`sectioncontent ${props.display ? '': 'toggledoff'}`}>{props.children}</div>
+    <div className={`sectioncontent ${props.display ? '': 'toggledoff'}`}>
+      <div className="nodeletsection__inner">{props.children}</div>
+    </div>
   </div>
 }
 

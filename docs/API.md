@@ -147,7 +147,7 @@ This section documents the automated test coverage for each API endpoint. Covera
 | Catchall | 0 | 0 | ⚠️ N/A | Empty placeholder module |
 | Writeuptypes | 1 | 1 | ✅ | [t/132_writeuptypes_api.t](../t/132_writeuptypes_api.t) |
 
-**Current coverage (2026-12-19):** 134 controller modules; 133 have some Perl test (only the empty `catchall` has none), but only about 30 are exercised through the real route (`Plack::Test`/HTTP) rather than `t/lib/MockRequest.pm`. The per-module rows above are a historical reconciliation from when there were 54 modules; for the current gaps and where to add tests next, see [test-coverage-worklist.md](test-coverage-worklist.md).
+**Current coverage (2026-12-23):** 146 controller modules; 145 have some Perl test (only the empty `catchall` has none), and 97 are requested through the real route (`Plack::Test`/HTTP), many of them only to check who's allowed in. The rest use `t/lib/MockRequest.pm` alone. The per-module rows above are a historical reconciliation from when there were 54 modules; for the current gaps and where to add tests next, see [test-coverage-worklist.md](test-coverage-worklist.md).
 
 **Test Infrastructure:**
 - [t/001_api_routing.t](../t/001_api_routing.t) - General API routing (2 tests)

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { FaSpinner } from 'react-icons/fa'
 import LinkNode from './LinkNode'
 
 /**
@@ -26,7 +27,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
   const [isInsured, setIsInsured] = useState(writeup?.insured || false)
   const [isHidden, setIsHidden] = useState(writeup?.notnew || false)
   const [selectedGroup, setSelectedGroup] = useState('')
-  const [isPostingToGroup, setIsPostingToGroup] = useState(false)
+  const [busyAction, setBusyAction] = useState(null) // the action whose request is out
   const [fetchedGroups, setFetchedGroups] = useState([])
   const [isLoadingGroups, setIsLoadingGroups] = useState(false)
 
@@ -79,9 +80,20 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
     onClose()
   }
 
+  // One action at a time: its button says so, and every action waits for the answer
+  const startAction = (action) => {
+    setBusyAction(action)
+    setActionStatus(null)
+  }
+
+  const actionLabel = (action, label, busyLabel) => (
+    busyAction === action ? <><FaSpinner className="fa-spin" /> {busyLabel}</> : label
+  )
+
   // Handle hide/unhide writeup
   const handleToggleHide = async () => {
     const action = isHidden ? 'show' : 'hide'
+    startAction('hide')
     try {
       const response = await fetch(`/api/hidewriteups/${writeup.node_id}/action/${action}`, {
         method: 'POST',
@@ -105,6 +117,8 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
       }
     } catch (error) {
       setActionStatus({ type: 'error', message: error.message })
+    } finally {
+      setBusyAction(null)
     }
   }
 
@@ -114,6 +128,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
       setActionStatus({ type: 'error', message: 'Please provide a reason for removal' })
       return
     }
+    startAction('remove')
     try {
       const response = await fetch(`/api/admin/writeup/${writeup.node_id}/remove`, {
         method: 'POST',
@@ -125,17 +140,21 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
       const data = await response.json()
       if (data.success) {
         setActionStatus({ type: 'success', message: 'Writeup removed' })
+        // Stays busy until the page reloads
         setTimeout(() => window.location.reload(), 1000)
       } else {
         setActionStatus({ type: 'error', message: data.error || 'Remove failed' })
+        setBusyAction(null)
       }
     } catch (error) {
       setActionStatus({ type: 'error', message: error.message })
+      setBusyAction(null)
     }
   }
 
   // Handle insure/uninsure writeup
   const handleInsure = async () => {
+    startAction('insure')
     try {
       const response = await fetch(`/api/admin/writeup/${writeup.node_id}/insure`, {
         method: 'POST',
@@ -164,11 +183,14 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
       }
     } catch (error) {
       setActionStatus({ type: 'error', message: error.message })
+    } finally {
+      setBusyAction(null)
     }
   }
 
   // Handle remove vote (admin testing only)
   const handleRemoveVote = async () => {
+    startAction('remove_vote')
     try {
       const response = await fetch(`/api/admin/writeup/${writeup.node_id}/remove_vote`, {
         method: 'POST',
@@ -194,11 +216,14 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
       }
     } catch (error) {
       setActionStatus({ type: 'error', message: error.message })
+    } finally {
+      setBusyAction(null)
     }
   }
 
   // Handle remove C! (admin testing only)
   const handleRemoveCool = async () => {
+    startAction('remove_cool')
     try {
       const response = await fetch(`/api/admin/writeup/${writeup.node_id}/remove_cool`, {
         method: 'POST',
@@ -222,6 +247,8 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
       }
     } catch (error) {
       setActionStatus({ type: 'error', message: error.message })
+    } finally {
+      setBusyAction(null)
     }
   }
 
@@ -232,7 +259,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
       return
     }
 
-    setIsPostingToGroup(true)
+    startAction('post')
 
     try {
       // Get the group name before the async call
@@ -254,7 +281,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
     } catch (error) {
       setActionStatus({ type: 'error', message: error.message })
     } finally {
-      setIsPostingToGroup(false)
+      setBusyAction(null)
     }
   }
 
@@ -316,12 +343,12 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
             <div className="modal-compact__section">
               <h4 className="modal-compact__section-title">Editor Actions</h4>
 
-              <button onClick={handleToggleHide} className="modal-compact__action-btn">
-                {isHidden ? 'Unhide' : 'Hide'} writeup
+              <button onClick={handleToggleHide} disabled={!!busyAction} className="modal-compact__action-btn">
+                {actionLabel('hide', `${isHidden ? 'Unhide' : 'Hide'} writeup`, isHidden ? 'Unhiding...' : 'Hiding...')}
               </button>
 
-              <button onClick={handleInsure} className="modal-compact__action-btn">
-                {isInsured ? 'Uninsure' : 'Insure'} writeup
+              <button onClick={handleInsure} disabled={!!busyAction} className="modal-compact__action-btn">
+                {actionLabel('insure', `${isInsured ? 'Uninsure' : 'Insure'} writeup`, isInsured ? 'Uninsuring...' : 'Insuring...')}
               </button>
 
               <a
@@ -359,9 +386,12 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
 
               <button
                 onClick={handleRemove}
+                disabled={!!busyAction}
                 className="modal-compact__action-btn modal-compact__action-btn--danger"
               >
-                {isAuthor ? 'Return to drafts' : 'Remove writeup'}
+                {isAuthor
+                  ? actionLabel('remove', 'Return to drafts', 'Returning...')
+                  : actionLabel('remove', 'Remove writeup', 'Removing...')}
               </button>
 
               {isAuthor && (
@@ -378,14 +408,14 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
               <h4 className="modal-compact__section-title">Admin Tools</h4>
 
               {hasVoted && (
-                <button onClick={handleRemoveVote} className="modal-compact__action-btn">
-                  Remove my vote
+                <button onClick={handleRemoveVote} disabled={!!busyAction} className="modal-compact__action-btn">
+                  {actionLabel('remove_vote', 'Remove my vote', 'Removing...')}
                 </button>
               )}
 
               {hasCooled && (
-                <button onClick={handleRemoveCool} className="modal-compact__action-btn">
-                  Remove my C!
+                <button onClick={handleRemoveCool} disabled={!!busyAction} className="modal-compact__action-btn">
+                  {actionLabel('remove_cool', 'Remove my C!', 'Removing...')}
                 </button>
               )}
             </div>
@@ -404,7 +434,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
                     value={selectedGroup}
                     onChange={(e) => setSelectedGroup(e.target.value)}
                     className="modal-compact__select"
-                    disabled={isPostingToGroup}
+                    disabled={!!busyAction}
                   >
                     <option value="">Select a usergroup...</option>
                     {availableGroups.map((group) => (
@@ -418,10 +448,10 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
 
                   <button
                     onClick={handlePostToGroup}
-                    disabled={!selectedGroup || isPostingToGroup}
+                    disabled={!selectedGroup || !!busyAction}
                     className="modal-compact__action-btn"
                   >
-                    {isPostingToGroup ? 'Posting...' : 'Post to usergroup'}
+                    {actionLabel('post', 'Post to usergroup', 'Posting...')}
                   </button>
 
                   <p className="modal-compact__help">

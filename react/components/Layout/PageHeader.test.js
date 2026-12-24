@@ -17,6 +17,13 @@ describe('PageHeader', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Some e2node')
   })
 
+  it('gives a draft more room around the line than other pages', () => {
+    const { container, rerender } = render(<PageHeader node={{ ...node, type: 'draft' }} pageheader={{}} />)
+    expect(container.querySelector('.page-header__title-row')).toHaveClass('page-header__title-row--draft')
+    rerender(<PageHeader node={node} pageheader={{}} />)
+    expect(container.querySelector('.page-header__title-row')).not.toHaveClass('page-header__title-row--draft')
+  })
+
   describe('who created an e2node (hideauthore2node, #4733)', () => {
     it('shows "created by" with a link to the creator', () => {
       const { container } = render(<PageHeader node={node} pageheader={pageheader} />)

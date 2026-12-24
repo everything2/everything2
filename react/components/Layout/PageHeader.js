@@ -31,7 +31,7 @@ const PageHeader = ({ node, pageheader, user, feedUrl, hideCreatedBy = false, ch
 
   return (
     <div id="pageheader">
-      <div className="page-header__title-row">
+      <div className={`page-header__title-row${node.type === 'draft' ? ' page-header__title-row--draft' : ''}`}>
         <div className="page-header__title-with-feed">
           <h1 className="nodetitle page-header__title">{decodeHtmlEntities(node.title)}</h1>
           {feedUrl && (
