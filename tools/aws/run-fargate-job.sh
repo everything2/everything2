@@ -9,7 +9,9 @@
 # RDS) and the ECS task role. Extra KEY=VAL args become container env vars (e.g. for a
 # job that needs E2_TSFIX_HOST).
 #
-# Output streams to the e2app CloudWatch log group. Requires: awscli, jq.
+# Output streams to the e2app CloudWatch log group; the end of it is printed when the task stops.
+# Exits with the job's own exit code, or 75 if the job is still running when it stops waiting.
+# Requires: awscli, jq.
 #
 set -euo pipefail
 
@@ -19,6 +21,7 @@ CLUSTER="${E2_CLUSTER:-E2-App-ECS-Cluster}"
 SERVICE="${E2_SERVICE:-E2-App-Fargate-Service}"
 TASKDEF="${E2_TASKDEF:-e2app-family}"
 BUCKET="${E2_JOBS_BUCKET:-e2-maintenance-jobs}"
+LOGGROUP="${E2_LOG_GROUP:-/aws/fargate/fargate-app-awslogs}"
 
 [ -f "$SCRIPT" ] || { echo "no such script: $SCRIPT" >&2; exit 1; }
 
@@ -58,6 +61,7 @@ TASKID=$(basename "$TASK")
 echo ">> polling until stopped (log stream: e2-fargate/$CONTAINER/$TASKID)"
 # `aws ecs wait tasks-stopped` caps at ~10min; a 2M-row repair runs longer. Poll instead.
 MAXWAIT="${E2_JOB_TIMEOUT:-5400}"   # seconds; default 90min
+POLL="${E2_JOB_POLL:-30}"
 ELAPSED=0
 while :; do
   ST=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --region "$REGION" \
@@ -65,11 +69,21 @@ while :; do
   [ "$ST" = "STOPPED" ] && break
   if [ "$ELAPSED" -ge "$MAXWAIT" ]; then
     echo ">> still $ST after ${MAXWAIT}s -- not blocking further; poll the log stream above."
-    exit 0
+    exit 75
   fi
   printf ">> [%4ds] %s\n" "$ELAPSED" "$ST"
-  sleep 30; ELAPSED=$((ELAPSED+30))
+  sleep "$POLL"; ELAPSED=$((ELAPSED+POLL))
 done
 aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --region "$REGION" \
   --query 'tasks[0].containers[0].{exitCode:exitCode,reason:reason}' --output table
-echo ">> logs: e2app log group, stream e2-fargate/$CONTAINER/$TASKID"
+echo ">> output (log group $LOGGROUP, stream e2-fargate/$CONTAINER/$TASKID):"
+aws logs get-log-events --log-group-name "$LOGGROUP" --log-stream-name "e2-fargate/$CONTAINER/$TASKID" \
+  --region "$REGION" --limit 200 --output json | jq -r '.events[].message' || echo ">> couldn't read the log" >&2
+
+# Exit the way the job did, so a caller can tell a failed job from a finished one.
+CODE=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --region "$REGION" \
+  --query 'tasks[0].containers[0].exitCode' --output text)
+case "$CODE" in
+  ''|*[!0-9]*) echo ">> the job never reported an exit code" >&2; exit 1 ;;
+  *) exit "$CODE" ;;
+esac
