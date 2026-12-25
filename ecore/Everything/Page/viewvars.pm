@@ -7,7 +7,6 @@ extends 'Everything::Page';
 with 'Everything::Security::NoGuest';
 
 use Everything qw(getNode getVars);
-use Everything::HTML qw(encodeHTML);
 
 =head1 Everything::Page::viewvars
 

@@ -4,7 +4,7 @@ use Moose;
 extends 'Everything::Page';
 
 use Everything qw(getId getNode getNodeById getType);
-use Everything::HTML qw(parseLinks);
+use Everything::HTML;
 
 =head1 Everything::Page::node_forbiddance
 

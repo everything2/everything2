@@ -329,7 +329,9 @@ sub main {
     parse($ENV{E2_SQL_FILE} ? read_file($ENV{E2_SQL_FILE}) : decoded(do { local $/ = undef; <main::DATA> }));
   } or do { print "[run_sql_change] not run: $@"; return 1 };
 
-  unshift @INC, '/var/everything/ecore', '/var/libraries/lib/perl5';
+  # lib.pm rather than @INC, which would miss the compiled modules' folder (DBI's)
+  require lib;
+  lib->import('/var/everything/ecore', '/var/libraries/lib/perl5');
   require Everything;
   Everything::initEverything('everything');
   my $dbh = do { no warnings 'once'; $Everything::DB }->getDatabaseHandle();

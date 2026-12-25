@@ -89,7 +89,12 @@ sub change_type {
         }];
     }
 
+    # updateNode saves the fields of the type a node has now, so a type change is written
+    # directly. Bump the version so every worker reloads the node, and drop this worker's
+    # copy, which is filed under the old type (as when a draft is published).
     $self->DB->sqlUpdate('node', {type_nodetype => int($new_type)}, 'node_id=' . int($change_id));
+    $self->DB->getCache->incrementGlobalVersion($target);
+    $self->DB->getCache->removeNode($target);
 
     return [$self->HTTP_OK, {
         success => 1,

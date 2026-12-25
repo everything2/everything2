@@ -295,7 +295,7 @@ what changes is the image digest. Each ECS deployment records the digest it reso
 | Group | Contents |
 |---|---|
 | `/aws/fargate/fargate-app-awslogs` | Webhead container stdout/stderr: Starman lifecycle, uncaught output, `[cron]` sidecar lines |
-| `/aws/events/e2-app-errors` | App warnings and caught `die`s (via `$SIG` handlers → EventBridge). **Check this first for 500s.** |
+| `/aws/events/e2-app-errors` | App warnings and caught `die`s (via `$SIG` handlers → EventBridge). **Check this first for 500s:** every 5xx the app returns has one `HTTP <status>: {...}` line with the method, path, IP and ALB trace id (`Everything::ServerErrorLog`). |
 | `/aws/events/e2-uninitialized-errors` | "Use of uninitialized value" warnings |
 | `/aws/fargate/fargate-cron-awslogs` | Sitemap task and on-demand `e2cron-family` runs |
 | `/aws/fargate/fargate-heavyjob-awslogs` | `e2heavyjob-family` runs |

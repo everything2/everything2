@@ -270,7 +270,10 @@ describe('fetchWithErrorReporting', () => {
 });
 
 describe('setupGlobalErrorHandlers', () => {
+  const origin = 'http://localhost';
+
   beforeEach(() => {
+    window.location.origin = origin; // test-setup's location has none
     jest.clearAllMocks();
     fetch.mockResolvedValue({ ok: true });
   });
@@ -321,5 +324,95 @@ describe('setupGlobalErrorHandlers', () => {
     onError({ message });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(JSON.parse(fetch.mock.calls[0][1].body).message).toBe(message);
+  });
+
+  describe('unhandled rejections', () => {
+    let onRejection;
+    let n = 0;
+
+    beforeEach(() => {
+      const addEventListenerSpy = jest.spyOn(window, 'addEventListener');
+      setupGlobalErrorHandlers();
+      onRejection = addEventListenerSpy.mock.calls.find(([type]) => type === 'unhandledrejection')[1];
+      addEventListenerSpy.mockRestore();
+    });
+
+    // A new message each time, or the debounce would hide a report
+    const failure = (stack, message = 'Cannot read properties of undefined') => {
+      const error = new TypeError(`${message} ${Date.now()}-${n++}`);
+      error.stack = stack && `TypeError: ${error.message}\n${stack}`;
+      return error;
+    };
+    const reported = () => fetch.mock.calls.map(([, options]) => JSON.parse(options.body).message);
+
+    it.each([
+      ['a Set', new Set([1])],
+      ['undefined', undefined],
+      ['null', null],
+      ['a string', 'cancelled'],
+      ['an object with no message', { code: 4001 }]
+    ])('drops a rejection with %s', (_, reason) => {
+      onRejection({ reason });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a browser extension', '    at f (chrome-extension://abcdef/content.js:1:20)'],
+      ['a Firefox extension', 'f@moz-extension://abc-def/content.js:1:20'],
+      ['another site', '    at t (https://ads.example.com/sdk.js:1:20)\n    at https://ads.example.com/sdk.js:2:1'],
+      ['a site whose name starts like ours', `    at t (${origin}.example.com/sdk.js:1:20)`]
+    ])('drops an error thrown by %s', (_, stack) => {
+      onRejection({ reason: failure(stack) });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('drops known noise', () => {
+      onRejection({ reason: failure('', "undefined is not an object (evaluating '__gCrWeb.x')") });
+      onRejection({ reason: failure('', "Cannot read properties of undefined (reading 'sdkVersion')") });
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Chrome', `    at save (${origin}/react/main.bundle.js:1:20)`],
+      ['Firefox and Safari', `save@${origin}/react/main.bundle.js:1:20`],
+      ['our script, called from a library', `    at s (https://ads.example.com/sdk.js:1:20)\n    at save (${origin}/react/2.bundle.js:1:20)`]
+    ])('reports an error from our own scripts (%s)', (_, stack) => {
+      const reason = failure(stack);
+      onRejection({ reason });
+      expect(reported()).toEqual([`Unhandled rejection: ${reason.message}`]);
+    });
+
+    it('reports an error with no stack, or none that names a script', () => {
+      const reasons = [failure(''), failure('    at async Promise.all (index 0)'), failure('', 'Failed to load https://other.example.com/x')];
+      reasons.forEach((reason) => onRejection({ reason }));
+      expect(reported()).toEqual(reasons.map((r) => `Unhandled rejection: ${r.message}`));
+    });
+  });
+
+  describe('when our scripts load from the assets bucket', () => {
+    const base = 'https://s3-us-west-2.amazonaws.com/assets.example.com/abc123/br/';
+
+    afterEach(() => {
+      delete global.__webpack_public_path__;
+    });
+
+    it('reports their errors, and not those of other files on the same host', () => {
+      global.__webpack_public_path__ = base;
+      const handlers = {};
+      const addEventListenerSpy = jest.spyOn(window, 'addEventListener')
+        .mockImplementation((type, handler) => { handlers[type] = handler; });
+      jest.isolateModules(() => require('./reportClientError').setupGlobalErrorHandlers());
+      addEventListenerSpy.mockRestore();
+
+      const rejection = (url) => ({ reason: { message: `failed in ${url}`, stack: `f@${url}:1:20` } });
+      const elsewhere = 'https://s3-us-west-2.amazonaws.com/someone-else/x.js';
+      handlers.error({ message: 'theirs', filename: elsewhere });
+      handlers.unhandledrejection(rejection(elsewhere));
+      expect(fetch).not.toHaveBeenCalled();
+
+      handlers.error({ message: 'ours', filename: `${base}main.bundle.js` });
+      handlers.unhandledrejection(rejection(`${base}2.bundle.js`));
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
   });
 });

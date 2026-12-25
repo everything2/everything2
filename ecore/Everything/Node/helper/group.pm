@@ -51,10 +51,15 @@ sub _flatten
   return $output;
 }
 
+# The database helpers save the change, bump the group's version and return the group freshly
+# loaded. That copy is kept as is: saving this object's older one again could undo a change made
+# meanwhile on another worker (#4315).
+
 sub group_remove
 {
   my ($self, $items_to_remove, $user) = @_;
 
+  my $NODE = $self->NODEDATA;
   foreach my $item (@{$items_to_remove})
   {
     my $itemnode = $self->APP->node_by_id($item);
@@ -63,13 +68,10 @@ sub group_remove
       # No item node for id
       next;
     }
-    $self->DB->removeFromNodegroup($self->NODEDATA, $itemnode->NODEDATA, $user->NODEDATA);
+    $NODE = $self->DB->removeFromNodegroup($NODE, $itemnode->NODEDATA, $user->NODEDATA) || $NODE;
   }
-  $self->DB->updateNode($self->NODEDATA, $user->NODEDATA);
 
-  $self->cache_refresh;
-  $self->group($self->_build_group);
-  return $self;
+  return $self->_group_changed($NODE);
 }
 
 sub group_add
@@ -84,25 +86,18 @@ sub group_add
     {
       next;
     }
-    my $found = 0;
-    foreach my $group_item (@{$self->NODEDATA->{group}})
-    {
-      if($item eq $group_item)
-      {
-        $found = 1;
-        last;
-      }
-    }
-    unless($found)
-    {
-      $self->DB->insertIntoNodegroup($NODE, $user->NODEDATA, $item);
-    }
+    next if grep { $_ eq $item } @{$NODE->{group} || []};
+    $NODE = $self->DB->insertIntoNodegroup($NODE, $user->NODEDATA, $item) || $NODE;
   }
-  $self->cache_refresh;
+
+  return $self->_group_changed($NODE);
+}
+
+sub _group_changed
+{
+  my ($self, $NODE) = @_;
+  $self->{NODEDATA} = $NODE;
   $self->group($self->_build_group);
-
-  $self->DB->updateNode($self->NODEDATA, $user->NODEDATA);
-
   return $self;
 }
 

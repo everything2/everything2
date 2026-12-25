@@ -265,16 +265,16 @@ sub getCachedNodeById
 		$data = $this->{idCache}{$id};
 		$NODE = $this->{nodeQueue}->getItem($data);
 
-		my $typename = $$NODE{type}{title} || 'unknown';
 		if($this->isSameVersion($NODE)) {
-			$this->{stats}{hits}{$typename}++;
+			$this->{stats}{hits}{'_by_id'}++;
 			return $NODE;
 		}
 		# Version mismatch - stale cache entry
-		$this->{stats}{stale}{$typename}++;
+		$this->{stats}{stale}{'_by_id'}++;
 		return;
 	}
-	# Can't track typename for misses by ID (we don't know the type yet)
+	# A miss has no type to count it under (we don't know it yet), so every lookup by id is
+	# counted under _by_id; the per-type rows are the lookups by title.
 	$this->{stats}{misses}{'_by_id'}++;
 	return;
 }
