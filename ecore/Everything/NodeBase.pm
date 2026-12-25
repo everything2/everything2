@@ -1003,6 +1003,7 @@ sub transactionWrap
 			eval {
 				&$CODE;
 				$this->{dbh}->commit;
+				$committed = 1;
 			} or do {
 				$commitfailure = 1;
 				$accumulatedErrors .= "Error $commitTriesLeft: " . $@ . "\n";

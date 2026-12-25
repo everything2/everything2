@@ -212,8 +212,36 @@ export const fetchWithErrorReporting = async (url, options = {}, action = 'makin
 };
 
 // Messages that say nothing we can act on: "Script error." is all a browser reveals about a
-// failure in another site's script, and the ResizeObserver notices are harmless.
-const NOISE = /^(Script error\.?$|ResizeObserver loop )/;
+// failure in another site's script, and the ResizeObserver notices are harmless. __gCrWeb is
+// added to pages by Chrome on iOS and sdkVersion belongs to an ad SDK: neither name is ours.
+const NOISE = /^(Script error\.?$|ResizeObserver loop )|__gCrWeb|sdkVersion/;
+
+// Where our scripts load from: the site itself in development, the assets bucket in production
+/* global __webpack_public_path__ */
+const ASSET_BASE = typeof __webpack_public_path__ === 'string' ? __webpack_public_path__ : '';
+
+const isOurScript = (url) =>
+  url.startsWith(`${window.location.origin}/`) ||
+  (/^https?:/.test(ASSET_BASE) && url.startsWith(ASSET_BASE));
+
+// Script URLs in a stack trace, browser extensions included
+const SCRIPT_URLS = /[a-z][a-z-]*:\/\/[^\s()@]+/gi;
+
+/**
+ * Whether an unhandled rejection could be ours. Extensions and third-party scripts reject with
+ * things that aren't errors (a Set, undefined), or with errors whose stack never enters our
+ * scripts. An error with no script URLs in its stack is kept: some browsers give a failed fetch
+ * no stack at all.
+ */
+const isReportableRejection = (reason) => {
+  if (typeof reason?.message !== 'string') {
+    return false;
+  }
+  // The stack can start with the message, which may mention a URL of its own
+  const frames = String(reason.stack || '').replace(reason.message, '');
+  const scripts = frames.match(SCRIPT_URLS) || [];
+  return scripts.length === 0 || scripts.some(isOurScript);
+};
 
 /**
  * Set up global error handlers for uncaught errors
@@ -228,8 +256,12 @@ export const setupGlobalErrorHandlers = () => {
   // Catch unhandled promise rejections
   window.addEventListener('unhandledrejection', (event) => {
     const error = event.reason;
-    const message = error?.message || String(error);
-    const stack = error?.stack || null;
+    if (!isReportableRejection(error) || NOISE.test(error.message)) {
+      return;
+    }
+
+    const message = error.message || String(error);
+    const stack = error.stack || null;
 
     reportClientError('js_error', `Unhandled rejection: ${message}`, {
       action: 'unhandled promise rejection'
@@ -239,7 +271,7 @@ export const setupGlobalErrorHandlers = () => {
   // Catch global errors
   window.addEventListener('error', (event) => {
     // Don't report errors from cross-origin scripts (like ad networks)
-    if (event.filename && !event.filename.includes(window.location.origin)) {
+    if (event.filename && !isOurScript(event.filename)) {
       return;
     }
 

@@ -7590,6 +7590,20 @@ sub global_die_handler
   return $this->send_cloudwatch_event("error", $error || "");
 }
 
+# Everything::ServerErrorLog's line for a 5xx response. The request it describes may have failed
+# before these globals were set for it, and an event would add their form fields to the line, so
+# they are left out.
+sub log_server_error
+{
+  my ($this, $line) = @_;
+
+  local $Everything::HTML::USER    = undef;
+  local $Everything::HTML::REQUEST = undef;
+  local $Everything::HTML::NODE    = undef;
+  $this->devLog($line);
+  return $this->send_cloudwatch_event("error", $line);
+}
+
 sub send_cloudwatch_event
 {
   my ($this, $eventtype, $eventdetail) = @_;

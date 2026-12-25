@@ -18,6 +18,7 @@ use Everything;
 use Everything::HTML;
 use Everything::APIRouter;
 use Everything::HealthCheck;
+use Everything::ServerErrorLog;
 use Plack::Builder;
 use JSON ();
 
@@ -143,6 +144,7 @@ my $app = sub {
         warn "app.psgi: request failed (path=$path, is_api=$is_api): $err";
         # Undo whatever transaction the failure left open, and let go of its locks.
         eval { $Everything::DB->closeTransaction if $Everything::DB; 1 } or warn "app.psgi: $@";
+        $env->{'e2.server_error'} = 'exception';
         return error_response( $is_api, $err );
     }
 
@@ -155,6 +157,7 @@ my $app = sub {
     # path stashes one via Router::output or a mod_perlInit short-circuit). Fail loud
     # rather than silently serve an empty 200.
     warn "app.psgi: no Everything::Response produced for path=$path (is_api=$is_api)\n";
+    $env->{'e2.server_error'} = 'no response';
     return [ 500, [ 'Content-Type' => 'text/plain' ], [ 'No response produced' ] ];
 };
 
@@ -176,6 +179,8 @@ sub error_response {
 }
 
 builder {
+    # Outermost, so it sees every response: one log line for each 5xx (#4304)
+    enable sub { return Everything::ServerErrorLog->wrap( $_[0] ) };
     enable 'Static',
         path => qr{^/(?:css|react|images|static|js|sound|fonts)/|^/favicon\.ico$},
         root => '/var/everything/www/';

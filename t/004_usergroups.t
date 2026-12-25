@@ -110,8 +110,8 @@ $result = $api->adduser($add_request, $usergroup_id);
 is($result->[0], 200, "Return code on the second add is 200");
 ok($result->[1], "Result has data");
 
-# Note: Group membership verification skipped due to known nodegroup insert
-# race condition in development environment
+is_deeply($DB->getNodeById($usergroup_id)->{group}, [$root_user->{node_id}, $nm1->{node_id}],
+  "Both are members");
 
 #############################################################################
 # Test 4: Remove Users from Usergroup
@@ -130,8 +130,7 @@ $result = $api->removeuser($remove_request, $usergroup_id);
 is($result->[0], 200, "Return code on the delete is 200");
 ok($result->[1], "Result has data");
 
-# Note: Group membership verification skipped due to known nodegroup insert
-# race condition in development environment
+is_deeply($DB->getNodeById($usergroup_id)->{group}, [$root_user->{node_id}], "Only root is left");
 
 #############################################################################
 # Test 5: Leave Usergroup - User leaving on their own
@@ -142,11 +141,6 @@ $add_request->{postdata} = [$nm1->{node_id}];
 $result = $api->adduser($add_request, $usergroup_id);
 is($result->[0], 200, "Added normaluser1 back to group for leave test");
 
-# Force cache refresh to ensure nodegroup changes are visible
-# This addresses a known race condition in nodegroup operations
-$DB->{cache}->incrementGlobalVersion($usergroup);
-$usergroup = $DB->getNodeById($usergroup_id, 'force');
-
 # Create leave request for normaluser1 - used in multiple tests
 my $leave_request = MockRequest->new(
   node_id => $nm1->{node_id},
@@ -156,23 +150,19 @@ my $leave_request = MockRequest->new(
   is_admin_flag => 0
 );
 
-# Verify user was actually added before testing leave
-my $is_member = $APP->inUsergroup($nm1->{node_id}, $usergroup);
+ok($APP->inUsergroup($nm1->{node_id}, $DB->getNodeById($usergroup_id)), "normaluser1 is a member before leaving");
 
-SKIP: {
-  skip "Skipping leave success test - nodegroup race condition prevented add", 3 unless $is_member;
-
-  $result = $api->leave($leave_request, $usergroup_id);
-  is($result->[0], 200, "Return code on leave is 200");
-  ok($result->[1]{success}, "Leave returned success");
-  like($result->[1]{message}, qr/You have left/, "Leave message is correct");
-}
+$result = $api->leave($leave_request, $usergroup_id);
+is($result->[0], 200, "Return code on leave is 200");
+ok($result->[1]{success}, "Leave returned success");
+like($result->[1]{message}, qr/You have left/, "Leave message is correct");
+ok(!$APP->inUsergroup($nm1->{node_id}, $DB->getNodeById($usergroup_id)), "normaluser1 is no longer a member");
 
 #############################################################################
 # Test 6: Leave Usergroup - Cannot leave if not a member
 #############################################################################
 
-# Try to leave (or leave again if test 5 ran) - should fail since not a member
+# Try to leave again - should fail since not a member
 $result = $api->leave($leave_request, $usergroup_id);
 is($result->[0], 400, "Return code is 400 when trying to leave a group you're not in");
 is($result->[1]{success}, 0, "Success is false when not a member");
@@ -1208,9 +1198,6 @@ Tests usergroup CRUD operations:
   - Admin can remove weblog display setting
   - Verifies setting is removed from webloggables
 - Routes verification
-
-Note: Multi-add tests disabled due to known nodegroup insert race condition
-in development environment.
 
 =head1 AUTHOR
 

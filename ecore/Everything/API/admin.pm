@@ -1084,11 +1084,17 @@ sub _do_lock_account
   my $review_status = $DB->getNode('review', 'publication_status');
   if ($findable_status && $review_status)
   {
-    $DB->sqlUpdate(
-      'draft JOIN node ON draft_id=node_id',
-      { publication_status => $findable_status->{node_id} },
-      "node.author_user = $TARGET->{node_id} AND draft.publication_status = $review_status->{node_id}"
+    my $in_review = $DB->{dbh}->selectcol_arrayref(
+      'SELECT draft_id FROM draft JOIN node ON draft_id=node_id WHERE node.author_user = ? AND draft.publication_status = ?',
+      {}, $TARGET->{node_id}, $review_status->{node_id}
     );
+    # Only the status changes, so the draft update hook has nothing to do
+    foreach my $draft_id (@$in_review)
+    {
+      my $draft = $DB->getNodeById($draft_id, 'force') or next;
+      $draft->{publication_status} = $findable_status->{node_id};
+      $DB->updateNode($draft, -1, undef, 'skip maintenance');
+    }
   }
 
   $APP->securityLog(SECLOG_ACCOUNT_LOCK,

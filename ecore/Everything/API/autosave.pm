@@ -204,10 +204,7 @@ sub create {
 
     # Update the main document with new content
     my $update_ok = eval {
-        $dbh->do(
-            'UPDATE document SET doctext = ? WHERE document_id = ?',
-            {}, $doctext, $node_id
-        );
+        $self->_save_doctext($node_id, $doctext);
         1;
     };
 
@@ -391,10 +388,7 @@ sub restore_version {
     }
 
     # Update the main document with restored content
-    $dbh->do(
-        'UPDATE document SET doctext = ? WHERE document_id = ?',
-        {}, $restore_content, $node_id
-    );
+    $self->_save_doctext($node_id, $restore_content);
 
     return [$self->HTTP_OK, {
         success => 1,
@@ -452,6 +446,35 @@ sub _is_own_draft {
     my ($self, $node, $user_id) = @_;
     return 0 unless $node && $node->{type} && ($node->{type}{title} // '') eq 'draft';
     return ($node->{author_user} // 0) == $user_id ? 1 : 0;
+}
+
+# Save a draft's text through updateNode, which bumps the version so every worker reloads it.
+# Dies if it can't. No maintenance hook: only the text changes.
+#
+# updateNode writes every field where the node it's given differs from the stored one. Here the
+# two are read in one transaction, so they differ only in the text: a change that lands meanwhile
+# on another worker (the draft being published, say) isn't put back. A copy is saved, so a save
+# that fails leaves this worker's cached draft as it was.
+sub _save_doctext {
+    my ($self, $node_id, $doctext) = @_;
+    my $DB  = $self->DB;
+    my $dbh = $DB->{dbh};
+
+    # Off in production, where a failed save would otherwise be reported as saved
+    local $dbh->{RaiseError} = 1;
+    $dbh->begin_work;
+    my $ok = eval {
+        my $node = $DB->getNodeById($node_id, 'force');
+        $DB->updateNode({ %$node, doctext => $doctext }, -1, undef, 'skip maintenance') if $node;
+        $dbh->commit;
+        1;
+    };
+    return if $ok;
+
+    my $err = $@ || 'unknown error';
+    my $rolled_back = eval { $dbh->rollback; 1 };
+    $self->APP->devLog("Autosave rollback failed: $@") unless $rolled_back;
+    die $err;
 }
 
 sub _prune_old_autosaves {

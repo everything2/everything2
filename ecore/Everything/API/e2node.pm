@@ -616,6 +616,7 @@ sub reorder_writeups {
             $orderby++;
         }
         $cursor->finish;
+        $self->_writeup_order_changed($node_data);
 
         return [
             $self->HTTP_OK,
@@ -684,6 +685,7 @@ sub reorder_writeups {
         );
         $orderby++;
     }
+    $self->_writeup_order_changed($node_data);
 
     return [
         $self->HTTP_OK,
@@ -693,6 +695,15 @@ sub reorder_writeups {
             orderlock_user => $node_data->{orderlock_user}
         }
     ];
+}
+
+# The order is stored in the e2node's group rows, which updateNode doesn't write: bump the e2node
+# so every worker reloads its writeups, and drop this worker's copy, which has the old order.
+sub _writeup_order_changed {
+    my ( $self, $e2node ) = @_;
+    $self->DB->getCache->incrementGlobalVersion($e2node);
+    $self->DB->getCache->removeNode($e2node);
+    return;
 }
 
 #############################################################################

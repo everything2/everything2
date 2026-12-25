@@ -23,6 +23,9 @@ my $JOB  = "$ROOT/tools/jobs/run_sql_change.pl";
 my $dir  = tempdir(CLEANUP => 1);
 my $T    = "sql_change_test_$$";
 
+# prove -I hands its library path to the programs a test starts. The job gets none in production.
+delete $ENV{PERL5LIB};
+
 $dbh->do("CREATE TABLE $T (id INT NOT NULL PRIMARY KEY, grp INT NOT NULL, txt VARCHAR(10) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 $dbh->do("CREATE TABLE ${T}_old (id INT NOT NULL PRIMARY KEY) ENGINE=MyISAM");
 END { $dbh->do("DROP TABLE IF EXISTS $T, ${T}_old") if $dbh }
@@ -181,14 +184,16 @@ subtest 'batches' => sub {
 
 # The launcher, with a stand-in for the aws command: queries go to the dev database and the
 # "task" runs the uploaded file here.
+ok(-x "$ROOT/tools/aws/$_", "$_ can be run as a command") for qw(run-sql-change.sh run-fargate-job.sh);
+
 subtest 'the launcher' => sub {
     plan skip_all => 'needs jq' unless qx(which jq);
     my $bin = tempdir(CLEANUP => 1);
     my $stub = <<'STUB';
 #!/usr/bin/perl
-use strict; use warnings;
+use strict; use warnings; no warnings 'once';    # the launcher reads stderr too
 use lib qw(/var/everything/ecore /var/libraries/lib/perl5);
-use JSON; use Everything;
+use JSON;
 my $args = join ' ', @ARGV;
 my $dir = $ENV{STUB_DIR};
 sub slurp { open my $fh, '<', $_[0] or die "$_[0]: $!"; local $/; return scalar <$fh> }
@@ -196,7 +201,8 @@ sub spew  { open my $fh, '>', $_[0] or die "$_[0]: $!"; print $fh $_[1]; close $
 if ($args =~ /^lambda invoke/) {
   my ($payload) = $args =~ m{file://(\S+)};
   my $sql = decode_json(slurp($payload))->{sql};
-  initEverything('development-docker');
+  require Everything;    # slow to load, and only this call needs it
+  Everything::initEverything('development-docker');
   my $rows = $Everything::DB->getDatabaseHandle()->selectall_arrayref($sql, { Slice => {} });
   spew($ARGV[-1], encode_json({ rows => $rows, rowCount => scalar @$rows, truncated => JSON::false }));
 } elsif ($args =~ /^s3 cp (\S+)/) {

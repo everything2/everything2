@@ -79,7 +79,8 @@ The primary cache, storing complete node hashrefs in process memory.
 | `groupCache` | {group_id}{member_id} → 1 | Persistent (until group modified) |
 
 Also: `hydrationExempt` (node_id → 1 for hydration-bundle residents; persistent) and `stats`
-(hits/misses/evictions/stale by type; persistent per worker, `getStats`/`resetStats`).
+(hits/misses/evictions/stale; persistent per worker, `getStats`/`resetStats`). Lookups by id count
+under `_by_id`, lookups by title under the type (#4373).
 
 **Cache Size:** Controlled by `nodecache_size` in Configuration.pm (default: 1300 nodes)
 
@@ -297,7 +298,10 @@ version is current after the bump would mark a copy missing the other change as 
 Hydration-bundle residents are version-exempt and keep the plain bump + re-cache.
 
 Everything else saves through `updateNode`, not raw SQL on a node table: a raw write leaves every
-other worker's copy current until something bumps the version (#4749 tracks the remaining sites).
+other worker's copy current until something bumps the version (#4749). A change `updateNode` can't
+make, a node's type (publish, removal, the nodetype changer) or the order of an e2node's writeups,
+is written directly and followed by `incrementGlobalVersion` and `removeNode`. Tests:
+`t/360_autosave_workers.t`, `t/361_node_writes_all_workers.t`.
 
 Group membership changes go through `insertIntoNodegroup` / `removeFromNodegroup` /
 `replaceNodegroup`, each of which bumps the **group's** version, so other workers' `isSameVersion`
@@ -308,7 +312,8 @@ polls/poll-creator and drafts APIs use these helpers and `updateNode` rather tha
 `updateNode` writes each field that differs from the stored row, so load the node fresh
 (`getNodeById($id, 'force')`) when the save runs alongside other writers to the same node, as
 draft saves do (#4750); a copy older than the request could otherwise put back a change made
-meanwhile on another worker.
+meanwhile on another worker. Autosaves also read it inside a transaction with the save, so a
+change that lands between the two (a publish) isn't put back (#4749).
 
 ### Per-Pageload Reset Flow
 
