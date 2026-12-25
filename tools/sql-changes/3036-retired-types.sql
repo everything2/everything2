@@ -1,0 +1,59 @@
+-- #3036, #1345: remove the 16 nodes whose node type was deleted.
+--
+--   1089144  musicnode           (stored in setting)   deleted 2017-05-27
+--   1468475  musicdoc            (stored in document)  deleted 2017-05-27
+--   1965649  restricted_testdoc  (stored in document)  deleted 2012-10-05
+--
+-- The site can't delete these itself: it finds a node's tables through its type.
+
+-- Still exactly these nodes.
+-- expect: 16
+SELECT node_id FROM node WHERE type_nodetype IN (1089144, 1468475, 1965649);
+
+-- expect: 5
+DELETE FROM links WHERE to_node IN
+  (1089157, 1146322, 1150350, 1150351, 1150353, 1150355, 1150358, 1150362, 1150378,
+   1274685, 1380707, 1382533, 1470127, 1473562, 1474981, 1986409);
+
+-- expect: 1
+DELETE FROM links WHERE from_node IN
+  (1089157, 1146322, 1150350, 1150351, 1150353, 1150355, 1150358, 1150362, 1150378,
+   1274685, 1380707, 1382533, 1470127, 1473562, 1474981, 1986409);
+
+-- 1380707 is in the coolnodes group.
+-- expect: 1
+DELETE FROM nodegroup WHERE node_id IN
+  (1089157, 1146322, 1150350, 1150351, 1150353, 1150355, 1150358, 1150362, 1150378,
+   1274685, 1380707, 1382533, 1470127, 1473562, 1474981, 1986409);
+
+-- expect: 46
+DELETE FROM searchwords WHERE node_id IN
+  (1089157, 1146322, 1150350, 1150351, 1150353, 1150355, 1150358, 1150362, 1150378,
+   1274685, 1380707, 1382533, 1470127, 1473562, 1474981, 1986409);
+
+-- expect: 6
+DELETE FROM document WHERE document_id IN
+  (1274685, 1380707, 1382533, 1470127, 1473562, 1474981, 1986409);
+
+-- expect: 9
+DELETE FROM setting WHERE setting_id IN
+  (1089157, 1146322, 1150350, 1150351, 1150353, 1150355, 1150358, 1150362, 1150378);
+
+-- expect: 16
+DELETE FROM hits WHERE node_id IN
+  (1089157, 1146322, 1150350, 1150351, 1150353, 1150355, 1150358, 1150362, 1150378,
+   1274685, 1380707, 1382533, 1470127, 1473562, 1474981, 1986409);
+
+-- expect: 16
+DELETE FROM version WHERE version_id IN
+  (1089157, 1146322, 1150350, 1150351, 1150353, 1150355, 1150358, 1150362, 1150378,
+   1274685, 1380707, 1382533, 1470127, 1473562, 1474981, 1986409);
+
+-- expect: 16
+DELETE FROM node WHERE type_nodetype IN (1089144, 1468475, 1965649) AND node_id IN
+  (1089157, 1146322, 1150350, 1150351, 1150353, 1150355, 1150358, 1150362, 1150378,
+   1274685, 1380707, 1382533, 1470127, 1473562, 1474981, 1986409);
+
+-- Every worker reloads the coolnodes group (146).
+-- expect: 1
+UPDATE version SET version = version + 1 WHERE version_id = 146;

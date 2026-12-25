@@ -32,7 +32,7 @@ Most docs here describe the **current** state of the system or **active/deferred
 ## Infrastructure & operations
 - **[Infrastructure Overview](infrastructure-overview.md)** — AWS/Fargate/RDS/Docker, deploy pipeline, rollback, log groups and alarms
 - **[Health Checks](health-checks.md)** — `Everything::HealthCheck` PSGI app + ECS/ALB health check config
-- **[Maintenance Jobs](maintenance-jobs.md)** — One-off in-VPC Fargate job runner via the `e2-maintenance-jobs` bucket (#4282), the tomb-cleanup jobs, and the `jobs/` scripts baked into the image (vote-XP backfill, rep/cools reconcile, nodepack builder)
+- **[Maintenance Jobs](maintenance-jobs.md)** — One-off in-VPC Fargate job runner via the `e2-maintenance-jobs` bucket (#4282), reviewed SQL changes to production rows (`tools/aws/run-sql-change.sh`), the tomb-cleanup jobs, and the `jobs/` scripts baked into the image (vote-XP backfill, rep/cools reconcile, nodepack builder)
 - **[Cron Sidecar](cron-sidecar.md)** — As-built leader-elected cron runner in the webheads (7 jobs; sitemap stays on EventBridge)
 - **[Cron Sidecar Design](cron-sidecar-design.md)** — Original cost rationale + design (#4246); historical
 

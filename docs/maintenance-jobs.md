@@ -1,6 +1,6 @@
 # One-off maintenance jobs (Fargate + single S3 bucket)
 
-**Last verified:** 2026-12-19
+**Last verified:** 2026-12-24
 
 Some maintenance has to run **inside the VPC** (to reach RDS) but we have no direct VPC
 access. This facility (#4282) runs a script inside a one-off Fargate task using the
@@ -16,8 +16,9 @@ role, and the same network as the app (RDS-reachable), with no infra changes.
 - **`tools/aws/run-fargate-job.sh <script> [KEY=VAL ...]`** — uploads the script to the
   bucket, `aws ecs run-task`s the `e2app-family` task def with a command override + env, in
   the service's subnets/SGs, then polls until the task stops (up to `E2_JOB_TIMEOUT`,
-  default 5400 s) and reports the exit code. Override cluster/service/task def/bucket with
-  `E2_CLUSTER`, `E2_SERVICE`, `E2_TASKDEF`, `E2_JOBS_BUCKET`.
+  default 5400 s), prints the end of its log and exits with the job's exit code (75 if it's still
+  running when it stops waiting). Override cluster/service/task def/bucket/log group with
+  `E2_CLUSTER`, `E2_SERVICE`, `E2_TASKDEF`, `E2_JOBS_BUCKET`, `E2_LOG_GROUP`.
 
 For running an existing `cron/*.pl` script on demand, use `ops/cron-runner.rb --job <name>`
 instead (see [cron-sidecar.md](cron-sidecar.md)). Long jobs already in the repo (`jobs/`, baked
@@ -30,6 +31,51 @@ tools/aws/run-fargate-job.sh path/to/some_job.pl FOO=bar
 #    output in /aws/fargate/fargate-app-awslogs, stream e2-fargate/e2app/<task-id>.
 ```
 A job script just needs `use lib qw(/var/everything/ecore /var/libraries/lib/perl5); use Everything; initEverything 'everything';` to get `$DB`/`$APP`, then do its work.
+
+## SQL changes
+
+One-off fixes to production rows go through a **reviewed change file**, not the SQL Prompt. The
+prompt sends each statement in its own request, so a transaction can't span them.
+
+1. Look at the rows with the read-only lambda, and count them.
+2. Write `tools/sql-changes/<issue>-<what>.sql`. Say how many rows each statement must match:
+   ```sql
+   -- expect: 6
+   DELETE FROM document WHERE document_id IN (1, 2, 3, 4, 5, 6);
+   ```
+3. Commit it with the rest of the change. The repo is public: use ids, never emails, IPs or
+   anything a member wrote.
+4. Dry run, then apply:
+   ```bash
+   tools/aws/run-sql-change.sh tools/sql-changes/3036-retired-types.sql           # changes nothing
+   tools/aws/run-sql-change.sh tools/sql-changes/3036-retired-types.sql --apply
+   ```
+
+**What it guarantees** (`tools/jobs/run_sql_change.pl`; `t/352_sql_change_job.t`)
+- One transaction on one connection. It commits only if every count is exactly as expected; a
+  wrong count or an error undoes all of it. A dry run does the same work and rolls back, so it
+  briefly locks the same rows.
+- With `--apply`, the rows each UPDATE and DELETE matches are first copied to `~/e2-sql-backups`
+  (`E2_SQL_BACKUP_DIR`) through the read-only lambda, one JSON row per line. If fewer rows come back
+  than expected, nothing runs. There's no automatic restore. The copies can hold private writing:
+  delete them once they aren't needed.
+- Refused: schema changes, `UPDATE`/`DELETE` without a `WHERE`, more than one table in a statement
+  (use a subquery), `LIMIT`, writing `user.lasttime`, inserting accounts, and tables that can't be
+  rolled back.
+- The log shows statements and counts, never row contents.
+
+**Options in the file**
+- `-- backup: key, col` copies only these columns. The first must be a unique number. Required for
+  the `user` table (credentials are refused) and for more rows than fit in one copy (50,000 rows or
+  about 5 MB).
+- `-- batch: 5000` is for one very large UPDATE or DELETE, alone in its file. Each batch commits on
+  its own, so a run that stops partway keeps what it finished; `--resume` does the rest. The changed
+  rows must stop matching the `WHERE`.
+
+**Cached nodes.** The site doesn't know about rows changed this way. If a node still exists after
+the change, end the file with `UPDATE version SET version = version + 1 WHERE version_id IN (...)` so
+every worker reloads it. When a change needs the site's own logic (`updateNode`, maintenance, a
+decision per row), write a Perl job instead.
 
 ## Security model — the bucket IS the perimeter
 `run_s3_job.pl` runs **arbitrary code with full DB + AWS (task-role) access**. There is
@@ -60,6 +106,8 @@ in-VPC script reaching both prod and a temporary restored instance).
 
 ## Current jobs
 
+- **`tools/jobs/run_sql_change.pl`** runs a SQL change file; launched by
+  `tools/aws/run-sql-change.sh` (see "SQL changes" above).
 - **`tools/jobs/tomb_stale_rows.pl`** (#4715) prunes tomb rows that belong to live nodes
   (left behind by old resurrections). A row is deleted only once it's validated as an older
   copy of the live node: same type and createtime, and where both have an edittime, the live
