@@ -47,6 +47,9 @@ Browsers also post script policy reports here (Everything::Router::script_policy
 These are logged with the error_type "policy_violation". Ones caused by browser
 extensions are dropped.
 
+Crawlers often load only part of a page, so their policy reports and failed script loads are
+dropped too. Any other error a crawler runs into is kept: it can be a real one.
+
 =cut
 
 # CloudWatch Logs configuration
@@ -56,6 +59,8 @@ Readonly my $LOG_STREAM_PREFIX => 'client-errors-';
 # Rate limiting: max errors per IP per time window
 Readonly my $RATE_LIMIT_MAX => 10;        # max 10 errors
 Readonly my $RATE_LIMIT_WINDOW => 60;     # per 60 seconds
+
+Readonly my $CRAWLER => qr/bot\b|crawler|spider|meta-(?:externalagent|externalfetcher|webindexer)|facebookexternalhit/i;
 
 # In-memory rate limit tracking (resets on server restart, which is fine)
 my %rate_limit_cache;
@@ -144,6 +149,10 @@ sub report_error {
 
     my $user_agent = $data->{user_agent} || $REQUEST->cgi->user_agent() || '';
     $user_agent = substr($user_agent, 0, 500);
+
+    return [$self->HTTP_OK, { success => 1 }]
+        if $user_agent =~ $CRAWLER
+        && ($error_type eq 'policy_violation' || $message =~ /Loading (?:CSS )?chunk \S+ failed/);
 
     # Get user info
     my $user = $REQUEST->user;

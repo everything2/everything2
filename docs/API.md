@@ -27,7 +27,8 @@ Content should always be assumed to be UTF-8 encoded.
 
 * **401** — endpoints wrapped by the base-class guest/editor/developer guards reject the caller with an empty 401 before the handler runs.
 * A JSON body that doesn't parse, or isn't an object, is read as an empty one, so the handler answers with its own "X is required" error. (The usergroup member actions take a list.)
-* **405** — no route matched the path (also returned by the `/api/nodes`-family when an id doesn't resolve to a node).
+* A form body that doesn't parse (a multipart one with no boundary, for example) is read as having no fields.
+* **405** — no route matched the path, whatever the method (also returned by the `/api/nodes`-family when an id doesn't resolve to a node).
 * **400 / 410** — an unsupported API version was requested via the `Accept` header (see below).
 * Requests a browser labels (Fetch Metadata) as coming from another origin, or as a navigation/subresource load rather than a fetch/XHR/beacon, are refused with `{"success": 0, "error": "API requests must be made by the site itself"}`.
 * While the site is in maintenance mode, every API path is answered by the catchall controller.
@@ -4703,7 +4704,7 @@ Creates a node by type and title (replaces the legacy `op=new`). Members make e2
 
 ### POST /api/client_errors
 
-Browser-side error telemetry. Body: `{ "error_type", "message" (required), "context"?, "stack"?, "user_agent"? }`. Open to guests. Rate-limited per client (a throttled report returns `{success: 1, rate_limited: 1}`). Returns `{success: 1}`; non-POST is 405, and an empty/invalid body or missing message is 400. Browsers also post script policy reports here (`application/csp-report`), logged as `policy_violation`; ones from browser extensions are dropped.
+Browser-side error telemetry. Body: `{ "error_type", "message" (required), "context"?, "stack"?, "user_agent"? }`. Open to guests. Rate-limited per client (a throttled report returns `{success: 1, rate_limited: 1}`). Returns `{success: 1}`; non-POST is 405, and an empty/invalid body or missing message is 400. Browsers also post script policy reports here (`application/csp-report`), logged as `policy_violation`; ones from browser extensions are dropped, and so are crawlers' policy reports and failed script loads (other errors from crawlers are kept).
 
 ## Tests
 

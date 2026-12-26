@@ -7001,19 +7001,24 @@ sub send_cloudwatch_event
     $detail->{build_id} = $this->{conf}->last_commit || 'unknown';
     $detail->{build_id_short} = $this->{conf}->last_commit_short || 'unknown';
 
-    if(defined($Everything::HTML::USER))
+    # These are empty strings until the request has loaded them
+    if(ref $Everything::HTML::USER)
     {
       $detail->{user} = $Everything::HTML::USER->{title};
     }
 
-    if(defined($Everything::HTML::REQUEST))
+    # What went wrong may be the request itself, so report without what can't be read from it
+    if(ref $Everything::HTML::REQUEST)
     {
-      $detail->{url} = $Everything::HTML::REQUEST->url;
-      $detail->{request_method} = $Everything::HTML::REQUEST->request_method;
-      $detail->{params} = $Everything::HTML::REQUEST->truncated_params;
+      foreach my $field ([url => 'url'], [request_method => 'request_method'], [params => 'truncated_params'])
+      {
+        my ($name, $method) = @$field;
+        local $@ = undef;
+        eval { $detail->{$name} = $Everything::HTML::REQUEST->$method; 1 } or $detail->{$name} = 'unreadable';
+      }
     }
 
-    if(defined($Everything::HTML::NODE)){
+    if(ref $Everything::HTML::NODE){
       $detail->{node_id} = $Everything::HTML::NODE->{node_id};
       $detail->{title} = $Everything::HTML::NODE->{title};
     }

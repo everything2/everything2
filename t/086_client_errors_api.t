@@ -240,6 +240,39 @@ subtest 'Policy reports from browsers' => sub {
     is($report->('effective-directive' => undef, 'blocked-uri' => { a => 1 })->{message}, 'unknown: unknown', 'odd values are tolerated');
 };
 
+subtest 'Reports from crawlers' => sub {
+    my @logged;
+    no warnings 'redefine';
+    local *Everything::API::client_errors::_log_to_devlog = sub { push @logged, $_[1]; return };
+    local *Everything::API::client_errors::_is_rate_limited = sub { return 0 };
+
+    my $logs = sub {
+        my ($user_agent, %report) = @_;
+        @logged = ();
+        my $result = $api->report_error(MockRequest->new(
+            node_id => 0, title => 'Guest User', is_guest_flag => 1, nodedata => $guest_user, request_method => 'POST',
+            postdata => { error_type => 'js_error', user_agent => $user_agent, %report }
+        ));
+        is_deeply($result, [$api->HTTP_OK, { success => 1 }], 'accepted');
+        return scalar @logged;
+    };
+
+    my $chrome  = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36';
+    my $chunk   = "Uncaught ChunkLoadError: Loading chunk 6397 failed.\n(error: https://example.com/6397.bundle.js)";
+    my @crawler = (
+        "$chrome (compatible; meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))",
+        "$chrome (compatible; meta-webindexer/1.1)",
+        'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ShapBot/0.1.0',
+    );
+    foreach my $ua (@crawler) {
+        is($logs->($ua, message => $chunk), 0, 'a script it did not load is dropped');
+        is($logs->($ua, message => 'script-src-elem: inline', error_type => 'policy_violation'), 0, 'and a policy report');
+        is($logs->($ua, message => 'TypeError: x is undefined'), 1, 'but any other error is kept');
+    }
+    is($logs->($chrome, message => $chunk), 1, 'a visitor\'s failed script load is kept');
+    is($logs->($chrome, message => 'script-src-elem: inline', error_type => 'policy_violation'), 1, 'and policy report');
+};
+
 done_testing();
 
 =head1 NAME
