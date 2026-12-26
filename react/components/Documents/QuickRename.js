@@ -54,7 +54,7 @@ const QuickRename = ({ data }) => {
           if (r.status === 'renamed') {
             // Find and clear this rename from the form
             const idx = renames.findIndex(
-              ren => ren.from.trim() === r.from && ren.to.trim() === r.to
+              ren => ren.from.trim() === r.from && ren.to.trim() === (r.typed ?? r.to)
             )
             if (idx !== -1) {
               newRenames[idx] = { from: '', to: '' }

@@ -487,7 +487,7 @@ sub getNode
 {
 	my ($this, $title, $TYPE, $selectop) = @_;
 	my $NODE;
-	return unless $title;
+	return if !$title || (ref $title && !Scalar::Util::blessed($title));   # a title is text
 
 	if (not $TYPE and $title =~ /^\d+$/) {
 		return $this->getNodeById($title, $selectop);

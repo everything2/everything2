@@ -54,7 +54,7 @@ sub bulk_rename {
     # Parse request body
     my $data = $REQUEST->JSON_POSTDATA;
 
-    unless ($data && ref($data) eq 'HASH' && $data->{renames}) {
+    unless ($data && ref($data) eq 'HASH' && ref($data->{renames}) eq 'ARRAY') {
         return [$self->HTTP_OK, { success => 0, error => 'Invalid request body' }];
     }
 
@@ -62,17 +62,24 @@ sub bulk_rename {
     my @results = ();
 
     foreach my $rename (@renames) {
+        next unless ref $rename eq 'HASH' && !ref $rename->{from} && !ref $rename->{to};
         my $from = $rename->{from} // '';
-        my $to = $rename->{to} // '';
+        my $typed = $rename->{to} // '';
+        $typed =~ s/^\s+|\s+$//g;
+        my $to = $self->APP->cleanNodeName($typed, 1);
 
         # Trim whitespace
         $from =~ s/^\s+|\s+$//g;
-        $to =~ s/^\s+|\s+$//g;
 
         next unless length($from) && length($to);
+        if (length $to > 240) {
+            push @results, { from => $from, to => $to, typed => $typed, status => 'error', message => 'That title is too long' };
+            next;
+        }
 
         my $result = {
             from   => $from,
+            typed  => $typed,    # "to" as it was sent, before tidying
             to     => $to,
             status => 'unknown',
         };

@@ -56,7 +56,7 @@ sub display {
     $nosort ||= 0;
     $for_node ||= 0;
     $msglimit ||= 0;
-    $backtime ||= 0;
+    $backtime = 0 if $backtime !~ /\A\d{1,6}\z/;
 
     my $recip = $for_node ? $DB->getNodeById($for_node) : undef;
 

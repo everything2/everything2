@@ -97,6 +97,11 @@ sub grant_gp
             $target_user = $USER;
         }
 
+        if ($APP->getVars($target_user)->{GPoptout}) {
+            push @results, { username => $target_user->{title}, success => 0, error => $self->_opted_out($target_user) };
+            next;
+        }
+
         # Grant/remove GP
         $APP->adjustGP($target_user, $amount);
 
@@ -444,6 +449,11 @@ sub fiery_hug
     }
 
     return [$self->HTTP_OK, { results => \@results }];
+}
+
+sub _opted_out {
+    my ($self, $target) = @_;
+    return "$target->{title} has opted out of the GP system";
 }
 
 __PACKAGE__->meta->make_immutable;

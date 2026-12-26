@@ -66,7 +66,7 @@ sub search {
     my $min_rep;
     my $rep_restriction = '';
 
-    if (defined $min_rep_param && $min_rep_param ne '') {
+    if (defined $min_rep_param && $min_rep_param =~ /\A\s*-?\d{1,9}\s*\z/) {
         $min_rep = int($min_rep_param);
         # Validate min_rep range
         if ($min_rep > 5 || abs($min_rep) > ($max_votes - 2)) {

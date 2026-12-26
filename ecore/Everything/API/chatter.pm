@@ -21,13 +21,13 @@ sub get_all
   my ($self, $REQUEST) = @_;
 
   my $limit = $REQUEST->cgi->param("limit");
-  $limit = defined($limit) ? int($limit) : 30;
+  $limit = ($limit // '') =~ /\A\d{1,9}\z/ ? int($limit) : 30;
 
   my $offset = $REQUEST->cgi->param("offset");
-  $offset = defined($offset) ? int($offset) : 0;
+  $offset = ($offset // '') =~ /\A\d{1,9}\z/ ? int($offset) : 0;
 
   my $room = $REQUEST->cgi->param("room");
-  $room = defined($room) ? int($room) : 0;
+  $room = ($room // '') =~ /\A\d{1,10}\z/ ? int($room) : 0;
 
   my $since = $REQUEST->cgi->param("since") || undef;
 

@@ -67,6 +67,7 @@ sub reset_request {
     }
 
     my $valid_for_minutes = 20;
+    my $activation_valid_for_days = 10;    # as at sign-up
     my ($action, $expiry, $mail_title, $blurb);
 
     if ($user->{lasttime}) {
@@ -81,7 +82,10 @@ sub reset_request {
         my ($mail_part, $expiry_part) = split /\|/, $user->{passwd};
         $mail_title = 'Welcome to Everything2';
         $blurb = 'You have been sent a new account activation link.';
-        $expiry = $expiry_part || (time() + $valid_for_minutes * 60);
+        # The first link's expiry while that lasts, then a new one
+        $expiry = ($expiry_part // '') =~ /\A\d+\z/ && $expiry_part > time()
+            ? $expiry_part
+            : time() + $activation_valid_for_days * 86400;
     }
 
     # Generate token link

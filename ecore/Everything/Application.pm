@@ -3128,7 +3128,7 @@ sub adjustGP {
 	my ($this, $user, $points) = @_;
 	$this->{db}->getRef($user);
 	my $V = Everything::getVars($user);
-	return if defined $$V{GPoptout};
+	return if $$V{GPoptout};
 	return $this->add_to_user($user, 'GP', $points);
 }
 

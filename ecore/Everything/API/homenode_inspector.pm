@@ -41,16 +41,15 @@ sub list {
     my $maxwus     = $REQUEST->param('maxwus') // 0;
     my $extlinks   = $REQUEST->param('extlinks') ? 1 : 0;
     my $dotstoo    = $REQUEST->param('dotstoo') ? 1 : 0;
-    my $page       = $REQUEST->param('page') || 1;
+    my $page       = $REQUEST->int_param('page', 1);
 
-    unless ("$maxwus" =~ /^\d+$/ && "$gonetime" =~ /^\d+$/ && "$showlength" =~ /^\d+$/ && $GONEUNIT{$goneunit}) {
+    unless ("$maxwus" =~ /\A\d{1,9}\z/ && "$gonetime" =~ /\A\d{1,9}\z/ && "$showlength" =~ /\A\d{1,9}\z/ && $GONEUNIT{$goneunit}) {
         return [$self->HTTP_OK, { success => 0, state => 'param' }];
     }
 
     $maxwus     = int($maxwus);
     $gonetime   = int($gonetime);
     $showlength = int($showlength);
-    $page       = int($page);
     $page = 1 if $page < 1;
     my $unit = $GONEUNIT{$goneunit};   # canonical, whitelisted SQL keyword
 

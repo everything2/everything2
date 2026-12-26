@@ -184,7 +184,7 @@ const NodeToolset = ({
       // A refusal can come back with no body
       const data = await response.json().catch(() => ({}))
 
-      if (response.ok) {
+      if (response.ok && !data.error) {
         // Navigate to the deleted node page which will show "not found"
         window.location.href = `/?node_id=${nodeId}`
       } else {

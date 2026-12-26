@@ -27,17 +27,21 @@ sub approve {
     return [$self->HTTP_OK, {success => 0, error => 'User ID required'}]
         unless $user_id && $user_id =~ /^\d+$/;
 
-    # Remove from pending queue (image is already set on user node)
-    $self->DB->getDatabaseHandle()->do(
+    # Remove from pending queue (image is already set on user node). A few old entries belong to
+    # nodes that aren't members; those can be cleared too.
+    my $target = $self->APP->node_by_id($user_id);
+    my $cleared = $self->DB->getDatabaseHandle()->do(
         "DELETE FROM newuserimage WHERE newuserimage_id = ?",
         undef,
         int($user_id)
     );
+    return [$self->HTTP_OK, {success => 0, error => 'User not found'}]
+        unless $cleared > 0 || ($target && $target->type->title eq 'user');
 
     $self->APP->securityLog(SECLOG_USER_IMAGE_MODERATION,
-        $self->APP->node_by_id($user_id)->NODEDATA,
+        $target->NODEDATA,
         'Approved user image'
-    );
+    ) if $target;
 
     return [$self->HTTP_OK, {
         success => 1,

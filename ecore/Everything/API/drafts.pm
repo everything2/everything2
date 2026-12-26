@@ -7,6 +7,9 @@ use JSON;
 use Encode qw(decode_utf8);
 extends 'Everything::API';
 
+# The statuses an author can give a draft (removed, nuked and the rest are set by the site)
+my @USER_STATUSES = qw(private shared findable public review);
+
 =head1 NAME
 
 Everything::API::drafts - Draft management API
@@ -553,6 +556,29 @@ sub update_draft {
             message => q{Only the author can change a draft's status}
         }
     ] if exists $data->{status} && !$is_author;
+
+    # A status an author can choose, or the one it already has (the form sends it back)
+    my ( $status_node, $old_status );
+    if ( exists $data->{status} ) {
+        $old_status = $DB->{dbh}->selectrow_array(
+            'SELECT publication_status FROM draft WHERE draft_id = ?', {}, $draft_id ) || 0;
+
+        # A few old drafts have no status, which the form is given, and sends back, as "unknown"
+        delete $data->{status} if !$old_status && ( $data->{status} // '' ) eq 'unknown';
+    }
+    if ( exists $data->{status} ) {
+        $status_node = $DB->getNode( $data->{status}, 'publication_status' );
+        return [
+            $self->HTTP_OK,
+            {
+                success => 0,
+                error   => 'invalid_status',
+                message => 'That status is not available for a draft'
+            }
+        ] unless $status_node
+            && ( $status_node->{node_id} == $old_status
+                || grep { $_ eq $status_node->{title} } @USER_STATUSES );
+    }
     return [
         $self->HTTP_OK,
         {
@@ -635,19 +661,11 @@ sub update_draft {
     }
 
     # Update publication status if provided
-    if ( exists $data->{status} ) {
-        my $status_node = $DB->getNode( $data->{status}, 'publication_status' );
-        if ($status_node) {
-            my $old_status =
-              $DB->{dbh}->selectrow_array(
-                'SELECT publication_status FROM draft WHERE draft_id = ?',
-                {}, $draft_id );
-
-            $draft->{publication_status} = $status_node->{node_id};
-            $updated->{status} = $data->{status};
-            $notify_review = $data->{status} eq 'review'
-              && $old_status != $status_node->{node_id};
-        }
+    if ($status_node) {
+        $draft->{publication_status} = $status_node->{node_id};
+        $updated->{status} = $status_node->{title};
+        $notify_review = $status_node->{title} eq 'review'
+          && $old_status != $status_node->{node_id};
     }
 
     # Update collaborators if provided (the author only; checked above)
@@ -869,11 +887,8 @@ sub get_statuses {
 
     my $DB = $self->DB;
 
-    # Get statuses that users can set (not nuked/removed which are editor-only)
-    my @user_statuses = qw(private shared findable review);
-
     my @statuses;
-    for my $status_name (@user_statuses) {
+    for my $status_name (@USER_STATUSES) {
         my $status = $DB->getNode( $status_name, 'publication_status' );
         if ($status) {
             push @statuses,

@@ -235,8 +235,8 @@ sub remove_bounty {
     my $APP  = $self->APP;
     my $user = $REQUEST->user;
 
-    my $gate = $self->_require_poster($user);
-    return $gate if $gate;
+    # Whoever posted one can take it back, whatever their level is now
+    return $self->_fail('You must be logged in.') if $user->is_guest;
 
     return $self->_one_at_a_time(sub {
         my $USER = $self->_fresh_user($user->node_id);

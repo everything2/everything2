@@ -58,6 +58,20 @@ describe('NodeToolset (API-backed)', () => {
     await waitFor(() => expect(window.location.href).toBe('/?node_id=777'))
   })
 
+  it('says why a node was not deleted and stays on the page', async () => {
+    global.fetch = jest.fn(() => okJson({ success: 0, error: 'Has writeups - cannot delete' }))
+    const before = window.location.href
+
+    render(<NodeToolset {...baseProps} />)
+    fireEvent.click(screen.getByRole('button', { name: /Delete Node/ }))
+    await screen.findByText(/removes it immediately/)
+    const deleteButtons = screen.getAllByRole('button', { name: /Delete Node/ })
+    fireEvent.click(deleteButtons[deleteButtons.length - 1])
+
+    await screen.findByText(/Has writeups - cannot delete/)
+    expect(window.location.href).toBe(before)
+  })
+
   it('nukes the node via /api/nodes/:id/action/delete and redirects', async () => {
     const fetchMock = (global.fetch = jest.fn(() => okJson({ success: 1 })))
 
