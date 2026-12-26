@@ -10,6 +10,7 @@ use namespace::autoclean;
 # this stays a drop-in; the homonyms are intentional, not bugs.
 
 use Plack::Request;
+use Hash::MultiValue ();
 use URI::Escape qw(uri_escape);
 use Encode ();
 use Everything::Response;   # the response authority: header/redirect/cookie-gen.
@@ -66,9 +67,24 @@ sub _utf8_param
     return Encode::decode('UTF-8', $s);
 }
 
+# A form body that can't be parsed, such as a multipart one with no boundary, has no fields and no
+# uploads. One that didn't all arrive is still an error.
+sub _check_form
+{
+    my $self = shift;
+    my $req = $self->req;
+    local $@ = undef;
+    return if eval { $req->uploads; 1 };
+    die $@ if $@ =~ /client disconnect|chunked request/;    ## no critic (RequireCarping)
+    $req->env->{'plack.request.body_parameters'} = [];
+    $req->env->{'plack.request.upload'} = Hash::MultiValue->new;
+    return;
+}
+
 sub _build_params
 {
     my $self = shift;
+    $self->_check_form;
     my @flat = $self->req->parameters->flatten;   # k,v,k,v... order preserved
     my (%tbl, @order);
     while (@flat) {
@@ -201,6 +217,7 @@ sub url
 sub upload
 {
     my ($self, $field) = @_;
+    $self->_check_form;
     my $u = $self->req->uploads->{$field};
     return unless $u;
     return $u;
