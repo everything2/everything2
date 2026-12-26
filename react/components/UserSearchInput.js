@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import PropTypes from 'prop-types'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../hooks/useClickOutside'
 
@@ -191,16 +190,6 @@ const UserSearchInput = ({
       </div>
     </div>
   )
-}
-
-UserSearchInput.propTypes = {
-  onSelect: PropTypes.func.isRequired,
-  showButton: PropTypes.bool,
-  scope: PropTypes.string,
-  placeholder: PropTypes.string,
-  buttonText: PropTypes.string,
-  disabled: PropTypes.bool,
-  clearOnSelect: PropTypes.bool
 }
 
 export default UserSearchInput

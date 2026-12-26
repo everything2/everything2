@@ -1,5 +1,4 @@
 import React, { useState, useCallback } from 'react'
-import PropTypes from 'prop-types'
 import UserSearchInput from '../UserSearchInput'
 import ConfirmActionModal from '../ConfirmActionModal'
 
@@ -270,20 +269,6 @@ const UserInteractionsManager = ({ initialBlocked = [], currentUser }) => {
       />
     </div>
   )
-}
-
-UserInteractionsManager.propTypes = {
-  initialBlocked: PropTypes.arrayOf(PropTypes.shape({
-    node_id: PropTypes.number.isRequired,
-    title: PropTypes.string.isRequired,
-    type: PropTypes.string.isRequired,
-    hide_writeups: PropTypes.number.isRequired,
-    block_messages: PropTypes.number.isRequired
-  })),
-  currentUser: PropTypes.shape({
-    node_id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-    title: PropTypes.string
-  })
 }
 
 export default UserInteractionsManager

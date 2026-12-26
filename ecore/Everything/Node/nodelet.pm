@@ -1,6 +1,6 @@
 package Everything::Node::nodelet;
 use Moose;
-extends 'Everything::Node::htmlpage';
+extends 'Everything::Node';
 
 __PACKAGE__->meta->make_immutable;
 1;

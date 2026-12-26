@@ -283,7 +283,7 @@ would immediately produce a negative value, causing the `HAVING (timeLimit > 0)`
 
 ### Issue #5: Regex-Based Permission Checking (FRAGILE)
 
-**Location**: `Application::_canseeNotification`, `Everything::API::notifications`
+**Location**: `Application::_canseeNotification`
 
 **Current Approach**:
 ```perl

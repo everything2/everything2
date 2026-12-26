@@ -1,5 +1,4 @@
 import React, { useState, useCallback } from 'react'
-import PropTypes from 'prop-types'
 import UserSearchInput from '../UserSearchInput'
 import LinkNode from '../LinkNode'
 import ConfirmActionModal from '../ConfirmActionModal'
@@ -204,17 +203,6 @@ const FavoriteUsersManager = ({ initialFavorites = [], currentUser }) => {
       />
     </div>
   )
-}
-
-FavoriteUsersManager.propTypes = {
-  initialFavorites: PropTypes.arrayOf(PropTypes.shape({
-    node_id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
-    title: PropTypes.string.isRequired
-  })),
-  currentUser: PropTypes.shape({
-    node_id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-    title: PropTypes.string
-  })
 }
 
 export default FavoriteUsersManager

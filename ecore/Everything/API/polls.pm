@@ -230,7 +230,7 @@ sub set_current_poll {
     $DB->updateNode( $poll, -1 );
 
     # The "new poll" notification for its subscribers; its renderer and validity check read node_id
-    $APP->add_notification( 'e2poll', '', { node_id => int($poll_id) } );
+    $APP->add_notification( 'e2poll', undef, { node_id => int($poll_id) } );
 
     return [
         $self->HTTP_OK,

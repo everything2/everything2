@@ -36,6 +36,7 @@ const ForReview = lazy(() => import('./Nodelets/ForReview'))
 import { E2IdleHandler } from './E2IdleHandler'
 import ErrorBoundary from './ErrorBoundary'
 import { SidebarAd } from './Layout/GoogleAds'
+import { reportClientError } from '../utils/reportClientError'
 
 const E2Constants = {"defaultGuestNode": 2030780, "defaultNode": 124}
 
@@ -231,9 +232,6 @@ class E2ReactRoot extends React.Component {
 
 
   componentDidMount() {
-    // NewWriteups component now handles its own polling with activity detection
-    // this.scheduleCronNewWriteups()
-
     // Listen for user state updates from other components (e.g., gift shop buying votes)
     window.addEventListener('e2:userUpdate', this.handleUserUpdate)
     // Listen for room topic updates from gift shop
@@ -288,19 +286,14 @@ class E2ReactRoot extends React.Component {
       })
       .catch(err => {
         if(err === "e2error") return
-        console.log(err)
+        reportClientError('network_error', err.message, {
+          action: 'saving a preference',
+          request_url: '/api/preferences/set',
+          request_method: 'POST'
+        }, err.stack)
       })
     return currentPreferences
   } 
-
-  scheduleCronNewWriteups = () => {
-    setInterval(async () => {
-      if(this.state.newWriteups.length !== 0)
-      {
-        await this.refreshNewWriteups()
-      }
-    }, 180000)
-  }
 
   refreshNewWriteups = async () => {
     const lists = [['newWriteups', '/newwriteups']]
@@ -314,8 +307,8 @@ class E2ReactRoot extends React.Component {
         if (resp.status !== 200) return
         const list = await resp.json()
         if (Array.isArray(list) && list.length > 0) this.setState({[key]: list})
-      } catch (err) {
-        console.log(err)
+      } catch {
+        // A dropped connection: keep the list we have, the next refresh tries again
       }
     }))
   }
@@ -378,7 +371,10 @@ class E2ReactRoot extends React.Component {
       })
       .catch(err => {
         if(err === "e2error") return
-        console.log(err)
+        reportClientError('network_error', err.message, {
+          action: 'hiding or showing a writeup',
+          request_url: '/api/hidewriteups/' + nodeid + '/action/' + verb
+        }, err.stack)
       })
     await this.refreshNewWriteups()
     return notnew

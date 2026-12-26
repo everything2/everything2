@@ -7,11 +7,11 @@
  * TEST USERS: e2e_user (pw:test123), e2e_admin (gods, pw:test123)
  *
  * Coverage:
- * - Draft creation and autosave
- * - Draft editing and persistence
  * - Rich/HTML mode toggle
- * - Draft publication to e2node
- * - Inline writeup editing on e2node pages
+ * - The drafts API
+ *
+ * Saving, reloading, autosave and publishing have their own specs (draft-save-reload,
+ * draft-autosave, publish-writeup).
  */
 
 import { test, expect } from '@playwright/test'
@@ -52,21 +52,6 @@ async function cleanupDraft(page, draftId) {
   }
 }
 
-// Helper: Clean up a writeup (admin only)
-async function cleanupWriteup(page, writeupId) {
-  if (!writeupId) return
-  try {
-    await page.evaluate(async (id) => {
-      await fetch(`/api/nodes/${id}`, {
-        method: 'DELETE',
-        credentials: 'include'
-      })
-    }, writeupId)
-  } catch (e) {
-    console.log('Writeup cleanup failed:', e.message)
-  }
-}
-
 test.describe('E2 Editor Beta', () => {
   test('loads editor page', async ({ page }) => {
     await loginAndGoToEditor(page)
@@ -79,50 +64,6 @@ test.describe('E2 Editor Beta', () => {
 
     // Verify title says E2 Editor Beta (use the one in React page)
     await expect(page.locator('#e2-react-page-root h1:has-text("E2 Editor Beta")')).toBeVisible()
-  })
-
-  test('creates a new draft', async ({ page }) => {
-    await loginAndGoToEditor(page)
-
-    // Wait for editor to be ready
-    await expect(page.locator('.tiptap.e2-editor-content')).toBeVisible({ timeout: 10000 })
-
-    // Click "New Draft" to start fresh
-    const newDraftButton = page.locator('button:has-text("New Draft")')
-    if (await newDraftButton.isVisible()) {
-      await newDraftButton.click()
-    }
-
-    // Type in the editor
-    const editor = page.locator('.tiptap.e2-editor-content')
-    await editor.click()
-    await page.keyboard.type('This is a test draft created by e2e test')
-
-    // Set a title
-    const titleInput = page.locator('input[placeholder*="title"], input[name="title"]').first()
-    if (await titleInput.isVisible()) {
-      await titleInput.fill(`E2E Test Draft ${Date.now()}`)
-    }
-
-    // Wait for autosave (should happen within 3 seconds + some buffer)
-    await page.waitForTimeout(4000)
-
-    // Check for save indicator
-    const saveIndicator = page.locator('text=/saved|Saved|Saving/')
-    const saveVisible = await saveIndicator.isVisible().catch(() => false)
-
-    // If there's a manual save button, click it
-    const saveButton = page.locator('button:has-text("Save")')
-    if (await saveButton.isVisible()) {
-      await saveButton.click()
-      await page.waitForTimeout(2000)
-    }
-
-    // Verify draft appears in the list (if sidebar visible)
-    const draftsList = page.locator('.drafts-list, [class*="draft-list"]')
-    if (await draftsList.isVisible().catch(() => false)) {
-      await expect(draftsList.locator('text=E2E Test Draft')).toBeVisible({ timeout: 5000 })
-    }
   })
 
   test('toggles between Rich and HTML mode', async ({ page }) => {
@@ -209,63 +150,6 @@ test.describe('E2 Editor Beta', () => {
   })
 })
 
-test.describe('Draft Persistence', () => {
-  // Skip: Draft persistence test is flaky due to timing issues with autosave
-  // The core functionality is covered by API tests
-  test.skip('draft survives page reload', async ({ page }) => {
-    await loginAndGoToEditor(page)
-
-    // Wait for editor to be ready
-    await expect(page.locator('.tiptap.e2-editor-content')).toBeVisible({ timeout: 10000 })
-
-    // Create a unique title for this test
-    const uniqueTitle = `Persistence Test ${Date.now()}`
-
-    // Set title
-    const titleInput = page.locator('input[placeholder*="title"], input[name="title"]').first()
-    if (await titleInput.isVisible()) {
-      await titleInput.fill(uniqueTitle)
-    }
-
-    // Type content
-    const editor = page.locator('.tiptap.e2-editor-content')
-    await editor.click()
-    await page.keyboard.type('This content should persist after reload')
-
-    // Wait for autosave
-    await page.waitForTimeout(4000)
-
-    // Manually save if button is available
-    const saveButton = page.locator('button:has-text("Save")')
-    if (await saveButton.isVisible()) {
-      await saveButton.click()
-      await page.waitForTimeout(2000)
-    }
-
-    // Reload the page
-    await page.reload()
-    await page.waitForLoadState('load')
-
-    // Wait for editor and drafts list
-    await expect(page.locator('.tiptap.e2-editor-content')).toBeVisible({ timeout: 10000 })
-
-    // Check if our draft appears in the list
-    const draftsList = page.locator('.drafts-list, [class*="draft"]')
-    if (await draftsList.isVisible().catch(() => false)) {
-      // Look for our draft by title
-      const ourDraft = page.locator(`text=${uniqueTitle}`).first()
-      if (await ourDraft.isVisible().catch(() => false)) {
-        // Click to load it
-        await ourDraft.click()
-        await page.waitForTimeout(1000)
-
-        // Verify content is still there
-        await expect(page.locator('.tiptap.e2-editor-content')).toContainText('persist after reload', { timeout: 5000 })
-      }
-    }
-  })
-})
-
 test.describe('E2 Link Syntax', () => {
   // SKIP (#4233): in HTML mode PreviewContent passes raw htmlContent straight to
   // renderE2Content (which DOES parse [link] syntax), but the link doesn't appear
@@ -301,33 +185,6 @@ test.describe('E2 Link Syntax', () => {
         await expect(preview.locator('a[href*="Everything2"]').or(preview.locator('a:has-text("Everything2")'))).toBeVisible({ timeout: 5000 })
       }
     }
-  })
-})
-
-test.describe('Inline Writeup Editor', () => {
-  test('shows Add Writeup form on e2node page', async ({ page }) => {
-    // Login using established helper
-    await loginAsE2EUser(page)
-
-    // Go to an existing e2node (one that exists and user doesn't have writeup on)
-    // Using "about nobody" as it's a known existing node
-    await page.goto('/title/about+nobody')
-    await page.waitForLoadState('load')
-
-    // Wait for React to render
-    await page.waitForTimeout(2000)
-
-    // Look for Add Writeup functionality
-    // This could be a button, a form, or an expandable section
-    const addWriteupBtn = page.locator('button:has-text("Add"), text=Add a Writeup, [class*="add-writeup"]')
-    const inlineEditor = page.locator('.inline-writeup-editor')
-
-    // Either the button or editor should be visible (depending on implementation)
-    const hasAddWriteup = await addWriteupBtn.isVisible().catch(() => false) ||
-      await inlineEditor.isVisible().catch(() => false)
-
-    // Note: This test may need adjustment based on whether user has a writeup already
-    console.log('Add Writeup functionality visible:', hasAddWriteup)
   })
 })
 

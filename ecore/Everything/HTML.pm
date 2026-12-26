@@ -957,6 +957,9 @@ sub _recover_route_params_from_request_uri
 sub processVarsSet {
 	my $updated_node = shift;
 
+	# A cron job saves settings with nobody signed in
+	return unless $USER && $$USER{node_id};
+
 	if ($$updated_node{node_id} == $$USER{node_id}) {
 		$VARS = getVars($updated_node);
 	}

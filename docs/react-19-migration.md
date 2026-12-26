@@ -25,7 +25,7 @@ Everything2's React codebase is in excellent shape for React 19 migration. **One
 | React component files (non-test, `react/components/`) | 37 | ~352 |
 | Jest suites | 53 tests | ~333 `*.test.js` suites under `react/` |
 | `react-collapsible` usage | NodeletContainer | NodeletContainer only (still the blocker) |
-| PropTypes | none | 4 files (`Documents/PitOfAbomination.js`, `UserSearchInput.js`, `UserInteractions/UserInteractionsManager.js`, `UserInteractions/FavoriteUsersManager.js`; `prop-types` is resolved transitively — not a direct dependency). React 19 ignores `propTypes`; delete rather than migrate |
+| PropTypes | none | none (#4671) |
 | `defaultProps` / string refs / `findDOMNode` / `ReactDOM.render` | none | still none (`react/index.js` uses `createRoot`) |
 | Other React-dependent libs | react-modal, react-idle-timer | + TipTap v3 (`@tiptap/react` 3.32, supports React 17–19), `@dnd-kit/*` (React >=16.8) |
 | `react/test-setup.js` `ReactDOM.render` warning filter | present | still present (step 1.2 still applies) |

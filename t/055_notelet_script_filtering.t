@@ -5,22 +5,16 @@ use FindBin;
 use lib "$FindBin::Bin/../ecore";
 use Test::More;
 use Everything;
-use Everything::Application;
+use Everything::Roles::Notelet;
 
 # Test that script tags are stripped from notelet content at render time
 # This tests the fix for legacy notelets containing <script> tags that
 # break React pages
 
-my $APP = Everything::Application->new;
-
-# Test helper to simulate notelet content rendering
+# The filter the notelet editor and its API share
 sub filter_notelet_content {
     my ($content) = @_;
-    # This is the exact filtering logic from Application.pm and notelet_editor.pm
-    $content =~ s/<script[^>]*>.*?<\/script>//gis;
-    $content =~ s/<script[^>]*>//gis;
-    $content =~ s/<\/script>//gis;  # Also catch stray closing tags
-    return $content;
+    return Everything::Roles::Notelet->_strip_scripts($content);
 }
 
 # Test 1: Simple script tag removal
@@ -156,24 +150,6 @@ document.write('<marquee>old school</marquee>');
     like($result, qr/My Links/, "Real-world example preserves links");
     unlike($result, qr/<script/i, "Real-world example removes script");
     unlike($result, qr/document\.write/, "Real-world example removes script content");
-}
-
-# Test 14: Verify screenNotelet also strips scripts
-{
-    require Everything::Delegation::htmlcode;
-
-    # Mock minimal objects needed for screenNotelet
-    my $VARS = {
-        noteletRaw => '<b>Test</b><script>bad()</script>Content'
-    };
-
-    # We can't easily call screenNotelet without full DB setup,
-    # but we can verify the regex pattern is the same
-    my $work = $VARS->{noteletRaw};
-    $work =~ s/<script[^>]*>.*?<\/script>//gis;
-    $work =~ s/<script[^>]*>//gis;
-
-    is($work, '<b>Test</b>Content', "screenNotelet-style filtering works");
 }
 
 done_testing;

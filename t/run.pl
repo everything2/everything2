@@ -35,7 +35,6 @@ my %serial_tests = (
     "$dirname/008_message_clean_whitespace.t" => 1, # Inserts/asserts message rows; races with other message tests under -j2
     "$dirname/032_messages_api.t" => 1,    # Inserts/deletes messages + outbox; races with other message tests under -j2
     "$dirname/036_online_only_messages.t" => 1, # Modifies message table, creates usergroups
-    "$dirname/037_message_opcode.t" => 1, # Modifies message table
     "$dirname/038_chatter_api.t" => 1,    # Modifies message table (public chatter)
     "$dirname/039_message_outbox.t" => 1, # Modifies message table (outbox entries)
     "$dirname/042_usergroup_messages.t" => 1, # Modifies message table, creates usergroups

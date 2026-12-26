@@ -11,12 +11,9 @@ import Draft from './Documents/Draft'
  * Phase 4a: Routes structured content data to appropriate React components
  * - Accepts contentData prop with type field
  * - Dynamically loads and renders the correct React component
- * - Supports progressive migration from Mason to React
  * - Uses React.lazy() for code splitting - components only loaded when needed
  *
- * As documents are migrated from Mason/delegation to React, they are
- * registered in the COMPONENT_MAP below. Documents not yet migrated will
- * render as Mason HTML via MasonContent component instead.
+ * Every document type is registered in the COMPONENT_MAP below.
  *
  * Code Splitting: Each lazy-loaded component creates a separate bundle chunk,
  * reducing the main bundle size and improving initial page load.
@@ -30,7 +27,6 @@ import Draft from './Documents/Draft'
  */
 
 // Component registry - maps document type to React component
-// Add new migrated documents here as they are converted from Mason to React
 const COMPONENT_MAP = {
   // Core node types (writeups, e2nodes, drafts) - eager loaded for performance
   writeup: Writeup,
@@ -64,7 +60,6 @@ const COMPONENT_MAP = {
   htmlcode: lazy(() => import('./Documents/Htmlcode')),
 
   // Htmlpages - migrated Jan 2026
-  htmlpage: lazy(() => import('./Documents/Htmlpage')),
 
   // Maintenance - migrated Jan 2026
   maintenance: lazy(() => import('./Documents/Maintenance')),

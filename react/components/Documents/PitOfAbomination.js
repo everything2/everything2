@@ -1,5 +1,4 @@
 import React from 'react'
-import PropTypes from 'prop-types'
 import UserInteractionsManager from '../UserInteractions/UserInteractionsManager'
 
 /**
@@ -40,23 +39,6 @@ const PitOfAbomination = ({ data }) => {
       />
     </div>
   )
-}
-
-PitOfAbomination.propTypes = {
-  data: PropTypes.shape({
-    type: PropTypes.string.isRequired,
-    blockedUsers: PropTypes.arrayOf(PropTypes.shape({
-      node_id: PropTypes.number.isRequired,
-      title: PropTypes.string.isRequired,
-      type: PropTypes.string.isRequired,
-      hide_writeups: PropTypes.number.isRequired,
-      block_messages: PropTypes.number.isRequired
-    })),
-    currentUser: PropTypes.shape({
-      node_id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-      title: PropTypes.string
-    })
-  }).isRequired
 }
 
 export default PitOfAbomination

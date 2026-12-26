@@ -51,8 +51,6 @@ const TYPE_ICONS = {
   // System/code types
   nodetype: FaSitemap,
   htmlcode: FaCode,
-  htmlpage: FaCode,
-  opcode: FaCode,
   jsonexport: FaCode,
 
   // Container/structure types
@@ -134,7 +132,7 @@ export const getNodeTypeIconStyle = (typeName) => {
   }
 
   // System types - darker
-  if (['nodetype', 'htmlcode', 'htmlpage', 'opcode', 'jsonexport',
+  if (['nodetype', 'htmlcode', 'jsonexport',
     'dbtable', 'maintenance', 'setting'].includes(normalizedType)) {
     return { color: '#38495e' }
   }

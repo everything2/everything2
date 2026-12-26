@@ -29,13 +29,6 @@ jest.mock('./DocumentComponent', () => {
   }
 })
 
-// Mock MasonContent
-jest.mock('./MasonContent', () => {
-  return function MockMasonContent({ html }) {
-    return <div data-testid="mason-content" dangerouslySetInnerHTML={{ __html: html }} />
-  }
-})
-
 // Mock E2ReactRoot (sidebar) - not the focus of these tests
 jest.mock('./E2ReactRoot', () => {
   return function MockE2ReactRoot() {
@@ -97,43 +90,6 @@ describe('PageLayout', () => {
 
       expect(screen.getByText(/User: testuser/)).toBeInTheDocument()
     })
-
-    it('prefers contentData over contentHtml', () => {
-      const e2 = {
-        contentData: { type: 'e2node' },
-        contentHtml: '<p>HTML content</p>',
-        user: null
-      }
-
-      render(<PageLayout e2={e2} />)
-
-      expect(screen.getByTestId('document-component')).toBeInTheDocument()
-      expect(screen.queryByTestId('mason-content')).not.toBeInTheDocument()
-    })
-  })
-
-  describe('with contentHtml', () => {
-    it('renders MasonContent when contentHtml is provided', () => {
-      const e2 = {
-        contentHtml: '<p>Legacy HTML content</p>'
-      }
-
-      render(<PageLayout e2={e2} />)
-
-      expect(screen.getByTestId('mason-content')).toBeInTheDocument()
-      expect(screen.getByText('Legacy HTML content')).toBeInTheDocument()
-    })
-
-    it('renders complex HTML content', () => {
-      const e2 = {
-        contentHtml: '<div><h1>Title</h1><p>Paragraph</p></div>'
-      }
-
-      render(<PageLayout e2={e2} />)
-
-      expect(screen.getByText('Title')).toBeInTheDocument()
-      expect(screen.getByText('Paragraph')).toBeInTheDocument()
-    })
   })
 
   describe('fallback behavior', () => {
@@ -147,23 +103,11 @@ describe('PageLayout', () => {
 
     it('shows fallback when contentData is null', () => {
       const e2 = {
-        contentData: null,
-        contentHtml: null
+        contentData: null
       }
 
       render(<PageLayout e2={e2} />)
 
-      expect(screen.getByText('No content available')).toBeInTheDocument()
-    })
-
-    it('shows fallback when contentData is undefined and contentHtml is empty', () => {
-      const e2 = {
-        contentHtml: ''
-      }
-
-      render(<PageLayout e2={e2} />)
-
-      // Empty string is falsy, so should show fallback
       expect(screen.getByText('No content available')).toBeInTheDocument()
     })
   })
