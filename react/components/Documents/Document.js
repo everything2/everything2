@@ -45,6 +45,9 @@ const Document = ({ data }) => {
   const [htmlContent, setHtmlContent] = useState(document?.doctext || '')
   const [showWeblogModal, setShowWeblogModal] = useState(false)
 
+  // Editor reference for getting content
+  const editorRef = React.useRef(null)
+
   if (!document) {
     return <div className="error">Document not found</div>
   }
@@ -107,9 +110,6 @@ const Document = ({ data }) => {
       setErrorMessage(err.message || 'Failed to save document')
     }
   }
-
-  // Editor reference for getting content
-  const editorRef = React.useRef(null)
 
   // Display mode
   if (!isEditing) {

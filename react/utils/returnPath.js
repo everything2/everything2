@@ -17,7 +17,6 @@ import { urlParams } from './urlParams'
 export const LOGIN_PATH = '/node/superdoc/login'
 const MAX_LENGTH = 2048
 
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/
 
 const isLocal = (path, raw) => {

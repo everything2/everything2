@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import MobileChatModal from './MobileChatModal'
 
@@ -57,3 +57,29 @@ describe('MobileChatModal chatter', () => {
   })
 })
 
+describe('MobileChatModal polling', () => {
+  const wait = (ms) => act(async () => { await jest.advanceTimersByTimeAsync(ms) })
+  const chatterCalls = () => global.fetch.mock.calls.filter(([url]) => url.startsWith('/api/chatter/')).length
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+  })
+  afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks() })
+
+  it('keeps refreshing when reopened after a failed load', async () => {
+    const modal = (isOpen) => <MobileChatModal isOpen={isOpen} onClose={() => {}} user={member} />
+    global.fetch = jest.fn(async () => ({ ok: false, status: 500 }))
+    const { rerender } = render(modal(true))
+    await wait(0)
+
+    global.fetch.mockImplementation(async () => ({ ok: true, json: async () => [] }))
+    rerender(modal(false))
+    rerender(modal(true))
+    await wait(0)
+
+    global.fetch.mockClear()
+    await wait(30000)
+    expect(chatterCalls()).toBe(1)
+  })
+})

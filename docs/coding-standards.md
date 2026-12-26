@@ -190,7 +190,12 @@ my $count = 0;  # Initialize count to zero
 
 ## JavaScript Coding Standards
 
-**Linting:** there is no ESLint config yet (tracked in #4611, "Add ESLint with React hooks rules"). Until then, Jest (`npm test`) is the only automated JS gate.
+**Linting:** `npm run lint` runs ESLint over `react/`, `tests/`, `tools/` and the config files (`eslint.config.mjs`, #4611). It looks for bugs, not style:
+
+- **Errors** fail devbuild's test phase: a hook called after an early `return`, a list without keys, an undefined name, a duplicate object key, unreachable code.
+- **Warnings** (`exhaustive-deps`, `no-unused-vars`) are a to-do list. Read an `exhaustive-deps` warning before adding what it asks for: an effect that fetches will then fetch again whenever that value changes.
+
+When a component needs its data before it can call its hooks, don't return early above them. Split it, so the outer component decides and the inner one has the hooks (`Usergroup.js`, `WriteupDisplay.js`).
 
 ### Modern JavaScript
 

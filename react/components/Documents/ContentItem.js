@@ -28,6 +28,16 @@ const ContentItem = ({
   showContent = true,
   maxLength = 0
 }) => {
+  const content = item?.content
+
+  // Process content through E2 sanitizer and link parser
+  // This handles raw doctext from the server and converts E2 [link] syntax
+  const processedContent = useMemo(() => {
+    if (!content) return ''
+    const { html } = renderE2Content(content)
+    return html
+  }, [content])
+
   if (!item) return null
 
   const {
@@ -36,7 +46,6 @@ const ContentItem = ({
     parent,
     author,
     type,
-    content = '',
     truncated = false,
     linkedby,
     createtime
@@ -48,14 +57,6 @@ const ContentItem = ({
 
   // Format date if needed
   const formatDate = (dateStr) => formatShortDate(dateStr) ?? ''
-
-  // Process content through E2 sanitizer and link parser
-  // This handles raw doctext from the server and converts E2 [link] syntax
-  const processedContent = useMemo(() => {
-    if (!content) return ''
-    const { html } = renderE2Content(content)
-    return html
-  }, [content])
 
   return (
     <div className="item">

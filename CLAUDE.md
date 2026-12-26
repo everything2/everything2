@@ -91,6 +91,7 @@ The "Kernel Blue" palette is the design system: `#38495e` primary, `#4060b0` lin
 - `cls-debug.js` — Cumulative Layout Shift analysis.
 - `mobile-audit.js` — static AST audit of React components for mobile issues.
 - `critic.pl` — Perl::Critic wrapper. `CRITIC_FULL=1` for full ruleset, default is bugs-only.
+- `npm run lint` — ESLint (`eslint.config.mjs`), bugs only: React hook order, missing keys, undefined names.
 
 **Production DB queries (read-only)**: `tools/aws/readonly-query-lambda/` is an AWS Lambda you can invoke for ad-hoc SELECT/SHOW/EXPLAIN against the prod database. Single-statement only, auto-LIMITed, banned-construct-rejected, 25s server-side cap. Invoke pattern:
 ```bash
@@ -102,7 +103,7 @@ Useful for finding rows that would break under the MySQL 8.4 migration (the READ
 
 **Production row fixes**: write a change file in `tools/sql-changes/` with an expected row count per statement, then `tools/aws/run-sql-change.sh <file>` (dry run) and `--apply`. Jay does the production runs. Rules and format: [docs/maintenance-jobs.md](docs/maintenance-jobs.md). Never hand over SQL to paste into the SQL Prompt: it can't hold a transaction.
 
-Test command shortcuts: `./docker/devbuild.sh` (full rebuild + tests), `npm test` (React only), `prove -I/var/libraries/lib/perl5 t/foo.t` inside the container.
+Test command shortcuts: `./docker/devbuild.sh` (full rebuild + tests), `npm test` (React only), `npm run lint` (ESLint; errors fail devbuild's test phase), `prove -I/var/libraries/lib/perl5 t/foo.t` inside the container.
 
 ---
 

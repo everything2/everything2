@@ -17,25 +17,6 @@ const E2Poll = ({ data, user }) => {
   const [pollData, setPollData] = useState(poll)
   const [error, setError] = useState(null)
 
-  if (!pollData) return null
-
-  const isGuest = user?.guest || userData?.is_guest
-  const isAdmin = user?.admin || userData?.is_admin
-
-  const {
-    poll_id,
-    title,
-    question,
-    options,
-    results,
-    totalvotes,
-    poll_status,
-    poll_author,
-    user_vote,
-    can_edit,
-    type_nodetype
-  } = pollData
-
   // Handle vote submission
   const handleVote = useCallback(async (pollId, choice) => {
     setError(null)
@@ -96,6 +77,25 @@ const E2Poll = ({ data, user }) => {
       setError('Network error: ' + err.message)
     }
   }, [])
+
+  if (!pollData) return null
+
+  const isGuest = user?.guest || userData?.is_guest
+  const isAdmin = user?.admin || userData?.is_admin
+
+  const {
+    poll_id,
+    title,
+    question,
+    options,
+    results,
+    totalvotes,
+    poll_status,
+    poll_author,
+    user_vote,
+    can_edit,
+    type_nodetype
+  } = pollData
 
   // Transform poll data for PollDisplay component
   const pollForDisplay = {

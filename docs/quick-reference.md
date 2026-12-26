@@ -18,6 +18,7 @@ docker exec e2devapp tail -f /tmp/development.log   # App log (Apache error.log 
 ./docker/run-tests.sh                   # Run all tests (Perl + React)
 ./docker/run-tests.sh 012               # Run specific Perl test
 npm test                                # React (Jest) only
+npm run lint                            # ESLint (devbuild fails on errors, not warnings)
 ./tools/coverage.sh                     # Run tests with coverage
 
 # Container shell access

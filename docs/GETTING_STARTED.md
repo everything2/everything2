@@ -72,7 +72,7 @@ Run specific test:
 ./docker/run-tests.sh sql          # By pattern
 ```
 
-Tests automatically run during `./docker/devbuild.sh` (skip with `--skip-tests`). React tests alone: `npm test`. A single Perl test inside the container: `docker exec e2devapp prove -I/var/libraries/lib/perl5 t/NNN_name.t`.
+Tests automatically run during `./docker/devbuild.sh` (skip with `--skip-tests`). React tests alone: `npm test`. ESLint alone: `npm run lint`. A single Perl test inside the container: `docker exec e2devapp prove -I/var/libraries/lib/perl5 t/NNN_name.t`.
 
 ### Debugging
 

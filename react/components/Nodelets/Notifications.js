@@ -97,22 +97,7 @@ const Notifications = (props) => {
     }
   }, [isActive, loadNotifications])
 
-  if (!notificationsData) {
-    return (
-      <NodeletContainer
-        id={props.id}
-        title="Notifications"
-        showNodelet={props.showNodelet}
-        nodeletIsOpen={props.nodeletIsOpen}
-      >
-        <div className="notifications__empty">
-          No notifications configured
-        </div>
-      </NodeletContainer>
-    )
-  }
-
-  const { notifications, showSettings } = notificationsData
+  const { notifications, showSettings } = notificationsData || {}
 
   // Ensure notifications is always an array and never display empty array as "0"
   const notificationList = Array.isArray(notifications) ? notifications : []
@@ -175,6 +160,21 @@ const Notifications = (props) => {
       }
     }
   }, [notificationList])
+
+  if (!notificationsData) {
+    return (
+      <NodeletContainer
+        id={props.id}
+        title="Notifications"
+        showNodelet={props.showNodelet}
+        nodeletIsOpen={props.nodeletIsOpen}
+      >
+        <div className="notifications__empty">
+          No notifications configured
+        </div>
+      </NodeletContainer>
+    )
+  }
 
   return (
     <NodeletContainer

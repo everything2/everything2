@@ -318,7 +318,7 @@ if [ "$BUILD_APP" = true ]; then
 
   build_application
 
-  # Run all tests in parallel (smoke + perl + react)
+  # Run all tests in parallel (smoke + perl + react + ESLint)
   if [ "$SKIP_TESTS" = false ]; then
     echo "========================================="
     echo "Running test suite..."

@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, fireEvent, waitFor } from '@testing-library/react'
+import { render, fireEvent, waitFor, act } from '@testing-library/react'
 import ListNodesOfType from './ListNodesOfType'
 import fixture from '../../__fixtures__/pagestate/gnl.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
@@ -75,6 +75,14 @@ describe('ListNodesOfType type pref -> /api/preferences/set (#4416)', () => {
     } finally {
       Object.defineProperty(window, 'location', { configurable: true, writable: true, value: orig })
     }
+  })
+
+  it('asks the server for nothing when access is denied', async () => {
+    global.fetch = mockFetch()
+    const { container } = render(<ListNodesOfType data={{ ...data, default_type: 14, access_denied: 1, message: 'Editors only' }} />)
+    await act(async () => {})
+    expect(container.textContent).toBe('Editors only')
+    expect(global.fetch).not.toHaveBeenCalled()
   })
 
   it('ignores a ?setvars deep-link naming a type not in the list', async () => {

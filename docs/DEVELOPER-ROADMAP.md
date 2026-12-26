@@ -75,8 +75,8 @@ These rarely touch the same files as each other or as the queue above.
 
 ### Wave 3: broad React changes, one at a time
 
-1. **ESLint with the React hooks rules** (#4611). First, because it guards the rest. The trial run found
-   115 hook-order errors in 16 files.
+1. ✅ **ESLint with the React hooks rules** (#4611). First, because it guards the rest. `npm run lint` fails
+   devbuild's test phase on errors; 274 warnings (unused names, effect dependencies) are left to work down.
 2. **One Modal base** (#4584), then replace the 36 `confirm()`/`alert()` calls (#4585).
 3. **No full reload after an action** (#4586): 16 calls in 14 files. The router needs this.
 4. **One fetch wrapper** (#4582): about 350 calls in 183 files. Last, because it overlaps everything.

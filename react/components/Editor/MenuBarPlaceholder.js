@@ -8,10 +8,10 @@ import { FaAlignLeft, FaAlignCenter, FaAlignRight } from 'react-icons/fa'
  *
  * A button added to MenuBar goes here too (tests/e2e/lazy-editor.spec.js compares the heights).
  */
-const icon = (Icon) => <Icon className="editor-menubar__icon" />
+const icon = (Icon) => <Icon key={Icon.name} className="editor-menubar__icon" />
 
 const GROUPS = [
-  [<strong>B</strong>, <em>I</em>, <u>U</u>, <s>S</s>, <>X<sub>2</sub></>, <>X<sup>2</sup></>],
+  [<strong key="b">B</strong>, <em key="i">I</em>, <u key="u">U</u>, <s key="s">S</s>, <span key="sub">X<sub>2</sub></span>, <span key="sup">X<sup>2</sup></span>],
   'paragraph',
   ['•', '1.'],
   ['"', '</>', '{ }', '─'],

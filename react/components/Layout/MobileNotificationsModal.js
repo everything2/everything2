@@ -21,6 +21,7 @@ const MobileNotificationsModal = ({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const pollInterval = useRef(null)
+  const isLoading = useRef(false) // a ref, so the polling timer always sees the current value
 
   // Stop polling helper
   const stopPolling = useCallback(() => {
@@ -32,8 +33,9 @@ const MobileNotificationsModal = ({
 
   // Load notifications from API
   const loadNotifications = useCallback(async () => {
-    if (loading) return
+    if (isLoading.current) return
 
+    isLoading.current = true
     setLoading(true)
     try {
       const response = await fetch('/api/notifications/', {
@@ -60,9 +62,10 @@ const MobileNotificationsModal = ({
       setError(err.message)
       stopPolling()
     } finally {
+      isLoading.current = false
       setLoading(false)
     }
-  }, [loading, onNotificationsUpdate, stopPolling])
+  }, [onNotificationsUpdate, stopPolling])
 
   // Dismiss a notification
   const handleDismiss = async (notifiedId) => {

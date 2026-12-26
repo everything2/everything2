@@ -220,9 +220,9 @@ const DraftStatusBadge = ({ status }) => {
  *   <WriteupDisplay writeup={draftData} user={userData} isDraft publicationStatus="private" />
  *   <WriteupDisplay writeup={draftData} isDraft showAdminToolsOverride onAdminGearClick={() => openModal()} />
  */
-const WriteupDisplay = ({ writeup, user, showVoting = true, showMetadata = true, onEdit, isDraft = false, publicationStatus, showAdminToolsOverride, onAdminGearClick }) => {
-  if (!writeup) return null
+const WriteupDisplay = (props) => (props.writeup ? <WriteupArticle {...props} /> : null)
 
+const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true, onEdit, isDraft = false, publicationStatus, showAdminToolsOverride, onAdminGearClick }) => {
   const {
     node_id,
     title,
