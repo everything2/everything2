@@ -120,7 +120,7 @@ function auditFile(filePath) {
 }
 
 function audit() {
-  const files = glob.sync(path.join(DOCUMENTS_DIR, '*.js'))
+  const files = glob.sync(path.join(DOCUMENTS_DIR, '*.js')).filter(file => !file.endsWith('.test.js'))
   const results = {
     totalFiles: files.length,
     filesWithIssues: 0,

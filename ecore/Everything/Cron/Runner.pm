@@ -154,6 +154,8 @@ sub run_job {
         return;
     }
     if ( $pid == 0 ) {
+        # The lines after exec run when it fails, and log why
+        no warnings 'exec';    ## no critic (ProhibitNoWarnings)
         exec { $entry->{argv}[0] } @{ $entry->{argv} };
         print STDERR "[cron] exec failed for $name: $!\n";
         POSIX::_exit(127);

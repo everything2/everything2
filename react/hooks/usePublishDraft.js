@@ -215,11 +215,6 @@ export const usePublishDraft = ({ draftId, onSuccess, maxRetries = 3 }) => {
         const result = await response.json()
 
         if (result.success) {
-          // Handle both fresh publish and already-published (idempotent) responses
-          if (result.already_published) {
-            console.log('Draft was already published (idempotent success)')
-          }
-
           if (onSuccess) {
             onSuccess(result)
           }

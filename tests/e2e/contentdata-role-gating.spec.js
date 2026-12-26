@@ -43,18 +43,17 @@ test.describe('#4390 role-gating reads from e2.user (post-dedup)', () => {
 
 /**
  * Guest gating (#4390 batch 3, then #4895): these pages need a signed-in member. Since #4895 the
- * server sends a guest to the login page with ?return=<the page> instead of rendering a guest-only
- * message; a logged-in viewer gets the page and none of the old guest text. A fresh Playwright
- * context has no session, so it IS a guest. Each guestText is the message guests used to get.
+ * server sends a guest to the login page with ?return=<the page>. A fresh Playwright context has
+ * no session, so it IS a guest.
  */
 const GUEST_PAGES = [
-  { name: 'between_the_cracks',    id: 1927770, guestText: 'fall between the cracks yourself' },
-  { name: 'random_nodeshells',    id: 1802702, guestText: 'If you logged in' },
-  { name: 'usergroup_discussions', id: 1977025, guestText: 'strike up long-winded conversations' },
-  { name: 'the_catwalk',          id: 1854411, guestText: 'customize your view of the site if you sign up' },
+  { name: 'between_the_cracks',    id: 1927770 },
+  { name: 'random_nodeshells',    id: 1802702 },
+  { name: 'usergroup_discussions', id: 1977025 },
+  { name: 'the_catwalk',          id: 1854411 },
   // noding_speedometer had the $APP->isGuest($USER) blessed-arg bug: a guest was mis-detected as
   // a member and got the form (#4390).
-  { name: 'noding_speedometer',   id: 1206744, guestText: 'only registered members' },
+  { name: 'noding_speedometer',   id: 1206744 },
 ]
 
 test.describe('#4390 guest-gating reads from e2.user.guest (post-dedup)', () => {
@@ -64,14 +63,6 @@ test.describe('#4390 guest-gating reads from e2.user.guest (post-dedup)', () => 
       await page.goto(`/node/${p.id}`)
       await expect(page).toHaveURL(new RegExp(`/node/superdoc/login\\?return=/node/${p.id}$`), { timeout: 10000 })
       await expect(page.locator('.login-page')).toContainText('Sign in to see that page.', { timeout: 10000 })
-    })
-
-    test(`${p.name}: a logged-in user does NOT see the guest-only message`, async ({ page }) => {
-      await loginAsE2EUser(page)
-      await page.goto(`/node/${p.id}`)
-      await page.waitForSelector('#e2-react-page-root', { timeout: 10000 })
-      await page.waitForTimeout(2500)
-      await expect(page.locator('body')).not.toContainText(p.guestText)
     })
   }
 })

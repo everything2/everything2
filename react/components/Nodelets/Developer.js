@@ -6,6 +6,7 @@ import LinkNode from '../LinkNode'
 import TimeDistance from '../TimeDistance'
 import NodeletContainer from '../NodeletContainer'
 import SourceMapModal from '../Developer/SourceMapModal'
+import { reportClientError } from '../../utils/reportClientError'
 
 import './Developer.css'
 
@@ -41,7 +42,10 @@ const Developer = (props) => {
       })
       .catch(err => {
         if(err === "e2error") return
-        console.log(err)
+        reportClientError('network_error', err.message, {
+          action: 'loading developer variables',
+          request_url: '/api/developervars'
+        }, err.stack)
       })
     return currentVars
   }

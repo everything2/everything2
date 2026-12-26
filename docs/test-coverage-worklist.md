@@ -163,7 +163,6 @@ that matters for an API-first site). After e2e dedupe the true fetch-gap is **�
 ### 3a. No test at all — write at least a mount test — HIGH — **DONE (2026-07-05)**
 - [x] `E2Node` (4 tests: loading/not-found guards + category_id URL-param forwarding, child mocked)
 - [x] `ContentItem` (6 tests: show* flag gating, parent-vs-title link target, truncated "more")
-- [x] `AdminSettings` (7 tests: guest/permission branches, dirty→save, brace-transform POST, delete-macro)
 - [x] `UnimplementedPage` (3 tests: identity echo, encoded GitHub issue link, missing-data degrade)
 
 ### 3b. Render-only but calls `fetch(` (untested API interaction) — HIGH
@@ -277,7 +276,7 @@ WriteupsByType).
 3. **Gap C/D (pagination + entity-select parity):** these are the *routing* before/after specs. Worth
    writing them behavior-true-now, or wait until the router work actually starts?
 
-**Jest §3a — 4 no-test components: DONE (24 tests, green).** E2Node, ContentItem, AdminSettings,
+**Jest §3a — 4 no-test components: DONE (24 tests, green).** E2Node, ContentItem, AdminSettings (since deleted, #4778),
 UnimplementedPage. Full jest suite after additions: **302 suites / 2516 tests, all pass.**
 
 **Jest §3b — started: ResetPassword DONE (4 interaction tests).** Auth-family, pairs with the

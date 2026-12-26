@@ -28,7 +28,7 @@ This replaces the legacy "view code" pages that showed raw Perl source in the br
 | `buildSourceMap()` | `ecore/Everything/Application.pm` | Generates source map data |
 | `Developer` nodelet | `react/components/Nodelets/Developer.js` | UI with "View Source Map" button |
 | `SourceMapModal` | `react/components/Developer/SourceMapModal.js` | Modal wrapper |
-| `SourceMapDisplay` | `react/components/Developer/SourceMapDisplay.js` | Shared list renderer (icons, GitHub links); also used inline by system-node Documents (`Achievement`, `Container`, `Htmlcode`, `Htmlpage`, `Maintenance`, `Nodelet`, `Nodetype`, `Notification`, `Schema`, `Stylesheet`) |
+| `SourceMapDisplay` | `react/components/Developer/SourceMapDisplay.js` | Shared list renderer (icons, GitHub links); also used inline by system-node Documents (`Achievement`, `Container`, `Htmlcode`, `Maintenance`, `Nodelet`, `Nodetype`, `Notification`, `Schema`, `Stylesheet`) |
 | Per-type controllers | `ecore/Everything/Controller/{achievement,container,htmlcode,maintenance,nodelet,nodetype,notification,schema,stylesheet}.pm` | Build their own `sourceMap` for the inline display |
 
 ### Data Flow

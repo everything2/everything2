@@ -62,7 +62,7 @@ use Everything::DataStash::newwriteups;
 use Everything::PageState;
 use Everything::PureGates;
 
-# For parse_timestamp
+# For convertDateToEpoch
 use Time::Local;
 
 # For htmlScreen
@@ -999,103 +999,6 @@ sub removeSearchWord {
 
 
 
-#############################################################################
-#	Sub
-#		regenSearchwords
-#
-#	Purpose
-#		Wipe out and repopulate the contents of the searchwords table.
-#		Maintenance function.
-#
-#   Parameters
-#		none
-#
-#	Returns
-#		none
-#
-#############################################################################
-sub regenSearchwords
-{
-	my ($this) = @_;
-	local $|=1;
-	
-	print "Regenerating searchwords, this could take a while...<br><br>\n";
-
-	print 	"Will be cleaning words " .
-			(($this->{conf}->clean_search_words_aggressively) ? "" : "non-") .
-			"aggressively.<br>\n";
-			
-	print "Clearing searchwords table<br>\n ";
-	$this->{db}->{dbh}->do("DELETE FROM searchwords");
- 	
-	print "Optimizing searchwords table<br>\n";
-	$this->{db}->{dbh}->do("OPTIMIZE TABLE searchwords");
-
-	print "Removing indexes from searchwords to speed upcoming inserts<br>\n";
-	$this->{db}->{dbh}->do("  ALTER   TABLE searchwords
-	            DROP    INDEX word,
-	            DROP    INDEX soundex_value");
-
-	print "Fetching node titles...<br>\n ";
-	my $cursor = $this->{db}->{dbh}->prepare( "
-		SELECT	title, node_id
-		FROM	node
-		");
-
-	$cursor->execute || die $!;
-
-	print "Inserting words from node titles into searchwords table...<br>\n ";
-
-	my $insert = $this->{db}->{dbh}->prepare( "
-		INSERT
-		INTO	searchwords
-		VALUES	(?, ?, SOUNDEX(?))
-		"); # corresponding fields ought to be
-		    # (word, node_id, soundex_value)
-			# it's faster if we don't specify that in the INSERT though.
-			
-	my $nodecount = 0;
-	my ($nodeid, $nodetitle, $word, $wpos) = (undef, undef, undef, undef);
-	my @words = ();
-	while (($nodetitle, $nodeid) = $cursor->fetchrow)
-	{
-		$nodecount++;
-		if ($nodecount % 500 == 0) {
-			print "$nodecount nodes...<br>\n ";
-		}
-
-		@words = $this->makeCleanWords($nodetitle, 1);
-		   	
-		if (@words) {
-			my %wordhash = ();
-			
-			for (my $loop = 0; $loop <= $#words; $loop++)
-			{
-			    $wordhash{$words[$loop]} = $loop;
-			}
-			
-			while (($word, $wpos) = each %wordhash)
-			{
-				$insert->execute($word, $nodeid, $word) || die $!;
-			}
-		}
-	}
-	$cursor->finish;
-	
-	print "Creating index (word) on searchwords table.<br>\n";
-	$this->{db}->{dbh}->do("  ALTER   TABLE searchwords
-	            ADD     INDEX word (word)
-	        ") || die $!;
-
-    print "Creating index (soundex_value) on searchwords table.<br>\n";
-    $this->{db}->{dbh}->do("  ALTER   TABLE searchwords
-                ADD     INDEX soundex_value (soundex_value)
-            ") || die $!;
-
-	print "<br><b>Done. $nodecount nodes processed.</b><br>\n ";
-	return;
-}
-
 sub isEditor
 {
 	my ($this, $user, $nogods) = @_;
@@ -1270,20 +1173,6 @@ sub can_set_writeuptype
 		and lc($opts->{current_type}) eq $new;
 
 	return 0;
-}
-
-#TODO: Work on me some, not sure how I'm going to use this
-sub chatSigils
-{
-	my ($this, $user, $exclude, $nolinks) = @_;
-	
-	my $sigils = "";
-	$sigils .= '@' if $this->isAdmin($user) and not $this->getParameter($user,"hide_chatterbox_staff_symbol");
-	$sigils .= '$' if not $this->isAdmin($user) and $this->isEditor($user, "nogods") and not $this->getParameter($user,"hide_chatterbox_staff_symbol");
-	$sigils .= '+' if $this->isChanop($user, "nogods") and not $this->getParameter($user,"hide_chatterbox_staff_symbol");
-	$sigils .= '%' if $this->isDeveloper($user, "nogods");
-
-	return $sigils;
 }
 
 sub getLevel {
@@ -1700,61 +1589,6 @@ sub isGuest
   return ($this->{conf}->guest_user == $userid);
 }
 
-sub metaDescription
-{
-  my ($this, $node) = @_;
-
-  my $writeuptext = undef;
-  if($node->{type}->{title} eq "writeup")
-  {
-    $writeuptext = $node->{doctext};
-  }elsif($node->{type}->{title} eq "e2node")
-  {
-    my $WUs = undef;
-    my $lede = $this->{db}->getNode("lede","writeuptype");
-    foreach my $writeup(@{$node->{group}})
-    {
-      my $thisWU = $this->{db}->getNodeById($writeup);
-      if(($thisWU->{wrtype_writeuptype} // 0) == $lede->{node_id})
-      {
-        $writeuptext = $thisWU->{doctext};
-	last;
-      }
-      push @$WUs,$thisWU;
-    }
-    if($WUs and not defined($writeuptext))
-    {
-      $WUs = [sort {$b->{reputation} <=> $a->{reputation}} @$WUs];
-      $writeuptext = $WUs->[0]->{doctext};
-    }
-  }
-  if($writeuptext)
-  {
-    study($writeuptext);
-    # Process E2 soft links: [target|display text] -> display text
-    $writeuptext =~ s/\[[^\[\]\|]+\|([^\[\]]+)\]/$1/g;
-    # Remove remaining simple links: [link] -> link
-    $writeuptext =~ s/\[([^\[\]]+)\]/$1/g;
-    # Strip HTML tags
-    $writeuptext =~ s/\<.*?\>//g;
-    # Collapse whitespace
-    $writeuptext =~ s/\s+/ /g;
-    $writeuptext = $this->encodeHTML($writeuptext);
-
-    # Truncate to 155 characters at word boundary
-    if (length($writeuptext) > 155) {
-      $writeuptext = substr($writeuptext, 0, 155);
-      # Truncate at last space to avoid cutting mid-word
-      $writeuptext =~ s/\s+\S*$//;
-      $writeuptext .= '...';
-    }
-  }else{
-    $writeuptext = "Everything2 is a community for fiction, nonfiction, poetry, reviews, and more. Get writing help or enjoy nearly a half million pieces of original writing.";
-  } 
-  return qq|<meta name="description" content="$writeuptext">|;
-}
-
-
 #############################################################################
 #	Sub
 #		encodeHTML
@@ -2006,25 +1840,6 @@ sub messageCleanWhitespace
 	return $message;
 }
 
-# used as a part of the sendPrivateMessage htmlcode refactor
-sub isUsergroup
-{
-	my ($this, $usergroup) = @_;
-	return $usergroup->{type}->{title} eq "usergroup";	
-}
-
-sub isUser
-{
-	my ($this, $user) = @_;
-	return $user->{type}->{title} eq "user";
-}
-
-sub isUserOrUsergroup
-{
-	my ($this, $user_or_usergroup) = @_;
-	return ($this->isUser($user_or_usergroup) or $this->isUsergroup($user_or_usergroup));
-}
-
 sub inUsergroup
 {
 	my ($this, $user, $usergroup, $nogods) = @_;
@@ -2264,14 +2079,6 @@ sub cleanNodeName
 	return $nodename;
 }
 
-sub commifyNumber
-{
-	my ($this, $number) = @_;
-	return 0 unless defined $number;
-	1 while $number =~ s/^([-+]?\d+)(\d{3})/$1,$2/;
-	return $number;
-}
-
 # Originally in the htmlcode 'get ips'. Taken unmodified.
 
 sub intFromAddr
@@ -2388,32 +2195,6 @@ sub escape
 	$esc =~ s/(\W)/sprintf("%%%02x",ord($1))/ge;
 	
 	return $esc;
-}
-
-#############################################################################
-#	Sub
-#		unescape
-#
-#	Purpose
-#		Convert the escaped characters back to normal ascii.  See escape().
-#
-#	Parameters
-#		An array of strings to convert
-#
-#	Returns
-#		Nothing useful.  The array elements are changed.
-# Note: now that this lives in Everything::Application instead of Everything.pm, I think this is unused, but I'm going to leave it just in case
-#
-sub unescape
-{
-	my $this = shift;
-	foreach my $arg (@_)
-	{
-		tr/+/ /;
-		$arg =~ s/\%(..)/chr(hex($1))/ge;
-	}
-	
-	return 1;
 }
 
 sub getVarHashFromStringFast
@@ -3095,29 +2876,6 @@ sub vote_gp_chance {
 	return ($settings || {})->{voterExpChance} || 0;
 }
 
-###################################################################
-#
-#	getVotes
-#
-#	get votes for a certain node.  returns
-#	a list of vote hashes.  If you specify a user, it returns
-#	only the vote hash for the users vote (if exists)
-#
-sub getVotes {
-	my ($this, $node, $user) = @_;
-
-	return $this->hasVoted($node, $user) if $user;
-
-	my $csr = $this->{db}->sqlSelectMany("*", "vote", "vote_id=".getId($node));
-	my @votes;
-
-	while (my $VOTE = $csr->fetchrow_hashref()) {
-		push @votes, $VOTE;
-	}
-	
-	return @votes;
-}
-
 ##########################################################################
 #	adjustGP
 #
@@ -3234,267 +2992,17 @@ sub urlDecode
   return $_[0];
 }
 
-######################################################################
-#	sub
-#		tagApprove
-#
-#	purpose
-#		determines whether or not a tag (and its specified attributes)
-#		are approved or not.  Returns the cleaned tag.  Used by cleanupHTML
-#
-sub tagApprove
-{
-  my ($this, $close, $tag, $attr, $APPROVED) = @_;
-
-  $tag = uc($tag) if (exists $$APPROVED{uc($tag)});
-  $tag = lc($tag) if (exists $$APPROVED{lc($tag)});
-	
-  if (exists $$APPROVED{$tag})
-  {
-    unless ( $close )
-    {
-      if ( $attr )
-      {
-        if ( $attr =~ qr/\b(\w+)\b\=['"]?(\w+\b%?)["']?/i )
-        {
-          my ( $name , $value ) = ( $1 , $2 ) ;
-          return '<'.$close.$tag.' '.$name.'="'.$value.'">' if ( $$APPROVED{$tag} =~ /\b$name\b/i ) ;
-          return '<'.$close.$tag.' '.$name.'="'.$value.'">' if $$APPROVED{ noscreening } ;
-        }
-      }
-    }
-    return '<'.$close.$tag.'>' ;
-  } else {
-    return '' unless $$APPROVED{ noscreening } ;
-    $$APPROVED{$tag} .= '' ;
-    return $this->tagApprove($close,$tag,$attr,$APPROVED);
-  }
-}
-
-######################################################################
-#	Sub
-#		cleanupHTML
-#	Purpose
-#		This function cleans up ragged HTML (such as may be
-#		encountered in a writeup), performing three main
-#		functions:
-#		  * Tag screening, a la htmlScreen
-#		  * Tag balancing, ensuring that all tags are closed
-#		  * Table sanitisation, ensuring table elements are
-#		    correctly nested. 
-#       Params
-#               text -- the text/html to filter
-#               approved -- ref to hash where approved tags are keys.
-#                   Null means all HTML will be taken out.
-#                   { noscreening => 1 } means no HTML will be taken out.
-#		preapproved_ref -- ref to hash/cache of 'pre-approved'
-#		    tags.
-#               debug -- a function to render a debug message into HTML.
-#
-#       Returns
-#               The text stripped of any HTML tags that are not
-#               approved, balanced and cleaned up.
-#		
-#	Limitations:
-#		  * Input is assumed to be HTML 4.0, not XHTML.
-#		  * Tags with optional closing elements are not
-#		    explicitly closed.
-#		  * HTML does not recognise the XML empty element
-#		   format, so we do not look for it explicitly.
-#
-#	Benchmarking on a Pentium M indicates that this process is
-#	approximately 3% faster than the existing htmlScreen.  
-#
-#	Algorithm features:
-# 		  * Scans tags with m//g construct
-#		  * Stacks and unstacks nested tags on finding opening
-#		    and closing
-#		    tags.
-#		  * Validates tags using a (persistent) memoisation
-#		    cache mapping source tags to 'approved' tags with
-#		    invalid tags or attributes stripped. Since most
-#		    tags appearing in writeups will be repeated many
-#		    times (eg. the '<p>' tags) the majority of tags
-#		    should be  found in this cache.
-#		  * Enforces correct table element nesting using a map
-#		    of tag -> valid parent tag
-# 		    For any element which has such a tag, the
-# 		    immediate superior (ie. top of the stack) must
-# 		    match.
-# 
-sub cleanupHTML {
-    my ($this, $text, $approved, $preapproved_ref, $debug) = @_;
-    my @stack;
-    my ($result, $tag, $ctag) = ('', '', '');
-    # Compile frequently-used regular exprs
-    my $open_tag = qr'^<(\w+)(.*?)>(.*)'ms;
-    my $close_tag = qr'^</(\w+)(.*?)>(.*)'ms;
-    # Separate regexps to handle the (unlikely) case we encounter an
-    # incomplete tag. The positional matches are the same as above.
-    my $incomplete_open_tag = qr'^<(\w+)(.*)(.*)'ms;
-    my $incomplete_close_tag = qr'^</(\w+)(.*)(.*)'ms;
-    my $key;                      # Cache key
-    my $approved_tag;
-    my $outer_text;
-    # Map of nested tags to mandatory direct parents.
-    my %nest = ('tr' => { 'table' => 1, 'tbody' => 1, 'thead' => 1 },
-		'tbody' => { 'table' => 1 },
-		'thead' => { 'table' => 1 },
-		'td' => { 'tr' => 1 },
-		'th' => { 'tr' => 1 });
-    my $nest_in;
-    # Optional-close tag names. Mapping with a hash seems to be
-    # something like twice as quick as using a single regexp.
-    my %no_close = ('p' => 1, 'br' => 1, 'hr' => 1,
-		    'img' => 1, 'input' => 1, 'link' => 1);
-    
-    # Delete any incomplete tags, including comments. These may be the result of truncating
-    # source HTML, eg. for Cream of the Cool.
-    $text = "" if not defined($text);
-    $text =~ s/<[^>]*$//;
-    $text =~ s/<!--(?:[^-]|-[^-]|--[^>])*$//gsm;
- 
-    # Scan tags by recognising text starting with '<'. Experiments with
-    # Firefox show that malformed opening tags (missing the closing '>')
-    # still count as opened tags, so we follow this behaviour.
-    for ($text =~ m{(^[^<]+|<[^<]+)}mig) {
-	if (/$open_tag/ || /$incomplete_open_tag/) {
-	    # Opening tag.
-	    $key = $1.$2;
-	    $tag = lc $1;
-	    $outer_text = $3;
-	    $approved_tag = $preapproved_ref->{$key};
-	    # Handle miss in the pre-approved tag map
-	    unless (defined($approved_tag)) {
-		$approved_tag = $this->tagApprove('', $1, $2,
-					   $approved) || '';
-		$preapproved_ref->{$key} = $approved_tag;
-	    }
-	    # Check correct nesting, and disapprove if not!
-	    if (   ($nest_in = $nest{$tag})
-		&& !$nest_in->{$stack[$#stack]}) {
-
-		my @extra;
-		my $opening;
-		# Choose one of the parent tags, effectively at random
-		my $missing;
-		do {
-			# Choose one of the parent tags, effectively at random
-			$missing = (keys %$nest_in)[0];
-		    unshift @extra, $missing;
-		    $opening = '<'.$missing.'>'.$opening;
-		    if ($debug) {
-			$opening = ($debug->("Missing <$missing> before <$tag>")
-				    . $opening);
-		    }
-		} while (   ($nest_in = $nest{$missing})
-			 && !$nest_in->{$stack[$#stack]});
-		push @stack, @extra;
-		$result .= $opening;
-	    }
-	    if ($approved_tag) {
-		push @stack, $tag;
-	    } elsif ($debug) {
-		$result .= $debug->("Disallowed tag <$tag>");
-	    }
-	    $result .= $approved_tag.$outer_text;
-	} elsif (/$close_tag/ || /$incomplete_close_tag/) {
-	    # Closing tag
-	    my $closing = "";
-	    my @popped = ();
-	    $tag = lc $1;
-	    $key = '/'.$1.$2;
-	    $outer_text = $3;
-	    $approved_tag = $preapproved_ref->{$key};
-	    unless (defined($approved_tag)) {
-		$approved_tag = $this->tagApprove('/', $1,
-					   $2,
-					   $approved) || '';
-		$preapproved_ref->{$key} = $approved_tag;
-	    }
-	    if ($approved_tag) {
-		# Before closing this element, close any unclosed
-		# elements which have been opened since then. We find
-		# the matching closing element by digging through the
-		# stack to find the matching opening tag. On
-		# encountering a close tag for an unopened tag, we dig
-		# through the entire stack, and restore it on reaching
-		# the bottom without finding the tag. This sounds
-		# fairly expensive, but we make the following
-		# assumptions:
-		#   1. Unopened close tags will be infrequent in the
-		#      source HTML, and 
-		#   2. The stack will be short as structures are
-		#      typically not deeply nested, hence searching
-		#      and restoring it will be inexpensive.
-		for (;;) {
-		    $ctag = pop @stack;
-		    push @popped, $ctag;
-		    if ($ctag and $ctag eq $tag) {
-			# Found the tag.
-			last;
-		    } elsif (defined($ctag)) {
-			# Insert an extra closing tag.
-			$closing .= "</$ctag>"
-			    unless $no_close{$ctag};
-			if ($debug) {
-			    $result .= $debug->("Unclosed <$ctag>");
-			}
-		    } else {
-			# Closed something
-			# which was never
-			# opened. Just ignore
-			# it. Remove the tag
-			# and restore the stack.
-			s/^[^>]*>?//;
-			@stack = reverse @popped;
-			$approved_tag = '';
-			$closing = '';
-			if ($debug) {
-			    $result .= $debug->("No matching open tag "
-						. "for closing </$tag>");
-			}
-			last;
-		    }
-		}
-	    } elsif ($debug) {
-		$result .= $debug->("Disallowed tag </$tag>");
-	    }
-	    $result .= $closing.$approved_tag.$outer_text;
-	} else {
-	    # Plain text at the beginning of the text.
-	    $result .= $_;
-	}
-    }
-    # Close any remaining unclosed tags
-    while (defined($ctag = pop @stack)) {
-	unless ($no_close{$ctag}) {
-	    $result .= "</$ctag>";
-	    if ($debug) {
-		$result .= $debug->("Unclosed <$ctag>");
-	    }
-	}
-    }
-    # Clear the prepapproved cache if it's too large.
-    if (int(keys(%$preapproved_ref)) > 200) {
-	%$preapproved_ref = ();
-    }
-    return $result;
-}
-
 #############################################################################
 #	sub
 #		htmlScreen
 #
 #	purpose
 #		screen out html tags from a chunk of text
-#		returns the text, sans any tags that aren't "approved_tags"
-#   Now defers all the work to cleanupHTML
+#		returns the text, sans any tags that aren't in get_html_rules
 #
 #	params
 #		text -- the text to filter
-#		approved_tags -- ref to hash where approved tags are keys.  Null means
-#			all HTML will be taken out.
+#		approved_tags -- no longer used; callers still pass it
 #
 
 sub htmlScreen {
@@ -3719,82 +3227,6 @@ sub screenTable {
     my ($valid, $error) = $this->tableWellFormed($text);
     $text = $this->debugTable ($error, $text) if ! $valid;
     return $text;
-}
-
-#############################################################################
-#	Sub
-#		buildTable
-#
-#	Purpose
-# This is a useful little function that forms nice html tables given two array
-#   references.  The first is the column labels, the second is an array
-#   reference to hash references of data.  Each hash reference should contain
-#   a key for each element in the label reference pointing to the value you
-#   would like displayed, e.g.:
-# $labels = ['name','email];
-# $rows = [{'name'=>'Dann Stayskal','email'=>'dann@stayskal.com'},
-#          {'name'=>'Jaubert Moniker','email'=>'andy@destructupad.net'}];
-#   If a row contains a key not in a label, that data will be discarded.  If a
-#   label contains a title with no matching keys, you will have a blank column.
-# The third option you can give it is a formatting option - 'nolabels','nodelet',
-#   'fullwidth', or any combination of the three (it just regexps it out).
-#   The 'nolabels' option will hide the column labels and give the background of
-#   the first row of data the color usually reserved for labels.  the 'nodelet'
-#   option does the same thing, only it uses the darker version of a table data
-#   color and smalls the font.  'fullwidth' and 'fullheight' add 'width=100%'
-#   and 'height=100%' (yeah, I know it's not pure html4.01. It renders, though.)
-#   to the table tag.
-# The fourth option defines the table's "align" attribute; added to help us
-#   break away from <center> tags. This can be modified as soon as CSS has a
-#   good way to align tables. Possible values: 'left', 'center', 'right';
-#   'center' is probably the only one we'll need to use.
-# The fifth option defines the data cells' style="vertical-align" attribute.
-#   Possible values: 'top', 'middle', 'bottom'. Added because middle-aligned
-#  lists in softlink tables are fugly. --alexander
-
-#
-# NEW IN VERSION 2! - this now pulls formatting data from CSS:
-#   <elem class="title"> and <elem class="data">
-sub buildTable
-{
-	my ($this, $labels,$data,$options,$tablealign,$datavalign) = @_;
-	return '<i>no data</i>' unless $data;
-	
-	$tablealign = "" if not defined($tablealign);
-	$datavalign = "" if not defined($datavalign);
-
-	my $borderColor = undef; 
-	my $width = ($options=~/fullwidth/) ? 'width="100%"' : '';
-	my $tablealignment = ($tablealign eq 'left' || $tablealign eq 'center' || $tablealign eq 'right')
-		? ' align="'.$tablealign.'"' : '';
-	my $datavalignment = ($datavalign eq 'top' || $datavalign eq 'middle' || $datavalign eq 'bottom')
-		? ' valign="'.$datavalign.'"' : '';
-	$options=~/class=['"]?(\w+)['"]?/;
-	my $class = $1 || '';
-
-	my $str='<table '.$width.' class='.$class.'>';
-	
-	$str.='<tr>'.join('',map({'<th>'.$_.'</th>'} @$labels))
-		.'</tr>' unless $options =~/nolabels/;
-	
-	foreach my $row (@$data){
-		$str.='<tr>';
-		foreach my $label (@$labels){
-			if( !defined $$row{$label} )
-			{
-				$$row{$label} = '&nbsp;';
-			}
-			if (($options =~ /nolabels/)&&($label eq $$labels[0])) {
-				$str.='<th'.$datavalignment.'>'.$$row{$label}.'</th>';
-			} else {
-				$str.='<td'.$datavalignment.'>'.$$row{$label}.'</td>';
-			}
-		}
-		$str.='</tr>';
-	}
-	
-	$str.='</table>';
-	return $str;
 }
 
 sub repairE2Node
@@ -4369,20 +3801,6 @@ sub getRandomNodesMany {
   }
 
   return $response;
-}
-
-sub zen_wrap_nodelet {
-  my ($this, $title, $nodelet_stuff) = @_;
-  my $id = lc($title);
-  $id =~ s/\W//g;
-
-  # Handled by React
-  if($nodelet_stuff eq "")
-  {
-    return qq|<div class='nodelet' id='$id'></div>|;
-  }else{
-    return qq|<div class='nodelet' id='$id'><h2 class="nodelet_title">$title</h2><div class='nodelet_content'>$nodelet_stuff</div></div>|;
-  }
 }
 
 sub fetch_weblog {
@@ -6819,19 +6237,6 @@ sub get_bookmarks
   return $bookmarks;
 }
 
-sub delete_bookmark
-{
-  my ($this, $user, $link) = @_;
-
-  my $user_id = $user->{node_id};
-  my $linktype=$this->{db}->getId($this->{db}->getNode('bookmark', 'linktype'));
-
-  return $this->{db}->sqlDelete('links',
-    "from_node=$user_id 
-    AND to_node=$$link{node_id}
-    AND linktype=$linktype");
-}
-
 # These two are wrapper functions to get us to a state where eventually NodeBase will return an object. Once that is the case these
 # can be made passthroughs
 #
@@ -7390,32 +6795,6 @@ sub previous_years_entry
   };
 }
 
-sub sns_notify
-{
-  my ($this, $topicname, $subject, $message) = @_;
-
-  # Suppress DIE handler for Paws calls - internal eval errors shouldn't trigger global handler
-  local $SIG{__DIE__} = sub { };
-
-  my $sns = eval { Paws->service('SNS', 'region' => $this->{conf}->current_region) };
-  return unless $sns;
-
-  my $topics = eval { $sns->ListTopics };
-  return unless $topics && $topics->Topics;
-
-  my $matching_topic_arn;
-  foreach my $topic(@{$topics->Topics})
-  {
-    if($topic->TopicArn =~ /$topicname$/)
-    {
-      $matching_topic_arn = $topic->TopicArn;
-      last;
-    }
-  }
-  return unless defined $matching_topic_arn;
-  return eval { $sns->Publish(Message => $message, Subject => $subject, TopicArn => $matching_topic_arn) };
-}
-
 sub sitemap_batches
 {
   my ($this) = @_;
@@ -7745,9 +7124,6 @@ sub global_iqm_recalculate
 
     my $IQM = $reptally / $ncount;
 
-    $this->{db}->sqlDelete("newstats", "newstats_id=$$uid{user_id}");
-    $this->{db}->sqlInsert("newstats", {'newstats_id' => $$uid{user_id}, 'newstats_iqm' => $IQM});
-
     $$uid{merit} = $IQM;
     $this->{db}->updateNode($uid, -1);
   }
@@ -7843,14 +7219,6 @@ sub get_user_nodeshells
   }
 
   return $nodeshells;
-}
-
-sub get_user_style
-{
-  my ($this, $user) = @_;
-
-  my $user_obj = Everything::Node::user->new($user);
-  return $user_obj->style->id;
 }
 
 sub best_compression_type
@@ -9472,229 +8840,6 @@ sub titleToPageFile
   return $filename;
 }
 
-sub author_link
-{
-  my ($this, $authornode) = @_;
-
-  return $this->linkNode($authornode, undef, {-class => 'author'});
-}
-
-sub title_link
-{
-  my ($this, $node) = @_;
-
-  return $this->linkNode($node, undef, {-class => 'title'});
-}
-
-sub parenttitle_link
-{
-  my ($this, $node, $author) = @_;
-
-    # Not getting a real node here, likely a hash of values
-    my $parent = $this->{db}->getNodeById($node->{parent_e2node},'light'); 
-
-    if(not defined($parent))
-    {
-      return qq|<span class="title noparent">(No parent node) |.$this->title_link($node).qq|</span>|;
-    }
-
-    return $this->linkNode($parent, undef, {-class => 'title', '#' => $author->{title}, author_id => $author->{node_id}});
-}
-
-sub writeuptype_link
-{
-  my ($this, $node) = @_;
-
-  my $writeuptype = $this->{db}->getNodeById($node->{wrtype_writeuptype});
-  my $writeuptypetitle = "broken type";
-
-  if(defined($writeuptype))
-  {
-    $writeuptypetitle = $writeuptype->{title};
-  }
-
-  my $writeuplink = $this->linkNode($node, $writeuptypetitle);
-
-  return qq|<span class="type">($writeuplink)</span>|;
-}
-
-sub cool_archive_row
-{
-  my ($this, $row, $oddrow) = @_;
-
-  my $rowclass = "contentinfo";
-  $rowclass .= " oddrow" if $oddrow;
-
-  my $rownode = $this->{db}->getNodeById($row->{node_id});
-
-  my $authornode = $this->{db}->getNodeById($row->{author_user});
-  my $authorlink = $this->author_link($authornode);
-
-
-  my $cooledby = $this->linkNode($row->{cooledby_user});
-  my $parenttitle = $this->parenttitle_link($row, $authornode);
-  my $wutypelink = $this->writeuptype_link($rownode);
-
-  return qq|<tr class="$rowclass"><td>$parenttitle $wutypelink</td><td>$authorlink</td><td>$cooledby</td></tr>|;
-
-}
-
-# localTimeUse
-sub timestamp_preferences
-{
-  my ($this, $vars, $other_prefs) = @_;
-  
-  my $translate = {
-    "localTimeUse" => "use_local_time",
-    "localTimeOffset" => "local_time_offset",
-    "localTimeDST" => "local_time_dst",
-    "localTime12hr" => "local_time_12hr"};
-  
-  my $flags = {};
-  foreach my $pref (@$other_prefs)
-  {
-    $flags->{$pref} = 1;
-  }
-
-  foreach my $key (%$translate)
-  {
-    $flags->{$translate->{$key}} = $vars->{$key} if defined($vars->{$key});
-  }
-
-  return $flags;
-}
-
-
-#	 hide_time / 1 / hide time (only show the date)
-#	 hide_date / 2 / hide date (only show the time)
-#	 hide_day_of_week / 4 / hide day of week (only useful if showing date)
-#	 show_utc / 8 / show 'UTC' (recommended to show only if also showing time)
-#	 show_full_dayname / 16 / show full name of day of week (only useful if showing date)
-#	 show_full_month / 32 / show full name of month (only useful if showing date)
-#  ignore_local / 64 / ignores user's local time
-#	 compact / 128 / compact (yyyy-mm-dd@hh:mm)
-#	 hide_seconds / 256 / hide seconds
-#	 leading_zeroes / 512 / zero on single-digit hours
-#  use_local_time ($VARS->{localTimeUse})
-#  local_time_offset ($VARS->{localTimeOffset})
-#  local_time_dst ($VARS->{localTimeDST})
-#  local_time_12hr ($VARS->{localTime12hr})
-
-sub parse_timestamp
-{
-  my ($this, $timestamp, $flags) = @_;
-
-  my ($date, $time, $yy, $mm, $dd, $hrs, $min, $sec) = (undef,undef,undef,undef,undef,undef,undef,undef);
- 
-  if($timestamp =~ /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/)
-  {
-    ($yy, $mm, $dd, $hrs, $min, $sec) = ($1, $2, $3, $4, $5, $6);
-    #let's hear it for fudge:
-    $mm-=1;
-  }elsif($timestamp =~ / /)
-  {
-    ($date, $time) = split / /,$timestamp;
-
-    ($hrs, $min, $sec) = split /:/, $time;
-    ($yy, $mm, $dd) = split /-/, $date;
-    $mm-=1;
-  }
-
-  # I repeat: let's hear it for fudge!
-  return "<em>never</em>" unless (defined $yy && $yy =~ /^\d+$/ && int($yy)>0 && defined $mm && $mm =~ /^-?\d+$/ && int($mm)>-1 && defined $dd && $dd =~ /^\d+$/ && int($dd)>0);
-
-  my $epoch_secs = timelocal( $sec, $min, $hrs, $dd, $mm, $yy);
-
-  if(!($flags->{ignore_local}) && $flags->{use_local_time}) {
-    $epoch_secs += $flags->{local_time_offset} if exists $flags->{local_time_offset};
-    #add 1 hour = 60 min * 60 s/min = 3600 seconds if daylight savings
-    $epoch_secs += 3600 if $flags->{local_time_dst};	#maybe later, only add time if also in the time period for that - but is it true that some places have different daylight savings time stuff?
-  }
-
-  my $wday = undef;
-  ($sec, $min, $hrs, $dd, $mm, $yy, $wday, undef, undef) = localtime($epoch_secs);
-  $yy += 1900;	#stupid Perl
-  ++$mm;
-
-  my $niceDate='';
-  if(!($flags->{hide_date})) {	#show date
-    if ($flags->{compact}) { # compact
-      $mm = substr('0'.$mm,-2);
-      $dd = substr('0'.$dd,-2);
-      $niceDate .= $yy. '-' .$mm. '-' .$dd;
-    } else {
-      if(!($flags->{hide_day_of_week}))
-      {	
-        #4=hide week day, 0=show week day
-        $niceDate .= ($flags->{show_day_of_week})	#16=full day name, 0=short name
-          ? (qw(Sunday Monday Tuesday Wednesday Thursday Friday Saturday))[$wday].', '
-          : (qw(Sun Mon Tue Wed Thu Fri Sat))[$wday].' ';
-      }
-
-      my $fullMonthName = $flags->{show_full_month};
-      $niceDate .= ($fullMonthName
-        ? (qw(January February March April May June July August September October November December))
-        : (qw(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)))[$mm-1];
-
-      $dd='0'.$dd if length($dd)==1 && !$fullMonthName;
-      $niceDate .= ' ' . $dd;
-      $niceDate .= ',' if $fullMonthName;
-      $niceDate .= ' '.$yy;
-    }
-  }
-
-  if(!($flags->{hide_time})) {	#show time
-    if ($flags->{compact}) { # if compact
-      $niceDate .= '@' if length($niceDate);
-    } else {
-      $niceDate .= ' at ' if length($niceDate);
-    }
-
-    my $showAMPM='';
-    if($flags->{local_time_12hr}) {
-      if($hrs<12) {
-        $showAMPM = ' AM';
-        $hrs=12 if $hrs==0;
-      } else {
-        $showAMPM = ' PM';
-        $hrs -= 12 unless $hrs==12;
-      }
-    }
-
-    $hrs = '0'.$hrs if $flags->{leading_zeroes} and length($hrs)==1;
-    $min = '0'.$min if length($min)==1;
-    $niceDate .= $hrs.':'.$min;
-    if (!($flags->{compact} or $flags->{hide_seconds})) { # if no compact show seconds
-      $sec = '0'.$sec if length($sec)==1;
-      $niceDate .= ':'.$sec;
-    }	
-
-    $niceDate .= $showAMPM if length($showAMPM);
-  }
-
-  $niceDate .= ' UTC' if length($niceDate) && ($flags->{show_utc});	#show UTC
-
-  return $niceDate;
-}
-
-sub writeups_by_type_row
-{
-  my ($this, $row, $VARS, $oddrow) = @_;
-
-  my $rowclass = "contentrow";
-  $rowclass .= " oddrow" if $oddrow;
-
-  my $rownode = $this->{db}->getNodeById($row->{node_id});
-
-  my $authornode = $this->{db}->getNodeById($rownode->{author_user});
-  my $parenttitle = $this->parenttitle_link($rownode, $authornode);
-  my $wutypelink = $this->writeuptype_link($rownode);
-  my $authorlink = $this->author_link($authornode);
-  my $timedisplay = $this->parse_timestamp($rownode->{publishtime}, 
-    $this->timestamp_preferences($VARS, ['hide_day_of_week','leading_zeroes']));
-  return qq|<tr class="$rowclass"><td>$parenttitle $wutypelink</td><td>$authorlink</td><td align="right"><small>$timedisplay</small></tr>|;
-}
-
 sub get_html_rules
 {
   return {
@@ -10096,32 +9241,6 @@ sub buildForReviewData
     isEditor => 1,
     drafts => $drafts
   };
-}
-
-sub xml_escape
-{
-  my ($this, $str) = @_;
-  return unless defined $str;
-
-  # Escape XML special characters using HTML entity convention
-  $str =~ s/\&/\&amp\;/g;
-  $str =~ s/\</\&lt\;/g;
-  $str =~ s/\>/\&gt\;/g;
-
-  return $str;
-}
-
-sub xml_unescape
-{
-  my ($this, $str) = @_;
-  return unless defined $str;
-
-  # Unescape XML entities
-  $str =~ s/\&amp\;/\&/g;
-  $str =~ s/\&lt\;/\</g;
-  $str =~ s/\&gt\;/\>/g;
-
-  return $str;
 }
 
 sub create_short_url

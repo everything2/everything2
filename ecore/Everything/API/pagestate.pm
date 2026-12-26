@@ -26,9 +26,9 @@ e2node when no type is implied). This API only needs id or type/title. Everythin
 ?displaytype= (display | edit | editvars | replyto | useredit | ...).
 
 Step 2a of the API-driven architecture (docs/pagestate-design.md): a FACADE. It builds the
-existing e2 blob via Everything::Application::buildNodeInfoStructure, type-normalizes it
-(Everything::PageState->normalize_types), and returns it. No assembly logic has moved yet
--- 2b migrates each key's assembly into PageState. The chrome/content partition
+existing e2 blob via Everything::Application::buildNodeInfoStructure and returns it (the
+client coerces ids to numbers, in react/utils/normalizeE2.js). No assembly logic has moved
+yet -- 2b migrates each key's assembly into PageState. The chrome/content partition
 (from_blob) is retained for the future cache + ?lite= subset, not as the endpoint boundary.
 
 Caveats (facade-only, resolved in 2b):

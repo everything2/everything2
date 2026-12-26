@@ -16,6 +16,11 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 COVERAGE_DIR="$PROJECT_ROOT/coverage"
 COVERAGE_DB="$COVERAGE_DIR/cover_db"
 
+# Only the generated data. The summaries and badges in coverage/ are tracked files.
+clean_coverage() {
+    rm -rf "$COVERAGE_DB" "$COVERAGE_DIR/html" "$COVERAGE_DIR/react"
+}
+
 # Check if container is running
 CONTAINER_NAME="e2devapp"
 if ! docker ps --filter "name=$CONTAINER_NAME" --format "{{.Names}}" | grep -q "^$CONTAINER_NAME$"; then
@@ -27,7 +32,7 @@ fi
 case "${1:-run}" in
     clean)
         echo "Cleaning coverage data..."
-        rm -rf "$COVERAGE_DIR"
+        clean_coverage
         echo "Coverage data cleaned."
         ;;
 
@@ -50,10 +55,11 @@ case "${1:-run}" in
 
     run|*)
         echo "Running tests with coverage..."
+        echo "The Perl half measures the code in the container: run ./docker/devbuild.sh --skip-tests first."
         echo ""
 
         # Clean old coverage data
-        rm -rf "$COVERAGE_DIR"
+        clean_coverage
         mkdir -p "$COVERAGE_DIR"
 
         # Run React tests with coverage first
@@ -65,12 +71,6 @@ case "${1:-run}" in
 
         # Create coverage directory in container
         docker exec $CONTAINER_NAME mkdir -p /var/everything/coverage
-
-        # Sync code to container
-        echo "Syncing code to container..."
-        docker cp "$PROJECT_ROOT/t/." $CONTAINER_NAME:/var/everything/t/
-        docker cp "$PROJECT_ROOT/ecore/." $CONTAINER_NAME:/var/everything/ecore/
-        echo ""
 
         # Run Perl tests with Devel::Cover
         echo "========================================="

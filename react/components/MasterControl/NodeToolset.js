@@ -4,7 +4,7 @@ import { FaExclamationTriangle, FaTrashAlt, FaEdit, FaBook, FaClone, FaEye, FaSa
 import LinkNode from '../LinkNode'
 
 // System node types that use the modal edit interface instead of legacy edit pages
-// Note: nodetype, nodelet, container, htmlcode, htmlpage, and maintenance are excluded - they use basicedit for full field editing
+// Note: nodetype, nodelet, container, htmlcode, and maintenance are excluded - they use basicedit for full field editing
 const SYSTEM_NODE_TYPES = [
   'superdoc',
   'restricted_superdoc',

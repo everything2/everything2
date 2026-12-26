@@ -114,26 +114,6 @@ sub dismiss
   }];
 }
 
-# Helper method: Check if user can see a notification type
-# Mirrors logic from htmlcode::canseeNotification
-sub _canseeNotification
-{
-  my ($self, $notification, $USER) = @_;
-
-  my $uid = $$USER{node_id} || $$USER{user_id};
-  my $isCE = $self->APP->isEditor($USER);
-  my $isCoder = $self->APP->inUsergroup($uid,"edev","nogods") || $self->APP->inUsergroup($uid, 'e2coders', "nogods");
-  my $isChanop = $self->APP->isChanop($uid, "nogods");
-
-  return 0 if ( !$isCE && ($$notification{description} =~ /node note/) );
-  return 0 if ( !$isCE && ($$notification{description} =~ /new user/) );
-  return 0 if ( !$isCE && ($$notification{description} =~ /(?:blanks|removes) a writeup/) );
-  return 0 if ( !$isCE && ($$notification{description} =~ /review of a draft/) );
-  return 0 if ( !$isChanop && ($$notification{description} =~ /chanop/) );
-
-  return 1;
-}
-
 around ['get_all', 'dismiss'] => \&Everything::API::unauthorized_if_guest;
 
 __PACKAGE__->meta->make_immutable;

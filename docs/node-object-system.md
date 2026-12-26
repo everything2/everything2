@@ -523,8 +523,6 @@ my $writeups = $user->writeups->search(
 5. **Retire Remaining Delegation Modules** (`maintenance`, `notification`, `room`; `htmlcode` is down to zero subs, #4259/#4358 closed; `achievement` was retired in the achievements refactor, #4866)
    - Move logic into tested `Everything::Application` / `Node::*` methods rather than widening delegation signatures
 
-   Also: `Everything::Node::htmlpage` and `Everything::Node::opcode` still exist although those nodetypes were removed — cleanup candidates.
-
 6. **Create NODEDATA Tests**
    - ⬜ Test that NODEDATA returns correct hashref structure
    - ⬜ Test that modifications to NODEDATA hashref don't affect blessed object

@@ -8,7 +8,7 @@ extends 'Everything::API';
 # Admin API for system node management
 #
 # Provides edit capabilities for internal system nodes (maintenance, htmlcode,
-# htmlpage, nodelet, nodetype) through a modal interface in Master Control.
+# nodelet, nodetype) through a modal interface in Master Control.
 #
 # This consolidates edit functionality for system nodes, allowing us to
 # deprecate the legacy *_edit_page htmlpage delegation functions.
@@ -17,7 +17,6 @@ extends 'Everything::API';
 my @EDITABLE_TYPES = qw(
   maintenance
   htmlcode
-  htmlpage
   nodelet
   nodetype
   superdoc

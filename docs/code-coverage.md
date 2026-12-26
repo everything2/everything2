@@ -87,11 +87,12 @@ open coverage/html/coverage.html
 ```
 
 This will:
-1. Clean old coverage data (`rm -rf coverage/` — including the tracked badges/summaries, which `generate-coverage-badges.sh` then recreates)
+1. Clean old coverage data (`coverage/cover_db`, `coverage/html` and `coverage/react`; the tracked badges and summaries stay)
 2. Run Jest with coverage (`npm test -- --coverage --watchAll=false`, output in `coverage/react/`)
-3. `docker cp` `t/` and `ecore/` into the `e2devapp` container
-4. Run `t/run.pl` under Devel::Cover (ignoring `t/` and `/var/libraries/`)
-5. Generate the HTML report and print a text summary
+3. Run `t/run.pl` in the `e2devapp` container under Devel::Cover (ignoring `t/` and `/var/libraries/`)
+4. Generate the HTML report and print a text summary
+
+The Perl half measures the code already in the container, so run `./docker/devbuild.sh --skip-tests` first if you've changed anything.
 
 ### Generate Report Only
 

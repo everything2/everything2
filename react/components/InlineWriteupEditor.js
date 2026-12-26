@@ -553,10 +553,6 @@ const InlineWriteupEditor = ({
             const writeupId = result.writeup_id;
             const e2nodeId = result.e2node_id || targetE2nodeId;
 
-            if (result.already_published) {
-              console.log('Draft was already published, redirecting...');
-            }
-
             onPublish(writeupId);
             // Redirect to the e2node page
             window.location.href = `/title/${encodeURIComponent(e2nodeTitle)}`;

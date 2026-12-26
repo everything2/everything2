@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import DocumentComponent from './DocumentComponent'
-import MasonContent from './MasonContent'
 import Header from './Layout/Header'
 import PageHeader from './Layout/PageHeader'
 import PageActions from './PageActions'
@@ -91,14 +90,8 @@ const PageLayout = ({ e2 }) => {
 
   // Render main content based on what the backend sends
   const renderContent = () => {
-    // Case 1: Structured data (React component)
     if (e2.contentData) {
       return <DocumentComponent data={e2.contentData} user={user} e2={e2} />
-    }
-
-    // Case 2: HTML string (Mason/delegation HTML)
-    if (e2.contentHtml) {
-      return <MasonContent html={e2.contentHtml} />
     }
 
     // Fallback: Empty content

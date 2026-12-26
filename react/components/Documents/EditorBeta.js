@@ -776,10 +776,6 @@ const DraftEditor = ({ data, user }) => {
       {showPublishModal && selectedDraft && (
         <PublishModal
           draft={selectedDraft}
-          onSuccess={(data) => {
-            // Handle successful publication
-            console.log('Published successfully:', data);
-          }}
           onClose={() => setShowPublishModal(false)}
         />
       )}

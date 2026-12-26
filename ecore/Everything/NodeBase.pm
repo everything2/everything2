@@ -2349,53 +2349,6 @@ sub getNodetypeTables
 	return $$TYPE{tableArray};
 }
 
-sub findMaintenance
-{
-	my ($this, $TYPE, $op) = @_;
-	my $maintain;
-	my $code;
-	my %WHEREHASH;
-	my $done = 0;
-
-	# If the maintenance nodetype has not been loaded, don't try to do
-	# any thing (the only time this should happen is when we are
-	# importing everything from scratch).
-	return 0 if(not defined $this->getType('maintenance'));
-
-	# Maintenance code is inherited by derived nodetypes.  This will
-	# find a maintenance code from parent nodetypes (if necessary).
-	do
-	{
-		undef %WHEREHASH;
-
-		%WHEREHASH = (
-			-maintain_nodetype => $$TYPE{node_id}, maintaintype => $op);
-
-		$maintain = $this->selectNodeWhere(\%WHEREHASH,
-			$this->getType('maintenance'));
-
-		if(not defined $maintain)
-		{
-			# We did not find any code for the given type.  Run up the
-			# inheritance hierarchy to see if we can find anything.
-			if($$TYPE{extends_nodetype})
-			{
-				$TYPE = $this->getType($$TYPE{extends_nodetype});
-			}
-			else
-			{
-				# We have hit the top of the inheritance hierarchy for this
-				# nodetype and we haven't found any maintenance code.
-				return 0;
-			}
-		}
-	} until(defined $maintain);
-
-        return $maintain->[0];
-
-}
-
-
 #############################################################################
 #	Sub
 #		nodeMaintenance

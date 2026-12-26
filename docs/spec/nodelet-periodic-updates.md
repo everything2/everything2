@@ -72,7 +72,7 @@ Each tab polls independently while in the foreground, and stops polling when the
 | **Mobile chat modal** | 30 seconds while open | inline (`Layout/MobileChatModal.js`) | `/api/chatter/` (+ `/api/chatroom/` on open) |
 | **Mobile notifications modal** | 2 minutes while open | inline (`Layout/MobileNotificationsModal.js`) | `/api/notifications/` |
 
-All polling stops when the user is inactive for 10 minutes or the tab is hidden. `E2ReactRoot.scheduleCronNewWriteups` (3-minute legacy refresh) still exists but its call is commented out — dead code.
+All polling stops when the user is inactive for 10 minutes or the tab is hidden.
 
 ---
 

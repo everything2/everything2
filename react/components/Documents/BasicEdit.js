@@ -15,11 +15,6 @@ import SystemNodeEditor from '../SystemNodeEditor'
 const BasicEdit = ({ data }) => {
   const { node_id, title, nodeType } = data
 
-  const handleSave = (result) => {
-    // Optionally show success message or refresh
-    console.log('Saved:', result)
-  }
-
   const handleCancel = () => {
     // Navigate back to display view
     window.location.href = `/node/${node_id}`
@@ -29,7 +24,6 @@ const BasicEdit = ({ data }) => {
     <div className="basic-edit-page">
       <SystemNodeEditor
         nodeId={node_id}
-        onSave={handleSave}
         onCancel={handleCancel}
       />
     </div>

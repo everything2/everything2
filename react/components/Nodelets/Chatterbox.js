@@ -324,8 +324,6 @@ const Chatterbox = (props) => {
             throw new Error(`HTTP ${response.status}: ${response.statusText}`)
           }
         } else {
-          const data = await response.json()
-          console.log(`Flushed ${data.deleted} chatter messages (${data.scope})`)
           setMessage('')
           refresh()
         }
