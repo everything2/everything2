@@ -5,6 +5,13 @@ extends 'Everything::Node';
 
 with 'Everything::Node::helper::group';
 
+# Its writeups. Old groups can hold other things too.
+around '_build_group' => sub
+{
+  my ($orig, $self) = @_;
+  return [grep { $_ && $_->type->title eq 'writeup' } @{$self->$orig}];
+};
+
 override 'json_display' => sub
 {
   my ($self, $user) = @_;

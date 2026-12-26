@@ -138,9 +138,9 @@ sub display {
         }
     }
 
-    # The text and member list go only to people who can read the collaboration.
+    # The text goes to people who can read the collaboration, the member list to those in it.
     my $can_read = $can_access || $is_public;
-    $members = [] unless $can_read;
+    $members = [] unless $can_access;
 
     # Build content data
     my $content_data = {
