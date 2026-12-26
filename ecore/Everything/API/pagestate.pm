@@ -61,7 +61,10 @@ sub get {
         $node = $self->APP->node_by_id($node_id);
     }
     elsif ( defined $title && length $title ) {
-        $node = $self->APP->node_by_name( $title, $REQUEST->param('type') || 'e2node' );
+        my $type = $REQUEST->param('type') || 'e2node';
+        return [ $self->HTTP_OK, { success => 0, error => "unknown type '$type'" } ]
+            unless $self->APP->node_by_name( $type, 'nodetype' );
+        $node = $self->APP->node_by_name( $title, $type );
     }
     else {
         $node = $self->APP->node_by_id( $self->CONF->default_node );

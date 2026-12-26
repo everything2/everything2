@@ -241,10 +241,29 @@ sub _can_delete_okay
   my $output = $self->_can_action_okay($REQUEST, "delete", $id);
   if($output->[0])
   {
+    my $refused = $self->_delete_refused($output->[1]);
+    return [$self->HTTP_OK, {success => 0, error => $refused}] if $refused;
     return $self->$orig($REQUEST, $output->[1], $output->[2]);
   }else{
     return [$output->[1]];
   }
+}
+
+# Why a node can't be deleted, whoever asks: the same rules as the delete button, the nodeshell
+# tool and the collaboration page
+sub _delete_refused
+{
+  my ($self, $node) = @_;
+  return 'not_found' unless $self->node_type eq 'node' or $node->typeclass eq $self->node_type;
+  return 'This node cannot be deleted' if $self->APP->getParameter($node->node_id, 'prevent_nuke');
+  return unless $node->type->title eq 'e2node';
+
+  my $id = int($node->node_id);
+  return 'Has writeups - cannot delete' if $self->DB->sqlSelect('COUNT(*)', 'nodegroup', "nodegroup_id=$id");
+  my $firmlink = $self->DB->getNode('firmlink', 'linktype');
+  return 'Part of a firmlink - cannot delete'
+    if $firmlink && $self->DB->sqlSelect('COUNT(*)', 'links', "linktype=$firmlink->{node_id} AND from_node=$id");
+  return;
 }
 
 sub _can_action_okay

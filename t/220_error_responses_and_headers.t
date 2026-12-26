@@ -20,10 +20,12 @@ require Plack::Test;
 require HTTP::Request::Common;
 my $test = Plack::Test->create($app);
 
-# A request that reliably dies: malformed JSON to the login endpoint.
+# A request that reliably dies, whatever the endpoints themselves put up with.
 sub failing_request {
+    no warnings 'redefine';
+    local *Everything::APIRouter::dispatcher = sub { die "deliberate failure\n" };
     return $test->request( HTTP::Request::Common::POST(
-        '/api/sessions/create', 'Content-Type' => 'application/json', Content => '{"username": "x", ' ) );
+        '/api/sessions/create', 'Content-Type' => 'application/json', Content => q({"username": "x"}) ) );
 }
 
 subtest 'outside development: generic body, nothing about the code' => sub {

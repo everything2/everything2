@@ -36,12 +36,15 @@ sub generate_xml {
 
     my $nl = "\n";
 
-    my $str=$XG->info({
+    my @parts = ($XG->info({
         'site'=>$Everything::CONF->site_url,
         'sitename'=>$Everything::CONF->site_name,
         'servertime'=>scalar(localtime(time)),
-        'node_id'=>$$node{node_id},
-    },'rendered by '.($$node{title} // 'unknown')).$nl;
+        'node_id'=>$node->node_id,
+    },'rendered by '.$node->title), $nl);
+
+    # One root element on every answer
+    my $answer = sub { return $self->xml_header() . $XG->userinformation($nl, @_) };
 
     my $TYPE_USER = 15;
     my $UID = $self->DB->getId($USER);
@@ -58,14 +61,14 @@ sub generate_xml {
         if ($fingerID=~/^(\d+)$/) {
             $fingerID=$1;
         } else {
-            return $str.$XG->error('the finger_id parameter must be the node_id of a user in decimal');
+            return $answer->(@parts, $XG->error('the finger_id parameter must be the node_id of a user in decimal'));
         }
         $fingerUser = $self->DB->getNodeById($fingerID);
         unless ($fingerUser) {
-            return $str.$XG->error('the given finger_id parameter of '.$fingerID.' is not a node');
+            return $answer->(@parts, $XG->error('the given finger_id parameter of '.$fingerID.' is not a node'));
         }
         unless ($fingerUser->{type_nodetype}==$TYPE_USER) {
-            return $str.$XG->error('the given finger_id parameter of '.$fingerID.' is not a user node');
+            return $answer->(@parts, $XG->error('the given finger_id parameter of '.$fingerID.' is not a user node'));
         }
     } else {
         $fingerID=0;
@@ -76,34 +79,30 @@ sub generate_xml {
         $fingerUser = $self->DB->getNode($fingerTitle, 'user');
         unless ($fingerUser) {
             # Note: makeXmlSafe not needed with XML::Generator - it escapes automatically
-            return $str.$XG->error('the given finger_title parameter of '.$fingerTitle.' is not a user');
+            return $answer->(@parts, $XG->error('the given finger_title parameter of '.$fingerTitle.' is not a user'));
         }
     }
 
     if ((!defined $fingerUser) || (defined $query->param('help'))) {
-        return $str.$XG->error('to get information about a user, either give the parameter finger_id with the value of the ID of the user, or the parameter finger_title with the value of the title of the user; if the parameter help with any value is given, this help text is displayed instead');
+        return $answer->(@parts, $XG->error('to get information about a user, either give the parameter finger_id with the value of the ID of the user, or the parameter finger_title with the value of the title of the user; if the parameter help with any value is given, this help text is displayed instead'));
     }
 
     $fingerID = $fingerUser->{node_id};
     $fingerTitle = $fingerUser->{title};
     my $isMe = $fingerID==$UID;
 
-    $str .= $XG->error('This is still in production. N-Wing will /msg edev and clientdev when this is working.').$nl;
+    push @parts, $XG->title($fingerTitle), $nl;
+    push @parts, $XG->node_id($fingerID), $nl;
+    push @parts, $XG->createtime($fingerUser->{createtime}), $nl;
+    push @parts, $XG->lasttime($fingerUser->{lasttime}), $nl if $self->APP->lasttime_visible_to($fingerUser, $USER);
+    push @parts, $XG->experience($fingerUser->{experience}), $nl;
 
-    $str .= $nl;
+    push @parts, $XG->votes($fingerUser->{votes}), $nl if $isMe;
+    push @parts, $XG->votesleft($fingerUser->{votesleft}), $nl if $isMe;
+    push @parts, $XG->karma($fingerUser->{karma}), $nl if $isMe || $isRoot;
+    push @parts, $XG->in_room($fingerUser->{in_room}), $nl if $isMe || $isRoot;
 
-    $str .= $XG->title($fingerTitle).$nl;
-    $str .= $XG->node_id($fingerID).$nl;
-    $str .= $XG->createtime($fingerUser->{createtime}).$nl;
-    $str .= $XG->lasttime($fingerUser->{lasttime}).$nl if $self->APP->lasttime_visible_to($fingerUser, $USER);
-    $str .= $XG->experience($fingerUser->{experience}).$nl;
-
-    $str .= $XG->votes($fingerUser->{votes}).$nl if $isMe;
-    $str .= $XG->votesleft($fingerUser->{votesleft}).$nl if $isMe;
-    $str .= $XG->karma($fingerUser->{karma}).$nl if $isMe || $isRoot;
-    $str .= $XG->in_room($fingerUser->{in_room}).$nl if $isMe || $isRoot;
-
-    $str .= $XG->imgsrc($fingerUser->{imgsrc}).$nl if (exists $fingerUser->{imgsrc}) and length($fingerUser->{imgsrc});
+    push @parts, $XG->imgsrc($fingerUser->{imgsrc}), $nl if (exists $fingerUser->{imgsrc}) and length($fingerUser->{imgsrc});
 
     my @ug;
     if ($self->APP->isAdmin($fingerID) ) { push @ug, $XG->group({node_id=>114,title=>'gods'}), $nl; }
@@ -119,10 +118,10 @@ sub generate_xml {
         }
     }
     if (@ug) {
-        $str .= $XG->usergroups($nl, @ug);
+        push @parts, $XG->usergroups($nl, @ug), $nl;
     }
 
-    return $self->xml_header() . $str;
+    return $answer->(@parts);
 }
 
 __PACKAGE__->meta->make_immutable;

@@ -102,6 +102,19 @@ describe('QuickRename renaming', () => {
     expect(global.fetch).not.toHaveBeenCalled()
   })
 
+  it('clears a row whose new title was tidied', async () => {
+    global.fetch = jest.fn().mockResolvedValue(reply({
+      success: 1,
+      results: [{ from: 'teh cat', to: 'the cat', typed: 'the  [cat]', status: 'renamed', message: 'Renamed', nodeId: 5 }],
+      counts: { renamed: 1 }
+    }))
+    show()
+    fill(0, 'teh cat', ' the  [cat]')
+    go()
+    expect(await screen.findByText(/^Results: 1 renamed/)).toBeInTheDocument()
+    expect(from(0)).toHaveValue('')
+  })
+
   it('locks the form while the renames run', async () => {
     let answer
     global.fetch = jest.fn(() => new Promise((resolve) => { answer = resolve }))

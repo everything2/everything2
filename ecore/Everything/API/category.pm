@@ -75,6 +75,7 @@ sub update_category {
   # Update the category description
   # doctext can be empty/undefined - that's valid
   $doctext //= '';
+  return [$self->HTTP_OK, { success => 0, error => 'The description must be text' }] if ref $doctext;
 
   # updateNode writes the change and bumps the category's version, so every worker reloads it.
   my $NODE = $category->NODEDATA;

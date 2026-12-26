@@ -26,6 +26,7 @@ Content should always be assumed to be UTF-8 encoded.
 **Error convention:** handler-level errors (validation failures, permission denials, "not found") are returned as **HTTP 200** with a JSON body of the form `{"success": 0, "error": "..."}` (some endpoints add `message`, `code` or `state`). Clients should check `success`, not the status code. Newer controllers follow this strictly; some older ones still answer with 4xx/5xx statuses (with or without a JSON body), and those are noted per endpoint below. A few statuses come from the framework rather than the handler:
 
 * **401** — endpoints wrapped by the base-class guest/editor/developer guards reject the caller with an empty 401 before the handler runs.
+* A JSON body that doesn't parse, or isn't an object, is read as an empty one, so the handler answers with its own "X is required" error. (The usergroup member actions take a list.)
 * **405** — no route matched the path (also returned by the `/api/nodes`-family when an id doesn't resolve to a node).
 * **400 / 410** — an unsupported API version was requested via the `Accept` header (see below).
 * Requests a browser labels (Fetch Metadata) as coming from another origin, or as a navigation/subresource load rather than a fetch/XHR/beacon, are refused with `{"success": 0, "error": "API requests must be made by the site itself"}`.
@@ -230,6 +231,8 @@ Returns 405 if the node does not exist
 
 On success returns a hash with one key:
 * **deleted**: The node_id of the removed node 
+
+Refused with 200 `{success: 0, error}` for a node marked undeletable (`prevent_nuke`), for an e2node that has writeups or is part of a firm link, and, on the endpoints for one type (`/api/e2nodes`, `/api/usergroups` and so on), for a node of another type (`not_found`)
 
 ### /api/nodes/:id/action/update
 
@@ -611,7 +614,7 @@ Membership-management actions (adduser, removeuser, reorder, description) are al
 
 **POST** — Adds users or usergroups to the group. Body is a JSON **array** of node_ids; ids that aren't users/usergroups or are already members are skipped.
 
-Returns `{ group: [...] }` (enhanced member list with flags, `is_owner`, `is_current`). 403 (no body) if the caller can't manage the group; 404 for a non-usergroup id; 401 for guests.
+Returns `{ group: [...] }` (enhanced member list with flags, `is_owner`, `is_current`). 403 (no body) if the caller can't manage the group, guests included; 404 for a non-usergroup id.
 
 ### /api/usergroups/:id/action/removeuser
 
@@ -857,7 +860,7 @@ Returns the display of e2nodes/:id of the newly created object
 
 ### POST /api/e2nodes/bulk-rename
 
-**Editors only.** Body: `{ "renames": [ { "from": "old title", "to": "new title" }, ... ] }`. Returns `{success: 1, results: [{from, to, status, message?}, ...], counts: {status: n}}` with a per-row status of `renamed`, `not_found`, `no_change`, or `target_exists`. Non-editors get `{success: 0, error: "Permission denied"}`.
+**Editors only.** Body: `{ "renames": [ { "from": "old title", "to": "new title" }, ... ] }`. Returns `{success: 1, results: [{from, to, typed, status, message?}, ...], counts: {status: n}}` (`typed` is the new title as sent) with a per-row status of `renamed`, `not_found`, `no_change`, `target_exists`, or `error` (a title over 240 characters). New titles are tidied as on every other form. Non-editors get `{success: 0, error: "Permission denied"}`.
 
 Editor tools for a single e2node (firmlinks, lock, title, writeup order, softlinks) live under `/api/e2node/:id/...` — see **E2node Editor Tools** below.
 
@@ -1055,7 +1058,7 @@ Updates an existing draft's content, title, publication status, or collaborators
 At least one of the following fields must be provided:
 * **title** - New title (optional, will be cleaned and checked for uniqueness among the author's drafts)
 * **doctext** - New content (optional, current version is stashed before update)
-* **status** - New publication status (optional, must be a valid publication_status node name)
+* **status** - New publication status (optional): `private`, `shared`, `findable`, `public` or `review`, or the one the draft already has
 * **collaborators** - Who may edit the draft (optional, author only): user and usergroup names, or `everybody`, between commas. Names are stored with their canonical spelling, duplicates dropped; `""` clears the list. An unknown name, Guest User, or a list longer than 255 characters refuses the whole request (`invalid_collaborators`) and nothing is saved
 
 **Returns:**
@@ -1103,6 +1106,7 @@ When changing status to "review", a node note is automatically created:
 * **403 Forbidden** - User is neither the author nor a collaborator who may edit it (`permission_denied`)
 * **200 `{success: 0, error: 'permission_denied'}`** - A collaborator tried to change `status` or `collaborators`; nothing is saved
 * **200 `{success: 0, error: 'invalid_collaborators', message}`** - The collaborator list names someone unknown, Guest User, or is too long; nothing is saved
+* **200 `{success: 0, error: 'invalid_status', message}`** - The status isn't one an author can choose; nothing is saved
 * **404 Not Found** - Draft doesn't exist
 
 **Example Request:**
@@ -1118,7 +1122,6 @@ curl -X PUT https://everything2.com/api/drafts/2213271 \
 
 - Title updates check for duplicates and auto-append " (N)" if needed
 - Content updates trigger version history stashing
-- Status changes validate against known publication_status nodes
 - Multiple fields can be updated in a single request
 - All changed fields are saved with one `updateNode()` (bumping the draft's cache version), skipping the draft_update maintenance hook
 
@@ -1792,7 +1795,7 @@ Sends a message. Supports sending messages to users, usergroups, and sending as 
 Accepts a JSON POST with the following parameters:
 * **for** - The name of the user or usergroup to have the message delivered to. Underscores count as spaces (as in the chatterbox's `/msg`)
 * **for_id** - More precise and preferred version of the user to be sent. Takes precedence over **for** if both are provided
-* **message** - The message text to send (max 512 characters). Line breaks are kept (clients display them); Windows line endings, trailing spaces, runs of more than one blank line and leading/trailing whitespace are tidied before sending
+* **message** - The message text to send. The message forms stop at 512 characters; over 1000 is refused. Line breaks are kept (clients display them); Windows line endings, trailing spaces, runs of more than one blank line and leading/trailing whitespace are tidied before sending
 * **send_as** - (Optional) Node ID of a bot user to send the message as. Requires authorization (user must have access to that bot's inbox via the `bot inboxes` setting). If not provided, message is sent as the current user
 
 **Send-as-Bot Feature:**
@@ -4420,7 +4423,7 @@ Title-prefix search used by the site's autocomplete widgets. `q` is required (20
 
 ### GET /api/user_search?username=NAME
 
-A user's writeup list (the "writeups by user" view). Params: `page` (default 1), `per_page` (default 50), `orderby` (one of `publishtime_desc|asc`, `title_asc|desc`, `reputation_desc|asc`, `type_asc|desc`, `hits_desc|asc`, `cools_desc|asc`, `random`; unknown values, and the reputation orders on another member's list unless you're an editor, fall back to newest first), `filter_hidden`. Returns `{username, user_id, writeups, total, page, per_page, total_pages, orderby, can_see_rep, is_self, is_editor}`; reputation is only included for yourself and editors. A missing username is 400 (older-style error); an unknown user returns 200 with `error: "User not found"` and an empty list.
+A user's writeup list (the "writeups by user" view). Params: `page` (default 1), `per_page` (default 50), `orderby` (one of `publishtime_desc|asc`, `title_asc|desc`, `reputation_desc|asc`, `type_asc|desc`, `hits_desc|asc`, `cools_desc|asc`, `random`; unknown values, and the reputation orders on another member's list unless you're an editor, fall back to newest first), `filter_hidden`. Returns `{username, user_id, writeups, total, page, per_page, total_pages, orderby, can_see_rep, is_self, is_editor}`; reputation is only included for yourself, editors, and writeups you have voted on. A missing username is 400 (older-style error); an unknown user returns 200 with `error: "User not found"` and an empty list.
 
 ### GET /api/drafts/search
 
@@ -4528,8 +4531,8 @@ All require login (guests get 401 or `{success: 0, error}`).
 | `POST /api/weblogmenu/update` | `{ nameifyWeblogs?, weblogs?: { "<group id>": 0/1 } }` — Usergroup Weblog menu settings |
 | `POST /api/node_tracker/update` | Saves the caller's current writing stats as the new Node Tracker baseline; returns the refreshed tracker payload |
 | `POST /api/nodebackup/create` | `{ contentType: "writeups"|"drafts"|"both", format: "raw"|"html"|"both" }` — builds a zip of your content and returns `{success: 1, downloadUrl, filename, nodeCount}` (admins may pass `forNoder`). Not available in development |
-| `POST /api/xp/stats` | Caller's XP breakdown (admins may pass `{ username }`) |
-| `POST /api/xp/recalculate` | `{ confirmed: 1 }` — one-time XP recalculation for eligible users (admins may pass `username`) |
+| `POST /api/xp/stats` | Caller's XP breakdown (admins may pass `{ username }`; for anyone else it's ignored) |
+| `POST /api/xp/recalculate` | `{ confirmed: 1 }` — one-time XP recalculation for eligible users (admins may pass `username`; for anyone else it's ignored) |
 | `POST /api/customstyle/clear` | See **Custom Style** |
 
 ## Weblogs
@@ -4544,6 +4547,8 @@ All require login (guests get 401 or `{success: 0, error}`).
 | `POST /api/usergrouppicks/unlink` | admins | `{ weblog_id, node_id }` |
 
 ## Collaborations, Discussions & Registries
+
+The collaboration and discussion endpoints answer guests with an older-style 401.
 
 | Endpoint | Access | Notes |
 |---|---|---|
@@ -4571,7 +4576,7 @@ All of these use the 200 convention except that guests get 401 and the collabora
 | Endpoint | Access | Notes |
 |---|---|---|
 | `POST /api/poll_creator/create` | logged-in | `{ title (≤64), question (≤255), options: [≥2 strings ≤255] }` |
-| `GET /api/polls/list?status=&startat=&limit=8` | anyone | Paged poll directory |
+| `GET /api/polls/list?status=&startat=&limit=8` | anyone | Paged poll directory (`limit` at most 100) |
 | `POST /api/polls/set_current` | admins | `{ poll_id }` — make a poll the current one |
 | `POST /api/polls/delete` | admins | `{ poll_id }` |
 
@@ -4606,7 +4611,7 @@ Unless noted, these follow the 200 convention.
 | `GET /api/suspension/user/:username` | chanops, editors, admins | A user's suspensions plus the types the caller may manage (chanops: chat/room/topic only) |
 | `POST /api/suspension/suspend` / `unsuspend` | chanops, editors, admins | `{ username, sustype_id }`, where `sustype_id` is a `sustype` node; lifting a suspension the user doesn't have is 200 `{success: 0, error: "Not suspended"}` (other errors are older-style 4xx) |
 | `POST /api/spamcannon` | editors | `{ recipients: [...] (≤20), message }` — send one message to several users |
-| `POST /api/superbless/grant_gp` | editors | `{ users: [{ username, amount }] }` |
+| `POST /api/superbless/grant_gp` | editors | `{ users: [{ username, amount }] }`. A member who has opted out of GP gets a per-user error |
 | `POST /api/superbless/grant_xp` / `grant_cools` / `fiery_hug` | admins | Same body shape (older-style 4xx errors) |
 | `POST /api/teddybear/hug` | admins | `{ users: [...] }` or `{ usernames: [...] }` (older-style 4xx errors) |
 | `POST /api/easter_eggs/bestow` | admins | `{ users: [{ username, amount? }] }` or `{ usernames: [...] }` (older-style 4xx errors) |

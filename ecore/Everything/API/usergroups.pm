@@ -160,7 +160,7 @@ sub _group_operation_permissions
   }
   my ($node, $user) = ($output->[1], $output->[2]);
 
-  my $data = $REQUEST->JSON_POSTDATA;
+  my $data = $REQUEST->JSON_POSTDATA('list');
 
   unless(ref $data eq 'ARRAY')
   {
@@ -291,7 +291,7 @@ sub _reorder_permissions
   }
   my ($node, $user) = ($output->[1], $output->[2]);
 
-  my $data = $REQUEST->JSON_POSTDATA;
+  my $data = $REQUEST->JSON_POSTDATA('list');
 
   unless(ref $data eq 'ARRAY')
   {

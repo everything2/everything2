@@ -33,6 +33,7 @@ sub generate_xml {
 
     my $count = 100;
     my $page = $REQUEST->int_param('p', 0);
+    $page = 0 if $page < 0 || $page > 1_000_000;
 
     my $sql = "SELECT node.node_id,node.title,vote.weight,node.reputation,vote.votetime
            FROM vote,node

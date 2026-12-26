@@ -144,7 +144,18 @@ sub POSTDATA
   }
 }
 
+# The request's JSON body: an object, as a hashref. A missing or malformed body, or one that isn't
+# an object, is an empty one, so handlers answer it with their own "X is required" message. The few
+# routes whose body is a list ask for it with JSON_POSTDATA('list').
 sub JSON_POSTDATA
+{
+  my ($self, $want) = @_;
+  my $data = eval { $self->_decoded_postdata };
+  return $data if ref $data eq 'HASH' || (($want // '') eq 'list' && ref $data eq 'ARRAY');
+  return {};
+}
+
+sub _decoded_postdata
 {
   my $self = shift;
   my $postdata = $self->POSTDATA;

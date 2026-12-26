@@ -284,12 +284,14 @@ sub change_title {
 
     # Get request data
     my $data      = $REQUEST->JSON_POSTDATA;
-    my $new_title = $data->{new_title} || '';
+    my $new_title = ref $data->{new_title} ? '' : $self->APP->cleanNodeName( $data->{new_title}, 1 );
 
     unless ($new_title) {
         return [ $self->HTTP_OK,
             { success => 0, error => 'New title required' } ];
     }
+    return [ $self->HTTP_OK, { success => 0, error => 'That title is too long' } ]
+        if length $new_title > 240;
 
     my $old_title = $e2node->title;
 

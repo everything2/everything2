@@ -63,8 +63,15 @@ sub new_draft {
         { title => "collab draft $status " . time . int( rand 1e6 ), doctext => $text } );
     my $id = $made->{draft}{node_id} or BAIL_OUT( 'could not create a draft: ' . encode_json($made) );
     push @drafts, $id;
-    my $set = api( $author, 'POST', "/api/drafts/$id", { status => $status, collaborators => $collaborators } );
+    my $staff_only = $status eq 'removed';    # the site gives a draft this one, not its author
+    my $set = api( $author, 'POST', "/api/drafts/$id",
+        { collaborators => $collaborators, $staff_only ? () : ( status => $status ) } );
     BAIL_OUT( "could not set status $status: " . encode_json($set) ) unless $set->{success};
+    if ($staff_only) {
+        my $draft = $DB->getNodeById( $id, 'force' );
+        $draft->{publication_status} = $DB->getNode( $status, 'publication_status' )->{node_id};
+        $DB->updateNode( $draft, -1 ) or BAIL_OUT("could not set status $status");
+    }
     return $id;
 }
 

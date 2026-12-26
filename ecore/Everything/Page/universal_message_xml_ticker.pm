@@ -50,7 +50,7 @@ sub display {
     $nosort ||= 0;
     $for_node ||= 0;
     $msglimit ||= 0; #not actually necessary due to call's fix above, but better safe than sorry -- tmw
-    $backtime ||= 0;
+    $backtime = 0 if ($backtime // '') !~ /\A\d{1,6}\z/;
     my $recip = $self->DB->getNodeById($for_node);
 
     if ($for_node == 0)

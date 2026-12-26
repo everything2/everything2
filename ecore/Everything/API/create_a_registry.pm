@@ -66,6 +66,8 @@ sub create_registry {
     my $level_required = 8;
     return [$self->HTTP_OK, { success => 0, state => 'permission', level_required => $level_required }]
         if $APP->getLevel($user->NODEDATA) < $level_required;
+    return [$self->HTTP_OK, { success => 0, error => 'You are forbidden from creating registries.' }]
+        if $APP->is_node_forbidden($user);
 
     my $data        = $REQUEST->JSON_POSTDATA || {};
     my $title       = defined $data->{title} ? $data->{title} : '';

@@ -7,6 +7,9 @@ extends 'Everything::API';
 
 ## no critic (ProhibitBuiltinHomonyms)
 
+# The message forms stop at 512 characters; some add a line of their own to that
+my $MAX_LENGTH = 1000;
+
 sub routes
 {
   return {
@@ -97,6 +100,8 @@ sub create
 
   return [$self->HTTP_OK, { success => 0, error => 'Write a message first.' }]
     unless defined $data->{message} && !ref $data->{message} && length $data->{message};
+  return [$self->HTTP_OK, { success => 0, error => 'That message is too long.' }]
+    if length $data->{message} > $MAX_LENGTH;
 
   # Who it's for: a node id (preferred), or a user or usergroup name. Underscores in a name
   # count as spaces, as in the chatterbox's /msg.

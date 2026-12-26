@@ -40,13 +40,10 @@ sub generate_xml {
     $cooledby = $self->DB->getNode($query->param("cooledby"), "user") if $query->param("cooledby");
 
     my $startat = $query->param("startat");
-    $startat ||= "0";
-    $startat =~ s/[^\d]//g;
+    $startat = "0" if ($startat // '') !~ /\A\d{1,9}\z/;
 
     my $limit = $query->param("limit");
-    $limit ||= "50";
-    $limit =~ s/[^\d]//g;
-    $limit = 50 if($limit > 50);
+    $limit = "50" if ($limit // '') !~ /\A\d{1,9}\z/ || !$limit || $limit > 50;
     $limit = " LIMIT $startat,$limit";
 
     my @params;
