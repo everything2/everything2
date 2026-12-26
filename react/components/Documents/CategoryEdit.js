@@ -106,9 +106,7 @@ function SortableMemberItem({ member, onRemove }) {
 }
 
 const CategoryEdit = ({ data }) => {
-  const { category, viewer, members: initialMembers, can_edit_meta, can_manage_members, guest_user_id } = data
-
-  if (!category) {
+  if (!data.category) {
     return (
       <div className="category-edit">
         <div className="category-edit__error">Category not found.</div>
@@ -116,6 +114,11 @@ const CategoryEdit = ({ data }) => {
     )
   }
 
+  return <CategoryEditForm data={data} />
+}
+
+const CategoryEditForm = ({ data }) => {
+  const { category, viewer, members: initialMembers, can_edit_meta, can_manage_members, guest_user_id } = data
   const { node_id, title, description, author, author_id, is_public } = category
 
   // Editor state

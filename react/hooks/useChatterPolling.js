@@ -119,7 +119,7 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
-  }, [isActive])
+  }, [isActive, currentRoom])
 
   // Polling effect
   useEffect(() => {
@@ -155,7 +155,7 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
         pollInterval.current = null
       }
     }
-  }, [isActive, isRecentlyActive, isTabVisible, loading, nodeletIsOpen, activeIntervalMs, idleIntervalMs])
+  }, [isActive, isRecentlyActive, isTabVisible, loading, nodeletIsOpen, activeIntervalMs, idleIntervalMs, currentRoom])
 
   // Uncollapse detection: refresh immediately when nodelet is uncollapsed after missing updates
   useEffect(() => {

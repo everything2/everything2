@@ -36,9 +36,9 @@ const getInitialEditorMode = () => {
   return 'rich'
 }
 
-const CollaborationEdit = ({ data }) => {
-  if (!data) return null
+const CollaborationEdit = ({ data }) => (data ? <CollaborationEditForm data={data} /> : null)
 
+const CollaborationEditForm = ({ data }) => {
   const {
     collaboration,
     members: initialMembers,

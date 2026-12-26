@@ -69,14 +69,17 @@ npm run test:coverage
 
 # Run tests with verbose output
 npm run test:verbose
+
+# Run ESLint (add `-- --quiet` for errors only)
+npm run lint
 ```
 
 ### Development Build Integration
 
-`./docker/devbuild.sh` (without `--skip-tests`) runs `tools/parallel-test.sh`, which runs smoke + Perl tests (`t/run.pl` in the container) alongside the Jest suite (`npm test` on the host). On a failure it lists the failed test files, each section's Test Summary Report and the failed assertions, pulled from the whole log (`t/run.pl` runs its serial section first, so a serial failure is far above the end of the output). The full output of each suite stays in `/tmp/e2-test-output/perl.log` and `react.log` after the run (overwritten by the next one; set `E2_TEST_OUTPUT_DIR` to keep it elsewhere). Standalone runners:
+`./docker/devbuild.sh` (without `--skip-tests`) runs `tools/parallel-test.sh`, which runs smoke + Perl tests (`t/run.pl` in the container) alongside the Jest suite (`npm test`) and ESLint (`npm run lint`, errors only), both on the host. On a failure it lists the failed test files, each section's Test Summary Report and the failed assertions, pulled from the whole log (`t/run.pl` runs its serial section first, so a serial failure is far above the end of the output). The full output of each suite stays in `/tmp/e2-test-output/perl.log`, `react.log` and `lint.log` after the run (overwritten by the next one; set `E2_TEST_OUTPUT_DIR` to keep it elsewhere). Standalone runners:
 
 ```bash
-# Re-run the full parallel suite (smoke + Perl + React)
+# Re-run the full parallel suite (smoke + Perl + React + ESLint)
 ./tools/parallel-test.sh
 
 # Alternative runner with per-language flags

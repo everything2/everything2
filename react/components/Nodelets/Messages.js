@@ -24,21 +24,6 @@ const Messages = (props) => {
   const pollInterval = React.useRef(null)
   const missedUpdate = React.useRef(false)
 
-  if (!messages) {
-    return (
-      <NodeletContainer
-        id={props.id}
-      title="Messages"
-        showNodelet={props.showNodelet}
-        nodeletIsOpen={props.nodeletIsOpen}
-      >
-        <p className="nodelet-empty">
-          No messages available
-        </p>
-      </NodeletContainer>
-    )
-  }
-
   // `silent` skips toggling the loading state, which otherwise unmounts
   // <MessageList> behind the {loading && ...} / {!loading && ...} conditional.
   // That unmount remounts every message on refresh and re-runs the
@@ -126,6 +111,21 @@ const Messages = (props) => {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [isActive, showArchived, loadMessages])
+
+  if (!messages) {
+    return (
+      <NodeletContainer
+        id={props.id}
+      title="Messages"
+        showNodelet={props.showNodelet}
+        nodeletIsOpen={props.nodeletIsOpen}
+      >
+        <p className="nodelet-empty">
+          No messages available
+        </p>
+      </NodeletContainer>
+    )
+  }
 
   // Animate a message out before refreshing the list (#4102). The exit
   // animation runs in parallel with the API call; we only swap in the

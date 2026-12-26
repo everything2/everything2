@@ -75,7 +75,7 @@ function rawVideoDir() {
 
 function contextOptions(device) {
   if (device === 'mobile') {
-    const { defaultBrowserType, ...phone } = devices[MOBILE_DEVICE]   // eslint-disable-line no-unused-vars
+    const { defaultBrowserType, ...phone } = devices[MOBILE_DEVICE]
     return phone
   }
   return DEMO ? { viewport: DESKTOP } : {}

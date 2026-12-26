@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Parallel Test Runner
-# Runs smoke tests → perl tests on left, react tests on right
+# Runs smoke tests → perl tests, react tests and ESLint side by side
 #
 # Usage: ./tools/parallel-test.sh
 
@@ -22,8 +22,10 @@ OUTPUT_DIR="${E2_TEST_OUTPUT_DIR:-/tmp/e2-test-output}"
 mkdir -p "$OUTPUT_DIR"
 PERL_OUTPUT="$OUTPUT_DIR/perl.log"
 REACT_OUTPUT="$OUTPUT_DIR/react.log"
+LINT_OUTPUT="$OUTPUT_DIR/lint.log"
 : > "$PERL_OUTPUT"
 : > "$REACT_OUTPUT"
+: > "$LINT_OUTPUT"
 
 # Function to run perl tests (smoke + unit)
 run_perl_tests() {
@@ -73,20 +75,35 @@ run_react_tests() {
   } > "$REACT_OUTPUT" 2>&1
 }
 
+# Function to run ESLint. --quiet leaves out the warnings: only errors fail the run (#4611)
+run_lint() {
+  {
+    echo "=== Running ESLint ==="
+    if [ ! -x node_modules/.bin/eslint ]; then
+      echo "ESLint isn't installed here. Run: npm install"
+      exit 1
+    fi
+    npm run lint -- --quiet || exit 1
+  } > "$LINT_OUTPUT" 2>&1
+}
+
 # Print header
 echo -e "${BOLD}${BLUE}╔════════════════════════════════════════════════════════════╗${NC}"
 echo -e "${BOLD}${BLUE}║     Everything2 Parallel Test Runner                       ║${NC}"
 echo -e "${BOLD}${BLUE}╚════════════════════════════════════════════════════════════╝${NC}"
 echo ""
-echo -e "${YELLOW}Running Perl and React tests in parallel...${NC}"
+echo -e "${YELLOW}Running Perl and React tests and ESLint in parallel...${NC}"
 echo ""
 
-# Run both test suites in background
+# Run everything in background
 run_perl_tests &
 PERL_PID=$!
 
 run_react_tests &
 REACT_PID=$!
+
+run_lint &
+LINT_PID=$!
 
 # Detect if we're in an interactive terminal
 # VS Code embedded terminal and CI environments don't support fancy spinners
@@ -119,7 +136,11 @@ if [ "$INTERACTIVE" = true ]; then
   spin $REACT_PID &
   REACT_SPIN_PID=$!
 
-  # Wait for both to complete
+  echo -ne "  ${BLUE}Lint:${NC} "
+  spin $LINT_PID &
+  LINT_SPIN_PID=$!
+
+  # Wait for all of them to complete
   wait $PERL_PID
   PERL_EXIT=$?
   kill $PERL_SPIN_PID 2>/dev/null || true
@@ -128,20 +149,28 @@ if [ "$INTERACTIVE" = true ]; then
   REACT_EXIT=$?
   kill $REACT_SPIN_PID 2>/dev/null || true
 
+  wait $LINT_PID
+  LINT_EXIT=$?
+  kill $LINT_SPIN_PID 2>/dev/null || true
+
   echo ""
   echo ""
 else
   # Simple progress for non-interactive terminals
   echo -e "${BLUE}Perl/Smoke:${NC} Running..."
   echo -e "${BLUE}React:${NC} Running..."
+  echo -e "${BLUE}Lint:${NC} Running..."
   echo ""
 
-  # Wait for both to complete and capture exit codes
+  # Wait for all of them and capture exit codes
   wait $PERL_PID
   PERL_EXIT=$?
 
   wait $REACT_PID
   REACT_EXIT=$?
+
+  wait $LINT_PID
+  LINT_EXIT=$?
 
   echo ""
 fi
@@ -216,19 +245,34 @@ else
 fi
 
 echo ""
+echo -e "${BOLD}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
+echo ""
+
+# ESLint result
+echo -e "${BOLD}${BLUE}ESLint:${NC}"
+if [ $LINT_EXIT -eq 0 ]; then
+  echo -e "${GREEN}✓ PASSED${NC}"
+else
+  echo -e "${RED}✗ FAILED${NC}"
+  echo ""
+  head -60 "$LINT_OUTPUT"
+fi
+
+echo ""
 echo -e "${BOLD}═══════════════════════════════════════════════════════════════${NC}"
 echo ""
 
-# Exit with failure if either failed
-if [ $PERL_EXIT -ne 0 ] || [ $REACT_EXIT -ne 0 ]; then
+# Exit with failure if any failed
+if [ $PERL_EXIT -ne 0 ] || [ $REACT_EXIT -ne 0 ] || [ $LINT_EXIT -ne 0 ]; then
   echo -e "${RED}${BOLD}Build Failed${NC}"
   echo ""
   echo "For full output:"
   echo "  Perl:  cat $PERL_OUTPUT"
   echo "  React: cat $REACT_OUTPUT"
+  echo "  Lint:  cat $LINT_OUTPUT"
   exit 1
 else
   echo -e "${GREEN}${BOLD}✓ All Tests Passed!${NC}"
-  echo "Full output: $PERL_OUTPUT, $REACT_OUTPUT"
+  echo "Full output: $PERL_OUTPUT, $REACT_OUTPUT, $LINT_OUTPUT"
   exit 0
 fi

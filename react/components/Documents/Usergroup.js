@@ -17,7 +17,11 @@ import { FaEnvelope, FaSignOutAlt, FaEdit, FaUsers, FaCog, FaComments } from 're
  * - Member management via modal
  * - Improved messaging interface
  */
-const Usergroup = ({ data, user, e2 }) => {
+const Usergroup = ({ data, user, e2 }) => (
+  data?.usergroup ? <UsergroupPage data={data} user={user} e2={e2} /> : null
+)
+
+const UsergroupPage = ({ data, user, e2 }) => {
   const [message, setMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
@@ -26,8 +30,6 @@ const Usergroup = ({ data, user, e2 }) => {
   const [members, setMembers] = useState(null)
   const [currentDoctext, setCurrentDoctext] = useState(null)
   const [currentOwner, setCurrentOwner] = useState(null)
-
-  if (!data || !data.usergroup) return null
 
   const {
     usergroup,

@@ -30,6 +30,14 @@ const BlindVotingBooth = ({ data }) => {
   const [author, setAuthor] = useState(null);
   const [voteError, setVoteError] = useState(null);
 
+  // Render writeup content with E2 link parsing and HTML sanitization
+  // Uses the same renderE2Content as E2 Editor Beta for consistent display
+  const formattedContent = useMemo(() => {
+    if (!writeup?.doctext) return '';
+    const { html } = renderE2Content(writeup.doctext);
+    return html;
+  }, [writeup?.doctext]);
+
   if (state === 'no_votes_left') {
     return (
       <div className="voting-booth">
@@ -74,14 +82,6 @@ const BlindVotingBooth = ({ data }) => {
       </div>
     );
   }
-
-  // Render writeup content with E2 link parsing and HTML sanitization
-  // Uses the same renderE2Content as E2 Editor Beta for consistent display
-  const formattedContent = useMemo(() => {
-    if (!writeup?.doctext) return '';
-    const { html } = renderE2Content(writeup.doctext);
-    return html;
-  }, [writeup?.doctext]);
 
   // Handle skip button
   const handleSkip = () => {

@@ -8,20 +8,24 @@ import { urlParams } from '../../utils/urlParams';
  *
  * Displays nodes of a selected type with filtering and pagination.
  */
-const ListNodesOfType = ({ data, user = {} }) => {
-  const { access_denied, message, node_types = [], default_type = '' } = data;
-  // Viewer's own node_id comes from the e2.user prop (deduped from contentData, #4399).
-  const viewerNodeId = user.node_id;
-
-  if (access_denied) {
+const ListNodesOfType = ({ data, user }) => {
+  if (data.access_denied) {
     return (
       <div className="list-nodes-of-type">
         <div className="list-nodes-of-type__access-denied">
-          <p>{message}</p>
+          <p>{data.message}</p>
         </div>
       </div>
     );
   }
+
+  return <NodesOfType data={data} user={user} />;
+};
+
+const NodesOfType = ({ data, user = {} }) => {
+  const { node_types = [], default_type = '' } = data;
+  // Viewer's own node_id comes from the e2.user prop (deduped from contentData, #4399).
+  const viewerNodeId = user.node_id;
 
   // Convert to string for controlled select element (HTML select values are always strings)
   const [selectedType, setSelectedType] = useState(default_type ? String(default_type) : '');

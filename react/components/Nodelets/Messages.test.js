@@ -86,6 +86,14 @@ describe('Messages Component', () => {
       expect(screen.getByText('No messages')).toBeInTheDocument()
     })
 
+    test('survives a refresh that answers with nothing', async () => {
+      global.fetch.mockResolvedValue({ ok: true, json: async () => null })
+      render(<Messages initialMessages={[]} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
+
+      fireEvent(document, new Event('visibilitychange'))
+      expect(await screen.findByText('No messages available')).toBeInTheDocument()
+    })
+
     test('renders with messages', () => {
       const messages = [
         {

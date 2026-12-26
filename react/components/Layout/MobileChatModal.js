@@ -132,13 +132,8 @@ const MobileChatModal = ({
       loadChatter(true)
       loadUsers()
 
-      // Poll for new messages every 30 seconds (only if no error)
-      pollInterval.current = setInterval(() => {
-        // Don't poll if there's an error
-        if (!chatterError) {
-          loadChatter(false)
-        }
-      }, 30000)
+      // Poll for new messages every 30 seconds (a failed load stops it)
+      pollInterval.current = setInterval(() => loadChatter(false), 30000)
     }
 
     return () => {

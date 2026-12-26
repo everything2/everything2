@@ -105,7 +105,9 @@ const getInitialEditorMode = () => {
   return 'rich'
 }
 
-const UserEdit = ({ data, e2 }) => {
+const UserEdit = ({ data }) => (data?.user ? <UserEditForm data={data} /> : null)
+
+const UserEditForm = ({ data }) => {
   // Form state
   const [formData, setFormData] = useState({
     realname: '',
@@ -252,8 +254,6 @@ const UserEdit = ({ data, e2 }) => {
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [isDirty])
-
-  if (!data || !data.user) return null
 
   const { user, viewer, can_have_image } = data
 
