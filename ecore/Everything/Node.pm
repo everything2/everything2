@@ -146,6 +146,23 @@ sub insert
   return $self;
 }
 
+# Runs once after a new node of this type is made or copied, by $user: what the type needs
+# beyond its own row
+sub created
+{
+  my ($self, $user) = @_;
+  return;
+}
+
+# Makes a group the owner, so its members can edit the node
+sub give_to
+{
+  my ($self, $group) = @_;
+  $self->NODEDATA->{author_user} = $self->DB->getId($self->DB->getNode($group, 'usergroup'));
+  $self->DB->updateNode($self->NODEDATA, -1);
+  return;
+}
+
 sub can_create_type
 {
   my ($self, $user) = @_;
@@ -202,7 +219,7 @@ sub delete
 {
   my ($self, $user) = @_;
 
-  return $self->DB->nukeNode($self->NODEDATA, $user->NODEDATA, undef, "skip maintenances");
+  return $self->DB->nukeNode($self->NODEDATA, $user->NODEDATA);
 }
 
 sub field_whitelist
@@ -379,8 +396,9 @@ sub clone
     return;
   }
 
-  # Return the new node object
-  return $self->APP->node_by_id($new_node_id);
+  my $copy = $self->APP->node_by_id($new_node_id);
+  $copy->created($user);
+  return $copy;
 }
 
 sub to_xml

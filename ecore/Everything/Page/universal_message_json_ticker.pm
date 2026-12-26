@@ -77,18 +77,7 @@ sub display {
 
     # Handle room messages
     if ($recip->{type_nodetype} == $DB->getType('room')->{node_id}) {
-        # Check room access using delegation
-        my $roomTitle = $recip->{title} || '';
-        $roomTitle =~ s/[\s\-]/_/g;  # Replace spaces and hyphens with underscores
-        $roomTitle = lc($roomTitle);
-
-        my $hasAccess = 1;  # Default to allow (public room)
-
-        # Check if room has delegation function for access control
-        my $roomDelegation = Everything::Delegation::room->can($roomTitle);
-        if ($roomDelegation) {
-            $hasAccess = $roomDelegation->($USER->NODEDATA, $VARS, $APP);
-        }
+        my $hasAccess = Everything::RoomAccess->allows($recip->{title}, $USER->NODEDATA, $VARS, $APP);
 
         if ($hasAccess
             && (!$APP->isGuest($USER->NODEDATA)

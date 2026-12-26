@@ -400,14 +400,6 @@ class SmokeTest
             return :error
           end
 
-          # Check for missing htmlcode errors
-          if body.include?('could not be found as Everything::Delegation::htmlcode')
-            print_mutex.synchronize { puts "  #{name}... ✗ Missing htmlcode" }
-            error_match = body.match(/(.{0,50}could not be found as Everything::Delegation::htmlcode::\w+.{0,50})/)
-            @errors << "#{name}: #{error_match[0]}" if error_match
-            return :error
-          end
-
           # Check for undefined method errors
           if body.include?("Can't locate object method")
             print_mutex.synchronize { puts "  #{name}... ✗ Method error" }
@@ -499,14 +491,6 @@ class SmokeTest
         if (error = perl_error(body))
           puts "✗ Perl error"
           @errors << "#{name}: Perl error - #{error}"
-          return :error
-        end
-
-        # Check for missing htmlcode errors
-        if body.include?('could not be found as Everything::Delegation::htmlcode')
-          puts "✗ Missing htmlcode"
-          error_match = body.match(/(.{0,50}could not be found as Everything::Delegation::htmlcode::\w+.{0,50})/)
-          @errors << "#{name}: #{error_match[0]}" if error_match
           return :error
         end
 

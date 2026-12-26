@@ -67,11 +67,6 @@ sub create_debate {
     }
 
     # Create the debate node.
-    # NB: do NOT seed root_debatecomment here. Passing it in the insert nodedata
-    # silently defeats the debate_create maintenance hook that is meant to set it,
-    # leaving it 0 -- and usergroup_discussions GROUP BYs root_debatecomment then
-    # getNodeById()s it, so a 0 makes the discussion invisible on the listing page.
-    # (Regression from the htmlpage->API conversion, 252576b08.)
     my $nodedata = {
         doctext => $doctext,
         parent_debatecomment => 0,
@@ -84,14 +79,7 @@ sub create_debate {
         return [$self->HTTP_OK, {success => 0, error => 'Failed to create discussion'}];
     }
 
-    # A top-level discussion is its own root. Set it explicitly rather than relying
-    # on the maintenance hook (which is also sensitive to CGI context), so the
-    # discussion is always listable.
-    my $newnode = $DB->getNodeById($new_id, 'force');
-    if ($newnode && $newnode->{root_debatecomment} != $new_id) {
-        $newnode->{root_debatecomment} = $new_id;
-        $DB->updateNode($newnode, $user->NODEDATA);
-    }
+    $self->APP->node_by_id($new_id)->created($user);
 
     # If announce requested, send message to usergroup
     if ($announce) {
@@ -100,7 +88,7 @@ sub create_debate {
         $notify_ug_id = 829913 if $notify_ug_id == 114;
 
         # Virgil isn't a member of the group, so the announcement bypasses the
-        # membership check (as the old debate_create hook did).
+        # membership check.
         my $virgil = $DB->getNode('Virgil', 'user');
         if ($virgil) {
             $self->APP->sendPrivateMessage(
@@ -113,8 +101,7 @@ sub create_debate {
         }
     }
 
-    # Per-member 'newdiscussion' notification (opt-in; skips the creator). Done
-    # here rather than in the unreliable debate_create maintenance hook.
+    # Per-member 'newdiscussion' notification (opt-in; skips the creator)
     $self->APP->notify_new_discussion($user->node_id, $restricted_id, $new_id);
 
     return [$self->HTTP_OK, {
@@ -222,7 +209,7 @@ sub reply {
     $DB->insertIntoNodegroup($parent->NODEDATA, -1, $created);
 
     # Per-member 'newcomment' notification for the discussion's usergroup (opt-in; skips
-    # the replier). Done here rather than in the debatecomment_create maintenance hook.
+    # the replier)
     $self->APP->notify_new_comment($user->node_id, $new_id);
 
     # Send notification to parent author (unless replying to self)
@@ -338,38 +325,13 @@ sub delete_comment {
         return [$self->HTTP_OK, {success => 0, error => 'Comment not found'}];
     }
 
-    # Delete the node and all children recursively, as the admin
-    my $deleted_count = $self->_delete_recursive($node->NODEDATA, $user->NODEDATA);
+    my $deleted_count = $node->delete($user);
 
     return [$self->HTTP_OK, {
         success => 1,
         deleted_count => $deleted_count,
         message => "Deleted $deleted_count comment(s)"
     }];
-}
-
-# Recursively delete a comment and all its children
-sub _delete_recursive {
-    my ($self, $node, $actor) = @_;
-
-    my $DB = $self->DB;
-    my $count = 0;
-
-    # Get children from nodegroup
-    my $group = $node->{group} || [];
-
-    # Delete children first
-    foreach my $child_id (@$group) {
-        my $child = $DB->getNodeById($child_id);
-        next unless $child;
-        $count += $self->_delete_recursive($child, $actor);
-    }
-
-    # Delete this node
-    $DB->nukeNode($node, $actor);
-    $count++;
-
-    return $count;
 }
 
 around ['create_debate', 'reply', 'save', 'delete_comment'] => \&Everything::API::unauthorized_if_guest;

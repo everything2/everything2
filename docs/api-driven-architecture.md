@@ -5,7 +5,7 @@
 > #4371; the structural `PageState` split is #4257, open). Step 3 is **well along**: 111 pages are pure
 > gates in `Everything::PureGates` (#4513) and mutations are API-only (#4298), but 17 non-feed Page
 > modules (36 counting the feeds and the short-link redirect) still read params. Steps 4–5 (React-owned routing,
-> delete page-render machinery) are **not started**: `react/` has no client router yet.
+> delete page-render machinery) are **not started**: the client router is built but switched off ([client-router.md](client-router.md)).
 
 **Status:** design / direction (2026-06-09). Written to think through the end state Jay
 described: *"start moving HTTP responses out of Controllers and finalize the move to a 100%

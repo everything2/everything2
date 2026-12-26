@@ -1,125 +1,22 @@
 package Everything::Delegation::maintenance;
-use Everything::SecurityLog qw(:events);
-
-# We have to assume that this module is subservient to Everything::HTML
-#  and that the symbols are always available
 
 use strict;
 use warnings;
 
+# Work done on every save or delete of an e2node, writeup, draft or node forward, from
+# NodeBase::nodeMaintenance, which calls <type>_<create|update|delete>($DB, $USER, $APP, $node).
+# What a type needs only when it's made or deleted is in its class (Everything::Node::*):
+# "created" and "delete".
+
 BEGIN {
   *getNode = *Everything::HTML::getNode;
   *getNodeById = *Everything::HTML::getNodeById;
-  *getVars = *Everything::HTML::getVars;
   *getId = *Everything::HTML::getId;
-  *htmlcode = *Everything::HTML::htmlcode;
-} 
-
-# Used by writeup_create, debatecomment_create, debate_create
-use JSON;
-
-sub room_create
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($N) = @_;
-
-  my $canCreate = ($APP->getLevel($USER) >= $Everything::CONF->create_room_level or $DB->isGod($USER));
-  $canCreate = 0 if $APP->isSuspended($USER, 'room');
-
-  if (!$canCreate) {
-    # The system undoing a room the user couldn't create, so it's removed as the superuser.
-    $DB->nukeNode($N, -1);
-    return;
-  }
-
-  $DB->getRef($N);
-  $$N{criteria} = "1;";
-  $$N{author_user} = getId(getNode('gods', 'usergroup'));
-  $DB->updateNode($N, -1);
-  return;
-}
-
-sub dbtable_create
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  # This gets called for each new dbtable node.  We
-  # want to create the associated table here.
-  my ($thisnode) = @_;
-
-  $DB->getRef($thisnode);
-  $DB->createNodeTable($thisnode->{title});
-  return;
-}
-
-sub dbtable_delete
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-  # This gets called each time a dbtable node gets deleted.
-  # We want to delete the associated table here.
-  my ($thisnode) = @_;
-
-  $DB->getRef($thisnode);
-  $DB->dropNodeTable($$thisnode{title});
-  return;
-}
-
-sub writeup_create
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($WRITEUP) = @_;
-  $DB->getRef($WRITEUP);
-
-  # The legacy form-post publish flow (the dead `openform` form posting
-  # writeup_doctext / writeup_parent_e2node, then publishing via the
-  # publishwriteup / nopublishreason / canpublishas htmlcodes) is retired (#4354).
-  # Writeups are now created by converting a draft in
-  # Everything::API::drafts::publish_draft -- a node-type sqlUpdate that skips
-  # maintenance, so the live publish path never reaches this create hook.
-  #
-  # This hook survives only as a guard: a writeup arriving here came from an
-  # out-of-band web insertNode (e.g. POST /api/node/create type=writeup), with no
-  # parent e2node and no draft lineage -- reject it, exactly as the old flow did
-  # when handed a writeup with no writeup_doctext. Non-web contexts (no CGI
-  # object: cron, bulk import) are left untouched, as before.
-  return unless $query;
-  # The system rejecting the insert (no tomb copy), so it's removed as the superuser.
-  $DB->nukeNode($WRITEUP, -1, 1);
-  return;
 }
 
 sub e2node_create
 {
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($E2NODE) = @_;
+  my ($DB, $USER, $APP, $E2NODE) = @_;
   $DB->getRef($E2NODE);
 
   $$E2NODE{createdby_user} = $$E2NODE{author_user} || $DB->getId($USER);
@@ -131,14 +28,7 @@ sub e2node_create
 
 sub e2node_update
 {
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($E2NODE) = @_;
+  my ($DB, $USER, $APP, $E2NODE) = @_;
   $DB->getRef($E2NODE);
 
   my $CE = $DB->getId($DB->getNode('Content Editors', 'usergroup'));
@@ -156,14 +46,7 @@ sub e2node_update
 
 sub writeup_update
 {
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($WRITEUP) = @_;
+  my ($DB, $USER, $APP, $WRITEUP) = @_;
   $DB->getRef($WRITEUP);
   return unless $WRITEUP;
   my $E2NODE = $DB->getNodeById($$WRITEUP{parent_e2node});
@@ -178,51 +61,12 @@ sub writeup_update
 
   $DB->{cache}->incrementGlobalVersion($E2NODE);
 
-  # only check query parameters if user is actually editing this writeup
-  # -- we can also come here if they are publishing a different writeup in this writeup's parent e2node
-  # Also, if run as a script, we don't have $query
-  my $param_node_id = $query ? $query->param('node_id') : undef;
-  if($query && defined($param_node_id) && $param_node_id == $$WRITEUP{node_id})
-  {
-    $APP->updateNewWriteups() unless($query->param('op') and $query->param('op') eq 'vote' or $query -> param('op') eq 'cool');
-
-    if($query->param('writeup_wrtype_writeuptype'))
-    {
-      my $WRTYPE=getNode($$WRITEUP{wrtype_writeuptype});
-      if ($$WRTYPE{type}{title} ne 'writeuptype' or 
-        (($$WRTYPE{title} eq 'definition' or $$WRTYPE{title} eq 'lede') and
-        not Everything::isApproved($USER, getNode('Content Editors','usergroup'))
-        and $$USER{title} ne 'Webster 1913'
-        and $$USER{title} ne 'Virgil'))
-      {
-        $WRTYPE=getNode('thing','writeuptype'); 
-        $$WRITEUP{wrtype_writeuptype} = getId($WRTYPE);
-      }
-      my $title = "$$E2NODE{title} ($$WRTYPE{title})";
-      return if $$WRITEUP{title} eq $title;
-      #only YOU can prevent deep recursion...
-
-      $APP->repairE2Node($E2NODE);
-
-      $$WRITEUP{title} = $title;
-      $DB->updateNode($WRITEUP, -1);
-    }
-
-  }
-
   return;
 }
 
 sub e2node_delete
 {
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($N) = @_;
+  my ($DB, $USER, $APP, $N) = @_;
 
   $DB->getRef($N);
   my $group = $$N{group};
@@ -235,408 +79,21 @@ sub e2node_delete
   return;
 }
 
-sub debate_delete
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($N) = @_;
-  $DB->getRef($N);
-
-  return unless $DB->canDeleteNode( $USER, $N );
-  my $GROUP = $$N{ 'group' };
-
-  if ( $GROUP ) {
-    foreach my $item ( @$GROUP ) {
-      my $child = $DB->getNodeById( $item );
-      $DB->nukeNode( $child, $USER );
-    }
-  }
-
-  return;
-}
-
 sub writeup_delete
 {
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
+  my ($DB, $USER, $APP, $WRITEUP) = @_;
 
-# although writeups should not be nuked, the opcode is still there, and gods may
-# use it. So to avoid writeups getting nuked, we turn them into drafts first.
-# (Then the draft gets nuked. )
+  # Writeups shouldn't be nuked, but gods can. It's turned into a draft first; then the draft
+  # gets nuked.
+  $APP->unpublish_writeup($USER, $WRITEUP, '(nuked)');
 
-  $APP->unpublish_writeup($USER, $_[0], '(nuked)');
-
-  return;
-}
-
-sub debatecomment_create
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ( $COMMENT ) = @_;
-  $DB->getRef( $COMMENT );
-
-  # When called from API context, $query is undef.
-  # The API (Everything::API::debatecomments) handles setup:
-  # parent_debatecomment, root_debatecomment, restricted, nodegroup insertion,
-  # and reply notifications. Skip to usergroup notifications for API calls.
-  my $PARENT;
-  my $from_api = !$query;
-
-  if ($from_api) {
-    # API already set up the comment - just get the parent for notifications
-    $PARENT = getNodeById($$COMMENT{parent_debatecomment});
-  } else {
-    # Legacy form-based creation - do full setup
-
-    # A comment must be inserted in its parent's group, and its
-    # parent_debatecomment and root_debatecomment fields
-    # must be initialized correctly.
-
-    $PARENT = $query->param( "debatecomment_parent_debatecomment" );
-    $DB->getRef( $PARENT );
-
-    unless($PARENT) {
-      $DB->nukeNode( $COMMENT, $USER );
-      return;
-    }
-
-    # START if($PARENT)
-
-    #TODO somehow: let child be more restrictive than parent
-    my $restrict = $$PARENT{restricted} || 0;
-    if($restrict==0) {
-      $restrict=923653;	#CE hack
-    } elsif($restrict==1) {
-      $restrict=114;	#admin hack
-    }
-
-    my $restrictNode = getNodeById($restrict);
-    unless($restrictNode)
-    {
-      #ack! no group permission somehow! The system undoes the comment, as the superuser.
-      $DB->nukeNode($COMMENT, -1);
-      return;
-    }
-
-    unless(Everything::isApproved($USER, $restrictNode) || $APP->inUsergroup($USER,$restrictNode) )
-    {
-      #not allowed to view parent, so can't post child. The system undoes it, as the superuser.
-      $DB->nukeNode($COMMENT, -1);
-      return;
-    }
-    $$COMMENT{restricted}=$restrict;
-
-    # my $title = $$PARENT{ 'title' };
-    # $title = 're: ' . $title unless ( $title =~ /^re:/ );
-    # $$COMMENT{ 'title' } = $title;
-    $$COMMENT{ 'parent_debatecomment' } = $PARENT->{node_id};
-
-    my $root_debatecomment = $query->param( 'debatecomment_root_debatecomment' );
-    $$COMMENT{ 'root_debatecomment' } = $root_debatecomment;
-
-    my $parentOwner=$$PARENT{ 'author_user' };
-    my $parentVars = getVars(getNodeById($parentOwner));
-    my $replyer = getNodeById($$COMMENT{ 'author_user' }) -> {'title'};
-    my $msg = "Attention, <a href=\"/user/$replyer\">$replyer</a> just replied to ";
-
-    $msg .= '<a href="'. $APP->urlGenNoParams($root_debatecomment,1) .
-      '#debatecomment_'.$$COMMENT{ 'node_id' }.'">'.$$PARENT{ 'title' }.'</a>.';
-
-    unless ($$parentVars{"no_discussionreplynotify"} or $$COMMENT{ 'author_user' } == $$PARENT{ 'author_user'})
-    {
-      $APP->sendPrivateMessage(
-        getNode("Virgil","user"),
-        $parentOwner,
-        $msg
-      );
-    }
-  }
-
-  # The per-member "newcomment" notification is sent by Everything::API::debatecomments
-  # (Application::notify_new_comment, #4661), not here.
-
-  # Only do these for legacy form-based creation
-  unless ($from_api) {
-    $DB->updateNode( $COMMENT, $USER );
-    $DB->insertIntoNodegroup( $PARENT, -1, [$COMMENT] );
-  }
-
-  return;
-}
-
-sub debatecomment_delete
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($N) = @_;
-  $DB->getRef($N);
-
-  return unless $DB->canDeleteNode( $USER, $N );
-
-  my $GROUP = $$N{ 'group' };
-
-  if($GROUP)
-  {
-    foreach my $item ( @$GROUP )
-    {
-      my $child = getNodeById( $item );
-      $DB->nukeNode( $child, $USER );
-    }
-  }
-
-  return;
-}
-
-sub debate_create
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ( $COMMENT ) = @_;
-  $DB->getRef( $COMMENT );
-
-  if ( $$COMMENT{ 'parent_debatecomment' } )
-  {
-    # If you want a child, use nodetype debatecomment instead.
-    $DB->nukeNode( $COMMENT, $USER );
-    return;
-  }
-
-  # Detect API context - $query will be undef when called from API
-  my $from_api = !$query;
-
-  my $ug_id;
-  my $ug;
-  my $announce;
-
-  if ($from_api) {
-    # API already set up the debate - just need to set root_debatecomment
-    $ug_id = $$COMMENT{restricted};
-    $ug = getNodeById($ug_id);
-  } else {
-    # Legacy form-based creation
-    $ug_id = $query->param("debatecomment_restricted");
-    $ug = getNodeById($ug_id);
-
-    if ($$COMMENT{title} =~ /^\s*$/)
-    {
-      $$COMMENT{title} = "Untitled ". $$ug{title} ." discussion";
-      $DB->updateNode( $COMMENT, $USER );
-    }
-
-    $announce = $query->param('announce_to_ug');
-  }
-
-  my $notify_ug_id = $ug_id;
-
-  #notify e2gods instead of gods
-  $notify_ug_id = 829913 if $notify_ug_id == 114;
-
-  if ($announce) {
-    # Virgil (a non-member system bot) announces to the discussion's usergroup;
-    # bypass_membership preserves the legacy acting-user gating semantics.
-    $APP->sendPrivateMessage(
-      getNode("Virgil","user"),
-      $notify_ug_id,
-      'Make it known, [' .
-      $$USER{title} .
-      '] just started a new discussion: [' .
-      $$ug{title}.': '.$$COMMENT{title} . '].',
-      { bypass_membership => 1 }
-    );
-  }
-
-  # The per-member 'newdiscussion' notification moved to
-  # Everything::Application::notify_new_discussion, called from the
-  # Everything::API::debatecomments create path. The loop here was unreliable
-  # under PSGI: API-vs-form was detected via !$query, but a request always
-  # carries a CGI object, so $notify_ug_id came out wrong/empty and nobody was
-  # notified. (regression surfaced via the discussion-notification testing)
-
-  $$COMMENT{ 'root_debatecomment' } = $$COMMENT{ 'node_id' };
-
-  # Only set doctext from query for legacy form-based creation
-  unless ($from_api) {
-    $$COMMENT{'doctext'} = $query->param('newdebate_text');
-  }
-
-  $DB->updateNode( $COMMENT, $USER );
-  return;
-}
-
-sub e2poll_create
-{
-  # DEPRECATED: Poll creation is now handled by Everything::API::poll_creator
-  # This maintenance function is hollowed out to prevent legacy CGI-based poll creation
-  # All polls should be created through the modern React UI at /title/Everything%20Poll%20Creator
-  # which uses the API endpoint /api/poll_creator/create
-  #
-  # Keeping this function as a no-op to avoid breaking any legacy code that might
-  # still reference it, but it no longer performs any operations.
-  return;
-}
-
-sub collaboration_update
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($N) = @_;
-  $DB->getRef($N);
-  return unless $N;
-
-  $DB->{cache}->incrementGlobalVersion($N);
-  my $WRTYPE=getNode($$N{wrtype_writeuptype});
-
-  my $title = "$$N{title}";
-  return if $$N{title} eq $title; 
-  #only YOU can prevent deep recursion...
-
-  $$N{title} = $title;
-  $DB->updateNode($N, -1);
-  return;
-}
-
-sub category_create
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($CATEGORY) = @_;
-  $DB->getRef($CATEGORY);
-
-  my $guestuserId= getId(getNode('guest user', 'user'));
-
-  my $maintUserId = 0; $maintUserId = int($query->param("maintainer")) if $query;
-  $maintUserId ||= $$USER{user_id};
-  my $MAINTAINER = getNodeById($maintUserId);
-  my $maintType = undef;
-  $maintType = $$MAINTAINER{type}{title} if $MAINTAINER;
-
-  # If an invalid maintainer is given, use the current user instead
-  if ($maintType ne 'user' && $maintType ne 'usergroup')
-  {
-    $maintUserId = $$USER{user_id};
-    $MAINTAINER = $USER;
-    $maintType = 'user';
-  }
-
-  # if someone is trying to create a user-maintained node that doesn't
-  # belong to the current or guest user, remove it
-  if ($maintType eq 'user' && $$MAINTAINER{node_id} != $$USER{user_id} && $$MAINTAINER{node_id} != $guestuserId)
-  {
-    # The system undoing the category (no tomb copy), so it's removed as the superuser.
-    $DB->nukeNode($CATEGORY, -1, 1);
-    return;
-  }
-
-  # if someone is trying to create a usergroup-maintained node, and the 
-  # current user does not belong to that usergroup, remove it
-  if ($maintType eq 'usergroup' && ! $APP->inUsergroup($USER, $MAINTAINER) )
-  {
-    # The system undoing the category (no tomb copy), so it's removed as the superuser.
-    $DB->nukeNode($CATEGORY, -1, 1);
-    return;
-  }
-
-  $$CATEGORY{author_user} = $$MAINTAINER{node_id};
-  $DB->updateNode($CATEGORY, -1);
-  return;
-}
-
-sub node_forward_create
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($FORWARD) = @_;
-  $DB->getRef($FORWARD);
-
-  $$FORWARD{author_user} = getId(getNode('Content Editors', 'usergroup'));
-
-  $DB->updateNode($FORWARD, -1);
-  $APP->add_nodenote($FORWARD, "Created by [$$USER{title}\[user]]");
-  return;
-}
-
-sub user_delete
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($DELETED_USER) = @_;
-  $DB->getRef($DELETED_USER);
-
-  $APP->securityLog(SECLOG_USER_DELETION, $USER, "Deleted user $$DELETED_USER{title} (node_id $$DELETED_USER{node_id})");
-
-  # Remove user from room lists so [Other Users[nodelet]] doesn't bug out
-  $DB->sqlDelete('room', "member_user = $$DELETED_USER{node_id}");
   return;
 }
 
 sub draft_create
 {
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($D) = @_;
+  my ($DB, $USER, $APP, $D) = @_;
   $DB->getRef($D);
-
-  if($query)
-  {
-    # make sure it has a publication status. int() it: publication_status is an
-    # int NOT NULL column and a stray ' '/non-numeric param would survive the
-    # `||=` below (a space is truthy) and die under MySQL 8.4 strict mode.
-    $$D{publication_status} = int($query -> param('draft_publication_status') || 0);
-
-    # if draft has just been created from an e2node
-    # doctext parameter would be ignored because of wrong nodetype prefix
-    $$D{doctext} = $query -> param('writeup_doctext') if $query -> param('writeup_doctext');
-  }
 
   $$D{publication_status} ||= $DB->getNode('private', 'publication_status')->{node_id};
 
@@ -646,57 +103,12 @@ sub draft_create
 
 sub draft_update
 {
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($N) = @_;
+  my ($DB, $USER, $APP, $N) = @_;
   $DB->getRef($N);
 
   # The ids this hook puts into SQL come from the in-memory node being saved: numbers only.
   my $as_number = sub { my ($v) = @_; return (defined $v && !ref $v && "$v" =~ /\A\d+\z/) ? int($v) : 0 };
   my ($author_id, $type_id, $node_id) = map { $as_number->($$N{$_}) } qw(author_user type_nodetype node_id);
-
-  # validate new publication_status. Make 'private' if invalid.
-  # notify editor(s) if status changed to review:
-  if ($query && $query->param('draft_publication_status') &&
-    defined($query->param('old_publication_status')) &&
-    $query->param('old_publication_status') != $$N{publication_status})
-  {
-    my $status = getNodeById($$N{publication_status});
-
-    unless ($status && $$status{type}{title} eq 'publication_status')
-    {
-      $$N{publication_status} = getId(getNode('private', 'publication_status'));
-      return $DB->updateNode($N, $USER) if $$N{publication_status};
-
-    }elsif($$status{title} eq 'review'){
-
-      my $editor = $DB->sqlSelect(
-        'nodelock_user'
-        , 'nodelock'
-        , "nodelock_node=$author_id"
-      );
-
-      $editor ||= $DB->sqlSelect(
-        'suspendedby_user'
-        , 'suspension'
-        , "suspension_user=$author_id
-        AND suspension_sustype=".getId(getNode('writeup', 'sustype'))
-      );
-
-      # record event in node history:
-      my $note = ''; $note = ' (while suspended by '.$APP->linkNode($editor).') ' if $editor;
-      my $nodenote_id = $APP->add_nodenote($node_id, "author requested review$note");
-
-      # Notify. If no $editor, everyone gets it:
-      $APP->add_notification('draft for review', $editor, {draft_id => $node_id, nodenote_id => $nodenote_id});
-
-    }
-  }
 
   # avoid empty names/duplicate names for writeups/drafts by same user:
   my $title = my $urTitle = $APP->cleanNodeName($$N{title}) || 'untitled draft';
@@ -726,17 +138,10 @@ sub draft_update
 
 sub draft_delete
 {
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
+  my ($DB, $USER, $APP, $id) = @_;
 
   # get rid of any votes and cools left over from a time as a writeup
   # record level-relevant info for old users who have not recalculated their XP
-
-  my ($id) = @_;
 
   my $N = getNodeById($id);
   my @cache = (); @cache = $DB->sqlSelect('upvotes, cools',
@@ -763,48 +168,18 @@ sub draft_delete
 
 sub node_forward_update
 {
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($FORWARD) = @_;
+  my ($DB, $USER, $APP, $FORWARD) = @_;
   $DB->getRef($FORWARD);
 
   # A target typed as a title is stored as the e2node's id
   my $target = $$FORWARD{doctext} // '';
-  my $forwardTitle = $query ? $query->param("forward_to_node") : undef;
-  $forwardTitle = $target if $target =~ /\D/;
+  return unless $target =~ /\D/;
 
-  if ($forwardTitle)
-  {
-    my $forwardId = getId(getNode($forwardTitle, "e2node"));
-    return unless $forwardId && $forwardId ne $target; # no infinite recursion, please, we're British.
-    $$FORWARD{doctext} = $forwardId;
-    $query->param('node_forward_doctext', $forwardId) if $query && $query->param('node_forward_doctext');
-    $DB->updateNode($FORWARD, -1);
-  }
-  return;
-}
+  my $forwardId = getId(getNode($target, "e2node"));
+  return unless $forwardId && $forwardId ne $target; # no infinite recursion, please, we're British.
 
-sub podcast_create
-{
-  my $DB = shift;
-  my $query = shift;
-  my $NODE = shift;
-  my $USER = shift;
-  my $VARS = shift;
-  my $APP = shift;
-
-  my ($PODCAST) = @_;
-  $DB->getRef($PODCAST);
-
-  $$PODCAST{createdby_user} = $$PODCAST{author_user} || getId($USER);
-  $$PODCAST{author_user} = getId(getNode('podpeople', 'usergroup')); # so all podpeople can edit it
-
-  $DB->updateNode($PODCAST, -1);
+  $$FORWARD{doctext} = $forwardId;
+  $DB->updateNode($FORWARD, -1);
   return;
 }
 

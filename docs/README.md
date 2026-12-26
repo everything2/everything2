@@ -26,6 +26,7 @@ Most docs here describe the **current** state of the system or **active/deferred
 - **[API Documentation](API.md)** — Endpoint catalogue for all 133 routed API modules (hand-maintained; each controller's `routes()` is authoritative)
 - **[API-Driven Architecture](api-driven-architecture.md)** — The controllers-return-data north star
 - **[PageState Design](pagestate-design.md)** — Chrome/content split + React-routing facade
+- **[Client Router](client-router.md)** — Page changes without a reload: address rules shared by Perl and JavaScript, and how to switch it on. Built but off
 - **[PageState Key Tiers](pagestate-key-tiers.md)** — Each `window.e2` key classified by what it depends on (build/global/per-user/per-node) for the guest chrome cache (#4257)
 - **[Node Object System](node-object-system.md)** — hashref-vs-blessed node access model
 

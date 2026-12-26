@@ -124,9 +124,10 @@ test('a member adds to, prunes and reorders their category', async ({ browser })
     await demo.click(page.locator('.category-edit__save-btn'))
     expect((await (await descSaved).json()).success).toBeTruthy()
 
-    // 3. The category page shows the new title and description, and lists what's left. Views can
-    // land on any web worker, so this also shows every worker has the edit.
-    await page.goto(`/node/${cat}`)
+    // 3. Saving the description leads back to the category page, which shows the new title and
+    // description and lists what's left. Views can land on any web worker, so this also shows
+    // every worker has the edit.
+    await page.waitForURL((url) => url.pathname === `/node/${cat}` && !url.search, { timeout: 15000 })
     await expect(page.locator('h1.page-header__title')).toHaveText(renamed, { timeout: 10000 })
     await expect(page.locator('h1')).toHaveCount(1)
     await expect(page.locator('.category-display__description-box')).toContainText(description)

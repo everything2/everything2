@@ -46,11 +46,20 @@ sub create
     return [$self->HTTP_FORBIDDEN, {success => 0, error => 'Permission denied'}];
   }
 
+  if ($TYPE->{title} eq 'writeup')
+  {
+    return [$self->HTTP_OK, {success => 0, error => 'Writeups are published from a draft'}];
+  }
+
   my $nodename = $APP->cleanNodeName($title, 1);
   return [$self->HTTP_OK, {success => 0, error => 'That title has nothing left once it is tidied up'}] unless length $nodename;
 
   my $node_id = $DB->insertNode($nodename, $TYPE, $user->node_id);
-  if (!$node_id)
+  if ($node_id)
+  {
+    $APP->node_by_id($node_id)->created($user);
+  }
+  else
   {
     # Node already exists -- return the existing id (op=new's behavior).
     $node_id = $DB->sqlSelect('node_id', 'node',

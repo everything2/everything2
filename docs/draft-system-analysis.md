@@ -20,8 +20,7 @@
 >   membership was fixed separately (#4904).
 > - The Neglected Drafts nodelet data is built for editors only.
 >
-> Still open: #1957 (public drafts), and the `draft_update` maintenance hook still reads request
-> params via `$query`.
+> Still open: #1957 (public drafts).
 
 ---
 

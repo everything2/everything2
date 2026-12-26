@@ -63,7 +63,7 @@ These rarely touch the same files as each other or as the queue above.
 | **SEO basics** | Old double-encoded URLs redirect (#4963); canonical URLs match the sitemap (#4964); ISO dates (#4966); empty profiles leave the sitemap (#4965); page titles (#4967), with the home page as "Everything2: A writing website about everything"; descriptions and a share image (#4968). The image is the "e2" logo in the Decipher font, drawn from the vector outlines in `E2Logo.js`; the same artwork gives us high-resolution site icons, including the `apple-touch-icon` (#28) | Each page type's canonical equals its sitemap URL, checked by a test | A look at the share image and icons before they merge |
 | **Real-route tests** | Write APIs that only have mock-request tests (#4953), then the node-type controllers, now the least-covered Perl at 58% on average ([PERL-MODULE-COVERAGE.md](../coverage/PERL-MODULE-COVERAGE.md)) | Every API that writes to the database has a test through `app.psgi` | Nothing: tests only |
 | **Backlog triage** | Check old issues against today's code. 304 are open, 132 of them filed before 2024 | A list of issues to close, each with its evidence, and the live ones labeled | Approve the close list |
-| **Client router groundwork** | URL resolver, `useDocumentMeta` and a parity harness, in new files and switched off | One shared set of URLs resolves the same way in Perl and JavaScript | Nothing: no page uses it yet |
+| **Client router groundwork** (done) | URL resolver, `useDocumentMeta` and a parity harness, in new files and switched off: [client-router.md](client-router.md) | One shared set of URLs resolves the same way in Perl and JavaScript | Nothing: no page uses it yet |
 
 ### Wave 2: after the unused-code branch merges
 
@@ -71,7 +71,7 @@ These rarely touch the same files as each other or as the queue above.
 |---|---|---|
 | **Last pages that read the address** | Move 17 pages' URL reading into React (list under [Current thrust](#current-thrust--the-react-routing-thread), step 6), and list the 6 already-pure pages in `Everything::PureGates`. `confirm_password` is #4512 | No Page module outside the feeds and the short-link redirect reads a request parameter |
 | **Editor out of the main bundle** | Load the rich-text editor only when someone opens it (#4608) | Guests no longer download it |
-| **Maintenance hooks** | Drop the old form-submission branches (#4688), then retire the leftover Delegation modules (#4780) | `Delegation::maintenance` has no `$query` |
+| **Maintenance hooks** (done) | Drop the old form-submission branches (#4688), then retire the leftover Delegation modules (#4780) | `Delegation::maintenance` has no `$query` |
 
 ### Wave 3: broad React changes, one at a time
 
@@ -173,8 +173,7 @@ object-model epoch, sqitch and schema changes, social login, and hosting commitm
 - ✅ **Side-by-side dev sites** — `./docker/devbuild.sh --slot N` and `tools/slot.sh`, so branches in
   separate worktrees can be built and tested at the same time.
 
-**Not done yet:** the React client router (nothing in `react/` yet), the maintenance-hook `$query` sweep,
-the CSRF guard (#4301), and everything in the object-model epoch.
+**Not done yet:** switching on the React client router ([client-router.md](client-router.md)), the CSRF guard (#4301), and everything in the object-model epoch.
 
 **Active GH issue backlog:** 304 open issues (2026-12-23), 132 of them filed before 2024. An `epoch:react-cleanup` tranche (#4580–#4595: shared
 Modal/Pagination/Loading, one fetch wrapper, stop full-page reloads after mutations) was filed Nov 2026.
@@ -201,14 +200,12 @@ display-only text moves into React too. Controllers become pure gates.
    `Everything::Controller::htmlcode`, and the nodetype go later, behind the maintenance teardown.)*
 2. ✅ **Cacheable guest chrome** — shipped (#4371/#4419). Open follow-ups: #4257 (structural split),
    #4493 (post-deploy regen deadlock on the guestchrome datastash).
-3. 🟡 **htmlpage cleanup ✅ (#4361); maintenance-hook `$query` sweep ⬜** — `Everything::Delegation::maintenance`
-   (23 subs) still reads 11 request params in 14 `$query->param` calls (the
-   writeup/debatecomment/category/draft/node_forward hooks; re-counted 2026-12-23). Next concrete step: move those into `Node::<type>->create`/API params
-   (see orm-migration-plan.md); #4688 tracks dropping the legacy form-submission branches. The other
-   remaining Delegation modules (`notification` 37 subs, `room` 4) are reached only through
-   `->can()` dispatch in `Application.pm`, `NodeBase::nodeMaintenance` and one ticker Page.
-   `Delegation::achievement` is gone: the rules are data in `Everything::Achievements` (#4866). #4780
-   tracks retiring the rest.
+3. ✅ **htmlpage cleanup (#4361) and the maintenance-hook `$query` sweep (#4688)** — `Everything::Delegation::maintenance`
+   is down to 9 hooks for writeups, e2nodes, drafts and node forwards, and none reads the request. They
+   stay until those `Everything::Node` classes are replaced in the object-model epoch, because anything
+   that calls `insertNode`, `updateNode` or `nukeNode` relies on them. The other Delegation modules are
+   gone (#4780): notifications are `Everything::Notifications`, room rules `Everything::RoomAccess`,
+   achievements `Everything::Achievements` (#4866).
 4. ✅ **Audit all Pages for mutation (#4298)** — closed.
 5. 🟡 **API test coverage** — 145 of the 146 `Everything::API::*` modules have a `t/` test (the other is
    the empty `catchall`), and 97 are requested through the real route (`app.psgi`), many of them only to
@@ -226,8 +223,9 @@ display-only text moves into React too. Controllers become pure gates.
    that use `int_param` or `validate_username`; recount with
    `grep -lE '\b(int_)?param\(|->cgi\b|validate_username' ecore/Everything/Page/*.pm`.)*
    Tracking: [controller-rationalization-inventory.md](controller-rationalization-inventory.md).
-7. ⬜ **React-based routing** — client router/resolver + `useDocumentMeta` + routing-parity harness + the
-   progressive flip. Not started in `react/`. Server-side primitives (pagestate, route recovery,
+7. 🟡 **React-based routing** — the client router/resolver, `useDocumentMeta` and the routing-parity harness
+   are built and switched off. What has to happen before the progressive flip is listed in
+   [client-router.md](client-router.md). Server-side primitives (pagestate, route recovery,
    `normalize_types`) are done. Related: #4129 (mod_rewrite title hacks), #4355 (login-redirects).
 
 **Then the next major epoch — object-model modernization (`Everything::Node` cleanup).** **Direction decided

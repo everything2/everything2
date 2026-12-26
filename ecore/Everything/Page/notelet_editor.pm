@@ -14,7 +14,7 @@ Everything::Page::notelet_editor - Notelet Editor for managing user notelet cont
 Provides two self-service features, both now driven by POST /api/notelet (#4479, Refs #4298):
 
 1. Notelet Castrator - comments out all JavaScript in the notelet
-2. Notelet Editor - edits the noteletRaw VARS field with per-level character limits
+2. Notelet Editor - edits the noteletRaw VARS field; the level limits how much of it is shown
 
 This controller is pure-render: the save/castrate WRITES moved to Everything::API::notelet so
 rendering the page no longer mutates the user's VARS off query params. The display payload +

@@ -25,7 +25,7 @@ use lib "$FindBin::Bin/lib";
 use Test::More;
 use JSON;
 use Everything;
-use Everything::Delegation::notification;
+use Everything::Notifications;
 use TestSeed;
 
 initEverything('development-docker');
@@ -93,12 +93,12 @@ my $args_json = $DB->sqlSelect('args', 'notified', "notification_id=$NC AND user
 my $args = from_json($args_json);
 is($args->{node_id}, $reply_id, 'args carry the reply as node_id');
 is($args->{root}, $debate_id, 'args carry the discussion as root');
-my $text = Everything::Delegation::notification::newcomment($DB, $APP, $args);
+my $text = Everything::Notifications::newcomment($DB, $APP, $args);
 like($text, qr/^\[\Q$replier->{title}\E\[user\]\] replied in \[\Q$debate_title\E\[debate\]\]$/, 'renders who replied and in which discussion');
-ok(Everything::Delegation::notification::newcomment_is_valid($DB, $APP, $args), 'passes the newcomment validity check');
+ok(Everything::Notifications::newcomment_is_valid($DB, $APP, $args), 'passes the newcomment validity check');
 
 # A reply that's gone no longer shows.
-ok(!Everything::Delegation::notification::newcomment_is_valid($DB, $APP, { node_id => 0 }), 'missing reply is not valid');
+ok(!Everything::Notifications::newcomment_is_valid($DB, $APP, { node_id => 0 }), 'missing reply is not valid');
 
 # Nothing to do for a reply without a usergroup.
 is($APP->notify_new_comment($replier->{node_id}, 0), 0, 'no reply: nothing sent');

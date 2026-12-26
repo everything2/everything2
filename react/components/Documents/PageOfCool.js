@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useIsMobile } from '../../hooks/useMediaQuery'
+import LinkNode from '../LinkNode'
 
 /**
  * PageOfCool - Browse recently cooled nodes and editor endorsements
@@ -115,9 +116,7 @@ const PageOfCool = ({ data }) => {
         {editorEndorsements && !loadingEndorsements && (
           <div className="page-of-cool__endorsement-box">
             <p className="page-of-cool__count">
-              <a href={`/user/${editorEndorsements.editor_name}`} className="page-of-cool__link">
-                {editorEndorsements.editor_name}
-              </a>
+              <LinkNode type="user" title={editorEndorsements.editor_name} className="page-of-cool__link" />
               {' '}has endorsed {editorEndorsements.count} node{editorEndorsements.count !== 1 ? 's' : ''}
             </p>
             {editorEndorsements.nodes && editorEndorsements.nodes.length > 0 && (
@@ -172,9 +171,7 @@ const PageOfCool = ({ data }) => {
                     </td>
                     <td className={`page-of-cool__td${idx % 2 === 1 ? ' page-of-cool__td--odd' : ''}`}>
                       {node.cooled_by_name ? (
-                        <a href={`/user/${node.cooled_by_name}`} className="page-of-cool__link">
-                          {node.cooled_by_name}
-                        </a>
+                        <LinkNode type="user" title={node.cooled_by_name} className="page-of-cool__link" />
                       ) : (
                         <span className="page-of-cool__empty-cell">—</span>
                       )}

@@ -16,8 +16,8 @@ sub dispatcher
 
   # Node maintenance hooks (Everything::Delegation::maintenance, via
   # NodeBase::nodeMaintenance) read the request globals that the page path sets in
-  # Everything::HTML::mod_perlInit. Set them for this request: an API call carries no
-  # form query, and the acting user is this request's user.
+  # Everything::HTML::mod_perlInit, and so do some older helpers. Set them for this request:
+  # an API call carries no form query, and the acting user is this request's user.
   $Everything::HTML::query = '';
   $Everything::HTML::GNODE = '';
   $Everything::HTML::USER  = $REQUEST->user->NODEDATA;

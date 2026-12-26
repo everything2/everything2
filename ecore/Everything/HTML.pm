@@ -14,6 +14,7 @@ use Everything;
 use Everything::Request;
 
 use Encode;
+use HTML::Entities ();
 use Everything::Response;
 use Carp qw(longmess);
 
@@ -217,6 +218,11 @@ sub nodeName
 	my $type = $types[0];
 	$type = "" unless $type;
 
+	unless ($soundex or $matchall or ($select_group and @$select_group))
+	{
+		$select_group = _stored_with_entities($node, \@types);
+	}
+
 	if (not $select_group or @$select_group == 0)
 	{ 
 		unless ($soundex or $matchall)
@@ -296,16 +302,6 @@ sub nodeName
 	}
 }
 
-
-#########################################################################
-# sub htmlcode REMOVED (#4259) -- the htmlcode() dispatch is retired. It looked up
-# Everything::Delegation::htmlcode subs by name (for embedded-perl / node use);
-# every htmlcode has since migrated to Everything::Application (or a Controller/
-# API), so there were no callers left. The htmlcode NODETYPE + table stay (the
-# maintenance type stores its code in the htmlcode table; jsonexport extends
-# htmlcode). The empty Delegation::htmlcode module + the htmlcode display
-# controller are retained for now and retired alongside the maintenance work.
-#########################################################################
 
 #############################################################################
 #	Sub
@@ -959,6 +955,23 @@ sub _route_params_from_path
 	}
 
 	return %p;
+}
+
+# Older titles hold characters as entities ("M&uuml;ller", "&#9822;"), but links to them, and people
+# typing them, use the characters (react/components/LinkNode.js). The ids of the nodes so stored.
+sub _stored_with_entities
+{
+	my ($title, $types) = @_;
+	my $special = qr/[^\x20-\x25\x27-\x7e]/;    # anything but plain ASCII, and &
+	return unless $title =~ $special;
+
+	my %where = (title => [
+		$title =~ s/($special)/HTML::Entities::encode_entities($1, '^ -%\x27-~')/ger,    # named, or else hexadecimal
+		$title =~ s/($special)/'&#' . ord($1) . ';'/ger,
+		$title =~ s/&/&amp;/gr
+	]);
+	$where{type_nodetype} = $types if @$types;
+	return $DB->selectNodeWhere(\%where);
 }
 
 # Links from before #4060 were encoded twice ("%253F" for a question mark), and search engines

@@ -13,7 +13,7 @@ use lib "/var/libraries/lib/perl5";
 use Test::More;
 use Everything;
 use Everything::Application;
-use Everything::Delegation::notification;
+use Everything::Notifications;
 
 # Initialize Everything
 # Note: This may print log permission warnings, which can be ignored in test context
@@ -76,7 +76,7 @@ sub test_notification {
         my $args = { achievement_id => $achievement->{node_id} };
         test_notification(
             'achievement',
-            \&Everything::Delegation::notification::achievement,
+            \&Everything::Notifications::achievement,
             $args,
             qr/earned.*achievement/i,
             'with valid achievement'
@@ -84,7 +84,7 @@ sub test_notification {
     }
 
     # Test with missing achievement_id
-    my $result = Everything::Delegation::notification::achievement($DB, $APP, {});
+    my $result = Everything::Notifications::achievement($DB, $APP, {});
     ok(defined $result, "achievement: Handles missing achievement_id");
 }
 
@@ -97,7 +97,7 @@ sub test_notification {
     my $args = { node_id => 123, weight => 1, amount => 1 };
     test_notification(
         'voting',
-        \&Everything::Delegation::notification::voting,
+        \&Everything::Notifications::voting,
         $args,
         qr/upvoted/i,
         'upvote with node_id'
@@ -107,7 +107,7 @@ sub test_notification {
     $args = { node_id => 456, weight => -1, amount => -2 };
     test_notification(
         'voting',
-        \&Everything::Delegation::notification::voting,
+        \&Everything::Notifications::voting,
         $args,
         qr/downvoted/i,
         'downvote with node_id'
@@ -115,7 +115,7 @@ sub test_notification {
 
     # Test without node_id
     $args = { weight => 1, amount => 1 };
-    my $result = Everything::Delegation::notification::voting($DB, $APP, $args);
+    my $result = Everything::Notifications::voting($DB, $APP, $args);
     ok(defined $result, "voting: Handles missing node_id");
     like($result, qr/upvoted/i, "voting: Upvote text without node_id");
 }
@@ -129,14 +129,14 @@ sub test_notification {
     my $args = { node_id => 789, uid => $root_user->{node_id}, root => 101 };
     test_notification(
         'newcomment',
-        \&Everything::Delegation::notification::newcomment,
+        \&Everything::Notifications::newcomment,
         $args,
         qr/^\[root\[user\]\] replied/,
         'names the replier'
     );
 
     # Without a replier or a resolvable discussion
-    my $result = Everything::Delegation::notification::newcomment($DB, $APP, { node_id => 789 });
+    my $result = Everything::Notifications::newcomment($DB, $APP, { node_id => 789 });
     ok(defined $result, "newcomment: Handles missing uid");
     like($result, qr/^New reply/, "newcomment: generic text without a replier");
 }
@@ -150,7 +150,7 @@ sub test_notification {
     my $args = { amount => 1 };
     test_notification(
         'experience',
-        \&Everything::Delegation::notification::experience,
+        \&Everything::Notifications::experience,
         $args,
         qr/gained 1 experience point$/,
         'gain 1 XP (singular)'
@@ -160,7 +160,7 @@ sub test_notification {
     $args = { amount => 5 };
     test_notification(
         'experience',
-        \&Everything::Delegation::notification::experience,
+        \&Everything::Notifications::experience,
         $args,
         qr/gained 5 experience points$/,
         'gain 5 XP (plural)'
@@ -170,7 +170,7 @@ sub test_notification {
     $args = { amount => -1 };
     test_notification(
         'experience',
-        \&Everything::Delegation::notification::experience,
+        \&Everything::Notifications::experience,
         $args,
         qr/lost 1 experience point$/,
         'lose 1 XP (singular)'
@@ -180,7 +180,7 @@ sub test_notification {
     $args = { amount => -3 };
     test_notification(
         'experience',
-        \&Everything::Delegation::notification::experience,
+        \&Everything::Notifications::experience,
         $args,
         qr/lost 3 experience points$/,
         'lose 3 XP (plural)'
@@ -190,14 +190,14 @@ sub test_notification {
     $args = { amount => 0 };
     test_notification(
         'experience',
-        \&Everything::Delegation::notification::experience,
+        \&Everything::Notifications::experience,
         $args,
         qr/changed/i,
         'zero XP change'
     );
 
     # Test missing amount
-    my $result = Everything::Delegation::notification::experience($DB, $APP, {});
+    my $result = Everything::Notifications::experience($DB, $APP, {});
     ok(defined $result, "experience: Handles missing amount");
 }
 
@@ -210,7 +210,7 @@ sub test_notification {
     my $args = { amount => 1 };
     test_notification(
         'gp',
-        \&Everything::Delegation::notification::gp,
+        \&Everything::Notifications::gp,
         $args,
         qr/received 1 GP$/,
         'receive 1 GP (singular)'
@@ -220,14 +220,14 @@ sub test_notification {
     $args = { amount => 3 };
     test_notification(
         'gp',
-        \&Everything::Delegation::notification::gp,
+        \&Everything::Notifications::gp,
         $args,
         qr/received 3 GPs$/,
         'receive 3 GPs (plural)'
     );
 
     # Test missing amount (should default to 1)
-    my $result = Everything::Delegation::notification::gp($DB, $APP, {});
+    my $result = Everything::Notifications::gp($DB, $APP, {});
     ok(defined $result, "gp: Handles missing amount");
     like($result, qr/received 1 GP$/, "gp: Defaults to 1 GP");
 }
@@ -240,14 +240,14 @@ sub test_notification {
     my $args = { writeup_id => 123, cooluser_id => 888 };
     test_notification(
         'cooled',
-        \&Everything::Delegation::notification::cooled,
+        \&Everything::Notifications::cooled,
         $args,
         qr/cooled/i,
         'with writeup_id'
     );
 
     # Test without writeup_id
-    my $result = Everything::Delegation::notification::cooled($DB, $APP, {});
+    my $result = Everything::Notifications::cooled($DB, $APP, {});
     ok(defined $result, "cooled: Handles missing writeup_id");
 }
 
@@ -259,14 +259,14 @@ sub test_notification {
     my $args = { frontpage_item_id => 456 };
     test_notification(
         'frontpage',
-        \&Everything::Delegation::notification::frontpage,
+        \&Everything::Notifications::frontpage,
         $args,
         qr/front page/i,
         'with frontpage_item_id'
     );
 
     # Test without frontpage_item_id
-    my $result = Everything::Delegation::notification::frontpage($DB, $APP, {});
+    my $result = Everything::Notifications::frontpage($DB, $APP, {});
     ok(defined $result, "frontpage: Handles missing frontpage_item_id");
 }
 
@@ -278,14 +278,14 @@ sub test_notification {
     my $args = { node_id => 789 };
     test_notification(
         'favorite',
-        \&Everything::Delegation::notification::favorite,
+        \&Everything::Notifications::favorite,
         $args,
         qr/favorited/i,
         'with node_id'
     );
 
     # Test without node_id
-    my $result = Everything::Delegation::notification::favorite($DB, $APP, {});
+    my $result = Everything::Notifications::favorite($DB, $APP, {});
     ok(defined $result, "favorite: Handles missing node_id");
 }
 
@@ -297,14 +297,14 @@ sub test_notification {
     my $args = { writeup_id => 101, bookmark_user => 999, nodeshell => 0 };
     test_notification(
         'bookmark',
-        \&Everything::Delegation::notification::bookmark,
+        \&Everything::Notifications::bookmark,
         $args,
         qr/bookmarked/i,
         'with writeup_id'
     );
 
     # Test without writeup_id
-    my $result = Everything::Delegation::notification::bookmark($DB, $APP, {});
+    my $result = Everything::Notifications::bookmark($DB, $APP, {});
     ok(defined $result, "bookmark: Handles missing writeup_id");
 }
 
@@ -316,14 +316,14 @@ sub test_notification {
     my $args = { node_id => 202 };
     test_notification(
         'mostwanted',
-        \&Everything::Delegation::notification::mostwanted,
+        \&Everything::Notifications::mostwanted,
         $args,
         qr/Most Wanted/i,
         'with node_id'
     );
 
     # Test without node_id
-    my $result = Everything::Delegation::notification::mostwanted($DB, $APP, {});
+    my $result = Everything::Notifications::mostwanted($DB, $APP, {});
     ok(defined $result, "mostwanted: Handles missing node_id");
 }
 
@@ -335,14 +335,14 @@ sub test_notification {
     my $args = { node_id => 303 };
     test_notification(
         'draft_for_review',
-        \&Everything::Delegation::notification::draft_for_review,
+        \&Everything::Notifications::draft_for_review,
         $args,
         qr/draft.*review/i,
         'with node_id'
     );
 
     # Test without node_id
-    my $result = Everything::Delegation::notification::draft_for_review($DB, $APP, {});
+    my $result = Everything::Notifications::draft_for_review($DB, $APP, {});
     ok(defined $result, "draft_for_review: Handles missing node_id");
 }
 
@@ -354,7 +354,7 @@ sub test_notification {
     my $args = { node_id => 404, author => 'testuser' };
     test_notification(
         'writeupedit',
-        \&Everything::Delegation::notification::writeupedit,
+        \&Everything::Notifications::writeupedit,
         $args,
         qr/edited/i,
         'with node_id and author'
@@ -362,13 +362,13 @@ sub test_notification {
 
     # Test without author
     $args = { node_id => 404 };
-    my $result = Everything::Delegation::notification::writeupedit($DB, $APP, $args);
+    my $result = Everything::Notifications::writeupedit($DB, $APP, $args);
     ok(defined $result, "writeupedit: Handles missing author");
     like($result, qr/edited/i, "writeupedit: Contains 'edited'");
 
     # Test without node_id
     $args = { author => 'testuser' };
-    $result = Everything::Delegation::notification::writeupedit($DB, $APP, $args);
+    $result = Everything::Notifications::writeupedit($DB, $APP, $args);
     ok(defined $result, "writeupedit: Handles missing node_id");
 }
 
@@ -382,18 +382,18 @@ sub test_notification {
     my $author = $DB->getNode('normaluser1', 'user');
     my $args = { writeup_id => 505, title => 'Test Writeup (thing)', author_id => $author->{node_id},
         editor_id => $editor->{node_id}, reason => 'off topic' };
-    my $result = Everything::Delegation::notification::editor_removed_writeup($DB, $APP, $args);
+    my $result = Everything::Notifications::editor_removed_writeup($DB, $APP, $args);
     is($result, "[root[user]] removed [Test Writeup] by [normaluser1[user]]: off topic",
         'editor_removed_writeup: names the editor, the e2node, the author and the reason');
 
-    $result = Everything::Delegation::notification::editor_removed_writeup($DB, $APP, { writeup_id => 505 });
+    $result = Everything::Notifications::editor_removed_writeup($DB, $APP, { writeup_id => 505 });
     is($result, 'An editor removed a writeup', 'editor_removed_writeup: copes with missing fields');
 
-    $result = Everything::Delegation::notification::author_removed_writeup($DB, $APP,
+    $result = Everything::Notifications::author_removed_writeup($DB, $APP,
         { writeup_id => 606, title => 'My Writeup', author_id => $author->{node_id} });
     is($result, '[normaluser1[user]] removed [My Writeup]', 'author_removed_writeup: names the author and the e2node');
 
-    $result = Everything::Delegation::notification::author_removed_writeup($DB, $APP, {});
+    $result = Everything::Notifications::author_removed_writeup($DB, $APP, {});
     is($result, 'An author removed a writeup', 'author_removed_writeup: copes with missing fields');
 }
 
@@ -405,14 +405,14 @@ sub test_notification {
     my $args = { node_id => 707, title => 'Blanked Content' };
     test_notification(
         'blankedwriteup',
-        \&Everything::Delegation::notification::blankedwriteup,
+        \&Everything::Notifications::blankedwriteup,
         $args,
         qr/was blanked/i,
         'with title'
     );
 
     # Test without title
-    my $result = Everything::Delegation::notification::blankedwriteup($DB, $APP, {});
+    my $result = Everything::Notifications::blankedwriteup($DB, $APP, {});
     ok(defined $result, "blankedwriteup: Handles missing title");
     like($result, qr/A writeup/i, "blankedwriteup: Uses default title");
 }
@@ -425,7 +425,7 @@ sub test_notification {
     my $args = { node_id => 808, note => 'Test note content' };
     test_notification(
         'nodenote',
-        \&Everything::Delegation::notification::nodenote,
+        \&Everything::Notifications::nodenote,
         $args,
         qr/Node note/i,
         'with node_id and note'
@@ -433,12 +433,12 @@ sub test_notification {
 
     # Test without note
     $args = { node_id => 808 };
-    my $result = Everything::Delegation::notification::nodenote($DB, $APP, $args);
+    my $result = Everything::Notifications::nodenote($DB, $APP, $args);
     ok(defined $result, "nodenote: Handles missing note");
 
     # Test without node_id
     $args = { note => 'Test note' };
-    $result = Everything::Delegation::notification::nodenote($DB, $APP, $args);
+    $result = Everything::Notifications::nodenote($DB, $APP, $args);
     ok(defined $result, "nodenote: Handles missing node_id");
 }
 
@@ -450,7 +450,7 @@ sub test_notification {
     my $args = { node_id => 909, author => 'newuser' };
     test_notification(
         'newbiewriteup',
-        \&Everything::Delegation::notification::newbiewriteup,
+        \&Everything::Notifications::newbiewriteup,
         $args,
         qr/New user.*first writeup/i,
         'with node_id and author'
@@ -458,12 +458,12 @@ sub test_notification {
 
     # Test without author
     $args = { node_id => 909 };
-    my $result = Everything::Delegation::notification::newbiewriteup($DB, $APP, $args);
+    my $result = Everything::Notifications::newbiewriteup($DB, $APP, $args);
     ok(defined $result, "newbiewriteup: Handles missing author");
 
     # Test without node_id
     $args = { author => 'newuser' };
-    $result = Everything::Delegation::notification::newbiewriteup($DB, $APP, $args);
+    $result = Everything::Notifications::newbiewriteup($DB, $APP, $args);
     ok(defined $result, "newbiewriteup: Handles missing node_id");
 }
 
@@ -475,14 +475,14 @@ sub test_notification {
     my $args = { node_id => 1010 };
     test_notification(
         'newdiscussion',
-        \&Everything::Delegation::notification::newdiscussion,
+        \&Everything::Notifications::newdiscussion,
         $args,
         qr/discussion/i,
         'with node_id'
     );
 
     # Test without node_id
-    my $result = Everything::Delegation::notification::newdiscussion($DB, $APP, {});
+    my $result = Everything::Notifications::newdiscussion($DB, $APP, {});
     ok(defined $result, "newdiscussion: Handles missing node_id");
 }
 
@@ -494,14 +494,14 @@ sub test_notification {
     my $args = { node_id => 1111 };
     test_notification(
         'e2poll',
-        \&Everything::Delegation::notification::e2poll,
+        \&Everything::Notifications::e2poll,
         $args,
         qr/poll/i,
         'with node_id'
     );
 
     # Test without node_id
-    my $result = Everything::Delegation::notification::e2poll($DB, $APP, {});
+    my $result = Everything::Notifications::e2poll($DB, $APP, {});
     ok(defined $result, "e2poll: Handles missing node_id");
 }
 
@@ -513,14 +513,14 @@ sub test_notification {
     my $args = { writeup_id => 1212, group_id => 567 };
     test_notification(
         'weblog',
-        \&Everything::Delegation::notification::weblog,
+        \&Everything::Notifications::weblog,
         $args,
         qr/weblog/i,
         'with writeup_id'
     );
 
     # Test without writeup_id
-    my $result = Everything::Delegation::notification::weblog($DB, $APP, {});
+    my $result = Everything::Notifications::weblog($DB, $APP, {});
     ok(defined $result, "weblog: Handles missing writeup_id");
 }
 
@@ -534,14 +534,14 @@ sub test_notification {
     my $args = { user_id => 1414 };
     test_notification(
         'chanop_borged_user',
-        \&Everything::Delegation::notification::chanop_borged_user,
+        \&Everything::Notifications::chanop_borged_user,
         $args,
         qr/borged/i,
         'with user_id'
     );
 
     # Test without user_id
-    my $result = Everything::Delegation::notification::chanop_borged_user($DB, $APP, {});
+    my $result = Everything::Notifications::chanop_borged_user($DB, $APP, {});
     ok(defined $result, "chanop_borged_user: Handles missing user_id");
 }
 
@@ -553,14 +553,14 @@ sub test_notification {
     my $args = { user_id => 1515 };
     test_notification(
         'chanop_dragged_user',
-        \&Everything::Delegation::notification::chanop_dragged_user,
+        \&Everything::Notifications::chanop_dragged_user,
         $args,
         qr/dragged/i,
         'with user_id'
     );
 
     # Test without user_id
-    my $result = Everything::Delegation::notification::chanop_dragged_user($DB, $APP, {});
+    my $result = Everything::Notifications::chanop_dragged_user($DB, $APP, {});
     ok(defined $result, "chanop_dragged_user: Handles missing user_id");
 }
 
@@ -578,8 +578,8 @@ sub test_notification {
     );
 
     foreach my $type (@notification_types) {
-        my $func = "Everything::Delegation::notification::$type";
-        ok(Everything::Delegation::notification->can($type),
+        my $func = "Everything::Notifications::$type";
+        ok(Everything::Notifications->can($type),
            "Notification function '$type' exists and is callable");
     }
 }

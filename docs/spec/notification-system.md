@@ -1,7 +1,7 @@
 # Everything2 Notification System
 
 **Last verified**: 2026-12-19
-**Status**: Active - rendering fully on `Everything::Delegation::notification`; many types have **no producer** (see table)
+**Status**: Active - rendering fully on `Everything::Notifications`; many types have **no producer** (see table)
 **Audit Status**: Reviewed with identified issues
 
 ## Executive Summary
@@ -14,7 +14,7 @@ Everything2's notification system provides user notifications for events like vo
 
 1. **Notification Nodes** - Template definitions in `nodepack/notification/*.xml`
 2. **Notified Table** - Active notifications per user in database
-3. **Delegation Module** - `Everything::Delegation::notification` with 22 rendering functions + 15 `*_is_valid` checks (`bookmark` is dormant; `socialbookmark` was deleted in #4332)
+3. **Rendering module** - `Everything::Notifications` with 22 rendering functions + 15 `*_is_valid` checks (`bookmark` is dormant; `socialbookmark` was deleted in #4332)
 4. **Rendering Engine** - `getRenderedNotifications()` in `Application.pm`
 5. **Delivery System** - `add_notification()` in `Application.pm`
 6. **API Endpoints** - `Everything::API::notifications` (`GET /api/notifications/`, `POST /api/notifications/dismiss`)
@@ -59,12 +59,12 @@ The **Producer** column is the code that currently calls `add_notification` for 
 |--------------|---------|-----------------|-------------|----------|
 | achievement | Direct | Achiever | User earned an achievement (shown for two weeks: `hourLimit` 336) | `Everything::Achievements::check` (opt-in), via `Application::check_achievements` |
 | author_removed_writeup | Broadcast | Editors | Author returned their own writeup to drafts | `API::admin` `remove_writeup` (Admin tools, Altar of Sacrifice) and `Application::unpublish_writeup` (nuke/blank/parent delete); `user_id` 0 → broadcast |
-| blankedwriteup | Broadcast | Editors | A writeup was blanked | `Delegation::maintenance::writeup_update` |
+| blankedwriteup | Broadcast | Editors | A writeup was blanked | `API::writeups` |
 | bookmark | — | — | *(retired, #4292; CME private message sent instead by `API::cool::_notify_bookmark`)* | none |
 | chanop_borged_user | Broadcast | Chanops | A user was borged | **none** |
 | chanop_dragged_user | Broadcast | Chanops | A user was dragged | **none** |
 | cooled | Direct | Node author | Writeup was C!'d | **none** (`API::cool` sends a Cool Man Eddie private message instead) |
-| draft_for_review | Broadcast | Editors | Draft submitted for review | `Delegation::maintenance::draft_update`; `DataStash::neglecteddrafts` (re-notify on neglect) |
+| draft_for_review | Broadcast | Editors | Draft submitted for review | `API::drafts`; `DataStash::neglecteddrafts` (re-notify on neglect) |
 | e2poll | Broadcast | All users | New poll created | `API::polls` |
 | editor_removed_writeup | Broadcast | Editors | Editor removed a writeup | `API::admin` `remove_writeup` (Admin tools, Altar of Sacrifice) and `Application::unpublish_writeup` (nuke/blank/parent delete); `user_id` 0 → broadcast |
 | experience | Direct | Target user | XP gained or lost | **none** |
@@ -113,7 +113,7 @@ Stores active notification instances:
 ### Core Files
 
 - `ecore/Everything/Application.pm` - `add_notification()`, `getRenderedNotifications()`, `_canseeNotification()`
-- `ecore/Everything/Delegation/notification.pm` - 22 rendering functions + 15 validity checks
+- `ecore/Everything/Notifications.pm` - 22 rendering functions + 15 validity checks
 - `ecore/Everything/API/notifications.pm` - REST endpoints
 - `react/components/Nodelets/Notifications.js` - UI component
 
@@ -127,23 +127,23 @@ sub getRenderedNotifications {
   # 2. Filter by _canseeNotification() for permission
   # 3. Query database for unseen notifications
   # 4. For each notification:
-  #    - Convert title to delegation function name
-  #    - Call delegation function with args
+  #    - Convert title to a function name
+  #    - Call that function with args
   #    - Return structured data
 }
 ```
 
 ## Validity Check Functions (is_valid)
 
-Notifications can become invalid when the referenced content is deleted or modified. The delegation module includes `*_is_valid` functions that are called at display time to filter out stale notifications.
+Notifications can become invalid when the referenced content is deleted or modified. The module includes `*_is_valid` functions that are called at display time to filter out stale notifications.
 
 ### Implementation
 
-**Location**: `ecore/Everything/Delegation/notification.pm`
+**Location**: `ecore/Everything/Notifications.pm`
 **Called From**: `getRenderedNotifications()` in `Application.pm`
 
 ```perl
-my $validityCheck = Everything::Delegation::notification->can($notificationTitle . "_is_valid");
+my $validityCheck = Everything::Notifications->can($notificationTitle . "_is_valid");
 if ($validityCheck) {
     my $is_valid = $validityCheck->($this->{db}, $this, $args);
     next if !$is_valid;  # Skip invalid notifications
@@ -303,7 +303,7 @@ return 0 if (!$isChanop && ($$notification{description} =~ /chanop/));
 
 ### Issue #6: newcomment was never delivered (FIXED, #4661)
 
-The `debatecomment_create` maintenance hook read members' notification prefs into a hash from a hashref (never matched) and wrote args (`parent`/`reply`/`root`) the renderer and validity check don't read. The producer is now `Application::notify_new_comment`, called from `API::debatecomments` after a reply is created, with args `{ node_id => reply, uid => replier, root => discussion }`; the renderer shows "[replier] replied in [discussion]". Tested in `t/225_notify_new_comment.t`.
+The old `debatecomment_create` maintenance hook read members' notification prefs into a hash from a hashref (never matched) and wrote args (`parent`/`reply`/`root`) the renderer and validity check don't read. The producer is now `Application::notify_new_comment`, called from `API::debatecomments` after a reply is created, with args `{ node_id => reply, uid => replier, root => discussion }`; the renderer shows "[replier] replied in [discussion]". Tested in `t/225_notify_new_comment.t`.
 
 ## Test Coverage
 
@@ -361,7 +361,7 @@ The Settings page now displays user-friendly descriptions for each notification 
 
 ### Completed
 
-1. Created `Everything::Delegation::notification` (now 22 rendering functions after socialbookmark removal)
+1. Created `Everything::Notifications` (now 22 rendering functions after socialbookmark removal)
 2. Updated `getRenderedNotifications()` to use delegation instead of evalCode
 3. Added comprehensive rendering tests in `t/013_notification_rendering.t`
 4. Added friendly descriptions to Settings page

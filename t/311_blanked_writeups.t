@@ -108,12 +108,12 @@ subtest 'cut to a few words' => sub {
     is($told->($id), 1, 'once, however short it gets after that');
 
     my $args = decode_json($DB->sqlSelect('args', 'notified', "notified_id > $first_notified AND args LIKE '%$id%' ORDER BY notified_id DESC LIMIT 1"));
-    my $line = $APP->{db} ? Everything::Delegation::notification::blankedwriteup($DB, $APP, $args) : '';
+    my $line = $APP->{db} ? Everything::Notifications::blankedwriteup($DB, $APP, $args) : '';
     like($line, qr/\Q$stamp\E/, 'the notification names it');
     like($line, qr/\Q$writer->{title}\E/, '... and its author');
-    is(Everything::Delegation::notification::blankedwriteup_is_valid($DB, $APP, $args), 1, '... and stands while it is short');
+    is(Everything::Notifications::blankedwriteup_is_valid($DB, $APP, $args), 1, '... and stands while it is short');
     $save->($writer, $id, $text);
-    is(Everything::Delegation::notification::blankedwriteup_is_valid($DB, $APP, $args), 0, '... but not once the text is back');
+    is(Everything::Notifications::blankedwriteup_is_valid($DB, $APP, $args), 0, '... but not once the text is back');
 };
 
 subtest 'an ordinary edit' => sub {

@@ -110,6 +110,20 @@ describe('LinkNode Component', () => {
       expect(href).not.toMatch(/\/title\/[^?]*#9/);
     });
 
+    it.each([
+      ['c:\\windows', '/title/c:%5Cwindows'],
+      ['%20', '/title/%2520'],
+      ['100% wool', '/title/100%25 wool']
+    ])('encodes what a browser or the server would change: %s', (title, href) => {
+      render(<LinkNode title={title} />);
+      expect(screen.getByRole('link')).toHaveAttribute('href', href);
+    });
+
+    it('encodes the author as well as the title', () => {
+      render(<LinkNode title="Tea" author="a+b/c?" />);
+      expect(screen.getByRole('link')).toHaveAttribute('href', '/user/a%2Bb%2Fc%3F/writeups/Tea');
+    });
+
     it('shows decoded title in hover text for entity titles', () => {
       render(<LinkNode title="Q&amp;A Forum" display="Q&A" />);
       const link = screen.getByRole('link');

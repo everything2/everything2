@@ -2354,12 +2354,8 @@ sub getNodetypeTables
 #		nodeMaintenance
 #
 #	Purpose
-#		Some nodetypes need to do some special stuff when a node is
-#		created, updated, or deleted.  Maintenance nodes (similar to
-#		htmlpages) can be created to have code that knows how to
-#		maintain nodes of that nodetype.  You can kind of think of
-#		maintenance pages as constructors and destructors for nodes of
-#		a particular nodetype.
+#		E2nodes, writeups, drafts and node forwards need some extra work on
+#		every save or delete, whoever does it: Everything::Delegation::maintenance.
 #
 #	Parameters
 #		$node_id -  a node hash or id that is being affected
@@ -2379,7 +2375,7 @@ sub nodeMaintenance
         my $maintenance_name = $thisnode->{type}->{title}.'_'.$op;
         if(my $delegation = Everything::Delegation::maintenance->can($maintenance_name))
         {
-		return $delegation->($this, $Everything::HTML::query, $Everything::HTML::GNODE, $Everything::HTML::USER, $Everything::HTML::VARS, $Everything::APP, $node_id);
+		return $delegation->($this, $Everything::HTML::USER, $Everything::APP, $node_id);
 	}else{
 		return;
 	}

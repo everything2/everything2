@@ -95,8 +95,8 @@ subtest "an achievement's name" => sub {
     }
     is( Everything::Achievements->name('Plain [words] here'), 'Plain words here', 'no bold part: the whole display, unlinked' );
 
-    require Everything::Delegation::notification;
-    is( Everything::Delegation::notification::achievement( $DB, $APP, { achievement_id => $ach_id->('experience01000') } ),
+    require Everything::Notifications;
+    is( Everything::Notifications::achievement( $DB, $APP, { achievement_id => $ach_id->('experience01000') } ),
         'You earned the [My Achievements|Are You Experienced?] achievement!', 'the notification names it and links to My Achievements' );
 };
 

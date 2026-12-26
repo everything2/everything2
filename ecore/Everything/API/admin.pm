@@ -1253,13 +1253,6 @@ $input_table
   my @saved_users = ();
   my $locker = $user->NODEDATA;
 
-  # nukeNode/updateNode below fire node maintenance (user_delete, etc.) which
-  # read the acting user from the $Everything::HTML::USER global. The page flow
-  # sets that global; the API dispatcher does not -- so without this, the
-  # delete-maintenance securityLog writes a null seclog_user. Establish it for
-  # this request. (This coupling disappears when maintenance moves to the model.)
-  local $Everything::HTML::USER = $locker;
-
   foreach my $ord (sort { $a <=> $b } keys %$users_to_nail)
   {
     my $target = $users_to_nail->{$ord};
@@ -1297,12 +1290,12 @@ $input_table
     }
 
     my $action = '';
-    # nukeNode honours canDeleteNode (only the user type's deleters_user -- gods --
-    # may delete a user node). If the actor can't delete, nukeNode is a no-op and
+    # delete honours canDeleteNode (only the user type's deleters_user -- gods --
+    # may delete a user node). If the actor can't delete, it's a no-op and
     # returns false; we then fall through and lock instead, so a non-god editor
     # neutralises the account rather than getting a misleading "deleted" (the old
     # page reported "deleted" unconditionally even when nothing was removed).
-    if ($safe_to_whack && $DB->nukeNode($target->{node_id}, $locker))
+    if ($safe_to_whack && $APP->node_by_id($target->{node_id})->delete($user))
     {
       $action = 'deleted';
     }

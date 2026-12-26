@@ -759,11 +759,7 @@ sub _get_category_navigation {
 
 # POST /api/category/create  { title, maintainer, doctext }
 # Create a category with a chosen maintainer (the category's author_user / access
-# owner) and description. Restores the behavior the legacy `category_create`
-# maintenance hook provided via a POSTed `maintainer` form field -- the op=new ->
-# /api/node/create migration dropped it, because the JSON API doesn't populate the
-# global $query the hook reads, so every new category defaulted to creator-owned.
-# Validation mirrors that hook: a maintainer must be the creator, "Any Noder"
+# owner) and description. A maintainer must be the creator, "Any Noder"
 # (guest), or a usergroup the creator belongs to. #4340.
 ## no critic (ProhibitBuiltinHomonyms)
 sub create {
@@ -826,10 +822,8 @@ sub create {
 
   my $doctext  = defined $data->{doctext} ? $data->{doctext} : '';
 
-  # Create with the maintainer + doctext set up front, and skip the create
-  # maintenance hook (it would re-default author_user from the absent form param).
   my $node_id = $DB->insertNode($nodename, $TYPE, $user->node_id,
-    { author_user => $maint_id, doctext => $doctext }, 1);
+    { author_user => $maint_id, doctext => $doctext });
 
   unless ($node_id) {
     # Already exists -> return the existing id without modifying it (op=new behavior).

@@ -1043,16 +1043,13 @@ my $normaluser1 = $DB->getNode("normaluser1","user");
 my $root = $DB->getNode("root","user");
 
 ## Insert a node_forward
-# Work around maintenance weirdness: the maintenance code triggered by
-# insert/updateNode reads the $Everything::HTML::query global. In this CLI
-# context there's no request, so give it an empty Plack-backed query object
-# (was `new CGI`, before CGI.pm was removed from the app).
 print STDERR "Inserting a node_foward\n";
-$Everything::HTML::query = Everything::Request->new->cgi;
+# insertNode only stores the node; "created" is what /api/node/create runs after it
+my $blessed_root = $APP->node_by_id($root->{node_id});
 my $potato = $DB->getNode("potato", "e2node");
 my $nf = $DB->getNode("Goto potato", "node_forward");
 if (!$nf) {
-  $nf = $DB->insertNode("Goto potato", "node_forward", $root, {});
+  $APP->node_by_id($DB->insertNode("Goto potato", "node_forward", $root, {}))->created($blessed_root);
   $nf = $DB->getNode("Goto potato", "node_forward");
 }
 $nf->{doctext} = $potato->{node_id};
@@ -1062,17 +1059,16 @@ print STDERR "Node_forward '$nf->{title}' points to '$potato->{title}' ($potato-
 ## A dead-target node_forward for e2e coverage (tests/e2e/node-forward.spec.js):
 ## doctext points at a nonexistent node, exercising the bad-link branch
 ## (non-admins -> search, admins -> edit). The all-digit doctext survives
-## node_forward_update, which only rewrites title-shaped / forward_to_node targets.
+## node_forward_update, which only rewrites targets given as a title.
 my $nfdead = $DB->getNode("Goto nowhere", "node_forward");
 if (!$nfdead) {
-  $nfdead = $DB->insertNode("Goto nowhere", "node_forward", $root, {});
+  $APP->node_by_id($DB->insertNode("Goto nowhere", "node_forward", $root, {}))->created($blessed_root);
   $nfdead = $DB->getNode("Goto nowhere", "node_forward");
 }
 $nfdead->{doctext} = "999999999";
 $DB->updateNode($nfdead, -1);
 print STDERR "Node_forward '$nfdead->{title}' is a dead link (doctext=999999999)\n";
 
-$Everything::HTML::query = undef;
 
 
 ## Create a writeup with a broken writeuptype
@@ -1428,8 +1424,6 @@ my @poll_options = (
 # Check if poll already exists
 my $poll_node = $DB->getNode($poll_title, "e2poll");
 if (!$poll_node) {
-  # Use insertNode with skip_maintenance=1 to avoid triggering e2poll_create
-  # which requires CGI context
   my $poll_node_id = $DB->insertNode($poll_title, "e2poll", $normaluser1, {}, 1);
   unless($poll_node_id) {
     print STDERR "ERROR: Could not create poll node\n";
@@ -2648,10 +2642,7 @@ if (!$seed_collab) {
 
 my $seed_debate = getNode("Seed Debate for PageState", "debate");
 if (!$seed_debate) {
-  # Mirrors Everything::API::debatecomments::create_debate. restricted=114 (gods usergroup).
-  # Do NOT pass root_debatecomment here: a value in the insert nodedata defeats the
-  # debate_create maintenance hook and leaves it 0, and every listing that getNodeById()s the
-  # root then silently drops the debate (see the NB in create_debate).
+  # As Everything::API::debatecomments::create_debate does. restricted=114 (gods usergroup).
   $DB->insertNode("Seed Debate for PageState", "debate", $DB->getNode("root","user"), {
     doctext              => "Seed debate body for fixture capture.",
     parent_debatecomment => 0,
@@ -2660,8 +2651,7 @@ if (!$seed_debate) {
   print STDERR "  - Created: Seed Debate for PageState (debate)\n";
   $seed_debate = getNode("Seed Debate for PageState", "debate");
 }
-# A top-level debate is its own root. Set it explicitly, as create_debate does, rather than
-# trusting the hook -- and repair DBs seeded before this fix, which carry root_debatecomment=0.
+# A top-level debate is its own root. Older seeded databases can have root_debatecomment=0.
 if ($seed_debate) {
   my $sd = $DB->getNodeById($seed_debate->{node_id}, 'force');
   if ($sd && ($sd->{root_debatecomment} // 0) != $sd->{node_id}) {
