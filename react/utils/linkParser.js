@@ -150,6 +150,10 @@ export function decodeHtmlEntities(text) {
 // oppressor_superdoc, ...). Anything else in [title[type]] isn't a typed link.
 const NODETYPE_NAME = /^[a-z0-9_]+$/
 
+// Members have an address of their own; every other type is under /node
+const typedHref = (nodetype, title) =>
+  `${nodetype === 'user' ? '/user' : `/node/${encodeURIComponent(nodetype)}`}/${encodeURIComponent(title)}`
+
 /**
  * Link types returned by the parser
  */
@@ -256,7 +260,7 @@ export function parseLinkContent(content, fullMatch) {
         title,
         nodetype,
         ...display,
-        href: `/${encodeURIComponent(nodetype)}/${encodeURIComponent(title)}`
+        href: typedHref(nodetype, title)
       }
     }
   }
@@ -304,7 +308,7 @@ export function parseLinkContent(content, fullMatch) {
         title,
         nodetype,
         ...df,
-        href: `/${encodeURIComponent(nodetype)}/${encodeURIComponent(title)}`
+        href: typedHref(nodetype, title)
       }
     }
   }

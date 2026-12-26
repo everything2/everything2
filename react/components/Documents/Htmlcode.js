@@ -16,8 +16,7 @@ const Htmlcode = ({ data, user }) => {
   const {
     node_id,
     title,
-    code_preview,
-    is_delegated
+    code_preview
   } = htmlcode
 
   return (
@@ -41,12 +40,6 @@ const Htmlcode = ({ data, user }) => {
           Htmlcodes are reusable Perl code snippets that can be called from templates
           and other code throughout the Everything2 system. They provide a way to
           share common functionality across different parts of the site.
-          {!!is_delegated && (
-            <span className="dev-display__delegated-warning">
-              <strong>This htmlcode is delegated</strong> - its implementation has been moved
-              to the codebase. To modify it, submit a pull request on GitHub.
-            </span>
-          )}
         </p>
       </div>
 

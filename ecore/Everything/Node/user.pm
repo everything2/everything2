@@ -1,10 +1,13 @@
 package Everything::Node::user;
 
 use Moose;
+use Everything::SecurityLog qw(:events);
 use Digest::MD5;
 
 extends 'Everything::Node::document';
 with 'Everything::Node::helper::setting';
+
+## no critic (ProhibitBuiltinHomonyms)
 
 override 'json_display' => sub
 {
@@ -847,6 +850,20 @@ sub set_password
   $self->NODEDATA->{salt} = $salt;
 
   return 1;
+}
+
+sub delete
+{
+  my ($self, $user) = @_;
+
+  my ($id, $title) = ($self->node_id, $self->title);
+  my $deleted = $self->SUPER::delete($user);
+  return $deleted unless $deleted;
+
+  $self->APP->securityLog(SECLOG_USER_DELETION, $user->NODEDATA, "Deleted user $title (node_id $id)");
+  # Other Users breaks on a room row whose member is gone
+  $self->DB->sqlDelete('room', "member_user=$id");
+  return $deleted;
 }
 
 __PACKAGE__->meta->make_immutable;

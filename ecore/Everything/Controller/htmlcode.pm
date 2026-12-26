@@ -1,7 +1,6 @@
 package Everything::Controller::htmlcode;
 
 use Moose;
-use Everything::Delegation::htmlcode;   # empty module; _is_delegated() probes it via ->can (HTML.pm no longer loads it)
 extends 'Everything::Controller';
 
 # Htmlcode Controller
@@ -20,9 +19,6 @@ sub display {
 
     # Get htmlcode data
     my $htmlcode_data = $node->json_display($user);
-
-    # Check if this htmlcode is delegated (code moved to codebase)
-    my $is_delegated = $self->_is_delegated($node->title);
 
     # Preview of code for developers (first 500 chars)
     my $code_preview = $node_data->{code} ? substr($node_data->{code}, 0, 500) : '';
@@ -57,23 +53,12 @@ sub display {
         ]
     };
 
-    # Add delegation module if this htmlcode is delegated
-    if ($is_delegated) {
-        push @{$source_map->{components}}, {
-            type        => 'delegation',
-            name        => 'Everything::Delegation::htmlcode',
-            path        => 'ecore/Everything/Delegation/htmlcode.pm',
-            description => 'Delegated htmlcode implementations'
-        };
-    }
-
     # Build contentData for React
     my $content_data = {
         type     => 'htmlcode',
         htmlcode => {
             %$htmlcode_data,
             code_preview  => $code_preview,
-            is_delegated  => $is_delegated ? 1 : 0,
             type_nodetype => $node_data->{type_nodetype}
         },
         user      => $user_data,
@@ -81,18 +66,6 @@ sub display {
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);
-}
-
-# Check if an htmlcode has been delegated to the codebase
-sub _is_delegated {
-    my ($self, $title) = @_;
-
-    # Check if there's a matching sub in Everything::Delegation::htmlcode
-    my $sub_name = $title;
-    $sub_name =~ s/\s+/_/g;  # Replace spaces with underscores
-
-    # Check if the sub exists using can()
-    return Everything::Delegation::htmlcode->can($sub_name) ? 1 : 0;
 }
 
 __PACKAGE__->meta->make_immutable;

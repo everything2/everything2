@@ -35,8 +35,7 @@ the React-routing epoch rather than here.
 
 **Non-Page param readers** (expected): `Request.pm` (request abstraction), `HTML.pm` (URL→route
 dispatch), `PageState.pm`, `Controller/*` (displaytype etc.), `Form/*` (CSRF field hashing).
-`Everything::Delegation::maintenance` still reads ~18 form params (`writeup_doctext`, `debatecomment_*`,
-`draft_publication_status`, …) — the maintenance-restructure blocker for retiring the htmlcode nodetype.
+`Everything::Delegation::maintenance` reads none since #4688.
 The legacy `op eq ...` strings formerly in `Application.pm` are gone (opcode removal, #4335).
 
 ## Per-page log (historical, from the #4390 sweep)

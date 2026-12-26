@@ -1,45 +1,19 @@
-#!/usr/bin/perl -w
+package Everything::Notifications;
 
 use strict;
 use warnings;
 
-package Everything::Delegation::notification;
-
 use Everything::Achievements;
 
 #############################################################################
-#
-# Everything::Delegation::notification
-#
-# Notification rendering delegation functions
-#
-# This module contains delegated notification rendering logic.
-# Each function represents a notification type's display logic.
-#
-# Function naming convention:
-#   - Lowercase notification title
-#   - Spaces and hyphens replaced with underscores
-#   - Non-alphanumeric characters replaced with underscores
-#
-# Function signature:
-#   sub notification_name {
-#     my ($DB, $APP, $args) = @_;
-#     # Generate notification HTML
-#     return "Notification text with HTML";
-#   }
-#
-# Note: These functions are called from Everything::Application::getRenderedNotifications
-#
-# Args parameter:
-#   $args is a hashref containing context-specific data passed when the
-#   notification was created. Common fields:
-#     - node_id: The node being referenced
-#     - user_id: The user performing the action
-#     - amount: Numeric amount (XP, GP, vote count, etc.)
-#     - weight: Vote weight (+1 for upvote, -1 for downvote)
-#     - achievement_id: Achievement node ID
-#     - etc. (varies by notification type)
-#
+# The text of each notification, and whether it still applies. Called by name from
+# Everything::Application::getRenderedNotifications: the notification's title in lower case,
+# with spaces and hyphens as underscores ("draft for review" is draft_for_review), and the same
+# with _is_valid for the check. Both get ($DB, $APP, $args), where $args is what was stored when
+# the notification was sent:
+#   node_id, user_id     - what it's about, and who did it
+#   amount, weight       - XP, GP or votes; +1 or -1 for a vote
+#   achievement_id, ...  - others, as noted on each
 #############################################################################
 
 #############################################################################

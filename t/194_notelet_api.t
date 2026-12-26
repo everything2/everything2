@@ -41,7 +41,7 @@ for my $action (qw(save castrate)) {
 #############################################################################
 SKIP: {
     my $target = $DB->getNode('normaluser1', 'user');
-    skip 'normaluser1 not present', 10 unless $target;
+    skip 'normaluser1 not present', 16 unless $target;
 
     my $req = MockRequest->new(
         is_guest_flag => 0,
@@ -56,6 +56,23 @@ SKIP: {
     ok(exists $r->[1]{max_length}, 'payload carries max_length');
     ok(exists $r->[1]{char_count}, 'payload carries char_count');
     like($r->[1]{message}, qr/saved/i, 'success message present');
+
+    # The level limits what is shown, never what is kept
+    my $long = 'x' x 3000;
+    my $lr = $api->save(MockRequest->new(
+        is_guest_flag => 0, nodedata => $target, vars => {}, postdata => {notelet_source => $long},
+    ));
+    my $shown = $lr->[1]{max_length};
+    cmp_ok($shown, '<', 3000, 'a member sees less than this much');
+    is($lr->[1]{notelet_raw}, $long, '  but all of it is kept');
+    is(length $lr->[1]{notelet_screened}, $shown, '  and as much as their level allows is shown');
+    is($lr->[1]{error}, '', '  with nothing to report');
+
+    my $huge = $api->save(MockRequest->new(
+        is_guest_flag => 0, nodedata => $target, vars => {}, postdata => {notelet_source => 'x' x 32769},
+    ));
+    is(length $huge->[1]{notelet_raw}, 32768, 'nobody can keep more than 32768 characters');
+    is($huge->[1]{error}, 'Content was truncated to 32768 characters.', '  and is told so');
 
     # Castrate: comments out every line of JS.
     my $cr = $api->castrate(MockRequest->new(

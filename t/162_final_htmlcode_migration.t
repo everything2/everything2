@@ -13,7 +13,7 @@ use warnings;
 #   * atomise_node    (was atomiseNode)
 #   * user_atom_feed  (was userAtomFeed)
 # addNotification was a pass-through to the existing add_notification; urlToNode
-# was dead. After this the Delegation::htmlcode module holds no subs.
+# was dead.
 #############################################################################
 
 use FindBin;
@@ -91,12 +91,6 @@ my $root = $DB->getNode('root', 'user');
     $DB->nukeNode($DB->getNodeById($wu_id, 'force'), -1, 1)     if $DB->getNodeById($wu_id, 'force');
     $DB->nukeNode($DB->getNodeById($e2node_id, 'force'), -1, 1) if $DB->getNodeById($e2node_id, 'force');
 }
-
-#############################################################################
-# The htmlcode delegation module now holds no subs (the migration endpoint).
-#############################################################################
-ok(!Everything::Delegation::htmlcode->can($_), "htmlcode '$_' retired")
-    for qw(screenNotelet atomiseNode userAtomFeed addNotification urlToNode);
 
 TestSeed::cleanup($DB);
 

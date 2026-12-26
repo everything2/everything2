@@ -218,7 +218,8 @@ const NoteletEditor = ({ data, e2 }) => {
               onChange={(e) => {
                 const newValue = e.target.value;
                 const MAX_RAW = 32768;
-                if (newValue.length <= MAX_RAW) {
+                // One that is already too long can still be cut down, a bit at a time
+                if (newValue.length <= MAX_RAW || newValue.length < noteletRaw.length) {
                   setNoteletRaw(newValue);
                 } else {
                   alert(`You can only have up to ${MAX_RAW} characters in this notelet. You currently have ${newValue.length}. Anything typed past this point will be irretrievably removed.`);

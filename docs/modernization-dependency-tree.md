@@ -8,8 +8,8 @@
 > then the routing prerequisites shipped too: opcode→API (#4335), htmlcode burndown (#4358),
 > htmlpage retirement (#4361), the mutation audit (#4298), return-based controllers (#4483), the
 > guest chrome cache (#4371/#4419) and pure-gate controllers (#4513+). **The open frontier is the
-> React client router itself, the last param-reading Page controllers, the maintenance-hook
-> `$query` sweep, and the object-model epoch** (see `DEVELOPER-ROADMAP.md`).
+> switch to the React client router (built, off), the last param-reading Page controllers, and
+> the object-model epoch** (see `DEVELOPER-ROADMAP.md`).
 
 > **✅ #4246 (cron sidecar) — LIVE.** The `GET_LOCK`-elected cron sidecar
 > (`ecore/Everything/Cron/{Runner,Schedule,State,Health}.pm`) runs on the webheads in prod
@@ -47,10 +47,10 @@ epoch:mysql-8.4   ✅ DONE — migrated 2026-06-07 (#4226). Was the July 2026 ha
          │   │     · mutation audit (#4298) · return-based controllers / STDOUT capture
          │   │     deleted (#4483) · guest chrome cache (#4371/#4419) · e2-blob
          │   │     de-dup (#3981) + int normalization (#4152) · pure gates (#4513+)
-         │   └─ ▶ NEXT: React client router (not started). Remaining prereqs: param-free
-         │         Page controllers (17 non-feed modules still read params), maintenance-
-         │         hook $query sweep, #4257 structural PageState split, CSRF guard #4301.
-         │         Design: docs/api-driven-architecture.md.
+         │   └─ ▶ NEXT: switch on the React client router (built, off). Remaining prereqs:
+         │         param-free Page controllers (17 non-feed modules still read params),
+         │         #4257 structural PageState split, CSRF guard #4301.
+         │         Design: docs/client-router.md, docs/api-driven-architecture.md.
          │
          │   ENABLERS for the broader cleanups (early in the post-PSGI batch):
          │   ├─ sqitch adoption ........ versioned schema migrations (not started)

@@ -4,6 +4,7 @@ import { useIsMobile } from '../../hooks/useMediaQuery'
 import { useAutocompleteSearch } from '../../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../../hooks/useClickOutside'
 import { urlParams } from '../../utils/urlParams'
+import LinkNode from '../LinkNode'
 
 /**
  * UserSearchField - Inline user search input with dropdown suggestions
@@ -379,21 +380,17 @@ const CoolArchive = ({ data, user }) => {
                       )}
                       {isMobile && wu.author_name && (
                         <span className="cool-archive__inline-author">
-                          {' '}by <a href={`/user/${wu.author_name}`} className="cool-archive__author-link">{wu.author_name}</a>
+                          {' '}by <LinkNode type="user" title={wu.author_name} className="cool-archive__author-link" />
                         </span>
                       )}
                     </td>
                     {!isMobile && (
                       <td className={`cool-archive__td${idx % 2 === 1 ? ' cool-archive__td--odd' : ''}`}>
-                        <a href={`/user/${wu.author_name}`} className="cool-archive__author-link">
-                          {wu.author_name}
-                        </a>
+                        <LinkNode type="user" title={wu.author_name} className="cool-archive__author-link" />
                       </td>
                     )}
                     <td className={`cool-archive__td${idx % 2 === 1 ? ' cool-archive__td--odd' : ''}`}>
-                      <a href={`/user/${wu.cooled_by_name}`} className="cool-archive__author-link">
-                        {wu.cooled_by_name}
-                      </a>
+                      <LinkNode type="user" title={wu.cooled_by_name} className="cool-archive__author-link" />
                     </td>
                   </tr>
                 ))}

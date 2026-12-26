@@ -5,7 +5,8 @@ use warnings;
 use Everything;
 use Everything::S3;
 use Everything::SecurityLog qw(:events);
-use Everything::Delegation::room;
+use Everything::RoomAccess;
+use Everything::Notifications;
 use Everything::Achievements;
 
 use DateTime;
@@ -2331,24 +2332,7 @@ sub canEnterRoom {
   # Check if room is locked
   return 0 if $NODE->{roomlocked};
 
-  my $room_node = undef;
-  my $func_name = undef;
-
-  $room_node = $NODE;
-
-  # Convert room title to function name (same pattern as document.pm)
-  $func_name = lc( $room_node->{title} );
-  $func_name =~ s/[^a-z0-9]+/_/g;
-  $func_name =~ s/^_+|_+$//g;    # Remove leading/trailing underscores
-
-  # Check if delegation exists and call it
-  if ( my $delegation = Everything::Delegation::room->can($func_name) )
-  {
-    return $delegation->( $USER, $VARS, $this );
-  }
-
-  # Default: allow entry for rooms without delegation
-  return 1;
+  return Everything::RoomAccess->allows( $NODE->{title}, $USER, $VARS, $this );
 }
 
 sub inRoomUsers {
@@ -3860,10 +3844,7 @@ sub add_notification {
 }
 
 # Notify usergroup members of a new discussion (the per-member "newdiscussion"
-# notification). Called from Everything::API::debatecomments so it no longer
-# depends on the debate_create maintenance hook -- that hook decided API-vs-form
-# via !$query, which is unreliable under PSGI (a request always carries a CGI
-# object), so it sent to an empty/wrong usergroup and silently notified nobody.
+# notification). Called from Everything::API::debatecomments.
 # Skips the creator and anyone who hasn't opted in. Returns the count sent.
 sub notify_new_discussion {
   my ($this, $creator_id, $ug_id, $debate_id) = @_;
@@ -3895,10 +3876,7 @@ sub notify_new_discussion {
 
 # Notify usergroup members of a new reply in one of their discussions (the per-member
 # "newcomment" notification, #4661). Called from Everything::API::debatecomments after the
-# reply is created. The old debatecomment_create maintenance hook never delivered it: it
-# read the member's notification prefs into a hash from a hashref (never matched), and
-# wrote args the newcomment renderer/validity check don't read. Skips the replier and
-# anyone who hasn't opted in. Returns the count sent.
+# reply is created. Skips the replier and anyone who hasn't opted in. Returns the count sent.
 sub notify_new_comment {
   my ($this, $replier_id, $comment_id) = @_;
   my $db = $this->{db};
@@ -6004,7 +5982,6 @@ sub sendPrivateMessage
     });
 
     # Insert outbox message (for sender) into message_outbox table
-    # This matches the legacy behavior from Everything::Delegation::htmlcode
     $this->{db}->sqlInsert('message_outbox', {
       msgtext => $msgtext,
       author_user => $author->{user_id},
@@ -6127,7 +6104,6 @@ sub sendUsergroupMessage
   }
 
   # Insert outbox message (one entry for all recipients)
-  # This matches the legacy behavior from Everything::Delegation::htmlcode
   if (@sent_to) {
     $this->{db}->sqlInsert('message_outbox', {
       msgtext => $msgtext,
@@ -8757,56 +8733,39 @@ sub buildSourceMap
       description => 'Component tests'
     };
   }
-  # Detect React documents (superdocs with buildReactData)
+  # Pages: a Page class or an entry in Everything::PureGates, and the React document it fills
+  # (feeds have a Page class only)
   elsif ($nodetype =~ /^(superdoc|superdocnolinks|restricted_superdoc|oppressor_superdoc|fullpage)$/) {
     my $page_name = $this->titleToPageFile($nodetitle);
-    my $is_react_page = 0;
+    my $page_file = "Everything/Page/$page_name.pm";
+    my $has_document = 0;
 
-    # Check if page class exists and has buildReactData
-    if ($page_name) {
-      my $page_class = "Everything::Page::$page_name";
-      my $page_file = "Everything/Page/$page_name.pm";
-
-      # Check if already loaded or can be loaded
-      if (exists $INC{$page_file} || eval { require $page_file; 1; }) {
-        $is_react_page = $page_class->can('buildReactData');
-      }
-
-      if ($is_react_page) {
-        # React page - show Page class and React component
-        push @{$sourceMap->{components}}, {
-          type => 'page_class',
-          name => $page_name,
-          path => "ecore/Everything/Page/$page_name.pm",
-          description => 'Page class (buildReactData)'
-        };
-
-        # Check for React document component
-        my $doc_component = $this->titleToComponentName($nodetitle);
-        push @{$sourceMap->{components}}, {
-          type => 'react_document',
-          name => $doc_component,
-          path => "react/components/Documents/$doc_component.js",
-          description => 'React document component'
-        };
-      }
+    if (exists Everything::PureGates->registry->{$page_name}) {
+      $has_document = 1;
+      push @{$sourceMap->{components}}, {
+        type => 'page_class',
+        name => 'PureGates',
+        path => 'ecore/Everything/PureGates.pm',
+        description => "Page entry ($page_name)"
+      };
+    } elsif ($page_name && (exists $INC{$page_file} || eval { require $page_file; 1; })) {
+      $has_document = "Everything::Page::$page_name"->can('buildReactData');
+      push @{$sourceMap->{components}}, {
+        type => 'page_class',
+        name => $page_name,
+        path => "ecore/$page_file",
+        description => 'Page class'
+      };
     }
 
-    # Legacy page - show document.pm delegation and htmlpage
-    if (!$is_react_page) {
-      # Find the subroutine name in document.pm
-      my $sub_name = $nodetitle;
-      $sub_name =~ s/\s+/_/g;
-      $sub_name =~ s/[^\w]//g;
-      $sub_name = lc($sub_name);
-
+    if ($has_document) {
+      my $doc_component = $this->titleToComponentName($nodetitle);
       push @{$sourceMap->{components}}, {
-        type => 'delegation',
-        name => 'document.pm',
-        path => 'ecore/Everything/Delegation/document.pm',
-        description => "Document delegation (sub $sub_name)"
+        type => 'react_document',
+        name => $doc_component,
+        path => "react/components/Documents/$doc_component.js",
+        description => 'React document component'
       };
-      # (htmlpage source-map delegation removed -- htmlpages retired, #4361)
     }
   }
   # Handle maintenance, nodelet and other system node types
@@ -9195,23 +9154,22 @@ sub getRenderedNotifications
     my $eval_ok = eval { $args = JSON::from_json($argJSON); 1; };
     $args = {} unless $eval_ok;
 
-    # Convert notification title to delegation function name
+    # The function that writes this notification is named after its title
     my $notificationTitle = $notification->{title};
     $notificationTitle =~ s/[\s\-]/_/g;  # Replace spaces and hyphens with underscores
     $notificationTitle = lc($notificationTitle);
 
-    # Look up delegation function
-    my $renderNotification = Everything::Delegation::notification->can($notificationTitle);
+    my $renderNotification = Everything::Notifications->can($notificationTitle);
 
     if (!$renderNotification)
     {
-      # No delegation found - log error and skip
-      $this->devLog("ERROR: Notification '$notification->{title}' (expected: $notificationTitle) has no delegation function");
+      # Nothing writes this one - log error and skip
+      $this->devLog("ERROR: Notification '$notification->{title}' (expected: $notificationTitle) has no function in Everything::Notifications");
       next;
     }
 
     # Check if notification is still valid (e.g., referenced content still exists)
-    my $validityCheck = Everything::Delegation::notification->can($notificationTitle . "_is_valid");
+    my $validityCheck = Everything::Notifications->can($notificationTitle . "_is_valid");
     if ($validityCheck)
     {
       my $is_valid = $validityCheck->($this->{db}, $this, $args);
@@ -9223,7 +9181,7 @@ sub getRenderedNotifications
       }
     }
 
-    # Render notification using delegation - returns plain text
+    # Plain text
     my $displayText = $renderNotification->($this->{db}, $this, $args);
 
     # Return structured data (no HTML rendering - pure React)
@@ -9429,7 +9387,6 @@ sub _get_category_navigation
 }
 
 #############################################################################
-# Extracted from Everything::Delegation::htmlcode (the last delegation holdout).
 # These were htmlcode("name", ...) snippets; they are now real, unit-tested methods.
 #############################################################################
 

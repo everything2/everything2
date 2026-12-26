@@ -5,6 +5,8 @@ import React from 'react'
 // which must be decoded before URL encoding
 import { decodeHtmlEntities } from '../utils/textUtils'
 
+const encodeForPath = (text) => String(text).replace(/[&@+/;?#%\\]/g, encodeURIComponent)
+
 // Note: nodeType and titleAttr are destructured but intentionally handled specially -
 // this prevents React warnings when parent components pass these as props
 // titleAttr is used to override the hover title (since 'title' is used for URL generation)
@@ -41,6 +43,9 @@ const LinkNode = ({type,title,id,display,className,author,anchor,url,params,styl
       // everything after it as a URL fragment and never send it to the
       // server — so titles like "Star Trek #9: Triangle" silently truncate
       // to "/title/Star Trek " on the wire (#4132).
+      //
+      // Browsers turn '\' into '/', and the server would decode a '%' that two hex
+      // digits happen to follow.
       originalDecodedTitle = decodeHtmlEntities(title)
 
       // Default the visible link text to the decoded title so CJK-titled nodes
@@ -55,7 +60,7 @@ const LinkNode = ({type,title,id,display,className,author,anchor,url,params,styl
         display = originalDecodedTitle
       }
 
-      title = originalDecodedTitle.replace(/[\&@\+\/\;\?#]/g, (match) => {return encodeURIComponent(match)});
+      title = encodeForPath(originalDecodedTitle)
     }
 
     if(author != undefined)
@@ -64,7 +69,7 @@ const LinkNode = ({type,title,id,display,className,author,anchor,url,params,styl
          to "writeup" because the by-author link (from ParseLinks' user_writeup
          segment) passes an author but no type — without the default, "/"+type+"s/"
          produced a dead "/user/<author>/undefineds/<title>" URL (#4532). */
-      prefix = "/user/"+author+"/"+(type || "writeup")+"s/"+title
+      prefix = "/user/"+encodeForPath(author)+"/"+(type || "writeup")+"s/"+title
     }else{
       if(id == undefined)
       {

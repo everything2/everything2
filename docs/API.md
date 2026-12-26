@@ -233,6 +233,8 @@ Returns 405 if the node does not exist
 On success returns a hash with one key:
 * **deleted**: The node_id of the removed node 
 
+A discussion or comment goes with its replies, a writeup is unpublished first, and deleting a member is written to the security log.
+
 Refused with 200 `{success: 0, error}` for a node marked undeletable (`prevent_nuke`), for an e2node that has writeups or is part of a firm link, and, on the endpoints for one type (`/api/e2nodes`, `/api/usergroups` and so on), for a node of another type (`not_found`)
 
 ### /api/nodes/:id/action/update
@@ -4698,7 +4700,7 @@ Related mutation: `POST /api/usergroup_message_archive/copy` — group members c
 
 ### POST /api/node/create
 
-Creates a node by type and title (replaces the legacy `op=new`). Members make e2nodes, drafts and the types whose own permissions name them; admins any type. Body: `{ "type": "<nodetype title or id>", "title": "..." }`. Logged-in users only (401 for guests); the type's create permission applies (403 `Permission denied`). If a node of that type and title already exists, its id is returned instead. Returns `{success: 1, node_id, title}`; an unknown type is 200 `{success: 0, error: "Unknown node type"}` and a missing type/title is 400.
+Creates a node by type and title (replaces the legacy `op=new`). Members make e2nodes, drafts and the types whose own permissions name them; admins any type except writeups, which are published from drafts. Body: `{ "type": "<nodetype title or id>", "title": "..." }`. Logged-in users only (401 for guests); the type's create permission applies (403 `Permission denied`). If a node of that type and title already exists, its id is returned instead. Returns `{success: 1, node_id, title}`; an unknown type is 200 `{success: 0, error: "Unknown node type"}` and a missing type/title is 400.
 
 ## Client Error Reporting
 

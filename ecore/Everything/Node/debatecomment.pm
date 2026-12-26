@@ -2,6 +2,8 @@ package Everything::Node::debatecomment;
 use Moose;
 extends 'Everything::Node::document';
 
+## no critic (ProhibitBuiltinHomonyms)
+
 # Discussions belong to a usergroup: the root comment's `restricted` field names it. Legacy
 # rows use 0 (or empty) for Content Editors and 1 for gods. Admins can read every discussion.
 my $CONTENT_EDITORS = 923653;
@@ -30,6 +32,20 @@ sub can_read_node
 {
   my ($self, $user) = @_;
   return $self->can_access($user);
+}
+
+# Deletes the replies too, and returns how many comments that was in all
+sub delete
+{
+  my ($self, $user) = @_;
+
+  my $count = 0;
+  foreach my $reply (map { $self->APP->node_by_id($_) } @{$self->NODEDATA->{group} || []})
+  {
+    $count += $reply->delete($user) if $reply;
+  }
+
+  return $self->SUPER::delete($user) ? $count + 1 : $count;
 }
 
 __PACKAGE__->meta->make_immutable;

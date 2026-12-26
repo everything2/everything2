@@ -106,3 +106,21 @@ describe('NoteletEditor script stripping on load', () => {
     expect(loaded('<p>hi</p><scripture>x</scripture>')).toBe('<p>hi</p><scripture>x</scripture>')
   })
 })
+
+// What the page does with a notelet over the 32,768-character limit
+describe('NoteletEditor length limit', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('lets one that is already too long be cut down a bit at a time', () => {
+    const alerted = jest.spyOn(window, 'alert').mockImplementation(() => {})
+    render(<NoteletEditor data={{ notelet_raw: 'x'.repeat(32800), notelet_screened: 'x' }} />)
+    const box = screen.getByRole('textbox')
+    const change = (length) => fireEvent.change(box, { target: { value: 'x'.repeat(length) } })
+    change(32799)
+    expect(box.value).toHaveLength(32799)
+    expect(alerted).not.toHaveBeenCalled()
+    change(32800)
+    expect(box.value).toHaveLength(32799)
+    expect(alerted).toHaveBeenCalledTimes(1)
+  })
+})

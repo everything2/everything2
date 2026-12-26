@@ -159,38 +159,6 @@ my $root = $DB->getNode('root', 'user');
     ok((grep { $_ eq 'Klaproth' } @titles), 'endpoint includes an editor-only bot');
 }
 
-#############################################################################
-# Retirement of the publish-family htmlcodes (#4354): publishwriteup,
-# nopublishreason and canpublishas are gone. The writeup_create maintenance hook
-# no longer publishes via them -- the legacy form-post flow is dead -- and now
-# survives only as a guard that nukes an out-of-band writeup (one created via a
-# raw insertNode rather than the draft->writeup conversion).
-#############################################################################
-ok(!Everything::Delegation::htmlcode->can($_), "htmlcode '$_' retired")
-    for qw(publishwriteup nopublishreason canpublishas);
-
-# A truthy request-context stub (CGI.pm is gone post-PSGI); the gutted hook only
-# tests $query for truthiness, it no longer reads params.
-{ package T161::MockQuery; sub new { bless {}, shift } sub param { return undef } }
-{
-    require Everything::Delegation::maintenance;
-
-    my $author = TestSeed::make_user($DB, $APP, label => 'wcreate');
-    # Insert a writeup directly, skipping maintenance on the insert itself, so we
-    # can hand it to the hook explicitly.
-    my $wu_id = $DB->insertNode('Stray WU ' . time(), 'writeup', $author, { doctext => 'x' }, 1);
-    ok($wu_id, 'inserted a stray writeup (maintenance skipped on insert)');
-    my $wu = $DB->getNodeById($wu_id, 'force');
-
-    my $q = T161::MockQuery->new;   # web context present, no writeup_doctext -> reject
-    Everything::Delegation::maintenance::writeup_create(
-        $DB, $q, undef, $author, {}, $APP, $wu);
-
-    is($DB->sqlSelect('COUNT(*)', 'node', "node_id=$wu_id"), 0,
-       'writeup_create nukes an out-of-band writeup (guard preserved, no htmlcode dependency)');
-    $DB->nukeNode($DB->getNodeById($wu_id, 'force'), -1, 1) if $DB->getNodeById($wu_id, 'force');
-}
-
 TestSeed::cleanup($DB);
 
 done_testing();

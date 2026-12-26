@@ -1,0 +1,304 @@
+{
+   "e2node" : {
+      "head" : "<title>Who &amp; &quot;why&quot; &lt;b&gt;? - Everything2</title>\n<link rel=\"canonical\" href=\"https://development.everything2.com/title/Who+%26amp%3B+%22why%22+%3Cb%3E%3F\">\n<meta name=\"robots\" content=\"index,follow\">\n<meta name=\"description\" content=\"Two writeups on &quot;why&quot; &amp; who\">\n<meta property=\"og:type\" content=\"article\">\n<meta property=\"og:url\" content=\"https://development.everything2.com/title/Who+%26amp%3B+%22why%22+%3Cb%3E%3F\">\n<meta property=\"og:title\" content=\"Who &amp; &quot;why&quot; &lt;b&gt;? - Everything2\">\n<meta property=\"og:description\" content=\"Two writeups on &quot;why&quot; &amp; who\">\n<meta property=\"og:site_name\" content=\"Everything2\">\n<meta property=\"og:image\" content=\"https://development.everything2.com/static/share-image.png\">\n<meta property=\"og:image:width\" content=\"1200\">\n<meta property=\"og:image:height\" content=\"630\">\n<meta property=\"og:image:alt\" content=\"The Everything2 logo\">\n<meta property=\"article:published_time\" content=\"2002-03-04T05:06:07Z\">\n<meta name=\"twitter:card\" content=\"summary\">\n<meta name=\"twitter:title\" content=\"Who &amp; &quot;why&quot; &lt;b&gt;? - Everything2\">\n<meta name=\"twitter:description\" content=\"Two writeups on &quot;why&quot; &amp; who\">\n<meta name=\"twitter:image\" content=\"https://development.everything2.com/static/share-image.png\">\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@id\":\"https://everything2.com/#website\",\"@type\":\"WebSite\",\"description\":\"Everything2 is a community for fiction, nonfiction, poetry, reviews, and more.\",\"name\":\"Everything2\",\"potentialAction\":{\"@type\":\"SearchAction\",\"query-input\":\"required name=search_term_string\",\"target\":{\"@type\":\"EntryPoint\",\"urlTemplate\":\"https://everything2.com/title/{search_term_string}\"}},\"url\":\"https://everything2.com/\"},{\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"item\":\"https://everything2.com/\",\"name\":\"Home\",\"position\":1},{\"@type\":\"ListItem\",\"name\":\"Who \\u0026 \\\"why\\\" \\u003cb\\u003e?\",\"position\":2}]},{\"@id\":\"https://development.everything2.com/title/Who+%26amp%3B+%22why%22+%3Cb%3E%3F#webpage\",\"@type\":\"WebPage\",\"description\":\"Two writeups on \\\"why\\\" \\u0026 who\",\"inLanguage\":\"en-US\",\"isPartOf\":{\"@id\":\"https://everything2.com/#website\"},\"name\":\"Who \\u0026 \\\"why\\\" \\u003cb\\u003e?\",\"url\":\"https://development.everything2.com/title/Who+%26amp%3B+%22why%22+%3Cb%3E%3F\"}]}</script>\n",
+      "meta" : {
+         "canonical" : "https://development.everything2.com/title/Who+%26amp%3B+%22why%22+%3Cb%3E%3F",
+         "description" : "Two writeups on \"why\" & who",
+         "jsonLd" : {
+            "@context" : "https://schema.org",
+            "@graph" : [
+               {
+                  "@id" : "https://everything2.com/#website",
+                  "@type" : "WebSite",
+                  "description" : "Everything2 is a community for fiction, nonfiction, poetry, reviews, and more.",
+                  "name" : "Everything2",
+                  "potentialAction" : {
+                     "@type" : "SearchAction",
+                     "query-input" : "required name=search_term_string",
+                     "target" : {
+                        "@type" : "EntryPoint",
+                        "urlTemplate" : "https://everything2.com/title/{search_term_string}"
+                     }
+                  },
+                  "url" : "https://everything2.com/"
+               },
+               {
+                  "@type" : "BreadcrumbList",
+                  "itemListElement" : [
+                     {
+                        "@type" : "ListItem",
+                        "item" : "https://everything2.com/",
+                        "name" : "Home",
+                        "position" : 1
+                     },
+                     {
+                        "@type" : "ListItem",
+                        "name" : "Who & \"why\" <b>?",
+                        "position" : 2
+                     }
+                  ]
+               },
+               {
+                  "@id" : "https://development.everything2.com/title/Who+%26amp%3B+%22why%22+%3Cb%3E%3F#webpage",
+                  "@type" : "WebPage",
+                  "description" : "Two writeups on \"why\" & who",
+                  "inLanguage" : "en-US",
+                  "isPartOf" : {
+                     "@id" : "https://everything2.com/#website"
+                  },
+                  "name" : "Who & \"why\" <b>?",
+                  "url" : "https://development.everything2.com/title/Who+%26amp%3B+%22why%22+%3Cb%3E%3F"
+               }
+            ]
+         },
+         "og" : {
+            "description" : "Two writeups on \"why\" & who",
+            "image" : {
+               "alt" : "The Everything2 logo",
+               "height" : 630,
+               "url" : "https://development.everything2.com/static/share-image.png",
+               "width" : 1200
+            },
+            "published_time" : "2002-03-04T05:06:07Z",
+            "site_name" : "Everything2",
+            "title" : "Who & \"why\" <b>? - Everything2",
+            "type" : "article",
+            "url" : "https://development.everything2.com/title/Who+%26amp%3B+%22why%22+%3Cb%3E%3F"
+         },
+         "robots" : "index,follow",
+         "title" : "Who & \"why\" <b>? - Everything2",
+         "twitter" : {
+            "card" : "summary",
+            "description" : "Two writeups on \"why\" & who",
+            "image" : "https://development.everything2.com/static/share-image.png",
+            "title" : "Who & \"why\" <b>? - Everything2"
+         }
+      }
+   },
+   "home" : {
+      "head" : "<title>Everything2: A writing website about everything</title>\n<link rel=\"canonical\" href=\"https://development.everything2.com/\">\n<meta name=\"robots\" content=\"index,follow\">\n<meta name=\"description\" content=\"Everything2 is a community.\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:url\" content=\"https://development.everything2.com/\">\n<meta property=\"og:title\" content=\"Everything2: A writing website about everything\">\n<meta property=\"og:description\" content=\"Everything2 is a community.\">\n<meta property=\"og:site_name\" content=\"Everything2\">\n<meta property=\"og:image\" content=\"https://development.everything2.com/static/share-image.png\">\n<meta property=\"og:image:width\" content=\"1200\">\n<meta property=\"og:image:height\" content=\"630\">\n<meta property=\"og:image:alt\" content=\"The Everything2 logo\">\n<meta name=\"twitter:card\" content=\"summary\">\n<meta name=\"twitter:title\" content=\"Everything2: A writing website about everything\">\n<meta name=\"twitter:description\" content=\"Everything2 is a community.\">\n<meta name=\"twitter:image\" content=\"https://development.everything2.com/static/share-image.png\">\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@id\":\"https://everything2.com/#website\",\"@type\":\"WebSite\",\"description\":\"Everything2 is a community for fiction, nonfiction, poetry, reviews, and more.\",\"name\":\"Everything2\",\"potentialAction\":{\"@type\":\"SearchAction\",\"query-input\":\"required name=search_term_string\",\"target\":{\"@type\":\"EntryPoint\",\"urlTemplate\":\"https://everything2.com/title/{search_term_string}\"}},\"url\":\"https://everything2.com/\"},{\"@id\":\"https://development.everything2.com/#webpage\",\"@type\":\"WebPage\",\"description\":\"Everything2 is a community.\",\"inLanguage\":\"en-US\",\"isPartOf\":{\"@id\":\"https://everything2.com/#website\"},\"name\":\"Everything2: A writing website about everything\",\"url\":\"https://development.everything2.com/\"}]}</script>\n",
+      "meta" : {
+         "canonical" : "https://development.everything2.com/",
+         "description" : "Everything2 is a community.",
+         "jsonLd" : {
+            "@context" : "https://schema.org",
+            "@graph" : [
+               {
+                  "@id" : "https://everything2.com/#website",
+                  "@type" : "WebSite",
+                  "description" : "Everything2 is a community for fiction, nonfiction, poetry, reviews, and more.",
+                  "name" : "Everything2",
+                  "potentialAction" : {
+                     "@type" : "SearchAction",
+                     "query-input" : "required name=search_term_string",
+                     "target" : {
+                        "@type" : "EntryPoint",
+                        "urlTemplate" : "https://everything2.com/title/{search_term_string}"
+                     }
+                  },
+                  "url" : "https://everything2.com/"
+               },
+               {
+                  "@id" : "https://development.everything2.com/#webpage",
+                  "@type" : "WebPage",
+                  "description" : "Everything2 is a community.",
+                  "inLanguage" : "en-US",
+                  "isPartOf" : {
+                     "@id" : "https://everything2.com/#website"
+                  },
+                  "name" : "Everything2: A writing website about everything",
+                  "url" : "https://development.everything2.com/"
+               }
+            ]
+         },
+         "og" : {
+            "description" : "Everything2 is a community.",
+            "image" : {
+               "alt" : "The Everything2 logo",
+               "height" : 630,
+               "url" : "https://development.everything2.com/static/share-image.png",
+               "width" : 1200
+            },
+            "site_name" : "Everything2",
+            "title" : "Everything2: A writing website about everything",
+            "type" : "website",
+            "url" : "https://development.everything2.com/"
+         },
+         "robots" : "index,follow",
+         "title" : "Everything2: A writing website about everything",
+         "twitter" : {
+            "card" : "summary",
+            "description" : "Everything2 is a community.",
+            "image" : "https://development.everything2.com/static/share-image.png",
+            "title" : "Everything2: A writing website about everything"
+         }
+      }
+   },
+   "user" : {
+      "head" : "<title>O&#39;Brien - Everything2</title>\n<link rel=\"canonical\" href=\"https://development.everything2.com/user/O%27Brien\">\n<meta name=\"robots\" content=\"noindex,follow\">\n<meta name=\"description\" content=\"\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:url\" content=\"https://development.everything2.com/user/O%27Brien\">\n<meta property=\"og:title\" content=\"O&#39;Brien - Everything2\">\n<meta property=\"og:description\" content=\"\">\n<meta property=\"og:site_name\" content=\"Everything2\">\n<meta property=\"og:image\" content=\"https://development.everything2.com/static/share-image.png\">\n<meta property=\"og:image:width\" content=\"1200\">\n<meta property=\"og:image:height\" content=\"630\">\n<meta property=\"og:image:alt\" content=\"The Everything2 logo\">\n<meta name=\"twitter:card\" content=\"summary\">\n<meta name=\"twitter:title\" content=\"O&#39;Brien - Everything2\">\n<meta name=\"twitter:description\" content=\"\">\n<meta name=\"twitter:image\" content=\"https://development.everything2.com/static/share-image.png\">\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@id\":\"https://everything2.com/#website\",\"@type\":\"WebSite\",\"description\":\"Everything2 is a community for fiction, nonfiction, poetry, reviews, and more.\",\"name\":\"Everything2\",\"potentialAction\":{\"@type\":\"SearchAction\",\"query-input\":\"required name=search_term_string\",\"target\":{\"@type\":\"EntryPoint\",\"urlTemplate\":\"https://everything2.com/title/{search_term_string}\"}},\"url\":\"https://everything2.com/\"},{\"@id\":\"https://development.everything2.com/user/O%27Brien#webpage\",\"@type\":\"WebPage\",\"description\":\"\",\"inLanguage\":\"en-US\",\"isPartOf\":{\"@id\":\"https://everything2.com/#website\"},\"name\":\"O'Brien\",\"url\":\"https://development.everything2.com/user/O%27Brien\"}]}</script>\n",
+      "meta" : {
+         "canonical" : "https://development.everything2.com/user/O%27Brien",
+         "description" : "",
+         "jsonLd" : {
+            "@context" : "https://schema.org",
+            "@graph" : [
+               {
+                  "@id" : "https://everything2.com/#website",
+                  "@type" : "WebSite",
+                  "description" : "Everything2 is a community for fiction, nonfiction, poetry, reviews, and more.",
+                  "name" : "Everything2",
+                  "potentialAction" : {
+                     "@type" : "SearchAction",
+                     "query-input" : "required name=search_term_string",
+                     "target" : {
+                        "@type" : "EntryPoint",
+                        "urlTemplate" : "https://everything2.com/title/{search_term_string}"
+                     }
+                  },
+                  "url" : "https://everything2.com/"
+               },
+               {
+                  "@id" : "https://development.everything2.com/user/O%27Brien#webpage",
+                  "@type" : "WebPage",
+                  "description" : "",
+                  "inLanguage" : "en-US",
+                  "isPartOf" : {
+                     "@id" : "https://everything2.com/#website"
+                  },
+                  "name" : "O'Brien",
+                  "url" : "https://development.everything2.com/user/O%27Brien"
+               }
+            ]
+         },
+         "og" : {
+            "description" : "",
+            "image" : {
+               "alt" : "The Everything2 logo",
+               "height" : 630,
+               "url" : "https://development.everything2.com/static/share-image.png",
+               "width" : 1200
+            },
+            "site_name" : "Everything2",
+            "title" : "O'Brien - Everything2",
+            "type" : "website",
+            "url" : "https://development.everything2.com/user/O%27Brien"
+         },
+         "robots" : "noindex,follow",
+         "title" : "O'Brien - Everything2",
+         "twitter" : {
+            "card" : "summary",
+            "description" : "",
+            "image" : "https://development.everything2.com/static/share-image.png",
+            "title" : "O'Brien - Everything2"
+         }
+      }
+   },
+   "writeup" : {
+      "head" : "<title>Who &amp; &quot;why&quot; &lt;b&gt;? by O&#39;Brien - Everything2</title>\n<link rel=\"canonical\" href=\"https://development.everything2.com/user/O%27Brien/writeups/Who\">\n<meta name=\"robots\" content=\"index,follow\">\n<meta name=\"description\" content=\"Caf&eacute;, &#x7F8E;&#x56FD; &lt;/script&gt;\">\n<meta property=\"og:type\" content=\"article\">\n<meta property=\"og:url\" content=\"https://development.everything2.com/user/O%27Brien/writeups/Who\">\n<meta property=\"og:title\" content=\"Who &amp; &quot;why&quot; &lt;b&gt;? by O&#39;Brien - Everything2\">\n<meta property=\"og:description\" content=\"Caf&eacute;, &#x7F8E;&#x56FD; &lt;/script&gt;\">\n<meta property=\"og:site_name\" content=\"Everything2\">\n<meta property=\"og:image\" content=\"https://development.everything2.com/static/share-image.png\">\n<meta property=\"og:image:width\" content=\"1200\">\n<meta property=\"og:image:height\" content=\"630\">\n<meta property=\"og:image:alt\" content=\"The Everything2 logo\">\n<meta property=\"article:published_time\" content=\"2020-02-03T04:05:06Z\">\n<meta name=\"twitter:card\" content=\"summary\">\n<meta name=\"twitter:title\" content=\"Who &amp; &quot;why&quot; &lt;b&gt;? by O&#39;Brien - Everything2\">\n<meta name=\"twitter:description\" content=\"Caf&eacute;, &#x7F8E;&#x56FD; &lt;/script&gt;\">\n<meta name=\"twitter:image\" content=\"https://development.everything2.com/static/share-image.png\">\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@id\":\"https://everything2.com/#website\",\"@type\":\"WebSite\",\"description\":\"Everything2 is a community for fiction, nonfiction, poetry, reviews, and more.\",\"name\":\"Everything2\",\"potentialAction\":{\"@type\":\"SearchAction\",\"query-input\":\"required name=search_term_string\",\"target\":{\"@type\":\"EntryPoint\",\"urlTemplate\":\"https://everything2.com/title/{search_term_string}\"}},\"url\":\"https://everything2.com/\"},{\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"item\":\"https://everything2.com/\",\"name\":\"Home\",\"position\":1},{\"@type\":\"ListItem\",\"item\":\"https://everything2.com/title/Who+%26amp%3B+%22why%22+%3Cb%3E%3F\",\"name\":\"Who \\u0026 \\\"why\\\" \\u003cb\\u003e?\",\"position\":2},{\"@type\":\"ListItem\",\"name\":\"Who \\u0026 \\\"why\\\" \\u003cb\\u003e? (idea)\",\"position\":3}]},{\"@id\":\"https://development.everything2.com/user/O%27Brien/writeups/Who#article\",\"@type\":\"Article\",\"author\":{\"@type\":\"Person\",\"name\":\"O'Brien\",\"url\":\"https://everything2.com/user/O%27Brien\"},\"dateModified\":\"2021-02-03T04:05:06Z\",\"datePublished\":\"2020-02-03T04:05:06Z\",\"description\":\"Caf\\u00e9, \\u7f8e\\u56fd \\u003c/script\\u003e\",\"headline\":\"Who \\u0026 \\\"why\\\" \\u003cb\\u003e? (idea)\",\"inLanguage\":\"en-US\",\"isPartOf\":{\"@id\":\"https://development.everything2.com/user/O%27Brien/writeups/Who#webpage\"},\"publisher\":{\"@type\":\"Organization\",\"name\":\"Everything2\",\"url\":\"https://everything2.com/\"},\"url\":\"https://development.everything2.com/user/O%27Brien/writeups/Who\"},{\"@id\":\"https://development.everything2.com/user/O%27Brien/writeups/Who#webpage\",\"@type\":\"WebPage\",\"description\":\"Caf\\u00e9, \\u7f8e\\u56fd \\u003c/script\\u003e\",\"inLanguage\":\"en-US\",\"isPartOf\":{\"@id\":\"https://everything2.com/#website\"},\"mainEntity\":{\"@id\":\"https://development.everything2.com/user/O%27Brien/writeups/Who#article\"},\"name\":\"Who \\u0026 \\\"why\\\" \\u003cb\\u003e? (idea)\",\"url\":\"https://development.everything2.com/user/O%27Brien/writeups/Who\"}]}</script>\n",
+      "meta" : {
+         "canonical" : "https://development.everything2.com/user/O%27Brien/writeups/Who",
+         "description" : "Café, 美国 </script>",
+         "jsonLd" : {
+            "@context" : "https://schema.org",
+            "@graph" : [
+               {
+                  "@id" : "https://everything2.com/#website",
+                  "@type" : "WebSite",
+                  "description" : "Everything2 is a community for fiction, nonfiction, poetry, reviews, and more.",
+                  "name" : "Everything2",
+                  "potentialAction" : {
+                     "@type" : "SearchAction",
+                     "query-input" : "required name=search_term_string",
+                     "target" : {
+                        "@type" : "EntryPoint",
+                        "urlTemplate" : "https://everything2.com/title/{search_term_string}"
+                     }
+                  },
+                  "url" : "https://everything2.com/"
+               },
+               {
+                  "@type" : "BreadcrumbList",
+                  "itemListElement" : [
+                     {
+                        "@type" : "ListItem",
+                        "item" : "https://everything2.com/",
+                        "name" : "Home",
+                        "position" : 1
+                     },
+                     {
+                        "@type" : "ListItem",
+                        "item" : "https://everything2.com/title/Who+%26amp%3B+%22why%22+%3Cb%3E%3F",
+                        "name" : "Who & \"why\" <b>?",
+                        "position" : 2
+                     },
+                     {
+                        "@type" : "ListItem",
+                        "name" : "Who & \"why\" <b>? (idea)",
+                        "position" : 3
+                     }
+                  ]
+               },
+               {
+                  "@id" : "https://development.everything2.com/user/O%27Brien/writeups/Who#article",
+                  "@type" : "Article",
+                  "author" : {
+                     "@type" : "Person",
+                     "name" : "O'Brien",
+                     "url" : "https://everything2.com/user/O%27Brien"
+                  },
+                  "dateModified" : "2021-02-03T04:05:06Z",
+                  "datePublished" : "2020-02-03T04:05:06Z",
+                  "description" : "Café, 美国 </script>",
+                  "headline" : "Who & \"why\" <b>? (idea)",
+                  "inLanguage" : "en-US",
+                  "isPartOf" : {
+                     "@id" : "https://development.everything2.com/user/O%27Brien/writeups/Who#webpage"
+                  },
+                  "publisher" : {
+                     "@type" : "Organization",
+                     "name" : "Everything2",
+                     "url" : "https://everything2.com/"
+                  },
+                  "url" : "https://development.everything2.com/user/O%27Brien/writeups/Who"
+               },
+               {
+                  "@id" : "https://development.everything2.com/user/O%27Brien/writeups/Who#webpage",
+                  "@type" : "WebPage",
+                  "description" : "Café, 美国 </script>",
+                  "inLanguage" : "en-US",
+                  "isPartOf" : {
+                     "@id" : "https://everything2.com/#website"
+                  },
+                  "mainEntity" : {
+                     "@id" : "https://development.everything2.com/user/O%27Brien/writeups/Who#article"
+                  },
+                  "name" : "Who & \"why\" <b>? (idea)",
+                  "url" : "https://development.everything2.com/user/O%27Brien/writeups/Who"
+               }
+            ]
+         },
+         "og" : {
+            "description" : "Café, 美国 </script>",
+            "image" : {
+               "alt" : "The Everything2 logo",
+               "height" : 630,
+               "url" : "https://development.everything2.com/static/share-image.png",
+               "width" : 1200
+            },
+            "published_time" : "2020-02-03T04:05:06Z",
+            "site_name" : "Everything2",
+            "title" : "Who & \"why\" <b>? by O'Brien - Everything2",
+            "type" : "article",
+            "url" : "https://development.everything2.com/user/O%27Brien/writeups/Who"
+         },
+         "robots" : "index,follow",
+         "title" : "Who & \"why\" <b>? by O'Brien - Everything2",
+         "twitter" : {
+            "card" : "summary",
+            "description" : "Café, 美国 </script>",
+            "image" : "https://development.everything2.com/static/share-image.png",
+            "title" : "Who & \"why\" <b>? by O'Brien - Everything2"
+         }
+      }
+   }
+}

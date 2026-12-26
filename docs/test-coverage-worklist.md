@@ -3,7 +3,7 @@
 **Created:** 2026-07-05 (overnight session)
 > **Status (verified 2026-12-19):** Gap A (9 specs) and Gap B (signup + password reset) are done; Gap C/D
 > landed as `writeups-by-type.spec.js` + `entity-deeplink.spec.js`; the parametric `pagination-parity`
-> spec was never written. The client router this net was built for hasn't started. Current numbers and
+> spec was never written. The client router this net was built for exists but is switched off ([client-router.md](client-router.md)). Current numbers and
 > the next places to add tests are in "Current state" below; sections 1–4 are the July 2026 working
 > record.
 

@@ -243,22 +243,22 @@ describe('E2HtmlSanitizer', () => {
 
       it('lowercases nodetype in URL', () => {
         const result = parseE2Links('[Test Node[SUPERDOC]]')
-        expect(result).toContain('<a href="/superdoc/Test%20Node"')
+        expect(result).toContain('<a href="/node/superdoc/Test%20Node"')
       })
 
       it('handles writeup type', () => {
         const result = parseE2Links('[lazy dog[writeup]]')
-        expect(result).toContain('<a href="/writeup/lazy%20dog"')
+        expect(result).toContain('<a href="/node/writeup/lazy%20dog"')
       })
 
       it('handles e2node type', () => {
         const result = parseE2Links('[Test Title[e2node]]')
-        expect(result).toContain('<a href="/e2node/Test%20Title"')
+        expect(result).toContain('<a href="/node/e2node/Test%20Title"')
       })
 
       it('handles room type', () => {
         const result = parseE2Links('[Political Asylum[room]]')
-        expect(result).toContain('<a href="/room/Political%20Asylum"')
+        expect(result).toContain('<a href="/node/room/Political%20Asylum"')
       })
 
       it('handles multiple typed links', () => {

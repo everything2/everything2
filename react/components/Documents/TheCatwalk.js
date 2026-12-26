@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatShortDate } from '../../utils/dateFormat'
+import LinkNode from '../LinkNode'
 
 /**
  * TheCatwalk - Complete stylesheet browser
@@ -171,7 +172,7 @@ const TheCatwalk = ({ data }) => {
       {filter.user_name && (
         <p className="catwalk__intro catwalk__filter-desc">
           {filter.is_not ? 'Not created' : 'Created'} by{' '}
-          <a href={`/user/${filter.user_name}`} className="catwalk__link">{filter.user_name}</a>
+          <LinkNode type="user" title={filter.user_name} className="catwalk__link" />
           {' '}(Showing items {showingStart} to {showingEnd}.)
         </p>
       )}

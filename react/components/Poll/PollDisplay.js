@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import LinkNode from '../LinkNode'
 
 /**
  * PollDisplay - Display an E2 poll with voting or results
@@ -60,7 +61,7 @@ const PollDisplay = ({ poll, showStatus = false, isOwnPage = false, canEdit = fa
 
       {/* Author */}
       <div className="poll-display__author">
-        by <a href={`/user/${poll.poll_author.title}`} className="poll-display__author-link">{poll.poll_author.title}</a>
+        by <LinkNode type="user" title={poll.poll_author.title} className="poll-display__author-link" />
         {!!canEdit && isNew && (
           <small>
             {' '}(<a href={`/node/${poll.poll_id}?displaytype=edit`} className="poll-display__author-link">edit</a>)

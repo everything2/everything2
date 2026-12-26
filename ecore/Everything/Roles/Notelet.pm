@@ -12,7 +12,7 @@ requires qw(APP);
 
 # The Notelet nodelet's node_id -- notelet_enabled checks the user's nodelet list for it.
 Readonly my $NOTELET_NODELET_ID => 1290534;
-# Hard cap on the raw source we store (matches the old buildReactData + the React maxLength).
+# The most of the source we keep, whatever the level (the React editor stops there too).
 Readonly my $NOTELET_RAW_CAP => 32768;
 
 # Level-based cap on how much of the raw text is *displayed* (screened). Extracted verbatim
@@ -64,9 +64,10 @@ sub notelet_payload {
     };
 }
 
-# Save the notelet source (the old ?makethechange write). Applies the level cap, handles the
-# legacy personalRaw migration + the keep-comments flag, screens, and persists. Returns a
-# truncation error string ('' if none).
+# Save the notelet source (the old ?makethechange write): all of it, up to $NOTELET_RAW_CAP. The
+# level only limits how much is shown, which screen_notelet sees to. Handles the legacy personalRaw
+# migration + the keep-comments flag, screens, and persists. Returns a truncation error string
+# ('' if none).
 sub save_notelet {
     my ($self, $user, $notelet_source, $keep_comments) = @_;
     my $APP  = $self->APP;
@@ -85,13 +86,9 @@ sub save_notelet {
     if (!defined $notelet_source || !length($notelet_source)) {
         delete $VARS->{noteletRaw};
     } else {
-        $notelet_source = substr($notelet_source, 0, $NOTELET_RAW_CAP)
-            if length($notelet_source) > $NOTELET_RAW_CAP;
-
-        my $max = $self->notelet_max_length($user->NODEDATA);
-        if (length($notelet_source) > $max) {
-            $notelet_source = substr($notelet_source, 0, $max);
-            $error = "Content was truncated to $max characters.";
+        if (length($notelet_source) > $NOTELET_RAW_CAP) {
+            $notelet_source = substr($notelet_source, 0, $NOTELET_RAW_CAP);
+            $error = "Content was truncated to $NOTELET_RAW_CAP characters.";
         }
         $VARS->{noteletRaw} = $notelet_source;
     }

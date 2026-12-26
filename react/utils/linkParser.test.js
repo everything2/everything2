@@ -187,7 +187,7 @@ describe('linkParser', () => {
         title: 'gods',
         nodetype: 'usergroup',
         display: 'gods',
-        href: '/usergroup/gods'
+        href: '/node/usergroup/gods'
       })
     })
 
@@ -591,7 +591,7 @@ describe('linkParser', () => {
 
     it('only nodetype names make typed links', () => {
       expect(parseLinksToHtml('[root[user]]')).toContain('href="/user/root"')
-      expect(parseLinksToHtml('[some node[oppressor_superdoc]]')).toContain('href="/oppressor_superdoc/some%20node"')
+      expect(parseLinksToHtml('[some node[oppressor_superdoc]]')).toContain('href="/node/oppressor_superdoc/some%20node"')
       for (const input of ['[thing[not a type!]]', '[thing[a/b]]', '[thing[a&quot;b]]', '[shown|thing[a.b]]']) {
         expect(anchors(parseLinksToHtml(input)).filter((a) => /^\/(?!title\/)/.test(a.getAttribute('href') || ''))).toEqual([])
       }

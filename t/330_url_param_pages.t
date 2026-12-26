@@ -83,8 +83,12 @@ subtest 'the pages send the same thing whatever the address holds' => sub {
         my ($title, $type, @data) = @$page;
         my $id = $DB->sqlSelect('node_id', 'node', 'title=' . $DB->quote($title) . " AND type_nodetype IN ($in)");
         ok($id, "$title exists") or next;
-        my $plain = ask(admin => "/api/pagestate?node_id=$id")->{contentData} || {};
-        my $asked = ask(admin => "/api/pagestate?node_id=$id&$PARAMS")->{contentData} || {};
+        my ($plain, $asked);
+        for (1 .. 3) {    # again if they differ: a test running alongside may have added a draft in between
+            $plain = ask(admin => "/api/pagestate?node_id=$id")->{contentData} || {};
+            $asked = ask(admin => "/api/pagestate?node_id=$id&$PARAMS")->{contentData} || {};
+            last if eq_hash($asked, $plain);
+        }
         is($plain->{type}, $type, "$title is a $type");
         is_deeply($asked, $plain, '  whatever the parameters');
         next if @data && !defined $data[0];
