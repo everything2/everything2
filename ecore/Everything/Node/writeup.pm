@@ -3,9 +3,6 @@ package Everything::Node::writeup;
 use Moose;
 extends 'Everything::Node::document';
 
-use Encode ();
-use HTML::Entities qw(decode_entities);
-
 override 'json_display' => sub
 {
   my ($self, $user) = @_;
@@ -248,61 +245,18 @@ sub publishtime
   return $self->NODEDATA->{publishtime};
 }
 
-sub canonical_url
-{
-  my ($self) = @_;
-  return "/user/".$self->author->uri_safe_title."/writeups/".$self->parent->uri_safe_title;
-}
-
 sub notnew
 {
   my ($self) = @_;
   return int($self->NODEDATA->{notnew} || 0);
 }
 
-# Plain text for <meta name="description"> (what search engines show as the excerpt), the
-# JSON-LD description and the client-side <head>. Returns RAW, entity-decoded text: the
-# consumers escape it (see Everything::PageMetadata). Escaping here as well made search
-# results show "&quot;" and "&amp;#91;".
+# The start of the writeup
 sub metadescription
 {
   my ($self) = @_;
-
-  my $doctext = $self->doctext || '';
-
-  # Line and paragraph breaks become spaces, so paragraphs don't run together; then the
-  # remaining tags go.
-  $doctext =~ s{<\s*(?:br|hr|/p|/div|/li|/h[1-6]|/blockquote|/pre|/tr|/td|/th|/dd|/dt)\b[^>]*>}{ }gi;
-  $doctext =~ s/<[^>]+>//g;
-
-  # Parse E2 link syntax - keep the display text
-  # [target|display text] -> display text
-  # [simple link] -> simple link
-  $doctext =~ s/\[([^\]|]+)\|([^\]]+)\]/$2/g;  # pipelinks: keep display text
-  $doctext =~ s/\[([^\]]+)\]/$1/g;              # simple links: keep link text
-
-  # Every entity to its character: named, decimal and hex (after the tags are gone, so an
-  # escaped "&lt;b&gt;" in the text stays text). Old writeups use Windows-1252 numbers
-  # (&#149; for a bullet), which browsers show as cp1252, so map those the same way.
-  $doctext = decode_entities($doctext);
-  $doctext =~ s/([\x{80}-\x{9F}])/Encode::decode('cp1252', chr(ord($1)))/ge;
-
-  # Normalize whitespace, including no-break spaces and stray control characters
-  $doctext =~ s/[\s\x{A0}\x{00}-\x{1F}\x{7F}]+/ /g;
-  $doctext =~ s/^\s+|\s+$//g;
-
-  # If no content, fall back to default
-  return $self->SUPER::metadescription unless length($doctext) > 0;
-
-  # Truncate to ~160 characters for meta description (optimal for SEO)
-  if (length($doctext) > 160) {
-    $doctext = substr($doctext, 0, 157);
-    # Try to break at word boundary
-    $doctext =~ s/\s+\S*$//;
-    $doctext .= '...';
-  }
-
-  return $doctext;
+  my $text = $self->excerpt($self->plain_text($self->doctext));
+  return length($text) ? $text : $self->SUPER::metadescription;
 }
 
 sub is_junk

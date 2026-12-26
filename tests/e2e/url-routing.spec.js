@@ -33,7 +33,7 @@ async function discoverNodeId(page, title) {
   return m[1]
 }
 
-const FRONT_PAGE = /<title>\s*Welcome to Everything\s*<\/title>/i
+const FRONT_PAGE = /<title>\s*Everything2: A writing website about everything\s*<\/title>/i
 const FINDINGS = /Here's the stuff we found when you searched/i
 
 test.describe('URL-shape routing parity (mod_perl ⇄ PSGI)', () => {
@@ -110,7 +110,7 @@ test.describe('URL-shape routing parity (mod_perl ⇄ PSGI)', () => {
 
     const resp = await page.request.get(`/s/${s}`, { maxRedirects: 0 })
     expect(resp.status(), `/s/${s} should 302`).toBe(302)
-    // Location is the node's canonical_url, e.g. /node/superdoc/Cool%20Archive
+    // Location is the node's canonical_url, e.g. /node/superdoc/Cool+Archive
     // (space as %20 / + / literal depending on encoding) -- match loosely.
     expect(resp.headers()['location'], 'short-url target').toMatch(/Cool(%20|\+| )Archive/)
   })

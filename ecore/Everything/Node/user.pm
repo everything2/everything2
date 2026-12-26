@@ -124,6 +124,28 @@ sub numwriteups
   return $self->VARS->{numwriteups} || 0;
 }
 
+# How many writeups they have now, counted (numwriteups is a saved figure that can lag)
+sub writeup_count
+{
+  my ($self) = @_;
+  return int($self->DB->sqlSelect('COUNT(*)', 'node',
+    'author_user='.int($self->node_id).' AND type_nodetype='.int($self->DB->getType('writeup')->{node_id})) || 0);
+}
+
+# Who they are, from what their profile shows everyone: writeups, when they joined, and their bio
+sub metadescription
+{
+  my ($self) = @_;
+
+  my $count = $self->writeup_count;
+  my $written = $count == 1 ? '1 writeup' : "$count writeups";
+  1 while $written =~ s/^(\d+)(\d{3})/$1,$2/;
+  my ($year) = ($self->APP->iso_date_if_known($self->createtime) // '') =~ /^(\d{4})/;
+  my $who = $self->title . ($year ? " has been a member of Everything2 since $year" : ' is a member of Everything2');
+  $who .= $count ? ", with $written." : '.';
+  return $self->excerpt(join(' ', grep { length } $who, $self->plain_text($self->NODEDATA->{doctext})));
+}
+
 sub lasttime
 {
   my ($self) = @_;

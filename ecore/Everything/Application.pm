@@ -3090,6 +3090,20 @@ sub rewriteCleanEscape {
   return $string;
 }
 
+# The two pages the site's address itself shows: one for guests, one for members
+sub is_front_page {
+  my ($this, $node_id) = @_;
+  return unless $node_id;
+  return ($node_id == $this->{conf}->default_guest_node || $node_id == $this->{conf}->default_node) ? 1 : 0;
+}
+
+# A node's one address, as rel="canonical", the sitemap and our own links all give it
+sub canonical_path {
+  my ($this, $NODE) = @_;
+  return '/' if $this->is_front_page($$NODE{node_id});
+  return $this->urlGenNoParams($NODE, 'noquotes');
+}
+
 sub urlGenNoParams {
   my ($this, $NODE, $noquotes) = @_;
   
@@ -4672,6 +4686,17 @@ sub iso_date_format
   $timestamp =~ s/ /T/;
   $timestamp.="Z";
   return $timestamp;
+}
+
+# The same, for a date that's really known: undef for the zero date and for E2's birthday, which
+# stands in for "no date" in columns that can't be empty.
+sub iso_date_if_known
+{
+  my ($this, $timestamp) = @_;
+
+  return unless $timestamp && $timestamp =~ /\A[1-9]\d{3}-\d\d-\d\d \d\d:\d\d:\d\d\z/;
+  return if $timestamp eq Everything::Constants->ZERO_DATE_SENTINEL;
+  return $this->iso_date_format($timestamp);
 }
 
 sub node_json_reference
@@ -6801,8 +6826,8 @@ sub sitemap_batches
 {
   my ($this) = @_;
 
-  # All non-empty e2nodes, users who have logged in, and all writeups
-  my $csr = $this->{db}->{dbh}->prepare("select node_id from (select e2node_id as node_id from (select e.e2node_id,count(*) as nodecnt from e2node e left join nodegroup n on e.e2node_id=n.nodegroup_id group by node_id) a where nodecnt > 0 UNION DISTINCT select w.writeup_id as node_id from writeup w UNION DISTINCT select u.user_id as node_id from user u where u.lasttime > 0) z order by node_id ASC");
+  # All non-empty e2nodes, users who have written something, and all writeups
+  my $csr = $this->{db}->{dbh}->prepare("select node_id from (select e.e2node_id as node_id from e2node e join nodegroup g on g.nodegroup_id=e.e2node_id UNION DISTINCT select w.writeup_id as node_id from writeup w UNION DISTINCT select u.user_id as node_id from writeup w join node n on n.node_id=w.writeup_id join user u on u.user_id=n.author_user) z order by node_id ASC");
 
   my $batches = [];
   my $batch;
@@ -6811,6 +6836,9 @@ sub sitemap_batches
   $csr->execute;
   while(my $row = $csr->fetchrow_arrayref)
   {
+    # The home page goes first, but only along with something else: cron_generate_sitemap.pl takes
+    # an empty list to mean this failed
+    $batch = [$this->{conf}->default_guest_node] if !$batch && !@$batches;
     push @$batch, $row->[0];
     if(scalar(@$batch) == $batch_size)
     {
@@ -6862,20 +6890,16 @@ sub sitemap_batch_xml
       $edittime = $edittimes->[0];
       undef $edittimes;
     }elsif($N->{type}{title} eq "user"){
-      $edittime = $N->{lasttime};
-      if($edittime =~ /0000-00-00/)
-      {
-        # User never logged in
-        next;
-      }
+      # Their newest writeup: what's on a profile changes when they publish, not when they sign in
+      $edittime = $this->newest_publishtime($node_id);
     }
 
-    next unless $edittime;
+    next unless $edittime || $this->is_front_page($node_id);
     # Drop time portion
-    $edittime =~ s/ .*//g;
+    $edittime =~ s/ .*//g if defined $edittime;
     $sitemap_file .= $xg->url(
-      $xg->loc($this->{conf}->site_url.$this->urlGenNoParams( $N , 'noQuotes' )),
-      defined($edittime)?($xg->lastmod($edittime)):(undef))."\n";
+      $xg->loc($this->{conf}->site_url.$this->canonical_path($N)),
+      defined($edittime)?($xg->lastmod($edittime)):())."\n";
   }
 
   $sitemap_file .= "</urlset>";
@@ -6900,6 +6924,13 @@ sub sitemap_index
   $indexfile .= "</sitemapindex>";
 
   return $indexfile;
+}
+
+# When a user last published a writeup; undef if they have none
+sub newest_publishtime
+{
+  my ($this, $user_id) = @_;
+  return $this->{db}->sqlSelect('MAX(publishtime)', 'node JOIN writeup ON node_id=writeup_id', 'author_user='.int($user_id));
 }
 
 sub writeup_edittime

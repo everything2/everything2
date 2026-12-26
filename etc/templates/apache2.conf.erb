@@ -227,6 +227,9 @@ ListenBacklog 511
 		SetEnv dontlog 1
 	</Location>
 
+	# iPhones ask for their home screen icon at these addresses whatever the page says
+	AliasMatch ^/apple-touch-icon(-precomposed)?\.png$ /var/everything/www/static/apple-touch-icon.png
+
 	# Static files directory
 	<Directory /var/everything/www/static/>
 		Require all granted
@@ -263,6 +266,8 @@ ListenBacklog 511
 	ProxyPass /sound !
 	ProxyPass /fonts !
 	ProxyPass /favicon.ico !
+	ProxyPass /apple-touch-icon.png !
+	ProxyPass /apple-touch-icon-precomposed.png !
 	ProxyPass /robots.txt !
 	# Root verification + liveness files served from DocumentRoot (www/), NOT proxied to
 	# Starman -- otherwise they fall through to the app and render the front page,

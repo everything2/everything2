@@ -69,8 +69,9 @@ const PageLayout = ({ e2 }) => {
       if (!title) return
       setNode(prev => ({ ...(prev || {}), title }))
       if (window.e2?.node) window.e2.node.title = title
-      // The browser tab title is the node title too (HTMLShell::_build_pagetitle)
-      document.title = title
+      // The browser tab follows, as the server titles it (Everything::PageMetadata::head_title). A
+      // writeup's names its e2node and author, not its type, so a type change leaves it alone.
+      if (e2.node?.type !== 'writeup') document.title = `${title} - Everything2`
     }
     window.addEventListener('e2:nodeTitleUpdate', onNodeTitleUpdate)
     return () => window.removeEventListener('e2:nodeTitleUpdate', onNodeTitleUpdate)

@@ -278,10 +278,12 @@ sub layout
 
   # Keep search engines off pages with nothing of their own to index: the missing-node / search
   # results page (#4875) and Permission Denied (#4895). Pages that need a signed-in member never
-  # get here for a guest -- Security::NoGuest sends them to the login page.
+  # get here for a guest -- Security::NoGuest sends them to the login page. Profiles of members who
+  # haven't written anything are all but empty, and there are far more of them than of writers (#4965).
   if ($node) {
     my $node_id = $node->node_id // 0;
-    if ( $node_id == $self->CONF->search_results || $node_id == $self->CONF->permission_denied ) {
+    if ( $node_id == $self->CONF->search_results || $node_id == $self->CONF->permission_denied
+      || ( $type_title eq 'user' && !$node->writeup_count ) ) {
       $shell_params{meta_robots_index} = 'noindex';
     }
   }

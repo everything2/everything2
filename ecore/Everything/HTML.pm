@@ -219,6 +219,12 @@ sub nodeName
 
 	if (not $select_group or @$select_group == 0)
 	{ 
+		unless ($soundex or $matchall)
+		{
+			my $moved_to = _double_encoded_target();
+			return $REQUEST->response(Everything::Response->new->redirect($moved_to, 301)) if $moved_to;
+		}
+
 		# We did not find an exact match, so do a search thats a little
 		# more fuzzy.
 		$search_group =
@@ -853,6 +859,19 @@ sub _recover_route_params_from_request_uri
 	# Drop query string and any fragment — we only care about the path.
 	$uri =~ s/[?#].*$//;
 
+	my %recovered = _route_params_from_path($uri);
+	$q->param($_, $recovered{$_}) foreach keys %recovered;
+
+	return;
+}
+
+# The request parameters a page address stands for: ( node => ..., type => ... ). $uri is the
+# path as sent, still encoded.
+sub _route_params_from_path
+{
+	my ($uri) = @_;
+	my %p;
+
 	# Legacy E2 URLs use '+' to mean space in the path (e.g. the
 	# hard-coded /title/Message+Inbox link in Messages.js). Strict RFC 3986
 	# would say '+' is only a space in query strings, not paths — but the
@@ -879,18 +898,18 @@ sub _recover_route_params_from_request_uri
 	# Order matters: more-specific patterns first so /user/X/writeups/Y
 	# isn't shadowed by /user/X.
 	if ($uri =~ m{^/?user/(.+?)/writeups/(.+?)/?$}) {
-		$q->param('author', $decode->($1));
-		$q->param('node',   $decode->($2));
-		$q->param('type',   'writeup');
+		$p{author} = $decode->($1);
+		$p{node} = $decode->($2);
+		$p{type} = 'writeup';
 	}
 	elsif ($uri =~ m{^/?user/(.+?)/writeups/?$}) {
-		$q->param('usersearch', $decode->($1));
-		$q->param('node',       'everything user search');
-		$q->param('type',       'superdoc');
+		$p{usersearch} = $decode->($1);
+		$p{node} = 'everything user search';
+		$p{type} = 'superdoc';
 	}
 	elsif ($uri =~ m{^/?user/(.+?)/?$}) {
-		$q->param('node', $decode->($1));
-		$q->param('type', 'user');
+		$p{node} = $decode->($1);
+		$p{type} = 'user';
 	}
 	elsif ($uri =~ m{^/?s/([^/]+)/?$}) {
 		# Short URL lookup. mod_perl rewrote ^/?s/([^/]+) ->
@@ -899,15 +918,15 @@ sub _recover_route_params_from_request_uri
 		# its target node (Everything::Page::short_url_lookup). The short
 		# string is base-49 [a-zA-Z0-9] so decoding is a no-op, but route it
 		# through $decode for consistency.
-		$q->param('type',         'fullpage');
-		$q->param('node',         'Short URL Lookup');
-		$q->param('short_string', $decode->($1));
+		$p{type} = 'fullpage';
+		$p{node} = 'Short URL Lookup';
+		$p{short_string} = $decode->($1);
 	}
 	elsif ($uri =~ m{^/?title/(.+?)/?$}) {
-		$q->param('node', $decode->($1));
+		$p{node} = $decode->($1);
 	}
 	elsif ($uri =~ m{^/?e2node/(.+?)/?$}) {
-		$q->param('node', $decode->($1));
+		$p{node} = $decode->($1);
 	}
 	elsif ($uri =~ m{^/?node/(\d+)/(\w+)/?$}) {
 		# node_id + displaytype. Under mod_perl the apache rewrite
@@ -915,18 +934,18 @@ sub _recover_route_params_from_request_uri
 		# in the query string and this case was a deliberate no-op. Under
 		# PSGI there is no such rewrite, so populate them here. Re-setting the
 		# same values under mod_perl is harmless.
-		$q->param('node_id',     $1);
-		$q->param('displaytype', $2);
+		$p{node_id} = $1;
+		$p{displaytype} = $2;
 	}
 	elsif ($uri =~ m{^/?node/(\d+)/?$}) {
 		# Bare node_id. Same story: apache rewrote ^node/(\d+) -> node_id=$1
 		# under mod_perl; without the rewrite (PSGI) we recover it from the
 		# path. This is the /node/<id> permalink shape (e.g. the ?lastnode_id
 		# softlink/SEO links).
-		$q->param('node_id', $1);
+		$p{node_id} = $1;
 	}
 	elsif ($uri =~ m{^/?node/([^\d/][^/]*)/?$}) {
-		$q->param('node', $decode->($1));
+		$p{node} = $decode->($1);
 	}
 	elsif ($uri =~ m{^/?node/([^/]+)/(.+?)/?$}) {
 		# /node/<type>/<title>
@@ -934,12 +953,52 @@ sub _recover_route_params_from_request_uri
 		# Only recover if the first segment is a real type word, not a node_id —
 		# numeric ids are already routed correctly.
 		if ($type !~ /^\d+$/) {
-			$q->param('type', $decode->($type));
-			$q->param('node', $decode->($title));
+			$p{type} = $decode->($type);
+			$p{node} = $decode->($title);
 		}
 	}
 
-	return;
+	return %p;
+}
+
+# Links from before #4060 were encoded twice ("%253F" for a question mark), and search engines
+# still follow them. When an address finds nothing and still holds a code after decoding, this
+# decodes it once more and returns the page that finds: its own address, or undef.
+sub _double_encoded_target
+{
+	return unless ($ENV{REQUEST_METHOD} // '') =~ /^(?:GET|HEAD)$/;
+	my ($path) = ($ENV{REQUEST_URI} // '') =~ m{^([^?#]*)};
+	return unless defined $path && $path =~ s/%25([0-9a-fA-F]{2})/%$1/g;
+
+	my %p = _route_params_from_path($path);
+	my $title = $APP->cleanNodeName($p{node});
+	return unless length $title;
+
+	my $type = $p{type} // '';
+	my @found;
+	if ($type eq 'writeup') {
+		# The author's writeup in that e2node, or else the e2node
+		my $e2node = $DB->getNode($title, 'e2node') or return;
+		my $author = $DB->getNode($APP->cleanNodeName($p{author}), 'user');
+		my $id = $author && $DB->sqlSelect('node_id', 'node JOIN writeup ON node_id=writeup_id',
+			'author_user=' . int($author->{node_id}) . ' AND parent_e2node=' . int($e2node->{node_id}), 'LIMIT 1');
+		@found = ($id || (), $e2node);
+	}
+	else {
+		my %where = (title => $title);
+		if (length $type) {
+			my $TYPE = $DB->getType($type) or return;
+			$where{type_nodetype} = $TYPE->{node_id};
+		}
+		@found = @{ $DB->selectNodeWhere(\%where) || [] };
+	}
+
+	my @nodes = grep { $_ && $_->{type}{title} ne 'draft' && $APP->can_read_node_as($_, $USER) }
+		map { ref $_ ? $_ : scalar $DB->getNodeById($_) } @found;
+	my ($NODE) = $type eq 'writeup' ? @nodes : ((grep { $_->{type}{title} eq 'e2node' } @nodes), @nodes);
+	return unless $NODE;
+
+	return $APP->canonical_path($NODE);
 }
 
 #####################

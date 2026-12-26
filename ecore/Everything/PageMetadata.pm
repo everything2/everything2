@@ -4,6 +4,16 @@ use Moose;
 with 'Everything::Globals';
 
 use HTML::Entities qw(decode_entities);
+use Readonly;
+
+Readonly my $SITE_NAME   => 'Everything2';
+Readonly my $HOME_TITLE  => 'Everything2: A writing website about everything';
+Readonly my $SHARE_IMAGE => {
+    path   => '/static/share-image.png',
+    width  => 1200,
+    height => 630,
+    alt    => 'The Everything2 logo',
+};
 
 =head1 Everything::PageMetadata
 
@@ -46,18 +56,56 @@ sub _is_article {
     return ( $t eq 'writeup' || $t eq 'e2node' ) ? 1 : 0;
 }
 
+# The <title>, also used for link previews: what the page is, who wrote it, and the site. The
+# heading on the page and the JSON-LD headline keep the plain title (pagetitle).
+sub head_title {
+    my ($self) = @_;
+    my $node = $self->node;
+    return $HOME_TITLE if $self->APP->is_front_page( $node->node_id );
+
+    my $title = $self->pagetitle;
+    if ( $self->_friendly_pagetype eq 'writeup' ) {
+        # "tea by dannye", not "tea (thing)"
+        my $parent = $node->parent;
+        $title = decode_entities( $parent->title ) if $parent && !UNIVERSAL::isa( $parent, 'Everything::Node::null' );
+        my $author = $node->author;
+        $title .= ' by ' . decode_entities( $author->title ) if $author && !UNIVERSAL::isa( $author, 'Everything::Node::null' );
+    }
+    $title =~ s/:\z//;    # "Findings:"
+    return "$title - $SITE_NAME";
+}
+
+# When it was published, in ISO 8601; undef if that isn't known
+sub published_time {
+    my ($self) = @_;
+    my $node = $self->node;
+    my $time = $node->can('publishtime') ? $self->APP->iso_date_if_known( $node->publishtime ) : undef;
+    return $time // $self->APP->iso_date_if_known( $node->createtime );
+}
+
+sub _site_url {
+    my ($self) = @_;
+    return 'https://' . $self->CONF->canonical_web_server;
+}
+
+sub share_image {
+    my ($self) = @_;
+    return { url => $self->_site_url . $SHARE_IMAGE->{path}, map { $_ => $SHARE_IMAGE->{$_} } qw(width height alt) };
+}
+
 # Open Graph block. published_time only for article-type nodes that carry one.
 sub og {
     my ($self) = @_;
     my $og = {
         type        => $self->_is_article ? 'article' : 'website',
         url         => $self->canonical_url,
-        title       => $self->pagetitle,
+        title       => $self->head_title,
         description => $self->metadescription,
-        site_name   => 'Everything2',
+        site_name   => $SITE_NAME,
+        image       => $self->share_image,
     };
-    if ( $self->_is_article && $self->node->can('publishtime') && $self->node->publishtime ) {
-        $og->{published_time} = $self->node->publishtime;
+    if ( $self->_is_article && ( my $published = $self->published_time ) ) {
+        $og->{published_time} = $published;
     }
     return $og;
 }
@@ -66,8 +114,9 @@ sub twitter {
     my ($self) = @_;
     return {
         card        => 'summary',
-        title       => $self->pagetitle,
+        title       => $self->head_title,
         description => $self->metadescription,
+        image       => $self->share_image->{url},
     };
 }
 
@@ -108,7 +157,7 @@ sub json_ld {
         '@type'      => 'WebPage',
         '@id'        => $canonical_url . '#webpage',
         'url'        => $canonical_url,
-        'name'       => $pagetitle,
+        'name'       => $self->APP->is_front_page( $node->node_id ) ? $HOME_TITLE : $pagetitle,
         'description' => $metadescription,
         'isPartOf'   => { '@id' => 'https://everything2.com/#website' },
         'inLanguage' => 'en-US'
@@ -183,12 +232,10 @@ sub json_ld {
         };
 
         # Add dates if available
-        if ( $node->can('createtime') && $node->createtime ) {
-            $article_schema->{datePublished} = $node->createtime;
-        }
-        if ( $node->can('updated') && $node->updated ) {
-            $article_schema->{dateModified} = $node->updated;
-        }
+        my $published = $self->published_time;
+        my $edited    = $self->APP->iso_date_if_known( $node->NODEDATA->{edittime} );
+        $article_schema->{datePublished} = $published if $published;
+        $article_schema->{dateModified}  = $edited if $edited && ( !$published || $edited gt $published );
 
         push @json_ld_items, $article_schema;
         $webpage_schema->{mainEntity} = { '@id' => $canonical_url . '#article' };
@@ -236,9 +283,8 @@ sub json_ld {
         }
 
         # Add dates if available
-        if ( $node->can('createtime') && $node->createtime ) {
-            $collection_schema->{dateCreated} = $node->createtime;
-        }
+        my $created = $self->APP->iso_date_if_known( $node->createtime );
+        $collection_schema->{dateCreated} = $created if $created;
 
         push @json_ld_items, $collection_schema;
         $webpage_schema->{mainEntity} = { '@id' => $canonical_url . '#collection' };
@@ -257,7 +303,7 @@ sub json_ld {
 sub as_hashref {
     my ($self) = @_;
     return {
-        title       => $self->pagetitle,
+        title       => $self->head_title,
         canonical   => $self->canonical_url,
         description => $self->metadescription,
         robots      => $self->robots_index . ',' . $self->robots_follow,

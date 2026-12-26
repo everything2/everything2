@@ -352,12 +352,12 @@ The **URL-pattern resolution lives in React's client router**, not here. React p
 * **Content** — per-node: `contentData` (the node body), `node`, `nodetype`, `nodeCategories`, …
 * **`contentData.type`** — the **rendering key**: React's `DocumentComponent` maps it to the view component (e.g. `e2node`, `user`, `welcome_to_everything`, `collaborationEdit`). `None`/absent means the node has no React view for that displaytype.
 * **`meta`** — the page `<head>` metadata, so the React app can set the title / canonical / Open Graph / structured data on **client-side navigation** (where there's no server render to emit it). Produced by `Everything::PageMetadata` — the *same* producer `Everything::HTMLShell` renders the server `<head>` from, so the two never diverge. Shape:
-  * `title` — raw (entity-decoded) page title; the consumer encodes.
-  * `canonical` — absolute canonical URL.
+  * `title` — the raw (entity-decoded) document title, e.g. `tea by dannye - Everything2` for a writeup or `Cool Archive - Everything2`; the consumer encodes. The heading on the page is the node's own title.
+  * `canonical` — absolute canonical URL, the same address the sitemap and our links use (`Everything::Application::canonical_path`); the site root for the front pages.
   * `description` — meta description.
-  * `robots` — e.g. `index,follow`.
-  * `og` — `{ type (`article`|`website`), url, title, description, site_name, published_time? }`.
-  * `twitter` — `{ card, title, description }`.
+  * `robots` — `index,follow`, or `noindex,follow` for the search results page, Permission Denied and profiles of members who haven't written anything.
+  * `og` — `{ type (`article`|`website`), url, title, description, site_name, image: { url, width, height, alt }, published_time? }`. Dates are ISO 8601, in UTC.
+  * `twitter` — `{ card, title, description, image }`.
   * `jsonLd` — the schema.org structured-data object (`@context` + `@graph`: WebSite + WebPage, plus Article/BreadcrumbList for writeups/e2nodes and CollectionPage for categories). The consumer serializes it into a `<script type="application/ld+json">`.
 
 **Type contract:** the payload is type-normalized — integer ids (`node_id`, `user_id`, …) are real integers, never strings (#4152/#4108). The same normalization runs at the single source (`buildNodeInfoStructure`), so the inline page render and this endpoint are byte-for-byte equivalent. Captured fixtures (`react/__fixtures__/pagestate/`) are snapshots of this endpoint; `tools/capture-pagestate-fixtures.sh` regenerates them (supports `E2_LOGIN_USER`/`E2_LOGIN_PASS` for authed views).
