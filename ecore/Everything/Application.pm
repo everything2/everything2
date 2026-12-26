@@ -2192,7 +2192,9 @@ sub escape
 	my ($this) = shift;
 	my ($esc) = @_;
 
-	$esc =~ s/(\W)/sprintf("%%%02x",ord($1))/ge;
+	# Two hex digits is all getVarHashFromStringFast reads back, so a character that needs more
+	# (a curly quote, a dash, an emoji) stays as it is, as letters in other alphabets always have
+	$esc =~ s/(\W)/ord($1) < 256 ? sprintf("%%%02x",ord($1)) : $1/ge;
 	
 	return $esc;
 }
@@ -6914,10 +6916,13 @@ sub writeup_edittime
 
 # Public URL of a homenode image from the user's imgsrc ("/name", or "/name?v=<upload time>"
 # since #4643: the version changes the URL on each upload so browsers don't keep the old one).
+# The oldest hold the path it was uploaded to, "images/userincoming/name.jpg", but the picture is
+# stored under the name alone.
 sub homenode_image_url
 {
   my ($this, $imgsrc) = @_;
   return '' unless defined $imgsrc && length $imgsrc;
+  $imgsrc =~ s{\Aimages/(?:.*/)?([^/]+)\.\w+\z}{$1};
   $imgsrc = "/$imgsrc" unless $imgsrc =~ m{^/};
   return 'https://s3-us-west-2.amazonaws.com/' . $this->{conf}->homenode_image_host . $imgsrc;
 }
@@ -9408,7 +9413,7 @@ sub getGravatarMD5
 
   my $default_email = "$$user{title}\@chat.everything2.com";
   my $email = $self->{db}->sqlSelect("setting_value", "uservars",
-    "user_id = $$user{user_id} AND setting_name = 'gravatar_email'");
+    "user_id = " . int($$user{node_id}) . " AND setting_name = 'gravatar_email'");
 
   $email = $default_email unless defined $email;
   $email = lc $email;

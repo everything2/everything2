@@ -1,4 +1,10 @@
 import React from 'react'
+import LinkNode from '../LinkNode'
+
+// A past year's page. Never a bare "?year=": the page's base address sends guests to the front page.
+const YearLink = ({ year, className }) => (
+  <LinkNode type="superdoc" title="Historical Iron Noder Stats" titleAttr={`November ${year}`} params={{ year }} display={year} className={className} style={{}} />
+)
 
 const STATE_COPY = {
   no_group: 'Unable to find a list of iron noders.'
@@ -42,7 +48,7 @@ const IronNoderProgress = ({ data }) => {
           <div className="iron-noder__year-selector">
             <p>Available years:</p>
             {available_years.map(y => (
-              <a key={y} href={`?year=${y}`} className="iron-noder__year-link">{y}</a>
+              <YearLink key={y} year={y} className="iron-noder__year-link" />
             ))}
           </div>
         )}
@@ -78,13 +84,7 @@ const IronNoderProgress = ({ data }) => {
         <div className="iron-noder__year-selector">
           <span className="iron-noder__year-label">View other years: </span>
           {available_years.map(y => (
-            <a
-              key={y}
-              href={`?year=${y}`}
-              className={`iron-noder__year-link ${y === year ? 'iron-noder__year-link--active' : ''}`}
-            >
-              {y}
-            </a>
+            <YearLink key={y} year={y} className={`iron-noder__year-link ${y === year ? 'iron-noder__year-link--active' : ''}`} />
           ))}
         </div>
       )}

@@ -37,8 +37,8 @@ const REPORT_LABELS = {
     extended_title: "Writeups post-2001 that don't have any links in them"
   },
   editing_e2nodes_with_duplicate_titles: {
-    title: 'Writeups with titles that only differ by case',
-    extended_title: 'Writeups that only differ by case'
+    title: 'E2nodes with the same title',
+    extended_title: 'E2nodes with the same title, or titles that only differ by case'
   }
 };
 const LIST_DESCRIPTION = 'These jobs are run on a 24 hour basis and cached in the database. They show user-submitted content that is in need of repair.';

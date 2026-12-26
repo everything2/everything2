@@ -22,6 +22,14 @@ use Everything::Application;
 
 initEverything('development-docker');
 
+my %made;
+END {
+    for my $id (values %made) {
+        $DB->nukeNode($DB->getNodeById($id, 'force'), -1, 1);
+        $DB->sqlDelete('tomb', "node_id=$id");
+    }
+}
+
 my $built;
 {
     no warnings 'redefine';
@@ -60,5 +68,22 @@ for my $name (sort keys %$generators) {
         is(eval { JSON->new->canonical->encode(JSON->new->decode($json)) }, $json, '... and read back the same');
     };
 }
+
+subtest 'e2nodes that share a title' => sub {
+    my $root = $DB->getNode('root', 'user');
+    my $type = $DB->getType('e2node');
+    my $name = "T316 shared title $$";
+    %made = map { $_ => $DB->insertNode("$name $_", $type, $root, {}, 1) } qw(first case same accent alone);
+    my %title = (first => "$name \x{e9}a", case => uc "$name \x{e9}a", same => "$name \x{e9}a", accent => "$name ea", alone => "$name b");
+    utf8::upgrade($_) for values %title;    # as text read from a request is
+    # insertNode won't make a duplicate, so give them their titles afterwards
+    $DB->sqlUpdate('node', { title => $title{$_} }, "node_id=$made{$_}") for keys %made;
+
+    $built = {};
+    $generators->{editing_e2nodes_with_duplicate_titles}->new->generate;
+    my %listed = map { $_ => 1 } @{ $built->{editing_e2nodes_with_duplicate_titles} };
+    ok($listed{ $made{$_} }, "$_: listed") for qw(first case same);
+    ok(!$listed{ $made{$_} }, "$_: not listed") for qw(accent alone);
+};
 
 done_testing();

@@ -169,4 +169,11 @@ ok( $APP->can_add_to_category( $m, $public ) && $APP->can_add_to_category( $m, $
 ok( !$APP->can_add_to_category( $m, $newbies ), "  not someone else's" );
 ok( !$APP->can_add_to_category( $n, $newbies ), '  not even your own, below Level 2' );
 
+# A title made only of characters titles can't have is no title (#840)
+for my $title ( '[]', '?', ' <|> ', '' ) {
+    my $made = category_api( $member, 'POST', 'create', { title => $title } );
+    ok( !$made->{success}, "no category is made called '$title'" );
+    is( $made->{error}, 'title is required', '  and it says why' );
+}
+
 done_testing();

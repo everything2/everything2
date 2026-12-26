@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
 import { renderE2Content } from '../Editor/E2HtmlSanitizer';
+import LinkNode from '../LinkNode';
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
 
 /**
@@ -11,6 +12,8 @@ import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
  * reading nextweblog off the URL; the older/newer nav refetches IN PLACE (no reload) via
  * history.pushState. Admin/owner removal still DELETEs /api/weblog/:weblog_id/:node_id.
  */
+const PAGE_TITLE = 'News for noders. Stuff that matters.';
+
 const paramsFromUrl = () => ({ nextweblog: urlParams().text('nextweblog') });
 
 const NewsForNoders = () => {
@@ -117,15 +120,13 @@ const NewsForNoders = () => {
         {Boolean(has_newer || has_older) && (
           <div className="news-for-noders__nav">
             {Boolean(has_newer) && (
-              <a href={`?nextweblog=${next_newer}`} onClick={(e) => { e.preventDefault(); load({ nextweblog: next_newer }, { push: true }); }} className="news-for-noders__nav-link">
-                &larr; newer
-              </a>
+              <LinkNode type="superdoc" title={PAGE_TITLE} params={{ nextweblog: next_newer }} display={<>&larr; newer</>} className="news-for-noders__nav-link" style={{}}
+                onClick={(e) => { e.preventDefault(); load({ nextweblog: next_newer }, { push: true }); }} />
             )}
             {Boolean(has_newer && has_older) && <span className="news-for-noders__separator"> | </span>}
             {Boolean(has_older) && (
-              <a href={`?nextweblog=${next_older}`} onClick={(e) => { e.preventDefault(); load({ nextweblog: next_older }, { push: true }); }} className="news-for-noders__nav-link">
-                older &rarr;
-              </a>
+              <LinkNode type="superdoc" title={PAGE_TITLE} params={{ nextweblog: next_older }} display={<>older &rarr;</>} className="news-for-noders__nav-link" style={{}}
+                onClick={(e) => { e.preventDefault(); load({ nextweblog: next_older }, { push: true }); }} />
             )}
           </div>
         )}
