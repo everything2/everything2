@@ -3,6 +3,7 @@ use Everything::SecurityLog qw(:events);
 
 use Moose;
 extends 'Everything::API';
+with 'Everything::Roles::Bestow';
 
 =head1 Everything::API::teddybear
 
@@ -116,8 +117,8 @@ sub hug
             });
         }
 
-        # Grant GP
-        $APP->adjustGP($target_user, $gp_amount);
+        # Grant GP, unless they've opted out of it
+        my $gp = $APP->adjustGP($target_user, $gp_amount) ? $gp_amount : 0;
 
         # Increase karma
         $target_user->{karma} += 1;
@@ -126,7 +127,7 @@ sub hug
         # Security log
         $APP->securityLog(SECLOG_SUPERBLESS,
             $USER,
-            "$USER->{title} hugged $target_user->{title} using the [Giant Teddy Bear suit] for $gp_amount GP."
+            "$USER->{title} hugged $target_user->{title} using the [Giant Teddy Bear suit] for $gp GP."
         );
 
         # Check for karma achievements
@@ -135,8 +136,10 @@ sub hug
         push @results, {
             username => $target_user->{title},
             success => 1,
-            amount => $gp_amount,
-            message => "User $target_user->{title} was given $gp_amount GP"
+            amount => $gp,
+            message => $gp
+                ? "User $target_user->{title} was given $gp GP"
+                : "User $target_user->{title} was hugged. " . $self->gp_opted_out($target_user)
         };
     }
 

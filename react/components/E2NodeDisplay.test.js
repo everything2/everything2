@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react'
 import E2NodeDisplay from './E2NodeDisplay'
+import { loadWriteupEditor } from './LazyWriteupEditor'
 
 // Mock WriteupDisplay
 jest.mock('./WriteupDisplay', () => {
@@ -34,6 +35,9 @@ jest.mock('./E2NodeToolsModal', () => {
 jest.mock('./Layout/GoogleAds', () => ({
   InContentAd: ({ show }) => show ? <div data-testid="in-content-ad">Ad</div> : null
 }))
+
+// The editor is downloaded when needed; have it here, so it shows at once
+beforeAll(() => loadWriteupEditor())
 
 describe('E2NodeDisplay Component', () => {
   const mockE2Node = {

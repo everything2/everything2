@@ -1,7 +1,7 @@
 #!/usr/bin/perl -w
 # Everything::API::oracle -- POST /api/oracle/setvar (#4405). The admin "set an
 # arbitrary var on an arbitrary user" action used to run as a side effect in
-# Everything::Page::the_oracle's buildReactData (query params -> setVars on
+# The Oracle's page (query params -> setVars on
 # ANOTHER user during render). It now lives here, admin-gated. Tests the gate,
 # validation, user-not-found, and the actual var write (with cleanup).
 use strict;

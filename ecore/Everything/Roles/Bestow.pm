@@ -45,6 +45,12 @@ sub webster_payload {
 
 # --- shared bless-write -----------------------------------------------------
 
+# What to say about a member whose GP doesn't change, because they've opted out of it
+sub gp_opted_out {
+    my ($self, $target) = @_;
+    return "$target->{title} has opted out of the GP system";
+}
+
 # Bump a recipient's karma by $delta, persist it, and run the karma achievement check -- the
 # shared "bless a recipient's karma" write behind superbless grant_gp/grant_xp and the
 # websterbless thank-you (#4500). $delta of 0 is a no-op (matches the old `if $signum != 0`

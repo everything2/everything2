@@ -1,24 +1,41 @@
 import React, { useState } from 'react'
 import { formatShortDate } from '../../utils/dateFormat'
 import LinkNode from '../LinkNode'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
+
+const SORT_OPTIONS = [
+  { value: '0', label: '(no sorting)' },
+  { value: 'nameA', label: 'title, ascending (ABC)' },
+  { value: 'nameD', label: 'title, descending (ZYX)' },
+  { value: 'createA', label: 'create time, ascending (oldest first)' },
+  { value: 'createD', label: 'create time, descending (newest first)' }
+]
 
 /**
  * TheCatwalk - Complete stylesheet browser
  * Styles in CSS: .catwalk__*
  *
  * Displays all stylesheets on E2 with sorting, filtering by author,
- * and pagination. Users can test different themes.
+ * and pagination. Users can test different themes. The sort, filter and page are in the
+ * address: ?ListNodesOfType_Sort=, ?filter_user=, ?filter_user_not= and ?next=.
  */
-const TheCatwalk = ({ data }) => {
-  const {
-    stylesheets = [],
-    current_style,
-    has_custom_style,
-    pagination = {},
-    sort_options = [],
-    current_sort,
-    filter = {}
-  } = data || {}
+const TheCatwalk = () => {
+  const params = urlParams()
+  const { data, error } = usePageData('/api/the_catwalk', {
+    ListNodesOfType_Sort: params.text('ListNodesOfType_Sort'),
+    filter_user: params.text('filter_user'),
+    filter_user_not: params.flag('filter_user_not'),
+    next: params.text('next')
+  })
+
+  if (error) return <div className="catwalk"><p>{error}</p></div>
+  if (!data) return <div className="catwalk"><p>Loading...</p></div>
+  return <StylesheetBrowser data={data} />
+}
+
+const StylesheetBrowser = ({ data }) => {
+  const { stylesheets, current_style, has_custom_style, pagination, current_sort, filter } = data
 
   const handleClearStyle = async (e) => {
     e.preventDefault()
@@ -38,9 +55,9 @@ const TheCatwalk = ({ data }) => {
   }
 
   // Local state for form
-  const [sortValue, setSortValue] = useState(current_sort || '0')
-  const [filterUser, setFilterUser] = useState(filter.user_name || '')
-  const [filterUserNot, setFilterUserNot] = useState(filter.is_not || false)
+  const [sortValue, setSortValue] = useState(current_sort)
+  const [filterUser, setFilterUser] = useState(filter.user_name)
+  const [filterUserNot, setFilterUserNot] = useState(filter.is_not)
 
   // Date validity + UTC-aware formatting delegate to shared utility.
   // MySQL zero-date ("0000-00-00 00:00:00") and ISO epoch-0 both return null.
@@ -69,19 +86,7 @@ const TheCatwalk = ({ data }) => {
     return years === 1 ? '1 year ago' : `${years} years ago`
   }
 
-  // Build pagination links with current params
-  const buildPageUrl = (newOffset) => {
-    const params = new URLSearchParams()
-    params.set('next', newOffset)
-    if (filterUser) {
-      params.set('filter_user', filterUser)
-      if (filterUserNot) params.set('filter_user_not', '1')
-    }
-    params.set('fetch', '1')
-    return `?${params.toString()}`
-  }
-
-  const { offset = 0, limit = 100, total = 0 } = pagination
+  const { offset, limit, total } = pagination
   const showingStart = offset + 1
   const showingEnd = Math.min(offset + stylesheets.length, total)
   const hasPrev = offset > 0
@@ -134,7 +139,7 @@ const TheCatwalk = ({ data }) => {
             onChange={(e) => setSortValue(e.target.value)}
             className="catwalk__select"
           >
-            {sort_options.map(opt => (
+            {SORT_OPTIONS.map(opt => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
             ))}
           </select>
@@ -237,7 +242,7 @@ const TheCatwalk = ({ data }) => {
         <div className="catwalk__pagination">
           <div>
             {hasPrev ? (
-              <a href={buildPageUrl(offset - limit)} className="catwalk__nav-btn">
+              <a href={hrefWithParams({ next: Math.max(offset - limit, 0) })} className="catwalk__nav-btn">
                 ← Previous {limit}
               </a>
             ) : (
@@ -251,7 +256,7 @@ const TheCatwalk = ({ data }) => {
 
           <div>
             {hasNext ? (
-              <a href={buildPageUrl(offset + limit)} className="catwalk__nav-btn">
+              <a href={hrefWithParams({ next: offset + limit })} className="catwalk__nav-btn">
                 Next {Math.min(limit, total - offset - limit)} →
               </a>
             ) : (

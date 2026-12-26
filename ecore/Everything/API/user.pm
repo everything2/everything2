@@ -10,9 +10,9 @@ sub route {
   my ($self, $REQUEST, $extra) = @_;
   my $method = lc($REQUEST->request_method());
 
-  # GET /api/user/sanctity?username=<name>
-  if ($extra eq 'sanctity' && $method eq 'get') {
-    return $self->sanctity($REQUEST);
+  # GET /api/user/karma and /api/user/sanctity, with ?username=<name> for admins
+  if (($extra eq 'karma' || $extra eq 'sanctity') && $method eq 'get') {
+    return $self->trinkets($REQUEST, $extra);
   }
 
   # GET /api/user/available/<username>
@@ -49,49 +49,44 @@ sub route {
   return $self->$method($REQUEST);
 }
 
-sub sanctity {
-  my ($self, $REQUEST) = @_;
+=head2 GET /api/user/karma, GET /api/user/sanctity
+
+How many golden (karma) or silver (sanctity) trinkets a member has: your own, or for an admin
+the ones of the member in C<?username=>. Members only.
+
+Response: { success, username, node_id, karma } (or sanctity)
+
+=cut
+
+sub trinkets {
+  my ($self, $REQUEST, $kind) = @_;
 
   my $user = $REQUEST->user;
-  my $APP = $self->APP;
-  my $DB = $self->DB;
+  my $username = $REQUEST->param('username') // '';
 
-  # Admin-only endpoint
-  unless ($user->is_admin) {
-    return [$self->HTTP_OK, {
-      success => 0,
-      error => 'Admin access required'
-    }];
+  if ($user->is_guest) {
+    return [$self->HTTP_OK, { success => 0, error => 'Login required' }];
   }
 
-  # Get username parameter
-  my $username = $REQUEST->param('username');
-  unless ($username) {
-    return [$self->HTTP_OK, {
-      success => 0,
-      error => 'Username parameter required'
-    }];
-  }
+  my $target_user = $user;
+  if (length $username) {
+    unless ($user->is_admin) {
+      return [$self->HTTP_OK, { success => 0, error => 'Admin access required' }];
+    }
 
-  # Look up user
-  my $target_user = $DB->getNode($username, 'user');
-  unless ($target_user) {
-    # Try with underscores converted to spaces
-    $username =~ s/_/ /g;
-    $target_user = $DB->getNode($username, 'user');
-  }
-
-  unless ($target_user) {
-    return [$self->HTTP_OK, {
-      success => 0,
-      error => "User '$username' not found"
-    }];
+    # A name from an address may have underscores for its spaces
+    $target_user = $self->APP->node_by_name($username, 'user')
+      || $self->APP->node_by_name($username =~ s/_/ /gr, 'user');
+    unless ($target_user) {
+      return [$self->HTTP_OK, { success => 0, state => 'no_such_user', error => "User '$username' not found" }];
+    }
   }
 
   return [$self->HTTP_OK, {
     success => 1,
-    username => $target_user->{title},
-    sanctity => int($target_user->{sanctity} || 0)
+    username => $target_user->title,
+    node_id => int($target_user->node_id),
+    $kind => int($target_user->$kind)
   }];
 }
 

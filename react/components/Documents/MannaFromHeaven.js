@@ -1,11 +1,18 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
- * Manna from Heaven - Staff writeup activity
+ * Manna from Heaven - Staff writeup activity over the last ?days=
  * Styles in CSS: .manna-from-heaven__*
  */
-const MannaFromHeaven = ({ data }) => {
+const MannaFromHeaven = () => {
+  const { data, error } = usePageData('/api/manna_from_heaven', { days: urlParams().text('days') })
+
+  if (error) return <div className="manna-from-heaven"><p>{error}</p></div>
+  if (!data) return <div className="manna-from-heaven"><p>Loading...</p></div>
+
   const { writeups, numdays } = data
 
   // Calculate totals

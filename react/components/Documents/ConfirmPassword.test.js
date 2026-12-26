@@ -1,136 +1,120 @@
 import React from 'react'
-import { render, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import ConfirmPassword from './ConfirmPassword'
-import fixture from '../../__fixtures__/pagestate/confirm_password.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('ConfirmPassword (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<ConfirmPassword data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<ConfirmPassword data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// #4511: the server (Page + API) ships only { state } (+ backend links); React owns the copy.
-describe('ConfirmPassword state copy (owned by React)', () => {
-  it('login_required: derives the prompt from action, with no server-shipped copy', () => {
-    const { container } = render(<ConfirmPassword data={{ state: 'login_required', username: 'alice', action: 'activate' }} />)
-    expect(container.textContent).toMatch(/Please log in with your username and password to activate your account/)
-    expect(container.querySelector('form')).toBeTruthy()
-  })
+afterEach(() => { delete global.fetch; openAt() })
 
-  it('missing_params: renders the email guidance', () => {
-    const { container } = render(<ConfirmPassword data={{ state: 'missing_params' }} />)
-    expect(container.textContent).toMatch(/click on or copy and paste the link from the email/i)
+const LINK = '?user=alice&token=tok%2F123&action=activate&expiry=1799999999'
+
+// The page behind an emailed link: what confirm_link says of it, and what confirm answers
+const open = (search, link, confirm) => {
+  openAt(search)
+  const fetch = mockApi({ '/api/users/confirm_link': link, '/api/users/confirm': confirm })
+  const view = render(<ConfirmPassword />)
+  return {
+    ...view,
+    asked: () => fetch.mock.calls.map(([url]) => url),
+    submitted: () => JSON.parse(fetch.mock.calls.find(([url]) => url === '/api/users/confirm')[1].body)
+  }
+}
+
+describe('ConfirmPassword: what the link opens', () => {
+  it('asks about the link without passing its token on, then offers the form', async () => {
+    const { container, asked } = open(LINK, { success: 1, state: 'login_required' })
+    expect(container.textContent).toBe('Loading...')
+    expect(await screen.findByText('Please log in with your username and password to activate your account:')).toBeInTheDocument()
+    expect(asked()).toEqual(['/api/users/confirm_link?user=alice&action=activate&expiry=1799999999'])
+    expect(container.querySelector('input[name="user"]')).toHaveValue('alice')
+    expect(screen.getByRole('button', { name: 'activate' })).toBeDisabled()
   })
 
-  it('invalid_action: renders the invalid-action copy', () => {
-    const { container } = render(<ConfirmPassword data={{ state: 'invalid_action' }} />)
-    expect(container.textContent).toMatch(/Invalid action\./)
+  it.each(['', '?user=alice&action=activate', '?token=x&action=activate', '?user=alice&token=x'])(
+    'an incomplete link (%s) gets the email guidance, asking nothing', (search) => {
+      const { container, asked } = open(search)
+      expect(container.textContent).toMatch(/click on or copy and paste the link from the email/i)
+      expect(asked()).toEqual([])
+    })
+
+  it.each([
+    ['invalid_action', {}, 'Invalid action.', null],
+    ['expired', { renewLink: '/node/5' }, 'This link has expired. But you can get a new one.', '/node/5'],
+    ['no_user', { signupLink: '/node/9' }, 'The account you are trying to activate does not exist. But you can create a new one.', '/node/9'],
+    ['locked', {}, "We're sorry, but we don't accept new users from the IP address you used to create this account. Please get in touch with us if you think this is a mistake.", null],
+  ])('%s says so', async (state, links, text, href) => {
+    const { container } = open(LINK, { success: 1, state, ...links })
+    await waitFor(() => expect(container.querySelector('.confirm-password__error')).not.toBeNull())
+    expect(container.textContent.trim()).toBe(text)
+    if (href) expect(container.querySelector('a')).toHaveAttribute('href', href)
+    expect(container.querySelector('form')).toBeNull()
   })
 
-  it('expired: renders the expired copy plus the backend-supplied renew link', () => {
-    const { container } = render(<ConfirmPassword data={{ state: 'expired', renewLink: '/node/5' }} />)
-    expect(container.textContent).toMatch(/This link has expired/)
-    const a = container.querySelector('a[href="/node/5"]')
-    expect(a).toBeTruthy()
-    expect(a.textContent).toBe('get a new one')
-  })
-
-  it('no_user: renders the no-account copy plus the backend-supplied signup link', () => {
-    const { container } = render(<ConfirmPassword data={{ state: 'no_user', signupLink: '/node/9' }} />)
-    expect(container.textContent).toMatch(/account you are trying to activate does not exist/i)
-    expect(container.querySelector('a[href="/node/9"]')).toBeTruthy()
-  })
-
-  it('locked: renders the IP-lock copy', () => {
-    const { container } = render(<ConfirmPassword data={{ state: 'locked' }} />)
-    expect(container.textContent).toMatch(/don't accept new users from the IP address/i)
+  it('still offers the form when it cannot find out: confirm checks the link again', async () => {
+    const { container } = open(LINK, undefined)
+    await waitFor(() => expect(container.querySelector('form')).not.toBeNull())
+    expect(container.textContent).toMatch(/Please log in with your username and password to activate/)
   })
 })
 
 // op=login retired -> POST /api/users/confirm (#4335 Phase 3)
-describe('ConfirmPassword confirm flow (/api/users/confirm)', () => {
-  const baseData = {
-    state: 'login_required', username: 'alice', action: 'activate',
-    token: 'tok123', expiry: '1799999999', prompt: 'Please log in',
+describe('ConfirmPassword: logging in', () => {
+  const ready = async (confirm, search = LINK) => {
+    const page = open(search, { success: 1, state: 'login_required' }, confirm)
+    await waitFor(() => expect(page.container.querySelector('form')).not.toBeNull())
+    const submit = (password) => {
+      const box = page.container.querySelector('input[type="password"]')
+      if (password) fireEvent.change(box, { target: { value: password } })
+      fireEvent.submit(box.form)
+    }
+    return { ...page, submit }
   }
 
-  let originalLocation
-  beforeEach(() => {
-    originalLocation = window.location
-    delete window.location
-    window.location = { href: '' }
-  })
-  afterEach(() => {
-    window.location = originalLocation
-    jest.restoreAllMocks()
-  })
-
-  it('submits to /api/users/confirm and redirects into the logged-in page on success', async () => {
-    global.fetch = jest.fn(() => Promise.resolve({
-      ok: true, json: async () => ({
-        success: 1, state: 'success_activate',
-        message: 'Your account has been activated and you have been logged in.',
-        profileUrl: '/node/42',
-      }),
-    }))
-    const { container } = render(<ConfirmPassword data={baseData} />)
-    const pw = container.querySelector('input[type="password"]')
-    fireEvent.change(pw, { target: { value: 'hunter2' } })
-    fireEvent.submit(pw.closest('form'))
-
-    await waitFor(() => expect(global.fetch).toHaveBeenCalled())
-    const [url, opts] = global.fetch.mock.calls[0]
-    expect(url).toBe('/api/users/confirm')
-    expect(JSON.parse(opts.body)).toEqual({
-      username: 'alice', passwd: 'hunter2', token: 'tok123',
-      action: 'activate', expiry: '1799999999',
-    })
-    // Redirects to the profile (logged-in chrome), not a manual refresh
+  it('sends the link and password, and goes to the profile once activated', async () => {
+    const { submit, submitted } = await ready({ success: 1, state: 'success_activate', profileUrl: '/node/42' })
+    submit('hunter2')
     await waitFor(() => expect(window.location.href).toBe('/node/42'))
+    expect(submitted()).toEqual({
+      username: 'alice', passwd: 'hunter2', token: 'tok/123', action: 'activate', expiry: '1799999999',
+    })
   })
 
-  it('does not call the API with an empty password', () => {
-    global.fetch = jest.fn()
-    const { container } = render(<ConfirmPassword data={baseData} />)
-    fireEvent.submit(container.querySelector('form'))
-    expect(global.fetch).not.toHaveBeenCalled()
+  it('goes to the front page after a reset', async () => {
+    const { submit } = await ready({ success: 1, state: 'success_reset' }, LINK.replace('activate', 'reset'))
+    submit('hunter2')
+    await waitFor(() => expect(window.location.href).toBe('/'))
   })
 
-  it('renders the error when confirm fails', async () => {
-    global.fetch = jest.fn(() => Promise.resolve({
-      ok: true, json: async () => ({
-        success: 0, state: 'login_required',
-        error: 'Password or link invalid. Please try again.',
-      }),
-    }))
-    const { container, getByText } = render(<ConfirmPassword data={baseData} />)
-    const pw = container.querySelector('input[type="password"]')
-    fireEvent.change(pw, { target: { value: 'wrong' } })
-    fireEvent.submit(pw.closest('form'))
-    await waitFor(() => getByText(/link invalid/i))
+  it('sends nothing without a password', async () => {
+    const { submit, asked } = await ready({})
+    submit('')
+    expect(asked()).toHaveLength(1)
+  })
+
+  it('stays on the form when the password or link is wrong', async () => {
+    const { submit, container } = await ready({ success: 0, state: 'login_required' })
+    submit('wrong')
+    expect(await screen.findByText('Password or link invalid. Please try again.')).toBeInTheDocument()
+    expect(container.querySelector('input[type="password"]')).toHaveValue('wrong')
+  })
+
+  it('says when the link ran out while the form was open', async () => {
+    const { submit, container } = await ready({ success: 0, state: 'expired' })
+    submit('hunter2')
+    expect(await screen.findByText(/This link has expired/)).toBeInTheDocument()
+    expect(container.querySelector('form')).toBeNull()
+  })
+
+  it('says when the request fails', async () => {
+    const { submit } = await ready(undefined)
+    submit('hunter2')
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument()
   })
 
   it('includes expires when "stay logged in" is checked', async () => {
-    global.fetch = jest.fn(() => Promise.resolve({
-      ok: true, json: async () => ({ success: 1, state: 'success_reset', message: 'done' }),
-    }))
-    const { container } = render(<ConfirmPassword data={{ ...baseData, action: 'reset' }} />)
-    fireEvent.change(container.querySelector('input[type="password"]'), { target: { value: 'newpw' } })
+    const { submit, submitted, container } = await ready({ success: 1, state: 'success_reset' })
     fireEvent.click(container.querySelector('input[type="checkbox"]'))
-    fireEvent.submit(container.querySelector('form'))
-    await waitFor(() => expect(global.fetch).toHaveBeenCalled())
-    expect(JSON.parse(global.fetch.mock.calls[0][1].body).expires).toBe('+10y')
+    submit('newpw')
+    await waitFor(() => expect(window.location.href).toBe('/'))
+    expect(submitted().expires).toBe('+10y')
   })
 })

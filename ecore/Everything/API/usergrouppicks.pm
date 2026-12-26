@@ -120,6 +120,8 @@ sub unlink_node {
         { removedby_user => $USER_DATA->{user_id} },
         "weblog_id='$weblog_id' AND to_node='$node_id'"
     );
+    return [$self->HTTP_OK, {success => 0, error => 'That node is not linked to this group'}]
+        unless $result > 0;
 
     return [$self->HTTP_OK, {
         success => 1,

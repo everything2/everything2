@@ -11,7 +11,9 @@ import { useWriteuptypes, usePublishAsOptions } from '../hooks/usePublishDraft';
 import { fetchWithErrorReporting } from '../utils/reportClientError';
 import { decodeHtmlEntities } from '../utils/textUtils';
 import { parseDraftTitle, isLogTitle, suggestWriteuptype } from '../utils/publishDefaults';
+import { storedEditorMode } from '../utils/editorMode';
 import PublishAsPicker from './PublishAsPicker';
+import WriteupEditorHeader from './WriteupEditorHeader';
 import './Editor/E2Editor.css';
 import setEditorContent, { loadEditorContent, prepareEditorContent } from './Editor/setEditorContent';
 
@@ -24,6 +26,9 @@ import setEditorContent, { loadEditorContent, prepareEditorContent } from './Edi
  * - Autosave (creates draft on first keystroke, saves every 3 seconds)
  * - Publish button (converts draft to writeup)
  * - Inline display (no navigation away from page)
+ *
+ * Pages in the main bundle show it through LazyWriteupEditor, which downloads it when needed. While
+ * that happens WriteupEditorPlaceholder stands in, so a change to the layout here goes there too.
  *
  * Props:
  * - e2nodeId: The parent e2node ID
@@ -39,17 +44,6 @@ import setEditorContent, { loadEditorContent, prepareEditorContent } from './Edi
  * - onSave: Callback after successful save (for edit mode)
  * - onCancel: Callback when editor is cancelled
  */
-
-// Get initial editor mode from localStorage (same preference as E2 Editor Beta)
-const getInitialEditorMode = () => {
-  try {
-    const stored = localStorage.getItem('e2_editor_mode');
-    if (stored === 'html') return 'html';
-  } catch (e) {
-    // localStorage may not be available
-  }
-  return 'rich';
-};
 
 const InlineWriteupEditor = ({
   e2nodeId,
@@ -85,7 +79,7 @@ const InlineWriteupEditor = ({
     [initialContent]
   )
 
-  const [editorMode, setEditorMode] = useState(getInitialEditorMode); // 'rich' or 'html'
+  const [editorMode, setEditorMode] = useState(storedEditorMode); // 'rich' or 'html'
   const [htmlContent, setHtmlContent] = useState(normalizedInitialContent);
   const [draftId, setDraftId] = useState(initialDraftId);
   const [saveStatus, setSaveStatus] = useState('saved'); // 'saved', 'saving', 'unsaved'
@@ -771,25 +765,17 @@ const InlineWriteupEditor = ({
   return (
     <div className="inline-editor">
       {/* Editor header - title and mode toggle */}
-      <div className="inline-editor-header">
-        {/* Title section */}
-        <div>
-          <h3 className="inline-editor-title">
-            {writeupId
-              ? (isOwnWriteup ? 'Editing your writeup' : `Editing ${writeupAuthor}'s writeup`)
-              : draftAuthor
-                ? `Editing ${draftAuthor}'s draft`
-                : (initialDraftId ? 'Continue your draft' : 'Add a Writeup')}
-          </h3>
-          {!writeupId && (
-            <span className="inline-editor-subtitle">
-              to "{decodeHtmlEntities(e2nodeTitle)}"
-            </span>
-          )}
-        </div>
+      <WriteupEditorHeader
+        e2nodeTitle={e2nodeTitle}
+        draftId={initialDraftId}
+        writeupId={writeupId}
+        writeupAuthor={writeupAuthor}
+        isOwnWriteup={isOwnWriteup}
+        draftAuthor={draftAuthor}
+      >
         {/* Mode toggle - uses shared component */}
         <EditorModeToggle mode={editorMode} onToggle={handleModeToggle} />
-      </div>
+      </WriteupEditorHeader>
 
       {/* Error message */}
       {errorMessage && (

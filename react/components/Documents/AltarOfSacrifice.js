@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import ConfirmActionModal from '../ConfirmActionModal'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * AltarOfSacrifice - Admin tool to remove writeups from a user.
@@ -8,30 +10,25 @@ import ConfirmActionModal from '../ConfirmActionModal'
  * Workflow:
  * 1. Enter a username
  * 2. View their writeups with checkboxes (checked = to be removed)
- * 3. Submit to remove checked writeups using the remove opcode
+ * 3. Submit to remove checked writeups (POST /api/admin/remove_writeups)
  *
- * Editor-only tool. Uses existing remove opcode for actual deletion.
+ * Editor-only tool. ?author= and ?page= say whose writeups to list.
  */
-const AltarOfSacrifice = ({ data }) => {
-  const {
-    access_denied,
-    step,
-    error,
-    author_id,
-    author_name,
-    writeups,
-    total,
-    page,
-    per_page,
-    total_pages
-  } = data
+const AltarOfSacrifice = ({ user }) => {
+  const isEditor = !!user?.editor
+  const params = urlParams()
+  const author = params.text('author')
+  const { data, error } = usePageData(isEditor && author ? '/api/admin/writeups_by' : null, {
+    author,
+    page: params.text('page')
+  })
 
   // Get current page node_id from global state instead of contentData
   const nodeId = window.e2?.node_id
 
   const [reason, setReason] = useState('')
 
-  if (access_denied) {
+  if (!isEditor) {
     return (
       <div className="altar">
         <div className="altar__error-box">
@@ -58,24 +55,24 @@ const AltarOfSacrifice = ({ data }) => {
         </ol>
       </div>
 
-      {step === 'input' && (
+      {(!author || error) && (
         <StepInput nodeId={nodeId} error={error} />
       )}
 
-      {step === 'empty' && (
-        <StepEmpty authorId={author_id} authorName={author_name} />
+      {author && !data && !error && <p>Loading...</p>}
+
+      {data?.author && data.total === 0 && (
+        <StepEmpty authorId={data.author.node_id} authorName={data.author.title} />
       )}
 
-      {step === 'select' && (
+      {data?.author && data.total > 0 && (
         <StepSelect
-          nodeId={nodeId}
-          authorId={author_id}
-          authorName={author_name}
-          writeups={writeups}
-          total={total}
-          page={page}
-          perPage={per_page}
-          totalPages={total_pages}
+          authorId={data.author.node_id}
+          authorName={data.author.title}
+          writeups={data.writeups}
+          total={data.total}
+          page={data.page}
+          totalPages={data.total_pages}
           reason={reason}
           setReason={setReason}
         />
@@ -119,13 +116,11 @@ const StepEmpty = ({ authorId, authorName }) => (
 )
 
 const StepSelect = ({
-  nodeId,
   authorId,
   authorName,
   writeups: listed,
   total,
   page,
-  perPage,
   totalPages,
   reason,
   setReason
@@ -271,7 +266,6 @@ const StepSelect = ({
         {/* Pagination */}
         {totalPages > 1 && (
           <Pagination
-            authorName={authorName}
             page={page}
             totalPages={totalPages}
           />
@@ -333,7 +327,7 @@ const StepSelect = ({
   )
 }
 
-const Pagination = ({ authorName, page, totalPages }) => {
+const Pagination = ({ page, totalPages }) => {
   const pages = []
   for (let i = 1; i <= totalPages; i++) {
     pages.push(i)
@@ -343,7 +337,7 @@ const Pagination = ({ authorName, page, totalPages }) => {
     <div className="altar__pagination">
       {page > 1 && (
         <a
-          href={`?author=${encodeURIComponent(authorName)}&page=${page - 1}`}
+          href={hrefWithParams({ page: page - 1 })}
           className="altar__link"
         >
           &laquo; Previous
@@ -356,7 +350,7 @@ const Pagination = ({ authorName, page, totalPages }) => {
             <strong>{p}</strong>
           ) : (
             <a
-              href={`?author=${encodeURIComponent(authorName)}&page=${p}`}
+              href={hrefWithParams({ page: p })}
               className="altar__link"
             >
               {p}
@@ -367,7 +361,7 @@ const Pagination = ({ authorName, page, totalPages }) => {
       ))}
       {page < totalPages && (
         <a
-          href={`?author=${encodeURIComponent(authorName)}&page=${page + 1}`}
+          href={hrefWithParams({ page: page + 1 })}
           className="altar__link"
         >
           Next &raquo;

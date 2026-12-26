@@ -98,7 +98,7 @@ sub grant_gp
         }
 
         if ($APP->getVars($target_user)->{GPoptout}) {
-            push @results, { username => $target_user->{title}, success => 0, error => $self->_opted_out($target_user) };
+            push @results, { username => $target_user->{title}, success => 0, error => $self->gp_opted_out($target_user) };
             next;
         }
 
@@ -427,8 +427,8 @@ sub fiery_hug
             });
         }
 
-        # Remove GP (penalty)
-        $APP->adjustGP($target_user, -$gp_penalty);
+        # Remove GP (penalty), unless they've opted out of GP
+        my $lost = $APP->adjustGP($target_user, -$gp_penalty) ? $gp_penalty : 0;
 
         # Decrease karma
         $target_user->{karma} -= 1;
@@ -437,23 +437,20 @@ sub fiery_hug
         # Security log
         $APP->securityLog(SECLOG_SUPERBLESS,
             $USER,
-            "$USER->{title} hugged $target_user->{title} using the [Fiery Teddy Bear suit] for negative $gp_penalty GP."
+            "$USER->{title} hugged $target_user->{title} using the [Fiery Teddy Bear suit] for negative $lost GP."
         );
 
         push @results, {
             username => $target_user->{title},
             success => 1,
-            amount => -$gp_penalty,
-            message => "User $target_user->{title} lost $gp_penalty GP"
+            amount => -$lost,
+            message => $lost
+                ? "User $target_user->{title} lost $lost GP"
+                : "User $target_user->{title} was hugged. " . $self->gp_opted_out($target_user)
         };
     }
 
     return [$self->HTTP_OK, { results => \@results }];
-}
-
-sub _opted_out {
-    my ($self, $target) = @_;
-    return "$target->{title} has opted out of the GP system";
 }
 
 __PACKAGE__->meta->make_immutable;

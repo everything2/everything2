@@ -39,8 +39,9 @@ sub approve {
         unless $cleared > 0 || ($target && $target->type->title eq 'user');
 
     $self->APP->securityLog(SECLOG_USER_IMAGE_MODERATION,
-        $target->NODEDATA,
-        'Approved user image'
+        $user->NODEDATA,
+        $user->title . ' approved the user image of ' . $target->title,
+        $target->NODEDATA
     ) if $target;
 
     return [$self->HTTP_OK, {
@@ -68,7 +69,7 @@ sub remove_image {
     # Get the user node and clear their image
     my $target_user = $self->APP->node_by_id($user_id);
     return [$self->HTTP_OK, {success => 0, error => 'User not found'}]
-        unless $target_user;
+        unless $target_user && $target_user->type->title eq 'user';
 
     # Clear the image
     $target_user->NODEDATA->{imgsrc} = '';
@@ -82,8 +83,9 @@ sub remove_image {
     );
 
     $self->APP->securityLog(SECLOG_USER_IMAGE_MODERATION,
-        $target_user->NODEDATA,
-        'Removed user image'
+        $user->NODEDATA,
+        $user->title . ' removed the user image of ' . $target_user->title,
+        $target_user->NODEDATA
     );
 
     return [$self->HTTP_OK, {

@@ -35,8 +35,8 @@ ok($DB, "Database connection established");
 # Test User API functionality
 #
 # These tests verify:
-# 1. GET /api/user/sanctity?username=<name> - Lookup user sanctity
-# 2. Authorization checks (admin-only)
+# 1. GET /api/user/sanctity[?username=<name>] - your own sanctity, or someone's
+# 2. Authorization checks (someone else's is admin-only)
 # 3. User lookup with underscore-to-space conversion
 # 4. POST /api/user/edit - Profile editing including bookmark management
 #############################################################################
@@ -76,7 +76,7 @@ subtest "Non-admin blocked" => sub {
         vars => { username => 'root' }
     );
 
-    my $response = $api->sanctity($request);
+    my $response = $api->trinkets($request, 'sanctity');
 
     is($response->[0], 200, "Errors come back as HTTP 200");
     is($response->[1]->{success}, 0, "success is 0");
@@ -84,9 +84,9 @@ subtest "Non-admin blocked" => sub {
 };
 
 #############################################################################
-# Test 2: Missing username parameter
+# Test 2: Without a username, your own
 #############################################################################
-subtest "Missing username parameter" => sub {
+subtest "Without a username, your own" => sub {
     plan tests => 3;
 
     my $user = $APP->node_by_id($root->{node_id});   # a real blessed user, as the API gets
@@ -96,11 +96,11 @@ subtest "Missing username parameter" => sub {
         vars => {}  # No username
     );
 
-    my $response = $api->sanctity($request);
+    my $response = $api->trinkets($request, 'sanctity');
 
-    is($response->[0], 200, "Errors come back as HTTP 200");
-    is($response->[1]->{success}, 0, "success is 0");
-    ok($response->[1]->{error} =~ /Username parameter required/, "Error mentions missing parameter");
+    is($response->[0], 200, "Returns 200 OK");
+    is($response->[1]->{success}, 1, "Success is true");
+    is($response->[1]->{username}, 'root', "Returns the caller's own");
 };
 
 #############################################################################
@@ -116,7 +116,7 @@ subtest "User not found" => sub {
         vars => { username => 'nonexistent_user_12345' }
     );
 
-    my $response = $api->sanctity($request);
+    my $response = $api->trinkets($request, 'sanctity');
 
     is($response->[0], 200, "Errors come back as HTTP 200");
     is($response->[1]->{success}, 0, "success is 0");
@@ -136,7 +136,7 @@ subtest "Successful lookup" => sub {
         vars => { username => 'root' }
     );
 
-    my $response = $api->sanctity($request);
+    my $response = $api->trinkets($request, 'sanctity');
 
     is($response->[0], 200, "Returns 200 OK");
     is($response->[1]->{success}, 1, "Success is true");
@@ -161,7 +161,7 @@ subtest "Underscore to space conversion" => sub {
         vars => { username => 'Cool_Man_Eddie' }  # Using underscores
     );
 
-    my $response = $api->sanctity($request);
+    my $response = $api->trinkets($request, 'sanctity');
 
     is($response->[0], 200, "Returns 200 OK with underscore conversion");
     is($response->[1]->{username}, 'Cool Man Eddie', "Returns name with spaces");

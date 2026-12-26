@@ -43,6 +43,11 @@ sub post {
         'Content-Type' => 'application/json', Content => encode_json($body || {})));
 }
 
+sub delete {    ## no critic (ProhibitBuiltinHomonyms)
+    my ($self, $user, $path) = @_;
+    return $self->_send($user, HTTP::Request::Common::DELETE($path));
+}
+
 # A JSON request whose body is sent as it is
 sub raw_post {
     my ($self, $user, $path, $body) = @_;

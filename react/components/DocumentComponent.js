@@ -23,7 +23,8 @@ import Draft from './Documents/Draft'
  *
  * Note: writeup and e2node are NOT lazy loaded since they are the most
  * frequently accessed pages and should be included in the main bundle for
- * faster initial render.
+ * faster initial render. Their editor is, though: only people who write need it
+ * (LazyWriteupEditor.js).
  */
 
 // Component registry - maps document type to React component

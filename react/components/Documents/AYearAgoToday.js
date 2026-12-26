@@ -1,18 +1,28 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import { formatShortDate } from '../../utils/dateFormat'
+import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * A Year Ago Today - Shows writeups from previous years on this date
  *
- * Supports pagination and year selection
+ * Supports pagination and year selection (?yearsago=, ?startat=)
  */
-const AYearAgoToday = ({ data }) => {
+const AYearAgoToday = () => {
+  const params = urlParams()
+  const { data, error } = usePageData('/api/a_year_ago_today', {
+    yearsago: params.text('yearsago'),
+    startat: params.text('startat')
+  })
+
+  if (error) return <div className="document"><p>{error}</p></div>
+  if (!data) return <div className="document"><p>Loading...</p></div>
+
   const { nodes = [], current_year, count, yearsago, startat } = data
 
   // Calculate pagination
   const perPage = 50
-  const currentPage = Math.floor(startat / perPage)
   const hasPrev = startat >= perPage
   const hasNext = startat + perPage < count
 

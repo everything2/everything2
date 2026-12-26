@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import WriteupDisplay from '../WriteupDisplay'
 import E2NodeToolsModal from '../E2NodeToolsModal'
-import InlineWriteupEditor from '../InlineWriteupEditor'
+import LazyWriteupEditor, { PreloadWriteupEditor } from '../LazyWriteupEditor'
 import LinkNode from '../LinkNode'
 import CategoryDisplay from '../CategoryDisplay'
 import { FaTools, FaEdit } from 'react-icons/fa'
@@ -146,6 +146,8 @@ const Writeup = ({ data }) => {
         />
       )}
 
+      {canEdit && <PreloadWriteupEditor />}
+
       {/* Toolbar - E2 Node Tools for editors, Edit button for editors/owners */}
       {/* data-reader-ignore excludes from reading mode */}
       {(showTools || canEdit) && (
@@ -174,7 +176,7 @@ const Writeup = ({ data }) => {
       {/* Show editor or writeup display - wrapped in <main> for Chrome reading mode */}
       {isEditing ? (
         <aside aria-label="Edit writeup" data-reader-ignore="true">
-          <InlineWriteupEditor
+          <LazyWriteupEditor
             e2nodeId={parent_e2node?.node_id}
             e2nodeTitle={parent_e2node?.title}
             initialContent={displayDoctext || ''}
@@ -252,7 +254,7 @@ const Writeup = ({ data }) => {
       {/* data-reader-ignore excludes from reading mode */}
       {showAddWriteupEditor && (
         <aside className="writeup-page__add-writeup-section" aria-label="Write a new writeup" data-reader-ignore="true">
-          <InlineWriteupEditor
+          <LazyWriteupEditor
             e2nodeId={parent_e2node.node_id}
             e2nodeTitle={parent_e2node.title}
             initialContent={existing_draft?.doctext || ''}

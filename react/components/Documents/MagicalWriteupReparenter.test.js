@@ -2,7 +2,7 @@ import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import MagicalWriteupReparenter from './MagicalWriteupReparenter'
 
-// #4502: the reparenter resolves entirely client-side -- the Page ships only { type, access_denied }
+// #4502: the reparenter resolves entirely client-side -- the Page ships only its type
 // and the component reads the lookup params off the URL and fetches GET /api/writeup_reparent. These
 // tests drive that fetch flow (mount-resolve, repare mapping, re-lookup + pushState, the move POST +
 // refresh, gating, errors).
@@ -48,16 +48,16 @@ const setSearch = (search) =>
   })
 
 describe('MagicalWriteupReparenter — gating', () => {
-  it('renders the access-denied box and does not fetch when access_denied', () => {
+  it('renders the access-denied box and does not fetch for anyone but an editor', () => {
     setSearch('?old_e2node_id=100')
-    render(<MagicalWriteupReparenter data={{ type: 'magical_writeup_reparenter', access_denied: 1 }} />)
+    render(<MagicalWriteupReparenter user={{ editor: false }} />)
     expect(screen.getByText(/only available to editors and admins/i)).toBeInTheDocument()
     expect(global.fetch).not.toHaveBeenCalled()
   })
 
   it('does not fetch on a fresh page (no lookup params in the URL)', async () => {
     setSearch('')
-    render(<MagicalWriteupReparenter data={{ type: 'magical_writeup_reparenter' }} />)
+    render(<MagicalWriteupReparenter user={{ editor: true }} />)
     expect(await screen.findByRole('button', { name: /Look Up Nodes/i })).toBeInTheDocument()
     expect(global.fetch).not.toHaveBeenCalled()
   })
@@ -67,7 +67,7 @@ describe('MagicalWriteupReparenter — mount resolves from the URL', () => {
   it('fetches GET with old_e2node_id and renders the source writeups', async () => {
     setSearch('?old_e2node_id=100')
     getData = { ...getData, old_e2node: e2(100, 'Foo', [wu(201, 'Foo (idea)')]) }
-    render(<MagicalWriteupReparenter data={{ type: 'magical_writeup_reparenter' }} />)
+    render(<MagicalWriteupReparenter user={{ editor: true }} />)
     await waitFor(() => expect(getCalls[0]).toContain('old_e2node_id=100'))
     expect(await screen.findByText(/Writeups in/i)).toBeInTheDocument()
     // no destination yet -> no Move button
@@ -77,7 +77,7 @@ describe('MagicalWriteupReparenter — mount resolves from the URL', () => {
   it('maps ?repare to the source (old_e2node_id) and seeds the source input', async () => {
     setSearch('?repare=100')
     getData = { ...getData, old_e2node: e2(100, 'Foo', []) }
-    const { container } = render(<MagicalWriteupReparenter data={{ type: 'magical_writeup_reparenter' }} />)
+    const { container } = render(<MagicalWriteupReparenter user={{ editor: true }} />)
     await waitFor(() => expect(getCalls[0]).toContain('old_e2node_id=100'))
     expect(container.querySelector('[placeholder="Enter e2node ID or title"]').value).toBe('100')
   })
@@ -85,14 +85,14 @@ describe('MagicalWriteupReparenter — mount resolves from the URL', () => {
   it('shows the Move button once both source and destination resolve', async () => {
     setSearch('?old_e2node_id=100&new_e2node_id=500')
     getData = { ...getData, old_e2node: e2(100, 'Foo', [wu(201, 'w')]), new_e2node: e2(500, 'Bar', []) }
-    render(<MagicalWriteupReparenter data={{ type: 'magical_writeup_reparenter' }} />)
+    render(<MagicalWriteupReparenter user={{ editor: true }} />)
     expect(await screen.findByRole('button', { name: /Move Selected Writeups/i })).toBeInTheDocument()
   })
 
   it('surfaces a lookup error from the API', async () => {
     setSearch('?old_e2node_id=999999')
     getData = { ...getData, errors: ['Invalid old e2node ID or title'] }
-    render(<MagicalWriteupReparenter data={{ type: 'magical_writeup_reparenter' }} />)
+    render(<MagicalWriteupReparenter user={{ editor: true }} />)
     expect(await screen.findByText(/Invalid old e2node ID or title/i)).toBeInTheDocument()
   })
 })
@@ -100,7 +100,7 @@ describe('MagicalWriteupReparenter — mount resolves from the URL', () => {
 describe('MagicalWriteupReparenter — Look Up re-fetches without reloading', () => {
   it('fetches the API GET with the form values and pushState-updates the URL', async () => {
     setSearch('') // fresh page, no mount fetch
-    render(<MagicalWriteupReparenter data={{ type: 'magical_writeup_reparenter' }} />)
+    render(<MagicalWriteupReparenter user={{ editor: true }} />)
     fireEvent.change(screen.getByPlaceholderText('Enter e2node ID or title'), { target: { value: '100' } })
     fireEvent.change(screen.getByPlaceholderText('Enter destination e2node ID or title'), { target: { value: '500' } })
     fireEvent.click(screen.getByRole('button', { name: /Look Up Nodes/i }))
@@ -116,7 +116,7 @@ describe('MagicalWriteupReparenter — reparent (move) via POST', () => {
   it('posts selected writeups, shows feedback, and re-fetches to refresh', async () => {
     setSearch('?old_e2node_id=100&new_e2node_id=500')
     getData = { ...getData, old_e2node: e2(100, 'Foo', [wu(201, 'Foo (idea)')]), new_e2node: e2(500, 'Bar', []) }
-    render(<MagicalWriteupReparenter data={{ type: 'magical_writeup_reparenter' }} />)
+    render(<MagicalWriteupReparenter user={{ editor: true }} />)
 
     // select the source writeup (its checkbox) then move
     const checkbox = await screen.findByRole('checkbox')
@@ -134,7 +134,7 @@ describe('MagicalWriteupReparenter — reparent (move) via POST', () => {
   it('refuses to move with no writeups selected', async () => {
     setSearch('?old_e2node_id=100&new_e2node_id=500')
     getData = { ...getData, old_e2node: e2(100, 'Foo', [wu(201, 'w')]), new_e2node: e2(500, 'Bar', []) }
-    render(<MagicalWriteupReparenter data={{ type: 'magical_writeup_reparenter' }} />)
+    render(<MagicalWriteupReparenter user={{ editor: true }} />)
     fireEvent.click(await screen.findByRole('button', { name: /Move Selected Writeups/i }))
     expect(await screen.findByText(/select at least one writeup/i)).toBeInTheDocument()
   })

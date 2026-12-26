@@ -1,5 +1,7 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 const STATE_COPY = {
   no_such_user: 'User not found',
@@ -10,14 +12,20 @@ const STATE_COPY = {
  * Golden Trinkets - Display user's karma (blessings received)
  * Styles in CSS: .golden-trinkets__*
  *
- * Phase 4a migration from Mason template golden_trinkets.mc
- * Shows: User's karma count, admin lookup feature
+ * Shows your own karma; admins can look someone else's up (?username=).
  */
-const GoldenTrinkets = ({ data, user }) => {
-  const karma = data.karma || 0
+const GoldenTrinkets = ({ user }) => {
   const isAdmin = !!user?.admin
-  const forUser = data.forUser
-  const error = data.error
+  const username = isAdmin ? urlParams().text('username') : ''
+  const own = usePageData('/api/user/karma')
+  const lookup = usePageData(username ? '/api/user/karma' : null, { username })
+
+  if (own.error) return <div className="golden-trinkets"><p>{own.error}</p></div>
+  if (!own.data) return <div className="golden-trinkets"><p>Loading...</p></div>
+
+  const karma = own.data.karma
+  const forUser = lookup.data?.success ? lookup.data : null
+  const error = username ? STATE_COPY[lookup.data?.state] || lookup.error : STATE_COPY.no_username
 
   return (
     <div className="golden-trinkets">
@@ -58,7 +66,7 @@ const GoldenTrinkets = ({ data, user }) => {
 
           {error && (
             <div className="golden-trinkets__error-box">
-              <em>{STATE_COPY[error]}</em>
+              <em>{error}</em>
             </div>
           )}
 

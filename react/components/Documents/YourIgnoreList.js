@@ -1,5 +1,7 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 const STATE_COPY = {
   no_such_user: 'User not found',
@@ -9,10 +11,17 @@ const STATE_COPY = {
 /**
  * Your Ignore List - Shows who you're ignoring and who's ignoring you
  *
- * Staff/chanops can check other users' ignore lists
+ * Admins and chanops can check other users' ignore lists (?username=)
  */
-const YourIgnoreList = ({ data, user }) => {
-  const { for_user, error, ignoring_messages_from = [], messages_ignored_by = [] } = data
+const YourIgnoreList = ({ user }) => {
+  const username = urlParams().text('username')
+  const { data, error } = usePageData('/api/messageignores/lists', { username })
+
+  if (error) return <div className="document"><p>{error}</p></div>
+  if (!data) return <div className="document"><p>Loading...</p></div>
+
+  const { for_user, ignoring_messages_from, messages_ignored_by } = data
+  const state = username ? data.state : 'no_username'
   const isCurrentUser = for_user && user && for_user.node_id === user.node_id
   const canCheckOthers = Boolean(user && (user.admin || user.chanop))
 
@@ -21,7 +30,7 @@ const YourIgnoreList = ({ data, user }) => {
       {canCheckOthers && (
         <div className="ignore-list__check-form">
           <p>Check on user: {/* TODO: Add username_selector component */}
-            {error && <em className="ignore-list__error">{STATE_COPY[error]}</em>}
+            {state && <em className="ignore-list__error">{STATE_COPY[state]}</em>}
           </p>
         </div>
       )}

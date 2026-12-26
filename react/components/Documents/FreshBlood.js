@@ -1,6 +1,8 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import TimeSince from '../TimeSince'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * FreshBlood - Display newly registered users from the past week
@@ -8,23 +10,21 @@ import TimeSince from '../TimeSince'
  * Shows a paginated table of users who enrolled recently,
  * whether they've logged in, and any node notes.
  */
-const FreshBlood = ({ data }) => {
-  const {
-    total_users = 0,
-    logged_in_count = 0,
-    users = [],
-    start = 0,
-    page_size = 50,
-    message,
-    error
-  } = data
+const FreshBlood = () => {
+  const { data, error } = usePageData('/api/new_users', { start: urlParams().text('start') })
 
   if (error) {
     return <div className="error-message">{error}</div>
   }
 
-  if (message) {
-    return <div className="info-message">{message}</div>
+  if (!data) {
+    return <div className="fresh-blood"><p>Loading...</p></div>
+  }
+
+  const { total_users, logged_in_count, users, start, page_size } = data
+
+  if (!total_users) {
+    return <div className="info-message">No new users this week</div>
   }
 
   const totalPages = Math.ceil(total_users / page_size)
@@ -39,7 +39,7 @@ const FreshBlood = ({ data }) => {
       pageLinks.push(<strong key={i}>{label}</strong>)
     } else {
       pageLinks.push(
-        <a key={i} href={`?start=${pageStart}`}>{label}</a>
+        <a key={i} href={hrefWithParams({ start: pageStart })}>{label}</a>
       )
     }
     pageLinks.push(' ')
@@ -58,14 +58,14 @@ const FreshBlood = ({ data }) => {
       <div className="pagination fresh-blood__pagination">
         {hasPrev && (
           <>
-            <a href={`?start=${start - page_size}`}>&laquo; Later</a>
+            <a href={hrefWithParams({ start: start - page_size })}>&laquo; Later</a>
             {' '}
           </>
         )}
         {pageLinks}
         {hasNext && (
           <>
-            <a href={`?start=${start + page_size}`}>Earlier &raquo;</a>
+            <a href={hrefWithParams({ start: start + page_size })}>Earlier &raquo;</a>
           </>
         )}
       </div>
@@ -93,7 +93,7 @@ const FreshBlood = ({ data }) => {
                 />
               </td>
               <td>
-                {user.lasttime > 0 ? (
+                {user.lasttime ? (
                   <TimeSince timestamp={user.lasttime} />
                 ) : (
                   'never'
@@ -108,14 +108,14 @@ const FreshBlood = ({ data }) => {
       <div className="pagination fresh-blood__pagination">
         {hasPrev && (
           <>
-            <a href={`?start=${start - page_size}`}>&laquo; Later</a>
+            <a href={hrefWithParams({ start: start - page_size })}>&laquo; Later</a>
             {' '}
           </>
         )}
         {pageLinks}
         {hasNext && (
           <>
-            <a href={`?start=${start + page_size}`}>Earlier &raquo;</a>
+            <a href={hrefWithParams({ start: start + page_size })}>Earlier &raquo;</a>
           </>
         )}
       </div>

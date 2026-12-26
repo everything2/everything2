@@ -61,7 +61,7 @@ These rarely touch the same files as each other or as the queue above.
 | Lane | Work | Done when | Needs from the maintainer |
 |---|---|---|---|
 | **SEO basics** | Old double-encoded URLs redirect (#4963); canonical URLs match the sitemap (#4964); ISO dates (#4966); empty profiles leave the sitemap (#4965); page titles (#4967), with the home page as "Everything2: A writing website about everything"; descriptions and a share image (#4968). The image is the "e2" logo in the Decipher font, drawn from the vector outlines in `E2Logo.js`; the same artwork gives us high-resolution site icons, including the `apple-touch-icon` (#28) | Each page type's canonical equals its sitemap URL, checked by a test | A look at the share image and icons before they merge |
-| **Real-route tests** | Write APIs that only have mock-request tests (#4953), then the node-type controllers, now the least-covered Perl at 58% on average ([PERL-MODULE-COVERAGE.md](../coverage/PERL-MODULE-COVERAGE.md)) | Every API that writes to the database has a test through `app.psgi` | Nothing: tests only |
+| **Real-route tests** (write APIs done) | Write APIs that only have mock-request tests (#4953), then the node-type controllers, now the least-covered Perl at 58% on average ([PERL-MODULE-COVERAGE.md](../coverage/PERL-MODULE-COVERAGE.md)) | Every API that writes to the database has a test through `app.psgi` | Nothing: tests only |
 | **Backlog triage** | Check old issues against today's code. 304 are open, 132 of them filed before 2024 | A list of issues to close, each with its evidence, and the live ones labeled | Approve the close list |
 | **Client router groundwork** (done) | URL resolver, `useDocumentMeta` and a parity harness, in new files and switched off: [client-router.md](client-router.md) | One shared set of URLs resolves the same way in Perl and JavaScript | Nothing: no page uses it yet |
 
@@ -69,8 +69,8 @@ These rarely touch the same files as each other or as the queue above.
 
 | Lane | Work | Done when |
 |---|---|---|
-| **Last pages that read the address** | Move 17 pages' URL reading into React (list under [Current thrust](#current-thrust--the-react-routing-thread), step 6), and list the 6 already-pure pages in `Everything::PureGates`. `confirm_password` is #4512 | No Page module outside the feeds and the short-link redirect reads a request parameter |
-| **Editor out of the main bundle** | Load the rich-text editor only when someone opens it (#4608) | Guests no longer download it |
+| **Last pages that read the address** (done, but for the three search pages) | Move 17 pages' URL reading into React (list under [Current thrust](#current-thrust--the-react-routing-thread), step 6), and list the 6 already-pure pages in `Everything::PureGates`. `confirm_password` is #4512 | No Page module outside the feeds and the short-link redirect reads a request parameter |
+| **Editor out of the main bundle** (done) | Load the rich-text editor only when someone opens it (#4608) | Guests no longer download it |
 | **Maintenance hooks** (done) | Drop the old form-submission branches (#4688), then retire the leftover Delegation modules (#4780) | `Delegation::maintenance` has no `$query` |
 
 ### Wave 3: broad React changes, one at a time
@@ -110,7 +110,7 @@ object-model epoch, sqitch and schema changes, social login, and hosting commitm
   app.psgi STDOUT capture is deleted.
 - ✅ **Guest chrome cache** — shipped as `Everything::DataStash::guestchrome` (#4371) plus the guest-request
   diet (#4419). #4257 stays open but is now only the structural `buildNodeInfoStructure` → `PageState` move.
-- ✅ **Pure-gate controllers** (#4513 onward) — 111 pages are now registry entries in `Everything::PureGates`
+- ✅ **Pure-gate controllers** (#4513 onward) — 131 pages are now registry entries in `Everything::PureGates`
   (no Page module); display text and URL params moved into React for those pages. The login page joined
   them in #4895. An entry's `security` field names the `Everything::Security` role that decides who may see
   the page (#4776), and every controller renders through `Everything::Controller::render_react_page` (#4775).
@@ -211,16 +211,11 @@ display-only text moves into React too. Controllers become pure gates.
    the empty `catchall`), and 97 are requested through the real route (`app.psgi`), many of them only to
    check who's allowed in (2026-12-23); see [test-coverage-worklist.md](test-coverage-worklist.md)
    for where to add tests next. CSRF guard **#4301 still open**.
-6. 🟡 **Param-free controllers** — 111 pages are pure gates. Of the 144 Page modules left, **17 real pages
-   still read the address**: `a_year_ago_today`, `altar_of_sacrifice`, `confirm_password`,
-   `duplicates_found`, `findings`, `fresh_blood`, `freshly_bloodied`, `golden_trinkets`, `log_archive`,
-   `manna_from_heaven`, `nothing_found`, `silver_trinkets`, `site_trajectory`, `site_trajectory_2`,
-   `the_catwalk`, `your_ignore_list` and `your_nodeshells`. The 18 feeds that read it and
-   `short_url_lookup` (a redirect) stay as they are. Another 88 pages don't read the address but still
-   load data or settings; 6 are already pure and only need moving into `Everything::PureGates`:
-   `e2node_reparenter`, `everything_poll_creator`, `magical_writeup_reparenter`, `the_oracle`,
-   `the_oracle_classic` and `usergroup_press_gang`. *(Counted 2026-12-23. Earlier counts of 10 missed pages
-   that use `int_param` or `validate_username`; recount with
+6. ✅ **Param-free controllers** — 131 pages are pure gates, and no other page reads its address except on
+   purpose: the 18 feeds, `short_url_lookup` (a redirect), and the search pages `findings`,
+   `duplicates_found` and `nothing_found`, which show the name search the server has already run to choose the
+   page. `t/430_last_param_pages.t` fails if another one starts to. About 88 of the 124 Page modules
+   still load data or settings, which is the next thing to move. *(Counted 2026-12-26; recount with
    `grep -lE '\b(int_)?param\(|->cgi\b|validate_username' ecore/Everything/Page/*.pm`.)*
    Tracking: [controller-rationalization-inventory.md](controller-rationalization-inventory.md).
 7. 🟡 **React-based routing** — the client router/resolver, `useDocumentMeta` and the routing-parity harness
