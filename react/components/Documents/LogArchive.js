@@ -1,41 +1,32 @@
-import React, { useState } from 'react'
+import React from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December']
 
 /**
  * LogArchive - Displays monthly archives of day logs, dream logs, editor logs, and root logs.
  * Styles in CSS: .log-archive__*
+ * The month is in ?m= and ?y=, this one unless given.
  */
-const LogArchive = ({ data }) => {
-  const {
-    month,
-    year,
-    month_name,
-    months,
-    years,
-    min_year,
-    max_year,
-    prev_month,
-    prev_year,
-    next_month,
-    next_year,
-    prev_month_name,
-    next_month_name,
-    day_logs = [],
-    dream_logs = [],
-    editor_logs = [],
-    root_logs = []
-  } = data
+const LogArchive = () => {
+  const params = urlParams()
+  const { data, error } = usePageData('/api/log_archive', { m: params.text('m'), y: params.text('y') })
 
-  const [selectedMonth, setSelectedMonth] = useState(month)
-  const [selectedYear, setSelectedYear] = useState(year)
+  if (error) return <div className="log-archive"><p>{error}</p></div>
+  if (!data) return <div className="log-archive"><p>Loading...</p></div>
+
+  const { month, year, min_year, max_year, day_logs, dream_logs, editor_logs, root_logs } = data
+  const [prev_month, prev_year] = month === 1 ? [12, year - 1] : [month - 1, year]
+  const [next_month, next_year] = month === 12 ? [1, year + 1] : [month + 1, year]
+  const years = Array.from({ length: max_year - min_year + 1 }, (_, i) => max_year - i)
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    const params = new URLSearchParams()
-    params.set('node_id', window.e2?.node_id || '')
-    params.set('m', selectedMonth)
-    params.set('y', selectedYear)
-    window.location.href = `?${params.toString()}`
+    const form = new FormData(e.target)
+    window.location.href = hrefWithParams({ m: form.get('m'), y: form.get('y') })
   }
 
   const renderLogTable = (logs, title, emptyMessage) => {
@@ -79,8 +70,6 @@ const LogArchive = ({ data }) => {
     )
   }
 
-  const nodeId = window.e2?.node_id || ''
-
   return (
     <div className="log-archive">
       {/* Month/Year selector form */}
@@ -88,24 +77,24 @@ const LogArchive = ({ data }) => {
         <div className="log-archive__form-center">
           <strong>Select Month and Year:</strong>{' '}
           <select
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(parseInt(e.target.value, 10))}
+            name="m"
+            defaultValue={month}
             className="log-archive__select"
           >
-            {months.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
+            {MONTHS.map((name, i) => (
+              <option key={name} value={i + 1}>
+                {name}
               </option>
             ))}
           </select>{' '}
           <select
-            value={selectedYear}
-            onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
+            name="y"
+            defaultValue={year}
             className="log-archive__select"
           >
             {years.map((y) => (
-              <option key={y.value} value={y.value}>
-                {y.value}
+              <option key={y} value={y}>
+                {y}
               </option>
             ))}
           </select>{' '}
@@ -114,14 +103,14 @@ const LogArchive = ({ data }) => {
           </button>
           <div className="log-archive__nav-links">
             {prev_year >= min_year && (
-              <a href={`?node_id=${nodeId}&m=${prev_month}&y=${prev_year}`}>
-                &laquo; {prev_month_name} {prev_year}
+              <a href={hrefWithParams({ m: prev_month, y: prev_year })}>
+                &laquo; {MONTHS[prev_month - 1]} {prev_year}
               </a>
             )}
             {prev_year >= min_year && next_year <= max_year && ' - '}
             {next_year <= max_year && (
-              <a href={`?node_id=${nodeId}&m=${next_month}&y=${next_year}`}>
-                {next_month_name} {next_year} &raquo;
+              <a href={hrefWithParams({ m: next_month, y: next_year })}>
+                {MONTHS[next_month - 1]} {next_year} &raquo;
               </a>
             )}
           </div>

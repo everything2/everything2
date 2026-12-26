@@ -221,6 +221,31 @@ my %REGISTRY = (
     usergroup_picks             => {},   # superdoc            -> NoGuest; staff groups' lists editor
     who_is_doing_what           => {},   # oppressor_superdoc  -> admin (always checked by the page)
     the_everything2_voting_experience_system => { type => 'voting_experience_system' },
+
+    # The last pages that read their address. The staff ones are oppressor_superdocs except for Manna
+    # from Heaven, a plain superdoc whose role is its only gate; the member ones are in %NO_GUEST.
+    a_year_ago_today   => {},   # superdoc            -> public
+    altar_of_sacrifice => {},   # oppressor_superdoc  -> editor
+    confirm_password   => {},   # superdoc            -> public
+    fresh_blood        => {},   # oppressor_superdoc  -> editor
+    freshly_bloodied   => {},   # oppressor_superdoc  -> editor
+    golden_trinkets    => {},   # superdoc            -> NoGuest; someone else's admin
+    log_archive        => {},   # superdoc            -> public
+    manna_from_heaven  => { security => 'StaffOnly' },
+    silver_trinkets    => {},   # superdoc            -> NoGuest; someone else's admin
+    site_trajectory    => {},   # superdoc            -> NoGuest
+    site_trajectory_2  => { type => 'site_trajectory' },
+    the_catwalk        => {},   # superdoc            -> NoGuest
+    your_ignore_list   => {},   # superdoc            -> NoGuest; someone else's admin or chanop
+    your_nodeshells    => {},   # superdoc            -> NoGuest
+
+    # Pages that sent nothing but their type.
+    e2node_reparenter          => { security => 'StaffOnly', type => 'magical_writeup_reparenter' },   # restricted_superdoc -> admin
+    magical_writeup_reparenter => { security => 'StaffOnly' },                                         # oppressor_superdoc  -> editor
+    everything_poll_creator    => {},                                                                  # superdoc            -> NoGuest
+    the_oracle                 => { classic_mode => 0 },                                               # oppressor_superdoc  -> editor
+    the_oracle_classic         => { classic_mode => 1, type => 'the_oracle' },                         # restricted_superdoc -> admin
+    usergroup_press_gang       => { type => 'simple_usergroup_editor' },                               # restricted_superdoc -> admin
 );
 
 # Pure gates that need a signed-in member (#4895): the same as security => 'NoGuest' on the entry. A
@@ -241,6 +266,14 @@ my %NO_GUEST = map { $_ => 1 } qw(
     show_user_vars
     topic_archive
     usergroup_picks
+    everything_poll_creator
+    golden_trinkets
+    silver_trinkets
+    site_trajectory
+    site_trajectory_2
+    the_catwalk
+    your_ignore_list
+    your_nodeshells
 );
 
 # The security field comes out of the payloads here, once, so nothing that reads registry() can send

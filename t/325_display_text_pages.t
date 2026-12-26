@@ -55,19 +55,19 @@ sub keys_of { my ($data) = @_; return join ' ', sort grep { $_ ne 'type' } keys 
 # --- pages that are nothing but their type -------------------------------------------
 my $route = TestRoute->new($DB);
 SKIP: {
-    skip 'app.psgi unavailable', 4 unless $route;
+    skip 'app.psgi unavailable', 5 unless $route;
     for my $row (
         ['mark all discussions as read', 'oppressor_superdoc',  'mark_all_discussions_as_read'],
         ["nate's secret unborg doc",     'restricted_superdoc', 'nate_s_secret_unborg_doc'],
         ['The Tokenator',                'restricted_superdoc', 'the_tokenator'],
         ['E2 Full Text Search',          'superdoc',            'full_text_search'],
+        ['Everything Poll Creator',      'superdoc',            'everything_poll_creator'],
     ) {
         my ($title, $nodetype, $type) = @$row;
         my $node = $DB->getNode($title, $nodetype);
         is_deeply($route->page($who{admin}, $node->{node_id}), { type => $type }, "$title sends its type");
     }
 }
-is_deeply(page('everything_poll_creator', 'member'), { type => 'everything_poll_creator' }, 'everything_poll_creator sends its type');
 
 # --- pages with data: these keys and no others ---------------------------------------
 for my $row (
@@ -164,8 +164,8 @@ is_deeply(page_without(sub { ($_[1] // '') eq 'e2node' }, 'everything_i_ching', 
 
 # --- the username form answers in codes ------------------------------------------------
 {
-    require Everything::Page::your_nodeshells;
-    my $form = Everything::Page::your_nodeshells->new;
+    require Everything::API::nodeshells;
+    my $form = Everything::API::nodeshells->new;
     my $ask = sub { my ($name) = @_; no warnings qw(redefine once); local *NoParams::param = sub { return $name }; return $form->validate_username(NoParams->new); };
     is_deeply($ask->(undef), { result => undef, error => undef, message => 'no_username' }, 'no name given');
     is_deeply($ask->('nobody by this name'), { result => undef, error => 'no_such_user', message => undef }, 'a name that is nobody');

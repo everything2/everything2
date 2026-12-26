@@ -1,18 +1,21 @@
 import React, { useState, useCallback } from 'react'
 import { goToRandomNode } from '../../utils/randomNode'
+import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * ConfirmPassword - account activation / password-reset confirmation.
  *
- * The page loads with a server-rendered state (login_required for a valid link,
- * or missing_params/expired/no_user/locked). Submitting the login form POSTs to
+ * The emailed link carries ?user=, ?action=, ?token= and ?expiry=. GET /api/users/confirm_link
+ * says what to show for it (login_required for a usable link, or
+ * invalid_action/expired/no_user/locked). Submitting the login form POSTs to
  * /api/users/confirm (which validates the token, sets the password, logs in, and
  * on activation sends the welcome PM) and we render the returned state. #4335
  *
  * Styles in CSS: .confirm-password__*
  */
-// Per-state display copy lives here, keyed on state (#4511): both the server-rendered Page and the
-// /api/users/confirm response now ship only { state } (+ backend-derived links), never the copy.
+// Per-state display copy lives here, keyed on state (#4511): the API ships only { state }
+// (+ backend-derived links), never the copy.
 const STATE_COPY = {
   missing_params: "To use this page, please click on or copy and paste the link from the email we sent you. If we didn't send you an email, you don't need this page.",
   invalid_action: 'Invalid action.',
@@ -29,16 +32,20 @@ const STATE_COPY = {
 const RENEW_LABEL = 'get a new one'
 const GENERIC_ERROR = 'Something went wrong. Please try again.'
 
-const ConfirmPassword = ({ data }) => {
-  const confirmData = data || {}
-  const {
-    username,
-    action,
-    token,
-    expiry,
-    renewLink,
-    signupLink,
-  } = confirmData
+const linkFromUrl = () => {
+  const params = urlParams()
+  return {
+    username: params.text('user'),
+    action: params.text('action'),
+    token: params.text('token'),
+    expiry: params.text('expiry'),
+  }
+}
+
+const ConfirmPassword = () => {
+  const [{ username, action, token, expiry }] = useState(linkFromUrl)
+  const complete = username && action && token
+  const link = usePageData(complete ? '/api/users/confirm_link' : null, { user: username, action, expiry })
 
   const [password, setPassword] = useState('')
   const [stayLoggedIn, setStayLoggedIn] = useState(false)
@@ -46,9 +53,12 @@ const ConfirmPassword = ({ data }) => {
   // Error shown inside the login form after a failed submit (the initial view shows the prompt).
   const [submitError, setSubmitError] = useState(null)
 
-  // The displayed view starts from the server-rendered state and is replaced by
-  // the /api/users/confirm response after the user submits.
-  const [view, setView] = useState({ state: confirmData.state, profileUrl: confirmData.profileUrl })
+  // What the link amounts to, until the /api/users/confirm response to the submitted form replaces
+  // it. If that can't be found out, offer the form: confirm checks the link again anyway.
+  const [answer, setAnswer] = useState(null)
+  const linkView = !complete
+    ? { state: 'missing_params' }
+    : link.error ? { state: 'login_required' } : link.data || {}
 
   const handleSubmit = useCallback(async (e) => {
     e.preventDefault()
@@ -80,7 +90,7 @@ const ConfirmPassword = ({ data }) => {
       if (d && d.state === 'login_required') {
         setSubmitError(STATE_COPY.login_required.error) // stay on the form, show the failure
       } else if (d && d.state) {
-        setView({ state: d.state, profileUrl: d.profileUrl }) // token expired/user gone mid-flow
+        setAnswer(d) // token expired/user gone mid-flow
       } else {
         setSubmitError(GENERIC_ERROR)
       }
@@ -91,7 +101,8 @@ const ConfirmPassword = ({ data }) => {
     }
   }, [password, username, token, action, expiry, stayLoggedIn])
 
-  const { state, profileUrl } = view
+  const { state, profileUrl } = answer || linkView
+  const { renewLink, signupLink } = linkView
 
   // Missing parameters
   if (state === 'missing_params') {

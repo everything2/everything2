@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import WriteupDisplay from '../WriteupDisplay'
-import InlineWriteupEditor from '../InlineWriteupEditor'
+import LazyWriteupEditor, { PreloadWriteupEditor } from '../LazyWriteupEditor'
 import PublishModal from './PublishModal'
 import DraftAdminModal from '../DraftAdminModal'
 import LinkNode from '../LinkNode'
@@ -131,6 +131,8 @@ const Draft = ({ data }) => {
 
   return (
     <div className="draft-page">
+      {Boolean(canEdit) && <PreloadWriteupEditor />}
+
       {/* Toolbar - show if user can edit or there's an editor-only action.
           Buttons use the same .e2-action-chip class as the e2node Editor
           Tools / Bookmark / Cool chips so all top-of-page actions read as a
@@ -213,7 +215,7 @@ const Draft = ({ data }) => {
 
       {/* Show editor or draft display */}
       {isEditing ? (
-        <InlineWriteupEditor
+        <LazyWriteupEditor
           e2nodeId={draft.parent_e2node?.node_id}
           e2nodeTitle={draft.parent_e2node?.title || draft.title}
           initialContent={displayDoctext || ''}

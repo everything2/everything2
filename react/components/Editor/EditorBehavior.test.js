@@ -69,6 +69,18 @@ describe('MenuBar tracks editor state', () => {
     expect(button('Redo (Ctrl+Y)')).not.toBeDisabled()
   })
 
+  it('appears when useEditor replaces an editor it destroyed', () => {
+    const [destroyed, replacement] = ['<p>one</p>', '<p>two</p>']
+      .map((content) => new Editor({ extensions: getE2EditorExtensions(), content }))
+    destroyed.destroy()
+    const { rerender } = render(<MenuBar editor={destroyed} />)
+    expect(screen.queryByTitle('Bold (Ctrl+B)')).toBeNull()
+
+    rerender(<MenuBar editor={replacement} />)
+    expect(button('Bold (Ctrl+B)')).toBeInTheDocument()
+    replacement.destroy()
+  })
+
   it('shows the table controls only while the cursor is in a table', () => {
     render(<Harness content="<p>before</p><table><tr><td>cell</td></tr></table>" />)
     expect(screen.queryByTitle(/delete table/i)).toBeNull()

@@ -78,7 +78,7 @@ During the rapid development period, we may be changing the APIs, but we will be
 
 This section documents the automated test coverage for each API endpoint. Coverage indicates how many endpoints have dedicated test suites verifying their functionality.
 
-> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **134** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 133 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
+> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **151** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 150 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
 
 **Last verified**: 2026-12-19 (every route in `ecore/Everything/API/*.pm` matched to an entry below; nothing listed that no longer routes)
 
@@ -382,6 +382,12 @@ Always returns UNIMPLEMENTED
 
 Exact-title user lookup. Returns `{success: 1, user_id, username}`, or `{success: 0, error}` for a missing parameter / unknown user.
 
+### GET /api/users/confirm_link
+
+`?user=&action=activate|reset&expiry=`: what the Confirm password page shows for an emailed link before anyone logs in. Anyone may ask; the token isn't sent here.
+
+**Returns** `{success: 1, state}`: `login_required` (the link may be used), `missing_params`, `invalid_action`, `expired` (plus `renewLink`, the page that sends another), `no_user` (plus `signupLink`) or `locked`. `POST /api/users/confirm` makes the same checks again.
+
 ### POST /api/users/confirm
 
 Finalizes an account activation or password reset from an emailed token link (replaces the legacy confirm-password form).
@@ -490,13 +496,13 @@ Follows the link sent to a new email address (#4908); Settings calls it when it'
 
 Drops the signed-in member's email change that's waiting for confirmation (#4908). `{success: 1}`.
 
-### GET /api/user/sanctity
+### GET /api/user/karma, GET /api/user/sanctity
 
-Admin-only endpoint to get a user's sanctity value. Errors (not an admin, missing username, unknown user) come back as HTTP 200 with `success: 0` and an `error` message.
+A member's karma (Golden Trinkets) or sanctity (Silver Trinkets): your own, or for an admin anyone's. Errors (a guest, a name from someone who isn't an admin, an unknown user) come back as HTTP 200 with `success: 0` and an `error` message; an unknown user also has `state: "no_such_user"`.
 
 **Query Parameters:**
 
-* **username** (required) - The username to look up
+* **username** (admins only) - Whose to look up; your own without it. Underscores may stand for spaces
 
 **Response (200 OK):**
 
@@ -504,6 +510,7 @@ Admin-only endpoint to get a user's sanctity value. Errors (not an admin, missin
 {
   "success": true,
   "username": "johndoe",
+  "node_id": 123456,
   "sanctity": 5
 }
 ```
@@ -1866,6 +1873,10 @@ All methods return 401 Unauthorized for Guest
 ### /api/messageignores
 
 Lists all of the nodes you are ignoring messages from in an array of nodes in standard node reference JSON format.
+
+### GET /api/messageignores/lists
+
+Both sides of a member's ignore list: `{success: 1, for_user, ignoring_messages_from: [...], messages_ignored_by: [...], state}`. Your own, or for admins and chanops the one of `?username=`; if there's no such user, `state` is `no_such_user` and the lists are your own. Others' `username` is ignored. Unlike the rest, a guest gets HTTP 200 with `success: 0`.
 
 ### /api/messageignores/create
 
@@ -4253,7 +4264,7 @@ Errors: `{ "success": 0, "error": "Login required" }` (guest), `"Admins only"` (
 
 **Test Coverage: ✅** (t/174_oracle_api.t)
 
-**Admin-only.** Sets a single VAR on an arbitrary user — the Oracle's raw var editor. Replaces the render-time `setVars`-on-another-user that ran off query params in `Everything::Page::the_oracle` (#4405). Read-modify-write (only the named key changes); the write is `devLog`-audited.
+**Admin-only.** Sets a single VAR on an arbitrary user — the Oracle's raw var editor. Replaces the render-time `setVars`-on-another-user that ran off query params in The Oracle's page (#4405). Read-modify-write (only the named key changes); the write is `devLog`-audited.
 
 **Request body (JSON):**
 ```json
@@ -4469,6 +4480,7 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 | `GET`/`POST /api/admin/node/:id/basicedit` | admins | GET returns the raw node fields; POST `{ fields: { name: value } }` writes them. Login details aren't among them |
 | `POST /api/admin/writeup/:id/insure` | editors | Toggles insurance on a writeup. Insuring records the insuring editor in the `publish` table (the insurance ledger behind Your Insured Writeups and `insured_by`); uninsuring removes the row |
 | `POST /api/admin/writeup/:id/remove` | the author, or editors | `{ reason }` (required when an editor removes someone else's writeup). Returns the writeup to draft status (`private` for the author's own removal, `removed` for an editorial one), records a node note and raises the "author/editor removed writeup" notification for the editors who follow removals. An editor can't remove someone else's insured writeup (`{success: 0, error: "Writeup is insured"}`); a writeup in a maintenance node costs its author no XP |
+| `GET /api/admin/writeups_by?author=&page=` | editors | An author's writeups by title, 100 a page: `{ author, writeups: [{node_id, title}], total, page, per_page, total_pages }` |
 | `POST /api/admin/remove_writeups` | editors | Bulk editorial removal: `{ writeup_ids: [...], reason }` or `{ author_id, reason }` (all of that author's writeups). Skips insured writeups; notifies authors unless they've opted out |
 | `POST /api/admin/writeup/:id/remove_vote` | admins | Takes back the caller's own vote on the writeup: its totals, the author's XP from an upvote, and the vote returned to spend again |
 | `POST /api/admin/writeup/:id/remove_cool` | admins | Removes the caller's own C! from the writeup |
@@ -4481,6 +4493,7 @@ Related editor tools:
 |---|---|---|
 | `GET /api/writeup_reparent?old_e2node_id=&old_writeup_id=&new_e2node_id=` | editors | Resolves source/destination info for the reparent tool |
 | `POST /api/writeup_reparent/reparent` | editors | `{ new_e2node_id, writeup_ids: [...] }` — move writeups to another e2node; per-writeup results. The destination is then put in order (lede first, the rest by date) unless its order is locked |
+| `GET /api/nodeshells?username=` | logged-in | The nodeshells a member created, your own unless named: `{ for_user, nodeshells, state }`. With `state: "no_such_user"` the list is your own |
 | `POST /api/nodeshells/delete` | editors | `{ nodeshells: ["title", ...] }` — delete empty e2nodes; per-title results |
 | `POST /api/userimages/approve` / `delete` | editors | `{ userId }` — approve or clear a pending homenode image |
 | `GET /api/list_nodes/list?type_id=&sort1=&sort2=&filter_user=&filter_user_not=&offset=` | editors, developers | Paged node listing by type (page size grows with role). Only the types the List Nodes of Type page offers the user (`hidden_types`); for debates, discussion comments and collaborations, only the nodes the user can read, and `total` counts only those |
@@ -4636,10 +4649,13 @@ Unless noted, these follow the 200 convention.
 
 ## Page Read Models
 
+**Test Coverage: ✅** for those the last 14 address-reading pages use ([t/430_last_param_pages.t](../t/430_last_param_pages.t): each page and its API allow the same people), and those of #4789 ([t/330_url_param_pages.t](../t/330_url_param_pages.t)).
+
 Many documents are now "pure" pages: the server-side page only gates access and the React component fetches its data from a `GET` endpoint that reads its options from the URL. All are 200-convention; a gate failure returns `{success: 0, state: "guest"|"admin"|"staff"|"permission"}` (React supplies the wording), or `{success: 0, error}` for older ones.
 
 | Endpoint | Access | Query params |
 |---|---|---|
+| `/api/a_year_ago_today` | anyone | `yearsago` (1), `startat` |
 | `/api/betweenthecracks/search` | logged-in | `max_votes` (5), `min_rep` |
 | `/api/caja_de_arena` | admins | `gonesince`, `showlength`, `published`, `extlinks`, `page` |
 | `/api/clientdev_home` | clientdev members, admins | `nextweblog` |
@@ -4662,8 +4678,11 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/levels/get_levels` | anyone | `first_level` (0), `second_level` (12): whole numbers within ±9999, second ≥ first; at most 100 levels. Also gives `vote_gp_chance` |
 | `/api/historical_iron_noder_stats` | anyone | `year` (2013) |
 | `/api/ip2name` | admins | `ipaddy` |
+| `/api/log_archive` | anyone | `m`, `y` (this month) |
+| `/api/manna_from_heaven` | editors | `days` (30, up to 365) |
 | `/api/my_big_writeup_list` | logged-in | `usersearch`, `orderby`, `raw`, `delimiter` |
 | `/api/newnodes` | anyone (hidden writeups for editors) | `records` (25) |
+| `/api/new_users` | editors | `start`, `locked=1` (only the locked accounts, with who locked them) |
 | `/api/news_archives` | logged-in (staff weblogs: editors) | `view_weblog` |
 | `/api/news_for_noders` | anyone | `nextweblog` |
 | `/api/node_heaven_title_search` | admins | `heaventitle` |
@@ -4680,6 +4699,7 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/security_monitor` | editors (failed sign-ins and email changes: admins) | `sectype`, `startat` |
 | `/api/show_user_vars` | admins; developers, for themselves only | `username` (admins) |
 | `/api/simple_usergroup_editor` | anyone (`no_access: 1` with no group to edit) | `for_usergroup` |
+| `/api/the_catwalk` | logged-in | `ListNodesOfType_Sort` (`nameA`, `nameD`, `createA`, `createD`), `filter_user`, `filter_user_not`, `next` |
 | `/api/the_node_crypt` | admins | `opencoffin` (a deleted node's id) |
 | `/api/the_registries` | logged-in | `include_empty` |
 | `/api/topic_archive` | logged-in | `startat` |

@@ -1,54 +1,25 @@
-import React, { useState } from 'react'
+import React from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Silver Trinkets - Display user's sanctity (silver trinkets received)
  * Styles in CSS: .silver-trinkets__*
  *
- * Phase 4a migration from Mason template silver_trinkets.mc
- * Shows: User's sanctity count, admin lookup feature
+ * Shows your own sanctity; admins can look someone else's up (?username=).
  */
-const SilverTrinkets = ({ data, user }) => {
-  const [lookupUsername, setLookupUsername] = useState('')
-  const [lookupResult, setLookupResult] = useState(null)
-  const [lookupError, setLookupError] = useState(null)
-  const [loading, setLoading] = useState(false)
+const SilverTrinkets = ({ user }) => {
+  const isAdmin = !!user?.admin
+  const username = isAdmin ? urlParams().text('username') : ''
+  const own = usePageData('/api/user/sanctity')
+  const lookup = usePageData(username ? '/api/user/sanctity' : null, { username })
 
-  const sanctity = data.sanctity || 0
-  const isAdmin = Boolean(user?.admin)
+  if (own.error) return <div className="silver-trinkets"><p>{own.error}</p></div>
+  if (!own.data) return <div className="silver-trinkets"><p>Loading...</p></div>
 
-  const handleLookup = async (e) => {
-    e.preventDefault()
-    setLoading(true)
-    setLookupError(null)
-    setLookupResult(null)
-
-    try {
-      const response = await fetch(`/api/user/sanctity?username=${encodeURIComponent(lookupUsername)}`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json'
-        },
-        credentials: 'same-origin'
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || `HTTP ${response.status}`)
-      }
-
-      const result = await response.json()
-      if (!result.success) {
-        throw new Error(result.error || 'Lookup failed')
-      }
-      setLookupResult(result)
-    } catch (err) {
-      console.error('Failed to lookup sanctity:', err)
-      setLookupError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const sanctity = own.data.sanctity
+  const lookupResult = lookup.data?.success ? lookup.data : null
 
   return (
     <div className="silver-trinkets">
@@ -68,28 +39,28 @@ const SilverTrinkets = ({ data, user }) => {
         <div className="silver-trinkets__admin-box">
           <h3 className="silver-trinkets__admin-title">Admin Lookup</h3>
 
-          <form onSubmit={handleLookup}>
+          <form method="GET">
             <div className="silver-trinkets__form-row">
               <input
                 type="text"
-                value={lookupUsername}
-                onChange={(e) => setLookupUsername(e.target.value)}
+                name="username"
                 placeholder="Enter username"
+                defaultValue={username}
+                required
                 className="silver-trinkets__input"
               />
               <button
                 type="submit"
-                disabled={loading || !lookupUsername}
                 className="silver-trinkets__submit-btn"
               >
-                {loading ? 'Looking up...' : 'Lookup'}
+                Lookup
               </button>
             </div>
           </form>
 
-          {lookupError && (
+          {lookup.error && (
             <div className="silver-trinkets__error-box">
-              <em>{lookupError}</em>
+              <em>{lookup.error}</em>
             </div>
           )}
 

@@ -8,8 +8,8 @@ import { urlParams, pushParams } from '../../utils/urlParams'
  *
  * The lookup is entirely client-side (#4502): this reads old_e2node_id / old_writeup_id /
  * new_e2node_id (and the legacy `repare` source) off the URL and resolves them via
- * GET /api/writeup_reparent. The Page ships only { type, access_denied } -- no server-side param
- * reading, no page reload. "Look Up Nodes" re-fetches and updates the URL via history.pushState.
+ * GET /api/writeup_reparent. "Look Up Nodes" re-fetches and updates the URL via history.pushState,
+ * without a page reload.
  * The reparent itself is POST /api/writeup_reparent/reparent, after which we re-fetch to refresh.
  */
 const paramsFromUrl = () => {
@@ -21,8 +21,8 @@ const paramsFromUrl = () => {
   }
 }
 
-const MagicalWriteupReparenter = ({ data }) => {
-  const { access_denied } = data
+const MagicalWriteupReparenter = ({ user }) => {
+  const access_denied = !user?.editor
 
   // Seed the input fields from the URL so the form reflects the current lookup and a re-lookup
   // preserves the source (which arrives via ?repare=… or ?old_e2node_id=…).

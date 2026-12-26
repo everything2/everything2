@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import Writeup from './Writeup'
+import { loadWriteupEditor } from '../LazyWriteupEditor'
 
 // Mock WriteupDisplay
 jest.mock('../WriteupDisplay', () => {
@@ -46,6 +47,9 @@ jest.mock('../E2NodeToolsModal', () => {
     return null
   }
 })
+
+// The editor is downloaded when needed; have it here, so it shows at once
+beforeAll(() => loadWriteupEditor())
 
 describe('Writeup Component', () => {
   const mockWriteup = {

@@ -7,11 +7,11 @@
 > the next places to add tests are in "Current state" below; sections 1–4 are the July 2026 working
 > record.
 
-## Current state (2026-12-23)
+## Current state (2026-12-26)
 
 Counts are of the working tree; recount commands are in the bullets.
 
-**Perl (`t/*.t`): 328 files.** The nets under the controller and API work, all through the real route
+**Perl (`t/*.t`): 348 files.** The nets under the controller and API work, all through the real route
 (`t/lib/TestRoute.pm` → `app.psgi`):
 - `t/315_staff_pages_and_apis.t` — every restricted/oppressor page as guest, member, chanop, editor
   and admin, and the same five against each API behind those pages. **Moving a staff page's data to an
@@ -20,12 +20,23 @@ Counts are of the working tree; recount commands are in the bullets.
   and staff-only ones are listed by name, so a page can't change audience unnoticed.
 - `t/318_write_apis_real_route.t` — XP recalculation, suspensions, e2node tools, reparenting,
   favorites, blocking, guest likes, grants.
+- `t/401`–`t/407` — the other write APIs (#4953), each with who is refused, what is refused, a write
+  checked in the database, and what must not change: `401` gifts and spending, with the spend lock;
+  `402` staff gifts; `403` staff tools used on members; `404` writeups and e2nodes, with New Writeups
+  hiding what it should; `405` usergroups, weblogs, polls and collaborations; `406` a member's own
+  settings, messages, drafts and rooms; `407` which names can be signed up with. They share
+  `t/lib/WriteTest.pm`, which makes members and nodes, asks as each of them (`refused`), compares
+  balances (`moved`), checks nobody's last visit moved (`nobody_visited`) and cleans up. **New write
+  API? Start from it.**
 - `t/316_datastash_generators.t` — every `Everything::DataStash` generator runs and returns what its
   readers expect. `t/317_html_screen.t` — the HTML screen. `t/314_shared_helpers.t` — shared helpers.
 
 **APIs: 146 modules in `ecore/Everything/API/`** (145 routed + the empty `catchall`). All the routed ones
-have some Perl test, and 97 are requested through the real route, many only for the access checks in `t/315`. The rest of the database-writing APIs with only a mock-request test are the next ones to
-move to the real route.
+have some Perl test, and 121 are requested through the real route, some only for the access checks in
+`t/315`. The rest are nearly all read-only. Known writes without a successful real-route test, because they
+change something every test shares: `nate_s_secret_unborg_doc` and `feed_edb` (the admin's own
+borg state), `systemutilities/roompurge` (empties every room), `markdiscussionsread` (the editor's read
+marks), `preferences/admin` (the editor's own settings), and `nodebackup` (needs S3).
 
 **React Documents (`react/components/Documents/`): 237 components.**
 - 120 have interaction tests (`<Name>.test.js` or `<Name>.*.test.js` uses `fireEvent`/`userEvent`);
@@ -43,8 +54,8 @@ move to the real route.
 `t/128_cron_schedule.t` but its work is untested.
 
 ### Where to add tests next
-1. **Real-route tests for the remaining write APIs** that only have mock-request tests. Templates:
-   `t/318_write_apis_real_route.t`, `t/263_giftshop_amounts.t`.
+1. **The `iqm-recalc` cron job**, and real-route tests for any new write API (templates:
+   `t/402_staff_gifts.t`, `t/406_a_members_own_settings.t`).
 2. **Load → empty → error jest tests** for the ~25 Documents in §3b that fetch on mount.
 3. **Playwright speed/stability** — a shared `storageState` per test user, and the 42 fixed sleeps.
 

@@ -1,23 +1,28 @@
 import React, { useState, useEffect } from 'react'
+import { urlParams } from '../../utils/urlParams'
 
 /**
  * SiteTrajectory - Historical site statistics visualization
  * Styles in CSS: .site-trajectory__*
  *
  * Displays monthly statistics for writeups, contributing users, and C!s spent
- * with interactive bar charts scaled to the data.
+ * with interactive bar charts scaled to the data. It starts at the year in ?y=, or at the
+ * one the API picks.
  *
  * Members only: the server sends guests to the login page, and the API refuses them too.
  *
  * Note: Bar widths are dynamic (computed from data) and must remain inline styles.
  */
-const SiteTrajectory = ({ data }) => {
-  const { back_to_year: initialYear, current_year: currentYear } = data
-
-  const [trajectoryData, setTrajectoryData] = useState([])
-  const [backToYear, setBackToYear] = useState(initialYear || currentYear - 5)
+const SiteTrajectory = () => {
+  const [report, setReport] = useState({})
+  const [backToYear, setBackToYear] = useState(() => {
+    const year = urlParams().number('y')
+    return year ? Math.max(year, 1999) : ''
+  })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+
+  const trajectoryData = report.data || []
 
   // Calculate maximum values for scaling
   const getMaxValues = (data) => {
@@ -38,7 +43,7 @@ const SiteTrajectory = ({ data }) => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/trajectory/get_data?back_to_year=${year}`)
+      const response = await fetch(`/api/trajectory/get_data${year ? `?back_to_year=${year}` : ''}`)
 
       if (!response.ok) {
         throw new Error('Failed to load trajectory data')
@@ -48,7 +53,7 @@ const SiteTrajectory = ({ data }) => {
       if (result.error) {
         throw new Error(result.error)
       }
-      setTrajectoryData(result.data || [])
+      setReport(result)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -89,7 +94,7 @@ const SiteTrajectory = ({ data }) => {
 
   // Generate year options
   const yearOptions = []
-  for (let y = currentYear; y >= 1999; y--) {
+  for (let y = report.current_year; y >= 1999; y--) {
     yearOptions.push(y)
   }
 
@@ -114,7 +119,7 @@ const SiteTrajectory = ({ data }) => {
       <form className="site-trajectory__form" onSubmit={(e) => e.preventDefault()}>
         <label>
           <strong>Report back to:</strong>
-          <select value={backToYear} onChange={handleYearChange} className="site-trajectory__select">
+          <select value={report.back_to_year} onChange={handleYearChange} className="site-trajectory__select">
             {yearOptions.map(year => (
               <option key={year} value={year}>
                 {year}{year === 1999 ? ' (not suggested)' : ''}

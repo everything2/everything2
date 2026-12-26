@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import WriteupDisplay from './WriteupDisplay'
 import LinkNode from './LinkNode'
 import E2NodeToolsModal from './E2NodeToolsModal'
-import InlineWriteupEditor from './InlineWriteupEditor'
+import LazyWriteupEditor from './LazyWriteupEditor'
 import CategoryDisplay from './CategoryDisplay'
 import { InContentAd } from './Layout/GoogleAds'
 import { FaTools } from 'react-icons/fa'
@@ -240,7 +240,7 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
       {/* aria-hidden and data-reader-ignore exclude from reading mode and accessibility tree */}
       {showInlineEditor && (
         <aside className="e2node-inline-editor" aria-label="Write a new writeup" data-reader-ignore="true">
-          <InlineWriteupEditor
+          <LazyWriteupEditor
             e2nodeId={e2node.node_id}
             e2nodeTitle={title}
             initialContent={existingDraft?.doctext || ''}

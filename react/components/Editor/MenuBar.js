@@ -103,7 +103,7 @@ const selectToolbarState = ({ editor }) => {
  * Provides formatting buttons for all E2-approved HTML features.
  * Styles are in CSS classes (editor-menubar__*)
  */
-const MenuBar = ({ editor }) => {
+const Toolbar = ({ editor }) => {
   const [showLinkDialog, setShowLinkDialog] = useState(false);
   const [linkTitle, setLinkTitle] = useState('');
   const [linkDisplay, setLinkDisplay] = useState('');
@@ -459,5 +459,13 @@ const MenuBar = ({ editor }) => {
     </div>
   );
 };
+
+/**
+ * The first editor useEditor() makes can be destroyed and replaced before it is ever on the page:
+ * that happens when React is slow to show a component it loaded on demand. useEditorState goes on
+ * reporting the destroyed one until something is typed, which left the page with no toolbar, so
+ * every editor gets a toolbar of its own.
+ */
+const MenuBar = ({ editor }) => (editor ? <Toolbar key={editor.instanceId} editor={editor} /> : null);
 
 export default MenuBar;

@@ -1,18 +1,25 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
+import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Your Nodeshells - Shows nodeshells created by a user
  *
- * Nodeshells are e2nodes with no writeups
+ * Nodeshells are e2nodes with no writeups. Yours, or those of the member in ?username=.
  */
-const YourNodeshells = ({ data, user }) => {
-  const { for_user, error, nodeshells = [] } = data
+const YourNodeshells = ({ user }) => {
+  const { data, error } = usePageData('/api/nodeshells', { username: urlParams().text('username') })
+
+  if (error) return <div className="document"><p>{error}</p></div>
+  if (!data) return <div className="document"><p>Loading...</p></div>
+
+  const { for_user, state, nodeshells } = data
   const isCurrentUser = for_user && user && for_user.node_id === user.node_id
 
   return (
     <div className="document">
-      {error && (
+      {state && (
         <p className="your-nodeshells__error">User not found</p>
       )}
 

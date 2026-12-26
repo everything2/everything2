@@ -199,6 +199,12 @@ sub update
   my $user = $REQUEST->user;
   my $target_id = int($id);
 
+  my $target_user = $self->DB->getNodeById($target_id);
+  unless($target_user)
+  {
+    return [$self->HTTP_OK, {success => 0, error => 'User not found'}];
+  }
+
   my $hide_writeups = $data->{hide_writeups} ? 1 : 0;
   my $block_messages = $data->{block_messages} ? 1 : 0;
 
@@ -230,12 +236,6 @@ sub update
   else
   {
     $self->DB->sqlDelete('messageignore', "messageignore_id=".$user->node_id." and ignore_node=$target_id");
-  }
-
-  my $target_user = $self->DB->getNodeById($target_id);
-  unless($target_user)
-  {
-    return [$self->HTTP_OK, {success => 0, error => 'User not found'}];
   }
 
   return [$self->HTTP_OK, {

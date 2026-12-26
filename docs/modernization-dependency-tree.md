@@ -8,7 +8,7 @@
 > then the routing prerequisites shipped too: opcode→API (#4335), htmlcode burndown (#4358),
 > htmlpage retirement (#4361), the mutation audit (#4298), return-based controllers (#4483), the
 > guest chrome cache (#4371/#4419) and pure-gate controllers (#4513+). **The open frontier is the
-> switch to the React client router (built, off), the last param-reading Page controllers, and
+> switch to the React client router (built, off), and
 > the object-model epoch** (see `DEVELOPER-ROADMAP.md`).
 
 > **✅ #4246 (cron sidecar) — LIVE.** The `GET_LOCK`-elected cron sidecar
@@ -48,7 +48,6 @@ epoch:mysql-8.4   ✅ DONE — migrated 2026-06-07 (#4226). Was the July 2026 ha
          │   │     deleted (#4483) · guest chrome cache (#4371/#4419) · e2-blob
          │   │     de-dup (#3981) + int normalization (#4152) · pure gates (#4513+)
          │   └─ ▶ NEXT: switch on the React client router (built, off). Remaining prereqs:
-         │         param-free Page controllers (17 non-feed modules still read params),
          │         #4257 structural PageState split, CSRF guard #4301.
          │         Design: docs/client-router.md, docs/api-driven-architecture.md.
          │

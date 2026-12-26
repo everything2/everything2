@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import Draft from './Draft'
+import { loadWriteupEditor } from '../LazyWriteupEditor'
 
 // Heavy descendants — none of these are under test here, mock them out so
 // we can focus on Draft.js's own toolbar behavior (specifically Mark Reviewed,
@@ -12,6 +13,9 @@ jest.mock('../InlineWriteupEditor', () => function MockInlineEditor({ draftAutho
 jest.mock('./PublishModal', () => function MockPublishModal() { return null })
 jest.mock('../DraftAdminModal', () => function MockDraftAdminModal() { return null })
 jest.mock('../LinkNode', () => function MockLinkNode({ title }) { return <span>{title}</span> })
+
+// The editor is downloaded when needed; have it here, so it shows at once
+beforeAll(() => loadWriteupEditor())
 
 describe('Draft - Mark Reviewed button', () => {
   const baseDraft = {

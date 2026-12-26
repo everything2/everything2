@@ -10,9 +10,51 @@ around 'routes' => sub {
   my $routes = $self->$orig;
   $routes->{'lookup'} = 'lookup';
   $routes->{'confirm'} = 'confirm';
+  $routes->{'confirm_link'} = 'confirm_link';
 
   return $routes;
 };
+
+# What stops an emailed link from being used (invalid_action, expired, no_user, locked), if anything
+# does, and the account it's for. We no longer delete the unactivated account of an expired link
+# (cleanup is deferred to a safe/phased maintenance job, #4476).
+sub _link_problem
+{
+  my ($self, $username, $action, $expiry) = @_;
+
+  return 'invalid_action' unless $action eq 'activate' || $action eq 'reset';
+
+  my $user = $self->DB->getNode($username, 'user');
+  return 'expired' if $expiry && time() > $expiry;
+  return 'no_user' unless $user;
+  return 'locked' if $action eq 'activate' && $user->{acctlock};
+
+  return (undef, $user);
+}
+
+# GET /api/users/confirm_link?user=&action=&expiry=
+# What the Confirm password page shows for an emailed link before anyone logs in: the login form
+# (login_required) or what's wrong with the link, with where to get another. The token isn't sent
+# here; confirm() checks it with the password.
+sub confirm_link
+{
+  my ($self, $REQUEST) = @_;
+
+  my ($username, $action, $expiry) = map { $REQUEST->param($_) // '' } qw(user action expiry);
+  return [$self->HTTP_OK, { success => 1, state => 'missing_params' }] unless $username && $action;
+
+  my ($problem) = $self->_link_problem($username, $action, $expiry);
+  my %answer = (success => 1, state => $problem || 'login_required');
+
+  my $page_link = sub {
+    my $page = $self->DB->getNode($_[0], 'superdoc');
+    return $page ? "/node/$page->{node_id}" : undef;
+  };
+  $answer{renewLink} = $page_link->($action eq 'reset' ? 'Reset password' : 'Sign up') if $answer{state} eq 'expired';
+  $answer{signupLink} = $page_link->('Sign up') if $answer{state} eq 'no_user';
+
+  return [$self->HTTP_OK, \%answer];
+}
 
 # POST /api/users/confirm
 # Finalize an account activation or password reset from an emailed token link.
@@ -39,34 +81,15 @@ sub confirm
 
   # This endpoint returns only { success, state } (+ backend-derived profileUrl on activation).
   # The human-readable copy for each state lives in React (ConfirmPassword STATE_COPY, #4511),
-  # keyed on state -- the same map the server-rendered Page path uses.
+  # keyed on state.
 
   # Required parameters
   unless ($token && $action && $username) {
     return [$self->HTTP_OK, { success => 0, state => 'missing_params' }];
   }
 
-  # Valid action
-  unless ($action eq 'activate' || $action eq 'reset') {
-    return [$self->HTTP_OK, { success => 0, state => 'invalid_action' }];
-  }
-
-  my $user = $DB->getNode($username, 'user');
-
-  # Expired link. We no longer delete the unactivated account (policy: stop nuking expired
-  # accounts on the request path -- cleanup is deferred to a safe/phased maintenance job,
-  # #4476). Just report the expiry.
-  if ($expiry && time() > $expiry) {
-    return [$self->HTTP_OK, { success => 0, state => 'expired' }];
-  }
-
-  unless ($user) {
-    return [$self->HTTP_OK, { success => 0, state => 'no_user' }];
-  }
-
-  if ($action eq 'activate' && $user->{acctlock}) {
-    return [$self->HTTP_OK, { success => 0, state => 'locked' }];
-  }
+  my ($problem, $user) = $self->_link_problem($username, $action, $expiry);
+  return [$self->HTTP_OK, { success => 0, state => $problem }] if $problem;
 
   # Validate the token + finalize (sets the password, security-logs the action).
   unless ($APP->checkToken($user, $action, $expiry, $passwd, $token)) {

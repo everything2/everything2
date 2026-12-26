@@ -1,30 +1,34 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import AYearAgoToday from './AYearAgoToday'
-import fixture from '../../__fixtures__/pagestate/a_year_ago_today.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-// AYearAgoToday renders LinkNode, but LinkNode is a plain anchor helper (no react-router),
-// so no router provider is needed.
-describe('AYearAgoToday (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<AYearAgoToday data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+afterEach(() => { delete global.fetch; openAt() })
+
+// The page once it has loaded what the API answers
+const show = async (answer) => {
+  const fetch = mockApi({ '/api/a_year_ago_today': answer })
+  const view = render(<AYearAgoToday />)
+  await screen.findByText('Turn the clock back!')
+  return { ...view, fetch }
+}
+
+describe('AYearAgoToday', () => {
+  it('asks for the year and page in the address', async () => {
+    openAt('?yearsago=3&startat=50')
+    const { fetch } = await show({ success: 1, current_year: 2026, count: 0, yearsago: 3, startat: 50, nodes: [] })
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/a_year_ago_today?yearsago=3&startat=50'])
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<AYearAgoToday data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+  it('says when it could not load', async () => {
+    mockApi({ '/api/a_year_ago_today': { success: 0, error: 'Not today' } })
+    render(<AYearAgoToday />)
+    expect(screen.getByText('Loading...')).toBeInTheDocument()
+    expect(await screen.findByText('Not today')).toBeInTheDocument()
   })
 })
 
-// The captured fixture above has nodes: [] -- so none of those tests ever rendered a writeup row
-// (#4579). These feed real rows in the shape Application::previous_years_entry now emits.
+// Rows in the shape Application::previous_years_entry emits (#4579)
 describe('AYearAgoToday with writeup rows (#4579)', () => {
   const row = (over = {}) => ({
     node_id: 501,
@@ -33,23 +37,23 @@ describe('AYearAgoToday with writeup rows (#4579)', () => {
     author: { node_id: 113, title: 'root' },
     ...over,
   })
-  const page = (over = {}) => ({ current_year: 2026, count: 1, yearsago: 1, startat: 0, nodes: [row()], ...over })
+  const page = (over = {}) => ({ success: 1, current_year: 2026, count: 1, yearsago: 1, startat: 0, nodes: [row()], ...over })
 
-  it('renders a row: parent title, author, and the date in UTC', () => {
-    render(<AYearAgoToday data={page()} />)
+  it('renders a row: parent title, author, and the date in UTC', async () => {
+    await show(page())
     expect(screen.getByText('Iron Noder 2025')).toBeInTheDocument()
     expect(screen.getByText('root')).toBeInTheDocument()
     expect(screen.getByText(/entered on Nov 15, 2025/)).toBeInTheDocument()
   })
 
-  it('says the first page is the start, with no earlier range to link to', () => {
-    render(<AYearAgoToday data={page({ count: 120 })} />)
+  it('says the first page is the start, with no earlier range to link to', async () => {
+    await show(page({ count: 120 }))
     expect(screen.getByText('(start of list)')).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/-50/)
   })
 
-  it('tolerates a missing parent and author (server sends null)', () => {
-    render(<AYearAgoToday data={page({ nodes: [row({ parent: null, author: null })] })} />)
+  it('tolerates a missing parent and author (server sends null)', async () => {
+    await show(page({ nodes: [row({ parent: null, author: null })] }))
     expect(screen.getByText('(untitled)')).toBeInTheDocument()
     expect(screen.getByText(/by\s+unknown/)).toBeInTheDocument()
     expect(screen.queryByText('full')).toBeNull()
@@ -59,20 +63,20 @@ describe('AYearAgoToday with writeup rows (#4579)', () => {
   const PAGE = '/title/A%20Year%20Ago%20Today'
   const dest = (a) => { const u = new URL(a.href); return u.origin + u.pathname + u.search }
 
-  it('pagination does arithmetic, not string concatenation', () => {
-    const { container } = render(<AYearAgoToday data={page({ count: 200, startat: 50 })} />)
+  it('pagination does arithmetic, not string concatenation', async () => {
+    const { container } = await show(page({ count: 200, startat: 50 }))
     const hrefs = [...container.querySelectorAll('.year-ago-today__pagination a')].map(dest)
     expect(hrefs).toContain(`http://localhost${PAGE}?yearsago=1&startat=100`) // was startat=5050 with string startat
     expect(hrefs).toContain(`http://localhost${PAGE}?yearsago=1`)             // prev to the first page drops startat=0
   })
 
-  it('under prod\'s guest <base href>, year and page links still resolve to this page, not the homepage', () => {
+  it('under prod\'s guest <base href>, year and page links still resolve to this page, not the homepage', async () => {
     // Prod emits this for guests; the old bare "?yearsago=2" hrefs resolved against it -> the homepage.
     const base = document.createElement('base')
     base.href = 'https://everything2.com'
     document.head.appendChild(base)
     try {
-      const { container } = render(<AYearAgoToday data={page({ count: 200, startat: 50 })} />)
+      const { container } = await show(page({ count: 200, startat: 50 }))
       const links = [...container.querySelectorAll('.year-ago-today__pagination a, .year-ago-today__years a')]
       expect(links.length).toBeGreaterThan(5)
       links.forEach((a) => {
@@ -86,10 +90,11 @@ describe('AYearAgoToday with writeup rows (#4579)', () => {
     }
   })
 
-  it('wording and year highlight follow yearsago', () => {
-    const { container, rerender } = render(<AYearAgoToday data={page({ yearsago: 1 })} />)
+  it('wording and year highlight follow yearsago', async () => {
+    const { unmount } = await show(page({ yearsago: 1 }))
     expect(screen.getByText(/writeups submitted a year ago today/)).toBeInTheDocument()
-    rerender(<AYearAgoToday data={page({ yearsago: 2 })} />)
+    unmount()
+    const { container } = await show(page({ yearsago: 2 }))
     expect(screen.getByText(/writeups submitted 2 years ago today/)).toBeInTheDocument()
     expect(container.querySelector('.year-ago-today__years strong').textContent).toBe('2024')
   })

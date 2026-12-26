@@ -150,7 +150,7 @@ is($result->[0], $api->HTTP_OK, "Invalid node_id returns HTTP 200");
 is($result->[1]{success}, 0, "Invalid node_id fails");
 
 #############################################################################
-# Test: unlink_node - admin success (with non-existent IDs - should still succeed)
+# Test: unlink_node - nothing there to unlink (t/453 unlinks a real entry)
 #############################################################################
 
 $admin_request = MockRequest->new(
@@ -164,8 +164,8 @@ $admin_request = MockRequest->new(
 
 $result = $api->unlink_node($admin_request);
 is($result->[0], $api->HTTP_OK, "Admin unlink returns HTTP 200");
-is($result->[1]{success}, 1, "Admin unlink succeeds");
-like($result->[1]{message}, qr/unlinked/i, "Success message mentions unlinked");
+is($result->[1]{success}, 0, "Unlinking what isn't linked is refused");
+like($result->[1]{error}, qr/not linked/i, "  and says why");
 
 done_testing();
 

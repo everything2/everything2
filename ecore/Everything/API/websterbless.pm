@@ -59,29 +59,31 @@ sub bless_users {
         # +1 karma (shared write via Everything::Roles::Bestow, #4500)
         $self->award_karma($recipient, 1);
 
-        # +3 GP
-        $self->APP->adjustGP($recipient, $GP_AMOUNT);
+        # +3 GP, unless they've opted out of GP
+        my $gp = $self->APP->adjustGP($recipient, $GP_AMOUNT) ? $GP_AMOUNT : 0;
 
         $self->APP->securityLog(SECLOG_WEBSTERBLESS, $user->NODEDATA,
-            $user->title . " [Websterbless|Websterblessed] $recipient->{title} with $GP_AMOUNT GP.");
+            $user->title . " [Websterbless|Websterblessed] $recipient->{title} with $gp GP.");
 
-        push @results, {success => 1, message => "User $recipient->{title} was given $GP_AMOUNT GP"};
+        push @results, {success => 1, message => $gp
+            ? "User $recipient->{title} was given $gp GP"
+            : "User $recipient->{title} was thanked. " . $self->gp_opted_out($recipient)};
     }
 
     return [$self->HTTP_OK, {success => 1, results => \@results}];
 }
 
-# Automated thank-you PM from Webster 1913 to the recipient (renode = the writeup name
-# when provided -- deliberately unchecked free text). Moved from the page.
+# Automated thank-you PM from Webster 1913 to the recipient about the named writeup
+# (when provided -- deliberately unchecked free text). Moved from the page.
 sub _send_webster_message {
     my ($self, $webster, $recipient, $writeup_name) = @_;
 
     my $params = {
         from    => $webster,
         to      => $recipient,
-        message => 'Thank you! My servants have attended to any errors.',
+        message => (length($writeup_name // '') ? "re [$writeup_name]: " : '')
+            . 'Thank you! My servants have attended to any errors.',
     };
-    $params->{renode} = $writeup_name if ($writeup_name);
 
     my $result = $self->APP->send_message($params);
     if ($result->{errors}) {

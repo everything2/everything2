@@ -34,6 +34,7 @@ sub routes
     "writeup/:id/insure" => "insure_writeup(:id)",
     "writeup/:id/remove" => "remove_writeup(:id)",
     "remove_writeups" => "remove_writeups",
+    "writeups_by" => "writeups_by",
     "writeup/:id/remove_vote" => "remove_vote(:id)",
     "writeup/:id/remove_cool" => "remove_cool(:id)",
     "user/:id/lock" => "lock_user(:id)",
@@ -686,6 +687,53 @@ sub remove_writeup
     success => 1,
     message => 'Writeup removed and returned to draft status',
     node_id => $writeup->node_id
+  }];
+}
+
+=head2 writeups_by
+
+GET /api/admin/writeups_by?author=<name>&page=<n>
+
+An author's writeups by title, 100 a page: what the Altar of Sacrifice offers to remove. Editor-only.
+
+=cut
+
+sub writeups_by
+{
+  my ($self, $REQUEST) = @_;
+  my $DB = $self->DB;
+
+  return [$self->HTTP_OK, { success => 0, error => 'Editors only' }]
+    unless $REQUEST->user->is_editor;
+
+  my $name = $REQUEST->param('author') // '';
+  my $author = $DB->getNode($name, 'user');
+  return [$self->HTTP_OK, { success => 0, error => "$name is not a user." }]
+    unless $author;
+
+  my $per_page = 100;
+  my $page = $REQUEST->int_param('page', 1);
+  $page = 1 if $page < 1;
+
+  my $where = 'type_nodetype=' . $DB->getType('writeup')->{node_id} . ' AND author_user=' . int($author->{node_id});
+  my $total = int($DB->sqlSelect('COUNT(*)', 'node', $where) || 0);
+
+  my @writeups;
+  my $csr = $DB->sqlSelectMany('node_id, title', 'node', $where,
+    'ORDER BY title LIMIT ' . ($page - 1) * $per_page . ", $per_page");
+  while (my $row = $csr->fetchrow_hashref) {
+    push @writeups, { node_id => int($row->{node_id}), title => $row->{title} };
+  }
+  $csr->finish;
+
+  return [$self->HTTP_OK, {
+    success => 1,
+    author => { node_id => int($author->{node_id}), title => $author->{title} },
+    writeups => \@writeups,
+    total => $total,
+    page => 0 + $page,
+    per_page => $per_page,
+    total_pages => int(($total + $per_page - 1) / $per_page),
   }];
 }
 

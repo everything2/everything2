@@ -1,52 +1,57 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react'
+import { mockApi, openAt } from '../../test-utils'
 import YourIgnoreList from './YourIgnoreList'
-import fixture from '../../__fixtures__/pagestate/your_ignore_list.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-// YourIgnoreList renders LinkNode, but LinkNode is a plain anchor helper (no react-router),
-// so no router provider is needed.
-describe('YourIgnoreList (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<YourIgnoreList data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<YourIgnoreList data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// The page gets the shared user object, which says `admin`/`chanop`, not `is_admin`/`is_chanop` (#4874)
-describe('YourIgnoreList check on another user', () => {
-  const user = (flags) => ({ node_id: 2, title: 'someone', ...flags })
-  it('is offered to admins', () => {
-    render(<YourIgnoreList data={fixture.contentData} e2={fixture} user={user({ admin: true })} />)
-    expect(screen.getByText(/Check on user:/)).toBeInTheDocument()
-  })
-  it('is offered to chanops', () => {
-    render(<YourIgnoreList data={fixture.contentData} e2={fixture} user={user({ chanop: true })} />)
-    expect(screen.getByText(/Check on user:/)).toBeInTheDocument()
-  })
-  it('is not offered to members', () => {
-    render(<YourIgnoreList data={fixture.contentData} e2={fixture} user={user({})} />)
-    expect(screen.queryByText(/Check on user:/)).toBeNull()
-  })
-})
+afterEach(() => { delete global.fetch; openAt() })
 
-// The page sends a code, the words live here (#4781)
-describe('YourIgnoreList lookup messages', () => {
+const someone = (flags) => ({ node_id: 2, title: 'someone', ...flags })
+const lists = (over = {}) => ({
+  success: 1, for_user: { node_id: 2, title: 'someone' }, state: null,
+  ignoring_messages_from: [{ node_id: 5, title: 'a pest' }], messages_ignored_by: [], ...over
+})
+const show = async (user, answer = lists(), search = '') => {
+  openAt(search)
+  const fetch = mockApi({ '/api/messageignores/lists': answer })
+  const view = render(<YourIgnoreList user={user} />)
+  await screen.findByText(/You can ignore people more thoroughly/)
+  return { ...view, asked: () => fetch.mock.calls.map(([url]) => url) }
+}
+const checkOn = (container) => container.querySelector('.ignore-list__check-form')
+const headings = (container) => [...container.querySelectorAll('.document > p')].slice(0, 2).map((p) => p.textContent)
+
+describe('YourIgnoreList', () => {
+  it('shows your own lists', async () => {
+    const { container, asked } = await show(someone())
+    expect(asked()).toEqual(['/api/messageignores/lists'])
+    expect(headings(container)).toEqual(['You are ignoring:', 'You are being ignored by:'])
+    expect(screen.getByText('a pest')).toBeInTheDocument()
+    expect(screen.getByText('no one')).toBeInTheDocument()
+    expect(checkOn(container)).toBeNull()
+  })
+
+  // The page gets the shared user object, which says `admin`/`chanop`, not `is_admin`/`is_chanop` (#4874)
+  it.each(['admin', 'chanop'])('shows an %s someone else, from the address', async (flag) => {
+    const { container, asked } = await show(someone({ [flag]: true }), lists({ for_user: { node_id: 9, title: 'root' } }), '?username=root')
+    expect(asked()).toEqual(['/api/messageignores/lists?username=root'])
+    expect(headings(container)).toEqual(['root is ignoring:', 'root is ignored by:'])
+    expect(checkOn(container)).not.toBeNull()
+    expect(container.querySelector('.ignore-list__error')).toBeNull()
+  })
+
+  // The API sends a code, the words live here (#4781)
   it.each([
-    ['no_username', 'No other given'],
-    ['no_such_user', 'User not found'],
-  ])('%s', (error, text) => {
-    const { container } = render(<YourIgnoreList data={{ error }} user={{ admin: true }} />)
+    ['', null, 'No other given'],
+    ['?username=nobody', 'no_such_user', 'User not found'],
+  ])('tells an admin about the name in "%s"', async (search, state, text) => {
+    const { container } = await show(someone({ admin: true }), lists({ state }), search)
     expect(container.querySelector('.ignore-list__error').textContent).toBe(text)
+    expect(headings(container)[0]).toBe('You are ignoring:')
+  })
+
+  it('shows a refusal', async () => {
+    mockApi({ '/api/messageignores/lists': { success: 0, error: 'Login required' } })
+    render(<YourIgnoreList user={someone()} />)
+    expect(await screen.findByText('Login required')).toBeInTheDocument()
   })
 })

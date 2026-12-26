@@ -59,7 +59,7 @@ sub create_poll {
 
     my $title = $data->{title} || '';
     my $question = $data->{question} || '';
-    my $options_ref = $data->{options} || [];
+    my $options_ref = ref($data->{options}) eq 'ARRAY' ? [ grep { defined && !ref && /\S/ } @{ $data->{options} } ] : [];
 
     # Validation
     return [$self->HTTP_OK, {
@@ -124,8 +124,7 @@ sub create_poll {
     # Skip maintenance (5th param = 1) to avoid e2poll_create which requires CGI query params
 
     # Build options text (double newline-separated, matches legacy maintenance)
-    my @filled_options = grep { $_ =~ /\S/ } @$options_ref;
-    push @filled_options, 'None of the above';
+    my @filled_options = (@$options_ref, 'None of the above');
     my $options_text = join("\n\n", @filled_options);
 
     # Initialize vote counts (all zeros, comma-separated)

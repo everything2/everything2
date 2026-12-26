@@ -669,8 +669,9 @@ sub reorder_writeups {
         }
     }
 
-    # Check that all existing writeups are in the new order
-    if ( scalar(@$writeup_ids) != scalar(@$existing_ids) ) {
+    # Check that all existing writeups are in the new order, once each
+    my %ordered = map { $_ => 1 } @$writeup_ids;
+    if ( scalar(@$writeup_ids) != scalar(@$existing_ids) || keys %ordered != keys %existing_set ) {
         return [
             $self->HTTP_OK,
             { success => 0, error => 'writeup_ids must contain all writeups in the e2node' }

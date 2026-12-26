@@ -21,8 +21,7 @@ use Test::More;
 use JSON;
 use Scalar::Util qw(blessed);
 use Everything;
-use Everything::Page::a_year_ago_today;
-use MockRequest;
+use TestRoute;
 
 initEverything('development-docker');
 ok($DB, 'DB connection established');
@@ -74,24 +73,23 @@ ok(!(grep { blessed($_) } @{ $prev->{nodes} }), 'no blessed objects in nodes');
 note(scalar(@{ $prev->{nodes} }) . " writeup(s) from exactly a year ago in this DB today");
 
 #############################################################################
-# The page payload: ints are ints, no stray blessed `node` field
+# GET /api/a_year_ago_today: ints are ints, junk in the address is harmless
 #############################################################################
-my $page = Everything::Page::a_year_ago_today->new;
-my $req = MockRequest->new(is_guest_flag => 0, node_id => 1, query_params => { yearsago => '2', startat => '50' });
-my $data = $page->buildReactData($req);
-ok($encodes->($data), 'page payload encodes');
-ok(!exists $data->{node}, 'no `node` field in the payload');
-my $json = $J->encode($data);
-like($json, qr/"yearsago":2[,}]/, 'yearsago is a JSON number (was "2")');
-like($json, qr/"startat":50[,}]/, 'startat is a JSON number (was "50")');
-like($json, qr/"count":\d/,       'count is a JSON number');
+SKIP: {
+    my $route = TestRoute->new($DB) or skip 'app.psgi unavailable', 6;
+    my $ask = sub { my $r = $route->get(undef, "/api/a_year_ago_today$_[0]"); return ($r, $route->content) };
 
-my $dflt = $J->encode($page->buildReactData(MockRequest->new(is_guest_flag => 0, node_id => 1)));
-like($dflt, qr/"yearsago":1[,}]/, 'yearsago defaults to 1');
-like($dflt, qr/"startat":0[,}]/,  'startat defaults to 0');
+    my ($r, $json) = $ask->('?yearsago=2&startat=50');
+    ok($r->{success}, 'a guest may ask');
+    like($json, qr/"yearsago":2[,}]/, 'yearsago is a JSON number (was "2")');
+    like($json, qr/"startat":50[,}]/, 'startat is a JSON number (was "50")');
+    like($json, qr/"count":\d/,       'count is a JSON number');
 
-my $junk = $J->encode($page->buildReactData(MockRequest->new(is_guest_flag => 0, node_id => 1, query_params => { yearsago => '2; DROP TABLE node', startat => 'x' })));
-like($junk, qr/"yearsago":2[,}]/, 'non-digits stripped from yearsago before it reaches SQL');
-like($junk, qr/"startat":0[,}]/,  'garbage startat falls back to 0');
+    ($r) = $ask->('');
+    is_deeply([ @$r{qw(yearsago startat)} ], [ 1, 0 ], 'last year, from the start, unless asked');
+
+    ($r) = $ask->('?yearsago=2;%20DROP%20TABLE%20node&startat=99999999999999999999999');
+    is_deeply([ @$r{qw(success yearsago)} ], [ 1, 2 ], 'junk and huge numbers are harmless');
+}
 
 done_testing();

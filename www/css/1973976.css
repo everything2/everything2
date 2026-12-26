@@ -7755,6 +7755,39 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   background-color: var(--e2-nodelet-filter-bg, #f8f9fa);
 }
 
+/* Stands in for the editor while it downloads (WriteupEditorPlaceholder.js). The sizes are the
+   editor's own, from Editor/E2Editor.css, which arrives with it. */
+.inline-editor-loading__toggle {
+  flex-shrink: 0;
+  width: 121px;
+  height: 30px;
+}
+
+.inline-editor-loading__text {
+  min-height: 200px;
+  padding: 12px;
+}
+
+/* Keeps the paragraphs' margins apart, as in the editor (a flex column), and text outside a
+   paragraph in one piece, which a flex column wouldn't */
+.inline-editor-loading__text > p {
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
+}
+
+.inline-editor-loading__controls {
+  opacity: 0.6;
+}
+
+.inline-editor-loading__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Delete confirmation modal */
 .inline-editor-modal-overlay {
   position: fixed;

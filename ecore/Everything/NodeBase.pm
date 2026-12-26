@@ -2797,14 +2797,24 @@ sub insertIntoNodegroup
 			$orderby = 0;  # start it off
 		}
 
-		$nodegroup_rank = $this->sqlSelect("MAX($nodegroup_rank_column)", $groupTable, $groupTable . "_id=$$NODE{node_id}");
+		# The next free rank. Another process adding to this group can take it first, and then the
+		# insert is refused as a duplicate, so look again.
+		for my $tries_left (reverse 0 .. 19)
+		{
+			$nodegroup_rank = $this->sqlSelect("MAX($nodegroup_rank_column)", $groupTable, $groupTable . "_id=$$NODE{node_id}", 'FOR UPDATE');
 
-		# If rank exists, increment it.  Otherwise, start it off at zero.
-		$nodegroup_rank = ((defined $nodegroup_rank) ? $nodegroup_rank+1 : 0);
+			# If rank exists, increment it.  Otherwise, start it off at zero.
+			$nodegroup_rank = ((defined $nodegroup_rank) ? $nodegroup_rank+1 : 0);
 
-		$this->sqlInsert($groupTable, { $groupTable . '_id' => $$NODE{node_id},
-			$nodegroup_rank_column => $nodegroup_rank, node_id => $$INSERT{node_id},
-			orderby => $orderby});
+			local $this->{dbh}->{PrintError} = 0;
+			last if eval { $this->sqlInsert($groupTable, { $groupTable . '_id' => $$NODE{node_id},
+				$nodegroup_rank_column => $nodegroup_rank, node_id => $$INSERT{node_id},
+				orderby => $orderby}) };
+			my $error = $this->{dbh}->errstr;
+			next if $tries_left && ($this->{dbh}->err // 0) == 1062;    # duplicate key
+			die "$error\n" if $this->{dbh}->{RaiseError};
+			last;
+		}
 
 		# if we have more than one, we need to clear this so the other
 		# inserts work.

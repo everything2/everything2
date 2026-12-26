@@ -2,12 +2,11 @@ package Everything::API::nodeshells;
 
 use Moose;
 extends 'Everything::API';
+with 'Everything::Form::username';
 
 =head1 Everything::API::nodeshells
 
-API for nodeshell management - primarily bulk deletion of empty nodeshells.
-
-This is an admin-only API (requires editor permissions).
+A member's nodeshells (e2nodes with no writeups), and bulk deletion of nodeshells for editors.
 
 =cut
 
@@ -15,6 +14,7 @@ sub route {
     my ($self, $REQUEST, $extra) = @_;
 
     my %routes = (
+        '' => 'list',
         'delete' => 'delete_nodeshells',
     );
 
@@ -24,6 +24,31 @@ sub route {
     }
 
     return [$self->HTTP_NOT_FOUND, { error => 'Unknown route' }];
+}
+
+=head2 list
+
+GET /api/nodeshells?username=<name>
+
+The nodeshells a member created, by title: your own unless C<username> names someone. With no such
+user, C<state> is C<no_such_user> and the list is your own. Members only.
+
+=cut
+
+sub list {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $REQUEST->user->is_guest;
+
+    my $asked = $self->validate_username($REQUEST);
+    my $for_user = $asked->{result} || $REQUEST->user;
+
+    return [$self->HTTP_OK, {
+        success => 1,
+        for_user => { node_id => int($for_user->node_id), title => $for_user->title },
+        state => $asked->{error},
+        nodeshells => $self->APP->get_user_nodeshells($for_user),
+    }];
 }
 
 =head2 delete_nodeshells
