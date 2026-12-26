@@ -61,6 +61,7 @@ sub generate_xml {
     while (my $row = $csr->fetchrow_hashref) {
         my $member = $$row{member_user};
         my $u = $self->DB->getNodeById($$row{member_user});
+        next unless ref $u && $$u{user_id};    # deleted, or being deleted, since they entered the room
 
         my $e2god = ( $self->APP->isAdmin($member)
                 && !$self->APP->getParameter($member,"hide_chatterbox_staff_symbol") )?(1):(0);

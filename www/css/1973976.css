@@ -30638,7 +30638,7 @@ a.node-toolset__btn {
   background: #fff;
 }
 
-.iron-noder__year-link--active {
+.iron-noder__year-link.iron-noder__year-link--active {
   background: #38495e;
   color: #fff;
   border-color: #38495e;

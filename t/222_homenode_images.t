@@ -162,6 +162,9 @@ is( $HI->detect_format('short'),                   undef,  'too short to tell: r
     is( $APP->homenode_image_url('/old_user'), "https://s3-us-west-2.amazonaws.com/$host/old_user", 'an unversioned one still works' );
     is( $APP->homenode_image_url('no_slash'), "https://s3-us-west-2.amazonaws.com/$host/no_slash", 'a missing slash is added' );
     is( $APP->homenode_image_url(''), '', 'no image, no URL' );
+    is( $APP->homenode_image_url('images/userincoming/Some_One.jpg'), "https://s3-us-west-2.amazonaws.com/$host/Some_One", 'an upload path leads to the name' );
+    is( $APP->homenode_image_url('images/userincoming/20110512_0408/a_b.jpeg'), "https://s3-us-west-2.amazonaws.com/$host/a_b", '... from a dated folder too' );
+    is( $APP->homenode_image_url('/a.b'), "https://s3-us-west-2.amazonaws.com/$host/a.b", 'a name with a dot is left alone' );
 }
 
 # --- S3 write failures are reported, not just written to a file in the container ---------------

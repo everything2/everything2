@@ -784,8 +784,8 @@ sub create {
   }
 
   my $title = defined $data->{title} ? $data->{title} : '';
-  $title =~ s/^\s+|\s+$//g;
-  unless (length $title) {
+  my $nodename = $APP->cleanNodeName($title, 1);
+  unless (length $nodename) {
     return [$self->HTTP_OK, { success => 0, error => 'title is required' }];
   }
 
@@ -825,7 +825,6 @@ sub create {
   }
 
   my $doctext  = defined $data->{doctext} ? $data->{doctext} : '';
-  my $nodename = $APP->cleanNodeName($title, 1);
 
   # Create with the maintainer + doctext set up front, and skip the create
   # maintenance hook (it would re-default author_user from the absent form param).

@@ -62,6 +62,12 @@ $DB->sqlInsert( 'newwriteup', { node_id => $writeup, notnew => 0 } );
 push @cleanup, [ 'newwriteup', "node_id=$writeup" ];
 $DB->sqlInsert( 'room', { room_id => $room, member_user => $viewer->{node_id}, nick => $viewer->{title}, visible => 0, experience => 0 } );
 push @cleanup, [ 'room', "room_id=$room" ];
+# Someone else in the room is part-way through being deleted: their node is there, their user row isn't
+my $leaving = $DB->insertNode( "leaving $stamp", 'user', $root, {}, 1 );
+$DB->sqlDelete( 'user', "user_id=$leaving" );
+$DB->getCache->removeNode( $DB->getNodeById($leaving) );
+push @nodes, $leaving;
+$DB->sqlInsert( 'room', { room_id => $room, member_user => $leaving, nick => "leaving $stamp", visible => 0, experience => 0 } );
 for my $to ( 0, $viewer->{node_id} ) {    # the chatterbox outside, then a private message
     $DB->sqlInsert( 'message', { msgtext => $MESSAGE, author_user => $sender->{node_id}, for_user => $to, room => 0 } );
 }

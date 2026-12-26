@@ -89,4 +89,22 @@ subtest "the homenode request that refreshes a member's writeup count" => sub {
     ok(!$node->VARS->{hidelastseen}, '"last seen" is not hidden');
 };
 
+subtest 'text in any alphabet' => sub {
+    my %text = (
+        quote  => "don\x{2019}t \x{201c}stop\x{201d} \x{2014} ok",
+        emoji  => "\x{1f600} & = % + 100%",
+        accent => "caf\x{e9} na\x{ef}ve \x{a9}",
+        kanji  => "\x{65e5}\x{672c}",
+        plain  => "it's a=b&c %20",
+    );
+    is_deeply({ $APP->getVarHashFromStringFast($APP->getVarStringFromHash(\%text)) }, \%text, 'reads back as it was');
+    is($APP->getVarStringFromHash({ a => "it's 5%" }), 'a=it%27s%205%25', 'ordinary text is stored as before');
+
+    my $member = TestSeed::make_user($DB, $APP, label => 'varstext');
+    my $node = $DB->getNodeById($member->{node_id}, 'force');
+    Everything::setVars($node, { %{ $APP->getVars($node) }, %text });
+    my $saved = $APP->getVars($DB->getNodeById($member->{node_id}, 'force'));
+    is($saved->{$_}, $text{$_}, "$_ is saved in the database unchanged") for sort keys %text;
+};
+
 done_testing();

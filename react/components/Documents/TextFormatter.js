@@ -14,7 +14,7 @@ import React, { useState, useRef } from 'react'
  * - List formatting (bulleted, numbered)
  * - HTML character escaping
  * - Horizontal rules
- * - Undo/Preview functionality
+ * - Undo
  */
 const TextFormatter = ({ data, user }) => {
   const [text, setText] = useState(
@@ -69,8 +69,8 @@ Just above this text is a horizontal line.`
   }
 
   const fixCurlyQuotes = (str) => {
-    str = str.replace(/[\u2018\u2019]/g, '"') // single quotes
-    str = str.replace(/[\u201C\u201D]/g, "'") // double quotes
+    str = str.replace(/[\u2018\u2019]/g, "'") // single quotes
+    str = str.replace(/[\u201C\u201D]/g, '"') // double quotes
     return str
   }
 

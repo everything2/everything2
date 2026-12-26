@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import TextFormatter from './TextFormatter'
 import fixture from '../../__fixtures__/pagestate/text_formatter.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
@@ -35,5 +35,15 @@ describe('TextFormatter developer note', () => {
   it('is not shown to members', () => {
     render(<TextFormatter data={fixture.contentData} e2={fixture} user={{ node_id: 2, title: 'member' }} />)
     expect(screen.queryByText(note)).toBeNull()
+  })
+})
+
+describe('TextFormatter quotes', () => {
+  it('straightens curly quotes into the same kind', () => {
+    const { container } = render(<TextFormatter data={fixture.contentData} e2={fixture} user={{ node_id: 2, title: 'member' }} />)
+    const box = container.querySelector('textarea')
+    fireEvent.change(box, { target: { value: '\u201CDon\u2019t,\u201D she said, \u2018please\u2019' } })
+    fireEvent.click(container.querySelector('.text-formatter__btn--primary'))
+    expect(box.value).toContain(`"Don't," she said, 'please'`)
   })
 })

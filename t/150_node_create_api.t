@@ -79,4 +79,13 @@ is($api->create(MockRequest->new(
     ok(!$resp->{success}, 'unknown type reports failure');
 }
 
+# A title with nothing left after tidying makes nothing (#840)
+for my $title ('[]', '?', '<>') {
+    my ($status, $resp) = @{ $api->create(MockRequest->new(
+        node_id => $root->{node_id}, title => 'root', nodedata => $root, is_admin_flag => 1, is_guest_flag => 0,
+        postdata => { type => 'collaboration', title => $title })) };
+    is($status, $api->HTTP_OK, "'$title' is answered");
+    ok(!$resp->{success} && $resp->{error}, '... with a refusal');
+}
+
 done_testing();

@@ -62,6 +62,8 @@ describe('NewsForNoders — fetch (#4543)', () => {
     global.fetch = listFetch({ success: 1, entries: [entry], weblog_id: 1, has_older: true, next_older: 20 })
     const { getByText } = render(<NewsForNoders />)
     await waitFor(() => expect(getByText(/older/i)).toBeInTheDocument())
+    // Its address works on its own: opened in a new tab, or followed by a search engine
+    expect(getByText(/older/i)).toHaveAttribute('href', '/node/superdoc/News for noders. Stuff that matters.?nextweblog=20')
 
     fireEvent.click(getByText(/older/i))
     await waitFor(() => expect(global.fetch.mock.calls.length).toBe(2))
