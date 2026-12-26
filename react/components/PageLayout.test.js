@@ -145,8 +145,9 @@ describe('PageLayout', () => {
       const e2 = {
         contentData: { type: 'writeup' },
         user: null,
-        node: { node_id: 100, title: 'Hippopotamus (thing)' }
+        node: { node_id: 100, type: 'writeup', title: 'Hippopotamus (thing)' }
       }
+      document.title = 'Hippopotamus by jaybonci - Everything2'
 
       render(<PageLayout e2={e2} />)
       expect(screen.getByTestId('pageheader-title')).toHaveTextContent('Hippopotamus (thing)')
@@ -157,7 +158,16 @@ describe('PageLayout', () => {
         }))
       })
       expect(screen.getByTestId('pageheader-title')).toHaveTextContent('Hippopotamus (idea)')
-      expect(document.title).toBe('Hippopotamus (idea)')
+      // The tab names the writeup and its author, not its type
+      expect(document.title).toBe('Hippopotamus by jaybonci - Everything2')
+    })
+
+    it('updates the tab title when a page is renamed', () => {
+      render(<PageLayout e2={{ contentData: { type: 'category' }, user: null, node: { node_id: 101, type: 'category', title: 'Old name' } }} />)
+      act(() => {
+        window.dispatchEvent(new CustomEvent('e2:nodeTitleUpdate', { detail: { title: 'New name' } }))
+      })
+      expect(document.title).toBe('New name - Everything2')
     })
 
     it('ignores an event with no title', () => {

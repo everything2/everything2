@@ -316,7 +316,7 @@ sub resolve_and_check {
 		'loop-detector control — bogus search reaches a terminal page without looping');
 	ok($r->is_success, 'bogus search resolves with 2xx (terminal page)');
 	like($r->decoded_content // '',
-		qr/"type":\s*"findings"|<title>Findings:/,
+		qr/"type":\s*"findings"|<title>Findings - /,
 		'bogus search reaches the terminal Findings page (no redirect loop)');
 }
 

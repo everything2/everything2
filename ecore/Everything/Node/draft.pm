@@ -10,12 +10,6 @@ sub can_read_node
   return $self->APP->canSeeDraft($user->NODEDATA, $self->NODEDATA) ? 1 : 0;
 }
 
-sub canonical_url
-{
-  my ($self) = @_;
-  return "/user/".$self->author->uri_safe_title."/writeups/".$self->uri_safe_title;
-}
-
 sub neglected_drafts_reference
 {
   my ($self) = @_;

@@ -2,6 +2,9 @@ package Everything::Node;
 
 use Moose;
 use URI::Escape qw(uri_escape);
+use Encode ();
+use HTML::Entities qw(decode_entities);
+use Everything::PageDescriptions;
 
 # CGI::escape parity (UTF-8-encode wide strings only, then escape) -- see
 # Everything::Application::_uri_escape_e2 for why both shapes must be handled.
@@ -235,12 +238,57 @@ sub uri_safe_title
 sub canonical_url
 {
   my ($self) = @_;
-  return "/".join("/","node",$self->type->uri_safe_title,$self->uri_safe_title);
+  return $self->APP->canonical_path($self->NODEDATA);
 }
 
+# Text for <meta name="description"> (what search engines show as the excerpt), the JSON-LD
+# description and the client-side <head>. RAW, entity-decoded text: the consumers escape it
+# (see Everything::PageMetadata). Escaping here as well made search results show "&quot;".
 sub metadescription
 {
-  return "Everything2 is a community for fiction, nonfiction, poetry, reviews, and more. Get writing help or enjoy nearly a half million pieces of original writing.";
+  my ($self) = @_;
+  my $own = $self->type->title =~ /^(?:superdoc|superdocnolinks|fullpage)$/ ? Everything::PageDescriptions::for_title($self->title) : undef;
+  return $own // "Everything2 is a community for fiction, nonfiction, poetry, reviews, and more. Get writing help or enjoy nearly a half million pieces of original writing.";
+}
+
+# A node's HTML and E2 links as plain text, on one line
+sub plain_text
+{
+  my ($self, $doctext) = @_;
+  $doctext //= '';
+
+  # Line and paragraph breaks become spaces, so paragraphs don't run together; then the
+  # remaining tags go.
+  $doctext =~ s{<\s*(?:br|hr|/p|/div|/li|/h[1-6]|/blockquote|/pre|/tr|/td|/th|/dd|/dt)\b[^>]*>}{ }gi;
+  $doctext =~ s/<[^>]+>//g;
+
+  # Parse E2 link syntax - keep the display text
+  # [target|display text] -> display text
+  # [simple link] -> simple link
+  $doctext =~ s/\[([^\]|]+)\|([^\]]+)\]/$2/g;  # pipelinks: keep display text
+  $doctext =~ s/\[([^\]]+)\]/$1/g;              # simple links: keep link text
+
+  # Every entity to its character: named, decimal and hex (after the tags are gone, so an
+  # escaped "&lt;b&gt;" in the text stays text). Old writeups use Windows-1252 numbers
+  # (&#149; for a bullet), which browsers show as cp1252, so map those the same way.
+  $doctext = decode_entities($doctext);
+  $doctext =~ s/([\x{80}-\x{9F}])/Encode::decode('cp1252', chr(ord($1)))/ge;
+
+  # Normalize whitespace, including no-break spaces and stray control characters
+  $doctext =~ s/[\s\x{A0}\x{00}-\x{1F}\x{7F}]+/ /g;
+  $doctext =~ s/^\s+|\s+$//g;
+
+  return $doctext;
+}
+
+# The first 160 characters or so, about what a search result shows, cut between words
+sub excerpt
+{
+  my ($self, $text) = @_;
+  return $text unless length($text) > 160;
+  $text = substr($text, 0, 157);
+  $text =~ s/\s+\S*$//;
+  return $text . '...';
 }
 
 sub ed_cooled

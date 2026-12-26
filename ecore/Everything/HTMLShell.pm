@@ -105,7 +105,7 @@ sub _render_head {
     my ($self) = @_;
 
     # Only encode user-controllable values (node titles can contain special chars)
-    my $pagetitle = encode_entities($self->pagetitle);
+    my $pagetitle = encode_entities($self->page_metadata->head_title);
     my $metadescription = encode_entities($self->metadescription);
     my $canonical_url = $self->canonical_url;
     my $friendly_pagetype = $self->friendly_pagetype;
@@ -146,6 +146,11 @@ sub _render_head {
     $html .= qq{<meta property="og:title" content="$pagetitle">\n};
     $html .= qq{<meta property="og:description" content="$metadescription">\n};
     $html .= qq{<meta property="og:site_name" content="Everything2">\n};
+    my $image = $og->{image};
+    $html .= qq{<meta property="og:image" content="$image->{url}">\n};
+    $html .= qq{<meta property="og:image:width" content="$image->{width}">\n};
+    $html .= qq{<meta property="og:image:height" content="$image->{height}">\n};
+    $html .= qq{<meta property="og:image:alt" content="$image->{alt}">\n};
 
     # Article published time for writeups/e2nodes
     if (defined $og->{published_time}) {
@@ -157,10 +162,13 @@ sub _render_head {
     $html .= qq{<meta name="twitter:card" content="summary">\n};
     $html .= qq{<meta name="twitter:title" content="$pagetitle">\n};
     $html .= qq{<meta name="twitter:description" content="$metadescription">\n};
+    $html .= qq{<meta name="twitter:image" content="$image->{url}">\n};
 
     # Favicon (URL is system-controlled)
     $html .= qq{<link rel="icon" href="} . $self->favicon . qq{" type="image/vnd.microsoft.icon">\n};
     $html .= qq{<!--[if lt IE 8]><link rel="shortcut icon" href="} . $self->favicon . qq{" type="image/x-icon"><![endif]-->\n};
+    $html .= qq{<link rel="icon" href="/static/icon-192.png" type="image/png" sizes="192x192">\n};
+    $html .= qq{<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n};
 
     # Atom feed (system-controlled values)
     $html .= qq{<link rel="alternate" type="application/atom+xml" title="} . $self->atom_feed_title . qq{" href="} . $self->atom_feed_url . qq{">\n};
