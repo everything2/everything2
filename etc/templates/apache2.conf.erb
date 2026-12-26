@@ -311,13 +311,13 @@ ListenBacklog 511
 	# Edge compression + the denyip ban live in <Location /> (NOT a <Directory>):
 	# proxied responses have no filesystem path, so a Directory-scoped output
 	# filter or access rule would never apply to the dynamic pages. Under PSGI the
-	# app compresses NOTHING (compress_response_body() returns false), so Apache is
+	# app compresses NOTHING, so Apache is
 	# the sole compressor and must cover html/css/js/xml AND application/json API
 	# bodies. Prefer brotli, fall back to gzip without a filter-order fight: when
 	# the client accepts br, set `no-gzip` so every mod_deflate instance (the
 	# global deflate.conf's and ours) stands down, leaving brotli sole; br-less
-	# clients fall through to gzip. (No mod_zstd in Apache -> zstd clients get br;
-	# zstd S3 assets are unaffected.)
+	# clients fall through to gzip. (Apache has no mod_zstd,
+	# and every zstd client takes br.)
 	<Location />
 		Order allow,deny
 		allow from all

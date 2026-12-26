@@ -23,6 +23,23 @@ import NewWriteups from '../Nodelets/NewWriteups'
  */
 const Chatterlight = ({ data, user, e2 }) => {
   const { pagenodelets = [] } = data
+  const chatterbox = e2?.chatterbox || {}
+
+  // The room they're in, which Other Users can change
+  const [room, setRoom] = React.useState({
+    id: e2?.otherUsersData?.currentRoomId ?? user?.in_room ?? null,
+    name: chatterbox.roomName,
+    topic: chatterbox.roomTopic
+  })
+  const handleOtherUsersUpdate = (update) => {
+    const { currentRoomId } = update.otherUsersData || update
+    setRoom((prev) => ({
+      id: currentRoomId ?? prev.id,
+      // Null is an answer: a room without a topic
+      name: update.room_name === undefined ? prev.name : update.room_name,
+      topic: update.room_topic === undefined ? prev.topic : update.room_topic
+    }))
+  }
 
   // Nodelet IDs (from database)
   const NOTIFICATIONS_ID = 1930708
@@ -66,7 +83,6 @@ const Chatterlight = ({ data, user, e2 }) => {
                 <Notifications
                   e2={e2}
                   user={user}
-                  showNodelet={true}
                   nodeletIsOpen={true}
                   notificationsData={e2?.notificationsData}
                 />
@@ -77,7 +93,6 @@ const Chatterlight = ({ data, user, e2 }) => {
                 <NewWriteups
                   e2={e2}
                   user={user}
-                  showNodelet={true}
                   nodeletIsOpen={true}
                   limit={5}
                   noJunk={true}
@@ -93,7 +108,6 @@ const Chatterlight = ({ data, user, e2 }) => {
                 <Messages
                   e2={e2}
                   user={user}
-                  showNodelet={true}
                   nodeletIsOpen={true}
                   initialMessages={e2?.messagesData}
                 />
@@ -108,10 +122,18 @@ const Chatterlight = ({ data, user, e2 }) => {
         {/* Chatterbox - takes 2/3 width on desktop, full width on mobile */}
         <div className="chatterlight__chat-area">
           <Chatterbox
-            e2={e2}
             user={user}
-            showNodelet={true}
             nodeletIsOpen={true}
+            borged={chatterbox.borged}
+            numborged={chatterbox.numborged}
+            chatSuspended={Boolean(chatterbox.chatSuspended)}
+            publicChatterOff={Boolean(chatterbox.publicChatterOff)}
+            easterEggs={chatterbox.easterEggs || 0}
+            showHelp={user?.level < 2}
+            roomName={room.name}
+            roomTopic={room.topic}
+            currentRoom={room.id}
+            initialMessages={chatterbox.messages}
           />
         </div>
 
@@ -120,9 +142,9 @@ const Chatterlight = ({ data, user, e2 }) => {
           <OtherUsers
             e2={e2}
             user={user}
-            showNodelet={true}
             nodeletIsOpen={true}
             otherUsersData={e2?.otherUsersData}
+            onOtherUsersDataUpdate={handleOtherUsersUpdate}
           />
         </div>
       </div>

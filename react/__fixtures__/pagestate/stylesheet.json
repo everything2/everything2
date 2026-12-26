@@ -34,8 +34,7 @@
                     "type": "css_file",
                     "name": "jukka emulation",
                     "description": "Rendered CSS file (via S3)",
-                    "externalUrl": "/css/1855548.css",
-                    "path": "css/1855548.css"
+                    "path": "www/css/1855548.css"
                 }
             ]
         },

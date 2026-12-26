@@ -23,7 +23,7 @@ Everything2's stylesheet system is a sophisticated node-based architecture where
 - **22 stylesheet nodes** in the nodepack (17 flagged `supported_sheet` in dev nodepack data; prod may differ)
 - **19 CSS files** in `www/css/` (basesheet + 17 zensheets + print). Kernel Blue has no file — it *is* the basesheet defaults; ResponsiveBase/Responsive2 nodes have no files
 - **Dual-layer CSS**: base stylesheet + user-selected theme + optional custom CSS
-- **S3 asset pipeline** with compression variants (gzip, brotli, zstd)
+- **S3 asset pipeline** with compression variants (gzip, brotli)
 - **User preference system** (Settings page + Theme Nirvana)
 
 **Key Challenge**: User-contributed stylesheets drift as markup changes. Programmatic checks now exist (`tools/computed-style-diff.js`, `tools/check-css-references.js`, `tools/css-coverage.js`, `tools/visual-regression.js`, `tools/mobile-layout-checker.js`), but none run in CI.
@@ -59,7 +59,6 @@ Compression (tools/compress_assets.mjs, Node zlib):
     - Uncompressed minified
     - gzip
     - brotli (quality 11)
-    - zstd (level 19)
     ↓
 Upload to S3 deployed-assets bucket: [commit-hash]/[encoding/][node_id].css
     ↓

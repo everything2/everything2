@@ -6,6 +6,7 @@ use namespace::autoclean;
 use Everything;
 use Everything::Request;
 use Everything::Response;
+use Encode ();
 use Readonly;
 
 with 'Everything::Globals';
@@ -50,14 +51,6 @@ sub _build_response_parts
     $headers->{'-Access-Control-Allow-Origin'} = '*';
   }
 
-  if($data)
-  {
-    if(my $best_compression = $self->APP->compress_response_body)
-    {
-      $headers->{content_encoding} = $best_compression;
-    }
-  }
-
   # Handle cookies passed from API handlers in $output->[2]->{cookie}
   # NOTE: Do NOT use $Everything::HTML::USER->{cookie} here - that's a stale global
   # from HTML page requests that persists across mod_perl requests, causing random
@@ -68,15 +61,11 @@ sub _build_response_parts
     $headers->{'Cache-Control'} = "private, no-cache, no-store, must-revalidate";
   }
 
+  # Uncompressed: Apache compresses it on the way out
   my $body;
   if($data)
   {
-    if($headers->{type} eq "application/json")
-    {
-      $body = $self->APP->optimally_compress_page($self->JSON->encode($data));
-    }else{
-      $body = $self->APP->optimally_compress_page($data);
-    }
+    $body = Encode::encode("utf8", $headers->{type} eq "application/json" ? $self->JSON->encode($data) : $data);
   }
 
   return ($headers, $body);

@@ -26,7 +26,10 @@ sub get_all
   # This ensures periodic updates return the same structure as initial page load
   my $notifications = $self->APP->getRenderedNotifications($USER, $VARS);
 
-  return [$self->HTTP_OK, { notifications => $notifications }];
+  return [$self->HTTP_OK, {
+    notifications => $notifications,
+    showSettings => $VARS->{settings} ? 0 : 1
+  }];
 }
 
 sub dismiss

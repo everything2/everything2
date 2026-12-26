@@ -8,6 +8,7 @@
  *
  * Coverage:
  * - Rich/HTML mode toggle
+ * - The live preview
  * - The drafts API
  *
  * Saving, reloading, autosave and publishing have their own specs (draft-save-reload,
@@ -124,67 +125,33 @@ test.describe('E2 Editor Beta', () => {
     // Verify content is still there
     await expect(page.locator('.tiptap.e2-editor-content')).toContainText(testContent, { timeout: 3000 })
   })
-
-  // Skip: Preview panel behavior differs between modes and needs more robust implementation
-  test.skip('shows preview panel', async ({ page }) => {
-    await loginAndGoToEditor(page)
-
-    // Wait for editor to be ready
-    await expect(page.locator('.tiptap.e2-editor-content')).toBeVisible({ timeout: 10000 })
-
-    // Type some content
-    const editor = page.locator('.tiptap.e2-editor-content')
-    await editor.click()
-    await page.keyboard.type('Preview test content')
-
-    // Look for Preview button/toggle
-    const previewButton = page.locator('button:has-text("Preview")')
-    if (await previewButton.isVisible()) {
-      await previewButton.click()
-
-      // Verify preview content appears
-      await page.waitForTimeout(1000)
-      // Preview should show the rendered content
-      await expect(page.locator('text=Preview test content')).toBeVisible()
-    }
-  })
 })
 
-test.describe('E2 Link Syntax', () => {
-  // SKIP (#4233): in HTML mode PreviewContent passes raw htmlContent straight to
-  // renderE2Content (which DOES parse [link] syntax), but the link doesn't appear
-  // within the test window -- a content-propagation/timing issue on the HTML-mode
-  // textarea -> live-preview path. Needs a reliable preview-update wait or a
-  // switch to rich mode; not a feature gap.
-  test.skip('converts [brackets] to E2 links in preview', async ({ page }) => {
+test.describe('Preview', () => {
+  test('shows what is written, links included, as it is typed', async ({ page }) => {
     await loginAndGoToEditor(page)
+    const preview = page.locator('.editor-beta-preview-section')
 
-    // Wait for editor to be ready
-    await expect(page.locator('.tiptap.e2-editor-content')).toBeVisible({ timeout: 10000 })
+    // Rich text, after clearing the welcome text
+    await page.locator('.tiptap.e2-editor-content').click()
+    await page.keyboard.press('Control+A')
+    await page.keyboard.press('Delete')
+    await expect(preview).toContainText('Start typing to see preview...', { timeout: 10000 })
+    await page.keyboard.type('Tea with milk')
+    await expect(preview).toContainText('Tea with milk', { timeout: 10000 })
 
-    // Switch to HTML mode for easier bracket input
-    const modeToggle = page.locator('.e2-mode-toggle')
-    const htmlOption = modeToggle.locator('text=HTML')
-    await htmlOption.click()
+    // HTML, where [brackets] make a link
+    await page.locator('.e2-mode-toggle').getByText('HTML').click()
+    await page.locator('textarea').fill('<p>Best with a <strong>biscuit</strong>, says [everything|the site].</p>')
+    await expect(preview.getByRole('link', { name: 'the site' })).toHaveAttribute('href', '/title/everything', { timeout: 10000 })
+    await expect(preview.locator('strong')).toHaveText('biscuit')
+    await expect(preview).not.toContainText('Tea with milk')
 
-    // Type content with E2 link syntax
-    const textarea = page.locator('textarea')
-    await expect(textarea).toBeVisible({ timeout: 3000 })
-    await textarea.fill('<p>Check out [Everything2] for more info.</p>')
-
-    // Look for preview
-    const previewButton = page.locator('button:has-text("Preview")')
-    if (await previewButton.isVisible()) {
-      await previewButton.click()
-      await page.waitForTimeout(1000)
-
-      // In preview, [Everything2] should become a link
-      const preview = page.locator('.preview-content, #preview, [class*="preview"]')
-      if (await preview.isVisible().catch(() => false)) {
-        // Check for link to Everything2
-        await expect(preview.locator('a[href*="Everything2"]').or(preview.locator('a:has-text("Everything2")'))).toBeVisible({ timeout: 5000 })
-      }
-    }
+    // It can be put away and brought back
+    await page.getByRole('button', { name: 'Hide Preview' }).click()
+    await expect(preview).toHaveCount(0)
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    await expect(preview).toContainText('biscuit')
   })
 })
 

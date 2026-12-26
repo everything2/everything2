@@ -4515,7 +4515,7 @@ The Other Users nodelet data lives at `GET /api/chatroom` (see **Chatroom**); ma
 
 Logged-in users only (401 for guests).
 
-* **GET /api/notifications** — `{ notifications: [...] }`, the rendered notifications the user can see (same structure as the nodelet's initial render).
+* **GET /api/notifications** — `{ notifications: [...], showSettings }`, the rendered notifications the user can see (same structure as the nodelet's initial render). `showSettings` is 1 until they've chosen which notifications they want.
 * **POST /api/notifications/dismiss** — `{ notified_id }`. Returns `{success: 1, notified_id, notifications}`. Older-style errors: 400 for a bad id, 404 not found, 403 for someone else's notification.
 
 Notification subscriptions are saved via `POST /api/preferences/notifications`.

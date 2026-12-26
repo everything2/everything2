@@ -375,7 +375,7 @@ sub output {
   $res->set_cookie($h->{cookie}{name} => $h->{cookie}) if $h->{cookie};   # was the leaky print
   ($h->{type}//'') eq 'application/json'
     ? $res->json($output->[1], $output->[0])
-    : $res->html($self->APP->optimally_compress_page($output->[1] // ''), $output->[0]);
+    : $res->html($output->[1] // '', $output->[0]);
   return $res;                 # <- NOT print
 }
 ```

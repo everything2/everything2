@@ -95,6 +95,10 @@ describe('main bundle', () => {
     expect([...main.packages.keys()]).toEqual(expect.arrayContaining(['react', 'react-dom/client']))
   })
 
+  it.each(['Document', 'Usergroup'])('the %s page, which most visitors only read, does not include it either', (page) => {
+    expect(editorChains(bundleOf(path.join(__dirname, `components/Documents/${page}.js`)))).toEqual([])
+  })
+
   it('the check knows the editor when it sees it', () => {
     expect(editorChains(bundleOf(path.join(__dirname, 'components/InlineWriteupEditor.js')))).not.toHaveLength(0)
   })

@@ -45,4 +45,48 @@ describe('useChatterPolling after a room change', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1)
     expect(lastRoom()).toBe('20')
   })
+
+  describe('answers that arrive late', () => {
+    // Each request waits until the test answers it
+    const slowServer = () => {
+      const waiting = []
+      global.fetch = jest.fn((url) => new Promise((resolve) => {
+        waiting.push({ url, answer: (body) => act(async () => { resolve({ ok: true, json: async () => body }) }) })
+      }))
+      return waiting
+    }
+    const start = () => renderHook(
+      ({ room }) => useChatterPolling(MINUTE, MINUTE, true, room, first),
+      { initialProps: { room: 10 } }
+    )
+    const said = (id) => ({ message_id: id, timestamp: `2026-12-26 12:00:0${id}` })
+
+    it('leaves out what was said in the room just left', async () => {
+      const waiting = slowServer()
+      const { result, rerender } = start()
+      await wait(MINUTE) // asks about room 10
+      rerender({ room: 20 })
+      await waiting[1].answer([said(5)]) // room 20
+      await waiting[0].answer([said(4)]) // room 10, too late
+      expect(result.current.chatter).toEqual([said(5)])
+    })
+
+    it('does not show a message twice when two requests overlap', async () => {
+      const waiting = slowServer()
+      const { result } = start()
+      await wait(MINUTE)
+      await act(async () => { result.current.refresh() })
+      await waiting[1].answer([said(4), ...first])
+      await waiting[0].answer([said(4)])
+      expect(result.current.chatter).toEqual([said(4), ...first])
+    })
+
+    it('refreshes the current room even when called from before the change', async () => {
+      const { result, rerender } = start()
+      const { refresh } = result.current
+      rerender({ room: 20 })
+      await act(async () => { refresh() })
+      expect(lastRoom()).toBe('20')
+    })
+  })
 })

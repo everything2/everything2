@@ -30,13 +30,15 @@ sub display {
 
     if (!$is_guest && $APP->canEnterRoom($NODE, $USER, $VARS)) {
         $can_enter = 1;
-        # Actually enter the room
+        # Actually enter the room. Someone suspended from changing rooms stays where they are.
         $APP->changeRoom($USER, $NODE);
-        # Update room usage date
-        my (undef, undef, undef, $day, $mon, $year) = localtime();
-        $NODE->{lastused_date} = join "-", ($year + 1900, ++$mon, $day);
-        $DB->updateNode($NODE, -1);
-        $entered = 1;
+        $entered = ($USER->{in_room} // 0) == $node->node_id ? 1 : 0;
+        if ($entered) {
+            # Update room usage date
+            my (undef, undef, undef, $day, $mon, $year) = localtime();
+            $NODE->{lastused_date} = join "-", ($year + 1900, ++$mon, $day);
+            $DB->updateNode($NODE, -1);
+        }
     }
 
     # Get doctext for room description (parse E2 links on React side)

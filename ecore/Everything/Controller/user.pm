@@ -108,48 +108,11 @@ sub display {
         ) || 0;
     }
 
-    # Get last noded writeup via direct database query (not cached VARS)
-    # This ensures we always show the actual most recent writeup
-    my $lastnoded;
-    unless ( $node_settings->{hidelastnoded} ) {
-        # Build exclusion clause for maintenance nodes
-        my $maint_nodes = $self->APP->getMaintenanceNodesForUser( $node->NODEDATA );
-        my $maint_str   = '';
-        if ( $maint_nodes && @$maint_nodes ) {
-            $maint_str = ' AND node_id NOT IN (' . join( ', ', @$maint_nodes ) . ')';
-        }
-
-        # Query for most recent published writeup
-        my $lastnoded_id = $self->DB->sqlSelect(
-            'node_id',
-            'node JOIN writeup ON node_id=writeup_id',
-            'author_user=' . $node->node_id . $maint_str,
-            'ORDER BY publishtime DESC LIMIT 1'
-        );
-
-        if ($lastnoded_id) {
-            my $lastnoded_node = $self->APP->node_by_id($lastnoded_id);
-            if ($lastnoded_node) {
-                my $parent = $self->APP->node_by_id( $lastnoded_node->NODEDATA->{parent_e2node} );
-                $lastnoded = {
-                    writeup => $lastnoded_node->json_reference,
-                    e2node  => $parent ? $parent->json_reference : undef
-                };
-            }
-        }
-    }
-
     # Get recent writeup count (if enabled)
     my $recent_writeup_count;
     if ( $node_settings->{showrecentwucount} ) {
         $recent_writeup_count = $self->_get_writeups_since_last_year( $node->node_id );
     }
-
-    # Get C!s spent count
-    my $cools_spent = $self->DB->sqlSelect(
-        'count(*)', 'coolwriteups',
-        'cooledby_user=' . $node->node_id
-    ) || 0;
 
     # Check if viewer has favorited this user (for favorite icon)
     my $is_favorited = 0;
@@ -211,8 +174,6 @@ sub display {
         is_ignored    => $is_ignored,
         is_favorited  => $is_favorited,
         message_count => $message_count,
-        lastnoded     => $lastnoded,
-        cools_spent   => $cools_spent,
         is_infected   => $is_infected
     };
 

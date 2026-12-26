@@ -78,13 +78,6 @@ const Podcast = ({ data }) => {
                     Read by: <LinkNode nodeId={recording.read_by.node_id} title={recording.read_by.title} />
                   </div>
                 )}
-
-                {recording.description && (
-                  <div
-                    className="podcast__recording-description"
-                    dangerouslySetInnerHTML={{ __html: renderE2Content(recording.description).html }}
-                  />
-                )}
               </div>
             ))}
           </div>
