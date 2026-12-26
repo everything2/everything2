@@ -4,9 +4,16 @@ import MessageBox from '../MessageBox'
 import ConfirmActionModal from '../ConfirmActionModal'
 import Weblog from '../Weblog'
 import UsergroupEditor from '../UsergroupEditor'
-import UsergroupDescriptionEditor from '../UsergroupDescriptionEditor'
+import EditorLoading from '../EditorLoading'
+import { lazyEditor } from '../../utils/lazyEditor'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { FaEnvelope, FaSignOutAlt, FaEdit, FaUsers, FaCog, FaComments } from 'react-icons/fa'
+
+const { LazyEditor: UsergroupDescriptionEditor } = lazyEditor({
+  load: () => import(/* webpackChunkName: "usergroup-description-editor" */ '../UsergroupDescriptionEditor'),
+  Placeholder: EditorLoading,
+  action: 'loading the usergroup description editor'
+})
 
 /**
  * Usergroup - Display page for usergroup nodes

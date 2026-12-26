@@ -131,6 +131,19 @@ subtest 'Dismiss notification - success' => sub {
   is($is_seen, 1, 'Notification marked as seen in database');
 };
 
+subtest 'The list says whether they have chosen their notifications yet' => sub {
+  my $ask = sub {
+    my ($vars) = @_;
+    my $user = MockUser->new(node_id => 1, title => 'root', NODEDATA => { user_id => 1 }, VARS => $vars);
+    my ($status, $data) = @{$api->get_all(MockRequest->new(user => $user))};
+    is($status, 200, 'answers');
+    return $data->{showSettings};
+  };
+
+  is($ask->({}), 1, 'not yet');
+  is($ask->({ settings => '{"notifications":{}}' }), 0, 'already');
+};
+
 subtest 'Dismiss notification - invalid notified_id' => sub {
   plan tests => 2;
 

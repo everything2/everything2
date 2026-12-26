@@ -57,12 +57,8 @@ sub display {
         title   => $author_node->title
     } : { node_id => 0, title => 'Unknown' };
 
-    # Can the user edit this poll?
-    my $can_edit = 0;
-    if (!$user->is_guest) {
-        $can_edit = ($node_data->{poll_status} eq 'new' &&
-            ($node_data->{poll_author} == $user->node_id || $user->is_admin)) ? 1 : 0;
-    }
+    # Can the user edit this poll? The edit view is the raw fields, which only admins get.
+    my $can_edit = ($node_data->{poll_status} // '') eq 'new' && $user->is_admin ? 1 : 0;
 
     # Build user data
     my $user_data = {

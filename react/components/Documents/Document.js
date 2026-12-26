@@ -1,16 +1,9 @@
-import React, { useState, useCallback, useEffect } from 'react'
-import { useEditor, EditorContent } from '@tiptap/react'
+import React, { useState, useEffect } from 'react'
 import { FaEdit, FaRss } from 'react-icons/fa'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
-import { getE2EditorExtensions } from '../Editor/useE2Editor'
-import { convertToE2Syntax } from '../Editor/E2LinkExtension'
-import { convertRawBracketsToEntities } from '../Editor/RawBracketExtension'
-import MenuBar from '../Editor/MenuBar'
-import EditorModeToggle from '../Editor/EditorModeToggle'
-import PreviewContent from '../Editor/PreviewContent'
 import LinkNode from '../LinkNode'
-import '../Editor/E2Editor.css'
-import { loadEditorContent, prepareEditorContent } from '../Editor/setEditorContent'
+import EditorLoading from '../EditorLoading'
+import { lazyEditor } from '../../utils/lazyEditor'
 
 /**
  * Document Component - Display and edit documents
@@ -23,16 +16,11 @@ import { loadEditorContent, prepareEditorContent } from '../Editor/setEditorCont
  * Data comes from Everything::Page::document
  */
 
-// Get initial editor mode from localStorage
-const getInitialEditorMode = () => {
-  try {
-    const stored = localStorage.getItem('e2_editor_mode')
-    if (stored === 'html') return 'html'
-  } catch (e) {
-    // localStorage may not be available
-  }
-  return 'rich'
-}
+const { LazyEditor: DocumentEditor } = lazyEditor({
+  load: () => import(/* webpackChunkName: "document-editor" */ '../DocumentEditor'),
+  Placeholder: EditorLoading,
+  action: 'loading the document editor'
+})
 
 const Document = ({ data }) => {
   const { document, can_edit, displaytype: initialDisplaytype, user } = data
@@ -41,12 +29,7 @@ const Document = ({ data }) => {
   const [currentDoctext, setCurrentDoctext] = useState(document?.doctext || '')
   const [saveStatus, setSaveStatus] = useState('saved') // 'saved', 'saving', 'error'
   const [errorMessage, setErrorMessage] = useState(null)
-  const [editorMode, setEditorMode] = useState(getInitialEditorMode)
-  const [htmlContent, setHtmlContent] = useState(document?.doctext || '')
   const [showWeblogModal, setShowWeblogModal] = useState(false)
-
-  // Editor reference for getting content
-  const editorRef = React.useRef(null)
 
   if (!document) {
     return <div className="error">Document not found</div>
@@ -61,7 +44,6 @@ const Document = ({ data }) => {
 
   // Handle entering edit mode
   const handleEdit = () => {
-    setHtmlContent(currentDoctext)
     setIsEditing(true)
   }
 
@@ -72,16 +54,9 @@ const Document = ({ data }) => {
   }
 
   // Handle save
-  const handleSave = async () => {
+  const handleSave = async (contentToSave) => {
     setSaveStatus('saving')
     setErrorMessage(null)
-
-    // Get content from editor
-    let contentToSave = htmlContent
-    if (editorMode === 'rich' && editorRef.current) {
-      contentToSave = convertToE2Syntax(editorRef.current.getHTML())
-      contentToSave = convertRawBracketsToEntities(contentToSave)
-    }
 
     try {
       const response = await fetch(`/api/documents/${document.node_id}`, {
@@ -169,17 +144,12 @@ const Document = ({ data }) => {
   // Edit mode
   return (
     <DocumentEditor
-      document={document}
-      initialContent={htmlContent}
-      editorMode={editorMode}
-      setEditorMode={setEditorMode}
+      title={document.title}
+      initialContent={currentDoctext}
       onSave={handleSave}
       onCancel={handleCancel}
       saveStatus={saveStatus}
       errorMessage={errorMessage}
-      editorRef={editorRef}
-      htmlContent={htmlContent}
-      setHtmlContent={setHtmlContent}
     />
   )
 }
@@ -317,144 +287,6 @@ const WeblogModal = ({ nodeId, nodeTitle, onClose }) => {
             </>
           )}
         </div>
-      </div>
-    </div>
-  )
-}
-
-/**
- * DocumentEditor - Tiptap-based editor for documents
- */
-const DocumentEditor = ({
-  document,
-  initialContent,
-  editorMode,
-  setEditorMode,
-  onSave,
-  onCancel,
-  saveStatus,
-  errorMessage,
-  editorRef,
-  htmlContent,
-  setHtmlContent,
-}) => {
-  const [previewTrigger, setPreviewTrigger] = useState(0)
-
-  // Initialize Tiptap editor
-  const editor = useEditor({
-    extensions: getE2EditorExtensions(),
-    content: prepareEditorContent(initialContent),
-    onUpdate: ({ editor }) => {
-      // Keep htmlContent in sync for HTML mode switching
-      const html = convertToE2Syntax(editor.getHTML())
-      setHtmlContent(convertRawBracketsToEntities(html))
-      // Trigger preview update
-      setPreviewTrigger(prev => prev + 1)
-    },
-  })
-
-  // Store editor reference
-  React.useEffect(() => {
-    editorRef.current = editor
-  }, [editor, editorRef])
-
-  // Handle mode toggle
-  const handleModeToggle = () => {
-    const newMode = editorMode === 'rich' ? 'html' : 'rich'
-
-    if (newMode === 'html' && editor) {
-      // Switching to HTML mode - get content from Tiptap
-      const html = convertToE2Syntax(editor.getHTML())
-      setHtmlContent(convertRawBracketsToEntities(html))
-    } else if (newMode === 'rich' && editor) {
-      // Switching to Rich mode - update Tiptap with HTML content
-      loadEditorContent(editor, htmlContent)
-    }
-
-    setEditorMode(newMode)
-
-    // Save preference to localStorage
-    try {
-      localStorage.setItem('e2_editor_mode', newMode)
-    } catch (e) {
-      // Ignore localStorage errors
-    }
-
-    // Save preference to server
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err))
-  }
-
-  return (
-    <div className="document-editor e2-editor document-editor__container">
-      {/* Header with title and mode toggle */}
-      <div className="document-editor__header">
-        <h3 className="document-editor__title">Editing: {document.title}</h3>
-        <EditorModeToggle
-          mode={editorMode}
-          onToggle={handleModeToggle}
-          disabled={false}
-        />
-      </div>
-
-      {/* Error message */}
-      {errorMessage && (
-        <div className="document-editor__error-box">
-          Error: {errorMessage}
-        </div>
-      )}
-
-      {/* Editor */}
-      {editorMode === 'rich' ? (
-        <div className="document-editor__editor-container">
-          <MenuBar editor={editor} />
-          <div className="e2-editor-wrapper e2-editor-wrapper--padded">
-            <EditorContent editor={editor} />
-          </div>
-        </div>
-      ) : (
-        <textarea
-          value={htmlContent}
-          onChange={(e) => {
-            setHtmlContent(e.target.value)
-            setPreviewTrigger(prev => prev + 1)
-          }}
-          className="document-editor__textarea"
-          spellCheck={false}
-        />
-      )}
-
-      {/* Action buttons */}
-      <div className="document-editor__action-row">
-        <button
-          onClick={onCancel}
-          disabled={saveStatus === 'saving'}
-          className="document-editor__cancel-button"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={onSave}
-          disabled={saveStatus === 'saving'}
-          className={`document-editor__save-button${saveStatus === 'saving' ? ' document-editor__button--disabled' : ''}`}
-        >
-          {saveStatus === 'saving' ? 'Saving...' : 'Save'}
-        </button>
-      </div>
-
-      {/* Preview Section */}
-      <div className="document-editor__preview-section">
-        <h4 className="document-editor__preview-title">Preview</h4>
-        <PreviewContent
-          editor={editor}
-          editorMode={editorMode}
-          htmlContent={htmlContent}
-          previewTrigger={previewTrigger}
-        />
       </div>
     </div>
   )

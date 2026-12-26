@@ -11,7 +11,7 @@
 
 Counts are of the working tree; recount commands are in the bullets.
 
-**Perl (`t/*.t`): 348 files.** The nets under the controller and API work, all through the real route
+**Perl (`t/*.t`): 363 files.** The nets under the controller and API work, all through the real route
 (`t/lib/TestRoute.pm` → `app.psgi`):
 - `t/315_staff_pages_and_apis.t` — every restricted/oppressor page as guest, member, chanop, editor
   and admin, and the same five against each API behind those pages. **Moving a staff page's data to an
@@ -28,6 +28,14 @@ Counts are of the working tree; recount commands are in the bullets.
   `t/lib/WriteTest.pm`, which makes members and nodes, asks as each of them (`refused`), compares
   balances (`moved`), checks nobody's last visit moved (`nobody_visited`) and cleans up. **New write
   API? Start from it.**
+- `t/460`–`t/466` — the pages of single nodes (`Everything::Controller::*`), each view as the page itself
+  and from `/api/pagestate`: who gets it, what it's given to show, what the others mustn't be sent, and
+  nodes with parts missing. `460` podcasts, recordings and API clients; `461` settings, database tables,
+  stored data, containers, schemas, achievements, stylesheets, notifications, nodegroups and mail; `462`
+  rooms, polls and node forwards; `463` discussions, with their feed; `464` categories, collaborations
+  and their lock, documents and drafts; `465` e2nodes, with their XML; `466` homenodes. They share
+  `t/lib/PageTest.pm`: `who_gets` names everyone a view opens for, `sends` checks the fields by path.
+  **New node type or view? Start from it.**
 - `t/316_datastash_generators.t` — every `Everything::DataStash` generator runs and returns what its
   readers expect. `t/317_html_screen.t` — the HTML screen. `t/314_shared_helpers.t` — shared helpers.
 
@@ -48,7 +56,7 @@ marks), `preferences/admin` (the editor's own settings), and `nodebackup` (needs
 - 42 `waitForTimeout` calls remain (fixed sleeps; replace with `expect(...).toBeVisible()`-style waits).
 - Specs sign in through the UI on every test: 212 logins go through `fixtures/auth.js`
   (`loginAs*`), and nothing reuses a `storageState`, so login time is paid per test.
-- #4856 tracks the 11 skipped tests.
+- One test skips itself: the costume spec, outside Halloween.
 
 **Cron:** all 22 `Everything::DataStash` generators run in `t/316`. The `iqm-recalc` job is registered in
 `t/128_cron_schedule.t` but its work is untested.

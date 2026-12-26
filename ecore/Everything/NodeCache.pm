@@ -101,8 +101,6 @@ sub new
 	$this->{idCache} = {};
 	$this->{version} = {};
 	$this->{verified} = {};
-	$this->{typeVerified} = {};
-	$this->{typeVersion} = {};
         $this->{groupCache} = {};
 
 	# node_ids loaded from the committed hydration bundle (#4423): permanent +
@@ -818,7 +816,6 @@ sub isSameVersion
 
 	# Guard against nodes with missing type data (can happen during bootstrap)
 	my $type_title = $$NODE{type} ? $$NODE{type}{title} : undef;
-	my $type_id = $$NODE{type} ? $$NODE{type}{node_id} : undef;
 
 	# Skip version check entirely for static_cache types.
 	# These are "code nodes" that only change via deployment.
@@ -829,7 +826,6 @@ sub isSameVersion
 	# non-static member, Guest User).
 	return 1 if(exists $$this{hydrationExempt}{$$NODE{node_id}});
 
-	return 1 if($type_id && exists $$this{typeVerified}{$type_id});
 	return 1 if(exists $$this{verified}{$$NODE{node_id}});
 
 	my $ver = $this->getGlobalVersion($NODE);
@@ -874,8 +870,7 @@ sub incrementGlobalVersion
 	$this->{nodeBase}->sqlInsert('version',
 		{ version_id => $$NODE{node_id}, version => 1 },
 		{ -version => 'version + 1' });
-	return $this->{nodeBase}->sqlUpdate('typeversion', {-version => 'version+1'}, "typeversion_id=".$$NODE{type}{node_id}) if $this->{nodeBase}->sqlSelect("version", "typeversion", "typeversion_id=".$$NODE{type}{node_id});
-        return;
+	return;
 }
 
 #############################################################################
@@ -969,63 +964,12 @@ sub clearSessionCache
 #		version of so far.  This should be called for each page load to
 #		clear this hash out.
 #
-#		This also handles typeVersions -- the table must be rebuilt each
-#		pageload, if 
-#
 sub resetCache
 {
   my ($this) = @_;
 
   $this->{paramcache} = {};
   $this->{verified} = {};
-  $this->{typeVerified} = {};
-
-  # DISABLED December 2025: typeversion bulk invalidation adds per-pageload
-  # database overhead for a feature rarely used. Individual node versioning
-  # via the `version` table handles invalidation correctly. The static_cache
-  # optimization already skips version checks for code-backed types.
-  # If no performance issues arise, this code can be fully removed.
-  #
-  # my %newVersion = ();
-  # my @confirmTypes = ();
-  #
-  # if (my $csr = $this->{nodeBase}->sqlSelectMany('*', "typeversion"))
-  # {
-  #   while (my $N = $csr->fetchrow_hashref)
-  #   {
-  #     if (exists $this->{typeVersion}{$$N{typeversion_id}})
-  #     {
-  #       if ($this->{typeVersion}{$$N{typeversion_id}} == $$N{version})
-  #       {
-  #         $this->{typeVerified}{$$N{typeversion_id}} = 1;
-  #       } else {
-  #         push @confirmTypes, $$N{typeversion_id};
-  #       }
-  #     } else {
-  #       push @confirmTypes, $$N{typeversion_id};
-  #     }
-  #
-  #     $newVersion{$$N{typeversion_id}} = $$N{version};
-  #   }
-  #   $csr->finish;
-  # }
-  #
-  # foreach my $nodetype_id (@confirmTypes)
-  # {
-  #   my $typename = $this->{nodeBase}->sqlSelect('title', 'node', "node_id=$nodetype_id");
-  #   foreach my $nodename (keys %{ $this->{typeCache}{$typename} })
-  #   {
-  #     my $NODE = $this->{nodeQueue}->getItem($this->{typeCache}{$typename}{$nodename});
-  #     if (not $this->isSameVersion($NODE))
-  #     {
-  #       $this->removeNode($NODE);
-  #     }
-  #   }
-  #
-  #   $this->{typeVerified}{$nodetype_id} = 1;
-  # }
-  #
-  # $this->{typeVersion} = \%newVersion;
 
   return;
 }

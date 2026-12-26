@@ -143,10 +143,9 @@ compress_start = now
   end
 end
 
-# Compress every minified asset in one Node process (tools/compress_assets.mjs): gzip, Brotli
-# quality 11 and zstd level 19, each verified to round-trip. Node's zlib has all three built
-# in, so the build host doesn't compile native Ruby gems for them (#4623).
-COMPRESSED_ENCODINGS = %w[gzip br zstd].freeze
+# Compress every minified asset in one Node process (tools/compress_assets.mjs): gzip and
+# Brotli quality 11, each verified to round-trip. Node's zlib has both built in, so the build host doesn't compile native Ruby gems for them (#4623).
+COMPRESSED_ENCODINGS = %w[gzip br].freeze
 Dir.mktmpdir('e2-assets') do |tmp|
   index = []
   assets.each_value do |files|
@@ -201,9 +200,9 @@ current_rev = git_history[0]
 
 puts "Uploading to: #{current_rev}"
 
-# Encoded copies, and the key prefix each is stored under. There is no deflate copy:
-# Application::best_compression_type never picks it (#4602).
-ENCODING_PATHS = { 'min' => nil, 'gzip' => 'gzip', 'br' => 'br', 'zstd' => 'zstd' }
+# Encoded copies, and the key prefix each is stored under. These are the ones
+# Application::best_compression_type picks from (#4602, #4624).
+ENCODING_PATHS = { 'min' => nil, 'gzip' => 'gzip', 'br' => 'br' }
 
 uploads = []
 

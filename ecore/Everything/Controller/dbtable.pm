@@ -23,15 +23,19 @@ sub display {
     # Get table status (engine, row count estimate)
     my $table_status = {};
     my $qh = $DB->{dbh}->prepare("SHOW TABLE STATUS LIKE ?");
-    $qh->execute($table_name);
+    $qh->execute($table_name =~ s/([\\%_])/\\$1/gr);
     $table_status = $qh->fetchrow_hashref() || {};
     $qh->finish();
 
     my $engine = $table_status->{Engine} // 'Unknown';
     my $approx_rows = $table_status->{Rows} // 0;
 
+    # The table is named by the node's title, which can be anything: only the name of a table that
+    # exists goes into SQL.
+    my $exists = $DB->is_sql_identifier($table_name) && $table_status->{Name};
+
     # Get field information
-    my @fields = $DB->getFieldsHash($table_name);
+    my @fields = $exists ? $DB->getFieldsHash($table_name) : ();
     my @field_data;
     foreach my $field (@fields) {
         push @field_data, {
@@ -46,8 +50,7 @@ sub display {
 
     # Get index information
     my @indexes;
-    # The table name is the node's title; only a valid identifier goes into SQL.
-    if ($DB->is_sql_identifier($table_name)) {
+    if ($exists) {
       my $idx_sth = $DB->{dbh}->prepare("SHOW INDEX FROM $table_name");
       $idx_sth->execute();
       while (my $rec = $idx_sth->fetchrow_hashref()) {

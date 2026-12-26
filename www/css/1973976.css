@@ -26172,12 +26172,6 @@ a.node-toolset__btn {
   color: #507898;
 }
 
-.podcast__recording-description {
-  margin-top: 8px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
 .podcast__edit-section {
   text-align: right;
   margin-top: 16px;
@@ -36376,6 +36370,17 @@ a.node-toolset__btn {
 .usergroup-description-editor__save-btn:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+/* Shown while an editor is downloaded (EditorLoading.js) */
+.editor-loading {
+  min-height: 150px;
+  padding: 16px;
+}
+
+.editor-loading__actions {
+  display: flex;
+  gap: 10px;
 }
 
 /* ==========================================================================

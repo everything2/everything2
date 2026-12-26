@@ -259,17 +259,20 @@ describe('Usergroup actions', () => {
   })
 
   describe('description', () => {
-    const open = () => {
+    // Reading in the editor the first time is slow on a busy machine; don't let findBy wait for it
+    beforeAll(() => import('../UsergroupDescriptionEditor'), 30000)
+
+    const open = async () => {
       localStorage.setItem('e2_editor_mode', 'html')
       page({ can_edit_members: 1 })
       click('Edit')
-      fireEvent.change(screen.getByLabelText('Description content (HTML)'), { target: { value: 'We drink coffee' } })
+      fireEvent.change(await screen.findByLabelText('Description content (HTML)'), { target: { value: 'We drink coffee' } })
       click('Save Description')
     }
 
     it('saves it and shows it', async () => {
       server(answer({ success: 1, doctext: 'We drink coffee' }))
-      open()
+      await open()
       expect(await screen.findByText('Description updated successfully')).toBeInTheDocument()
       expect(requests()).toEqual([['POST', '/api/usergroups/900/action/description', { doctext: 'We drink coffee' }]])
       expect(screen.getByText('We drink coffee')).toBeInTheDocument()
@@ -278,7 +281,7 @@ describe('Usergroup actions', () => {
 
     it("shows the server's reason and stays open", async () => {
       server(answer({ success: 0, error: 'Permission denied' }, 403))
-      open()
+      await open()
       expect(await screen.findByText('Permission denied')).toBeInTheDocument()
       expect(screen.getByLabelText('Description content (HTML)')).toHaveValue('We drink coffee')
       expect(screen.getByRole('button', { name: 'Save Description' })).toBeEnabled()

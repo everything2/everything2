@@ -22,6 +22,9 @@ describe('Document (real pagestate fixture)', () => {
 
 // PUT /api/documents/:id (Everything::API::documents::update).
 describe('Document editing', () => {
+  // Reading in the editor the first time is slow on a busy machine; don't let findBy wait for it
+  beforeAll(() => import('../DocumentEditor'), 30000)
+
   const reply = (body) => ({ ok: true, status: 200, json: async () => body })
   const doctext = '<p>See [Coffee] and &#91;brackets&#93;</p>'
   const saved = (text) => reply({ success: 1, document: { node_id: 900, title: 'House rules', doctext: text } })
@@ -34,6 +37,8 @@ describe('Document editing', () => {
     user: editor,
     ...o,
   })
+  // The editor is downloaded when it's needed
+  const editorReady = () => screen.findByText('Editing: House rules')
   const press = (name) => fireEvent.click(screen.getByRole('button', { name }))
   const htmlBox = () => screen.getByRole('textbox')
   const typeHtml = (value) => fireEvent.change(htmlBox(), { target: { value } })
@@ -52,6 +57,7 @@ describe('Document editing', () => {
     global.fetch.mockResolvedValue(saved('No <b>running</b> near [Tea]'))
     render(<Document data={makeData()} />)
     press('Edit this document')
+    await editorReady()
     expect(htmlBox()).toHaveValue(doctext)
     typeHtml('No <b>running</b> near [Tea]')
     press('Save')
@@ -71,19 +77,21 @@ describe('Document editing', () => {
     global.fetch.mockResolvedValue(saved(doctext))
     render(<Document data={makeData()} />)
     press('Edit this document')
+    await editorReady()
     press('Save')
     await screen.findByRole('button', { name: 'Edit this document' })
     expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ doctext })
   })
 
-  it('opens straight in the editor for displaytype=edit', () => {
+  it('opens straight in the editor for displaytype=edit', async () => {
     render(<Document data={makeData({ displaytype: 'edit' })} />)
-    expect(screen.getByText('Editing: House rules')).toBeInTheDocument()
+    expect(await editorReady()).toBeInTheDocument()
   })
 
-  it('remembers a switch to HTML editing and carries the text over', () => {
+  it('remembers a switch to HTML editing and carries the text over', async () => {
     global.fetch.mockResolvedValue(reply({ tiptap_editor_raw: 1 }))
     render(<Document data={makeData({ displaytype: 'edit' })} />)
+    await editorReady()
     fireEvent.click(screen.getByTitle('Switch to raw HTML editing'))
     expect(htmlBox()).toHaveValue(doctext)
     expect(global.fetch.mock.calls[0][0]).toBe('/api/preferences/set')
@@ -92,15 +100,17 @@ describe('Document editing', () => {
     expect(localStorage.getItem('e2_editor_mode')).toBe('html')
   })
 
-  it('throws the edits away on Cancel, with no request', () => {
+  it('throws the edits away on Cancel, with no request', async () => {
     localStorage.setItem('e2_editor_mode', 'html')
     render(<Document data={makeData()} />)
     press('Edit this document')
+    await editorReady()
     typeHtml('Never mind')
     press('Cancel')
     expect(screen.getByRole('link', { name: 'Coffee' })).toBeInTheDocument()
     expect(screen.queryByText('Never mind')).toBeNull()
     press('Edit this document')
+    await editorReady()
     expect(htmlBox()).toHaveValue(doctext)
     expect(global.fetch).not.toHaveBeenCalled()
   })
@@ -109,6 +119,7 @@ describe('Document editing', () => {
     let finish
     global.fetch.mockReturnValue(new Promise((resolve) => { finish = resolve }))
     render(<Document data={makeData({ displaytype: 'edit' })} />)
+    await editorReady()
     press('Save')
     expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
@@ -123,6 +134,7 @@ describe('Document editing', () => {
     localStorage.setItem('e2_editor_mode', 'html')
     global.fetch.mockImplementationOnce(outcome).mockResolvedValueOnce(saved('Second draft'))
     render(<Document data={makeData({ displaytype: 'edit' })} />)
+    await editorReady()
     typeHtml('Second draft')
     press('Save')
     expect(await screen.findByText(text)).toBeInTheDocument()

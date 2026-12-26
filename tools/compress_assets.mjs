@@ -3,13 +3,14 @@
 //
 // Usage: node tools/compress_assets.mjs <dir>
 //
-// For every file <dir>/<name>.min, writes <name>.gzip, <name>.br and <name>.zstd next to it,
+// For every file <dir>/<name>.min, writes <name>.gzip and <name>.br next to it,
 // using the settings the pipeline has always used: gzip at the default level, Brotli
-// quality 11, zstd level 19. Each output is decompressed and compared
+// quality 11. Each output is decompressed and compared
 // with its input before it's written, and any failure exits non-zero so the build stops
 // before anything is uploaded. Node's zlib runs these on its thread pool, so files compress
-// in parallel. Doing this in Node means the build host doesn't compile the brotli and
-// zstd-ruby native gems on every run.
+// in parallel. Doing this in Node means the build host doesn't compile a native
+// Ruby gem on every run. No zstd: Brotli is smaller on every file, and every browser that takes
+// zstd takes Brotli (#4624).
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -22,7 +23,6 @@ if (!dir) {
 }
 
 const { constants } = zlib
-const ZSTD_AVAILABLE = typeof zlib.zstdCompress === 'function'
 
 const encodings = [
   {
@@ -41,19 +41,6 @@ const encodings = [
     decompress: promisify(zlib.brotliDecompress),
   },
 ]
-// zstd is required, not optional: Application::best_compression_type sends zstd-capable
-// browsers to the zstd/ copies, so skipping them would break those pages.
-if (!ZSTD_AVAILABLE) {
-  console.error('Asset compression failed: this Node has no zstd support (Node 22.15+ / 23.8+ required)')
-  process.exit(1)
-}
-encodings.push({
-  ext: 'zstd',
-  compress: (buf) => promisify(zlib.zstdCompress)(buf, {
-    params: { [constants.ZSTD_c_compressionLevel]: 19 },
-  }),
-  decompress: promisify(zlib.zstdDecompress),
-})
 
 const files = (await readdir(dir)).filter((name) => name.endsWith('.min'))
 

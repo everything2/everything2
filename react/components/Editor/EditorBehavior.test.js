@@ -228,6 +228,25 @@ describe('programmatic content loads go through the shared load pipeline', () =>
   })
 })
 
+describe('preview of an empty rich editor', () => {
+  const preview = (content) => {
+    const editor = new Editor({ extensions: getE2EditorExtensions(), content })
+    render(<PreviewContent editor={editor} editorMode="rich" htmlContent="" previewTrigger={0} />)
+    editor.destroy()
+  }
+  const hint = () => screen.queryByText('Start typing to see preview...')
+
+  it.each(['', '<p></p>', '<p></p><p></p>'])('says to start typing for %j', (content) => {
+    preview(content)
+    expect(hint()).toBeInTheDocument()
+  })
+
+  it.each(['<p>Tea</p>', '<hr>'])('shows %j', (content) => {
+    preview(content)
+    expect(hint()).toBeNull()
+  })
+})
+
 // useEditor() can briefly hand a render an editor it has already destroyed (seen on page load,
 // when the page tree mounts more than once). TipTap v3's destroy() nulls the schema and command
 // manager, so getHTML()/can() on it throw. Rendering against one must not throw.

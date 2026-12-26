@@ -201,7 +201,7 @@ One Dockerfile, `docker/e2app/Dockerfile`, base `ubuntu:26.04`. Entrypoint is `d
 
 ### Database Schema
 
-**Source:** `nodepack/dbtable/*.xml` (94 tables; CREATE TABLE statements incl. indexes)
+**Source:** `nodepack/dbtable/*.xml` (93 tables; CREATE TABLE statements incl. indexes)
 
 **Key Tables:**
 - `node` - Core node table (all content)

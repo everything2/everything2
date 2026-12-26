@@ -148,9 +148,7 @@ the only safety net.
   $...->header` / redirect / cookie sites).
 - **Page content contract:** what a page controller returns post-`PageState` (just `content`, or
   `content + signals`?), and how the shell hydrates (inline payload vs a second fetch).
-- **Compression ownership:** today `optimally_compress_page` runs in the controller/router print
-  path; in return-based mode it moves into `Everything::Response` (or stays at the app.psgi edge —
-  Apache already compresses at the proxy, so possibly drop it app-side entirely).
+- **Compression ownership:** settled. Apache compresses at the proxy and the app sends plain bodies (#4624).
 - **Capture deletion gate:** the capture can only be deleted when *nothing* prints. Track the
   remaining print sites as the burn-down list.
 

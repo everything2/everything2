@@ -76,9 +76,8 @@ sub display {
             {
                 type        => 'css_file',
                 name        => $node->title,
-                path        => "css/" . $node->node_id . ".css",
-                description => 'Rendered CSS file (via S3)',
-                externalUrl => "/css/" . $node->node_id . ".css"
+                path        => "www/css/" . $node->node_id . ".css",
+                description => 'Rendered CSS file (via S3)'
             }
         ]
     };

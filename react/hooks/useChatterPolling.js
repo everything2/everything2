@@ -21,6 +21,12 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
   const pollInterval = useRef(null)
   const missedUpdate = useRef(false)
   const previousRoom = useRef(currentRoom)
+  // Where the user is now. Callers can hold on to an older refresh() across a room change.
+  const room = useRef(currentRoom)
+  const latestRequest = useRef(0)
+
+  // Before the other effects, which fetch
+  useEffect(() => { room.current = currentRoom }, [currentRoom])
 
   // Set initial timestamp from initialChatter if provided
   useEffect(() => {
@@ -30,6 +36,11 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
   }, [])
 
   const fetchChatter = async (isInitial = false) => {
+    // Only the latest request counts. An answer that arrives after a newer request was made may be
+    // for the room just left, and the newer one asks for all it has anyway.
+    const request = ++latestRequest.current
+    const isLatest = () => request === latestRequest.current
+
     try {
       // Build URL with optional since parameter for incremental updates
       let url = '/api/chatter/'
@@ -42,8 +53,8 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
       }
 
       // Add room parameter if provided (including 0 for "outside")
-      if (currentRoom !== null) {
-        params.append('room', currentRoom)
+      if (room.current !== null && room.current !== undefined) {
+        params.append('room', room.current)
       }
 
       if (params.toString()) {
@@ -69,6 +80,7 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
       }
 
       const data = await response.json()
+      if (!isLatest()) return
 
       if (isInitial) {
         // Initial load: replace all chatter
@@ -87,6 +99,7 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
       setLoading(false)
       setError(null)
     } catch (err) {
+      if (!isLatest()) return
       console.error('Failed to fetch chatter:', err)
       setError(err.message)
       setLoading(false)

@@ -92,7 +92,7 @@ const WriteupEditorPlaceholder = ({ onRetry, initialContent, ...editorProps }) =
           <h4 className="inline-editor-preview-title">Preview</h4>
           <button type="button" className="inline-editor-preview-toggle inline-editor-loading__controls" disabled>Hide</button>
         </div>
-        <PreviewBox html={htmlMode && !text ? null : html} />
+        <PreviewBox html={text ? html : null} />
       </div>
     </div>
   )

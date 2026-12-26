@@ -11,7 +11,7 @@
 > version-exempt residents. `static_cache` dropped `htmlpage`/`opcode` (types removed) and gained
 > `stylesheet` (#4419); `permanent_cache` gained `room`; `nodecache_size` default is 1300.
 > `NodeBase::cached_stash` adds a per-worker TTL cache for decoded datastash payloads. Per-type cache
-> stats (`getStats`) are exposed on the `cache_dump` page. `typeversion_controls` no longer exists.
+> stats (`getStats`) are exposed on the `cache_dump` page.
 
 ## Overview
 
@@ -32,11 +32,11 @@ The solution employs **version-based invalidation**: nodes are tagged with versi
 │  │  │   → data ref │  │   → data ref │  │  permanent + regular │   │   │
 │  │  └──────────────┘  └──────────────┘  └──────────────────────┘   │   │
 │  │                                                                   │   │
-│  │  ┌──────────────┐  ┌──────────────┐  ┌──────────────────────┐   │   │
-│  │  │   version    │  │  verified    │  │    typeVerified      │   │   │
-│  │  │ {node_id}    │  │ {node_id}    │  │   {nodetype_id}      │   │   │
-│  │  │ local ver #  │  │ per-pageload │  │   per-pageload       │   │   │
-│  │  └──────────────┘  └──────────────┘  └──────────────────────┘   │   │
+│  │  ┌──────────────┐  ┌──────────────┐                             │   │
+│  │  │   version    │  │  verified    │                             │   │
+│  │  │ {node_id}    │  │ {node_id}    │                             │   │
+│  │  │ local ver #  │  │ per-pageload │                             │   │
+│  │  └──────────────┘  └──────────────┘                             │   │
 │  │                                                                   │   │
 │  │  ┌──────────────┐  ┌──────────────┐                             │   │
 │  │  │  paramcache  │  │  groupCache  │                             │   │
@@ -48,14 +48,14 @@ The solution employs **version-based invalidation**: nodes are tagged with versi
                                     ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                         MySQL Database (shared)                          │
-│  ┌──────────────────────────┐  ┌────────────────────────────────────┐   │
-│  │      version table       │  │        typeversion table           │   │
-│  │  version_id │ version    │  │  typeversion_id │ version          │   │
-│  │  (node_id)  │ (counter)  │  │  (nodetype_id)  │ (counter)        │   │
-│  │  ────────── │ ─────────  │  │  ────────────── │ ─────────        │   │
-│  │  12345      │ 47         │  │  3 (htmlcode)   │ 892              │   │
-│  │  12346      │ 3          │  │  15 (setting)   │ 156              │   │
-│  └──────────────────────────┘  └────────────────────────────────────┘   │
+│  ┌──────────────────────────┐                                           │
+│  │      version table       │                                           │
+│  │  version_id │ version    │                                           │
+│  │  (node_id)  │ (counter)  │                                           │
+│  │  ────────── │ ─────────  │                                           │
+│  │  12345      │ 47         │                                           │
+│  │  12346      │ 3          │                                           │
+│  └──────────────────────────┘                                           │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -73,8 +73,6 @@ The primary cache, storing complete node hashrefs in process memory.
 | `idCache` | node_id → queue data ref | Persistent |
 | `version` | node_id → local version number | Persistent |
 | `verified` | node_id → 1 if checked this pageload | Per-pageload (cleared in resetCache) |
-| `typeVerified` | nodetype_id → 1 if type verified | Per-pageload |
-| `typeVersion` | nodetype_id → version number | Rebuilt each pageload |
 | `paramcache` | {node_id}{param_name} → value | Per-pageload |
 | `groupCache` | {group_id}{member_id} → 1 | Persistent (until group modified) |
 
@@ -192,34 +190,17 @@ CREATE TABLE version (
 - 14,204 rows in version table
 - Version numbers range from 1 to 4,140
 
-### Layer 5: Type Version Table (typeversion) - DISABLED
+### Type versions (removed)
 
-**DISABLED December 2025**: The typeversion bulk invalidation mechanism has been disabled. It added per-pageload database overhead (`SELECT * FROM typeversion`) for a feature rarely used in practice.
-
-```sql
-CREATE TABLE typeversion (
-  typeversion_id INT(11) NOT NULL,  -- Same as nodetype node_id
-  version INT(11) NOT NULL DEFAULT 1,
-  PRIMARY KEY (typeversion_id)
-);
-```
-
-**Historical Purpose:** Provided bulk invalidation - when ANY node of a typeversioned type was modified, ALL cached nodes of that type were invalidated across all processes.
-
-**Why Disabled:**
-- Individual node versioning via the `version` table handles invalidation correctly
-- The `static_cache` optimization already skips version checks for code-backed types
-- Bulk invalidation is rarely needed; most changes are to individual nodes
-- The per-pageload query added unnecessary overhead
-
-**Code Location:** The disabled code remains in `NodeCache.pm::resetCache()` for potential future removal if no issues arise.
+A `typeversion` table once dropped every cached node of a type when any one of them changed. Reading
+it was switched off in December 2025, and the last write to it, a query on every node update, went in
+#4668. Production still has the table, with nothing reading or writing it.
 
 ### Layer 6: Per-Pageload Caches
 
 Several caches are cleared at the start of each pageload via `resetCache()` / `clearSessionCache()`:
 
 - **verified**: Tracks which nodes have been version-checked this pageload
-- **typeVerified**: Tracks which nodetypes have been type-version-checked
 - **paramcache**: Node parameter values
 
 This prevents redundant database queries within a single request while ensuring fresh data on each new request.
@@ -277,11 +258,7 @@ updateNode(NODE)
     │
     ├─ incrementGlobalVersion(NODE)
     │      │
-    │      ├─ INSERT INTO version ... ON DUPLICATE KEY UPDATE version=version+1
-    │      │
-    │      └─ SELECT from typeversion for the type; if a row exists:
-    │              UPDATE typeversion SET version=version+1 WHERE typeversion_id=type_id
-    │         (typeversion is empty in dev, so this is a SELECT-only no-op per update)
+    │      └─ INSERT INTO version ... ON DUPLICATE KEY UPDATE version=version+1
     │
     └─ bumpVersionAndRecache(NODE)
            │
@@ -322,10 +299,8 @@ At the start of each request, `Everything::initEverything()` (called from `HTML:
 ```
 clearSessionCache() / resetCache()
     │
-    └─ Clear paramcache, verified, typeVerified
+    └─ Clear paramcache, verified
 ```
-
-**Note:** The typeversion query has been disabled (December 2025). See Layer 5 above.
 
 ## CacheQueue (LRU Eviction)
 
@@ -364,18 +339,6 @@ The `CacheQueue` implements a doubly-linked list for O(1) LRU operations:
 DELETE FROM version WHERE version < 50;
 ```
 
-### Issue 2: TypeVersion Table High Churn (RESOLVED - December 2025)
-
-**Historical State:** The typeversion table was populated in production with high version counts for certain types, notably `fullpage` with 3.7M version increments.
-
-**Root Cause:** This was a legacy artifact from an old caching mechanism where node content was rendered and stored as "fullpage" cached versions. The database accumulated these version increments over 20+ years.
-
-**Resolution:** The `static_cache` optimization (December 2025) makes this a non-issue:
-- All code-backed types (including `fullpage`, `superdoc`, etc.) are now in `static_cache`
-- `isSameVersion()` returns true immediately for these types without querying typeversion
-- The high historical counts remain in the table but are never queried
-- Since fullpage is now fully code-backed (React/Page classes), content caching no longer occurs
-
 ### Issue 3: Database Query Per Version Check (RESOLVED - December 2025)
 
 **Historical Problem:** Every cache hit required a database query to the version table (unless already verified this pageload).
@@ -387,7 +350,6 @@ sub isSameVersion {
     # NEW: Skip version check entirely for static_cache types
     return 1 if exists $Everything::CONF->static_cache->{$$NODE{type}{title}};
 
-    return 1 if exists $this->{typeVerified}{$type_id};
     return 1 if exists $this->{verified}{$node_id};
 
     my $ver = $this->getGlobalVersion($NODE);  # Only for non-static types
@@ -441,103 +403,7 @@ if($this->{nodeQueue}->{numPermanent} >= $this->{maxSize}) {
 
 **Impact:** Memory usage can grow unexpectedly if many permanent-type nodes are cached.
 
-### Issue 6: TypeVersion Admin Page (typeversion_controls) (RESOLVED — page removed)
-
-`typeversion_controls` was removed along with `Everything::Delegation::document`; nothing in `ecore/`
-or `react/` references it now. The dev `typeversion` table is empty. Historical description:
-
-**Problem:** The typeversion_controls page is a legacy delegation function that directly manipulates database tables without audit logging. It's also not obvious what types should be typeversioned.
-
-**Current Implementation:**
-```perl
-sub typeversion_controls {
-    # Shows checkboxes for ALL nodetypes
-    # Inserts/deletes typeversion rows on form submission
-    # No validation, no audit trail, no guidance
-}
-```
-
-**Recommendation:** Replace with static configuration in Everything::Configuration (see migration plan below).
-
-## Proposed: Static TypeVersion Configuration
-
-> **Status 2026-11-16: largely moot.** Bulk invalidation is disabled in `resetCache`, the admin page is
-> gone, and the dev `typeversion` table is empty (prod not checked). The only live code path left is
-> the per-update typeversion SELECT in `incrementGlobalVersion`. Kept below as historical analysis;
-> type names like `htmlpage`/`opcode` no longer exist.
-
-Instead of managing typeversion via a database-backed admin page, define it statically in Configuration.pm:
-
-```perl
-# Proposed addition to Everything::Configuration
-# Based on analysis of production typeversion table
-has 'typeversioned_types' => (isa => 'ArrayRef', is => 'ro', default => sub { [
-    # Permanent cache types that SHOULD be typeversioned:
-    'nodetype',       # Core structural (318 updates - low, keep)
-    'container',      # Structural elements (1,293 updates)
-    'htmlcode',       # Cached permanently (12,182 updates)
-    'nodelet',        # Sidebar components (~0 updates - keep)
-    'maintenance',    # Maintenance nodes (661 updates)
-    'setting',        # Site-wide settings (75K updates - review necessity)
-    'writeuptype',    # Writeup types (18 updates - keep)
-    'linktype',       # Link types (5 updates - keep)
-    'sustype',        # Suspension types (~0 - keep)
-    'theme',          # Visual themes (NOT currently typeversioned - add)
-    'datastash',      # Data stashes (NOT currently typeversioned - add)
-
-    # Non-permanent types currently typeversioned (review necessity):
-    # 'document',     # 4,358 updates - do documents need bulk invalidation?
-    # 'htmlpage',     # 3,221 updates
-    # 'nodegroup',    # 5,922 updates
-    # 'superdoc',     # 48,578 updates - very high
-    # 'fullpage',     # 3.7M updates - REMOVE, too expensive
-    # 'usergroup',    # 49,481 updates - permanent but high churn
-    # 'room',         # 23,325 updates
-    # 'opcode',       # 1,825 updates
-] });
-```
-
-**Key Decisions for Migration:**
-
-1. **Remove `fullpage` from typeversion** - 3.7M version increments is a massive overhead
-2. **Add `theme` and `datastash`** - They're permanent_cache but not typeversioned
-3. **Review `setting` and `usergroup`** - High churn, but likely necessary for correctness
-4. **Consider removing non-permanent types** - Types like `document`, `superdoc` may not need bulk invalidation
-
-**Benefits:**
-1. Version-controlled configuration (changes tracked in git)
-2. No database dependency for cache configuration
-3. Clearer documentation of what types are typeversioned and why
-4. Removes legacy typeversion_controls page
-5. Explicit visibility into the performance cost of each type
-
-**Migration Steps:**
-1. Add `typeversioned_types` to Configuration.pm
-2. Modify `resetCache()` to use config instead of database query for membership
-3. Modify `incrementGlobalVersion()` to check config instead of database for membership
-4. Keep typeversion table for version numbers only (don't query for membership list)
-5. Retire typeversion_controls document
-6. **Critical:** Remove fullpage from typeversion table in production ASAP
-
 ## Short-Term Performance Improvements
-
-### 1. Review TypeVersion Entries for High-Churn Types
-
-The production data shows `fullpage` with 3.7M increments. Each increment invalidates ALL fullpage nodes in ALL processes. Consider:
-
-1. **Is fullpage typeversioning necessary?** If fullpages rarely reference each other, individual node versioning might suffice
-2. **What's causing the churn?** 3.7M updates over the site's lifetime suggests something is updating fullpage nodes frequently
-3. **Remove high-churn types from typeversion** if bulk invalidation isn't needed:
-
-```sql
--- Consider removing fullpage from typeversion if not needed
-DELETE FROM typeversion WHERE typeversion_id = 451267;
-
--- Or at minimum, add 'theme' and 'datastash' which are permanent_cache but not typeversioned:
-INSERT INTO typeversion (typeversion_id, version)
-SELECT node_id, 1 FROM node WHERE type_nodetype = 1 AND title IN ('theme', 'datastash')
-ON DUPLICATE KEY UPDATE version = version;
-```
 
 ### 2. Batch Version Preloading
 

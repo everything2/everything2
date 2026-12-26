@@ -56,18 +56,6 @@ sub display {
                 name        => 'Notification',
                 path        => 'react/components/Documents/Notification.js',
                 description => 'React document component for notification display'
-            },
-            {
-                type        => 'htmlcode',
-                name        => 'canseeNotification',
-                path        => 'nodepack/htmlcode/canseeNotification.xml',
-                description => 'Security check for notification visibility'
-            },
-            {
-                type        => 'htmlcode',
-                name        => 'Notifications nodelet settings',
-                path        => 'nodepack/htmlcode/Notifications%20nodelet%20settings.xml',
-                description => 'User settings for notifications'
             }
         ]
     };
