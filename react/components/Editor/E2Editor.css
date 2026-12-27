@@ -26,6 +26,42 @@
 }
 
 /* ============================================
+   What ProseMirror needs to work
+   TipTap adds these rules itself, but can take them away again while an editor is being replaced.
+   Without them browsers type non-breaking spaces, which are then saved.
+   ============================================ */
+.ProseMirror {
+  position: relative;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  white-space: break-spaces;
+  font-variant-ligatures: none;
+}
+
+.ProseMirror pre,
+.ProseMirror [contenteditable="false"] [contenteditable="true"] {
+  white-space: pre-wrap;
+}
+
+.ProseMirror [contenteditable="false"] {
+  white-space: normal;
+}
+
+img.ProseMirror-separator {
+  display: inline !important;
+  border: none !important;
+  margin: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.ProseMirror-gapcursor {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+}
+
+/* ============================================
    ProseMirror Core Editor Sizing
    Makes the entire editor area clickable/selectable
    ============================================ */

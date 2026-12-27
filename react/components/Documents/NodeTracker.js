@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Node Tracker - Track writing statistics and changes
@@ -7,11 +8,12 @@ import LinkNode from '../LinkNode'
  * Displays user's writing stats, reputation changes, and node activity.
  * Shows XP, node count, cools, reputation metrics, and tracks changes over time.
  *
- * The "Update" snapshot-save moved to POST /api/node_tracker/update (#4458); the button
- * fetches the refreshed payload and re-renders in place instead of a full-page GET reload.
+ * GET /api/node_tracker compares with the saved numbers; "Update" (POST /api/node_tracker/update)
+ * saves today's as the new ones and answers with the same shape.
  */
-const NodeTracker = ({ data }) => {
-  const [payload, setPayload] = useState(data || {})
+const NodeTracker = () => {
+  const { data, error } = usePageData('/api/node_tracker')
+  const [updated, setUpdated] = useState(null)
   const [loading, setLoading] = useState(false)
 
   const {
@@ -24,7 +26,7 @@ const NodeTracker = ({ data }) => {
     renamed_nodes = [],
     changed_nodes = [],
     has_changes
-  } = payload
+  } = updated || data || {}
 
   const handleUpdate = async () => {
     setLoading(true)
@@ -36,8 +38,7 @@ const NodeTracker = ({ data }) => {
         body: '{}',
       })
       const json = res.ok ? await res.json() : null
-      // Merge over the current payload (the static intro is JSX below, not in payload).
-      if (json && json.success) setPayload((prev) => ({ ...prev, ...json }))
+      if (json && json.success) setUpdated(json)
     } finally {
       setLoading(false)
     }
@@ -172,6 +173,10 @@ const NodeTracker = ({ data }) => {
           </p>
         </div>
 
+        {error && <p>{error}</p>}
+        {!data && !error && <p>Loading...</p>}
+
+        {data && !error && (<>
         <pre>
 {`        E2 USER INFO: last update ${last_update}
 
@@ -245,6 +250,7 @@ Change      Title
         <button type="button" onClick={handleUpdate} disabled={loading}>
           {loading ? 'Updating…' : 'Update'}
         </button>
+        </>)}
       </div>
     </div>
   )

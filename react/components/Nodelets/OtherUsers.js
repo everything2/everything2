@@ -463,6 +463,7 @@ const OtherUsers = (props) => {
         <div className="otherusers-empty">
           There are no noders in this room.
         </div>
+        {renderCreateDialog()}
       </NodeletContainer>
     )
   }

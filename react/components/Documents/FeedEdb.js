@@ -1,26 +1,28 @@
 import React, { useState } from 'react'
+import { usePageData } from '../../hooks/usePageData'
+
+const BORG_OPTIONS = [-100, -10, -2, -1, 0, 1, 2, 5, 10, 25, 50, 100]
 
 /**
  * FeedEdb - Admin tool for simulating EDB borg status.
  * Styles in CSS: .feed-edb__*
- * The borg/unborg action POSTs to /api/feed_edb/borg and updates inline (#4390 → API);
- * the page controller is now pure-render (no more ?numborgings= page reload).
+ * The borg/unborg action POSTs to /api/feed_edb/borg and updates inline.
  */
-const FeedEdb = ({ data, user }) => {
-  const { message, current_count, borg_options = [] } = data
-
+const FeedEdb = ({ user }) => {
   const isAdmin = !!user?.admin
-  const [count, setCount] = useState(current_count)
+  const { data, error } = usePageData(isAdmin ? '/api/feed_edb' : null)
+  const [newCount, setNewCount] = useState(null)
   const [resultMsg, setResultMsg] = useState('')
   const [busy, setBusy] = useState(false)
 
   if (!isAdmin) {
     return (
       <div className="feed-edb">
-        <p>{message}</p>
+        <p>You narrowly escape EDB&apos;s mouth.</p>
       </div>
     )
   }
+  if (error) return <div className="feed-edb"><p>{error}</p></div>
 
   const handleBorg = async (n) => {
     setBusy(true)
@@ -35,7 +37,7 @@ const FeedEdb = ({ data, user }) => {
       const result = res.ok ? await res.json() : null
       if (result && result.success) {
         setResultMsg(result.message)
-        setCount(result.current_count)
+        setNewCount(result.current_count)
       } else {
         setResultMsg((result && result.error) || 'EDB is unreachable right now.')
       }
@@ -49,7 +51,7 @@ const FeedEdb = ({ data, user }) => {
   return (
     <div className="feed-edb">
       <p>
-        <strong>Your current borged count:</strong> {count}
+        <strong>Your current borged count:</strong> {newCount ?? data?.current_count}
       </p>
 
       <div className="feed-edb__instructions">
@@ -68,7 +70,7 @@ const FeedEdb = ({ data, user }) => {
 
         <div className="feed-edb__options-row">
           <code>numborgings = ( </code>
-          {borg_options.map((opt, idx) => (
+          {BORG_OPTIONS.map((opt, idx) => (
             <span key={opt}>
               {idx > 0 && ', '}
               <button

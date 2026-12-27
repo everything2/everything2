@@ -16,6 +16,10 @@ Allows chanops to move multiple users between chat rooms at once.
 
 =over 4
 
+=item GET /api/bouncer/rooms
+
+The rooms to choose from, by title: C<{ success, rooms: [{ node_id, title }] }>. Chanops only.
+
 =item POST /api/bouncer/
 
 Move users to a specified room
@@ -27,7 +31,23 @@ Move users to a specified room
 sub routes {
     return {
         '/' => 'move_users',
+        'rooms' => 'rooms',
     }
+}
+
+sub rooms {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, { success => 0, error => 'Permission denied. Chanop access required.' }]
+        unless $self->APP->isChanop($REQUEST->user->NODEDATA);
+
+    my $rows = $self->DB->{dbh}->selectall_arrayref('SELECT node_id, title FROM node WHERE type_nodetype = ?',
+        { Slice => {} }, $self->DB->getType('room')->{node_id});
+
+    return [$self->HTTP_OK, {
+        success => 1,
+        rooms => [ map { { node_id => int($_->{node_id}), title => $_->{title} } } sort { lc($a->{title}) cmp lc($b->{title}) } @$rows ],
+    }];
 }
 
 =head2 move_users($REQUEST)
@@ -145,6 +165,6 @@ __PACKAGE__->meta->make_immutable;
 
 =head1 SEE ALSO
 
-L<Everything::API>, L<Everything::Page::e2_bouncer>
+L<Everything::API>, L<Everything::PureGates>
 
 =cut

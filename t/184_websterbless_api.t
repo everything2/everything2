@@ -3,7 +3,7 @@
 #
 # The editor/admin "bless a user for a Webster 1913 correction" action -- a Webster
 # thank-you PM + karma + GP + securityLog per user -- used to run inside
-# Everything::Page::websterbless's buildReactData off webbyblessUser* query params. It
+# the page's own data off webbyblessUser* query params. It
 # now lives here. Tests the gate, empty/missing input, a per-user not-found, and a real
 # bless on a throwaway user.
 use strict;
@@ -25,7 +25,7 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::websterbless->new();
 ok($api, 'Created websterbless API instance');
-is_deeply($api->routes, {'bless' => 'bless_users'}, 'routes: bless -> bless_users');
+is_deeply($api->routes, {'/' => 'webster', 'bless' => 'bless_users'}, 'routes: Webster 1913, and bless -> bless_users');
 
 #############################################################################
 # Gate: neither editor nor admin -> refused (200 + success=0)

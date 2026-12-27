@@ -1,4 +1,5 @@
 import React from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * UserRelations - E2 User Relations help document
@@ -6,7 +7,12 @@ import React from 'react'
  * Explains the e2contact (e2c) and chanops groups, their responsibilities,
  * and how they support both new and existing users.
  */
-const UserRelations = ({ data }) => {
+const UserRelations = () => {
+  const { data, error } = usePageData('/api/user_relations')
+
+  if (error) return <p>{error}</p>
+  if (!data) return <p>Loading...</p>
+
   const {
     e2contact_node_id,
     chanops_node_id,

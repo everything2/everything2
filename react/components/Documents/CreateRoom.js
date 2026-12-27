@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * CreateRoom - Allows users to create new chat rooms
@@ -7,14 +8,8 @@ import React, { useState } from 'react';
  * Requires a minimum level, admin status, or chanop privileges.
  * Uses the /api/chatroom/create_room endpoint.
  */
-const CreateRoom = ({ data }) => {
-  const {
-    can_create = false,
-    is_suspended = false,
-    required_level = 0,
-    user_level = 0
-  } = data;
-
+const CreateRoom = () => {
+  const { data, error } = usePageData('/api/chatroom/may_create_room');
   const [roomName, setRoomName] = useState('');
   const [description, setDescription] = useState('');
   const [creating, setCreating] = useState(false);
@@ -76,6 +71,11 @@ const CreateRoom = ({ data }) => {
       setCreating(false);
     }
   };
+
+  if (error) return <div className="create-room"><p>{error}</p></div>;
+  if (!data) return <div className="create-room"><p>Loading...</p></div>;
+
+  const { can_create, is_suspended, required_level, user_level } = data;
 
   // Suspended from creating rooms
   if (is_suspended) {

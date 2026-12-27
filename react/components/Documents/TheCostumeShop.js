@@ -1,18 +1,12 @@
 import React, { useState, useCallback } from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * TheCostumeShop - Halloween costume purchasing interface
  * Styles in CSS: .costume-shop__*
  */
-const TheCostumeShop = ({ data, user }) => {
-  const shop = data?.costumeShop || {}
-  const {
-    isHalloween,
-    costumeCost,
-    currentCostume,
-    hasCostume,
-    canAfford,
-  } = shop
+const TheCostumeShop = ({ user }) => {
+  const { data, error: loadError } = usePageData('/api/costumes/shop')
   // Viewer identity reads from the global user prop, not page contentData (#4390)
   const isAdmin = !!user?.admin
   const isEditor = !!user?.editor
@@ -22,7 +16,7 @@ const TheCostumeShop = ({ data, user }) => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
-  const [newCostume, setNewCostume] = useState(currentCostume)
+  const [boughtCostume, setBoughtCostume] = useState(null)
 
   const handleSubmit = useCallback(async (e) => {
     e.preventDefault()
@@ -42,7 +36,7 @@ const TheCostumeShop = ({ data, user }) => {
 
       if (result.success) {
         setSuccess(result.message)
-        setNewCostume(result.newCostume)
+        setBoughtCostume(result.newCostume)
         setCostume('')
         if (result.newGP !== undefined) {
           setUserGP(result.newGP)
@@ -57,6 +51,12 @@ const TheCostumeShop = ({ data, user }) => {
       setLoading(false)
     }
   }, [costume])
+
+  if (loadError) return <div className="costume-shop"><p>{loadError}</p></div>
+  if (!data) return <div className="costume-shop"><p>Loading...</p></div>
+
+  const { isHalloween, costumeCost, currentCostume, hasCostume, canAfford } = data
+  const newCostume = boughtCostume ?? currentCostume
 
   if (!isHalloween) {
     return (

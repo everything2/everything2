@@ -15,8 +15,21 @@ action becomes a React-driven API call).
 
 sub routes {
     return {
+        '/'    => 'borg_count',
         'borg' => 'set_borgings',
     };
+}
+
+# GET /api/feed_edb -- how many times the admin asking has been borged.
+sub borg_count {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, {success => 0, error => 'Admins only'}]
+        unless $REQUEST->user->is_admin;
+
+    # A stored 0 comes back from VARS as " " (a truthy space): only take a number. (#4390)
+    my $count = ($REQUEST->user->VARS->{numborged} // '') =~ /^(-?\d+)$/ ? int($1) : 0;
+    return [$self->HTTP_OK, {success => 1, current_count => $count}];
 }
 
 # POST /api/feed_edb/borg  { numborgings: <int> }

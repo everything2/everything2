@@ -106,4 +106,18 @@ describe('UserEditVars CRUD interaction', () => {
     expect(await screen.findByText('Not that one')).toBeInTheDocument()
     expect(screen.getByText('alpha')).toBeInTheDocument()
   })
+
+  it('keeps editing the same key when one above it goes away', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
+    render(<UserEditVars data={{ ...editData(), vars: [{ key: 'a', value: 'one' }, { key: 'b', value: 'two' }, { key: 'c', value: 'three' }] }} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1])
+    fireEvent.change(screen.getByDisplayValue('two'), { target: { value: 'changed' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0])
+    answerDialog('Delete')
+    await waitFor(() => expect(screen.queryByText('a')).toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2))
+    expect(JSON.parse(global.fetch.mock.calls[1][1].body)).toEqual({ key: 'b', value: 'changed' })
+  })
 })

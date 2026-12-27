@@ -1,4 +1,11 @@
 import React, { useState, useCallback } from 'react'
+import { usePageData } from '../../hooks/usePageData'
+
+// Told to a member about themselves; an admin's look-up shows the API's shorter reason.
+const WHY_NOT = {
+  joined_later: 'This service is only needed by and available to users who joined E2 prior to October 29, 2008. Your XP was earned under the present system.',
+  already_done: 'Our records show that you have already recalculated your XP. You are only allowed to recalculate your XP once.',
+}
 
 /**
  * Recalculate XP - XP recalculation tool
@@ -7,20 +14,9 @@ import React, { useState, useCallback } from 'react'
  * Converts user XP total to the new system calculation.
  * Excess XP is converted to GP bonus.
  */
-const RecalculateXp = ({ data, user }) => {
-  const xpData = data?.recalculateXp || {}
+const RecalculateXp = ({ user }) => {
+  const { data: own, error: loadError } = usePageData('/api/xp/stats')
   const isAdmin = !!user?.admin
-  const {
-    username,
-    canRecalculate,
-    ineligibleReason,
-    currentXP,
-    writeupCount,
-    upvotesReceived,
-    coolsReceived,
-    recalculatedXP,
-    gpBonus,
-  } = xpData
 
   const [confirmed, setConfirmed] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -94,17 +90,9 @@ const RecalculateXp = ({ data, user }) => {
   }, [confirmed, stats])
 
   // Determine which stats to display
-  const displayStats = stats || {
-    username,
-    canRecalculate,
-    ineligibleReason,
-    currentXP,
-    writeupCount,
-    upvotesReceived,
-    coolsReceived,
-    recalculatedXP,
-    gpBonus,
-  }
+  const displayStats = stats
+    || (own?.success && { ...own, ineligibleReason: WHY_NOT[own.ineligibleState] || own.ineligibleReason })
+    || {}
 
   // Show success result
   if (result) {
@@ -131,7 +119,7 @@ const RecalculateXp = ({ data, user }) => {
         Each user can only recalculate their XP one time.</p>
       </div>
 
-      {error && <div className="recalculate-xp__error">{error}</div>}
+      {(error || loadError) && <div className="recalculate-xp__error">{error || loadError}</div>}
 
       {/* Admin lookup */}
       {!!isAdmin && (
@@ -158,6 +146,7 @@ const RecalculateXp = ({ data, user }) => {
       )}
 
       {/* Stats display */}
+      {!own && !loadError && !stats && <p>Loading...</p>}
       {displayStats.username && (
         <>
           <div className="recalculate-xp__username">User: {displayStats.username}</div>

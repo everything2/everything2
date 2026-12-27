@@ -64,6 +64,12 @@ describe('OtherUsers', () => {
     ]
   }
 
+  test('a room can be made from an empty one', () => {
+    render(<OtherUsers otherUsersData={{ ...mockData, canCreateRoom: true, userCount: 0, rooms: [] }} />)
+    fireEvent.click(screen.getByText('New Room'))
+    expect(screen.getByRole('dialog', { name: 'Create New Room' })).toBeInTheDocument()
+  })
+
   test('the New Room dialog closes with Escape until something is typed in it', () => {
     render(<OtherUsers otherUsersData={{ ...mockData, canCreateRoom: true }} />)
     const dialog = () => screen.queryByRole('dialog', { name: 'Create New Room' })

@@ -78,7 +78,6 @@ for my $row (
     ['everything_finger',            'member', 'total users'],
     ['iron_noder_progress',          'member', 'is_historical is_iron_leader is_participant max_daylogs participants stats writeup_goal year'],
     ['sql_prompt',                   'admin',  'formatStyle node_id'],
-    ['super_mailbox',                'admin',  'bots'],
     ['theme_nirvana',                'guest',  'current_style has_custom_style stylesheets'],
 ) {
     my ($page, $role, $keys) = @$row;
@@ -103,7 +102,6 @@ sub says {
 }
 says('cache_dump',         'editor', { state => 'admin_only' });
 says('sql_prompt',         'editor', { state => 'unauthorized' });
-says('super_mailbox',      'member', { state => 'no_mailboxes' });
 says('create_category',    'member', { state => 'needs_level' });
 says('blind_voting_booth', 'member', { state => 'no_votes_left' });
 
@@ -118,7 +116,6 @@ sub page_without {
 for my $row (
     ['available_rooms',       'guest',  'room',                'no_room_type'],
     ['bad_spellings_listing', 'guest',  'bad spellings en-US', 'no_setting'],
-    ['super_mailbox',         'editor', 'bot inboxes',         'no_setting'],
 ) {
     my ($page, $role, $title, $state) = @$row;
     is_deeply(page_without(sub { ($_[0] // '') eq $title }, $page, $role), { type => $page, state => $state }, "$page without '$title': $state");

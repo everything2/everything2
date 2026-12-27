@@ -85,12 +85,12 @@ sub page_data {
     my ( $code, $r ) = post_json( $newbie, '/api/chatroom/set_cloaked', { cloaked => 0 } );
     is( $code, 200, 'they can uncloak' );
     ok( $r->{success}, '  successfully' ) or diag explain $r;
+    is( $r->{otherUsersData}{canCloak}, 0, '  and Decloaker offers them no way back into the shadows' );
     ( $code, $r ) = post_json( $newbie, '/api/chatroom/set_cloaked', { cloaked => 1 } );
     ok( !$r->{success}, 'but still cannot cloak' );
     like( $r->{error} // '', qr/permission to cloak/, '  and are told why' );
 
-    is( page_data( $newbie, 'Decloaker' )->{can_cloak}, 0, 'Decloaker offers them no way back into the shadows' );
-    is( page_data( $root, 'Decloaker' )->{can_cloak}, 1, '  and does offer it to a member who can cloak' );
+    is( $APP->buildOtherUsersData($root)->{canCloak}, 1, 'Decloaker does offer it to a member who can cloak' );
 }
 
 # ---- Display Categories: a full last page has no next page ----

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import LinkNode from './LinkNode'
 import { GroupEditorModal } from './GroupEditorBase'
 import { getNodeTypeIcon, getNodeTypeIconStyle } from '../utils/nodeTypeIcons'
+import { inOrder } from '../utils/e2nodeWriteups'
 import { FaFolder } from 'react-icons/fa'
 
 /**
@@ -25,7 +26,8 @@ const NodegroupEditor = ({ isOpen, onClose, nodegroup, onUpdate }) => {
   const [members, setMembers] = useState([])
   const [message, setMessage] = useState(null)
 
-  // Initialize members when modal opens
+  // Start from the page's members when the modal opens. The page is told of each change made here,
+  // so its list changing while open is no reason to start over (and lose an unsaved order).
   useEffect(() => {
     if (isOpen && nodegroup?.group) {
       setMembers(nodegroup.group.map(m => ({
@@ -36,7 +38,10 @@ const NodegroupEditor = ({ isOpen, onClose, nodegroup, onUpdate }) => {
       })))
       setMessage(null)
     }
-  }, [isOpen, nodegroup])
+  }, [isOpen, nodegroup?.node_id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The members as the server has them now, in the order they have here; a new one goes last
+  const showMembers = (group) => setMembers((current) => inOrder(group, current.map((m) => m.node_id)))
 
   if (!isOpen || !nodegroup) return null
 
@@ -61,7 +66,7 @@ const NodegroupEditor = ({ isOpen, onClose, nodegroup, onUpdate }) => {
     const data = await response.json()
 
     if (data.success && data.group) {
-      setMembers(data.group)
+      showMembers(data.group)
       if (onUpdate) onUpdate(data)
     } else if (data.error) {
       throw new Error(data.error)
@@ -78,7 +83,7 @@ const NodegroupEditor = ({ isOpen, onClose, nodegroup, onUpdate }) => {
     const data = await response.json()
 
     if (data.success && data.group) {
-      setMembers(data.group)
+      showMembers(data.group)
       if (onUpdate) onUpdate(data)
     } else if (data.error) {
       throw new Error(data.error)

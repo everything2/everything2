@@ -16,7 +16,7 @@ export default function Setting({ data }) {
   const [newKey, setNewKey] = useState('')
   const [newValue, setNewValue] = useState('')
   const [saveStatus, setSaveStatus] = useState(null)
-  const [editingIndex, setEditingIndex] = useState(null)
+  const [editingKey, setEditingKey] = useState(null)
   const [editValue, setEditValue] = useState('')
   const [keyToDelete, setKeyToDelete] = useState(null)
 
@@ -89,7 +89,7 @@ export default function Setting({ data }) {
       if (result.success) {
         // Update local state
         setVars(vars.map(v => v.key === key ? { ...v, value: editValue } : v))
-        setEditingIndex(null)
+        setEditingKey(null)
         setEditValue('')
         setSaveStatus({ type: 'success', message: 'Saved' })
         setTimeout(() => setSaveStatus(null), 2000)
@@ -128,14 +128,14 @@ export default function Setting({ data }) {
   }
 
   // Start editing a value
-  const startEditing = (index, currentValue) => {
-    setEditingIndex(index)
+  const startEditing = (key, currentValue) => {
+    setEditingKey(key)
     setEditValue(currentValue)
   }
 
   // Cancel editing
   const cancelEditing = () => {
-    setEditingIndex(null)
+    setEditingKey(null)
     setEditValue('')
   }
 
@@ -286,7 +286,7 @@ export default function Setting({ data }) {
                   <tr key={v.key} className={idx % 2 === 0 ? 'setting__even-row' : 'setting__odd-row'}>
                     <td className="setting__key-cell">{v.key}</td>
                     <td className="setting__value-cell">
-                      {editingIndex === idx ? (
+                      {editingKey === v.key ? (
                         <textarea
                           value={editValue}
                           onChange={(e) => setEditValue(e.target.value)}
@@ -298,7 +298,7 @@ export default function Setting({ data }) {
                       )}
                     </td>
                     <td className="setting__actions-cell">
-                      {editingIndex === idx ? (
+                      {editingKey === v.key ? (
                         <>
                           <button
                             onClick={() => handleUpdateVar(v.key)}
@@ -318,7 +318,7 @@ export default function Setting({ data }) {
                       ) : (
                         <>
                           <button
-                            onClick={() => startEditing(idx, v.value)}
+                            onClick={() => startEditing(v.key, v.value)}
                             className="setting__edit-small-button"
                             title="Edit"
                           >

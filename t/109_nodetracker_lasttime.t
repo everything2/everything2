@@ -12,12 +12,12 @@ use warnings;
 # Guards the MySQL 8.4 zero-date fix on nodetracker.lasttime (#4081):
 #   lasttime datetime NULL DEFAULT NULL
 #
-# nodetracker (the Node Tracker stats page) inserts a row WITHOUT lasttime
-# (Page/node_tracker.pm:53) and only sets it on "update" (:254, NOW()). So the
+# nodetracker (the Node Tracker stats page, Roles/NodeTrackerStats.pm) inserts a row WITHOUT
+# lasttime and only sets it on "update" (NOW()). So the
 # default is exercised on insert — the vote.revotetime pattern — and 864 prod
 # rows are trackers created but never updated.
 #
-# The reader (node_tracker.pm:74) does `sqlSelect("lasttime",...) || 'never'`,
+# The reader does `sqlSelect("lasttime",...) || 'never'`,
 # which *expects* a falsy value to mean "never". A zero-date came back from
 # DBD::mysql as the truthy STRING '0000-00-00 00:00:00' (verified), so it
 # displayed the zero-date instead of "never" — a latent bug. NULL is falsy,
@@ -46,7 +46,7 @@ my $tu = 99999;   # synthetic tracker_user; nodetracker has no FKs
 $DB->sqlDelete('nodetracker', "tracker_user=$tu");   # clean any prior run
 
 #############################################################################
-# 1. Insert omitting lasttime (mirrors node_tracker.pm:53) → NULL, not a
+# 1. Insert omitting lasttime → NULL, not a
 #    zero-date. And the reader's `|| 'never'` idiom resolves to "never".
 #############################################################################
 {
@@ -56,14 +56,14 @@ $DB->sqlDelete('nodetracker', "tracker_user=$tu");   # clean any prior run
     ok(!defined $lasttime,
         'fresh tracker: lasttime is NULL, not a zero-date (#4081)');
 
-    # Verbatim mirror of node_tracker.pm:74
+    # As NodeTrackerStats reads it
     my $display = $lasttime || 'never';
     is($display, 'never',
         'the `|| "never"` reader shows "never" for a NULL lasttime (display bug fixed)');
 }
 
 #############################################################################
-# 2. "update" sets a real lasttime (mirrors node_tracker.pm:254).
+# 2. "update" sets a real lasttime.
 #############################################################################
 {
     $DB->sqlUpdate('nodetracker',

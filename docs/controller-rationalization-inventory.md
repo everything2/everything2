@@ -4,10 +4,10 @@
 
 > **Status (verified 2026-12-26).** The goal tightened after this doc was written: **zero param reads in
 > Page controllers** (URL params and display-only text move into React; the controller is a pure gate).
-> That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **157 pages are
+> That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **169 pages are
 > now pure-gate registry entries** in `Everything::PureGates` (#4513; no Page module at all; `login`
 > joined them in #4900, six trivial or StaffOnly pages in #4776, four display-only pages in #4781), and
-> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 22 of 98 Page
+> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 22 of 86 Page
 > modules still read params — 18 feeds/tickers (out of scope), `short_url_lookup` (a redirect) and the
 > three pages a search lands on, which stay on the server (see below). Since 2026-12-05 `login` became a pure gate and
 > `my_achievements` stopped reading params (achievements refactor, #4866). The per-tranche lists below
@@ -32,7 +32,7 @@
 > server: 26 staff lists and tools and members' own numbers, now pure gates with small `GET` APIs (listed in
 > [API.md](API.md#page-read-models); `t/480` checks that each page and its API allow the same people).
 > `klaproth_van_lines` and `wheel_of_surprise` need no request. Go Outside moved people between rooms while it
-> rendered; its page now sends `POST /api/chatroom/go_outside`. About 62 Page modules still load data or
+> rendered; its page now sends `POST /api/chatroom/go_outside`. About 50 Page modules still load data or
 > settings. The public reading pages among them stay on the server for now, so what search engines index
 > doesn't wait for a second request.
 
@@ -59,10 +59,10 @@ scope** (legacy APIs, per Jay).
 
 *(2026-07-05 figures, with 2026-12-26 values in brackets.)*
 
-- **255** Page controllers [**98** Page modules + **157** pure-gate registry entries]. **229** already
-  free of `$query`/`param`/CGI [**76** Page modules + all 157 pure gates]. **26** touch it [**22**, counted
+- **255** Page controllers [**86** Page modules + **169** pure-gate registry entries]. **229** already
+  free of `$query`/`param`/CGI [**64** Page modules + all 169 pure gates]. **26** touch it [**22**, counted
   more widely]; ~30 of those are feeds/tickers [18] → **~70 real Page controllers** to sweep [**3**, which stay].
-- **97** API controllers [**159** routed modules, plus the empty `catchall`]. **14** share an exact name with a Page (confirmed twins); many more pair
+- **97** API controllers [**161** routed modules, plus the empty `catchall`]. **14** share an exact name with a Page (confirmed twins); many more pair
   semantically via the React Document they render.
 - **4** `Everything::Security::*` mixins [still 4: NoGuest, Permissive, StaffOnly, StaffOrDeveloper; pure
   gates name one with a `security` field, #4776, and a name that isn't one of the four gets
@@ -514,7 +514,6 @@ data, or a short `state` naming what it has to say, which the Document looks up 
   `create_category`, `drafts_for_review`, `e2_gift_shop`, `e2_penny_jar`, `everything_finger`,
   `everything_i_ching`, `go_outside`, `golden_trinkets`, `gp_optouts`, `guest_front_page`, `ip_blacklist`,
   `iron_noder_progress`, `mass_ip_blacklister`, `my_recent_writeups`, `nodetype_changer`, `sql_prompt`,
-  `super_mailbox`, `theme_nirvana`, `usergroup_attendance_monitor`, `usergroup_message_archive_manager`,
+  `theme_nirvana`, `usergroup_attendance_monitor`, `usergroup_message_archive_manager`,
   `users_with_infravision`, `your_ignore_list`, `your_nodeshells`.
-- **Still sending text:** `decloaker`, `recalculate_xp`, `sanctify_user`, `gnl`, `list_nodes_of_type`,
-  `viewvars`, `usergroup_press_gang`, `websterbless` (through `Everything::Roles::Bestow`).
+- **Still sending text:** `gnl`, `list_nodes_of_type`.

@@ -99,6 +99,19 @@ describe('E2 editor commands (real schema)', () => {
     expect(saved()).toBe('<p>see [Some Node|this]it</p>')
   })
 
+  it('goes on after the link, though the browser types inside it', () => {
+    render(<Harness content="<p>see:</p>" />)
+    act(() => {
+      editorRef.chain().focus('end').setE2Link({ title: 'soup' }).run()
+      const { view } = editorRef
+      const inside = view.state.selection.from - 1
+      const type = (text) => view.someProp('handleTextInput', (handle) => handle(view, inside, inside, text))
+      expect(type(', hot')).toBe(true)
+      expect(type('!')).toBeFalsy() // from here on it's ordinary text
+    })
+    expect(saved()).toBe('<p>see:[soup], hot</p>')
+  })
+
   it('wraps the selected text in an E2 link', () => {
     render(<Harness content="<p>hello world</p>" />)
     act(() => { editorRef.chain().setTextSelection({ from: 7, to: 12 }).toggleE2Link({}).run() })

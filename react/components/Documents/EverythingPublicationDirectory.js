@@ -55,13 +55,12 @@ const EverythingPublicationDirectory = () => {
       return
     }
 
-    const res = await fetch('/api/node/create', {
+    const result = await fetch('/api/node/create', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify({ type: 'debate', title: trimmed }),
-    })
-    const result = res.ok ? await res.json() : null
+    }).then((res) => (res.ok ? res.json() : null)).catch(() => null)
     if (result && result.success && result.node_id) {
       window.location.href = `/node/${result.node_id}`
       return

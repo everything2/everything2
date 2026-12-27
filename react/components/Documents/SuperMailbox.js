@@ -1,26 +1,25 @@
 import React from 'react';
-
-const STATE_COPY = {
-  no_setting: 'Configuration error: bot inboxes setting not found',
-  no_mailboxes: 'Restricted area. You are not allowed in here. Leave now or suffer the consequences.'
-};
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * SuperMailbox - Bot message inbox checker
  * Styles in CSS: .super-mailbox__*
  */
-const SuperMailbox = ({ data }) => {
-  const { state, bots = [] } = data;
+const SuperMailbox = () => {
+  const { data, error } = usePageData('/api/super_mailbox');
 
-  if (state) {
+  if (error) {
     return (
       <div className="super-mailbox">
         <div className="super-mailbox__access-denied">
-          <p>{STATE_COPY[state]}</p>
+          <p>{error}</p>
         </div>
       </div>
     );
   }
+  if (!data) return <div className="super-mailbox"><p>Loading...</p></div>;
+
+  const { bots } = data;
 
   // Build list of bot names
   const botLinks = bots.map(bot => bot.username);

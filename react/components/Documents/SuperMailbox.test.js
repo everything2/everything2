@@ -1,33 +1,38 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { mockApi } from '../../test-utils'
 import SuperMailbox from './SuperMailbox'
-import fixture from '../../__fixtures__/pagestate/super_mailbox.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('SuperMailbox (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<SuperMailbox data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<SuperMailbox data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// The page sends a state, the words live here (#4781)
-describe('SuperMailbox states', () => {
+const show = async (answer) => {
+  mockApi({ '/api/super_mailbox': answer })
+  const view = render(<SuperMailbox />)
+  expect(view.container).toHaveTextContent(/^Loading\.\.\.$/)
+  await screen.findByText(answer.error || /One stop check/)
+  return view
+}
+const bot = (user_id, username, message_count) => ({ user_id, username, message_count })
+
+afterEach(() => { delete global.fetch })
+
+describe('SuperMailbox', () => {
+  it('names every mailbox, and links those with messages', async () => {
+    const { container } = await show({ success: 1, bots: [bot(1, 'Cool Man Eddie', 1), bot(2, 'EDB', 0), bot(3, 'Klaproth', 5)] })
+    expect(container).toHaveTextContent('You can see messages for: Cool Man Eddie, EDB and Klaproth')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Cool Man Eddie has 1 message', 'Klaproth has 5 messages'])
+    expect(screen.getByRole('link', { name: '1 message' })).toHaveAttribute('href', '/?node=Message%20Inbox&spy_user=Cool%20Man%20Eddie')
+  })
+
+  it('says so when there are none', async () => {
+    const { container } = await show({ success: 1, bots: [bot(2, 'EDB', 0)] })
+    expect(container).toHaveTextContent('You can see messages for: EDB')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['No messages'])
+  })
+
   it.each([
-    ['no_setting', 'Configuration error: bot inboxes setting not found'],
-    ['no_mailboxes', 'Restricted area. You are not allowed in here. Leave now or suffer the consequences.'],
-  ])('%s', (state, text) => {
-    const { container } = render(<SuperMailbox data={{ state }} user={{}} />)
-    expect(container.textContent).toBe(text)
+    'Configuration error: bot inboxes setting not found',
+    'Restricted area. You are not allowed in here. Leave now or suffer the consequences.',
+  ])("shows only the API's reason: %s", async (error) => {
+    const { container } = await show({ success: 0, error })
+    expect(container.textContent).toBe(error)
   })
 })
