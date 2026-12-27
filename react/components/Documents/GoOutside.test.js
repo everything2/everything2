@@ -1,36 +1,36 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { mockApi } from '../../test-utils'
 import GoOutside from './GoOutside'
-import fixture from '../../__fixtures__/pagestate/go_outside.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('GoOutside (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<GoOutside data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<GoOutside data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// The page says what happened, the words live here (#4781)
-describe('GoOutside outcomes', () => {
-  it('steps outside', () => {
-    const { container } = render(<GoOutside data={{ type: 'go_outside', success: 1 }} />)
-    expect(container.querySelector('.go-outside__success-box').textContent).toBe('You step outside. You see many noders here.')
+afterEach(() => { delete global.fetch })
+
+const show = (answer) => { const fetch = mockApi({ '/api/chatroom/go_outside': answer }); return { fetch, ...render(<GoOutside />) } }
+
+describe('GoOutside', () => {
+  it('steps outside once, and tells the sidebar', async () => {
+    const heard = jest.fn()
+    window.addEventListener('e2:otherUsersUpdate', heard)
+    const answer = { success: 1, room_name: 'outside', otherUsersData: { currentRoomId: 0 } }
+    const { fetch, rerender } = show(answer)
+    expect(await screen.findByText('You step outside. You see many noders here.')).toBeInTheDocument()
+    rerender(<GoOutside />)
+    expect(fetch.mock.calls.map(([url, { method }]) => [url, method])).toEqual([['/api/chatroom/go_outside', 'POST']])
+    expect(heard.mock.calls.map(([event]) => event.detail)).toEqual([answer])
+    window.removeEventListener('e2:otherUsersUpdate', heard)
   })
-  it('is locked in', () => {
-    const { container } = render(<GoOutside data={{ type: 'go_outside', success: 0, locked_in: 1, remaining_time: 7 }} />)
+
+  it('is locked in', async () => {
+    const { container } = show({ success: 0, locked_in: 1, remaining_time: 7, error: 'You cannot change rooms for 7 minutes.' })
+    expect(await screen.findByText('You cannot change rooms for 7 minutes.')).toBeInTheDocument()
     expect(container.querySelector('.go-outside__success-box')).toBeNull()
-    expect(container.textContent).toContain('You cannot change rooms for 7 minutes.')
     expect(container.textContent).toContain('You can still send private messages, however, or talk to people in your current room.')
+  })
+
+  it("doesn't say so when the request fails", async () => {
+    global.fetch = jest.fn(() => Promise.reject(new Error('offline')))
+    const { container } = render(<GoOutside />)
+    expect(await screen.findByText('Could not load this page. Please try again.')).toBeInTheDocument()
+    expect(container.textContent).not.toContain('You step outside')
   })
 })

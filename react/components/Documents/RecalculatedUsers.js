@@ -1,11 +1,18 @@
 import React from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * RecalculatedUsers - Display users who have run Recalculate XP
  * Styles in CSS: .recalculated-users__*
  */
-const RecalculatedUsers = ({ data }) => {
-  const { users, count } = data?.recalculatedUsers || { users: [], count: 0 }
+const RecalculatedUsers = () => {
+  const { data, error } = usePageData('/api/xp/recalculated')
+
+  if (error) return <div className="recalculated-users"><p>{error}</p></div>
+  if (!data) return <div className="recalculated-users"><p>Loading...</p></div>
+
+  const { users } = data
+  const count = users.length
 
   return (
     <div className="recalculated-users">

@@ -11,11 +11,21 @@ with 'Everything::Roles::UsergroupArchive';
 # status payload + apply logic live in Everything::Roles::UsergroupArchive so the page stays
 # pure-render.
 #
+#   GET  /api/usergroup_message_archive_manager
 #   POST /api/usergroup_message_archive_manager/apply
 #     { changes: [ { group_id, action } ] }   action '1'=disable, '2'=enable
 
 sub routes {
-    return { 'apply' => 'apply' };
+    return { '/' => 'status', 'apply' => 'apply' };
+}
+
+sub status {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, {success => 0, error => 'This tool is restricted to administrators.'}]
+        unless $REQUEST->user->is_admin;
+
+    return [$self->HTTP_OK, {success => 1, %{ $self->usergroup_archive_payload }}];
 }
 
 sub apply {

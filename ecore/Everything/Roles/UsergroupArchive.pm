@@ -2,17 +2,15 @@ package Everything::Roles::UsergroupArchive;
 
 use Moose::Role;
 
-# Shared usergroup message-archive management logic (#4479, Refs #4298). The pure-render
-# Everything::Page::usergroup_message_archive_manager and the mutating
-# Everything::API::usergroup_message_archive_manager both build the same status payload; the
-# archive on/off writes live here so the page stays render-only.
+# Shared usergroup message-archive management logic (#4479, Refs #4298) for
+# Everything::API::usergroup_message_archive_manager: the status it lists, and the on/off writes.
 #
 # Consumers must provide DB() and APP().
 requires qw(DB APP);
 
 # The read-only status payload: every usergroup with its current archive flag, sorted by title,
-# plus counts and the archive-superdoc link. Used by the page render AND returned by the API
-# after applying changes.
+# plus counts and the archive-superdoc link. What the page opens with, and what it gets
+# back after applying changes.
 sub usergroup_archive_payload {
     my ($self) = @_;
     my $DB  = $self->DB;

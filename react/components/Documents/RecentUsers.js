@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * RecentUsers - Recent user logins display
@@ -6,11 +7,13 @@ import React from 'react';
  *
  * Lists users who have logged in within the last 24 hours with staff indicators.
  */
-const RecentUsers = ({ data, e2 }) => {
-  const {
-    users = [],
-    user_count = 0
-  } = data;
+const RecentUsers = () => {
+  const { data, error } = usePageData('/api/recent_users');
+
+  if (error) return <div className="recent-users"><p>{error}</p></div>;
+  if (!data) return <div className="recent-users"><p>Loading...</p></div>;
+
+  const { users } = data;
 
   const staffLink = '/?node=E2+staff&nodetype=superdoc';
 
@@ -21,7 +24,7 @@ const RecentUsers = ({ data, e2 }) => {
       </p>
 
       <div className="recent-users__summary">
-        <strong>{user_count}</strong> user{user_count !== 1 ? 's' : ''} logged in within the last 24 hours
+        <strong>{users.length}</strong> user{users.length !== 1 ? 's' : ''} logged in within the last 24 hours
       </div>
 
       {users.length === 0 ? (

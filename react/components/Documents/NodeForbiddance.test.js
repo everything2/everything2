@@ -1,95 +1,76 @@
 import React from 'react'
 import { render, fireEvent, waitFor } from '@testing-library/react'
+import { mockApi } from '../../test-utils'
 import NodeForbiddance from './NodeForbiddance'
-import fixture from '../../__fixtures__/pagestate/node_forbiddance.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('NodeForbiddance (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<NodeForbiddance data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<NodeForbiddance data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// #4408: forbid/unforbid POST to /api/nodeforbiddance/* (were a POST form /
-// GET link that mutated nodelock during render) and reload on success.
-describe('NodeForbiddance — forbid/unforbid via API (#4408)', () => {
-  const data = {
-    forbidden_users: [
-      { user_id: 7, user_title: 'victim', forbidder_id: 9, forbidder_title: 'forbidder', reason: '' },
-    ],
+const victim = { user_id: 7, user_title: 'victim', forbidder_id: 9, forbidder_title: 'forbidder', reason: '' }
+
+describe('NodeForbiddance', () => {
+  const reload = jest.fn()
+  const saved = window.location
+  beforeEach(() => { reload.mockClear(); delete window.location; window.location = { reload } })
+  afterEach(() => { window.location = saved; delete global.fetch })
+
+  const show = async (forbidden_users = [victim], answer = { success: 1 }) => {
+    const fetch = mockApi({
+      '/api/nodeforbiddance': { success: 1, forbidden_users },
+      '/api/nodeforbiddance/forbid': answer,
+      '/api/nodeforbiddance/unforbid': answer
+    })
+    const view = render(<NodeForbiddance />)
+    await view.findByText('Currently Forbidden Users')
+    return { ...view, posts: () => fetch.mock.calls.slice(1).map(([url, { body }]) => [url, JSON.parse(body)]) }
   }
 
-  const withReload = async (fn) => {
-    const saved = window.location
-    const reload = jest.fn()
-    delete window.location
-    window.location = { reload }
-    try { await fn(reload) } finally { window.location = saved }
-  }
-
-  it('forbid form POSTs {user,reason} and reloads', async () => {
-    await withReload(async (reload) => {
-      const fetchMock = (global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 1 }) }))
-      try {
-        const { getByPlaceholderText, getByRole } = render(<NodeForbiddance data={data} />)
-        fireEvent.change(getByPlaceholderText('Username'), { target: { value: 'baduser' } })
-        fireEvent.change(getByPlaceholderText('Reason for forbiddance'), { target: { value: 'spamming' } })
-        fireEvent.click(getByRole('button', { name: /forbid user/i }))
-        await waitFor(() =>
-          expect(fetchMock).toHaveBeenCalledWith('/api/nodeforbiddance/forbid', expect.objectContaining({ method: 'POST' }))
-        )
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ user: 'baduser', reason: 'spamming' })
-        await waitFor(() => expect(reload).toHaveBeenCalled())
-      } finally { delete global.fetch }
-    })
+  it('lists who is forbidden, by whom and why, with the links in the reason', async () => {
+    const { container } = await show([victim, { ...victim, user_id: 8, user_title: 'other', reason: 'see <a href="/title/spam">spam</a>' }])
+    const items = [...container.querySelectorAll('li')]
+    expect(items.map((li) => li.textContent)).toEqual([
+      'victim is forbidden by forbidder (No reason given) unforbid', 'other is forbidden by forbidder (see spam) unforbid'])
+    expect(items[1].querySelector('small a')).toHaveAttribute('href', '/title/spam')
   })
 
-  it('unforbid button POSTs {user_id} and reloads', async () => {
-    await withReload(async (reload) => {
-      const fetchMock = (global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 1 }) }))
-      try {
-        const { getByRole } = render(<NodeForbiddance data={data} />)
-        fireEvent.click(getByRole('button', { name: /unforbid/i }))
-        await waitFor(() =>
-          expect(fetchMock).toHaveBeenCalledWith('/api/nodeforbiddance/unforbid', expect.objectContaining({ method: 'POST' }))
-        )
-        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ user_id: 7 })
-        await waitFor(() => expect(reload).toHaveBeenCalled())
-      } finally { delete global.fetch }
-    })
+  it('says when nobody is', async () => {
+    const { getByText } = await show([])
+    expect(getByText('No users are currently forbidden.')).toBeInTheDocument()
+  })
+
+  it('shows a refusal instead of the form', async () => {
+    mockApi({ '/api/nodeforbiddance': { success: 0, error: 'Admin access required' } })
+    const { findByText, queryByRole } = render(<NodeForbiddance />)
+    expect(await findByText('Admin access required')).toBeInTheDocument()
+    expect(queryByRole('button')).toBeNull()
+  })
+
+  // Forbid and unforbid are API calls, then a reload (#4408)
+  it('forbids, and reloads', async () => {
+    const { getByPlaceholderText, getByRole, posts } = await show()
+    fireEvent.change(getByPlaceholderText('Username'), { target: { value: 'baduser' } })
+    fireEvent.change(getByPlaceholderText('Reason for forbiddance'), { target: { value: 'spamming' } })
+    fireEvent.click(getByRole('button', { name: /forbid user/i }))
+    await waitFor(() => expect(reload).toHaveBeenCalled())
+    expect(posts()).toEqual([['/api/nodeforbiddance/forbid', { user: 'baduser', reason: 'spamming' }]])
+  })
+
+  it('unforbids, and reloads', async () => {
+    const { getByRole, posts } = await show()
+    fireEvent.click(getByRole('button', { name: /unforbid/i }))
+    await waitFor(() => expect(reload).toHaveBeenCalled())
+    expect(posts()).toEqual([['/api/nodeforbiddance/unforbid', { user_id: 7 }]])
   })
 
   it('shows an error and does not reload when the API rejects', async () => {
-    await withReload(async (reload) => {
-      global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0, error: 'Admin access required' }) })
-      try {
-        const { getByPlaceholderText, getByRole, getByText } = render(<NodeForbiddance data={data} />)
-        fireEvent.change(getByPlaceholderText('Username'), { target: { value: 'x' } })
-        fireEvent.click(getByRole('button', { name: /forbid user/i }))
-        await waitFor(() => expect(getByText(/admin access required/i)).toBeInTheDocument())
-        expect(reload).not.toHaveBeenCalled()
-      } finally { delete global.fetch }
-    })
+    const { getByPlaceholderText, getByRole, findByText } = await show([victim], { success: 0, error: 'User not found: x' })
+    fireEvent.change(getByPlaceholderText('Username'), { target: { value: 'x' } })
+    fireEvent.click(getByRole('button', { name: /forbid user/i }))
+    expect(await findByText('User not found: x')).toBeInTheDocument()
+    expect(reload).not.toHaveBeenCalled()
   })
 
-  it('requires a username before forbidding (no fetch)', () => {
-    global.fetch = jest.fn()
-    try {
-      const { getByRole, getByText } = render(<NodeForbiddance data={data} />)
-      fireEvent.click(getByRole('button', { name: /forbid user/i }))
-      expect(getByText(/enter a username/i)).toBeInTheDocument()
-      expect(global.fetch).not.toHaveBeenCalled()
-    } finally { delete global.fetch }
+  it('requires a username before forbidding (no request)', async () => {
+    const { getByRole, getByText, posts } = await show()
+    fireEvent.click(getByRole('button', { name: /forbid user/i }))
+    expect(getByText(/enter a username/i)).toBeInTheDocument()
+    expect(posts()).toEqual([])
   })
 })

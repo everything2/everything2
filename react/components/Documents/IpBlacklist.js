@@ -1,9 +1,6 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
-
-const STATE_COPY = {
-  admin_only: 'Access denied. This tool is restricted to administrators.'
-}
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * IP Blacklist - Admin tool for managing blocked IP addresses (#4464).
@@ -12,32 +9,28 @@ const STATE_COPY = {
  * One unified interface for both the ip_blacklist and mass_ip_blacklister Document pages:
  * the add box takes one entry per line (a single IP OR a CIDR range like 192.168.1.0/24),
  * so a single IP is just a one-line list. add/remove/list are driven by
- * POST /api/ip_blacklist/*; `data.source` selects the audit-log event server-side.
+ * /api/ip_blacklist/*; the page's type is the `source`, which selects the audit-log event.
  */
 const IpBlacklist = ({ data }) => {
-  const {
-    state,
-    source,
-    guest_user_id,
-    page_size = 200,
-  } = data
-
-  const [entries, setEntries] = useState(data.entries || [])
-  const [totalCount, setTotalCount] = useState(data.total_count || 0)
-  const [offset, setOffset] = useState(data.offset || 0)
+  const source = data.type
+  const { data: loaded, error } = usePageData('/api/ip_blacklist/list')
+  const [refreshed, setRefreshed] = useState(null)
   const [badIps, setBadIps] = useState('')
   const [reason, setReason] = useState('')
   const [results, setResults] = useState([])
   const [banner, setBanner] = useState('')
   const [loading, setLoading] = useState(false)
 
-  if (state) {
+  if (error) {
     return (
       <div className="ip-blacklist">
-        <div className="ip-blacklist__error">{STATE_COPY[state]}</div>
+        <div className="ip-blacklist__error">{error}</div>
       </div>
     )
   }
+  if (!loaded) return <div className="ip-blacklist"><p>Loading...</p></div>
+
+  const { entries, total_count: totalCount, offset, page_size } = refreshed || loaded
 
   const post = async (route, body) => {
     const res = await fetch(`/api/ip_blacklist/${route}`, {
@@ -51,10 +44,7 @@ const IpBlacklist = ({ data }) => {
 
   // Every response folds in the refreshed list page, so update it in one shot.
   const applyList = (json) => {
-    if (!json) return
-    if (Array.isArray(json.entries)) setEntries(json.entries)
-    if (typeof json.total_count === 'number') setTotalCount(json.total_count)
-    if (typeof json.offset === 'number') setOffset(json.offset)
+    if (Array.isArray(json?.entries)) setRefreshed(json)
   }
 
   const handleAdd = async (e) => {
@@ -113,7 +103,7 @@ const IpBlacklist = ({ data }) => {
       <p className="ip-blacklist__intro">
         This page manages the IP addresses which are barred from <strong>creating new accounts</strong>.
         {' '}Except for very extreme circumstances, we don't block pageloads as{' '}
-        <LinkNode nodeId={guest_user_id} title="Guest User" />.
+        <LinkNode type="user" title="Guest User" />.
       </p>
 
       <p className="ip-blacklist__warning">

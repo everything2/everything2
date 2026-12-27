@@ -144,6 +144,8 @@ const encode = (text) => encodeURIComponent(text)
 // A node's own address, as canonical_path gives it. The title is the stored one, entities and
 // all, and author is a username. The two front pages, which are '/', can't be told apart here.
 export const nodeAddress = ({ node_id: id, type, title, author }) => {
+  // Browsers take a last part of "." or ".." for a folder, so those titles go by id
+  if (title === '.' || title === '..') return `/node/${id}`
   if (type === 'e2node') return `/title/${encode(title)}`
   if (type === 'user') return `/user/${encode(title)}`
   if ((type === 'writeup' || type === 'draft') && author) {

@@ -1,21 +1,18 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
-
-const STATE_COPY = {
-  admin_only: 'This page is restricted to administrators.'
-}
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * NodetypeChanger - Admin tool to change a node's type.
  *
- * The lookup and the type change moved to POST /api/nodetype_changer/lookup|change (#4461).
+ * The types come from /api/nodetypes; the lookup and the type change are POST
+ * /api/nodetype_changer/lookup|change (#4461).
  * Changing a node INTO a permanently-cached type (usergroup/setting/datastash/room) is
  * fleet-wide and disruptive, so the UI warns on selection and the change endpoint refuses
  * such a target until confirmed.
  */
-const NodetypeChanger = ({ data }) => {
-  const { state, node_id, nodetypes = [] } = data
-
+const NodetypeChanger = () => {
+  const { data, error: loadError } = usePageData('/api/nodetypes')
   const [nodeIdInput, setNodeIdInput] = useState('')
   const [target, setTarget] = useState(null)
   const [selectedType, setSelectedType] = useState('')
@@ -25,10 +22,10 @@ const NodetypeChanger = ({ data }) => {
   const [needsConfirm, setNeedsConfirm] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  if (state) {
-    return <div className="error-message">{STATE_COPY[state]}</div>
-  }
+  if (loadError) return <div className="error-message">{loadError}</div>
+  if (!data) return <div className="nodetype-changer"><p>Loading...</p></div>
 
+  const { nodetypes } = data
   const selectedNt = nodetypes.find((nt) => String(nt.node_id) === String(selectedType))
   const selectedIsPermanent = !!(selectedNt && selectedNt.permanent_cache)
 
@@ -164,7 +161,6 @@ const NodetypeChanger = ({ data }) => {
 
       <div className="nodetype-changer__search-box">
         <form onSubmit={handleLookup} className="nodetype-changer__form">
-          <input type="hidden" name="node_id" value={node_id} />
           <div className="nodetype-changer__form-group">
             <label className="nodetype-changer__label">
               Node ID:

@@ -2,10 +2,8 @@ package Everything::Roles::IPBlacklist;
 
 use Moose::Role;
 
-# Shared IP-blacklist logic (#4464, Refs #4298). Extracted from the ~90%-duplicated
-# Everything::Page::ip_blacklist and Everything::Page::mass_ip_blacklister so both the
-# pure-render pages and the new Everything::API::ip_blacklist / ::mass_ip_blacklister
-# endpoints share one implementation. The securityLog event is passed in by the caller
+# Shared IP-blacklist logic (#4464, Refs #4298). The two pages (IP Blacklist and
+# Mass IP Blacklister) share Everything::API::ip_blacklist. The securityLog event is passed in by it
 # (SECLOG_IP_BLACKLIST vs SECLOG_IP_BLACKLIST_MASS), which is the only real difference in
 # the mutation path.
 #

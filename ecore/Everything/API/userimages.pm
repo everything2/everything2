@@ -6,9 +6,34 @@ extends 'Everything::API';
 
 sub routes {
     return {
+        '/'       => 'pending',
         'approve' => 'approve',
         'delete'  => 'remove_image',
     };
+}
+
+# GET /api/userimages -- the 20 newest homenode pictures nobody has looked at yet. Admins only, as
+# their page (New User Images, a restricted_superdoc) is.
+sub pending {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, {success => 0, error => 'Permission denied'}]
+        unless $REQUEST->user->is_admin;
+
+    my $rows = $self->DB->{dbh}->selectcol_arrayref(
+        'SELECT newuserimage_id FROM newuserimage ORDER BY tstamp DESC LIMIT 20');
+
+    my @images;
+    foreach my $id (@$rows) {
+        my $member = $self->DB->getNodeById($id) or next;
+        push @images, {
+            userId   => int($id),
+            userName => $member->{title},
+            imageUrl => $self->APP->homenode_image_url($member->{imgsrc}),
+        };
+    }
+
+    return [$self->HTTP_OK, {success => 1, images => \@images}];
 }
 
 sub approve {

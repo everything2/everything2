@@ -1,10 +1,6 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
-
-const STATE_COPY = {
-  prepare_failed: 'Database prepare error',
-  execute_failed: 'Database execute error'
-}
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * UsersWithInfravision - List users with infravision enabled
@@ -13,12 +9,14 @@ const STATE_COPY = {
  * Admin tool showing all users who have the special infravision
  * setting enabled.
  */
-const UsersWithInfravision = ({ data }) => {
-  const { state, users = [], count = 0 } = data
+const UsersWithInfravision = () => {
+  const { data, error } = usePageData('/api/admin/users/infravision')
 
-  if (state) {
-    return <div className="error-message">{STATE_COPY[state]}</div>
-  }
+  if (error) return <div className="error-message">{error}</div>
+  if (!data) return <div className="users-with-infravision"><p>Loading...</p></div>
+
+  const { users } = data
+  const count = users.length
 
   return (
     <div className="users-with-infravision">

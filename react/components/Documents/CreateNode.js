@@ -1,16 +1,22 @@
 import React, { useState } from 'react'
 import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * CreateNode - Form for creating new nodes of various types.
  * Styles in CSS: .create-node__*
  */
-const CreateNode = ({ data }) => {
-  const { nodetypes, default_type } = data
-
+const CreateNode = () => {
+  const { data, error: loadError } = usePageData('/api/nodetypes')
   const [nodeName, setNodeName] = useState(() => urlParams().text('newtitle'))
-  const [nodeType, setNodeType] = useState(default_type || '')
+  const [chosenType, setChosenType] = useState(null)
   const [error, setError] = useState('')
+
+  if (loadError) return <div className="create-node"><p className="create-node__error">{loadError}</p></div>
+  if (!data) return <div className="create-node"><p>Loading...</p></div>
+
+  const { nodetypes } = data
+  const nodeType = chosenType ?? nodetypes.find((nt) => nt.title === 'e2node')?.node_id ?? ''
 
   // Create via the generic node API (was op=new). #4340 Phase 2.
   const handleSubmit = async (e) => {
@@ -68,7 +74,7 @@ const CreateNode = ({ data }) => {
             <select
               name="type"
               value={nodeType}
-              onChange={(e) => setNodeType(e.target.value)}
+              onChange={(e) => setChosenType(e.target.value)}
               className="create-node__select"
             >
               {nodetypes.map((nt) => (

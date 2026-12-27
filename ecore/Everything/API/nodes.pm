@@ -241,7 +241,7 @@ sub _can_delete_okay
   my $output = $self->_can_action_okay($REQUEST, "delete", $id);
   if($output->[0])
   {
-    my $refused = $self->_delete_refused($output->[1]);
+    my $refused = $self->_delete_refused($output->[1], $output->[2]);
     return [$self->HTTP_OK, {success => 0, error => $refused}] if $refused;
     return $self->$orig($REQUEST, $output->[1], $output->[2]);
   }else{
@@ -253,9 +253,11 @@ sub _can_delete_okay
 # tool and the collaboration page
 sub _delete_refused
 {
-  my ($self, $node) = @_;
+  my ($self, $node, $user) = @_;
   return 'not_found' unless $self->node_type eq 'node' or $node->typeclass eq $self->node_type;
   return 'This node cannot be deleted' if $self->APP->getParameter($node->node_id, 'prevent_nuke');
+  return 'You cannot delete your own account' if $node->node_id == $user->node_id;
+  return 'This node cannot be deleted' if $node->node_id == $self->CONF->guest_user;
   return unless $node->type->title eq 'e2node';
 
   my $id = int($node->node_id);

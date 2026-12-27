@@ -1,69 +1,42 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen, waitForElementToBeRemoved } from '@testing-library/react'
+import { mockApi } from '../../test-utils'
 import DraftsForReview from './DraftsForReview'
-import fixture from '../../__fixtures__/pagestate/drafts_for_review.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('DraftsForReview (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<DraftsForReview data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<DraftsForReview data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// #4390: editor-only Notes column is gated off the global e2.user prop, not a
-// duplicated contentData flag.
-describe('DraftsForReview editor gating (e2.user prop, #4390)', () => {
-  const data = {
-    type: 'drafts_for_review',
-    drafts: [
-      {
-        title: 'A pending draft',
-        author: 'normaluser1',
-        author_id: 12345,
-        publishtime: '2026-06-01 12:00:00',
-        notecount: 3,
-        latestnote: '2026-06-02: needs work'
-      }
-    ]
-  }
+afterEach(() => { delete global.fetch })
 
-  it('renders the Notes column for an editor (user.editor true)', () => {
-    const { container } = render(<DraftsForReview data={data} user={{ editor: true }} />)
+const draft = { title: 'A pending draft', author: 'normaluser1', author_id: 12345, publishtime: '2026-06-01 12:00:00' }
+const show = async (user, answer) => {
+  mockApi({ '/api/drafts_for_review': answer })
+  const view = render(<DraftsForReview user={user} />)
+  await waitForElementToBeRemoved(() => screen.queryByText('Loading...'))
+  return view
+}
+
+describe('DraftsForReview', () => {
+  it('shows an editor the notes', async () => {
+    const { container } = await show({ editor: true }, { success: 1, drafts: [
+      { ...draft, notecount: 3, latestnote: '2026-06-02: needs work' }, { ...draft, title: 'Another', notecount: 0, latestnote: '' }
+    ] })
     expect(container.textContent).toContain('Notes')
-    // editor-only notecount link is shown
-    expect(container.textContent).toContain('3')
+    expect(screen.getByText('3')).toHaveAttribute('title', '3 notes; latest: 2026-06-02: needs work')
+    expect(screen.getByText('Another').closest('tr').cells[2].textContent.trim()).toBe('')
   })
 
-  it('hides the Notes column for a non-editor (user.editor false)', () => {
-    const { container } = render(<DraftsForReview data={data} user={{ editor: false }} />)
-    expect(container.textContent).not.toContain('Notes')
-    expect(container.textContent).toContain('A pending draft')
-  })
-
-  it('does not crash when user prop is undefined', () => {
-    const { container } = render(<DraftsForReview data={data} user={undefined} />)
-    expect(container.textContent).toContain('A pending draft')
+  it.each([[{ editor: false }], [undefined]])('shows %j the drafts without them (#4390)', async (user) => {
+    const { container } = await show(user, { success: 1, drafts: [draft] })
+    expect(screen.getByText('A pending draft')).toBeInTheDocument()
+    expect(screen.getByText('normaluser1')).toHaveAttribute('href', '/?node_id=12345')
     expect(container.textContent).not.toContain('Notes')
   })
-})
 
-// The page sends a state, the words live here (#4781)
-describe('DraftsForReview states', () => {
-  it.each([
-    ['no_review_status', 'Review publication status not found'],
-  ])('%s', (state, text) => {
-    const { container } = render(<DraftsForReview data={{ state }} user={{}} />)
-    expect(container.textContent).toBe(text)
+  it('says when none are waiting', async () => {
+    const { container } = await show({}, { success: 1, drafts: [] })
+    expect(container.textContent).toBe('No drafts are currently awaiting review.')
+  })
+
+  it('shows an error', async () => {
+    const { container } = await show({}, { success: 0, error: 'Review publication status not found' })
+    expect(container.querySelector('.drafts-for-review__error').textContent).toBe('Review publication status not found')
   })
 })

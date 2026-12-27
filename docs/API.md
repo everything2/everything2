@@ -78,7 +78,7 @@ During the rapid development period, we may be changing the APIs, but we will be
 
 This section documents the automated test coverage for each API endpoint. Coverage indicates how many endpoints have dedicated test suites verifying their functionality.
 
-> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **151** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 150 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
+> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **160** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 159 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
 
 **Last verified**: 2026-12-19 (every route in `ecore/Everything/API/*.pm` matched to an entry below; nothing listed that no longer routes)
 
@@ -2333,7 +2333,7 @@ Current version: *1 (beta)*
 
 Manages chatroom operations including room changes, visibility (cloak) status, and room creation. The room-change/cloak/create endpoints return the full `otherUsersData` structure to enable real-time UI updates without page reloads. Errors here still use 4xx/5xx statuses with a JSON `{error}` body unless noted.
 
-All chatroom methods require logged-in users and return 401 Unauthorized for Guest User.
+All chatroom methods require logged-in users and return 401 Unauthorized for Guest User (`go_outside` answers 200).
 
 ### GET /api/chatroom
 
@@ -2342,6 +2342,12 @@ Returns the current `otherUsersData` structure (see below) for the caller — th
 ### POST /api/chatroom/lock_room
 
 **Admins only.** Body: `{ "room_id": 123, "locked": 1 }`. Sets the room's `roomlocked` flag; returns `{success: 1, room_id, roomlocked}`. 403 for non-admins, 400 for a missing room_id, 404 for an unknown room.
+
+### POST /api/chatroom/go_outside
+
+**Test Coverage: ✅** ([t/480_data_pages.t](../t/480_data_pages.t))
+
+What opening the Go Outside page does: moves the caller to room 0. No body. Returns `{success: 1, room_name, room_topic, otherUsersData}`. Someone whose `lockedin` time is still to run stays where they are, unless they're an editor or a chanop: `{success: 0, locked_in: 1, remaining_time (minutes), error}`. Always HTTP 200, for a guest and for a GET too (`success: 0`).
 
 ### POST /api/chatroom/change_room
 
@@ -4290,7 +4296,13 @@ Errors: `{ "success": 0, "error": "Admin access required" }`, `"A user and a var
 
 ## Node Forbiddance (Admin)
 
-Forbids / unforbids a user from creating nodes (the `nodelock` table). Replaces the render-time mutations in `Everything::Page::node_forbiddance` — a POST `forbid` form and a GET `?unforbid=` link that wrote `nodelock` on load (#4408). Both endpoints are **admin-only**.
+Forbids / unforbids a user from creating nodes (the `nodelock` table). Replaces the render-time mutations in the Node Forbiddance page — a POST `forbid` form and a GET `?unforbid=` link that wrote `nodelock` on load (#4408). All of these are **admin-only**.
+
+### GET /api/nodeforbiddance
+
+**Test Coverage: ✅** ([t/480_data_pages.t](../t/480_data_pages.t))
+
+Who is forbidden: `{success: 1, forbidden_users: [{user_id, user_title, forbidder_id, forbidder_title, reason}]}`. `reason` is HTML, with its `[links]` made.
 
 ### POST /api/nodeforbiddance/forbid
 
@@ -4494,7 +4506,10 @@ Related editor tools:
 | `GET /api/writeup_reparent?old_e2node_id=&old_writeup_id=&new_e2node_id=` | editors | Resolves source/destination info for the reparent tool |
 | `POST /api/writeup_reparent/reparent` | editors | `{ new_e2node_id, writeup_ids: [...] }` — move writeups to another e2node; per-writeup results. The destination is then put in order (lede first, the rest by date) unless its order is locked |
 | `GET /api/nodeshells?username=` | logged-in | The nodeshells a member created, your own unless named: `{ for_user, nodeshells, state }`. With `state: "no_such_user"` the list is your own |
+| `GET /api/nodeshells/filled` | logged-in | The nodeshells you created that others have written in and you haven't: `{ nodeshells: [{node_id, title}] }` |
+| `GET /api/nodeshells/random` | logged-in | 1200 (`num_searched`) node ids picked at random, and those that are nodeshells with no firmlinks: `{ num_searched, nodeshells }` |
 | `POST /api/nodeshells/delete` | editors | `{ nodeshells: ["title", ...] }` — delete empty e2nodes; per-title results |
+| `GET /api/userimages` | admins | The 20 newest homenode images waiting for approval: `{ images: [{userId, userName, imageUrl}] }` |
 | `POST /api/userimages/approve` / `delete` | editors | `{ userId }` — approve or clear a pending homenode image |
 | `GET /api/list_nodes/list?type_id=&sort1=&sort2=&filter_user=&filter_user_not=&offset=` | editors, developers | Paged node listing by type (page size grows with role). Only the types the List Nodes of Type page offers the user (`hidden_types`); for debates, discussion comments and collaborations, only the nodes the user can read, and `total` counts only those |
 
@@ -4547,6 +4562,7 @@ All require login (guests get 401 or `{success: 0, error}`).
 | `POST /api/weblogmenu/update` | `{ nameifyWeblogs?, weblogs?: { "<group id>": 0/1 } }` — Usergroup Weblog menu settings |
 | `POST /api/node_tracker/update` | Saves the caller's current writing stats as the new Node Tracker baseline; returns the refreshed tracker payload |
 | `POST /api/nodebackup/create` | `{ contentType: "writeups"|"drafts"|"both", format: "raw"|"html"|"both" }` — builds a zip of your content and returns `{success: 1, downloadUrl, filename, nodeCount}` (admins may pass `forNoder`). Not available in development |
+| `GET /api/xp/recalculated` | **Editors.** Everyone who has used Recalculate XP: `{ users: [{node_id, title, level, xp}] }` |
 | `POST /api/xp/stats` | Caller's XP breakdown (admins may pass `{ username }`; for anyone else it's ignored) |
 | `POST /api/xp/recalculate` | `{ confirmed: 1 }` — one-time XP recalculation for eligible users (admins may pass `username`; for anyone else it's ignored) |
 | `POST /api/customstyle/clear` | See **Custom Style** |
@@ -4604,6 +4620,7 @@ All require login and follow the 200 convention.
 |---|---|
 | `GET /api/sanctify/status` | Eligibility to sanctify (level 11+, or editors) |
 | `POST /api/sanctify/give` | `{ recipient, anonymous? }` — gift 10 GP and a point of sanctity; notifies via Cool Man Eddie. Neither member may have opted out of GP. Same rules as the chatterbox `/sanctify` (both use `Application::sanctify_user`) |
+| `GET /api/e2_penny_jar` | How many pennies are in the jar: `{ pennies_in_jar }` |
 | `POST /api/e2_penny_jar/give` / `take` | Add a penny to, or take one from, the community GP jar |
 | `POST /api/costumes/buy` | `{ costume }` (≤40 chars, not an existing username) — Halloween only; 30 GP (free for admins), not for members who have opted out of GP |
 | `POST /api/costumes/remove` | **Editors.** `{ username }` — strip someone's costume |
@@ -4635,33 +4652,35 @@ Unless noted, these follow the 200 convention.
 | `POST /api/the_tokenator/tokenate` | admins | `{ users: [...] }` — give chatterbox-topic tokens |
 | `GET /api/borgclinic?clinic_user=` · `POST /api/borgclinic/setborg` | admins | The member's borg count (`{ user, user_id, borg_count }`); `{ user, count }` |
 | `POST /api/nate_s_secret_unborg_doc/unborg` | admins | Unborg yourself |
-| `POST /api/ip_blacklist/list` / `add` / `remove` | admins | `{ offset? }`; add `{ ips: "one per line", reason }`; remove `{ id }`. Each returns the refreshed list page |
+| `GET /api/ip_blacklist/list?offset=` · `POST /api/ip_blacklist/list` / `add` / `remove` | admins | `{ offset? }`; add `{ ips: "one per line", reason }`; remove `{ id }`. Each returns the refreshed list page |
 | `POST /api/nodetype_changer/lookup` / `change` | admins | `{ node_id }`; `{ change_id, new_nodetype, confirmed? }` (core types need `confirmed`) |
 | `GET /api/renunciation?wu_id=` · `POST /api/renunciation/transfer` / `nodes` | editors, admins | A writeup's author and e2node (`{ user, node }`), to fill the form in; `{ user_from, user_to, namelist }`; `{ user }` |
 | `POST /api/resurrect/node` | admins | `{ node_id, source: "tomb"|"heaven" }` — restore a deleted node. Returns `{ success, message, node_id, title, source, e2nodeAttached, passwordResetNeeded }`; a resurrected account has no usable password (`passwordResetNeeded`) until its owner resets it. A copy whose type no longer exists or is retired (NodeBase `%RETIRED_NODETYPES`), or that can't be read back, is refused with `success: 0` and the reason in `error` (`$DB->resurrect_refusal`) |
 | `GET /api/node_parameter?node_id=` · `POST /api/node_parameter/set` / `delete` | admins | `{ node_id, param_name, param_value }` / `{ node_id, param_name }` |
 | `POST /api/nodegroups/:id/action/addnode` / `removenode` | admins | `{ node_ids: [...] }` |
 | `POST /api/nodegroups/:id/action/reorder` | admins | JSON array of member ids |
-| `POST /api/usergroup_message_archive_manager/apply` | admins | `{ changes: [{ group_id, action: "1" (disable) / "2" (enable) }] }` |
+| `GET /api/usergroup_message_archive_manager` · `POST /api/usergroup_message_archive_manager/apply` | admins | Every usergroup and whether it archives (`{ usergroups: [{group_id, group_title, is_archiving}], num_archiving, num_not_archiving, archive_node_id }`); `{ changes: [{ group_id, action: "1" (disable) / "2" (enable) }] }` |
 | `POST /api/sqlprompt/query` | site operators only | `{ query, hide_results? }` — the SQL console |
 
 (The Oracle, Node Forbiddance, Node Vars, Feed EDB and Mark Discussions Read tools have their own sections.)
 
 ## Page Read Models
 
-**Test Coverage: ✅** for those the last 14 address-reading pages use ([t/430_last_param_pages.t](../t/430_last_param_pages.t): each page and its API allow the same people), and those of #4789 ([t/330_url_param_pages.t](../t/330_url_param_pages.t)).
+**Test Coverage: ✅** for those of the pages that loaded their data on the server until 2026-12-26 ([t/480_data_pages.t](../t/480_data_pages.t)), those the last 14 address-reading pages use ([t/430_last_param_pages.t](../t/430_last_param_pages.t): each page and its API allow the same people), and those of #4789 ([t/330_url_param_pages.t](../t/330_url_param_pages.t)).
 
 Many documents are now "pure" pages: the server-side page only gates access and the React component fetches its data from a `GET` endpoint that reads its options from the URL. All are 200-convention; a gate failure returns `{success: 0, state: "guest"|"admin"|"staff"|"permission"}` (React supplies the wording), or `{success: 0, error}` for older ones.
 
 | Endpoint | Access | Query params |
 |---|---|---|
 | `/api/a_year_ago_today` | anyone | `yearsago` (1), `startat` |
+| `/api/admin/users/gp_optouts`, `/api/admin/users/infravision` | admins | — |
 | `/api/betweenthecracks/search` | logged-in | `max_votes` (5), `min_rep` |
 | `/api/caja_de_arena` | admins | `gonesince`, `showlength`, `published`, `extlinks`, `page` |
 | `/api/clientdev_home` | clientdev members, admins | `nextweblog` |
 | `/api/content_reports`, `/api/content_reports/:driver` | editors | — |
 | `/api/cool_archive` | anyone | `orderby`, `useraction`, `cooluser`, `limit`, `offset` |
 | `/api/display_categories` | anyone | `p` (page, from 0), `m` (maintainer), `o` (`m`: by maintainer) |
+| `/api/drafts_for_review` | logged-in (note counts: editors) | — |
 | `/api/edev_documentation_index` | anyone (`is_developer` flag) | — |
 | `/api/editor_endorsements` | anyone | `editor` (user id) |
 | `/api/everything_data_pages` | anyone | — |
@@ -4681,6 +4700,7 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/log_archive` | anyone | `m`, `y` (this month) |
 | `/api/manna_from_heaven` | editors | `days` (30, up to 365) |
 | `/api/my_big_writeup_list` | logged-in | `usersearch`, `orderby`, `raw`, `delimiter` |
+| `/api/my_recent_writeups` | logged-in (your own count for the past year) | — |
 | `/api/newnodes` | anyone (hidden writeups for editors) | `records` (25) |
 | `/api/new_users` | editors | `start`, `locked=1` (only the locked accounts, with who locked them) |
 | `/api/news_archives` | logged-in (staff weblogs: editors) | `view_weblog` |
@@ -4688,12 +4708,15 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/node_heaven_title_search` | admins | `heaventitle` |
 | `/api/node_notes_by_editor` | admins | `targetUser`, `gotime`, `start`, `limit` |
 | `/api/nodes_of_the_year` | anyone | `year`, `wutype`, `count`, `orderby` |
+| `/api/nodetypes` | admins | — |
 | `/api/noding_speedometer` | logged-in | `speedyuser`, `clocknodes` (50) |
+| `/api/obscure_writeups` | logged-in (five at random) | — |
 | `/api/page_of_cool/coolnodes` | anyone | `limit`, `offset` |
 | `/api/page_of_cool/endorsements/:editor_id` | anyone | — |
 | `/api/popular_registries` | anyone | — |
 | `/api/recent_node_notes` | editors | `onlymynotes`, `hidesystemnotes`, `page` |
 | `/api/recent_registry_entries` | logged-in | — |
+| `/api/recent_users` | editors | — |
 | `/api/recommendations` | anyone | `signal` (`cool`/`bookmark`), `cooluser`, `maxcools` |
 | `/api/registry_information` | logged-in | — |
 | `/api/security_monitor` | editors (failed sign-ins and email changes: admins) | `sectype`, `startat` |
@@ -4706,10 +4729,14 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/trajectory/get_data` | logged-in (guests get `success: 0`) | `back_to_year` |
 | `/api/user_drafts` | logged-in (drafts the viewer may find) | `other_user`, `offset`. Your own are at `/api/drafts` |
 | `/api/user_statistics` | admins | — |
+| `/api/usergroup_attendance_monitor` | admins | — |
 | `/api/usergroup_discussions` | logged-in (your groups) | `show_ug`, `offset` |
 | `/api/usergroup_message_archive` | logged-in group members | `viewgroup`, `max_show` (at most 500), `startnum` |
 | `/api/voting_data` | admins | `voteday`[, `voteday2`] or `votemonth` + `voteyear` |
+| `/api/voting_oracle` | logged-in (your own votes) | — |
+| `/api/what_does_what` | editors (restricted_superdocs and settings: admins) | — |
 | `/api/who_is_doing_what` | admins | `days` (2, up to 30) |
+| `/api/your_insured_writeups` | editors (their own) | — |
 | `/api/who_killed_what` | admins | `heavenuser`, `offset`, `limit` |
 | `/api/writeups_by_type` | anyone | `wutype`, `count`, `page` |
 | `/api/writeuptypes` | anyone | — (`{success: 1, writeuptypes: [{node_id, title}], hide_by_default}`; `hide_by_default` is 1 if the member hides new writeups by default, or if `?draft_id=` is their own draft and was a writeup before) |

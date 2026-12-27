@@ -2813,6 +2813,7 @@ sub insertIntoNodegroup
 			my $error = $this->{dbh}->errstr;
 			next if $tries_left && ($this->{dbh}->err // 0) == 1062;    # duplicate key
 			die "$error\n" if $this->{dbh}->{RaiseError};
+			Everything::printErr("insertIntoNodegroup: node $$INSERT{node_id} isn't in group $$NODE{node_id}: $error");
 			last;
 		}
 

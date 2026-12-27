@@ -6,8 +6,8 @@ import { useIsMobile } from '../hooks/useMediaQuery'
 jest.mock('../hooks/useMediaQuery', () => ({ useIsMobile: jest.fn(() => false) }))
 
 jest.mock('./Layout/MobileBottomNav', () => {
-  return function MockMobileBottomNav({ onShowNodelets }) {
-    return <button type="button" onClick={onShowNodelets}>Nodelets</button>
+  return function MockMobileBottomNav({ onShowNodelets, currentRoom, otherUsersCount }) {
+    return <button type="button" onClick={onShowNodelets} data-room={currentRoom} data-users={otherUsersCount}>Nodelets</button>
   }
 })
 
@@ -31,8 +31,8 @@ jest.mock('./DocumentComponent', () => {
 
 // Mock E2ReactRoot (sidebar) - not the focus of these tests
 jest.mock('./E2ReactRoot', () => {
-  return function MockE2ReactRoot() {
-    return <div data-testid="sidebar">Sidebar</div>
+  return function MockE2ReactRoot({ onOtherUsersUpdate }) {
+    return <div data-testid="sidebar" onDoubleClick={() => onOtherUsersUpdate({ currentRoomId: 555, userCount: 3 })}>Sidebar</div>
   }
 })
 
@@ -252,6 +252,16 @@ describe('PageLayout', () => {
       expect(sidebar(container)).not.toHaveClass('sidebar--mobile-drawer')
       expect(sidebar(container)).toHaveAttribute('role', 'complementary')
     })
+  })
+
+  it("the bottom bar's chat follows them into another room", () => {
+    useIsMobile.mockReturnValue(true)
+    render(<PageLayout e2={{ user: { node_id: 1, title: 'root', in_room: 7 } }} />)
+    const bar = screen.getByRole('button', { name: 'Nodelets' })
+    expect(bar.dataset).toMatchObject({ room: '7', users: '0' })
+    fireEvent.doubleClick(screen.getByTestId('sidebar'))
+    expect(bar.dataset).toMatchObject({ room: '555', users: '3' })
+    useIsMobile.mockReturnValue(false)
   })
 
   describe('edge cases', () => {

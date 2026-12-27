@@ -24,16 +24,9 @@ my $DB    = $Everything::DB;
 my $route = TestRoute->new($DB) or plan skip_all => 'app.psgi unavailable';
 my $root  = $DB->getNode('root', 'user');
 
-my %given = (
-    'show user vars' => $route->get($root, '/api/show_user_vars'),
-    'viewvars'       => $route->page($root, $DB->getNode('viewvars', 'restricted_superdoc')->{node_id}),
-);
-for my $page (sort keys %given) {
-    my %listed = map { $_->{key} => 1 } @{ $given{$page}{user_data} || [] };
-
-    ok($listed{$_}, "$page lists $_") for qw(title experience lasttime email);
-    ok(!$listed{$_}, "$page leaves out $_") for qw(vars passwd salt user_salt validationkey session_id);
-}
+my %listed = map { $_->{key} => 1 } @{ $route->get($root, '/api/show_user_vars')->{user_data} || [] };
+ok($listed{$_}, "lists $_") for qw(title experience lasttime email);
+ok(!$listed{$_}, "leaves out $_") for qw(vars passwd salt user_salt validationkey session_id);
 
 my $id = $DB->insertNode('Lock page test ' . $$ . time(), $DB->getType('collaboration'), $root, {});
 $DB->sqlUpdate('collaboration',

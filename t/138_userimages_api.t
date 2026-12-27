@@ -25,8 +25,8 @@ ok($APP, 'Application object created');
 my $api = Everything::API::userimages->new();
 ok($api, 'Created userimages API instance');
 
-is_deeply($api->routes, { 'approve' => 'approve', 'delete' => 'remove_image' },
-    'routes: approve, delete -> remove_image');
+is_deeply($api->routes, { '/' => 'pending', 'approve' => 'approve', 'delete' => 'remove_image' },
+    'routes: / -> pending, approve, delete -> remove_image');
 
 my $guest  = MockRequest->new(is_guest_flag => 1);
 my $normal = MockRequest->new(

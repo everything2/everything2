@@ -40,13 +40,15 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
     // for the room just left, and the newer one asks for all it has anyway.
     const request = ++latestRequest.current
     const isLatest = () => request === latestRequest.current
+    // Without a time to ask from, it's everything
+    const full = isInitial || !lastTimestamp.current
 
     try {
       // Build URL with optional since parameter for incremental updates
       let url = '/api/chatter/'
       const params = new URLSearchParams()
 
-      if (!isInitial && lastTimestamp.current) {
+      if (!full) {
         params.append('since', lastTimestamp.current)
       } else {
         params.append('limit', '30')
@@ -82,7 +84,7 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
       const data = await response.json()
       if (!isLatest()) return
 
-      if (isInitial) {
+      if (full) {
         // Initial load: replace all chatter
         setChatter(data)
         if (data.length > 0) {
@@ -181,7 +183,9 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
   // Room change detection: refresh immediately when user changes rooms
   useEffect(() => {
     if (currentRoom !== null && previousRoom.current !== null && currentRoom !== previousRoom.current) {
-      // Room changed from one room to another - fetch new chatter immediately
+      // Room changed from one room to another - fetch new chatter immediately. The time of the old
+      // room's last message says nothing about this one, for any request until this is answered.
+      lastTimestamp.current = null
       fetchChatter(true)
     } else if (currentRoom !== null && previousRoom.current === null) {
       // Room just became available (was null, now has value) - fetch with room filter

@@ -13,9 +13,7 @@ import LinkNode from '../LinkNode'
  * 3. Preview changes before committing
  * 4. Execute reparenting using the writeup_reparent API
  */
-const KlaprothVanLines = ({ data }) => {
-  const { access_denied } = data
-
+const KlaprothVanLines = ({ user }) => {
   // Form state
   const [username, setUsername] = useState('')
   const [writeupIds, setWriteupIds] = useState('')
@@ -30,7 +28,7 @@ const KlaprothVanLines = ({ data }) => {
   const [results, setResults] = useState(null)
   const [step, setStep] = useState('input') // 'input', 'preview', 'complete'
 
-  if (access_denied) {
+  if (!user?.admin) {
     return (
       <div className="klaproth-van-lines">
         <p className="klaproth-van-lines__welcome">

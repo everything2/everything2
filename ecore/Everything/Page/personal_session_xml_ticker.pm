@@ -68,8 +68,8 @@ sub generate_xml {
     }
     push @content, "\n", $XG->personalnodes(@pnodes);
 
-    # Inline shownewexp logic for XML output
-    my $newexp = $self->APP->remembered_change($VARS, 'oldexp', $$USER{experience});
+    # What they gained since their last page view, which still gets to tell them (#4174)
+    my $newexp = $self->APP->remembered_change($VARS, 'oldexp', $$USER{experience}, 'keep');
     if ($newexp) {
 
         my $lvl = $self->APP->getLevel($USER) + 1;

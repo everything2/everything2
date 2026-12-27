@@ -1,13 +1,19 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Your Insured Writeups - Shows writeups you've insured
  *
  * Staff only - the writeups this editor insured that are still insured (the "publish" table is the insurance ledger)
  */
-const YourInsuredWriteups = ({ data }) => {
-  const { writeups = [] } = data
+const YourInsuredWriteups = () => {
+  const { data, error } = usePageData('/api/your_insured_writeups')
+
+  if (error) return <div className="document"><p>{error}</p></div>
+  if (!data) return <div className="document"><p>Loading...</p></div>
+
+  const { writeups } = data
 
   return (
     <div className="document">

@@ -1,5 +1,6 @@
 import React from 'react'
 import UserInteractionsManager from '../UserInteractions/UserInteractionsManager'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * PitOfAbomination - Modern React replacement for the legacy Perl page
@@ -9,7 +10,9 @@ import UserInteractionsManager from '../UserInteractions/UserInteractionsManager
  * - "Relent" = Unblock user
  * Styles in CSS: .pit-of-abomination__*
  */
-const PitOfAbomination = ({ data }) => {
+const PitOfAbomination = ({ user }) => {
+  const { data, error } = usePageData('/api/userinteractions/')
+
   return (
     <div className="pit-of-abomination">
       <div className="pit-of-abomination__header">Pit of Abomination</div>
@@ -33,10 +36,9 @@ const PitOfAbomination = ({ data }) => {
         </div>
       </div>
 
-      <UserInteractionsManager
-        initialBlocked={data.blockedUsers || []}
-        currentUser={data.currentUser}
-      />
+      {error && <p>{error}</p>}
+      {!error && !data && <p>Loading...</p>}
+      {!error && data && <UserInteractionsManager initialBlocked={data.blocked_users} currentUser={user} />}
     </div>
   )
 }

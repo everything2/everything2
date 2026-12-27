@@ -1,33 +1,26 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { mockApi } from '../../test-utils'
 import UsersWithInfravision from './UsersWithInfravision'
-import fixture from '../../__fixtures__/pagestate/users_with_infravision.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('UsersWithInfravision (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<UsersWithInfravision data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<UsersWithInfravision data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// The page sends a state, the words live here (#4781)
-describe('UsersWithInfravision states', () => {
+afterEach(() => { delete global.fetch })
+
+const show = (answer) => { mockApi({ '/api/admin/users/infravision': answer }); return render(<UsersWithInfravision />) }
+
+describe('UsersWithInfravision', () => {
   it.each([
-    ['prepare_failed', 'Database prepare error'],
-    ['execute_failed', 'Database execute error'],
-  ])('%s', (state, text) => {
-    const { container } = render(<UsersWithInfravision data={{ state }} user={{}} />)
-    expect(container.textContent).toBe(text)
+    [['alice'], '1 user currently has infravision enabled.'],
+    [['alice', 'bob'], '2 users currently have infravision enabled.'],
+    [[], '0 users currently have infravision enabled.'],
+  ])('counts and lists %j', async (names, text) => {
+    const { container } = show({ success: 1, users: names.map((title, i) => ({ user_id: i + 5, title, level: 1, gp: 0 })) })
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect([...container.querySelectorAll('tbody a')].map((a) => a.textContent)).toEqual(names)
+  })
+
+  it('shows a refusal', async () => {
+    const { container } = show({ success: 0, error: 'This page is restricted to administrators.' })
+    await screen.findByText('This page is restricted to administrators.')
+    expect(container.querySelector('.error-message')).not.toBeNull()
   })
 })

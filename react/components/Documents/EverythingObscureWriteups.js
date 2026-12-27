@@ -1,7 +1,13 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
+import { usePageData } from '../../hooks/usePageData'
 
-const EverythingObscureWriteups = ({ data }) => {
+const EverythingObscureWriteups = () => {
+  const { data, error } = usePageData('/api/obscure_writeups')
+
+  if (error) return <div className="everything-obscure-writeups"><p>{error}</p></div>
+  if (!data) return <div className="everything-obscure-writeups"><p>Loading...</p></div>
+
   const { writeups } = data
 
   return (

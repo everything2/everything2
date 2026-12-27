@@ -7,12 +7,12 @@ import ParseLinks from '../ParseLinks'
  * Phase 4a migration from delegation/document.pm
  * Awards: GP, easter eggs, tokens, C!s, or nothing
  */
-const WheelOfSurprise = ({ data }) => {
-  const [result, setResult] = useState(data.result || null)
+const WheelOfSurprise = ({ user }) => {
+  const [result, setResult] = useState(null)
   const [spinning, setSpinning] = useState(false)
   const [error, setError] = useState(null)
   const [fadeOut, setFadeOut] = useState(false)
-  const [currentGP, setCurrentGP] = useState(data.userGP)
+  const [currentGP, setCurrentGP] = useState(user?.gp || 0)
   const fadeTimerRef = React.useRef(null)
   const clearTimerRef = React.useRef(null)
 
@@ -75,11 +75,11 @@ const WheelOfSurprise = ({ data }) => {
     }
   }
 
-  const isHalloween = data.isHalloween || false
+  const isHalloween = false // Nothing has turned the free Halloween spins on yet (POST /api/wheel/spin always charges)
   const spinCost = isHalloween ? 0 : 5
 
   // GP opt-out users
-  if (data.hasGPOptout) {
+  if (user?.gpOptOut) {
     return (
       <div className="wheel-of-surprise">
         <p>

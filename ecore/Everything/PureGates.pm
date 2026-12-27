@@ -246,6 +246,35 @@ my %REGISTRY = (
     the_oracle                 => { classic_mode => 0 },                                               # oppressor_superdoc  -> editor
     the_oracle_classic         => { classic_mode => 1, type => 'the_oracle' },                         # restricted_superdoc -> admin
     usergroup_press_gang       => { type => 'simple_usergroup_editor' },                               # restricted_superdoc -> admin
+
+    # Pages that loaded their data on the server: staff lists and tools, and members' own numbers. The
+    # member ones are in %NO_GUEST.
+    create_node                       => {},                              # restricted_superdoc -> admin
+    drafts_for_review                 => {},                              # superdoc            -> NoGuest; the notes editor
+    e2_penny_jar                      => {},                              # superdoc            -> NoGuest
+    everything_s_obscure_writeups     => {},                              # superdoc            -> NoGuest
+    go_outside                        => {},                              # superdocnolinks     -> NoGuest
+    gp_optouts                        => {},                              # restricted_superdoc -> admin
+    ip_blacklist                      => {},                              # restricted_superdoc -> admin
+    klaproth_van_lines                => {},                              # restricted_superdoc -> admin
+    mass_ip_blacklister               => {},                              # restricted_superdoc -> admin
+    my_recent_writeups                => {},                              # superdoc            -> NoGuest
+    new_user_images                   => { security => 'StaffOnly' },     # restricted_superdoc -> admin
+    node_forbiddance                  => {},                              # restricted_superdoc -> admin
+    nodetype_changer                  => {},                              # restricted_superdoc -> admin
+    pit_of_abomination                => {},                              # superdoc            -> NoGuest
+    random_nodeshells                 => {},                              # superdoc            -> NoGuest
+    recalculated_users                => { security => 'StaffOnly' },     # oppressor_superdoc  -> editor
+    recent_users                      => {},                              # oppressor_superdoc  -> editor
+    usergroup_attendance_monitor      => {},                              # restricted_superdoc -> admin
+    usergroup_message_archive_manager => {},                              # restricted_superdoc -> admin
+    users_with_infravision            => {},                              # restricted_superdoc -> admin
+    viewvars                          => { type => 'show_user_vars', viewvars_mode => 1 },   # restricted_superdoc -> admin
+    voting_oracle                     => {},                              # superdoc            -> NoGuest
+    what_does_what                    => { security => 'StaffOnly' },     # oppressor_superdoc  -> editor; two sections admin
+    wheel_of_surprise                 => {},                              # superdoc            -> NoGuest
+    your_filled_nodeshells            => {},                              # superdoc            -> NoGuest
+    your_insured_writeups             => { security => 'StaffOnly' },     # superdoc
 );
 
 # Pure gates that need a signed-in member (#4895): the same as security => 'NoGuest' on the entry. A
@@ -274,6 +303,17 @@ my %NO_GUEST = map { $_ => 1 } qw(
     the_catwalk
     your_ignore_list
     your_nodeshells
+    drafts_for_review
+    e2_penny_jar
+    everything_s_obscure_writeups
+    go_outside
+    my_recent_writeups
+    pit_of_abomination
+    random_nodeshells
+    viewvars
+    voting_oracle
+    wheel_of_surprise
+    your_filled_nodeshells
 );
 
 # The security field comes out of the payloads here, once, so nothing that reads registry() can send

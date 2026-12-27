@@ -77,6 +77,11 @@ describe('LinkNode Component', () => {
       expect(href).toContain('█');
     });
 
+    it('gives titles a browser would drop from the address their own', () => {
+      render(<><LinkNode title=".." /><LinkNode title="." params={{ x: 1 }} /><LinkNode title="..." /></>);
+      expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/?node=..', '/?node=.&x=1', '/title/...']);
+    });
+
     it('handles named HTML entities in title', () => {
       render(<LinkNode title="AT&amp;T History" />);
       const link = screen.getByRole('link');

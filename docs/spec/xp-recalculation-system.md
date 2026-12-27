@@ -87,7 +87,7 @@ This table is:
 
 ### Recalculated Users (oppressor_superdoc)
 
-- **Available to**: Editors only (oppressor_superdoc type; enforced by node read permissions — `Page::recalculated_users` has no in-code gate)
+- **Available to**: Editors only (oppressor_superdoc type; `GET /api/xp/recalculated` checks again)
 - **Purpose**: Audit trail of who has recalculated
 
 ## Workflow
@@ -217,7 +217,7 @@ It is unrelated to everyday vote XP. Since #4865 an upvote again gives the write
 The React migration is **done**:
 
 1. **Recalculate XP** — React component `react/components/Documents/RecalculateXp.js` + `ecore/Everything/Page/recalculate_xp.pm`, backed by `Everything::API::xp` (`POST /api/xp/stats`, `POST /api/xp/recalculate`).
-2. **Recalculated Users** — React component `react/components/Documents/RecalculatedUsers.js` + `ecore/Everything/Page/recalculated_users.pm`.
+2. **Recalculated Users** — React component `react/components/Documents/RecalculatedUsers.js`, a pure gate (`Everything::PureGates`) backed by `GET /api/xp/recalculated`.
 
 The original migration considerations were honored:
 - Eligibility checks preserved (`$CUTOFF_NODE_ID = 1960662` in `API/xp.pm`; `hasRecalculated` guard).

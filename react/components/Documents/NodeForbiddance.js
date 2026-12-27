@@ -1,8 +1,10 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * NodeForbiddance - Admin tool to forbid/unforbid users from creating nodes.
+ * The list is GET /api/nodeforbiddance.
  *
  * Forbid/unforbid POST to /api/nodeforbiddance/{forbid,unforbid} (#4408) rather
  * than mutating nodelock via a POST form / GET link inside the controller. On
@@ -10,8 +12,8 @@ import LinkNode from '../LinkNode'
  *
  * Styles in CSS: .node-forbiddance__*
  */
-const NodeForbiddance = ({ data }) => {
-  const { forbidden_users } = data
+const NodeForbiddance = () => {
+  const { data, error: loadError } = usePageData('/api/nodeforbiddance')
 
   const [forbidUser, setForbidUser] = useState('')
   const [forbidReason, setForbidReason] = useState('')
@@ -51,6 +53,11 @@ const NodeForbiddance = ({ data }) => {
   }
 
   const handleUnforbid = (userId) => post('unforbid', { user_id: userId })
+
+  if (loadError) return <div className="node-forbiddance"><p className="node-forbiddance__error">{loadError}</p></div>
+  if (!data) return <div className="node-forbiddance"><p>Loading...</p></div>
+
+  const { forbidden_users } = data
 
   return (
     <div className="node-forbiddance">

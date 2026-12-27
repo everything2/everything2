@@ -1,44 +1,29 @@
 import React from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import NewUserImages from './NewUserImages'
-import fixture from '../../__fixtures__/pagestate/new_user_images.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('NewUserImages (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<NewUserImages data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<NewUserImages data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
 describe('NewUserImages reviewing', () => {
   const reply = (body) => ({ ok: true, json: async () => body })
-  const image = (id, userName) => ({ id, userId: id, userName, imageUrl: `/images/${id}.jpg`, timestamp: '2026-12-01 10:00:00' })
-  const show = (images = [image(31, 'alice'), image(32, 'bob')]) =>
-    render(<NewUserImages data={{ newUserImages: { images, count: images.length } }} />)
+  const image = (userId, userName) => ({ userId, userName, imageUrl: `/images/${userId}.jpg` })
+  const show = async (images = [image(31, 'alice'), image(32, 'bob')]) => {
+    global.fetch = jest.fn().mockResolvedValue(reply({ success: 1, images }))
+    render(<NewUserImages />)
+    await screen.findByText(/pending images?$/)
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/userimages')
+  }
   const card = (name) => within(screen.getByRole('link', { name }).parentElement.parentElement)
 
   afterEach(() => { delete global.fetch })
 
-  it('shows who posted each image', () => {
-    show()
+  it('shows who posted each image', async () => {
+    await show()
     expect(screen.getByText('2 pending images')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: "alice's avatar" })).toHaveAttribute('src', '/images/31.jpg')
     expect(screen.getByRole('link', { name: 'bob' })).toHaveAttribute('href', '/user/bob')
   })
 
-  it('has nothing to press when nothing is pending', () => {
-    show([])
+  it('has nothing to press when nothing is pending', async () => {
+    await show([])
     expect(screen.getByText('No pending user images to review.')).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
   })
@@ -47,8 +32,8 @@ describe('NewUserImages reviewing', () => {
     ['Approve', '/api/userimages/approve', 'Image approved'],
     ['Remove', '/api/userimages/delete', 'Image removed']
   ])('%s posts that user and finishes only their card', async (button, url, message) => {
+    await show()
     global.fetch = jest.fn().mockResolvedValue(reply({ success: 1, message }))
-    show()
     fireEvent.click(card('bob').getByRole('button', { name: button }))
 
     expect(await card('bob').findByText(message)).toBeInTheDocument()
@@ -64,8 +49,8 @@ describe('NewUserImages reviewing', () => {
 
   it('takes no second press while one is being sent', async () => {
     let answer
+    await show([image(31, 'alice')])
     global.fetch = jest.fn(() => new Promise((resolve) => { answer = resolve }))
-    show([image(31, 'alice')])
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     const busy = screen.getAllByRole('button', { name: 'Processing...' })
     expect(busy).toHaveLength(2)
@@ -78,8 +63,8 @@ describe('NewUserImages reviewing', () => {
     ['a refusal', () => Promise.resolve(reply({ success: 0, error: 'User not found' })), 'User not found'],
     ['a network failure', () => Promise.reject(new Error('offline')), 'Failed to connect to server']
   ])('shows %s, and trying again works', async (_, answer, text) => {
+    await show([image(31, 'alice')])
     global.fetch = jest.fn(answer)
-    show([image(31, 'alice')])
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(await screen.findByText(text)).toBeInTheDocument()
 
@@ -87,5 +72,11 @@ describe('NewUserImages reviewing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(await screen.findByText('Image removed')).toBeInTheDocument()
     expect(screen.queryByText(text)).toBeNull()
+  })
+
+  it('shows a refusal to list them', async () => {
+    global.fetch = jest.fn().mockResolvedValue(reply({ success: 0, error: 'Permission denied' }))
+    render(<NewUserImages />)
+    expect(await screen.findByText('Permission denied')).toBeInTheDocument()
   })
 })

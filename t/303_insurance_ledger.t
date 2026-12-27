@@ -52,9 +52,7 @@ my $thing   = $DB->getNode('thing', 'writeuptype');
 my $private = $DB->getNode('private', 'publication_status');
 my $removed = $DB->getNode('removed', 'publication_status');
 my $insured = $DB->getNode('insured', 'publication_status');
-my $list    = $DB->getNode('Your Insured Writeups', 'superdoc')
-           || $DB->getNode('Your Insured Writeups', 'oppressor_superdoc');
-plan skip_all => 'missing seed nodes' unless $editor && $insurer && $thing && $private && $removed && $insured && $list;
+plan skip_all => 'missing seed nodes' unless $editor && $insurer && $thing && $private && $removed && $insured;
 
 my $writer = TestSeed::make_user($DB, $APP, label => 'ledger-w', password => 'blah');
 ok($APP->isEditor($editor) && $APP->isEditor($insurer) && !$APP->isEditor($writer), 'two editors and a member');
@@ -111,8 +109,9 @@ my $status   = sub { my ($wu) = @_; return int($DB->sqlSelect('publication_statu
 my $insure   = sub { my ($who, $wu) = @_; return $request->($who, 'POST', "/api/admin/writeup/$wu/insure") };
 my $listed   = sub {
     my ($who, $wu) = @_;
-    my $r = $request->($who, 'GET', "/api/pagestate?node_id=$list->{node_id}");
-    return scalar grep { $_->{node_id} == $wu } @{ ($r->{contentData} || {})->{writeups} || [] };
+    my $r = $request->($who, 'GET', '/api/your_insured_writeups');
+    die "no list: $r->{error}\n" unless $r->{success};
+    return scalar grep { $_->{node_id} == $wu } @{ $r->{writeups} };
 };
 
 subtest 'publishing writes no ledger row' => sub {

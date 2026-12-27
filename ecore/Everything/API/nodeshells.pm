@@ -6,7 +6,7 @@ with 'Everything::Form::username';
 
 =head1 Everything::API::nodeshells
 
-A member's nodeshells (e2nodes with no writeups), and bulk deletion of nodeshells for editors.
+A member's nodeshells (e2nodes with no writeups), some at random, and bulk deletion of nodeshells for editors.
 
 =cut
 
@@ -15,6 +15,8 @@ sub route {
 
     my %routes = (
         '' => 'list',
+        'filled' => 'filled',
+        'random' => 'random',
         'delete' => 'delete_nodeshells',
     );
 
@@ -65,6 +67,68 @@ Request body:
 Returns results for each nodeshell processed.
 
 =cut
+
+=head2 filled
+
+GET /api/nodeshells/filled
+
+The e2nodes you created that others have written in and you haven't, by title. Members only.
+
+=cut
+
+sub filled {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $REQUEST->user->is_guest;
+
+    my $me = $REQUEST->user->node_id;
+    my $filled = $self->DB->{dbh}->selectall_arrayref(q{
+        SELECT node_id, title FROM e2node JOIN node ON node_id = e2node_id
+        WHERE createdby_user = ?
+            AND EXISTS (SELECT 1 FROM nodegroup WHERE nodegroup_id = e2node_id)
+            AND NOT EXISTS (SELECT 1 FROM writeup JOIN node AS mine ON mine.node_id = writeup_id
+                WHERE parent_e2node = e2node_id AND mine.author_user = ?)
+    }, { Slice => {} }, $me, $me);
+
+    return [$self->HTTP_OK, {
+        success => 1,
+        nodeshells => [ sort { lc($a->{title}) cmp lc($b->{title}) } map { { node_id => int($_->{node_id}), title => $_->{title} } } @$filled ],
+    }];
+}
+
+=head2 random
+
+GET /api/nodeshells/random
+
+Picks 1200 (C<num_searched>) node ids at random and answers with those that are e2nodes with no
+writeups and no firmlinks. Members only.
+
+=cut
+
+sub random {
+    my ($self, $REQUEST) = @_;
+    my $DB = $self->DB;
+
+    return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $REQUEST->user->is_guest;
+
+    my $searched = 1200;
+    my $max_id   = $DB->sqlSelect('MAX(node_id)', 'node');
+    my $ids      = join ',', map { int(rand($max_id)) } 1 .. $searched;
+    my $e2node   = $DB->getType('e2node')->{node_id};
+    my $firmlink = $DB->getNode('firmlink', 'linktype');
+    my $unlinked = $firmlink ? "AND NOT EXISTS (SELECT 1 FROM links WHERE linktype = $firmlink->{node_id} AND from_node = node.node_id)" : '';
+    my $found    = $DB->{dbh}->selectall_arrayref(qq{
+        SELECT node_id, title FROM node
+        WHERE type_nodetype = $e2node AND node_id IN ($ids)
+            AND NOT EXISTS (SELECT 1 FROM nodegroup WHERE nodegroup_id = node.node_id) $unlinked
+    }, { Slice => {} });
+
+    return [$self->HTTP_OK, {
+        success => 1,
+        num_searched => $searched,
+        nodeshells => [ map { { node_id => int($_->{node_id}), title => $_->{title} } } @$found ],
+    }];
+}
 
 sub delete_nodeshells {
     my ($self, $REQUEST) = @_;

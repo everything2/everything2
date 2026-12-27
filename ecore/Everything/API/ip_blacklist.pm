@@ -12,7 +12,8 @@ use Everything::SecurityLog qw(:events);
 # `add` takes a newline-separated block of entries (each a single IP or a CIDR range) and
 # processes each line, so a single IP is just a one-line list. The `source` field selects
 # the audit-log event (SECLOG_IP_BLACKLIST vs SECLOG_IP_BLACKLIST_MASS) so the
-# regular-vs-mass distinction is preserved. Shared logic: Everything::Roles::IPBlacklist.
+# regular-vs-mass distinction is preserved. GET /api/ip_blacklist/list?offset= is what the pages
+# open with. Shared logic: Everything::Roles::IPBlacklist.
 
 my $PAGE_SIZE = 200;
 
@@ -59,8 +60,8 @@ sub list_entries {
     my ($self, $REQUEST) = @_;
     return $self->_denied unless $REQUEST->user->is_admin;
 
-    my $data = $REQUEST->JSON_POSTDATA;
-    return [$self->HTTP_OK, {success => 1, %{$self->_list_payload($data->{offset})}}];
+    my $offset = $REQUEST->JSON_POSTDATA->{offset} // $REQUEST->param('offset');
+    return [$self->HTTP_OK, {success => 1, %{$self->_list_payload($offset)}}];
 }
 
 sub add_entries {

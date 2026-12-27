@@ -110,7 +110,7 @@ object-model epoch, sqitch and schema changes, social login, and hosting commitm
   app.psgi STDOUT capture is deleted.
 - ✅ **Guest chrome cache** — shipped as `Everything::DataStash::guestchrome` (#4371) plus the guest-request
   diet (#4419). #4257 stays open but is now only the structural `buildNodeInfoStructure` → `PageState` move.
-- ✅ **Pure-gate controllers** (#4513 onward) — 131 pages are now registry entries in `Everything::PureGates`
+- ✅ **Pure-gate controllers** (#4513 onward) — 157 pages are now registry entries in `Everything::PureGates`
   (no Page module); display text and URL params moved into React for those pages. The login page joined
   them in #4895. An entry's `security` field names the `Everything::Security` role that decides who may see
   the page (#4776), and every controller renders through `Everything::Controller::render_react_page` (#4775).
@@ -211,10 +211,10 @@ display-only text moves into React too. Controllers become pure gates.
    the empty `catchall`), and 97 are requested through the real route (`app.psgi`), many of them only to
    check who's allowed in (2026-12-23); see [test-coverage-worklist.md](test-coverage-worklist.md)
    for where to add tests next. CSRF guard **#4301 still open**.
-6. ✅ **Param-free controllers** — 131 pages are pure gates, and no other page reads its address except on
+6. ✅ **Param-free controllers** — 157 pages are pure gates, and no other page reads its address except on
    purpose: the 18 feeds, `short_url_lookup` (a redirect), and the search pages `findings`,
    `duplicates_found` and `nothing_found`, which show the name search the server has already run to choose the
-   page. `t/430_last_param_pages.t` fails if another one starts to. About 88 of the 124 Page modules
+   page. `t/430_last_param_pages.t` fails if another one starts to. About 62 of the 98 Page modules
    still load data or settings, which is the next thing to move. *(Counted 2026-12-26; recount with
    `grep -lE '\b(int_)?param\(|->cgi\b|validate_username' ecore/Everything/Page/*.pm`.)*
    Tracking: [controller-rationalization-inventory.md](controller-rationalization-inventory.md).
