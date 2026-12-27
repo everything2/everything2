@@ -2531,7 +2531,7 @@ sub canUpdateNode {
 	$NODE = _row($NODE);
 	$this->getRef($NODE);
 	return 0 if((not defined $NODE) || ($NODE == 0));
-	$EDS ||= $this->getNode('content editors', 'usergroup');
+	$EDS ||= $this->getNode('Content Editors', 'usergroup');
 	my $type = $$NODE{type}{title} // '';
 	# Check if user is in content editors (using isApproved to handle nested groups)
 	if ($type && grep {$_ eq $type}('writeup','document','oppressor_document','category')) {
@@ -3161,7 +3161,7 @@ sub _stash_interval
     my $iv = eval {
       (my $path = "$class.pm") =~ s{::}{/}g;
       require $path;
-      $class->meta->find_attribute_by_name('interval')->default;
+      $class->interval;
     };
     (defined $iv && !ref $iv && $iv > 0) ? $iv : $STASH_CACHE_DEFAULT_INTERVAL;
   };

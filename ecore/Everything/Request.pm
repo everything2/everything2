@@ -1,7 +1,7 @@
-package Everything::Request;
+use Object::Pad;
 
-use strict;
-use Moose;
+class Everything::Request;
+
 use namespace::autoclean;
 use Plack::Request;
 use Everything::Request::PlackQuery;
@@ -21,7 +21,17 @@ our $PSGI_ENV;
 # (Everything::Request::PlackQuery), NOT a CGI.pm instance: CGI is out of the
 # request-parsing path. The accessor name and the $query global are kept so the
 # ~600 call sites (`$query->param`, `$REQUEST->cgi->...`) are untouched.
-has 'cgi' => (lazy => 1, builder => "_build_cgi", isa => "Everything::Request::PlackQuery", handles => ["param", "header", "cookie","url","request_method","path_info","script_name"], is => "rw");
+field $cgi :param = undef;
+
+method cgi { $cgi = shift if @_; return $cgi //= $self->_build_cgi }
+
+sub param          { my $self = shift; return $self->cgi->param(@_) }
+sub header         { my $self = shift; return $self->cgi->header(@_) }
+sub cookie         { my $self = shift; return $self->cgi->cookie(@_) }
+sub url            { my $self = shift; return $self->cgi->url(@_) }
+sub request_method { my $self = shift; return $self->cgi->request_method }
+sub path_info      { my $self = shift; return $self->cgi->path_info }
+sub script_name    { my $self = shift; return $self->cgi->script_name }
 
 # NEW (additive) Plack::Request backing over the PSGI env. Nothing live reads
 # from it yet -- the site still runs entirely on the CGI object above. This is
@@ -30,9 +40,27 @@ has 'cgi' => (lazy => 1, builder => "_build_cgi", isa => "Everything::Request::P
 # NB: do NOT call body-reading accessors (->content/->body_parameters) on this in
 # the live path while CGI is primary -- both read psgi.input and the body can
 # only be consumed once. Body parity is exercised in the harness with fresh input.
-has 'req' => (is => 'ro', isa => 'Plack::Request', lazy => 1, builder => '_build_req');
-has 'user' => (lazy => 1, builder => "_build_user", isa => "Everything::Node::user", is => "rw", handles => ["is_guest","is_admin","is_developer","is_chanop","is_clientdev","is_editor","VARS"]);
-has 'node' => (is => "rw", isa => "Everything::Node");
+field $req;
+
+method req { return $req //= $self->_build_req }
+
+# Whose request it is, an Everything::Node::user; worked out from the cookie when first asked for
+field $user :param = undef;
+
+method user { $user = shift if @_; return $user //= $self->get_current_user }
+
+sub is_guest     { my $self = shift; return $self->user->is_guest }
+sub is_admin     { my $self = shift; return $self->user->is_admin }
+sub is_developer { my $self = shift; return $self->user->is_developer }
+sub is_chanop    { my $self = shift; return $self->user->is_chanop }
+sub is_clientdev { my $self = shift; return $self->user->is_clientdev }
+sub is_editor    { my $self = shift; return $self->user->is_editor }
+sub VARS         { my $self = shift; return $self->user->VARS }
+
+# The node it's about, an Everything::Node
+field $node :param = undef;
+
+method node { $node = shift if @_; return $node }
 
 # Cookies (Set-Cookie value strings) produced as a SIDE EFFECT of the request flow
 # -- chiefly login() on an explicit credential login (the API /sessions/create +
@@ -42,7 +70,7 @@ has 'node' => (is => "rw", isa => "Everything::Node");
 # Set-Cookie header into the STDOUT capture for the old page-path opLogin; opLogin and
 # the capture are both gone (#4335 / #4483 1c), so the print was removed and this
 # accumulator is now the single mechanism. See docs/step1-return-based-controllers.md.
-has 'response_cookies' => (is => 'ro', isa => 'ArrayRef', default => sub { [] });
+field $response_cookies :reader = [];
 
 sub add_response_cookie
 {
@@ -57,7 +85,9 @@ sub add_response_cookie
 # controller-class nodes (user/e2node/category/*_edit) whose contentData is built inside
 # the controller, not by buildNodeInfoStructure. The render's HTML is discarded; only the
 # blob is wanted. See docs/pagestate-design.md (2a).
-has 'pagestate_e2' => (is => "rw", isa => "Maybe[HashRef]");
+field $pagestate_e2;
+
+method pagestate_e2 { $pagestate_e2 = shift if @_; return $pagestate_e2 }
 
 # The page <head> metadata PRODUCER (an Everything::PageMetadata), stashed by
 # Everything::Controller::layout. We stash the producer, not its computed hashref, so a
@@ -67,36 +97,42 @@ has 'pagestate_e2' => (is => "rw", isa => "Maybe[HashRef]");
 # consumer (React setting <head> on client navigation). Kept OUT of the e2 blob on purpose:
 # the inline server render already emits the <head> in HTML, so inlining meta would just
 # duplicate the JSON-LD bytes in every hydration payload. See docs/pagestate-design.md.
-has 'pagestate_meta' => (is => "rw", isa => "Maybe[Object]");
+field $pagestate_meta;
+
+method pagestate_meta { $pagestate_meta = shift if @_; return $pagestate_meta }
 
 # Page class instance - allows reusing the same instance across display() and buildReactData()
 # Critical for form-processing pages like Sign Up that cache state between calls
-has 'page_class_instance' => (is => "rw");
+field $page_class_instance;
+
+method page_class_instance { $page_class_instance = shift if @_; return $page_class_instance }
 
 # Return-based page path (#4483, api-driven Step 1). An emission site stashes an
 # Everything::Response here instead of printing; mod_perlInit returns it and app.psgi
 # finalizes it directly (bypassing the STDOUT capture, immune to the #4237 class). Sites not
 # yet converted leave this undef and still print -> app.psgi falls through to the capture, so
-# this is a backward-compatible dual-mode. (No strict isa: avoids a load-order coupling to
-# Everything::Response; app.psgi discriminates via ->isa.)
-has 'response' => (is => "rw", default => undef);
+# this is a backward-compatible dual-mode.
+field $response;
+
+method response { $response = shift if @_; return $response }
 
 # This page's script nonce: the script tags the shell writes carry it, and Everything::Router
 # names it in the page's script policy. Built when the shell first asks, so a response with no
 # shell (an API reply, a redirect) has none.
-has 'script_nonce' => (is => 'ro', isa => 'Str', lazy => 1, predicate => 'has_script_nonce',
-  default => sub { return $_[0]->APP->random_hex(16) });
+field $script_nonce;
 
-has 'NODE' => (is => "rw", isa => "HashRef");
+method script_nonce { return $script_nonce //= $self->APP->random_hex(16) }
+method has_script_nonce { return defined $script_nonce }
 
 # Cache raw STDIN for PUT/PATCH/DELETE requests
 # Must be read BEFORE CGI.pm is initialized, as CGI consumes STDIN
-# This is initialized at BUILD time, not lazily
-has '_raw_stdin_cache' => (is => "ro", default => '');
+# This is read when the request is made, not when it's first asked for
+field $raw_stdin_cache = '';
 
-sub BUILD
+method _raw_stdin_cache { return $raw_stdin_cache }
+
+ADJUST
 {
-  my $self = shift;
   my $method = uc($ENV{REQUEST_METHOD} || 'GET');
   my $content_length = $ENV{CONTENT_LENGTH} || 0;
 
@@ -104,10 +140,8 @@ sub BUILD
   if ($method =~ /^(PUT|PATCH|DELETE)$/ && $content_length > 0) {
     my $data = '';
     read(STDIN, $data, $content_length);
-    $self->{_raw_stdin_cache} = $data;
+    $raw_stdin_cache = $data;
   }
-
-  return;
 }
 
 # A whole-number parameter, or $default when it's missing, zero or not a number. Leading digits
@@ -128,7 +162,7 @@ sub POSTDATA
   # csp-report: the JSON a browser posts to a policy's report-uri
   if($encoding =~ m{^application/(?:json|csp-report)})
   {
-    # For PUT/PATCH/DELETE, use our cached STDIN (read at BUILD time)
+    # For PUT/PATCH/DELETE, use our cached STDIN (read when the request was made)
     if ($method =~ /^(PUT|PATCH|DELETE)$/) {
       return $self->_raw_stdin_cache;
     }
@@ -172,12 +206,6 @@ sub _decoded_postdata
   }
 
   return JSON->new->decode($postdata);
-}
-
-sub _build_user
-{
-  my $self = shift;
-  return $self->get_current_user;
 }
 
 # The PSGI env for this request: the threaded one under Starman, or a minimal
@@ -435,7 +463,5 @@ sub truncated_params
 
   return $outparams;
 }
-
-__PACKAGE__->meta->make_immutable;
 
 1;

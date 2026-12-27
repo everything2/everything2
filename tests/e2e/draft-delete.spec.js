@@ -3,6 +3,9 @@ const demo = require('./fixtures/demo')
 const { answerDialog } = require('./fixtures/dialog')
 const { loginAsE2EUser, loginAsE2EAdmin } = require('./fixtures/auth')
 
+// The Crypt lists every deleted node (46,000+ in a well-used dev database), so it can take a while.
+const LIST_TIMEOUT = 45000
+
 /**
  * A member deletes one of their drafts, and The Node Crypt shows that member as the one who
  * deleted it (#4718; it used to show the internal superuser).
@@ -13,7 +16,7 @@ const { loginAsE2EUser, loginAsE2EAdmin } = require('./fixtures/auth')
  * Watch: `./tools/e2e-demo.sh draft-delete`.
  */
 test('a member deletes a draft and The Node Crypt shows who deleted it', async ({ browser }) => {
-  test.setTimeout(demo.DEMO ? 180000 : 60000)
+  test.setTimeout(demo.DEMO ? 180000 : 120000)
   const member = await demo.actor(browser, 'e2e_user (member)', '#2f6f8f')
   const admin = await demo.actor(browser, 'e2e_admin (admin)', '#38495e')
   const stamp = Date.now()
@@ -58,7 +61,7 @@ test('a member deletes a draft and The Node Crypt shows who deleted it', async (
 
     await admin.page.goto('/title/The%20Node%20Crypt')
     const row = admin.page.locator('.node-crypt__list-table tr', { hasText: title })
-    await expect(row).toHaveCount(1, { timeout: 10000 })
+    await expect(row).toHaveCount(1, { timeout: LIST_TIMEOUT })
     const killa = row.locator('td').nth(3)
     await expect(killa).toHaveText('e2e_user')
     await demo.step(admin.page, 'opens The Node Crypt: the member is shown as the one who deleted it')

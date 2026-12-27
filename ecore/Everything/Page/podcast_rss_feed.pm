@@ -65,7 +65,7 @@ sub display {
     # Build items
     my $items = '';
     if ($csr->rows) {
-        my $approved_html = $self->DB->getNode('approved HTML tags', 'setting');
+        my $approved_html = $self->DB->getNode('approved html tags', 'setting');
         my $HTML = $self->APP->getVars($approved_html);
 
         while (my $pod = $csr->fetchrow_hashref) {

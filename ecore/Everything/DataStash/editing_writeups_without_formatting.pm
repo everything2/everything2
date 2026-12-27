@@ -1,12 +1,11 @@
-package Everything::DataStash::editing_writeups_without_formatting;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash::editing_writeups_without_formatting :isa(Everything::DataStash);
+
 use namespace::autoclean;
-extends 'Everything::DataStash';
 
-has '+interval' => (default => 86400); #24h
-has '+lengthy' => (default => 1);
-
+sub interval { return 86400 } #24h
+sub lengthy { return 1 }
 
 sub generate
 {
@@ -22,6 +21,4 @@ sub generate
   return $this->SUPER::generate($outdata);
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

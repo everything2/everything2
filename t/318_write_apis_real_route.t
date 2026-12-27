@@ -152,6 +152,8 @@ subtest 'e2node tools' => sub {
     is($linked->{success}, 1, 'an editor firmlinks');
     is($firmlinks->(), 1, '... which is saved');
     is($field->('firmlink_note_text', 'firmlink_note', "from_node=$from AND to_node=$to"), 'see also', '... with its note');
+    is_deeply([ map { [ @$_{qw(node_id title note_text)} ] } @{ $APP->node_by_id($from)->json_display($APP->node_by_id($editor))->{firmlinks} || [] } ],
+        [ [ $to, "$stamp tools to", 'see also' ] ], '... and the page has both');
     like($route->post($editor, "/api/e2node/$from/firmlink", { to_node => "$stamp tools to" })->{error}, qr/already exists/, 'once');
     like($route->post($editor, "/api/e2node/$from/firmlink", { to_node => "$stamp tools from" })->{error}, qr/itself/, 'not to itself');
 

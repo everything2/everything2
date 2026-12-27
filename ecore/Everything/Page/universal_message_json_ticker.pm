@@ -84,7 +84,7 @@ sub display {
             && (!$APP->isGuest($USER->NODEDATA)
             || $self->is_public_room($recip->{node_id}))
             ) {
-            my $room_topics = $APP->node_by_name("room topics", "setting");
+            my $room_topics = $APP->node_by_name("Room Topics", "setting");
             my $room_vars = $APP->getVars($room_topics);
             my $topic = $room_vars->{$recip->{node_id}} || '';
 

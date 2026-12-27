@@ -1,8 +1,8 @@
-package Everything::DataStash::guestchrome;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash::guestchrome :isa(Everything::DataStash);
+
 use namespace::autoclean;
-extends 'Everything::DataStash';
 
 use Everything::Request;
 use Everything::PageState;
@@ -17,7 +17,7 @@ use Everything::PageState;
 # Refreshed by the regular ~2-min datastash tick (NOT lengthy -- the build is one
 # synthetic-guest render, cheap against that tick's 600s timeout), so the embedded feeds
 # (New Writeups, Random Nodes) stay ~2 min fresh. (#4369)
-has '+interval' => ( default => 60 );
+sub interval { return 60 }
 
 # BUILD-KEYED CACHE (#4369). The stash is { $buildid => $chrome }, where $buildid is the
 # git last_commit the chrome was generated under. A consumer only uses the entry when the
@@ -107,5 +107,4 @@ sub current_or_build {
     return $this->current_chrome;     # the freshly-stashed value (undef if the build errored)
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

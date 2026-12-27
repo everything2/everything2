@@ -1,6 +1,7 @@
-package Everything::Cron::Health;
+use Object::Pad;
 
-use Moose;
+class Everything::Cron::Health;
+
 use namespace::autoclean;
 
 # Everything::Cron::Health
@@ -35,10 +36,10 @@ use namespace::autoclean;
 #
 # overall: down  (leader stale)  >  degraded (any hung/overdue/failing)  >  ok
 
-has 'leader_stale_secs' => ( isa => 'Int', is => 'ro', default => 90 );
-has 'overdue_factor'    => ( isa => 'Num', is => 'ro', default => 2 );
-has 'fail_threshold'    => ( isa => 'Int', is => 'ro', default => 3 );
-has 'schedule'          => ( isa => 'Everything::Cron::Schedule', is => 'ro', required => 1 );
+field $leader_stale_secs :param :reader = 90;
+field $overdue_factor :param :reader = 2;
+field $fail_threshold :param :reader = 3;
+field $schedule :param :reader;
 
 # evaluate($state, $now) -> verdict hashref
 #
@@ -153,5 +154,4 @@ sub _summary {
     return 'cron degraded -- ' . join( '; ', @parts );
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,6 +1,7 @@
-package Everything::Cron::Runner;
+use Object::Pad;
 
-use Moose;
+class Everything::Cron::Runner;
+
 use namespace::autoclean;
 use DBI ();
 use POSIX qw(:sys_wait_h);
@@ -22,21 +23,27 @@ use Everything::Cron::Health;
 # and failover is automatic (the next trigger re-contends on a free lock). A random
 # pre-lock jitter spreads the webheads and rotates who does the work.
 
-has 'lock_wait_timeout' => ( isa => 'Int', is => 'ro', default => 120 );
-has 'kill_grace'        => ( isa => 'Int', is => 'ro', default => 5 );
-has 'maintain_every'    => ( isa => 'Int', is => 'ro', default => 30 );  # keep lock alive during long jobs
-has 'jitter_max'        => ( isa => 'Int', is => 'ro', default => 0 );   # prod multi-webhead spread
-has 'dry_run'           => ( isa => 'Bool', is => 'rw', default => 0 );
+field $lock_wait_timeout :param :reader = 120;
+field $kill_grace :param :reader = 5;
+field $maintain_every :param :reader = 30;  # keep lock alive during long jobs
+field $jitter_max :param :reader = 0;   # prod multi-webhead spread
+field $dry_run :param :reader = 0;
 
-has 'schedule' => ( isa => 'Everything::Cron::Schedule', is => 'ro', lazy => 1,
-    default => sub { Everything::Cron::Schedule->new } );
-has 'state'    => ( isa => 'Everything::Cron::State', is => 'ro', lazy => 1,
-    default => sub { Everything::Cron::State->new } );
-has 'lock_name' => ( isa => 'Str', is => 'ro', lazy => 1,
-    default => sub { Everything::Cron::State::LEADER_LOCK() } );
+field $schedule  :param = undef;
+field $state     :param = undef;
+field $lock_name :param = undef;
 
-has '_lock_dbh' => ( is => 'rw', predicate => '_has_lock_dbh', clearer => '_clear_lock_dbh' );
-has '_stop'     => ( is => 'rw', default => 0 );
+method schedule  { return $schedule  //= Everything::Cron::Schedule->new }
+method state     { return $state     //= Everything::Cron::State->new }
+method lock_name { return $lock_name //= Everything::Cron::State::LEADER_LOCK() }
+
+field $lock_dbh;
+field $stop = 0;
+
+method _lock_dbh       { $lock_dbh = shift if @_; return $lock_dbh }
+method _has_lock_dbh   { return defined $lock_dbh }
+method _clear_lock_dbh { undef $lock_dbh; return }
+method _stop           { $stop = shift if @_; return $stop }
 
 #############################################################################
 # One run: contend for the lock, run what's due, release.
@@ -289,5 +296,4 @@ sub _log {
     return;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

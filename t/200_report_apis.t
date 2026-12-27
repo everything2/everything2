@@ -38,6 +38,21 @@ ok(!exists $r->[1]{count_options}, 'writeups_by_type: static count_options NOT s
 is($wbt->list(MockRequest->new(query_params => { count => 99999 }))->[1]{current_count}, 50,
     'writeups_by_type: out-of-range count clamped to 50');
 
+# page by page, every writeup once, newest first, and each as the database has it
+{
+    my $page = sub { $wbt->list(MockRequest->new(query_params => { count => 10, @_ }))->[1]{writeups} };
+    my $type = $DB->sqlSelect('wrtype_writeuptype', 'writeup', '', 'GROUP BY wrtype_writeuptype ORDER BY COUNT(*) DESC LIMIT 1');
+    for my $wanted ([ 'all of them', '1=1' ], [ 'one type', "wrtype_writeuptype=$type", wutype => $type ]) {
+        my ($name, $where, @wutype) = @$wanted;
+        my $csr = $DB->sqlSelectMany('writeup_id, publishtime', 'writeup JOIN node ON node_id=writeup_id', $where, 'ORDER BY publishtime DESC, writeup_id DESC LIMIT 30');
+        my @newest;
+        while (my $row = $csr->fetchrow_hashref) { push @newest, join ' ', @$row{qw(writeup_id publishtime)} }
+        my @listed = map { my $wu = $_; join ' ', $wu->{node_id}, $wu->{publishtime} } map { @{ $page->(@wutype, page => $_) } } 0 .. 2;
+        is_deeply(\@listed, \@newest, "writeups_by_type: three pages of $name");
+    }
+    is_deeply($page->(page => 1_000_000), [], 'writeups_by_type: nothing past the end');
+}
+
 #############################################################################
 # nodes_of_the_year
 #############################################################################

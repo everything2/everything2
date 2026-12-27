@@ -26,6 +26,16 @@ describe('CoolArchive', () => {
     expect(asked()).toEqual([0, 50].map((offset) => ({ orderby: 'tstamp DESC', useraction: 'cooled', limit: '50', offset: String(offset) })))
   })
 
+  it("starts with the member's C!s when you come from their homenode", async () => {
+    window.location.search = '?foruser=alice'
+    server()
+    render(<CoolArchive />)
+    expect(await screen.findByText('node 1')).toBeInTheDocument()
+    expect(screen.getByLabelText('User:')).toHaveValue('alice')
+    expect(asked()).toEqual([{ orderby: 'tstamp DESC', useraction: 'cooled', limit: '50', offset: '0', cooluser: 'alice' }])
+    window.location.search = ''
+  })
+
   it('needs a name before it sorts by title', async () => {
     server()
     render(<CoolArchive />)

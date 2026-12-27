@@ -1,5 +1,5 @@
 #!/usr/bin/perl
-# Every method an API, page, controller or node calls on itself is one it has. Perl only finds out when the
+# Every method one of our classes calls on itself is one it has. Perl only finds out when the
 # line runs, which for the rare branches is in front of a visitor.
 use strict;
 use warnings;
@@ -11,8 +11,8 @@ use Module::Runtime qw(use_module);
 use Everything;
 
 my $lib = "$FindBin::Bin/../ecore";
-my @files = map { glob "$lib/Everything/$_.pm" } qw(API Page Controller Node API/* Page/* Controller/* Node/*);
-cmp_ok(scalar @files, '>', 200, 'found the classes');
+my @files = split /\n/, qx{grep -rlE '^(class |package Everything::Configuration;)' $lib/Everything};
+cmp_ok(scalar @files, '>', 300, 'found the classes');
 
 my @missing;
 foreach my $file (@files) {
@@ -22,16 +22,17 @@ foreach my $file (@files) {
     my %called;
     while (my $line = <$fh>) {
         next if $line =~ /^\s*#/;
-        $called{$1} //= $. while $line =~ /\$self->(\w+)\b(?!::)/g;
+        $called{$1} //= $. while $line =~ /\$(?:self|this)->(\w+)\b(?!::)/g;
     }
     push @missing, map { "$class line $called{$_}: $_" } grep { !$class->can($_) } sort keys %called;
 }
 is_deeply(\@missing, [], 'they have every method they call on themselves');
 
+is(qx{grep -rlE '^ *use Moose' $lib}, '', 'and none is a Moose class');
 
 # The same for functions, from what Perl compiled: a call to one that was never imported compiles too.
 my (%walked, @undefined);
-foreach my $file (split /\n/, qx{grep -rl '^use Object::Pad' $lib/Everything}) {
+foreach my $file (@files) {
     my $class = $file =~ s{^\Q$lib\E/|\.pm$}{}gr =~ s{/}{::}gr;
     use_module($class);
     no strict 'refs';    ## no critic (ProhibitNoStrict)

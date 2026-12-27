@@ -20,7 +20,7 @@ See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) for complete development 
 
 ## Architecture
 
-- **Backend:** Perl + Moose on **PSGI/Plack** (Starman), behind **Apache2 (mpm_event)** as a pure
+- **Backend:** Perl + Object::Pad on **PSGI/Plack** (Starman), behind **Apache2 (mpm_event)** as a pure
   reverse proxy + edge compression — **mod_perl and CGI.pm fully removed**. **MySQL 8.4 LTS**.
 - **Frontend:** React 18.3 + Webpack 5 (jQuery fully retired; legacy Mason templates fully retired)
 - **Infrastructure:** AWS Fargate ECS, CodeBuild CI/CD, S3 asset storage, RDS MySQL
@@ -30,7 +30,7 @@ See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) for complete development 
 
 | Directory | Purpose |
 |-----------|---------|
-| [ecore/](ecore/) | Core Everything libraries (Perl/Moose OOP) |
+| [ecore/](ecore/) | Core Everything libraries (Perl, Object::Pad classes) |
 | [react/](react/) | React 18 frontend components |
 | [www/](www/) | Static web assets (CSS, JS, images) |
 | [t/](t/) | Test suite (automated in build) |
@@ -118,7 +118,7 @@ See [Contributing Guide](docs/GETTING_STARTED.md#contributing) for full details.
 ## Technology Stack
 
 **Backend:**
-- Perl 5.40 with Moose (Ubuntu 26.04 LTS base)
+- Perl 5.40 with Object::Pad (Ubuntu 26.04 LTS base)
 - **PSGI/Plack** served by **Starman**, behind **Apache2 (mpm_event)** as a pure reverse proxy + edge compression — no mod_perl, no CGI.pm
 - Request layer: `Everything::Request::PlackQuery` (Plack::Request) · Response layer: `Everything::Response` (Plack::Response)
 - **MySQL 8.4 LTS**

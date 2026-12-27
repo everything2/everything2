@@ -1,8 +1,7 @@
-package Everything::Request::PlackQuery;
+use Object::Pad;
 
-use strict;
-use warnings;
-use Moose;
+class Everything::Request::PlackQuery;
+
 use namespace::autoclean;
 
 ## no critic (ProhibitBuiltinHomonyms)
@@ -44,15 +43,18 @@ pinned by t/124.
 =cut
 
 # The parsed request. Required -- always built from the PSGI env.
-has 'req' => (is => 'ro', isa => 'Plack::Request', required => 1);
+field $req :param :reader;
 
 # CGI-faithful mutable per-request param table: { name => [values...] } plus an
 # ordered name list. Initialized from Plack's parse (identical parsing, proven by
 # t/123); thereafter param(set)/delete/delete_all mutate THIS, exactly as CGI
 # mutates its own per-request table. This is not "emulating the mess" -- CGI's
 # param table IS mutable and per-request; we mirror that contract over Plack.
-has '_params' => (is => 'rw', isa => 'HashRef', lazy => 1, builder => '_build_params');
-has '_order'  => (is => 'rw', isa => 'ArrayRef', lazy => 1, default => sub { [] });
+field $params;
+field $order = [];
+
+method _params { $params = shift if @_; return $params //= $self->_build_params }
+method _order  { $order  = shift if @_; return $order }
 
 # Plack::Request hands back parameter names and values as raw UTF-8 bytes. Decode
 # them to Perl character strings here, once, at the input edge -- the contract
@@ -301,7 +303,5 @@ sub start_form {
 }
 
 sub end_form { return '</form>'; }
-
-__PACKAGE__->meta->make_immutable;
 
 1;

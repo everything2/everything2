@@ -1,15 +1,12 @@
-package Everything::HTMLRouter;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Router';
+class Everything::HTMLRouter :isa(Everything::Router);
 
 # Base controller instance for nodetypes without specific controllers
 # Loaded lazily to avoid circular dependencies at compile time
-has 'BASE_CONTROLLER' => (
-  is => 'ro',
-  lazy => 1,
-  builder => '_build_base_controller'
-);
+field $base_controller;
+
+method BASE_CONTROLLER { return $base_controller //= $self->_build_base_controller }
 
 sub _build_base_controller {
   my ($self) = @_;

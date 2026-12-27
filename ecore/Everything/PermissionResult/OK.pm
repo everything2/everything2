@@ -1,6 +1,5 @@
-package Everything::PermissionResult::OK;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::PermissionResult';
+class Everything::PermissionResult::OK :isa(Everything::PermissionResult);
 
 1;

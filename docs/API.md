@@ -4507,7 +4507,7 @@ Creates an account. Body: `{ "username", "password", "email", "recaptcha_token" 
 
 ### POST /api/password/reset-request
 
-Starts a password reset. Body: `{ "who": "<username or email>", "password": "...", "passwordConfirm": "..." }` (new password, at least 6 characters). Emails a confirmation link; the reset is completed through `POST /api/users/confirm` with `action: "reset"`. Returns `{success: 1, message}` or `{success: 0, error}`.
+Starts a password reset. Body: `{ "who": "<username or email>", "password": "...", "passwordConfirm": "..." }` (new password, at least 6 characters). Emails a confirmation link; the reset is completed through `POST /api/users/confirm` with `action: "reset"`. An account is sent one link every five minutes. Returns `{success: 1, message}` or `{success: 0, error}`.
 
 ## E2node Editor Tools
 
@@ -4704,7 +4704,7 @@ Unless noted, these follow the 200 convention.
 | `POST /api/teddybear/hug` | admins | `{ users: [...] }` or `{ usernames: [...] }` (older-style 4xx errors) |
 | `POST /api/easter_eggs/bestow` | admins | `{ users: [{ username, amount? }] }` or `{ usernames: [...] }` (older-style 4xx errors) |
 | `GET /api/websterbless` | editors, admins | `{ webster_id, msg_count }` |
-| `POST /api/websterbless/bless` | editors, admins | `{ blessings: [...] }` — thank users for Webster 1913 corrections (PM, karma, GP) |
+| `POST /api/websterbless/bless` | editors, admins | `{ blessings: [...] }`, up to 10 — thank users for Webster 1913 corrections (PM, karma, GP); not yourself |
 | `POST /api/the_tokenator/tokenate` | admins | `{ users: [...] }` — give chatterbox-topic tokens |
 | `GET /api/borgclinic?clinic_user=` · `POST /api/borgclinic/setborg` | admins | The member's borg count (`{ user, user_id, borg_count }`); `{ user, count }` |
 | `POST /api/nate_s_secret_unborg_doc/unborg` | admins | Unborg yourself |

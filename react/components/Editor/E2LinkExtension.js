@@ -144,16 +144,15 @@ export const E2Link = Node.create({
  * @returns {string} - HTML with E2 link syntax
  */
 export function convertToE2Syntax(html) {
-  // Replace <e2link title="foo">bar</e2link> with [foo|bar] or [foo] if same
-  return html.replace(
-    /<e2link title="([^"]+)">([^<]*)<\/e2link>/g,
-    (match, title, displayText) => {
-      if (title === displayText || !displayText) {
-        return `[${title}]`;
-      }
-      return `[${title}|${displayText}]`;
-    }
-  );
+  // <e2link title="foo">bar</e2link> is [foo|bar], or [foo] if they're the same. The text can be bold or
+  // italic, and a bracket in it would end the link early. tools/jobs/repair_e2links.pl does the same to
+  // writing that was saved without this; both are held to tests/fixtures/e2links.json.
+  return html.replace(/<e2link(?: title="([^"]*)")?>([\s\S]*?)<\/e2link>/g, (match, title, text) => {
+    const target = title || text.replace(/<[^>]*>/g, '');
+    if (!target) return '';
+    if (!text || text === target) return `[${target}]`;
+    return `[${target}|${text.replace(/\[/g, '&#91;').replace(/\]/g, '&#93;')}]`;
+  });
 }
 
 /**

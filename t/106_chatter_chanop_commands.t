@@ -84,20 +84,20 @@ subtest '/fakeborg announces a fake borging, chanop/admin only' => sub {
 
 #############################################################################
 subtest '/topic sets the room topic, chanop/admin only' => sub {
-    my $settingsnode = $DB->getNode('Room topics', 'setting');
+    my $settingsnode = $DB->getNode('Room Topics', 'setting');
   SKIP: {
         skip "'Room topics' setting not present", 3 unless $settingsnode;
         my %restore = %{ $APP->getVars($settingsnode) };
 
         my $r = $APP->processMessageCommand($admin, "/topic Test Topic 106", $vars);
         ok($r && $r->{success}, '/topic succeeds for admin');
-        is($APP->getVars($DB->getNode('Room topics', 'setting'))->{0},
+        is($APP->getVars($DB->getNode('Room Topics', 'setting'))->{0},
             'Test Topic 106', "outside-room topic written to 'Room topics' setting");
 
         my $denied = $APP->processMessageCommand($plain, "/topic nope", $vars);
         is($denied->{success}, 0, '/topic denied for non-chanop');
 
-        Everything::setVars($DB->getNode('Room topics', 'setting'), \%restore);
+        Everything::setVars($DB->getNode('Room Topics', 'setting'), \%restore);
     }
 };
 

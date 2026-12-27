@@ -11,6 +11,7 @@ use Everything::SecurityLog qw(:events);
 # the render-time mutation loop in the page.
 
 my $GP_AMOUNT = 3;
+my $MOST_AT_ONCE = 10;
 
 sub routes {
     return { '/' => 'webster', 'bless' => 'bless_users' };
@@ -41,6 +42,9 @@ sub bless_users {
     return [$self->HTTP_OK, {success => 0, error => 'No users to bless'}]
         unless (ref $blessings eq 'ARRAY' && @$blessings);
 
+    return [$self->HTTP_OK, {success => 0, error => "You can thank up to $MOST_AT_ONCE users at a time"}]
+        if @$blessings > $MOST_AT_ONCE;
+
     my $webster = $self->webster_user;    # shared lookup via Everything::Roles::Bestow (#4497)
     return [$self->HTTP_OK, {success => 0, error => 'Webster 1913 user not found in database.'}]
         unless $webster;
@@ -54,6 +58,11 @@ sub bless_users {
         my $recipient = $self->DB->getNode($username, 'user');
         unless ($recipient) {
             push @results, {success => 0, error => "Couldn't find user: $username"};
+            next;
+        }
+
+        if ($recipient->{node_id} == $user->node_id) {
+            push @results, {success => 0, error => "You can't bless yourself"};
             next;
         }
 

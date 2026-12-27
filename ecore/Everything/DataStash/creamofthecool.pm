@@ -1,10 +1,10 @@
-package Everything::DataStash::creamofthecool;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash::creamofthecool :isa(Everything::DataStash);
+
 use namespace::autoclean;
-extends 'Everything::DataStash';
 
-has '+interval' => (default => 60);
+sub interval { return 60 }
 
 sub generate
 {
@@ -32,6 +32,4 @@ my $cuss = $this->DB->sqlSelectMany(
   return $this->SUPER::generate($cuss->fetchall_arrayref({}));
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

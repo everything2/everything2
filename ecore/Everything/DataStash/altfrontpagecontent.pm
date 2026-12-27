@@ -1,10 +1,10 @@
-package Everything::DataStash::altfrontpagecontent;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::DataStash';
+class Everything::DataStash::altfrontpagecontent :isa(Everything::DataStash);
+
 use namespace::autoclean;
 
-has '+interval' => (default => 300);
+sub interval { return 300 }
 
 # Credit for this goes to [merlyn] on perlmonks
 sub fisher_yates_shuffle
@@ -18,7 +18,6 @@ sub fisher_yates_shuffle
   }
   return;
 }
-
 
 sub generate
 {
@@ -52,6 +51,4 @@ sub generate
   return $this->SUPER::generate([@$content[0..($limit-1)]]);
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

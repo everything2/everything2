@@ -1,10 +1,10 @@
-package Everything::DataStash::coolnodes;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::DataStash';
+class Everything::DataStash::coolnodes :isa(Everything::DataStash);
+
 use namespace::autoclean;
 
-has '+interval' => (default => 60);
+sub interval { return 60 }
 
 sub generate
 {
@@ -27,6 +27,4 @@ sub generate
   return $this->SUPER::generate($cuss->fetchall_arrayref({}));
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

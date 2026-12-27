@@ -4,6 +4,9 @@ const { loginAsE2EAdmin, openSignInForm } = require('./fixtures/auth')
 const { activeAccount } = require('./fixtures/signup')
 const { sentEmail } = require('./fixtures/email')
 
+// The Crypt lists every deleted node (46,000+ in a well-used dev database), so it can take a while.
+const LIST_TIMEOUT = 45000
+
 /**
  * Bringing back a deleted account (#4716).
  *
@@ -51,7 +54,7 @@ test('an admin resurrects a deleted account and its owner resets the password', 
 
     await page.goto('/title/The%20Node%20Crypt')
     const entry = page.locator('.node-crypt__list-table a', { hasText: uname })
-    await expect(entry).toHaveCount(1, { timeout: 10000 })
+    await expect(entry).toHaveCount(1, { timeout: LIST_TIMEOUT })
     await demo.step(page, 'opens The Node Crypt and finds the deleted account')
     await demo.show(entry)
 

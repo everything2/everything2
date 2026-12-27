@@ -168,14 +168,14 @@ const UserSearchField = ({ id, name, value, onChange, onSubmit, placeholder }) =
 const CoolArchive = () => {
   const isMobile = useIsMobile()
 
-  // Pre-fill with foruser parameter from URL (e.g., from homenode links)
+  // A homenode's count of C!s spent links here with ?foruser=
   const initialUsername = urlParams().text('foruser')
 
   // Filter state
   const [sortBy, setSortBy] = useState('tstamp DESC')
   const [userAction, setUserAction] = useState('cooled')
   const [username, setUsername] = useState(initialUsername)
-  const [searchUsername, setSearchUsername] = useState('') // Actual username being searched
+  const [searchUsername, setSearchUsername] = useState(initialUsername.trim()) // the one the list is for
 
   // Data state
   const [writeups, setWriteups] = useState([])

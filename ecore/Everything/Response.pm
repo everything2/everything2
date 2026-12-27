@@ -1,8 +1,7 @@
-package Everything::Response;
+use Object::Pad;
 
-use strict;
-use warnings;
-use Moose;
+class Everything::Response;
+
 use namespace::autoclean;
 use Plack::Response;
 use Cookie::Baker qw(bake_cookie);
@@ -155,12 +154,13 @@ sub cgi_redirect {
 # Clean object surface (Plack::Response-backed) -- the return-based future.
 #############################################################################
 
-has 'res' => (
-    is      => 'ro',
-    lazy    => 1,
-    default => sub { Plack::Response->new(200) },
-    handles => { status => 'status', body => 'body', finalize => 'finalize' },
-);
+field $res;
+
+method res { return $res //= Plack::Response->new(200) }
+
+sub status   { my $self = shift; return $self->res->status(@_) }
+sub body     { my $self = shift; return $self->res->body(@_) }
+sub finalize { my $self = shift; return $self->res->finalize(@_) }
 
 sub content_type {
     my $self = shift;
@@ -251,7 +251,5 @@ sub from_cgi_parts {
     $r->body($body) if defined $body;
     return $self;
 }
-
-__PACKAGE__->meta->make_immutable;
 
 1;

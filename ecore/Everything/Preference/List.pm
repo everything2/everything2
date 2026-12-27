@@ -1,10 +1,10 @@
-package Everything::Preference::List;
+use Object::Pad;
 
-use Moose;
+class Everything::Preference::List :isa(Everything::Preference);
+
 use namespace::autoclean;
-extends 'Everything::Preference';
 
-has 'allowed_values' => (isa => 'ArrayRef', is => 'ro');
+field $allowed_values :param :reader;    # a list of them
 
 sub validate
 {
@@ -20,5 +20,4 @@ sub should_delete
   return ($value == $self->default_value);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

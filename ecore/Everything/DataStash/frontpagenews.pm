@@ -1,10 +1,10 @@
-package Everything::DataStash::frontpagenews;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash::frontpagenews :isa(Everything::DataStash);
+
 use namespace::autoclean;
-extends 'Everything::DataStash';
 
-has '+interval' => (default => 60);
+sub interval { return 60 }
 
 sub generate
 {
@@ -16,6 +16,4 @@ sub generate
   return $this->SUPER::generate($weblog_entries);
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

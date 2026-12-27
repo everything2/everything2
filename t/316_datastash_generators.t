@@ -80,7 +80,7 @@ subtest 'e2nodes that share a title' => sub {
     $DB->sqlUpdate('node', { title => $title{$_} }, "node_id=$made{$_}") for keys %made;
 
     $built = {};
-    $generators->{editing_e2nodes_with_duplicate_titles}->new->generate;
+    $generators->{editing_e2nodes_with_duplicate_titles}->generate;
     my %listed = map { $_ => 1 } @{ $built->{editing_e2nodes_with_duplicate_titles} };
     ok($listed{ $made{$_} }, "$_: listed") for qw(first case same);
     ok(!$listed{ $made{$_} }, "$_: not listed") for qw(accent alone);

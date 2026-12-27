@@ -1,10 +1,10 @@
-package Everything::DataStash::dayloglinks;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash::dayloglinks :isa(Everything::DataStash);
+
 use namespace::autoclean;
-extends 'Everything::DataStash';
 
-has '+interval' => (default => 60);
+sub interval { return 60 }
 
 sub generate
 {
@@ -31,6 +31,4 @@ sub generate
   return $this->SUPER::generate($daylogs);
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

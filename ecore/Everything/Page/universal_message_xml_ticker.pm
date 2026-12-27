@@ -73,7 +73,7 @@ sub display {
             or Everything::getVars($self->DB->getNode("public rooms", "setting"))->{$recip->{node_id}})
             )
         {
-            $room = Everything::getVars($self->DB->getNode("room topics", "setting"));
+            $room = Everything::getVars($self->DB->getNode("Room Topics", "setting"));
             my $topic = $room->{$recip->{node_id}};
             unless ($lnp == 1)
             {

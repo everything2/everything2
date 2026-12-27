@@ -1,6 +1,7 @@
-package Everything::PageState;
+use Object::Pad;
 
-use Moose;
+class Everything::PageState;
+
 use namespace::autoclean;
 
 # Everything::PageState -- SPIKE skeleton (docs/pagestate-design.md, branch pagestate-spike).
@@ -607,7 +608,5 @@ sub unclassified_keys {
     my %known = map { $_ => 1 } @CHROME_KEYS, @CONTENT_KEYS, @AMBIGUOUS_KEYS;
     return [ sort grep { !$known{$_} } keys %$e2 ];
 }
-
-__PACKAGE__->meta->make_immutable;
 
 1;

@@ -1,9 +1,9 @@
-package Everything::Preference;
+use Object::Pad;
 
-use Moose;
+class Everything::Preference;
+
 use namespace::autoclean;
 
-has 'default_value' => (is => 'ro');
+field $default_value :param :reader = undef;
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -10,7 +10,6 @@ use JSON ();
 use Everything::HTML;
 use Everything::HTMLShell;
 use Everything::PageState;
-use Everything::PermissionResult::PermissionDenied;
 use Everything::PureGates;
 use Everything::PureGatePage;
 
@@ -159,14 +158,18 @@ sub render_react_page
   return [$self->HTTP_OK, $html];
 }
 
-# Send someone away from a page they may not see: where the permission result (an Everything::Security
-# role's check_permission) says, or to Permission Denied.
+# What someone gets instead of a page they may not see: the login page, if the permission result (an
+# Everything::Security role's check_permission) sends them there, or else Permission Denied. That one is
+# shown where they are, as it is for a node they may not read (Everything::HTML::gotoNode).
 sub refuse
 {
-  my ($self, $permission) = @_;
+  my ($self, $REQUEST, $permission) = @_;
 
-  $permission ||= Everything::PermissionResult::PermissionDenied->new;
-  return [$self->HTTP_FOUND, '', {Location => $permission->redirect}];
+  return [$self->HTTP_FOUND, '', {Location => $permission->redirect}] if $permission && $permission->redirect;
+
+  my $denied = $self->APP->node_by_id($self->CONF->permission_denied);
+  $REQUEST->node($denied);
+  return $self->render_react_page($REQUEST, $denied);
 }
 
 sub layout

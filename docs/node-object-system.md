@@ -489,7 +489,8 @@ my $writeups = $user->writeups->search(
 1. ✅ `Everything::Globals` / Configuration off Moose roles (#4178, 2026-12-27)
 2. ✅ Controllers (`Everything::API`, `Everything::Page`, `Everything::Controller`) to Object::Pad (2026-12-27)
 3. ✅ `Everything::Node::*` to Object::Pad (2026-12-27). Next: each type's logic out of `Application.pm` and into its class
-4. Retire `PluginFactory` for a plain dispatch table
+4. ✅ Everything else that was a Moose class (2026-12-27)
+5. Retire `PluginFactory` for a plain dispatch table, if it's still worth it (#4261)
 
 ---
 

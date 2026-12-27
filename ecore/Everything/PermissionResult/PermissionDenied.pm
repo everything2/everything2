@@ -1,9 +1,7 @@
-package Everything::PermissionResult::PermissionDenied;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::PermissionResult';
+class Everything::PermissionResult::PermissionDenied :isa(Everything::PermissionResult);
 
-has allowed => (default => '0', is => 'ro');
-has redirect => (default => sub { $_[0]->CONF->permission_denied_location }, is => 'ro');
+sub allowed { return 0 }
 
 1;

@@ -996,7 +996,7 @@ sub isEditor
 {
 	my ($this, $user, $nogods) = @_;
 	return 0 if $this->isGuest($user);
-	return $this->{db}->isApproved($user,$this->{db}->getNode('content editors','usergroup'), $nogods);
+	return $this->{db}->isApproved($user,$this->{db}->getNode('Content Editors','usergroup'), $nogods);
 }
 
 # Who may add things to categories (#4872). The one rule, used by the category API,
@@ -2739,6 +2739,17 @@ sub hasVoted {
 	return $VOTE;
 }
 
+# Which of these writeups the user has voted on, asked in one query: { writeup_id => 1 }
+sub voted_on {
+	my ($this, $user, @writeup_ids) = @_;
+	return {} unless @writeup_ids;
+
+	my $voted = $this->{db}->{dbh}->selectcol_arrayref(
+		'SELECT vote_id FROM vote WHERE voter_user = ? AND vote_id IN (' . join(',', ('?') x @writeup_ids) . ')',
+		undef, $this->{db}->getId($user), @writeup_ids);
+	return { map { $_ => 1 } @{ $voted || [] } };
+}
+
 #########################################################################
 #
 #	record_vote
@@ -3983,7 +3994,7 @@ sub atomise_node {
   return '' unless @input;
 
   my $showanyway = 96;   # too few bytes to bother truncating
-  my $HTML = $this->getVars($db->getNode('approved HTML tags', 'setting'));
+  my $HTML = $this->getVars($db->getNode('approved html tags', 'setting'));
 
   my $str = '';
   foreach my $N (@input) {
@@ -5463,7 +5474,7 @@ sub handleTopicCommand
     if $topic eq '' || $topic =~ /^No information/i;
 
   my $room = $user->{in_room} || 0;
-  my $settingsnode = $this->{db}->getNode('Room topics', 'setting');
+  my $settingsnode = $this->{db}->getNode('Room Topics', 'setting');
   my $topics = $this->getVars($settingsnode);
   $topics->{$room} = $topic;
   Everything::setVars($settingsnode, $topics);
@@ -7389,12 +7400,13 @@ sub _newwriteups_for
       $wu->{$key} = $wu->{$key} ? \1 : \0;
     }
 
-    if(not $isguest)
-    {
-      $wu->{hasvoted} = ($this->hasVoted($wu->{node_id},$USER))?(\1):(\0);
-    }
-
     push(@$filteredwriteups, $wu);
+  }
+
+  if(not $isguest)
+  {
+    my $voted = $this->voted_on($USER, map { $_->{node_id} } @$filteredwriteups);
+    $_->{hasvoted} = $voted->{$_->{node_id}} ? \1 : \0 foreach @$filteredwriteups;
   }
 
   return $filteredwriteups;

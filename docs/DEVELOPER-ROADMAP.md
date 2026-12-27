@@ -242,7 +242,10 @@ the classes of step 3 are done** (2026-12-27). Cutover sequence:
    per-nodetype controllers and their roles are Object::Pad.
 3. **`Everything::Node::*`** — ✅ the classes are Object::Pad (2026-12-27). What's left is moving each type's logic
    out of `Application.pm` (~10.2K lines, on raw rows by design) and into them.
-4. **PluginFactory teardown (#4261)** — the payoff once controllers are plain classes.
+4. **PluginFactory teardown (#4261)** — reconsider first: it's 80 lines now, and loading every class before the
+   workers fork is what lets them share the memory.
+
+The routers, `Request`, `Response`, the datastashes and the cron classes followed on 2026-12-27, so no class of ours uses Moose.
 Plus the **deferred htmlcode/maintenance teardown** and **schema versioning (sqitch, Phase 9 — an
 independent parallel track, not started)**.
 

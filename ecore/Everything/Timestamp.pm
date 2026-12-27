@@ -1,12 +1,15 @@
-package Everything::Timestamp;
+use Object::Pad;
 
-use Moose;
+class Everything::Timestamp;
+
 use Time::Local;
 use POSIX;
 use namespace::autoclean;
 
-has 'timestamp' => (isa => 'Str', is => 'ro', required => 1);
-has 'unixtime' => (isa => 'Int', is => 'ro', lazy => 1, builder => '_build_unixtime');
+field $timestamp :param :reader;
+field $unixtime;
+
+method unixtime { return $unixtime //= $self->_build_unixtime }
 
 sub _build_unixtime
 {
@@ -23,6 +26,4 @@ sub compact
   return POSIX::strftime("%F@%R",gmtime($self->unixtime));
 }
 
-
-__PACKAGE__->meta->make_immutable();
 1;

@@ -228,7 +228,7 @@ build_app_container() {
   sleep 3
 
   # Additional check: wait for Apache to respond.
-  # Cold mod_perl boot loads the full Moose/Plugin module graph, which can take
+  # A cold start loads every module, which can take
   # 60-90s on a 2-core dev container before Apache is responsive. 180s ceiling
   # leaves enough slack to surface a real startup failure without nuisance fails.
   echo "Verifying Apache is responding..."

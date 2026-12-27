@@ -16,7 +16,7 @@ sub display {
 
     # Only gods can view setting details
     unless ($APP->isAdmin($user->NODEDATA)) {
-        return $self->refuse;
+        return $self->refuse($REQUEST);
     }
 
     my $displaytype = $REQUEST->param('displaytype') // 'display';

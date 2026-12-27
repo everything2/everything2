@@ -1,10 +1,10 @@
-package Everything::DataStash::uservarsstats;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash::uservarsstats :isa(Everything::DataStash);
+
 use namespace::autoclean;
-extends 'Everything::DataStash';
 
-has '+manual' => (default => 1);
+sub manual { return 1 }
 
 sub generate
 {
@@ -33,6 +33,4 @@ sub generate
   return $this->SUPER::generate([{"stats" => $vars_stats,"users_with_bad_keydata" => $users_with_bad_keydata}]);
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

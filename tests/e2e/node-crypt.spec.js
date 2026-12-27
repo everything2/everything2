@@ -171,7 +171,7 @@ test('a deleted node whose type no longer exists is view-only in The Node Crypt'
     await demo.show(refused)
 
     await page.goto('/title/The%20Node%20Crypt')
-    await expect(page.locator('.node-crypt__list-table a', { hasText: title })).toHaveCount(1, { timeout: 10000 })
+    await expect(page.locator('.node-crypt__list-table a', { hasText: title })).toHaveCount(1, { timeout: LIST_TIMEOUT })
     await demo.step(page, 'the stored copy is still in the Crypt')
     await demo.show(page.locator('.node-crypt__list-table a', { hasText: title }))
   }, { cleanup })
