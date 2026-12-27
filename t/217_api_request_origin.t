@@ -5,8 +5,8 @@
 # Browsers send Fetch Metadata (Sec-Fetch-Site/-Mode/-Dest) with every request. The site's
 # pages call the API with fetch()/XHR or sendBeacon from the same origin; following a link,
 # submitting a form, loading an image, or calling from another origin is refused. Requests
-# with no Fetch Metadata (scripts, API clients, older browsers) are unaffected. Also pins the
-# HTTP method allowlist.
+# with no Fetch Metadata go by Origin, when there is one (older browsers); those with neither
+# (scripts, API clients) are unaffected. Also pins the HTTP method allowlist.
 #
 use strict;
 use warnings;
@@ -73,6 +73,40 @@ for my $case (
     is( $json && $json->{success}, 0, "$desc: refused" );
     like( $json && $json->{error} // '', $refused, "$desc: says why" );
     ok( !( $json && $json->{user} ), "$desc: no user data" );
+}
+
+# --- browsers without Fetch Metadata: Origin has to be the address they're talking to ------------
+sub from_origin {
+    my ( $method, $origin, $host ) = @_;
+    my $req = HTTP::Request->new( $method => '/api/sessions' );
+    $req->header( Cookie => $cookie, Host => $host, Origin => $origin );
+    return eval { JSON->new->decode( $test->request($req)->content ) } || {};
+}
+for my $case (
+    [ 'the site',                   'https://everything2.com',     'everything2.com' ],
+    [ 'the site, in capitals',      'https://Everything2.com',     'everything2.com' ],
+    [ 'the site under www',         'https://www.everything2.com', 'www.everything2.com' ],
+    [ 'the dev site, with a port',  'http://localhost:9080',       'localhost:9080' ],
+    )
+{
+    my ( $desc, $origin, $host ) = @$case;
+    is( from_origin( 'GET', $origin, $host )->{user}{title}, 'root', "Origin is $desc: answered" );
+}
+for my $case (
+    [ 'another site',               'https://example.com',             'everything2.com' ],
+    [ 'one that starts like ours',  'https://everything2.com.example', 'everything2.com' ],
+    [ 'one that ends like ours',    'https://not-everything2.com',     'everything2.com' ],
+    [ 'another e2 host',            'https://images.everything2.com',  'everything2.com' ],
+    [ 'another port',               'http://localhost:9180',           'localhost:9080' ],
+    [ 'a page without an address',  'null',                            'everything2.com' ],
+    )
+{
+    my ( $desc, $origin, $host ) = @$case;
+    for my $method (qw(GET POST)) {
+        my $json = from_origin( $method, $origin, $host );
+        like( $json->{error} // '', $refused, "$method, Origin is $desc: refused" );
+        ok( !$json->{user}, "$method, Origin is $desc: no user data" );
+    }
 }
 
 # --- a refused request has no effect -------------------------------------------

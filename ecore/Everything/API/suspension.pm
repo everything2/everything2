@@ -203,7 +203,8 @@ sub suspend_user
   # Security log (use Suspension Info superdoc as context node for API calls)
   $APP->securityLog(SECLOG_SUSPENSION,
     $USER,
-    "$target_user->{title} was suspended from $sustype->{title} by $USER->{title}"
+    "$target_user->{title} was suspended from $sustype->{title} by $USER->{title}",
+    $target_user
   );
 
   return [$self->HTTP_OK, {
@@ -293,7 +294,8 @@ sub unsuspend_user
   # Security log (use Suspension Info superdoc as context node for API calls)
   $APP->securityLog(SECLOG_SUSPENSION,
     $USER,
-    "$target_user->{title} was unsuspended from $sustype->{title} by $USER->{title}"
+    "$target_user->{title} was unsuspended from $sustype->{title} by $USER->{title}",
+    $target_user
   );
 
   return [$self->HTTP_OK, {

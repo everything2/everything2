@@ -99,7 +99,8 @@ sub resurrect_node {
     # Log the resurrection (linked to Dr. Nate's Secret Lab for security monitor)
     $APP->securityLog(SECLOG_RESURRECTION,
         $user->NODEDATA,
-        "$resurrected_node->{title} (id: $resurrected_node->{node_id}) was raised from its $burial_ground"
+        "$resurrected_node->{title} (id: $resurrected_node->{node_id}) was raised from its $burial_ground",
+        $resurrected_node
     );
 
     # Increment cache version

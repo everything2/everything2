@@ -127,7 +127,8 @@ sub hug
         # Security log
         $APP->securityLog(SECLOG_SUPERBLESS,
             $USER,
-            "$USER->{title} hugged $target_user->{title} using the [Giant Teddy Bear suit] for $gp GP."
+            "$USER->{title} hugged $target_user->{title} using the [Giant Teddy Bear suit] for $gp GP.",
+            $target_user
         );
 
         # Check for karma achievements

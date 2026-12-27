@@ -1816,7 +1816,8 @@ sub republish_draft {
     my $author = $DB->getNodeById($draft->{author_user});
     $APP->securityLog(SECLOG_NODE_REMOVE,
         $user->NODEDATA,
-        $user->title . " republished \"$writeup_title\" by " . ($author ? $author->{title} : 'unknown')
+        $user->title . " republished \"$writeup_title\" by " . ($author ? $author->{title} : 'unknown'),
+        $draft
     );
 
     return [
