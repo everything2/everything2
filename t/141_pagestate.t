@@ -22,8 +22,8 @@ my @chrome    = Everything::PageState->chrome_keys;
 my @content   = Everything::PageState->content_keys;
 my @ambiguous = Everything::PageState->ambiguous_keys;
 
-is(scalar(@chrome),    35, 'chrome manifest has 35 keys');
-is(scalar(@content),   10, 'content manifest has 10 keys');
+is(scalar(@chrome),    34, 'chrome manifest has 34 keys');
+is(scalar(@content),   11, 'content manifest has 11 keys');
 is(scalar(@ambiguous),  2, 'ambiguous set has 2 keys (bounties, otherUsersData)');
 
 my %seen;
@@ -72,6 +72,7 @@ ok($part->{content}, 'from_blob returns a content partition');
 
 # Representative chrome keys land in chrome.
 ok($part->{chrome}{epicenter},  'epicenter is chrome');
+ok($part->{content}{pageheader} && !$part->{chrome}{pageheader}, 'pageheader is content: it differs from node to node');
 ok($part->{chrome}{messagesData}, 'messagesData is chrome');
 ok($part->{chrome}{user},       'user identity is chrome');
 ok(!exists $part->{chrome}{contentData}, 'contentData is NOT chrome');

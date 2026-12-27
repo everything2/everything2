@@ -27,7 +27,7 @@ our @CHROME_KEYS = qw(
     guest user currentUserId
     display_prefs use_local_assets assets_location architecture
     noquickvote nonodeletcollapser hasMessagesNodelet
-    recaptcha lastCommit reactPageMode pageheader quickRefSearchTerm
+    recaptcha lastCommit reactPageMode quickRefSearchTerm
     epicenter messagesData notificationsData personalLinks favoriteWriteups
     chatterbox developerNodelet
     masterControl neglectedDrafts forReviewData
@@ -38,7 +38,7 @@ our @CHROME_KEYS = qw(
 # Per-node content -- varies with the viewed node.
 our @CONTENT_KEYS = qw(
     node_id title currentNodeId currentNodeTitle node nodetype
-    contentData nodeCategories usergroupData noteletData
+    contentData pageheader nodeCategories usergroupData noteletData
 );
 
 # Not yet settled (see docs/pagestate-design.md "open questions"). Held apart so the
