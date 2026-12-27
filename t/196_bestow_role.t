@@ -31,7 +31,7 @@ use Test::More;
         return undef unless $what eq 'COUNT(*)' && $table eq 'message' && $where =~ /^for_user=\d+$/;
         return $self->{count};
     }
-    sub updateNode { my ($self, $node, $user) = @_; push @{$self->{updates}}, $node; return 1; }
+    sub update_node_except_balances { my ($self, $node, $user) = @_; push @{$self->{updates}}, $node; return 1; }
 }
 
 # --- a mock APP: records the karma achievement checks award_karma triggers -------------------
@@ -108,7 +108,7 @@ ok(BestowConsumer->does('Everything::Roles::Bestow'), 'consumer composes Everyth
 
     is($c->award_karma($target, 1), 11, 'award_karma(+1) returns the new karma total');
     is($target->{karma}, 11, 'target karma bumped in place');
-    is(scalar @{$db->{updates}}, 1, 'updateNode called once (persisted)');
+    is(scalar @{$db->{updates}}, 1, 'saved once, leaving their balances alone');
     is_deeply($app->{checks}, [['karma', 500]], 'check_achievements(user_id, karma) run');
 
     is($c->award_karma($target, -1), 10, 'award_karma(-1) decrements');

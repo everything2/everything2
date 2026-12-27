@@ -137,7 +137,7 @@ sub remove_costume {
     # Remove the costume
     delete $target_vars->{costume};
     Everything::setVars($target_user, $target_vars);
-    $DB->updateNode($target_user, -1);
+    $DB->update_node_except_balances($target_user, -1);
 
     # Send a notification message from Klaproth
     my $klaproth = $DB->getNode('Klaproth', 'user');

@@ -96,6 +96,7 @@ sub _hexagram {
     my $e2node  = $DB->getNode($FIGURES{$pattern}, 'e2node') or return;
     my $first   = ($e2node->{group} || [])->[0] or return;
     my $writeup = $DB->getNodeById($first);
+    $writeup = undef unless $writeup && $writeup->{type}{title} eq 'writeup';
     return {
         name    => $FIGURES{$pattern},
         node_id => int($e2node->{node_id}),

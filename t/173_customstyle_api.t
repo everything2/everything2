@@ -36,6 +36,7 @@ like($r->[1]{error}, qr/login required/i, 'login-required error');
 #############################################################################
 my $req = MockRequest->new(
     is_guest_flag => 0,
+    request_method => 'POST',
     nodedata => { node_id => 999999 },
     vars     => { customstyle => 'body{display:none}', userstyle => 5 },
 );
@@ -49,7 +50,7 @@ is($req->user->VARS->{userstyle}, 5, 'unrelated VARS (userstyle) left intact');
 #############################################################################
 # Idempotent: clearing again when there's nothing set still succeeds
 #############################################################################
-my $req2 = MockRequest->new(is_guest_flag => 0, nodedata => { node_id => 999999 }, vars => {});
+my $req2 = MockRequest->new(is_guest_flag => 0, request_method => 'POST', nodedata => { node_id => 999999 }, vars => {});
 $r = $api->clear_customstyle($req2);
 is($r->[1]{success}, 1, 'clearing an already-clean style still succeeds');
 

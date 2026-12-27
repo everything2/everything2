@@ -59,7 +59,7 @@ sub award_karma {
     my ($self, $target, $delta) = @_;
     return $target->{karma} unless $delta;
     $target->{karma} = ($target->{karma} || 0) + $delta;
-    $self->DB->updateNode($target, -1);
+    $self->DB->update_node_except_balances($target, -1);
     $self->APP->check_achievements($target->{user_id}, 'karma');
     return $target->{karma};
 }

@@ -63,7 +63,7 @@ sub get_all
   foreach my $uid (keys %all_users)
   {
     my $blocked_user = $self->DB->getNodeById($uid);
-    next unless $blocked_user;
+    next unless _is_member($blocked_user);
 
     my $type = $blocked_user->{type}{title};
 
@@ -77,6 +77,13 @@ sub get_all
   }
 
   return [$self->HTTP_OK, { success => 1, blocked_users => \@results }];
+}
+
+# Only a user or a usergroup has writeups to hide or messages to block
+sub _is_member
+{
+  my ($node) = @_;
+  return ref $node && $node->{type}{title} =~ /\A(?:user|usergroup)\z/;
 }
 
 sub create
@@ -95,10 +102,11 @@ sub create
   }
   elsif($data->{node_id})
   {
-    $target_user = $self->DB->getNodeById($data->{node_id});
+    my $id = $self->as_id($data->{node_id});
+    $target_user = $self->DB->getNodeById($id) if $id;
   }
 
-  unless($target_user)
+  unless(_is_member($target_user))
   {
     return [$self->HTTP_OK, {success => 0, error => 'User not found'}];
   }
@@ -173,7 +181,7 @@ sub get_single
   if($hide_writeups || $block_messages)
   {
     my $target_user = $self->DB->getNodeById($target_id);
-    unless($target_user)
+    unless(_is_member($target_user))
     {
       return [$self->HTTP_OK, {success => 0, error => 'User not found'}];
     }
@@ -200,7 +208,7 @@ sub update
   my $target_id = int($id);
 
   my $target_user = $self->DB->getNodeById($target_id);
-  unless($target_user)
+  unless(_is_member($target_user))
   {
     return [$self->HTTP_OK, {success => 0, error => 'User not found'}];
   }
