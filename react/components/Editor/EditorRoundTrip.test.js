@@ -4,6 +4,7 @@ import { convertToE2Syntax } from './E2LinkExtension'
 import { convertRawBracketsToEntities } from './RawBracketExtension'
 import { normalizeEditorHtml } from './E2HtmlSanitizer'
 import { prepareEditorContent, loadEditorContent } from './setEditorContent'
+import E2_LINKS from '../../../tests/fixtures/e2links.json'
 
 // Round-trip fidelity for the real E2 editor schema (#4598).
 //
@@ -150,5 +151,18 @@ describe('E2 editor HTML round trip (real schema)', () => {
     } finally {
       editor.destroy()
     }
+  })
+})
+
+describe('E2 links as they are saved', () => {
+  it.each(E2_LINKS)('%s', (name, html, saved) => {
+    expect(convertToE2Syntax(html)).toBe(saved)
+  })
+
+  it('keeps a link made bold or italic', () => {
+    const editor = new Editor({ extensions: getE2EditorExtensions(), content: load('<p><a href="/title/Age%20of%20Sail"><em>Age of Sail</em></a>, seamen</p>') })
+    const saved = save(editor)
+    editor.destroy()
+    expect(saved).toBe('<p>[Age of Sail|<em>Age of Sail</em>], seamen</p>')
   })
 })

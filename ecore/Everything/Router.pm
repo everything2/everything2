@@ -1,7 +1,8 @@
-package Everything::Router;
+use Object::Pad;
+
+class Everything::Router;
 
 use diagnostics;
-use Moose;
 use namespace::autoclean;
 use Everything;
 use Everything::Request;
@@ -13,8 +14,11 @@ use Readonly;
 use Everything::Globals;
 use Everything::HTTP;
 
-has 'CONTROLLER_TABLE' => (isa => "HashRef", is => "ro", builder => "_build_controller_table", lazy => 1);
-has 'CONTROLLER_TYPE' => (is => 'ro', isa => 'Str', default => 'Controller');
+field $controller_table;
+
+sub CONTROLLER_TYPE { return 'Controller' }
+
+method CONTROLLER_TABLE { return $controller_table //= $self->_build_controller_table }
 
 sub _build_controller_table
 {
@@ -112,5 +116,4 @@ sub output
   return 1; # Indicate success for callers checking result
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -14,7 +14,9 @@
 > are updated to match. Recount:
 > `grep -lE '\b(int_)?param\(|->cgi\b|validate_username' ecore/Everything/Page/*.pm`. (Counts before 2026-12-23
 > missed pages that read params through `int_param` or `validate_username`.)
-> Permission follow-ups: #4498, #4463 (both open).
+> Permission follow-ups: #4498 is done (2026-12-27: whoever a page turns away gets Permission Denied at the
+> page's own address, or the login page). #4463: the checks written out in API handlers move to a `guard` as
+> their files are next open.
 >
 > **#4789 (2026-12-22)** took the params out of 27 more pages: 20 became pure gates and 7 keep a Page
 > module that reads none (`clientdev_home`, `create_node`, `drafts`, `e2_bouncer`, `e2_editor_beta`,
@@ -424,7 +426,8 @@ the Page and the API twin via `with`. Replicate this shape.
   editors) replaces the server-shipped "Access denied…" string. **Interim:** the gate is still an inline
   `buildReactData` check (gates both the render + `/api/pagestate` paths) — the self-documenting
   `with 'Everything::Security::StaffOnly'` form + soft-render framework flip are **deferred to #4498**
-  (the mixin doesn't yet gate the pagestate path).
+  (the mixin doesn't yet gate the pagestate path). *(2026-12-27: done, and `StaffOnly.js` is gone: refused people
+  see the Permission Denied page in place.)*
   - **2nd growth — #4500 (superbless/xp_superbless):** added `award_karma($target,$delta)` (karma bump +
     `updateNode` + `check_achievements`; no-op on 0) and deduped the three verbatim karma-triple
     copies (`API::superbless::grant_gp`/`grant_xp` + `API::websterbless::bless_users`) onto it; `t/196`

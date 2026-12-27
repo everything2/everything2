@@ -3,9 +3,9 @@
 # /api/pagestate applies the same access rules as the HTML page path.
 #
 # Node-level: a node whose type has a readers group renders as Permission Denied for
-# users outside it; a draft the user can't see renders as not found. Page-level: when a
-# page's controller declines to render (its check_permission redirects), pagestate
-# returns { success => 0, redirect => ... } and no page data.
+# users outside it; a draft the user can't see renders as not found. Page-level: someone a
+# page's check_permission turns away gets Permission Denied too, or, if they only need to sign
+# in, { success => 0, redirect => ... } and no page data.
 #
 use strict;
 use warnings;
@@ -103,12 +103,19 @@ for my $title ( 'GP Optouts', 'Node Forbiddance', 'Users with Infravision' ) {
 }
 
 # --- page-level gates: superdocs whose Page class checks permission ----------------
-# The controller refuses with a redirect; pagestate must pass that on, not build the page.
-for my $case (
-    [ 'E2 Collaboration Nodes', [ undef, 'normaluser1' ], 'genericeditor' ],    # StaffOnly
-    [ 'Node Tracker',           [undef],                  'normaluser1' ],      # NoGuest
-    )
-{
+for my $title ( 'E2 Collaboration Nodes', 'Manna from Heaven', 'Your insured writeups' ) {    # StaffOnly
+    my $id = node_id_of( $title, 'superdoc' ) or next;
+    for my $as ( undef, 'normaluser1' ) {
+        my $who  = $as // 'guest';
+        my $page = pagestate( $as, $id );
+        is( rendered_id($page), $permission_denied, "$title: $who gets Permission Denied" );
+        is_deeply( $page->{contentData}, { type => 'permission_denied' }, "$title: $who gets none of its content" );
+    }
+    is( rendered_id( pagestate( 'genericeditor', $id ) ), $id, "$title: genericeditor gets the page" );
+}
+
+# The controller sends a guest to the login page; pagestate must pass that on, not build the page.
+for my $case ( [ 'Node Tracker', [undef], 'normaluser1' ] ) {    # NoGuest
     my ( $title, $refused, $allowed ) = @$case;
     my $id = node_id_of( $title, 'superdoc' ) or next;
     for my $as (@$refused) {

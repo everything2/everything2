@@ -13,6 +13,7 @@ use Everything;
 use Everything::API::password;
 use Everything::SecurityLog;
 use MockRequest;
+use TestSeed;
 
 # Everything::API::password -- POST /api/password/reset-request. The reset/activation
 # flow. This test pins the input-validation gauntlet, all of which returns BEFORE any
@@ -82,9 +83,9 @@ subtest 'reset link uses the configured public host and the request is logged' =
     local *Everything::Application::node2mail = sub { my ($this, $to, $mail) = @_; push @sent, { %$mail }; return 'captured' };
     local $ENV{SERVER_NAME} = '127.0.0.1';
 
-    my $user = $DB->getNode('normaluser5', 'user');
+    my $user = TestSeed::make_user($DB, $APP, label => 'pwreset', password => 'blah', lasttime => '2026-01-01 00:00:00');
     my ($before) = $DB->sqlSelect('MAX(seclog_id)', 'seclog');
-    my $r = req(who => 'normaluser5', password => 'abcdef1', passwordConfirm => 'abcdef1');
+    my $r = req(who => $user->{title}, password => 'abcdef1', passwordConfirm => 'abcdef1');
     is($r->[1]{success}, 1, 'request accepted');
     is(scalar @sent, 1, 'one email built');
 
@@ -99,6 +100,44 @@ subtest 'reset link uses the configured public host and the request is logged' =
     is($event, Everything::SecurityLog::SECLOG_ACCOUNT_LINK_REQUEST(), 'the request is written to the security log');
     like($details // '', qr/reset link requested/, 'with a description');
 };
+
+subtest 'an account is sent one link every five minutes' => sub {
+    my @sent;
+    no warnings 'redefine';
+    local *Everything::Application::node2mail = sub { push @sent, $_[1]; return 'captured' };
+
+    my ($one, $two) = map { TestSeed::make_user($DB, $APP, label => $_, password => 'blah', lasttime => '2026-01-01 00:00:00') } qw(pwone pwtwo);
+    my $ask = sub { my ($who) = @_; return req(who => $who->{title}, password => 'abcdef1', passwordConfirm => 'abcdef1')->[1] };
+    my $last_was = sub {
+        my ($who, $seconds) = @_;
+        $DB->{dbh}->do('UPDATE seclog SET seclog_time = NOW() - INTERVAL ? SECOND WHERE seclog_user = ?', undef, $seconds, $who->{node_id});
+    };
+    my $lasttime = $DB->sqlSelect('lasttime', 'user', "user_id=$one->{node_id}");
+
+    is($ask->($one)->{success}, 1, 'the first is sent');
+    my $again = $ask->($one);
+    is($again->{success}, 0, 'a second one straight after is not');
+    like($again->{error}, qr/ask for another in 5 minutes/, '  and says when it can be');
+    is($ask->($two)->{success}, 1, 'someone else can have theirs');
+    is(scalar @sent, 2, 'two emails went out');
+
+    $last_was->($one, 241);
+    like($ask->($one)->{error}, qr/another in a minute/, 'four minutes later there is a minute to go');
+    $last_was->($one, 301);
+    is($ask->($one)->{success}, 1, 'after five it is sent');
+    is(scalar @sent, 3, '  by email');
+
+    # Someone else's connection is sending this account a link right now
+    $last_was->($one, 301);
+    my $other = $DB->{dbh}->clone;
+    $other->selectrow_array('SELECT GET_LOCK(?, 0)', undef, "account-link-$one->{node_id}");
+    is($ask->($one)->{success}, 0, 'two requests at once send one link');
+    $other->disconnect;
+    is($ask->($one)->{success}, 1, '  and the next can be sent when that is done');
+    is($DB->sqlSelect('lasttime', 'user', "user_id=$one->{node_id}"), $lasttime, 'none of it counts as a visit');
+};
+
+END { TestSeed::cleanup($DB) if $DB }
 
 done_testing();
 

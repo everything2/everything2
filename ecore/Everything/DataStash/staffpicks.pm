@@ -1,10 +1,10 @@
-package Everything::DataStash::staffpicks;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash::staffpicks :isa(Everything::DataStash);
+
 use namespace::autoclean;
-extends 'Everything::DataStash';
 
-has '+interval' => (default => 60);
+sub interval { return 60 }
 
 sub generate
 {
@@ -28,6 +28,4 @@ sub generate
   return $this->SUPER::generate($links);
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

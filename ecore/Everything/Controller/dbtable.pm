@@ -16,7 +16,7 @@ sub display {
 
     # Only gods can view dbtable details
     unless ($APP->isAdmin($user->NODEDATA)) {
-        return $self->refuse;
+        return $self->refuse($REQUEST);
     }
 
     my $table_name = $node->title;

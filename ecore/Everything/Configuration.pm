@@ -1,6 +1,7 @@
 package Everything::Configuration;
 
-use Moose;
+use strict;
+use warnings;
 use Everything::S3::BucketConfig;
 use Everything::Constants;
 use Carp qw(croak);
@@ -9,40 +10,70 @@ use LWP::UserAgent;
 use JSON;
 use namespace::autoclean;
 use Config;
-use Sys::Hostname;
+use Sub::Util ();
+use Sys::Hostname ();
 
-has 'configfile' => (isa => 'Maybe[Str]', is => 'ro');
-has 'configdir' => (isa => 'Str', is => 'ro', default => '/etc/everything');
-has 'site_url' => (isa => 'Str', is => 'ro', required => 1, default => 'https://everything2.com');
-has 'guest_user' => (isa => 'Int', is => 'ro', required => 1, default => Everything::Constants->GUEST_USER);
+# What can differ between the sites the code runs on. Each setting is a method; its value comes from the
+# configuration file or, failing that, from here. It's a plain class holding a hash, so that a test can
+# change one for a while: local $Everything::CONF->{environment} = 'production'.
 
-has 'infected_ips' => (isa => 'ArrayRef', is => 'ro', builder => '_build_infected', lazy => 1);
-has 'default_style' => (isa => 'Str', is => 'ro', default => 'Kernel Blue');
+my %DEFAULT;
+
+# A sub is called when the configuration is made
+sub _setting
+{
+  my ($name, $default) = @_;
+  $DEFAULT{$name} = $default;
+  return _reader($name, sub { return $_[0]->{$name} });
+}
+
+# Worked out the first time it's asked for
+sub _lazy_setting
+{
+  my ($name, $build) = @_;
+  return _reader($name, sub { my ($self) = @_; return $self->{$name} //= $build->($self) });
+}
+
+sub _reader
+{
+  my ($name, $code) = @_;
+  no strict 'refs';    ## no critic (ProhibitNoStrict)
+  *{__PACKAGE__ . "::$name"} = Sub::Util::set_subname(__PACKAGE__ . "::$name", $code);
+  return;
+}
+
+_setting configfile => undef;
+_setting configdir => '/etc/everything';
+_setting site_url => 'https://everything2.com';
+_setting guest_user => Everything::Constants->GUEST_USER;
+
+_lazy_setting infected_ips => \&_build_infected;
+_setting default_style => 'Kernel Blue';
 
 # Database options
 # TODO: Rename this to be something that makes it clear that it is the database user
-has 'everyuser' => (isa => 'Str', is => 'ro', default => 'everyuser');
+_setting everyuser => 'everyuser';
 # TODO: Rename this to be something that makes it clear that it is the database password
-has 'everypass' => (isa => 'Str', is => 'ro', builder => '_build_everypass', lazy => 1);
-has 'everything_dbserv' => (isa => 'Str', is => 'ro', default => sub { $ENV{E2_DBSERV} || 'localhost' });
-has 'everything_dbport' => (isa => 'Int', is => 'ro', default => 3306);
+_lazy_setting everypass => \&_build_everypass;
+_setting everything_dbserv => sub { $ENV{E2_DBSERV} || 'localhost' };
+_setting everything_dbport => 3306;
 
-has 'database' => (isa => 'Str', is => 'ro', default => 'everything');
+_setting database => 'everything';
 
-has 'cookiepass' => (isa => 'Str', is => 'ro', default => 'userpass');
+_setting cookiepass => 'userpass';
 
-has 'canonical_web_server' => (isa => 'Str', is => 'ro', default => 'localhost');
+_setting canonical_web_server => 'localhost';
 
-has 'homenode_image_host' => (isa => 'Str', is => 'ro', default => 'hnimagew.everything2.com');
+_setting homenode_image_host => 'hnimagew.everything2.com';
 
 # SMTP options
-has 'mail_from' => (isa => 'Str', is => 'ro', default => 'accounthelp@everything2.com');
+_setting mail_from => 'accounthelp@everything2.com';
 
-has 'nodecache_size' => (isa => 'Int', is => 'ro', default => 1300);
+_setting nodecache_size => 1300;
 
-has 'environment' => (isa => 'Str', is => 'ro', default => 'development');
+_setting environment => 'development';
 
-has 's3' => (isa => 'HashRef', is => 'ro', default => sub { {
+_setting s3 => sub { {
   "homenodeimages" => Everything::S3::BucketConfig->new("bucket" => "hnimagew.everything2.com"),
   "deployedassets" => Everything::S3::BucketConfig->new("bucket" => "deployed.everything2.com"),
   "nodebackup" => Everything::S3::BucketConfig->new("bucket" => "nodebackup.everything2.com"),
@@ -50,38 +81,37 @@ has 's3' => (isa => 'HashRef', is => 'ro', default => sub { {
   "writeup_export" => Everything::S3::BucketConfig->new("bucket" => "e2-writeup-exports"),
   # One-off maintenance-job scripts (#4282). The SINGLE bucket run_s3_job.pl reads
   # from. Lock s3:PutObject to admins; the e2app task role gets read-only.
-  "jobs" => Everything::S3::BucketConfig->new("bucket" => "e2-maintenance-jobs") }});
+  "jobs" => Everything::S3::BucketConfig->new("bucket" => "e2-maintenance-jobs") }};
 
-has 'assets_location' => (isa => 'Str', is => 'ro', builder => '_build_assets_location', lazy => 1);
+_lazy_setting assets_location => \&_build_assets_location;
 
-has 'current_region' => (isa => 'Maybe[Str]', is => 'ro', builder => '_build_current_region', lazy => 1);
+_lazy_setting current_region => \&_build_current_region;
 
-has 'static_nodetypes' => (isa => 'Bool', is => 'ro', default => 1);
+_setting static_nodetypes => 1;
 
-has 'clean_search_words_aggressively' => (isa => 'Bool', is => 'ro', default => 1);
+_setting clean_search_words_aggressively => 1;
 
-has 'search_row_limit' => (isa => 'Int', is => 'ro', default => 200);
+_setting search_row_limit => 200;
 
-has 'chatter_time_window_minutes' => (isa => 'Int', is => 'ro', default => 5);
+_setting chatter_time_window_minutes => 5;
 
-has 'logdirectory' => (isa => 'Str', is => 'ro', default => '/var/log/everything');
+_setting logdirectory => '/var/log/everything';
 
-has 'use_local_assets' => (isa => 'Bool', is => 'ro', default => '0');
+_setting use_local_assets => '0';
 
 # Halloween mode testing - set to 1 to force Halloween features (costumes, etc.) regardless of date
-# Note: 'rw' allows tests to enable this temporarily
-has 'force_halloween_mode' => (isa => 'Bool', is => 'rw', default => 0);
+_setting force_halloween_mode => 0;
 
-has 'github_url' => (isa => 'Str', is => 'ro', default => 'https://github.com/everything2/everything2');
-has 'last_commit' => (isa => 'Str', is => 'ro', builder => '_build_last_commit', lazy => 1);
+_setting github_url => 'https://github.com/everything2/everything2';
+_lazy_setting last_commit => \&_build_last_commit;
 
 # Root directory of the Everything2 application
-has 'everything_root' => (isa => 'Str', is => 'ro', default => '/var/everything');
+_setting everything_root => '/var/everything';
 
 # static_cache: Types that NEVER need version checks - only change via deployment.
 # These are "code nodes" where the database row identifies which Perl module to run.
 # Changes to these require an ECS task restart to take effect.
-has 'static_cache' => (isa => 'HashRef', is => 'ro', default => sub { {
+_setting static_cache => sub { {
   # Core type definitions
   "nodetype" => 1,
   "writeuptype" => 1,
@@ -113,18 +143,18 @@ has 'static_cache' => (isa => 'HashRef', is => 'ro', default => sub { {
 
   # Other code-controlled types
   "achievement" => 1,
-} });
+} };
 
 # permanent_cache: Types that are cached permanently (never evicted by LRU)
 # but still need version checks because they can change at runtime.
-has 'permanent_cache' => (isa => 'HashRef', is => 'ro', default => sub { {
+_setting permanent_cache => sub { {
   "usergroup" => 1,
   "setting" => 1,
   "datastash" => 1,
   "room" => 1,
-} });
+} };
 
-has 'nosearch_words' => (isa => 'HashRef', is => 'ro', default => sub { {
+_setting nosearch_words => sub { {
   "a" => 1,
   "an" => 1,
   "and" => 1,
@@ -155,13 +185,13 @@ has 'nosearch_words' => (isa => 'HashRef', is => 'ro', default => sub { {
   "writeup" => 1,
   "you" => 1,
   "your" => 1
-} });
+} };
 
-has 'create_room_level' => (isa => 'Int', is => 'ro', default => 5);
-has 'maintenance_message' => (isa => 'Str', is => 'ro', default => sub { $ENV{E2_MAINTENANCE_MESSAGE} || "" });
-has 'writeuplowrepthreshold' => (isa => 'Int', is => 'ro', default => '-8');
-has 'google_ads_badnodes' => (isa => 'ArrayRef', is => 'ro', default => sub { [] });
-has 'google_ads_badwords' => (isa => 'ArrayRef', is => 'ro', default => sub { [
+_setting create_room_level => 5;
+_setting maintenance_message => sub { $ENV{E2_MAINTENANCE_MESSAGE} || "" };
+_setting writeuplowrepthreshold => '-8';
+_setting google_ads_badnodes => sub { [] };
+_setting google_ads_badwords => sub { [
   "pussy",
   "fleshlight",
   "thrush",
@@ -229,31 +259,30 @@ has 'google_ads_badwords' => (isa => 'ArrayRef', is => 'ro', default => sub { [
   "fetish",
   "suicide",
   "cunnilingus"
-] });
+] };
 
 # reCAPTCHA Enterprise configuration
 # API key for server-side verification (from GCP Console -> APIs & Services -> Credentials)
-has 'recaptcha_enterprise_api_key' => (isa => 'Str', is => 'ro', builder => '_build_recaptcha_api_key', lazy => 1);
+_lazy_setting recaptcha_enterprise_api_key => \&_build_recaptcha_api_key;
 # GCP Project ID (public, used in API URL)
-has 'recaptcha_enterprise_project_id' => (isa => 'Str', is => 'ro', default => 'everything2-production');
+_setting recaptcha_enterprise_project_id => 'everything2-production';
 # Site key (public, used in browser)
-has 'recaptcha_v3_public_key' => (isa => 'Str', is => 'ro', default => '6LeF2BwsAAAAAMrkwFG7CXJmF6p0hV2swBxYfqc2');
+_setting recaptcha_v3_public_key => '6LeF2BwsAAAAAMrkwFG7CXJmF6p0hV2swBxYfqc2';
 # Legacy v3 secret key - kept for backward compatibility but no longer used
-has 'recaptcha_v3_secret_key' => (isa => 'Str', is => 'ro', builder => '_build_recaptcha', lazy => 1);
+_lazy_setting recaptcha_v3_secret_key => \&_build_recaptcha;
 
-has 'login_location' => (isa => 'Str', is => 'ro', default => '/node/superdoc/login');
-has 'permission_denied_location' => (isa => 'Str', is => 'ro', lazy => 1, default => sub {"/node/".$_[0]->permission_denied});
+_setting login_location => '/node/superdoc/login';
 
 
-has 'blacklist_interval' => (isa => 'Str', is => 'ro', default => '3 MONTH');
+_setting blacklist_interval => '3 MONTH';
 
-has 'site_description' => (isa => 'Str', is => 'ro', default => 'Everything2 is a collection of user-submitted writings about more or less everything');
+_setting site_description => 'Everything2 is a collection of user-submitted writings about more or less everything';
 
-has 'site_name' => (isa => 'Str', is => 'ro', default => 'Everything2');
-has 'create_new_user' => (isa => 'Int', is => 'ro', default => '2072173');
-has 'default_guest_node' => (isa => 'Int', is => 'ro', default => '2030780');
+_setting site_name => 'Everything2';
+_setting create_new_user => '2072173';
+_setting default_guest_node => '2030780';
 
-has 'default_nodelets' => (isa => 'ArrayRef[Int]', is => 'ro', default => sub{[
+_setting default_nodelets => sub{[
   Everything::Constants->NODELET_EPICENTER,
   Everything::Constants->NODELET_MESSAGES,
   Everything::Constants->NODELET_CHATTERBOX,
@@ -262,9 +291,9 @@ has 'default_nodelets' => (isa => 'ArrayRef[Int]', is => 'ro', default => sub{[
   Everything::Constants->NODELET_READTHIS,
   Everything::Constants->NODELET_VITALS,
   Everything::Constants->NODELET_CURRENTUSERPOLL
-]});
+]};
 
-has 'supported_nodelets' => (isa => 'ArrayRef[Int]', is => 'ro', default => sub{[
+_setting supported_nodelets => sub{[
   Everything::Constants->NODELET_FORREVIEW,
   Everything::Constants->NODELET_MESSAGES,
   Everything::Constants->NODELET_MOSTWANTED,
@@ -288,41 +317,42 @@ has 'supported_nodelets' => (isa => 'ArrayRef[Int]', is => 'ro', default => sub{
   Everything::Constants->NODELET_FAVORITENODERS,
   Everything::Constants->NODELET_CATEGORIES,
   Everything::Constants->NODELET_NEGLECTEDDRAFTS
-]});
+]};
 
-has 'guest_nodelets' => (isa => 'ArrayRef[Int]', is => 'ro', default => sub {[
+_setting guest_nodelets => sub {[
   Everything::Constants->NODELET_SIGNIN,
   Everything::Constants->NODELET_RECOMMENDEDREADING,
   Everything::Constants->NODELET_NEWWRITEUPS
-]});
+]};
 
-has 'default_node' => (isa => 'Int', is => 'ro', default => '124');
-has 'default_duplicates_node' => (isa => 'Int', is => 'ro', default => '382987');
+_setting default_node => '124';
+_setting default_duplicates_node => '382987';
 # not_found_node resolves to search_results (the Findings: page). The old "Nothing Found"
 # superdoc (668164) was tombed in #1801, but this config + HTML.pm kept loading it, so a
 # search with no matches 500'd with "NO NODE!" for ~3 years (#4382). Findings now renders
 # the no-results case ("We couldn't find anything for ...").
-has 'not_found_node' => (isa => 'Int', is => 'ro', lazy => 1, default => sub { $_[0]->search_results });
-has 'search_results' => (isa => 'Int', is => 'ro', default => '1140332');
-has 'permission_denied' => (isa => 'Int', is => 'ro', default => '104');
-has 'user_settings' => (isa => 'Int', is => 'ro', default => '108');
-has 'guest_link' => (isa => 'Int', is => 'ro', default => '2014296');
+_lazy_setting not_found_node => sub { $_[0]->search_results };
+_setting search_results => '1140332';
+_setting permission_denied => '104';
+_setting user_settings => '108';
+_setting guest_link => '2014296';
 
-has 'maintenance_nodes' => (isa => 'ArrayRef[Int]', is => 'ro', default => sub {[379710,364471,596824,171917,368049,174079,1428471]});
+_setting maintenance_nodes => sub {[379710,364471,596824,171917,368049,174079,1428471]};
 
-has 'logged_in_threshold' => (isa => 'Int', is => 'ro', default => 240);
-has 'chatterbox_cleanup_threshold' => (isa => 'Int', is => 'ro', default => 500);
-has 'room_cleanup_threshold' => (isa => 'Int', is => 'ro', default => 60*60*24*90);
+_setting logged_in_threshold => 240;
+_setting chatterbox_cleanup_threshold => 500;
+_setting room_cleanup_threshold => 60*60*24*90;
 
-has 'always_keep_rooms' => (isa => 'ArrayRef[Str]', is => 'ro', default => sub {["Valhalla", "Political Asylum", "M-Noder Washroom", "Noders Nursery", "Debriefing Room"]});
+_setting always_keep_rooms => sub {["Valhalla", "Political Asylum", "M-Noder Washroom", "Noders Nursery", "Debriefing Room"]};
 
-has 'architecture' => (isa => 'Str', is => 'ro', builder => '_build_architecture');
+_setting architecture => \&_build_architecture;
 
-has 'server_hostname' => (isa => 'Str', is => 'ro', builder => '_build_server_hostname', lazy => 1);
+_lazy_setting server_hostname => \&_build_server_hostname;
 
-around BUILDARGS => sub
+# new() reads the file for this environment, new($file) that one; new(name => value) takes the values given,
+# over those of any configfile among them
+sub new
 {
-  my $orig = shift;
   my $class = shift;
 
   my $configfile;
@@ -412,8 +442,9 @@ around BUILDARGS => sub
     $config->{$arg} = $args->{$arg};
   }
 
-  return $class->$orig($config);
-};
+  my %default = map { $_ => ref $DEFAULT{$_} eq 'CODE' ? $DEFAULT{$_}->() : $DEFAULT{$_} } keys %DEFAULT;
+  return bless { %default, %$config }, $class;
+}
 
 sub _build_everypass
 {
@@ -566,5 +597,4 @@ sub _build_server_hostname
   return $hostname;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

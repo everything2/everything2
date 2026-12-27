@@ -147,6 +147,7 @@ my $link = sub {
 };
 my $later = time() + 3 * 86400;
 is($link->($later), $later, 'a new activation link keeps the first one\'s expiry while it lasts');
+$DB->sqlUpdate('seclog', { -seclog_time => 'NOW() - INTERVAL 6 MINUTE' }, "seclog_user=$new->{node_id}");    # one every five minutes
 cmp_ok($link->(1_700_000_000), '>', time() + 9 * 86400, '...and gets ten days after that');
 
 for my $id (@made) {

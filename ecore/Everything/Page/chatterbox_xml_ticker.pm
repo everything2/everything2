@@ -54,7 +54,7 @@ sub display {
         push @msgs, $MSG;
     }
 
-    my $V = Everything::getVars($self->DB->getNode('room topics','setting'));
+    my $V = Everything::getVars($self->DB->getNode('Room Topics','setting'));
     my $topic = '';
     if (exists $V->{$room}) {
         $topic = $V->{$room};

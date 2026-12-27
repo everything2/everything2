@@ -58,19 +58,8 @@ sub json_display
   }
 
   my $firmlinks = $self->firmlinks();
+  $values->{firmlinks} = $firmlinks if @$firmlinks;
 
-  if(scalar(@$firmlinks) > 0)
-  {
-    my $firmlinks_data = [];
-    foreach my $firmlink (@$firmlinks)
-    {
-      my $ref = $firmlink->json_reference;
-      # Include note text if present
-      $ref->{note_text} = $firmlink->{firmlink_note_text} if $firmlink->{firmlink_note_text};
-      push @$firmlinks_data, $ref;
-    }
-    $values->{firmlinks} = $firmlinks_data;
-  }
   return $values;
 }
 
@@ -181,6 +170,7 @@ sub createdby_user
   return $self->NODEDATA->{createdby_user};
 }
 
+# Where the e2node's firm links go, with the note beside each one if it has one
 sub firmlinks
 {
   my ($self) = @_;
@@ -197,12 +187,10 @@ sub firmlinks
 
   while(my $row = $csr->fetchrow_hashref)
   {
-    my $link = $self->APP->node_by_id($row->{to_node});
-    if(defined($link)) {
-      # Store note text as a property on the blessed node object
-      $link->{firmlink_note_text} = $row->{firmlink_note_text} || '';
-      push @$links, $link;
-    }
+    my $node = $self->APP->node_by_id($row->{to_node}) or next;
+    my $link = $node->json_reference;
+    $link->{note_text} = $row->{firmlink_note_text} if $row->{firmlink_note_text};
+    push @$links, $link;
   }
 
   return $links;

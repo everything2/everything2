@@ -1,11 +1,11 @@
-package Everything::APIRouter;
+use Object::Pad;
 
-use Moose;
+class Everything::APIRouter :isa(Everything::Router);
+
 use Scalar::Util qw(blessed);
 use Everything::Response;
-extends 'Everything::Router';
 
-has 'CONTROLLER_TYPE' => (is => 'ro', isa => 'Str', default => 'API');
+sub CONTROLLER_TYPE { return 'API' }
 
 my %ALLOWED_METHODS = map { $_ => 1 } qw(get put post delete patch);
 
@@ -129,5 +129,4 @@ sub is_response
   return blessed($thing) && $thing->isa('Everything::Response');
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

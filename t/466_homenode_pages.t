@@ -138,7 +138,7 @@ subtest 'their settings, one by one' => sub {
     is($t->who_gets($owner, 'editvars', 'user_editvars'), 'admin', 'for admins only');
     for my $name (qw(guest member owner editor)) {
         my $got = $t->data($name => $owner, 'editvars');
-        ok(!$got->{vars} && $got->{redirect} =~ /\b@{[ $Everything::CONF->permission_denied ]}\z/, "a $name gets Permission Denied") or diag explain $got;
+        is_deeply($got, { type => 'permission_denied' }, "a $name gets Permission Denied") or diag explain $got;
     }
     my $page = $t->data(admin => $owner, 'editvars');
     $t->has($page, { target_user => { node_id => $owner, title => $t->title($owner) }, vars_count => scalar @{ $page->{vars} } }, 'whose they are');

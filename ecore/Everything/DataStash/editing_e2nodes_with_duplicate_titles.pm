@@ -1,12 +1,11 @@
-package Everything::DataStash::editing_e2nodes_with_duplicate_titles;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash::editing_e2nodes_with_duplicate_titles :isa(Everything::DataStash);
+
 use namespace::autoclean;
-extends 'Everything::DataStash';
 
-has '+interval' => (default => 86400); #24h
-has '+lengthy' => (default => 1);
-
+sub interval { return 86400 } #24h
+sub lengthy { return 1 }
 
 # E2nodes with the same title, or titles that differ only in case. The database also ignores
 # accents when it compares titles, and those are different titles, so they're told apart here.
@@ -30,6 +29,4 @@ sub generate
   return $this->SUPER::generate($outdata);
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

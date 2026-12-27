@@ -1,9 +1,9 @@
-package Everything::S3::BucketConfig;
+use Object::Pad;
 
-use Moose;
+class Everything::S3::BucketConfig;
+
 use namespace::autoclean;
 
-has 'bucket' => (isa => 'Str', is => 'ro', required => 1);
+field $bucket :param :reader;
 
-__PACKAGE__->meta->make_immutable;
 1;

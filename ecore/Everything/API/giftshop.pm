@@ -586,7 +586,7 @@ sub set_topic {
   }
 
   # Update room topic
-  my $settingsnode = $DB->getNode('Room topics', 'setting');
+  my $settingsnode = $DB->getNode('Room Topics', 'setting');
   my $topics = $APP->getVars($settingsnode);
   my $room = 0;  # Outside room
   $topics->{$room} = $new_topic;

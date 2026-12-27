@@ -38,7 +38,7 @@ The sections below are retained as the design of record. Where a phase describes
 now-finished CGI→Plack request/response flip it is marked **DONE**; the deferred follow-ups are
 marked **PLANNED**.
 
-**Principle:** composition, not inheritance — `Everything::Request` (Moose) *wraps* a
+**Principle:** composition, not inheritance — `Everything::Request` *wraps* a
 `Plack::Request` (a blessed hashref over the PSGI env), rather than subclassing it (avoids
 the Moose / non-Moose friction). The new way becomes the only way by making the single seam
 — `Everything::Request->cgi` — Plack-backed.

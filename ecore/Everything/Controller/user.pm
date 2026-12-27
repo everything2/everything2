@@ -331,7 +331,7 @@ sub editvars {
 
     # Only admins can edit user vars directly
     unless ( $APP->isAdmin($user->NODEDATA) ) {
-        return $self->refuse;
+        return $self->refuse($REQUEST);
     }
 
     # Get vars for this user

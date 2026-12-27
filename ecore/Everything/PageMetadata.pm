@@ -1,6 +1,7 @@
-package Everything::PageMetadata;
+use Object::Pad;
 
-use Moose;
+class Everything::PageMetadata;
+
 use Everything::Globals;
 
 use HTML::Entities qw(decode_entities);
@@ -36,12 +37,12 @@ RAW (entity-decoded) text -- the consumer encodes (HTMLShell HTML-encodes, React
 
 =cut
 
-has 'node'            => ( is => 'ro', required => 1 );
-has 'canonical_url'   => ( is => 'ro', required => 1 );
-has 'pagetitle'       => ( is => 'ro', required => 1 );
-has 'metadescription' => ( is => 'ro', required => 1 );
-has 'robots_index'    => ( is => 'ro', default  => 'index' );
-has 'robots_follow'   => ( is => 'ro', default  => 'follow' );
+field $node :param :reader;
+field $canonical_url :param :reader;
+field $pagetitle :param :reader;
+field $metadescription :param :reader;
+field $robots_index :param :reader = 'index';
+field $robots_follow :param :reader = 'follow';
 
 # 'website' for everything else; 'article' for the two long-form content types. Open
 # Graph type and the article:published_time emission both key off this.
@@ -312,7 +313,5 @@ sub as_hashref {
         jsonLd      => $self->json_ld,
     };
 }
-
-__PACKAGE__->meta->make_immutable;
 
 1;

@@ -1,6 +1,7 @@
-package Everything::Cron::Schedule;
+use Object::Pad;
 
-use Moose;
+class Everything::Cron::Schedule;
+
 use namespace::autoclean;
 
 # Everything::Cron::Schedule
@@ -116,5 +117,4 @@ sub _cron_match {
     return 1;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

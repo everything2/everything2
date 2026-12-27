@@ -43,7 +43,7 @@ To log in:
 * **[cron](https://github.com/everything2/everything2/tree/master/cron)** - Cron job scripts; run by the in-webhead cron sidecar (see [cron-sidecar.md](cron-sidecar.md))
 * **[docker](https://github.com/everything2/everything2/tree/master/docker)** - Docker images for production and development builds
 * **[docs](https://github.com/everything2/everything2/tree/master/docs)** - Documentation, guides, and technical analysis (this directory)
-* **[ecore](https://github.com/everything2/everything2/tree/master/ecore)** - Core Everything libraries (Perl/Moose OOP)
+* **[ecore](https://github.com/everything2/everything2/tree/master/ecore)** - Core Everything libraries (Perl, Object::Pad classes)
 * **[ecoretool](https://github.com/everything2/everything2/tree/master/ecoretool)** - Legacy tool for importing/exporting nodepack nodes (being retired)
 * **[etc](https://github.com/everything2/everything2/tree/master/etc)** - Configuration (Apache template, `apache_blocks.json`, Webpack, environment JSON)
 * **[jobs](https://github.com/everything2/everything2/tree/master/jobs)** - Manual server processes run by operations
@@ -101,7 +101,7 @@ The Node version is pinned in `/.nvmrc`. CodeBuild, the Docker image, and `devbu
 Follow the [Coding Standards](coding-standards.md):
 - Use prepared statements for all SQL queries (prevent injection)
 - Use `$ref->{key}` not `$$ref{key}` (Perl Best Practices)
-- APIs, pages, controllers and nodes are Object::Pad classes, most of the rest Moose; a subclass follows its parent
+- Classes are Object::Pad (see `docs/coding-standards.md`)
 - Run `perlcritic` before committing
 
 ### More than one dev site at once
@@ -194,7 +194,7 @@ The database container automatically runs `qareload.pl` to load nodepack and see
 
 ### Backend
 - **Perl** on **Starman/PSGI** (`app.psgi`); **Apache (mpm_event)** runs as a reverse proxy only — mod_perl is gone
-- **Object::Pad** and **Moose** - OOP frameworks for `ecore/Everything/*` (moving from Moose to Object::Pad)
+- **Object::Pad** - classes and roles for `ecore/Everything/*`
 - **MySQL 8.4** - Primary database
 
 ### Frontend

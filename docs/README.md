@@ -11,7 +11,7 @@ Most docs here describe the **current** state of the system or **active/deferred
 ## Getting started & process
 - **[Getting Started Guide](GETTING_STARTED.md)** ⭐ — Dev setup (devbuild, containers, test users), build/test workflow
 - **[Quick Reference](quick-reference.md)** — Common commands, deploy, emergency checklists, log queries
-- **[Coding Standards](coding-standards.md)** — Perl/Moose/JS/React style and conventions
+- **[Coding Standards](coding-standards.md)** — Perl/JS/React style and conventions
 - **[Code Coverage Guide](code-coverage.md)** — Coverage tooling (Devel::Cover + Jest)
 - **[React Testing](react-testing.md)** — Jest + React Testing Library patterns
 - **[Test Coverage Worklist](test-coverage-worklist.md)** — Current Perl/API/jest/Playwright/cron coverage figures, where to add tests next, and the routing-epoch test net

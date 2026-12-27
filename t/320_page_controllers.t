@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 # How the page controllers render and refuse (#4775, #4776).
 #   - one place builds a page: Everything::Controller::render_react_page;
-#   - a controller that turns someone away answers with a redirect or the plain page, never an error;
+#   - a controller that turns someone away answers with the login page, Permission Denied or the plain page, never an error;
 #   - the pure gates with a security role let in the same people on the page, its xml view and
 #     /api/pagestate, and never send the role to the browser.
 use strict;
@@ -30,8 +30,7 @@ my %people = (
     editor    => 'genericeditor',
     admin     => 'root',
 );
-my $denied = $Everything::CONF->permission_denied;
-my $login  = $Everything::CONF->login_location;
+my $login = $Everything::CONF->login_location;
 
 sub get {
     my ( $path, $who ) = @_;
@@ -74,10 +73,10 @@ sub node_id {
     my $user = node_id( 'normaluser1', 'user' );
     for my $who (qw(guest member editor)) {
         my $res = get( "/?node_id=$user&displaytype=editvars", $who );
-        is( $res->code . ' ' . ( $res->header('Location') // '' ), "302 /node/$denied", "editvars: $who gets Permission Denied" );
+        is_deeply( page_data($res)->{contentData}, { type => 'permission_denied' }, "editvars: $who gets Permission Denied" );
+        like( $res->content, qr/<meta name="robots" content="noindex/, '  which search engines leave out' );
         my $page = pagestate( "/api/pagestate?node_id=$user&displaytype=editvars", $who );
-        is( $page->{success}, 0, "  and pagestate refuses" );
-        ok( !$page->{contentData}, '  with no page data' );
+        is_deeply( $page->{contentData}, { type => 'permission_denied' }, '  and from pagestate' );
     }
     is( page_data( get( "/?node_id=$user&displaytype=editvars", 'admin' ) )->{contentData}{type}, 'user_editvars', 'editvars: admin gets the editor' );
 }
@@ -148,11 +147,8 @@ for my $gate (@gates) {
             is( $xml->code, 200, '  and its xml' );
             next;
         }
-        # The node type may already turn them away (shown as Permission Denied), or the role does
-        my $refused = $type eq 'superdoc'
-            ? $res->code == 302 && $res->header('Location') eq "/node/$denied"
-            : ( $page || {} )->{type} eq 'permission_denied';
-        ok( $refused, "$title: $who gets Permission Denied" );
+        # Whether the node type turns them away or the role does
+        is_deeply( $page, { type => 'permission_denied' }, "$title: $who gets Permission Denied" );
         isnt( ( $_->{contentData} || {} )->{type} // '', $payload->{type}, '  and no page data from pagestate' ) for $state, $xml_state;
         is( $xml->code, 403, '  nor its xml' );
     }

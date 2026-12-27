@@ -1,14 +1,16 @@
-package Everything::DataStash;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash;
+
 use namespace::autoclean;
 use JSON;
 
 use Everything::Globals;
 
-has 'interval' => (isa => 'Int', is => 'ro', required => 1, default => 300);
-has 'lengthy' => (isa => 'Int', is => 'ro', default => 0);
-has 'manual' => (isa => 'Int', is => 'ro', default => 0);
+# What each kind says about itself, asked of the class or of an object
+sub interval { return 300 }    # seconds until it's made again
+sub lengthy { return 0 }       # made by the nightly run
+sub manual { return 0 }        # only made by hand
 
 sub generate
 {
@@ -28,7 +30,7 @@ sub current_data
 sub stash_name
 {
   my ($this) = @_;
-  my $name = $this->meta->name;
+  my $name = ref($this) || $this;
   $name =~ s/^Everything::DataStash:://g;
   return $name;
 }
@@ -71,5 +73,4 @@ sub stash_set_updated
   return $this->DB->setNodeParam($this->stash_node,"last_update",$time);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,10 +1,10 @@
-package Everything::DataStash::newwriteups;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash::newwriteups :isa(Everything::DataStash);
+
 use namespace::autoclean;
-extends 'Everything::DataStash';
 
-has '+interval' => (default => 60);
+sub interval { return 60 }
 
 sub generate
 {
@@ -25,6 +25,4 @@ sub generate
   return $this->SUPER::generate($writeups);
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

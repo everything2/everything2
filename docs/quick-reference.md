@@ -292,7 +292,7 @@ npm run test:e2e                    # Playwright end-to-end
 ## 💡 Best Practices
 
 ### Perl
-- **Object::Pad** for APIs, pages, controllers, nodes, roles and new classes; **Moose** under a Moose parent (see coding-standards.md)
+- **Object::Pad** for classes and roles (see coding-standards.md)
 - **Prepared statements** for SQL (or at minimum `quote()`)
 - **Avoid package globals** (use request context)
 - **Test everything** (unit tests for business logic)
@@ -313,7 +313,7 @@ npm run test:e2e                    # Playwright end-to-end
 ## 📚 Learning Resources
 
 ### Perl
-- [Moose Documentation](https://metacpan.org/pod/Moose)
+- [Object::Pad documentation](https://metacpan.org/pod/Object::Pad)
 - [Modern Perl](http://modernperlbooks.com/)
 - [Perl::Critic Policy List](https://metacpan.org/pod/Perl::Critic)
 
@@ -356,7 +356,7 @@ npm run test:e2e                    # Playwright end-to-end
 ## 🎓 Code Review Checklist
 
 - [ ] Tests included and passing
-- [ ] New Perl classes are the same kind as their parent (Object::Pad or Moose)
+- [ ] New Perl classes are Object::Pad
 - [ ] SQL queries use prepared statements or quote()
 - [ ] No secrets in code
 - [ ] Error handling present

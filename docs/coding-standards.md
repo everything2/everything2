@@ -76,12 +76,18 @@ my $id = int($REQUEST->param('node_id') // 0);
 
 New Page/controller code should not read request params at all — URL params are a React concern resolved through `/api/*` endpoints; the API is the validation boundary.
 
-### Classes: Object::Pad and Moose
+### Nodes by name: the exact title
 
-The codebase is moving from Moose to Object::Pad (`docs/orm-migration-plan.md`). The APIs, pages,
-controllers, nodes and their roles are Object::Pad; what's left on Moose is mostly the routers, `Request`,
-the datastashes and the cron classes. **A subclass has to be the same kind
-as its parent**, so follow the parent; for a new class with no parent, use Object::Pad.
+`$DB->getNode('Content Editors', 'usergroup')`, not `'content editors'`. MySQL ignores case, so the other
+spelling finds the node, but the node cache doesn't, so it goes to the database every time (`isEditor` did,
+some 60 queries a page). `t/492` checks the names written in the code.
+
+### Classes: Object::Pad
+
+Every class in `ecore/` that isn't plain Perl is an Object::Pad class (2026-12-27). Moose is still installed,
+because Paws (the AWS library) is built on it, but don't write new classes with it; `t/489` fails if one
+appears. `Everything::NodeBase`, `Everything::Application` and `Everything::Configuration` are plain classes
+holding a hash.
 
 ```perl
 # ✅ GOOD - an API: Object::Pad
@@ -106,21 +112,8 @@ guard NoGuest => qw(give);
 - A constant is a `sub` that returns it, which a subclass can override.
 - A role's methods must be `method`s (its `sub`s don't reach the class), and `$obj->{field}` doesn't work.
 
-```perl
-# ✅ GOOD - Moose class, under a Moose parent
-package Everything::MyModule;
-use Moose;
-
-has 'attribute' => (is => 'ro', isa => 'Str', required => 1);
-
-sub my_method {
-    my ($self) = @_;
-    return $self->attribute;
-}
-
-__PACKAGE__->meta->make_immutable;
-1;
-```
+- An attribute that's worked out when first asked for: `field $x;` and `method x { return $x //= $self->_build_x }`.
+- `new` refuses a name that isn't a `:param` field.
 
 **Avoid:** Old-style blessed references for new code
 

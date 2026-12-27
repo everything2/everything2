@@ -93,8 +93,7 @@ subtest 'outside the Halloween period' => sub {
 };
 
 subtest 'during the Halloween period' => sub {
-    my $was = $Everything::CONF->force_halloween_mode;
-    $Everything::CONF->force_halloween_mode(1);
+    local $Everything::CONF->{force_halloween_mode} = 1;
 
     my $authors = chatter_authors();
     my $author = $authors->{ $wearer->{node_id} };
@@ -106,8 +105,6 @@ subtest 'during the Halloween period' => sub {
 
     my $xml = ticker();
     like($xml, qr/\Q$COSTUME\E/, 'the ticker shows the costume');
-
-    $Everything::CONF->force_halloween_mode($was);
 };
 
 END {

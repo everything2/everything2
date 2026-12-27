@@ -1,0 +1,18 @@
+[
+  ["other text", "<p><e2link title=\"Foo\">bar</e2link></p>", "<p>[Foo|bar]</p>"],
+  ["the same text", "<e2link title=\"Foo\">Foo</e2link>", "[Foo]"],
+  ["no text", "<e2link title=\"Foo\"></e2link>", "[Foo]"],
+  ["no title", "<e2link>Foo</e2link>", "[Foo]"],
+  ["neither", "a<e2link></e2link>b", "ab"],
+  ["all italic", "<e2link title=\"Age of Sail\"><em>Age of Sail</em></e2link><em>, seamen</em>", "[Age of Sail|<em>Age of Sail</em>]<em>, seamen</em>"],
+  ["partly bold", "<e2link title=\"Foo\">a <strong>bold</strong> word</e2link>", "[Foo|a <strong>bold</strong> word]"],
+  ["bold, italic and an address", "<e2link title=\"https://example.com/x\"><strong> <u>The Fall</u></strong></e2link>", "[https://example.com/x|<strong> <u>The Fall</u></strong>]"],
+  ["no title, italic", "<e2link><em>Foo</em></e2link>", "[Foo|<em>Foo</em>]"],
+  ["brackets in the text", "<e2link title=\"Foo\">[bar] </e2link>", "[Foo|&#91;bar&#93; ]"],
+  ["half a pair in it", "<e2link title=\"Foo\">[bar</e2link>] z", "[Foo|&#91;bar]] z"],
+  ["a typed title", "<e2link title=\"gate[user]\">gate[user]</e2link>", "[gate[user]]"],
+  ["two in a row", "<e2link title=\"A\">a</e2link><e2link title=\"B\"><em>b</em></e2link>", "[A|a][B|<em>b</em>]"],
+  ["over two lines", "<e2link title=\"A\">a\nb</e2link>", "[A|a\nb]"],
+  ["an escaped title", "<e2link title=\"Tom &amp; Jerry\">them</e2link>", "[Tom &amp; Jerry|them]"],
+  ["none", "<p>[Foo|bar] and <em>[Baz]</em></p>", "<p>[Foo|bar] and <em>[Baz]</em></p>"]
+]

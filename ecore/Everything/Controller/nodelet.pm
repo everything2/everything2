@@ -19,7 +19,7 @@ sub display {
     my $node_data = $node->NODEDATA;
 
     my $permission = $self->check_permission($REQUEST, $node);
-    return $self->refuse($permission) unless $permission->allowed;
+    return $self->refuse($REQUEST, $permission) unless $permission->allowed;
 
     # Get nodelet data
     my $nodelet_data = $node->json_display($user);

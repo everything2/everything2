@@ -64,7 +64,7 @@ SKIP: {
 SKIP: {
     my $webster = $DB->getNode('Webster 1913', 'user');
     my $root    = $DB->getNode('root', 'user');
-    skip 'Webster/root not present', 5 unless ($webster && $root);
+    skip 'Webster/root not present', 8 unless ($webster && $root);
     my $target  = TestSeed::make_user($DB, $APP, label => 'webbybless', GP => 10);
     my $karma_before = $target->{karma} // 0;   # a scalar: the cached node is updated in place
 
@@ -78,6 +78,15 @@ SKIP: {
     my $after = $DB->getNodeById($target->{node_id}, 'force');
     is($after->{karma}, $karma_before + 1, 'karma +1');
     is($after->{GP}, 13, 'GP +3');
+
+    # Ten at a time, and not yourself
+    $r = $api->bless_users(MockRequest->new(is_editor_flag => 1, nodedata => $root,
+        postdata => {blessings => [map { {user => $target->{title}} } 1 .. 11]}));
+    is("$r->[1]{success} $r->[1]{error}", '0 You can thank up to 10 users at a time', 'eleven at once are too many');
+    $r = $api->bless_users(MockRequest->new(is_editor_flag => 1, nodedata => $target, node_id => $target->{node_id},
+        postdata => {blessings => [{user => $target->{title}}]}));
+    is($r->[1]{results}[0]{error}, "You can't bless yourself", 'an editor thanks other people');
+    is($DB->getNodeById($target->{node_id}, 'force')->{GP}, 13, 'and neither gave anyone GP');
 }
 
 END { TestSeed::cleanup($DB) }

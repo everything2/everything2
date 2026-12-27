@@ -1,6 +1,7 @@
-package Everything::HTMLShell;
+use Object::Pad;
 
-use Moose;
+class Everything::HTMLShell;
+
 use Everything::Globals;
 
 use JSON::MaybeXS qw(encode_json);
@@ -8,46 +9,49 @@ use HTML::Entities qw(encode_entities decode_entities);
 use Everything::PageMetadata;
 
 # Core page data
-has 'node' => (is => 'ro', required => 1);
-has 'REQUEST' => (is => 'ro', required => 1);
-has 'e2_json' => (is => 'ro', required => 1);
+field $node :param :reader;
+field $REQUEST :param :reader;
+field $e2_json :param :reader;
 
 # Stylesheets
-has 'basesheet' => (is => 'ro', required => 1);
-has 'zensheet' => (is => 'ro', required => 1);
-has 'printsheet' => (is => 'ro', required => 1);
-has 'customstyle' => (is => 'ro', default => '');
+field $basesheet :param :reader;
+field $zensheet :param :reader;
+field $printsheet :param :reader;
+field $customstyle :param :reader = '';
 
 # URLs and assets
-has 'canonical_url' => (is => 'ro', required => 1);
-has 'react_bundle' => (is => 'ro', required => 1);
-has 'favicon' => (is => 'ro', required => 1);
+field $canonical_url :param :reader;
+field $react_bundle :param :reader;
+field $favicon :param :reader;
 
 # Optional base href (for guest users)
-has 'basehref' => (is => 'ro', default => '');
+field $basehref :param :reader = '';
 
 # Nonce for the script tags below (see Everything::Router::script_policy)
-has 'script_nonce' => (is => 'ro', default => '');
+field $script_nonce :param :reader = '';
 
 # SEO meta
-has 'metadescription' => (is => 'ro', required => 1);
-has 'meta_robots_index' => (is => 'ro', default => 'index');
-has 'meta_robots_follow' => (is => 'ro', default => 'follow');
+field $metadescription :param :reader;
+field $meta_robots_index :param :reader = 'index';
+field $meta_robots_follow :param :reader = 'follow';
 
 # Atom feed
-has 'atom_feed_title' => (is => 'ro', default => 'Everything2 New Writeups');
-has 'atom_feed_url' => (is => 'ro', default => '/node/ticker/New+Writeups+Atom+Feed');
+field $atom_feed_title :param :reader = 'Everything2 New Writeups';
+field $atom_feed_url :param :reader = '/node/ticker/New+Writeups+Atom+Feed';
 
 # Body class
-has 'body_class' => (is => 'ro', required => 1);
+field $body_class :param :reader;
 
 # Computed/lazy attributes
-has 'pagetitle' => (is => 'ro', lazy => 1, builder => '_build_pagetitle');
-has 'friendly_pagetype' => (is => 'ro', lazy => 1, builder => '_build_friendly_pagetype');
+field $pagetitle :param = undef;
+method pagetitle { return $pagetitle //= $self->_build_pagetitle }
+field $friendly_pagetype :param = undef;
+method friendly_pagetype { return $friendly_pagetype //= $self->_build_friendly_pagetype }
 
 # The single metadata producer (og / JSON-LD / the e2 `meta` key the React app reads).
 # HTMLShell renders FROM it so the server <head> and the client-set <head> never diverge.
-has 'page_metadata' => (is => 'ro', lazy => 1, builder => '_build_page_metadata');
+field $page_metadata :param = undef;
+method page_metadata { return $page_metadata //= $self->_build_page_metadata }
 
 sub _build_page_metadata {
     my ($self) = @_;
@@ -257,5 +261,4 @@ sub _render_body {
     return $html;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,10 +1,10 @@
-package Everything::DataStash::reviewdrafts;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::DataStash';
+class Everything::DataStash::reviewdrafts :isa(Everything::DataStash);
+
 use namespace::autoclean;
 
-has '+interval' => (default => 60);
+sub interval { return 60 }
 
 # Number of drafts to expose to the For Review nodelet. The nodelet renders a
 # compact table in the sidebar; older drafts are still reachable via the full
@@ -55,6 +55,4 @@ sub generate
   return $this->SUPER::generate($cuss->fetchall_arrayref({}));
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

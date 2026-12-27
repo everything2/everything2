@@ -114,12 +114,15 @@ sub list {
     my $friend_str = join(',', map { int($_) } @friend_ids);
 
     # --- Step 3: writeups those friends cooled that the target hasn't (shared) ---
+    # What at least two of them cooled is worked out first, and only that is checked against the target.
     my $rec_set = $DB->sqlSelectMany(
-        'COUNT(coolwriteups_id) as coolcount, coolwriteups_id', 'coolwriteups',
-        "(SELECT COUNT(*) FROM coolwriteups AS c1 WHERE c1.coolwriteups_id = coolwriteups.coolwriteups_id AND c1.cooledby_user = $target_user_id) = 0 " .
-        "AND (SELECT author_user FROM node WHERE node_id = coolwriteups_id) != $target_user_id " .
-        "AND cooledby_user IN ($friend_str)",
-        "GROUP BY coolwriteups_id HAVING coolcount > 1 ORDER BY coolcount DESC LIMIT 300"
+        'theirs.coolcount, theirs.coolwriteups_id',
+        "(SELECT COUNT(*) AS coolcount, coolwriteups_id FROM coolwriteups WHERE cooledby_user IN ($friend_str)
+            GROUP BY coolwriteups_id HAVING coolcount > 1) theirs
+            JOIN node ON node.node_id = theirs.coolwriteups_id
+            LEFT JOIN coolwriteups already ON already.coolwriteups_id = theirs.coolwriteups_id AND already.cooledby_user = $target_user_id",
+        "already.coolwriteups_id IS NULL AND node.author_user != $target_user_id",
+        'ORDER BY theirs.coolcount DESC LIMIT 300'
     );
 
     my @recommendations;

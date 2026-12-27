@@ -3,7 +3,6 @@ use Object::Pad;
 class Everything::Controller::draft :isa(Everything::Controller);
 
 use namespace::autoclean;
-use Everything::PermissionResult::PermissionDenied;
 
 # Controller for draft nodes
 # Builds React data for draft display, similar to writeup controller.
@@ -17,7 +16,7 @@ sub display {
     my $APP = $self->APP;
 
     # Whoever can't see it was turned away before this (the page and /api/pagestate show search results)
-    return $self->refuse(Everything::PermissionResult::PermissionDenied->new)
+    return $self->refuse($REQUEST)
         unless $APP->canSeeDraft($user->NODEDATA, $node->NODEDATA);
 
     # Build draft data similar to writeup display

@@ -17,7 +17,7 @@ sub display {
 
     # Only gods can view datastash details
     unless ($APP->isAdmin($user->NODEDATA)) {
-        return $self->refuse;
+        return $self->refuse($REQUEST);
     }
 
     my $node_data = $node->NODEDATA;

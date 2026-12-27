@@ -21,12 +21,11 @@ initEverything('development-docker');
 
 # Keeps the result here instead of writing it to the cron tables
 {
-    package Local::CronState;
-    use Moose;
-    extends 'Everything::Cron::State';
-    has 'result' => ( is => 'rw' );
-    sub mark_started  { return; }
-    sub mark_finished { my ( $self, $name, $result ) = @_; $self->result($result); return; }
+    use Object::Pad;
+    class Local::CronState :isa(Everything::Cron::State);
+    field $result :reader;
+    method mark_started  { return; }
+    method mark_finished { ( undef, $result ) = @_; return; }
 }
 
 my $state  = Local::CronState->new;

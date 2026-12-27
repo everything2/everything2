@@ -1,10 +1,10 @@
-package Everything::Preference::String;
+use Object::Pad;
 
-use Moose;
+class Everything::Preference::String :isa(Everything::Preference);
+
 use namespace::autoclean;
-extends 'Everything::Preference';
 
-has 'allowed_values' => (isa => 'REGEXP', is => 'ro');
+field $allowed_values :param :reader;    # a pattern they match
 
 sub validate
 {
@@ -20,5 +20,4 @@ sub should_delete
   return ($value eq "" or $value =~ /^\s+$/);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

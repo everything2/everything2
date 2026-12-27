@@ -106,35 +106,28 @@ sub _list_tomb {
     my ($self) = @_;
     my $DB = $self->DB;
 
-    my $csr = $DB->sqlSelectMany('title, type_nodetype, author_user, killa_user, node_id', 'tomb');
+    my $csr = $DB->sqlSelectMany(
+        'tomb.title, tomb.type_nodetype, tomb.author_user, tomb.killa_user, tomb.node_id,
+            type.title AS type_title, author.title AS author_title, killa.title AS killa_title',
+        'tomb LEFT JOIN node type ON type.node_id = tomb.type_nodetype
+            LEFT JOIN node author ON author.node_id = tomb.author_user
+            LEFT JOIN node killa ON killa.node_id = tomb.killa_user');
 
     my @items = ();
     while (my $N = $csr->fetchrow_hashref()) {
         my $killa = $N->{killa_user};
         $killa = 0 if $killa == -1;
-
         my $author_id = $N->{author_user};
-        my $author_title = undef;
-        if ($author_id != -1) {
-            my $author = $DB->getNodeById($author_id);
-            $author_title = $author ? $author->{title} : undef;
-        }
-
-        my $type = $DB->getNodeById($N->{type_nodetype}, 'light');
-        my $type_title = $type ? $type->{title} : 'unknown';
-
-        my $killa_user = $killa ? $DB->getNodeById($killa) : undef;
-        my $killa_title = $killa_user ? $killa_user->{title} : undef;
 
         push @items, {
             node_id       => int($N->{node_id}),
             title         => $N->{title},
             type_id       => int($N->{type_nodetype}),
-            type_title    => $type_title,
+            type_title    => $N->{type_title} // 'unknown',
             author_id     => $author_id == -1 ? undef : int($author_id),
-            author_title  => $author_title,
+            author_title  => $N->{author_title},
             killa_id      => $killa ? int($killa) : undef,
-            killa_title   => $killa_title
+            killa_title   => $N->{killa_title}
         };
     }
     $csr->finish;

@@ -23,7 +23,7 @@ sub display
 
   my $page = $self->page_class($node);
   my $permission = $page->check_permission($REQUEST, $node);
-  return $self->refuse($permission) unless $permission->allowed;
+  return $self->refuse($REQUEST, $permission) unless $permission->allowed;
 
   # A page that answers for itself (a feed, a redirect) returns the whole response
   my $output = $page->display($REQUEST, $node);

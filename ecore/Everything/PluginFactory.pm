@@ -1,21 +1,18 @@
-package Everything::PluginFactory;
+use Object::Pad;
 
-use Moose;
+class Everything::PluginFactory;
+
 use namespace::autoclean;
 use Try::Tiny;
 use Module::Runtime qw(use_module);
 
-has 'PLUGINCLASS' => (isa => 'Str', required => 1, is => 'ro');
-has 'plugins' => (isa => 'HashRef', is => 'rw', builder => "_build_plugins");
-has 'errors' => (isa => 'HashRef', is => 'rw', default => sub { {} });
+field $PLUGINCLASS :param :reader;
+field $errors :reader = {};    # class => why it didn't compile
+field $plugins :reader;        # name => class
 
-around 'BUILDARGS' => sub
-{
-  my $orig = shift;
-  my $class = shift;
+sub BUILDARGS { my ($class, $plugin_class) = @_; return (PLUGINCLASS => $plugin_class) }
 
-  $class->$orig(PLUGINCLASS => $_[0]);
-};
+ADJUST { $plugins = $self->_build_plugins }
 
 sub error_string
 {
@@ -81,5 +78,4 @@ sub all
   return [keys %{$self->plugins}];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

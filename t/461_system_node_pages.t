@@ -63,8 +63,7 @@ subtest 'nobody turned away is told what is inside' => sub {
     for my $type (sort keys %secret) {
         for my $name (grep { my $n = $_; !grep { $_ eq $n } split / /, $READ_BY{$type} } qw(guest member developer editor)) {
             my $got = $t->data($name, $node{$type});
-            ok(($got->{type} // '') eq 'permission_denied' || ($got->{redirect} // '') eq '/node/' . $Everything::CONF->permission_denied,
-                "$type: a $name gets Permission Denied") or diag explain $got;
+            is($got->{type}, 'permission_denied', "$type: a $name gets Permission Denied") or diag explain $got;
             unlike(encode_json($got), qr/\Q$secret{$type}\E/, 'and none of it');
         }
     }

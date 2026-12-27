@@ -1,6 +1,7 @@
-package Everything::Cron::State;
+use Object::Pad;
 
-use Moose;
+class Everything::Cron::State;
+
 use namespace::autoclean;
 use Sys::Hostname ();
 
@@ -26,7 +27,9 @@ sub OUTPUT_TAIL_MAX { return 2000 }    # bound last_output_tail to the column wi
 
 # Which task/container this process is — for observability and the "current
 # leader" field. ECS/Docker set HOSTNAME to the container id; fall back to uname.
-has 'host' => ( isa => 'Str', is => 'ro', lazy => 1, builder => '_build_host' );
+field $host;
+
+method host { return $host //= _build_host() }
 
 sub _build_host {
     return $ENV{HOSTNAME} || Sys::Hostname::hostname() || 'unknown';
@@ -154,5 +157,4 @@ sub snapshot {
     };
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -147,7 +147,7 @@ const WriteupsByType = () => {
                     ) : (
                       <span className="writeups-by-type__muted">{wu.title}</span>
                     )}
-                    <span className="writeups-by-type__type-tag">({wu.writeup_type})</span>
+                    <span className="writeups-by-type__type-tag">{wu.writeup_type && `(${wu.writeup_type})`}</span>
                   </td>
                   <td className={tdClass(idx % 2 === 1)}>
                     {wu.author ? (

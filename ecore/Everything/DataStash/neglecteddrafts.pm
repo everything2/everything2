@@ -1,10 +1,10 @@
-package Everything::DataStash::neglecteddrafts;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::DataStash';
+class Everything::DataStash::neglecteddrafts :isa(Everything::DataStash);
+
 use namespace::autoclean;
 
-has '+interval' => (default => 60);
+sub interval { return 60 }
 
 sub generate
 {
@@ -75,7 +75,6 @@ sub generate
     }
   ];
 
-
   my $output = {};
 
   foreach my $params (@$parameters)
@@ -109,6 +108,4 @@ sub generate
   return $this->SUPER::generate($output);
 }
 
-
-__PACKAGE__->meta->make_immutable;
 1;

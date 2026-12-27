@@ -195,9 +195,11 @@ test.describe('Reset password -> Confirm password (#4335 / #4475)', () => {
     // the "get a new one" renewal points at the Reset password page (not Sign up) for a reset link
     await expect(page.getByRole('link', { name: /get a new one/i })).toBeVisible();
 
-    // #4475: the account must still exist afterward (no GET-nuke). The reset helper only
-    // emits a link if the user is still present.
-    const rerun = resetTokenParts(uname, 'newpass456');
-    expect(rerun, 'account still exists after expired link').toBeTruthy();
+    // #4475: the account must still exist afterward (no GET-nuke).
+    const found = execSync(
+      `docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e 'initEverything("everything"); print $DB->getNode(shift, "user") ? "yes" : "no"' ${uname}`,
+      { encoding: 'utf8' }
+    );
+    expect(found.trim(), 'account still exists after expired link').toBe('yes');
   });
 });

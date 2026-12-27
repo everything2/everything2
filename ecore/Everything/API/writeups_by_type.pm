@@ -45,14 +45,17 @@ sub list {
     my ($chosen) = grep { $_->{value} == $wuType } @type_options;
     $wuType = 0 unless $chosen;
 
-    # $wuType/$offset/$count are abs(int(...)) -> injection-safe to interpolate into the LIMIT/WHERE.
-    my $where  = $wuType ? "wrtype_writeuptype = $wuType" : '';
+    # Find the page's writeups in the index first, then look up only those. Joining before the limit read
+    # every writeup up to the page asked for. All three values are integers.
+    my $where  = $wuType ? "WHERE wrtype_writeuptype = $wuType" : '';
     my $offset = $page * $count;
     my $sth = $DB->sqlSelectMany(
         'node.node_id, writeup_id, parent_e2node, publishtime, node.author_user, node.title, type.title AS type_title',
-        'writeup JOIN node ON writeup_id = node.node_id JOIN node type ON type.node_id = writeup.wrtype_writeuptype',
-        $where,
-        "ORDER BY publishtime DESC LIMIT $offset, $count"
+        "(SELECT writeup_id FROM writeup $where ORDER BY publishtime DESC, writeup_id DESC LIMIT $offset, $count) page
+            JOIN writeup USING (writeup_id) JOIN node ON writeup_id = node.node_id
+            LEFT JOIN node type ON type.node_id = writeup.wrtype_writeuptype",
+        '',
+        'ORDER BY publishtime DESC, writeup_id DESC'
     );
 
     my @writeups;
@@ -62,7 +65,7 @@ sub list {
         push @writeups, {
             node_id      => int($row->{node_id}),
             title        => $row->{title},
-            writeup_type => $row->{type_title},
+            writeup_type => $row->{type_title} // '',
             publishtime  => $row->{publishtime},
             author => $author ? { node_id => int($author->{node_id}), title => $author->{title} } : undef,
             parent => $parent ? { node_id => int($parent->{node_id}), title => $parent->{title} } : undef,

@@ -1,12 +1,12 @@
-package Everything::DataStash::bestrecentnodes;
+use Object::Pad;
 
-use Moose;
+class Everything::DataStash::bestrecentnodes :isa(Everything::DataStash);
+
 use namespace::autoclean;
-extends 'Everything::DataStash';
 
 # Run daily (86400 seconds = 24 hours)
-has '+interval' => (default => 86400);
-has '+lengthy' => (default => 1);
+sub interval { return 86400 }
+sub lengthy { return 1 }
 
 sub generate
 {
@@ -99,5 +99,4 @@ sub generate
   return $this->SUPER::generate(\@results);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

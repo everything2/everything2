@@ -12,6 +12,17 @@ sub routes {
     };
 }
 
+my $MINUTES_BETWEEN_LINKS = 5;
+
+# How long until this account can be sent another link; 0 if it can now
+sub _minutes_to_wait {
+    my ($self, $user) = @_;
+    my $seconds = $self->DB->sqlSelect("$MINUTES_BETWEEN_LINKS * 60 - TIMESTAMPDIFF(SECOND, seclog_time, NOW())", 'seclog',
+        'seclog_user=' . int($user->{node_id}) . ' AND seclog_event=' . SECLOG_ACCOUNT_LINK_REQUEST, 'ORDER BY seclog_id DESC LIMIT 1');
+    return 0 if !$seconds || $seconds <= 0;
+    return int(($seconds + 59) / 60);
+}
+
 sub reset_request {
     my ($self, $REQUEST) = @_;
 
@@ -51,6 +62,29 @@ sub reset_request {
     # Guest User is not an account anyone can take over by setting a password.
     return [$self->HTTP_OK, {success => 0, error => 'Unknown user or email address'}]
         if $user->{node_id} == $self->CONF->guest_user;
+
+    # One link per account every few minutes, and one request for it at a time. The security log has the
+    # time of the last link.
+    my $dbh  = $DB->getDatabaseHandle;
+    my $lock = "account-link-$user->{node_id}";
+    my ($got) = $dbh->selectrow_array('SELECT GET_LOCK(?, 0)', undef, $lock);
+    my $wait  = $got ? $self->_minutes_to_wait($user) : $MINUTES_BETWEEN_LINKS;
+    my $answer = $wait ? undef : eval { $self->_send_link($user, $password) };
+    my $problem = $@;
+    $dbh->do('SELECT RELEASE_LOCK(?)', undef, $lock) if $got;
+    return $answer if $answer;
+    die $problem if !$wait;
+
+    return [$self->HTTP_OK, {success => 0, error => "A link was sent to this account's email address a moment ago. "
+        . 'It works with the password you entered then. If it hasn\'t arrived, you can ask for another in '
+        . ($wait == 1 ? 'a minute.' : "$wait minutes.")}];
+}
+
+# Emails the account its link. It takes effect, with this password, when they follow it.
+sub _send_link {
+    my ($self, $user, $password) = @_;
+    my $APP = $self->APP;
+    my $DB = $self->DB;
 
     # Reset tokens are derived from the salt, so a pre-salt account gets its migrated form
     # first (never a hash of its stored value as if that were a password, which for an

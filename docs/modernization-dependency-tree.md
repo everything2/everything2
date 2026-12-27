@@ -222,7 +222,7 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
   - ✅ #4272 — security-log decoupling.
   - ⬜ #4301 — API-wide CSRF guard (belt-and-suspenders Origin/header check). Baseline browser headers + report-only script policy shipped separately (#4858).
   - ⬜ #4257 — structural PageState split · #4129 — mod_rewrite title hacks · #4355 — login-sensitive pages redirect-to-login.
-  - 🔶 #4498 / #4463 — permission consolidation: `Everything::Security` says who each permission lets in, and API handlers name theirs with `guard` (2026-12-27). Left: the inline checks, and refusals shown on the page instead of a redirect.
+  - ✅ #4498 · 🔶 #4463 — permission consolidation: `Everything::Security` says who each permission lets in, and API handlers name theirs with `guard` (2026-12-27). A page someone may not see shows Permission Denied at its own address. Left: the checks still written out in API handlers.
   - ✅ #4775 one `render_react_page` helper · ✅ #4776 per-entry security role in PureGates · ✅ #4781 display strings moved into React · ✅ #4789 Voting/Experience System page and 27 others read their URL in React · #4779 mutation tests for render-only Documents.
   - ⬜ Client router itself — no issue yet; the groundwork is in the roadmap's Wave 1.
 - #11 — normalize `user.imgsrc` path (drop `images/userimages/` prefix) *(homenode-images cluster)*

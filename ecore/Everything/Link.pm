@@ -1,40 +1,21 @@
-package Everything::Link;
+use Object::Pad;
 
-use Moose;
+class Everything::Link;
 
 use Everything::Globals;
 
-has 'LINKDATA' => (isa => 'HashRef', is => 'ro', required => 1);
+# A row of the links table, and the nodes it names
 
-has 'to' => (isa => 'Everything::Node', is => 'ro', lazy => 1, builder => '_build_to');
-has 'from' => (isa => 'Everything::Node', is => 'ro', lazy => 1, builder => '_build_from');
-has 'linktype' => (isa => 'Everything::Node', is => 'ro', lazy => 1, builder => '_build_linktype');
+field $LINKDATA :param :reader;
+field $to;
+field $from;
+field $linktype;
 
-around 'BUILDARGS' => sub {
-  my $orig = shift;
-  my $class = shift;
-  my $LINKDATA = shift;
+sub BUILDARGS { my ($class, $row) = @_; return (LINKDATA => $row) }
 
-  return $class->$orig("LINKDATA" => $LINKDATA);
-};
-
-sub _build_to
-{
-  my ($self) = @_;
-  return $self->APP->node_by_id($self->LINKDATA->{to_node});
-}
-
-sub _build_from
-{
-  my ($self) = @_;
-  return $self->APP->node_by_id($self->LINKDATA->{from_node});
-}
-
-sub _build_linktype
-{
-  my ($self) = @_;
-  return $self->APP->node_by_id($self->LINKDATA->{linktype});
-}
+method to { return $to //= $self->APP->node_by_id($LINKDATA->{to_node}) }
+method from { return $from //= $self->APP->node_by_id($LINKDATA->{from_node}) }
+method linktype { return $linktype //= $self->APP->node_by_id($LINKDATA->{linktype}) }
 
 sub food
 {
@@ -48,5 +29,4 @@ sub hits
   return $self->LINKDATA->{hits};
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

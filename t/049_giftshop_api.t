@@ -453,7 +453,7 @@ subtest "Set topic - success returns newTopic" => sub {
   plan tests => 4;
 
   # Save original room topic for restoration
-  my $settingsnode = $DB->getNode('Room topics', 'setting');
+  my $settingsnode = $DB->getNode('Room Topics', 'setting');
   my $original_topics = $APP->getVars($settingsnode);
   my $original_topic = $original_topics->{0};
 

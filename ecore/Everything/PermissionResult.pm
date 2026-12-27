@@ -1,12 +1,10 @@
-package Everything::PermissionResult;
+use Object::Pad;
 
-use Moose;
+class Everything::PermissionResult;
 
-use Everything::Globals;
-use Everything::HTTP;
+# Whether someone may see a page and, if they may not, where to send them instead ('' is nowhere:
+# Everything::Controller::refuse shows them Permission Denied)
+sub allowed { return 1 }
+sub redirect { return '' }
 
-has allowed => (default => '1', is => 'ro');
-has redirect => (default => '', is => 'ro');
-
-__PACKAGE__->meta->make_immutable();
 1;
