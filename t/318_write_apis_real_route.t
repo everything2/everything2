@@ -154,6 +154,13 @@ subtest 'e2node tools' => sub {
     is($field->('firmlink_note_text', 'firmlink_note', "from_node=$from AND to_node=$to"), 'see also', '... with its note');
     is_deeply([ map { [ @$_{qw(node_id title note_text)} ] } @{ $APP->node_by_id($from)->json_display($APP->node_by_id($editor))->{firmlinks} || [] } ],
         [ [ $to, "$stamp tools to", 'see also' ] ], '... and the page has both');
+    my $second = $make->('tools again', 'e2node', $root);
+    is($route->post($editor, "/api/e2node/$from/firmlink", { to_node => "$stamp tools again" })->{success}, 1, 'a second one, without a note');
+    for my $reader (undef, $alice) {
+        my $header = $route->get($reader, "/api/pagestate?node_id=$from")->{pageheader};
+        is_deeply([ map { [ @$_{qw(title note)} ] } @{ $header->{firmlinks} || [] } ],
+            [ [ "$stamp tools again", '' ], [ "$stamp tools to", 'see also' ] ], ($reader ? 'members' : 'guests') . ' see both under "See also", by title, with the note');
+    }
     like($route->post($editor, "/api/e2node/$from/firmlink", { to_node => "$stamp tools to" })->{error}, qr/already exists/, 'once');
     like($route->post($editor, "/api/e2node/$from/firmlink", { to_node => "$stamp tools from" })->{error}, qr/itself/, 'not to itself');
 

@@ -70,14 +70,14 @@ The whole point: **a key's tier is the cache it belongs in.** `@CHROME_KEYS` fus
 | `nodeCategories` | per-node | |
 | `usergroupData` | per-node (viewed usergroup) | |
 | `noteletData` | per-node | |
-| `pageheader` | `buildPageheaderData($NODE)` | ⚠ declared CHROME, is per-node |
+| `pageheader` | `buildPageheaderData($NODE)` | built for every page, for guests too |
 | `quickRefSearchTerm` | `$NODE->{title}` / search query | ⚠ declared CHROME, is per-node |
 | `reactPageMode` | `\1` iff document-type | ⚠ declared CHROME; **≡ `contentData != null`** — redundant, delete candidate |
 
 ## Misclassifications in `@CHROME_KEYS` (the keys that "lie")
 These sit in the cacheable-chrome partition but are **not node-invariant**, so caching them generically serves the wrong page's value. Latent today only because the guest stash builds with `node => guest_node` and these are empty/overridden on the node-API render path — but they **break the moment we cache chrome for document types** (the front page):
 
-- `pageheader` — `buildPageheaderData($NODE)` → per-node
+- ~~`pageheader`~~ → per-node; in `@CONTENT_KEYS` since #5048. While it was filed as chrome, guests' pages had an empty header
 - `quickRefSearchTerm` — `$NODE->{title}` → per-node
 - `reactPageMode` — node-type-derived, always `\1` when present → **redundant** with `contentData`
 - `masterControl` — per-node data (node notes / nuke toolset / admin-search-for-this-node) under a per-role gate → per-node, not chrome

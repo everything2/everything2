@@ -37,9 +37,12 @@ $gc->generate;
 my $cache = $gc->current_chrome;
 ok( $cache, 'guestchrome cache present for current build (recursion guard held)' );
 
-for my $spec ( [ 'tomato', 'e2node' ], [ 'Content Editors', 'usergroup' ], [ 'root', 'user' ] ) {
+my $writeup = $DB->getNodeById( $DB->sqlSelect( 'writeup_id', 'writeup JOIN node ON node_id = parent_e2node', '1=1 LIMIT 1' ) );
+ok( $writeup, 'there is a writeup to look at' );
+
+for my $spec ( [ 'tomato', 'e2node' ], [ $writeup->{title}, 'writeup' ], [ 'Content Editors', 'usergroup' ], [ 'root', 'user' ] ) {
     my ( $title, $type ) = @$spec;
-    my $NODE = $DB->getNode( $title, $type );
+    my $NODE = $type eq 'writeup' ? $writeup : $DB->getNode( $title, $type );
     next unless $NODE;
     my $req = Everything::Request->new(
         user => $APP->node_by_id( $guest->{node_id} ),
@@ -49,9 +52,12 @@ for my $spec ( [ 'tomato', 'e2node' ], [ 'Content Editors', 'usergroup' ], [ 'ro
     my $hyd  = $APP->buildNodeInfoStructure( $NODE, $guest, $gvars, $req->cgi, $req );
 
     # CONTENT (per-node) -- must match a fresh full build exactly (deterministic).
-    for my $k (qw(node_id title nodetype node)) {
+    for my $k (qw(node_id title nodetype node pageheader)) {
         is( $j->encode( $hyd->{$k} ), $j->encode( $full->{$k} ), "$type: content '$k' matches fresh build" );
     }
+
+    is( $hyd->{pageheader}{parentLink}{node_id}, $writeup->{parent_e2node}, 'writeup: the header links to its e2node' )
+        if $type eq 'writeup';
 
     # CHROME -- served verbatim from the cache snapshot (not a fresh build, since feeds rotate).
     my %hyd_chrome = map { $_ => $hyd->{$_} } keys %$cache;

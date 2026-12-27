@@ -24,6 +24,12 @@ describe('PageHeader', () => {
     expect(container.querySelector('.page-header__title-row')).not.toHaveClass('page-header__title-row--draft')
   })
 
+  it('shows the note after a "See also" link that has one', () => {
+    const firmlinks = [{ node_id: 1, title: 'Java', note: 'for the coffee drink' }, { node_id: 2, title: 'tea', note: '' }]
+    const { container } = render(<PageHeader node={node} pageheader={{ firmlinks }} />)
+    expect(container.querySelector('#firmlink')).toHaveTextContent('See also: Java for the coffee drink, tea')
+  })
+
   describe('who created an e2node (hideauthore2node, #4733)', () => {
     it('shows "created by" with a link to the creator', () => {
       const { container } = render(<PageHeader node={node} pageheader={pageheader} />)

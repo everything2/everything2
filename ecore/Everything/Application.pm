@@ -7893,9 +7893,9 @@ sub buildOtherUsersData
 
 # Build the small per-node CONTENT keys for the guest fast-path (#4371) -- the part that
 # varies by node. Matches exactly what buildNodeInfoStructure produces for a guest on a
-# non-React node (node_id/title/nodetype + the node sub-hash); the chrome comes from cache.
+# non-React node (node_id/title/nodetype, the node sub-hash and the page header); the chrome comes from cache.
 sub _build_guest_content {
-  my ($this, $e2, $NODE) = @_;
+  my ($this, $e2, $NODE, $USER) = @_;
   $e2->{node_id}  = $$NODE{node_id};
   $e2->{title}    = $$NODE{title};
   $e2->{nodetype} = $NODE->{type}->{title};
@@ -7906,6 +7906,7 @@ sub _build_guest_content {
     createtime   => $this->convertDateToEpoch($NODE->{createtime}),
     can_bookmark => $this->can_bookmark($NODE) ? \1 : \0,
   };
+  $e2->{pageheader} = $this->buildPageheaderData($NODE, $USER);
   return;
 }
 
@@ -7933,7 +7934,7 @@ sub buildNodeInfoStructure
       my $e2 = { %$chrome };
       # Returns the cached chrome + per-node content, untyped: int-key coercion is done
       # client-side now (react/utils/normalizeE2 at ingestion, #4381 interim / undo #4383).
-      $this->_build_guest_content($e2, $NODE);
+      $this->_build_guest_content($e2, $NODE, $USER);
       return $e2;
     }
   }
@@ -8470,7 +8471,7 @@ sub buildNodeInfoStructure
 
   # Pageheader data - for React to render the page header section
   # This includes: createdby, parent link (writeups), firmlinks, "is also a"
-  $e2->{pageheader} = $this->buildPageheaderData($NODE, $USER, $user_node);
+  $e2->{pageheader} = $this->buildPageheaderData($NODE, $USER);
 
   # Global reCAPTCHA config for the guest signup modal (AuthModal). Assembly moved to
   # Everything::PageState::_build_recaptcha (#4367, #4257 Phase 2b). Gate stays here.
@@ -8488,7 +8489,7 @@ sub buildNodeInfoStructure
 
 sub buildPageheaderData
 {
-  my ($this, $NODE, $USER, $user_node) = @_;
+  my ($this, $NODE, $USER) = @_;
 
   my $data = {};
   my $ntypet = $NODE->{type}->{title};
@@ -8546,9 +8547,10 @@ sub buildPageheaderData
     if ($firmlink_type) {
       my $firmlink_id = $firmlink_type->{node_id};
       my $csr = $this->{db}->sqlSelectMany(
-        'to_node, food',
-        'links',
-        "from_node=$target_node->{node_id} AND linktype=$firmlink_id"
+        'links.to_node, note.firmlink_note_text',
+        'links LEFT JOIN firmlink_note AS note
+          ON note.from_node = links.from_node AND note.to_node = links.to_node',
+        "links.from_node=$target_node->{node_id} AND links.linktype=$firmlink_id"
       );
 
       my @firmlinks = ();
@@ -8558,12 +8560,12 @@ sub buildPageheaderData
           push @firmlinks, {
             node_id => $linked_node->{node_id},
             title => $linked_node->{title},
-            note => $row->{food} || ''
+            note => $row->{firmlink_note_text} // ''
           };
         }
       }
 
-      $data->{firmlinks} = \@firmlinks if @firmlinks;
+      $data->{firmlinks} = [ sort { lc($a->{title}) cmp lc($b->{title}) } @firmlinks ] if @firmlinks;
     }
   }
 
