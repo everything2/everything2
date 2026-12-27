@@ -37,18 +37,26 @@ async function openSignInForm(page) {
 }
 
 /**
- * Login as any user. Waits for window.e2.user to show a logged-in session.
+ * Login as any user, ending on the front page. Waits for window.e2.user to show a logged-in session.
  *
- * Login can be a client-side fetch with no full navigation, so this does NOT
- * waitForNavigation (it would hang on the background pollers); the window.e2.user
- * check is the real "we're logged in" signal.
+ * On camera (E2E_DEMO) it fills in the form, as a member would. Otherwise it sends what the form
+ * sends, which saves a page load, hundreds of times over: signin.spec.js and e2e-users.spec.js test
+ * the form itself.
  */
 async function loginAs(page, username, password) {
-  await page.goto('/')
-  const { form, userField, passField } = await openSignInForm(page)
-  await userField.fill(username)
-  await passField.fill(password)
-  await form.locator('button[type="submit"]').first().click()
+  if (process.env.E2E_DEMO) {
+    await page.goto('/')
+    const { form, userField, passField } = await openSignInForm(page)
+    await userField.fill(username)
+    await passField.fill(password)
+    // The form signs in without leaving the page and then loads it again, so there's no navigation to
+    // wait for here: window.e2.user is the signal
+    await form.locator('button[type="submit"]').first().click()
+  } else {
+    const response = await page.request.post('/api/sessions/create', { data: { username, passwd: password } })
+    if (!response.ok()) throw new Error(`could not sign in as ${username}: ${response.status()} ${(await response.text()).slice(0, 200)}`)
+    await page.goto('/')
+  }
 
   await page.waitForFunction(() => window.e2 && window.e2.user && window.e2.user.guest === false, { timeout: 15000 })
 }

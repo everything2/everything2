@@ -1,7 +1,8 @@
-package Everything::Page::duplicates_found;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
+class Everything::Page::duplicates_found :isa(Everything::Page);
+
+use namespace::autoclean;
 
 =head1 NAME
 
@@ -95,7 +96,6 @@ sub buildReactData {
     };
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

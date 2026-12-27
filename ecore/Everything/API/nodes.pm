@@ -1,14 +1,16 @@
-package Everything::API::nodes;
+use Object::Pad;
 
-use Moose;
+class Everything::API::nodes :isa(Everything::API);
+
+use namespace::autoclean;
 use URI::Escape;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
-extends 'Everything::API';
+use Everything::Guard;
 
-has 'CREATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 0);
-has 'UPDATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 0);
+sub CREATE_ALLOWED { return 0 }
+sub UPDATE_ALLOWED { return 0 }
 
 sub routes
 {
@@ -354,11 +356,10 @@ sub _can_clone_okay
   }
 }
 
-around ['get_id'] => \&_can_read_okay;
-around ['delete'] => \&_can_delete_okay;
-around ['update'] => \&_can_update_okay;
-around ['clone'] => \&_can_clone_okay;
+guard \&_can_read_okay => qw(get_id);
+guard \&_can_delete_okay => qw(delete);
+guard \&_can_update_okay => qw(update);
+guard \&_can_clone_okay => qw(clone);
 
-__PACKAGE__->meta->make_immutable;
 1;
 

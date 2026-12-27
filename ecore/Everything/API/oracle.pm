@@ -1,7 +1,8 @@
-package Everything::API::oracle;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::oracle :isa(Everything::API);
+
+use namespace::autoclean;
 
 # POST /api/oracle/setvar -- admin-only raw user-var editor (#4405). Replaces the
 # legacy render-time mutation in Everything::Page::the_oracle, which wrote ANOTHER
@@ -157,6 +158,5 @@ sub set_user_var {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

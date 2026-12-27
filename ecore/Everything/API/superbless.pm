@@ -1,11 +1,11 @@
-package Everything::API::superbless;
+use Object::Pad;
+
+class Everything::API::superbless :isa(Everything::API) :does(Everything::Roles::Bestow);
+
+use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
 
-use Moose;
-use namespace::autoclean;
 
-extends 'Everything::API';
-with 'Everything::Roles::Bestow';
 
 =head1 Everything::API::superbless
 
@@ -457,6 +457,5 @@ sub fiery_hug
     return [$self->HTTP_OK, { results => \@results }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

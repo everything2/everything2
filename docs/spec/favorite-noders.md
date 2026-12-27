@@ -93,7 +93,7 @@ sub favorite {
 **Validation:**
 - Target must exist and be a `user` nodetype
 - Cannot favorite yourself
-- Guests are rejected (`unauthorized_if_guest` around all actions)
+- Guests are rejected (the `NoGuest` guard on every action)
 - Favoriting an already-favorited user is idempotent (returns `is_favorited => 1`)
 
 #### 2. Data Population for Nodelet

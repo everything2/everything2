@@ -1,10 +1,8 @@
-package Everything::API::ip_blacklist;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::ip_blacklist :isa(Everything::API) :does(Everything::Roles::IPBlacklist);
 
-with 'Everything::Roles::IPBlacklist';
-
+use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
 
 # POST /api/ip_blacklist/list | /add | /remove -- admin-only (#4464, Refs #4298). One
@@ -113,6 +111,5 @@ sub remove_entry {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

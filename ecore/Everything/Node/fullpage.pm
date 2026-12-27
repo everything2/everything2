@@ -1,6 +1,5 @@
-package Everything::Node::fullpage;
-use Moose;
-extends 'Everything::Node::document';
+use Object::Pad;
 
-__PACKAGE__->meta->make_immutable;
+class Everything::Node::fullpage :isa(Everything::Node::document);
+
 1;

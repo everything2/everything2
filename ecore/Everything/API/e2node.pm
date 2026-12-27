@@ -1,7 +1,8 @@
-package Everything::API::e2node;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::e2node :isa(Everything::API);
+
+use namespace::autoclean;
 
 # API endpoints for e2node management operations
 # These operations are restricted to editors only, except GET :id/writeups
@@ -878,5 +879,4 @@ sub uri_escape {
     return $str;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

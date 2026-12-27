@@ -1,10 +1,10 @@
-package Everything::Page::e2_xml_search_interface;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
-with 'Everything::XMLTicker';
+class Everything::Page::e2_xml_search_interface :isa(Everything::Page) :does(Everything::XMLTicker);
 
-has 'mimetype' => (default => 'application/xml', is => 'ro');
+use namespace::autoclean;
+
+sub mimetype { return 'application/xml' }
 
 =head1 NAME
 
@@ -65,7 +65,6 @@ sub generate_xml {
     return $self->xml_header() . $XG->searchinterface("\n", $search_info, "\n", $search_results, "\n");
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

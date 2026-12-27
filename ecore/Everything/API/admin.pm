@@ -1,9 +1,12 @@
-package Everything::API::admin;
+use Object::Pad;
+
+class Everything::API::admin :isa(Everything::API);
+
+use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
 use Everything qw(setVars);
 
-use Moose;
-extends 'Everything::API';
+use Everything::Guard;
 
 # Admin API for system node management
 #
@@ -1682,7 +1685,6 @@ sub basicedit_node
   }];
 }
 
-around ['insure_writeup', 'remove_writeup', 'remove_vote', 'remove_cool', 'lock_user', 'unlock_user', 'basicedit_node'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(insure_writeup remove_writeup remove_vote remove_cool lock_user unlock_user basicedit_node);
 
-__PACKAGE__->meta->make_immutable;
 1;

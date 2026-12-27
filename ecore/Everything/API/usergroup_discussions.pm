@@ -1,10 +1,8 @@
-package Everything::API::usergroup_discussions;
+use Object::Pad;
 
-use Moose;
+class Everything::API::usergroup_discussions :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
-
 use Everything qw(getId getNodeById getType);
 
 =head1 NAME
@@ -140,7 +138,6 @@ sub list {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

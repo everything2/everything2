@@ -1,10 +1,8 @@
-package Everything::API::security_monitor;
+use Object::Pad;
 
-use Moose;
+class Everything::API::security_monitor :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
-
 use Everything::SecurityLog qw(SECLOG_FAILED_SIGNIN SECLOG_EMAIL_CHANGE);
 
 =head1 NAME
@@ -63,7 +61,6 @@ sub list {
     return [$self->HTTP_OK, $result];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

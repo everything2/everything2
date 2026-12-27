@@ -1,11 +1,13 @@
-package Everything::API::drafts;
+use Object::Pad;
+
+class Everything::API::drafts :isa(Everything::API);
+
+use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
 
-use Moose;
-use namespace::autoclean;
 use JSON;
 use Encode qw(decode_utf8);
-extends 'Everything::API';
+use Everything::Guard;
 
 # The statuses an author can give a draft (removed, nuked and the rest are set by the site)
 my @USER_STATUSES = qw(private shared findable public review);
@@ -90,7 +92,7 @@ sub list_or_create {
     }
 
     return [
-        $self->HTTP_METHOD_NOT_ALLOWED,
+        $self->HTTP_OK,
         {
             success => 0,
             error   => 'method_not_allowed'
@@ -114,7 +116,7 @@ sub get_or_update {
     }
 
     return [
-        $self->HTTP_METHOD_NOT_ALLOWED,
+        $self->HTTP_OK,
         {
             success => 0,
             error   => 'method_not_allowed'
@@ -1940,9 +1942,10 @@ sub mark_reviewed {
     ];
 }
 
-around [ 'list_or_create', 'get_or_update', 'search_drafts', 'set_parent_e2node',
-    'publish_draft', 'republish_draft', 'mark_reviewed', 'render_preview' ] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(
+    list_or_create get_or_update search_drafts set_parent_e2node publish_draft republish_draft mark_reviewed
+    render_preview
+);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

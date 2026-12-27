@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { formatDateTime } from '../../utils/dateFormat'
 import LinkNode from '../LinkNode'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * NodeList - the numbered "recent writeups" documents (25 / Everything New Nodes /
@@ -42,17 +43,9 @@ const NodeList = ({ data, user }) => {
   // the hide controls (#4537 follow-up).
   const isEditor = user?.editor || false
 
-  const [nodelist, setNodelist] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    let cancelled = false
-    fetch(`/api/newnodes?records=${config.records}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setNodelist(j.nodelist || []); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [config.records])
+  const { data: answer, error } = usePageData('/api/newnodes', { records: config.records })
+  const [changed, setChanged] = useState({}) // notnew by writeup, for those hidden or shown here
+  const nodelist = (answer?.nodelist || []).map((w) => (w.node_id in changed ? { ...w, notnew: changed[w.node_id] } : w))
 
   // Hide/unhide a writeup via the hidewriteups API (was the dead ?op=hidewriteup
   // dispatch, removed with the opcode system in #4335). Toggles the row in place.
@@ -66,7 +59,7 @@ const NodeList = ({ data, user }) => {
       })
       const j = await res.json()
       if (j.node_id) {
-        setNodelist((prev) => prev.map((w) => (w.node_id === writeup.node_id ? { ...w, notnew: j.notnew } : w)))
+        setChanged((prev) => ({ ...prev, [writeup.node_id]: j.notnew }))
       }
     } catch (e) { /* leave the row unchanged on failure */ }
   }
@@ -102,9 +95,11 @@ const NodeList = ({ data, user }) => {
       </p>
 
       {/* Writeup list table */}
-      {loading ? (
+      {error ? (
+        <p className="error-message" role="alert">{error}</p>
+      ) : !answer ? (
         <p>Loading...</p>
-      ) : nodelist && nodelist.length > 0 ? (
+      ) : nodelist.length > 0 ? (
         <table className="nodelist__table">
           <tbody>
             {nodelist.map((writeup, index) => {

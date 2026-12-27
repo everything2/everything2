@@ -1,8 +1,8 @@
-package Everything::API::server_telemetry;
+use Object::Pad;
 
-use Moose;
+class Everything::API::server_telemetry :isa(Everything::API);
 
-extends 'Everything::API';
+use namespace::autoclean;
 
 =head1 NAME
 
@@ -268,5 +268,4 @@ sub _read_kv {
     return %h;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

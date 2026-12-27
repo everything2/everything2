@@ -1,13 +1,14 @@
-package Everything::Page::podcast_rss_feed;
+use Object::Pad;
 
-use Moose;
+class Everything::Page::podcast_rss_feed :isa(Everything::Page);
+
+use namespace::autoclean;
 use POSIX qw(strftime);
 use Everything::XML;
 use utf8;
 
-extends 'Everything::Page';
 
-has 'mimetype' => (default => 'application/rss+xml', is => 'ro');
+sub mimetype { return 'application/rss+xml' }
 
 =head1 NAME
 
@@ -108,7 +109,6 @@ sub display {
     return [$self->HTTP_OK, $xml, {type => $self->mimetype}];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

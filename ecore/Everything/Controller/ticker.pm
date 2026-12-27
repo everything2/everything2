@@ -1,7 +1,8 @@
-package Everything::Controller::ticker;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::ticker :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 sub require_module
 {
@@ -41,5 +42,4 @@ sub display
   return $page->display($REQUEST, $node);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

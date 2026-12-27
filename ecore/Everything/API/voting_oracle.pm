@@ -1,9 +1,8 @@
-package Everything::API::voting_oracle;
+use Object::Pad;
 
-use Moose;
+class Everything::API::voting_oracle :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -53,7 +52,6 @@ sub show {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

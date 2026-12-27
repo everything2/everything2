@@ -1,6 +1,8 @@
-package Everything::API::catchall;
-use Moose;
-extends 'Everything::API';
+use Object::Pad;
+
+class Everything::API::catchall :isa(Everything::API);
+
+use namespace::autoclean;
 
 ## no critic (ProhibitBuiltinHomonyms)
 

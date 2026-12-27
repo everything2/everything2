@@ -1,7 +1,9 @@
-package Everything::API::debatecomments;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::debatecomments :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 use Everything qw(getNodeById);
 
@@ -334,7 +336,6 @@ sub delete_comment {
     }];
 }
 
-around ['create_debate', 'reply', 'save', 'delete_comment'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(create_debate reply save delete_comment);
 
-__PACKAGE__->meta->make_immutable;
 1;

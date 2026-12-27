@@ -1,17 +1,14 @@
-package Everything::Node::helper::s3;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Node::helper::s3;
 
-sub cdn_link
+method cdn_link
 {
-  my ($self) = @_;
   return $self->APP->asset_uri($self->node_id.".".$self->media_extension);
 }
 
-sub contentversion
+method contentversion
 {
-  my ($self) = @_;
-
   return $self->NODEDATA->{contentversion};
 }
 

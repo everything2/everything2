@@ -2,7 +2,7 @@
 # Everything::Roles::Bestow (#4497) -- the shared server-side logic the websterbless Page and
 # API twin both need, extracted so the Page stops calling $DB directly.
 #
-# The point of the role is *testability without a live DB*: the role only `requires DB()/APP()`,
+# The point of the role is *testability without a live DB*: the role only needs DB() and APP(),
 # so we compose it into a throwaway consumer backed by a mock DB and assert its reads/payload in
 # isolation -- no initEverything, no real database, no request/render machinery. That's the tier-2
 # controller-data test net the extraction buys. (The real Page/API consumers are exercised by the
@@ -43,16 +43,14 @@ use Test::More;
 
 # --- a throwaway consumer of the role, backed by the mock (no Everything, no DB) --------------
 {
-    package BestowConsumer;
-    use Moose;
-    # DB()/APP() must exist before `with` so the role's `requires` is satisfied at composition.
-    has DB  => (is => 'ro');
-    has APP => (is => 'ro');
-    with 'Everything::Roles::Bestow';
-    __PACKAGE__->meta->make_immutable;
+    use Object::Pad;
+    class BestowConsumer :does(Everything::Roles::Bestow);
+    # What the role asks of whoever has it
+    field $DB  :param :reader;
+    field $APP :param :reader = undef;
 }
 
-ok(BestowConsumer->does('Everything::Roles::Bestow'), 'consumer composes Everything::Roles::Bestow');
+ok(BestowConsumer->DOES('Everything::Roles::Bestow'), 'consumer composes Everything::Roles::Bestow');
 
 #############################################################################
 # Webster present: reads + payload

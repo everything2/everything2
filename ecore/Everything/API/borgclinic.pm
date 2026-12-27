@@ -1,7 +1,8 @@
-package Everything::API::borgclinic;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::borgclinic :isa(Everything::API);
+
+use namespace::autoclean;
 
 # POST /api/borgclinic/setborg -- admin-only borg-count setter (#4449, Refs #4298).
 # Replaces the render-time setVars(numborged) in Everything::Page::the_borg_clinic,
@@ -77,6 +78,5 @@ sub set_borg_count {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

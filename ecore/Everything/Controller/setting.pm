@@ -1,7 +1,8 @@
-package Everything::Controller::setting;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::setting :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for setting nodes
 # Settings store key-value pairs in the vars field
@@ -64,5 +65,4 @@ sub edit {
     return $self->display($REQUEST, $node);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

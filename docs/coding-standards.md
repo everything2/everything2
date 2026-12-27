@@ -76,12 +76,38 @@ my $id = int($REQUEST->param('node_id') // 0);
 
 New Page/controller code should not read request params at all — URL params are a React concern resolved through `/api/*` endpoints; the API is the validation boundary.
 
-### Moose Usage
+### Classes: Object::Pad and Moose
 
-**Required:** Use Moose for all new object-oriented code (Moose is in ~480 `ecore/` modules today; Object::Pad is not yet used anywhere. The ORM plan, `docs/orm-migration-plan.md`, intends a later move to Object::Pad — follow existing Moose patterns until that lands.)
+The codebase is moving from Moose to Object::Pad (`docs/orm-migration-plan.md`). The APIs, pages,
+controllers, nodes and their roles are Object::Pad; what's left on Moose is mostly the routers, `Request`,
+the datastashes and the cron classes. **A subclass has to be the same kind
+as its parent**, so follow the parent; for a new class with no parent, use Object::Pad.
 
 ```perl
-# ✅ GOOD - Moose class
+# ✅ GOOD - an API: Object::Pad
+use Object::Pad;
+
+class Everything::API::gifts :isa(Everything::API) :does(Everything::Roles::Bestow);
+
+use namespace::autoclean;
+use Everything::Guard;
+
+field $wrapped = 0;                      # private to the class; nobody outside can poke at it
+
+sub routes { return { "/" => "give" } }
+
+method give ($REQUEST) { ... }           # $self is there already; a `sub` that takes $self works too,
+                                         # but can't see fields
+guard NoGuest => qw(give);
+1;
+```
+
+- An API, page or controller object lasts as long as its worker process. Never keep anything about a request or a member in a `field`.
+- A constant is a `sub` that returns it, which a subclass can override.
+- A role's methods must be `method`s (its `sub`s don't reach the class), and `$obj->{field}` doesn't work.
+
+```perl
+# ✅ GOOD - Moose class, under a Moose parent
 package Everything::MyModule;
 use Moose;
 

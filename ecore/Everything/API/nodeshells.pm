@@ -1,8 +1,8 @@
-package Everything::API::nodeshells;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
-with 'Everything::Form::username';
+class Everything::API::nodeshells :isa(Everything::API) :does(Everything::Form::username);
+
+use namespace::autoclean;
 
 =head1 Everything::API::nodeshells
 
@@ -263,6 +263,5 @@ sub delete_nodeshells {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

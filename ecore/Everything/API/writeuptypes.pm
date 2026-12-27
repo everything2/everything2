@@ -1,9 +1,8 @@
-package Everything::API::writeuptypes;
+use Object::Pad;
 
-use Moose;
+class Everything::API::writeuptypes :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 Everything::API::writeuptypes
 
@@ -72,6 +71,5 @@ sub _hide_by_default {
     return $self->APP->draft_was_published($draft_id);
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

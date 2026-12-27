@@ -1,10 +1,12 @@
-package Everything::API::giftshop;
+use Object::Pad;
 
-use Moose;
+class Everything::API::giftshop :isa(Everything::API);
+
+use namespace::autoclean;
 use POSIX qw(floor);
 use Time::Local qw(timelocal);
 use Everything::SecurityLog qw(:events);
-extends 'Everything::API';
+use Everything::Guard;
 
 =head1 Everything::API::giftshop
 
@@ -731,8 +733,9 @@ sub give_egg {
 }
 
 # Spends from the member's own balances: one at a time, from fresh values
-around [qw(give_star buy_votes give_votes give_ching buy_ching buy_token set_topic buy_eggs give_egg)] => \&Everything::API::one_spend_at_a_time;
+guard one_at_a_time => qw(
+    give_star buy_votes give_votes give_ching buy_ching buy_token set_topic buy_eggs give_egg
+);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

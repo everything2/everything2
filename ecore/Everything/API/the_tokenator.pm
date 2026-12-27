@@ -1,8 +1,8 @@
-package Everything::API::the_tokenator;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::the_tokenator :isa(Everything::API);
 
+use namespace::autoclean;
 use Everything qw(setVars);
 
 # POST /api/the_tokenator/tokenate -- admin-only (#4455, Refs #4298). Gives users a
@@ -58,6 +58,5 @@ sub give_tokens {
     return [$self->HTTP_OK, {success => 1, results => \@results}];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

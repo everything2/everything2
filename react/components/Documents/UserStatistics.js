@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * UserStatistics - Display user activity statistics
@@ -8,39 +9,24 @@ import React, { useState, useEffect } from 'react'
  * success:0/state:'permission' to non-admins.
  */
 const UserStatistics = () => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const { data, error } = usePageData('/api/user_statistics')
 
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/user_statistics', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [])
+  if (error) {
+    return <div className="user-statistics"><p className="error-message" role="alert">{data?.state ? 'This page is restricted to administrators.' : error}</p></div>
+  }
 
-  if (loading) {
+  if (!data) {
     return <div className="user-statistics"><p>Loading...</p></div>
   }
 
   const {
-    success = 0,
     total_users = 0,
     users_ever_logged_in = 0,
     users_last_24h = 0,
     users_last_week = 0,
     users_last_2weeks = 0,
     users_last_4weeks = 0
-  } = data || {}
-
-  if (!success) {
-    return (
-      <div className="user-statistics">
-        <p>This page is restricted to administrators.</p>
-      </div>
-    )
-  }
+  } = data
 
   const stats = [
     { value: total_users, label: 'total users registered' },

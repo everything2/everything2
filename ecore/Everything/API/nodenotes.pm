@@ -1,9 +1,10 @@
-package Everything::API::nodenotes;
+use Object::Pad;
 
-use Moose;
+class Everything::API::nodenotes :isa(Everything::API);
+
 use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
-extends 'Everything::API';
+use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -204,7 +205,6 @@ sub delete_note
 }
 
 # Require editor privileges for all routes
-around ['get_node_notes', 'add_note', 'delete_note'] => \&Everything::API::unauthorized_unless_editor;
+guard StaffOnly => qw(get_node_notes add_note delete_note);
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,8 +1,10 @@
-package Everything::API::userimages;
+use Object::Pad;
+
+class Everything::API::userimages :isa(Everything::API);
+
+use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
 
-use Moose;
-extends 'Everything::API';
 
 sub routes {
     return {
@@ -119,6 +121,5 @@ sub remove_image {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

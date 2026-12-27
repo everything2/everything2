@@ -1,9 +1,8 @@
-package Everything::API::super_mailbox;
+use Object::Pad;
 
-use Moose;
+class Everything::API::super_mailbox :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -46,7 +45,6 @@ sub list {
     return [$self->HTTP_OK, { success => 1, bots => \@bots }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

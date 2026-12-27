@@ -1,11 +1,11 @@
-package Everything::Page::user_search_xml_ticker;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
+class Everything::Page::user_search_xml_ticker :isa(Everything::Page);
 
+use namespace::autoclean;
 use Everything::XML;
 
-has 'mimetype' => (default => 'application/xml', is => 'ro');
+sub mimetype { return 'application/xml' }
 
 =head1 NAME
 
@@ -90,7 +90,6 @@ sub display {
     return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n} . $XG->USERSEARCH(@parts), {type => $self->mimetype}];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

@@ -1,10 +1,10 @@
-package Everything::Page::user_information_xml;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
-with 'Everything::XMLTicker';
+class Everything::Page::user_information_xml :isa(Everything::Page) :does(Everything::XMLTicker);
 
-has 'mimetype' => (default => 'application/xml', is => 'ro');
+use namespace::autoclean;
+
+sub mimetype { return 'application/xml' }
 
 =head1 NAME
 
@@ -124,7 +124,6 @@ sub generate_xml {
     return $answer->(@parts);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

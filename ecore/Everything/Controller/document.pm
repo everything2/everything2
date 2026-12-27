@@ -1,7 +1,8 @@
-package Everything::Controller::document;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::document :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for document nodes (nodetype 3)
 # Builds React data directly - all document nodes use this controller
@@ -62,5 +63,4 @@ sub edit {
     return $self->display($REQUEST, $node);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

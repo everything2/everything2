@@ -1,9 +1,8 @@
-package Everything::API::level_distribution;
+use Object::Pad;
 
-use Moose;
+class Everything::API::level_distribution :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -56,7 +55,6 @@ sub list {
     return [$self->HTTP_OK, { success => 1, levels => \@level_data }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

@@ -1,9 +1,9 @@
-package Everything::API::everything_i_ching;
+use Object::Pad;
 
-use Moose;
-use utf8;
+class Everything::API::everything_i_ching :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use utf8;
 
 =head1 NAME
 
@@ -127,7 +127,6 @@ sub show {
     return [$self->HTTP_OK, { success => 1, primary => $primary, secondary => $secondary }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 
 1;
 

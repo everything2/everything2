@@ -1,6 +1,8 @@
-package Everything::Controller;
+use Object::Pad;
 
-use Moose;
+class Everything::Controller;
+
+use namespace::autoclean;
 use Everything::Globals;
 use Everything::HTTP;
 
@@ -12,7 +14,9 @@ use Everything::PermissionResult::PermissionDenied;
 use Everything::PureGates;
 use Everything::PureGatePage;
 
-has 'PAGE_TABLE' => (isa => "HashRef", is => "ro", builder => "_build_page_table", lazy => 1);
+# { page name => page object }, built the first time it's needed and then kept
+field $page_table;
+method PAGE_TABLE { return $page_table //= $self->_build_page_table }
 
 sub _build_page_table
 {

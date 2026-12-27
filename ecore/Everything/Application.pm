@@ -801,7 +801,7 @@ sub searchNodeName {
 	my %cooltypes = ();
 	
 	my $typePrefix = "n.type_nodetype IN (";
-	$TYPE=[$TYPE] if (UNIVERSAL::isa($TYPE,'HASH'));
+	$TYPE=[$TYPE] if ref $TYPE && ref $TYPE ne 'ARRAY';
 
 	if(ref($TYPE) eq 'ARRAY' and @$TYPE) {
 		foreach(@$TYPE) {
@@ -1570,8 +1570,7 @@ sub isGuest
   {
     $userid = $user;
   }elsif(blessed($user) && $user->isa('Everything::Node')){
-    # A blessed Everything::Node is hashref-based but has no {node_id} key (its hash holds Moose
-    # attributes), so resolve the id through the object. Limited to Everything::Node so a blessed
+    # A node object isn't a hash: ask it for its id. Limited to Everything::Node so a blessed
     # non-node hashref that does carry {node_id} keeps the hashref path below.
     $userid = $user->node_id;
   }else{
@@ -4374,7 +4373,7 @@ sub send_message {
 sub getVars
 {
   my ($this, $N) = @_;
-  # A blessed Everything::Node keeps its row under NODEDATA, not in its own hash, so read that
+  # A node object's row is its NODEDATA, so read that
   # (as getId does); otherwise every blessed node came back with no vars (#4765).
   $N = $N->NODEDATA if blessed($N) && $N->isa('Everything::Node');
   $this->{db}->getRef($N);

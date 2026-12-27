@@ -94,8 +94,7 @@ doesn't, so those links are page loads.
    ones left in `react/` need local updates instead.
 7. **Pages that read the address on the server.** Done (2026-12-27): only the feeds, short links and the
    three search pages still do. Their parameters are passed on to `/api/pagestate`, so the search pages work.
-8. **The CSRF guard (#4301).** The router only makes GET requests, so it neither needs the guard nor gets in its
-   way. Land it first anyway: more of the site then runs from one long-lived page.
+8. **The CSRF guard (#4301).** Done (2026-12-27, #5033): requests to the API have to come from our own pages.
 
 **#4129** is not a blocker. The rewrite rules it wants gone are already out of `apache2.conf.erb`. What's
 left is Perl reading the address (`_route_params_from_path`), which first page loads need either way. If

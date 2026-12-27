@@ -1,7 +1,8 @@
-package Everything::Controller::e2node;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::e2node :isa(Everything::Controller);
+
+use namespace::autoclean;
 use List::Util qw(shuffle);
 
 # Controller for e2node nodes
@@ -251,5 +252,4 @@ sub _build_softlinks_xml {
     return $xml;
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

@@ -1,9 +1,10 @@
-package Everything::API::category;
+use Object::Pad;
 
-use Moose;
+class Everything::API::category :isa(Everything::API);
+
+use namespace::autoclean;
 use JSON;
 use Encode qw(decode_utf8);
-extends 'Everything::API';
 
 # API endpoint for category operations
 # Route: /api/category/*
@@ -868,5 +869,4 @@ sub create {
   }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

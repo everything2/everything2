@@ -1,8 +1,9 @@
-package Everything::API::hidewriteups;
+use Object::Pad;
 
-use Moose;
+class Everything::API::hidewriteups :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 sub routes
 { 
@@ -43,6 +44,5 @@ sub show_writeup
   return $self->toggle_writeup($REQUEST, $writeup_id, 0); 
 }
 
-around ['hide_writeup','show_writeup'] => \&Everything::API::unauthorized_unless_editor;
-__PACKAGE__->meta->make_immutable;
+guard StaffOnly => qw(hide_writeup show_writeup);
 1;

@@ -1,6 +1,6 @@
-package Everything::Node::dbtable;
-use Moose;
-extends 'Everything::Node';
+use Object::Pad;
+
+class Everything::Node::dbtable :isa(Everything::Node);
 
 # The node describes a table of the same name
 sub created
@@ -10,5 +10,4 @@ sub created
   return;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

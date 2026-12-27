@@ -1,8 +1,9 @@
-package Everything::API::chatter;
+use Object::Pad;
 
-use Moose;
+class Everything::API::chatter :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -159,11 +160,10 @@ sub clear_all
   return [$self->HTTP_OK, {success => 1, deleted => int($result->{deleted}), scope => 'all'}];
 }
 
-around ['get_all','create'] => \&Everything::API::unauthorized_if_guest;
-around ['clear','clear_all'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(get_all create);
+guard NoGuest => qw(clear clear_all);
 
 # Spends from the member's own balances: one at a time, from fresh values
-around [qw(create)] => \&Everything::API::one_spend_at_a_time;
+guard one_at_a_time => qw(create);
 
-__PACKAGE__->meta->make_immutable;
 1;

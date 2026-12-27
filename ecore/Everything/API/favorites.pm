@@ -1,8 +1,9 @@
-package Everything::API::favorites;
+use Object::Pad;
 
-use Moose;
+class Everything::API::favorites :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 =head1 NAME
 
@@ -193,6 +194,5 @@ sub unfavorite
   }];
 }
 
-around ['get_all', 'get_single', 'favorite', 'unfavorite'] => \&Everything::API::unauthorized_if_guest;
-__PACKAGE__->meta->make_immutable;
+guard NoGuest => qw(get_all get_single favorite unfavorite);
 1;

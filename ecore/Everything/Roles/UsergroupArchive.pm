@@ -1,18 +1,16 @@
-package Everything::Roles::UsergroupArchive;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Roles::UsergroupArchive;
 
 # Shared usergroup message-archive management logic (#4479, Refs #4298) for
 # Everything::API::usergroup_message_archive_manager: the status it lists, and the on/off writes.
 #
 # Consumers must provide DB() and APP().
-requires qw(DB APP);
 
 # The read-only status payload: every usergroup with its current archive flag, sorted by title,
 # plus counts and the archive-superdoc link. What the page opens with, and what it gets
 # back after applying changes.
-sub usergroup_archive_payload {
-    my ($self) = @_;
+method usergroup_archive_payload {
     my $DB  = $self->DB;
     my $APP = $self->APP;
 
@@ -48,8 +46,8 @@ sub usergroup_archive_payload {
 # Apply a batch of archive on/off changes as $actor. Each change: { group_id, action } where
 # action '1' = disable archiving, '2' = enable. Ignores unknown groups / no-op actions.
 # Returns the list of changes actually applied (with titles), for display.
-sub apply_archive_changes {
-    my ($self, $actor_nodedata, $changes) = @_;
+method apply_archive_changes {
+  my ($actor_nodedata, $changes) = @_;
     my $DB  = $self->DB;
     my $APP = $self->APP;
 

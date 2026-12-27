@@ -1,7 +1,8 @@
-package Everything::API::spamcannon;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::spamcannon :isa(Everything::API);
+
+use namespace::autoclean;
 
 =head1 NAME
 
@@ -164,7 +165,6 @@ sub send_bulk_message {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

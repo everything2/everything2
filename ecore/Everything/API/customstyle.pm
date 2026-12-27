@@ -1,7 +1,8 @@
-package Everything::API::customstyle;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::customstyle :isa(Everything::API);
+
+use namespace::autoclean;
 
 =head1 Everything::API::customstyle
 
@@ -98,6 +99,5 @@ sub popular {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

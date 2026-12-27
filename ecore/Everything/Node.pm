@@ -1,7 +1,9 @@
-package Everything::Node;
+use Object::Pad;
 
-use Moose;
+class Everything::Node;
+
 use URI::Escape qw(uri_escape);
+use Carp ();
 use Encode ();
 use HTML::Entities qw(decode_entities);
 use Everything::PageDescriptions;
@@ -22,10 +24,23 @@ use Everything::Globals;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
-has 'NODEDATA' => (isa => "HashRef", required => 1, is => "rw");
-has 'author' => (is => "ro", lazy => 1, builder => "_build_author");
-has 'is_group' => (is => "ro", default => 0);
-has 'notes' => (is => "ro", isa => "ArrayRef", lazy => 1, builder => "_build_notes");
+# The node's row. A node object is made from it, and there's no other way in.
+field $NODEDATA :param :reader;
+sub BUILDARGS { my ($class, $row) = @_; return (NODEDATA => $row) }
+ADJUST { die "a node is made from its row\n" unless ref $NODEDATA eq 'HASH' }
+
+# $node->{title} is a mistake: that's $node->title, or $node->NODEDATA->{title}. It finds nothing, and says
+# where it was in the log.
+use overload '%{}' => sub { Carp::carp('A node object was used as a hash'); return {} }, fallback => 1;
+
+field $author;
+field $notes;
+method author { return $author //= $self->_build_author }
+method notes { return $notes //= $self->_build_notes }
+sub is_group { return 0 }
+
+# The row as somebody just saved or read it
+method _set_row { ($NODEDATA) = @_; return $self }
 
 sub id
 {
@@ -70,14 +85,6 @@ sub _build_author
   my $self = shift;
   return $self->APP->node_by_id($self->author_user) || Everything::Node::null->new;
 }
-
-around 'BUILDARGS' => sub {
-  my $orig = shift;
-  my $class = shift;
-  my $NODEDATA = shift;
-
-  return $class->$orig("NODEDATA" => $NODEDATA);
-};
 
 sub can_read_node
 {
@@ -142,7 +149,7 @@ sub insert
     return;
   }
 
-  $self->NODEDATA($self->DB->getNodeById($new_node_id));
+  $self->_set_row($self->DB->getNodeById($new_node_id));
   return $self;
 }
 
@@ -205,7 +212,7 @@ sub update
   {
     $NODEDATA->{$key} = $data->{$key};
   }
-  $self->NODEDATA($NODEDATA);
+  $self->_set_row($NODEDATA);
   if($self->DB->updateNode($self->NODEDATA, $user_struct, undef, "skip maintenance"))
   {
     my $newnode = $self->APP->node_by_id($self->node_id);
@@ -357,8 +364,7 @@ sub _build_notes
 sub cache_refresh
 {
   my ($self) = @_;
-  $self->{NODEDATA} = $self->DB->getNodeById($self->node_id,'force');
-  return $self->NODEDATA;
+  return $self->_set_row($self->DB->getNodeById($self->node_id,'force'))->NODEDATA;
 }
 
 sub clone
@@ -556,5 +562,4 @@ sub _noderef_to_xml
   return $self->_gen_tag($tag, $PARAMS, $XMLGEN, $title);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

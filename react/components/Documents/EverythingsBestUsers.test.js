@@ -23,7 +23,7 @@ describe('EverythingsBestUsers (fetch-driven)', () => {
     global.fetch = mockFetch(PAYLOAD)
     const { container } = render(<EverythingsBestUsers />)
     await waitFor(() => expect(container.querySelector('.ebu__table')).toBeTruthy())
-    expect(global.fetch.mock.calls[0][0]).toContain('/api/everything_s_best_users?')
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/everything_s_best_users')
     expect(container.textContent).toMatch(/alice/)
     expect(container.textContent).toMatch(/2 users ranked by experience/)
     expect(container.querySelectorAll('.ebu__table tbody tr')).toHaveLength(2)

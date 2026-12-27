@@ -1,41 +1,28 @@
-package Everything::Node::helper::group;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Node::helper::group;
 
-has 'is_group' => (is => 'ro', default => 1);
-has 'flatgroup' => (is => 'ro', lazy => 1, builder => '_build_flatgroup');
-has 'group' => (is => 'rw', lazy => 1, builder => '_build_group');
+field $group;        # the members, as node objects
+field $flatgroup;    # and with groups among them opened up
 
-sub _build_group
+method is_group { return 1 }
+method group { return $group //= $self->_build_group }
+method flatgroup { return $flatgroup //= $self->_flatten($self->group, {}) }
+
+method _build_group
 {
-  my ($self) = @_;
-
-  my $group = [];
-  foreach my $item (@{$self->NODEDATA->{group} || []})
-  {
-    push @{$group}, $self->APP->node_by_id($item);
-  }
-
-  return $group;
+  my @members = map { $self->APP->node_by_id($_) } @{$self->NODEDATA->{group} || []};
+  # A class can leave some out
+  return [$self->can('_shows_member') ? grep { $self->_shows_member($_) } @members : @members];
 }
 
-sub _build_flatgroup
+method _flatten
 {
-  my ($self) = @_;
-
-  my $seen = {};
-  my $group = [];
-
-  return $self->_flatten($self->group, {});
-}
-
-sub _flatten
-{
-  my ($self, $group, $seen) = @_;
+  my ($members, $seen) = @_;
 
   my $output = [];
 
-  foreach my $n (@{$group})
+  foreach my $n (@{$members})
   {
     next if $seen->{$n->id};
     $seen->{$n->id} = 1;
@@ -55,9 +42,9 @@ sub _flatten
 # loaded. That copy is kept as is: saving this object's older one again could undo a change made
 # meanwhile on another worker (#4315).
 
-sub group_remove
+method group_remove
 {
-  my ($self, $items_to_remove, $user) = @_;
+  my ($items_to_remove, $user) = @_;
 
   my $NODE = $self->NODEDATA;
   foreach my $item (@{$items_to_remove})
@@ -74,9 +61,9 @@ sub group_remove
   return $self->_group_changed($NODE);
 }
 
-sub group_add
+method group_add
 {
-  my ($self, $items_to_add, $user) = @_;
+  my ($items_to_add, $user) = @_;
 
   my $NODE = $self->NODEDATA;
   foreach my $item (@{$items_to_add})
@@ -93,11 +80,12 @@ sub group_add
   return $self->_group_changed($NODE);
 }
 
-sub _group_changed
+method _group_changed
 {
-  my ($self, $NODE) = @_;
-  $self->{NODEDATA} = $NODE;
-  $self->group($self->_build_group);
+  my ($NODE) = @_;
+  $self->_set_row($NODE);
+  $group = $self->_build_group;
+  undef $flatgroup;
   return $self;
 }
 

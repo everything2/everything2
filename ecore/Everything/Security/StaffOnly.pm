@@ -1,20 +1,16 @@
-package Everything::Security::StaffOnly;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Security::StaffOnly;
 
+use Everything::Security ();
 use Everything::PermissionResult::OK;
 use Everything::PermissionResult::PermissionDenied;
 
-sub check_permission
+method check_permission
 {
-  my ($self, $REQUEST, $node) = @_;
-
-  if($REQUEST->user->is_editor)
-  {
-    return Everything::PermissionResult::OK->new;
-  }else{
-    return Everything::PermissionResult::PermissionDenied->new;
-  }
+  my ($REQUEST, $node) = @_;
+  return Everything::PermissionResult::OK->new if Everything::Security::lets_in('StaffOnly', $REQUEST->user);
+  return Everything::PermissionResult::PermissionDenied->new;
 }
 
 1;

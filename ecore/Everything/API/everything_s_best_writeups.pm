@@ -1,9 +1,8 @@
-package Everything::API::everything_s_best_writeups;
+use Object::Pad;
 
-use Moose;
+class Everything::API::everything_s_best_writeups :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -62,7 +61,6 @@ sub list {
     return [$self->HTTP_OK, { success => 1, writeups => \@writeups }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

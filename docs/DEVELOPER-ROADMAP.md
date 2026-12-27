@@ -235,12 +235,13 @@ the node system without rebuilding a node layer on top of it anyway. We already 
 (`Everything::Node::*`); the move is to **finish it, not replace it**, and to **ditch Moose for Object::Pad**
 (the on-ramp to core `class` on perl 5.40), buying real field encapsulation (kills the
 blessed-vs-hashref footgun), lower per-object cost, and a non-bespoke future.
-NodeBase stays as the storage engine (its MTI loader is an asset). **Step 1 is done** (2026-12-27; no
-Object::Pad in `ecore/` or `cpanfile` yet). Cutover sequence:
+NodeBase stays as the storage engine (its MTI loader is an asset). **Steps 1 and 2 and
+the classes of step 3 are done** (2026-12-27). Cutover sequence:
 1. ✅ **`Everything::Globals` / Configuration (#4178)** — done 2026-12-27: the controller bases take no Moose role.
-2. **Controllers (`Everything::API` + `Everything::Page`)** — mechanical once the role's gone, all test-guarded.
-3. **`Everything::Node::*`** — last, gated on killing hashref access; long pole is `Application.pm` (~10.2K
-   lines, raw `$USER->{title}` by design), not the 59 Node subclasses.
+2. **Controllers (`Everything::API` + `Everything::Page`)** — ✅ done 2026-12-27: the APIs, the pages, the
+   per-nodetype controllers and their roles are Object::Pad.
+3. **`Everything::Node::*`** — ✅ the classes are Object::Pad (2026-12-27). What's left is moving each type's logic
+   out of `Application.pm` (~10.2K lines, on raw rows by design) and into them.
 4. **PluginFactory teardown (#4261)** — the payoff once controllers are plain classes.
 Plus the **deferred htmlcode/maintenance teardown** and **schema versioning (sqitch, Phase 9 — an
 independent parallel track, not started)**.
@@ -382,7 +383,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 | 7 | (no dedicated doc yet — small) | Right-size done; commit TBD |
 | 8 | [docs/react-19-migration.md](react-19-migration.md) | Stale; needs refresh before Phase 8 |
 | 9 | [docs/sqitch-migration-plan.md](sqitch-migration-plan.md) | Plan only; not started |
-| Object-model epoch | [docs/orm-migration-plan.md](orm-migration-plan.md) | Decided 2026-06-29 (no DBIC; Node:: + Object::Pad); not started |
+| Object-model epoch | [docs/orm-migration-plan.md](orm-migration-plan.md) | Decided 2026-06-29 (no DBIC; Node:: + Object::Pad); Globals, the controllers and the node classes are done; logic out of `Application.pm` is next |
 | React routing | [controller-rationalization-inventory.md](controller-rationalization-inventory.md), [test-coverage-worklist.md](test-coverage-worklist.md), [api-driven-architecture.md](api-driven-architecture.md) | Prereqs mostly done; router not built |
 | 10 | (no dedicated doc yet) | — |
 | 11 | (no dedicated doc yet) | — |

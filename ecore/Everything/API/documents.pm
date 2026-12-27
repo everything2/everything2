@@ -1,7 +1,8 @@
-package Everything::API::documents;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::documents :isa(Everything::API);
+
+use namespace::autoclean;
 
 sub routes {
     return {
@@ -55,6 +56,5 @@ sub update {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

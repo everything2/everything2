@@ -1,9 +1,8 @@
-package Everything::API::my_big_writeup_list;
+use Object::Pad;
 
-use Moose;
+class Everything::API::my_big_writeup_list :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -138,7 +137,6 @@ sub list {
     return [$self->HTTP_OK, { success => 1, %base, writeups => \@writeups }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

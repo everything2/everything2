@@ -1,7 +1,8 @@
-package Everything::Controller::room;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::room :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for room nodes
 # Migrated from Everything::Delegation::htmlpage::room_display_page
@@ -67,5 +68,4 @@ sub display {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

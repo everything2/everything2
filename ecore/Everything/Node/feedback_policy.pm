@@ -1,6 +1,5 @@
-package Everything::Node::feedback_policy;
-use Moose;
-extends 'Everything::Node';
+use Object::Pad;
 
-__PACKAGE__->meta->make_immutable;
+class Everything::Node::feedback_policy :isa(Everything::Node);
+
 1;

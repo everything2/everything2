@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import LinkNode from '../LinkNode'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * EverythingStatistics - Site-wide statistics display
@@ -10,41 +11,26 @@ import LinkNode from '../LinkNode'
  * success:0/state:'permission' to non-admins.
  */
 const EverythingStatistics = () => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/everything_statistics', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [])
+  const { data, error } = usePageData('/api/everything_statistics')
 
   const formatNumber = (num) => Number(num || 0).toLocaleString()
 
-  if (loading) {
+  if (error) {
+    return <div className="everything-statistics"><p className="error-message" role="alert">{data?.state ? 'This page is restricted to administrators.' : error}</p></div>
+  }
+
+  if (!data) {
     return <div className="everything-statistics"><p>Loading...</p></div>
   }
 
   const {
-    success = 0,
     total_nodes,
     total_writeups,
     total_users,
     total_links,
     finger_node_id,
     news_node_id
-  } = data || {}
-
-  if (!success) {
-    return (
-      <div className="everything-statistics">
-        <p>This page is restricted to administrators.</p>
-      </div>
-    )
-  }
+  } = data
 
   return (
     <div className="everything-statistics">

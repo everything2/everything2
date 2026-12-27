@@ -32,7 +32,7 @@ use Scalar::Util ();   # called fully-qualified: Test::Deep::NoTest already expo
 our %UPDATE_NEVER_WRITES = ( user => { lasttime => 1 } );
 
 # A member's spendable numbers. Whatever spends or grants them writes them itself, one at a time
-# and from a fresh row (one_spend_at_a_time, add_to_user). Every other save of a member works from
+# and from a fresh row (one_at_a_time, add_to_user). Every other save of a member works from
 # a copy read earlier, so it leaves these alone: see setVars and update_node_except_balances.
 our %BALANCES = ( user => { map { $_ => 1 } qw(GP experience votesleft) } );
 our $leave_balances = 0;
@@ -937,9 +937,8 @@ sub updateLockedNode
 		$NODELIST = [ $NODELIST ];
 	}
 
-	# We don't use getId() here because getId() won't do lists
 	my @node_id_list =
-		map { UNIVERSAL::isa($_, 'HASH') ? int($_{node_id}) : int $_ } @$NODELIST;
+		map { int $this->getId($_) } @$NODELIST;
 
 	my $updateSub = sub {
 		# Grab a fresh copy of each node, locking the nodes' DB rows.
@@ -1624,8 +1623,8 @@ sub getType
 	# nodetype 'nodetype' is always id #1.  If this changes, this will
 	# break and we will need to change this stuff.
 
-	# If they pass in a hash, just take the id.
-	$idOrName = $$idOrName{node_id} if(UNIVERSAL::isa($idOrName,'HASH'));
+	# If they pass in a node, just take the id.
+	$idOrName = $this->getId($idOrName) if ref $idOrName;
 
 	return if((not defined $idOrName) || ($idOrName eq ''));
 
@@ -2103,7 +2102,7 @@ sub genWhereString
 
 		# if your where hash includes a hash to a node, you probably really
 		# want to compare the ID of the node, not the hash reference.
-		if (UNIVERSAL::isa($$WHERE{$key}, 'HASH'))
+		if (Scalar::Util::blessed($$WHERE{$key}) || UNIVERSAL::isa($$WHERE{$key}, 'HASH'))
 		{
 			$$WHERE{$key} = $this->getId($$WHERE{$key});
 		}
@@ -2398,9 +2397,7 @@ sub getId
 {
 	my ($this, $arg) = @_;
 
-	# A blessed Everything::Node is hashref-based, so it satisfies the HASH branch below, but its
-	# underlying hash holds Moose attributes (NODEDATA, author, is_group, notes), not node_id.
-	# Resolve the id through the object instead; plain hashrefs keep the historical behaviour.
+	# A node object isn't a hash: ask it for its id. Plain hashrefs keep the historical behaviour.
 	#
 	# Deliberately isa('Everything::Node'), not can('node_id'): every node class roots at
 	# Everything::Node, whereas can() would also capture unrelated objects that happen to expose a
@@ -2498,6 +2495,14 @@ sub isGroup
 
 
 #############################################################################
+# A node object's row; anything else as it is
+sub _row
+{
+	my ($N) = @_;
+	return Scalar::Util::blessed($N) && $N->isa('Everything::Node') ? $N->NODEDATA : $N;
+}
+
+#############################################################################
 sub canCreateNode {
 	#returns true if nothing is set
 	my ($this, $USER, $TYPE) = @_;
@@ -2512,6 +2517,7 @@ sub canCreateNode {
 sub canDeleteNode {
 	#returns false if nothing is set (except for SU)
 	my ($this, $USER, $NODE) = @_;
+	$NODE = _row($NODE);
 	$this->getRef($NODE);
 
 	return 0 if((not defined $NODE) || ($NODE == 0));
@@ -2522,6 +2528,7 @@ sub canDeleteNode {
 #############################################################################
 sub canUpdateNode {
 	my ($this, $USER, $NODE) = @_;
+	$NODE = _row($NODE);
 	$this->getRef($NODE);
 	return 0 if((not defined $NODE) || ($NODE == 0));
 	$EDS ||= $this->getNode('content editors', 'usergroup');
@@ -2539,6 +2546,7 @@ sub canReadNode {
 	#returns true if nothing is set
 	my ($this, $USER, $NODE) = @_;
 
+	$NODE = _row($NODE);
 	$this->getRef($NODE);
 
 	return 0 if((not defined $NODE) || ($NODE == 0));

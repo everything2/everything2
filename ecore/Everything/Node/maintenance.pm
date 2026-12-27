@@ -1,7 +1,6 @@
-package Everything::Node::maintenance;
-use Moose;
-extends 'Everything::Node::htmlcode';
-with 'Everything::Node::helper::delegated';
+use Object::Pad;
+
+class Everything::Node::maintenance :isa(Everything::Node::htmlcode) :does(Everything::Node::helper::delegated);
 
 sub maintaintype
 {
@@ -21,5 +20,4 @@ sub maintenance_sub
   return lc($self->maintains->title."_".$self->NODEDATA->{maintaintype});
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

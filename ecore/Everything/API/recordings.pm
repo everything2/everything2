@@ -1,7 +1,9 @@
-package Everything::API::recordings;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::recordings :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 # API for managing recordings (audio files linked to podcasts)
 # Provides create endpoint for new recordings
@@ -248,7 +250,6 @@ sub update {
     return [$self->HTTP_OK, $result];
 }
 
-around ['create', 'update'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(create update);
 
-__PACKAGE__->meta->make_immutable;
 1;

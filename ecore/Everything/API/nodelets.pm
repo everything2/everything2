@@ -1,10 +1,11 @@
-package Everything::API::nodelets;
+use Object::Pad;
 
-use Moose;
+class Everything::API::nodelets :isa(Everything::API);
+
 use namespace::autoclean;
 use JSON;
 use Encode qw(decode_utf8);
-extends 'Everything::API';
+use Everything::Guard;
 
 =head1 NAME
 
@@ -183,8 +184,7 @@ sub update_nodelets {
     }];
 }
 
-around ['get_or_update'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(get_or_update);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

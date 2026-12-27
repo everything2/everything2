@@ -1,7 +1,8 @@
-package Everything::Page::welcome_to_everything;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
+class Everything::Page::welcome_to_everything :isa(Everything::Page);
+
+use namespace::autoclean;
 
 # Welcome to Everything - the main page content for logged-in users
 #
@@ -148,5 +149,4 @@ sub buildReactData {
     return $data;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

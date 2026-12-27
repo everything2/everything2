@@ -1,9 +1,8 @@
-package Everything::API::blind_voting_booth;
+use Object::Pad;
 
-use Moose;
+class Everything::API::blind_voting_booth :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -66,5 +65,4 @@ sub _random_unvoted {
     return;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

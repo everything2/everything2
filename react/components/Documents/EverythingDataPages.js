@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import LinkNode from '../LinkNode';
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * Everything Data Pages - Directory of XML/JSON API endpoints
@@ -12,23 +13,17 @@ import LinkNode from '../LinkNode';
  * Fetch-driven (#4557): the Page is a pure gate; this fetches GET /api/everything_data_pages.
  */
 const EverythingDataPages = () => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data, error } = usePageData('/api/everything_data_pages');
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/everything_data_pages', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false); } })
-      .catch(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, []);
+  if (error) {
+    return <div className="e2-data-pages"><p className="error-message" role="alert">{error}</p></div>;
+  }
 
-  if (loading) {
+  if (!data) {
     return <div className="e2-data-pages"><p>Loading...</p></div>;
   }
 
-  const { fullpages = [], tickers = [] } = data || {};
+  const { fullpages = [], tickers = [] } = data;
 
   return (
     <div className="e2-data-pages">

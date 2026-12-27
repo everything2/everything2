@@ -1,9 +1,11 @@
-package Everything::API::resurrect;
+use Object::Pad;
+
+class Everything::API::resurrect :isa(Everything::API);
+
+use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
 
-use Moose;
-use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 sub routes {
     return {
@@ -118,8 +120,7 @@ sub resurrect_node {
     }];
 }
 
-around 'resurrect_node' => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(resurrect_node);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

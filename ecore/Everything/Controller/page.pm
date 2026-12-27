@@ -1,28 +1,20 @@
-package Everything::Controller::page;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::page :isa(Everything::Controller);
 
+use namespace::autoclean;
 use Everything::Page::_unimplemented;
 
 # The display of every nodetype whose nodes are pages (superdoc and its relatives, fullpage): the
 # node's title picks an Everything::Page module or an Everything::PureGates entry.
 
-# Lazy-loaded fallback page for unimplemented pages
-has '_unimplemented_page' => (
-  is => 'ro',
-  lazy => 1,
-  builder => '_build_unimplemented_page'
-);
+# For a title that's neither
+field $unimplemented_page = Everything::Page::_unimplemented->new;
 
-sub _build_unimplemented_page {
-  return Everything::Page::_unimplemented->new;
-}
-
-sub page_class
+method page_class
 {
-  my ($self, $node) = @_;
-  return $self->PAGE_TABLE->{$self->title_to_page($node->title)} || $self->_unimplemented_page;
+  my ($node) = @_;
+  return $self->PAGE_TABLE->{$self->title_to_page($node->title)} || $unimplemented_page;
 }
 
 sub display
@@ -54,5 +46,4 @@ sub xml
   return $self->SUPER::xml($REQUEST, $node);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

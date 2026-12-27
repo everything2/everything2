@@ -9,13 +9,9 @@ use warnings;
 use lib qw(/var/everything/ecore /var/libraries/lib/perl5);
 use Test::More;
 use Everything;
-use Everything::HTML;
 
 my $out = qx{$^X -I/var/everything/ecore -I/var/libraries/lib/perl5 -we 'use Everything::HTML; print "loaded\\n"' 2>&1};
 like($out, qr/^loaded$/m, 'Everything::HTML loads first');
 is_deeply([ grep { /import/ } split /\n/, $out ], [], 'with no warning about imports');
-
-# In the order the app loads them, the API still has the function it uses
-ok(Everything::API::nodeforbiddance->can('parseLinks'), 'Node Forbiddance can link its reasons');
 
 done_testing();

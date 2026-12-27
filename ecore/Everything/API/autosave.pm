@@ -1,10 +1,11 @@
-package Everything::API::autosave;
+use Object::Pad;
 
-use Moose;
+class Everything::API::autosave :isa(Everything::API);
+
 use namespace::autoclean;
 use JSON;
 use Encode qw(decode_utf8);
-extends 'Everything::API';
+use Everything::Guard;
 
 =head1 NAME
 
@@ -64,7 +65,7 @@ Delete a specific autosave entry.
 
 =cut
 
-has 'max_autosaves_per_node' => (is => 'ro', default => 20);
+sub max_autosaves_per_node { return 20 }
 
 sub routes {
     return {
@@ -506,8 +507,7 @@ sub _prune_old_autosaves {
     return;
 }
 
-around ['create', 'get_or_delete', 'get_version_history', 'restore_version'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(create get_or_delete get_version_history restore_version);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

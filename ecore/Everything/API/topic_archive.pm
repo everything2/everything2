@@ -1,10 +1,8 @@
-package Everything::API::topic_archive;
+use Object::Pad;
 
-use Moose;
+class Everything::API::topic_archive :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
-
 use Everything::SecurityLog qw(SECLOG_GIFTSHOP_TOPIC);
 
 =head1 NAME
@@ -58,7 +56,6 @@ sub list {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

@@ -1,9 +1,8 @@
-package Everything::API::usergroup_message_archive_manager;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::usergroup_message_archive_manager :isa(Everything::API) :does(Everything::Roles::UsergroupArchive);
 
-with 'Everything::Roles::UsergroupArchive';
+use namespace::autoclean;
 
 # Admin usergroup-archive management mutation (#4479, Refs #4298). Replaces the render-time
 # umam_what_id_/umam_sure_id_ query-param writes in
@@ -50,5 +49,4 @@ sub apply {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

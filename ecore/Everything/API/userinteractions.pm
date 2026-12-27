@@ -1,8 +1,9 @@
-package Everything::API::userinteractions;
+use Object::Pad;
 
-use Moose;
+class Everything::API::userinteractions :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -279,6 +280,5 @@ sub delete
   return [$self->HTTP_OK, {success => 1, message => "User interaction removed"}];
 }
 
-around ['get_all','create','get_single','update','delete'] => \&Everything::API::unauthorized_if_guest;
-__PACKAGE__->meta->make_immutable;
+guard NoGuest => qw(get_all create get_single update delete);
 1;

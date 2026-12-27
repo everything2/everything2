@@ -1,7 +1,8 @@
-package Everything::API::nodetype_changer;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::nodetype_changer :isa(Everything::API);
+
+use namespace::autoclean;
 
 # POST /api/nodetype_changer/lookup | /change -- admin-only (#4461, Refs #4298). Changes
 # any node's nodetype. Replaces the render-time sqlUpdate in
@@ -108,6 +109,5 @@ sub change_type {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

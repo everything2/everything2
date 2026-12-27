@@ -1,9 +1,8 @@
-package Everything::API::websterbless;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
-with 'Everything::Roles::Bestow';
+class Everything::API::websterbless :isa(Everything::API) :does(Everything::Roles::Bestow);
 
+use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
 
 # POST /api/websterbless/bless -- editor/admin-only (#4451, Refs #4298). Blesses users
@@ -104,6 +103,5 @@ sub _send_webster_message {
     return {success => 1};
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

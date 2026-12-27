@@ -1,10 +1,10 @@
-package Everything::Page::editor_cools_xml_ticker;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
-with 'Everything::XMLTicker';
+class Everything::Page::editor_cools_xml_ticker :isa(Everything::Page) :does(Everything::XMLTicker);
 
-has 'mimetype' => (default => 'application/xml', is => 'ro');
+use namespace::autoclean;
+
+sub mimetype { return 'application/xml' }
 
 =head1 NAME
 
@@ -72,7 +72,6 @@ sub generate_xml {
     return qq{<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n} . $XG->editorcools("\n", @selections);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

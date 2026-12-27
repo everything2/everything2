@@ -1,6 +1,6 @@
-package Everything::Roles::NodeTrackerStats;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Roles::NodeTrackerStats;
 
 use Everything qw();
 
@@ -11,13 +11,12 @@ use Everything qw();
 # nothing is written: a member who has never updated is compared with nothing.
 #
 # Consumers must provide DB() and APP() (Everything::API does, via Everything::Globals).
-requires qw(DB APP);
 
 # Compute (and optionally persist) a user's tracker payload. $do_update true -> save the
 # current snapshot as the new baseline, then re-read it so the returned diffs reflect the
 # freshly-saved state.
-sub build_tracker_payload {
-    my ($self, $userid, $do_update) = @_;
+method build_tracker_payload {
+  my ($userid, $do_update) = @_;
     my $DB = $self->DB;
 
     my %oldinfo;
@@ -45,8 +44,8 @@ sub build_tracker_payload {
     );
 }
 
-sub _getOldInfo {
-    my ($self, $userid, $oldinfo, $oldnode) = @_;
+method _getOldInfo {
+  my ($userid, $oldinfo, $oldnode) = @_;
     my $DB = $self->DB;
 
     my $tData = $DB->sqlSelect("tracker_data", "nodetracker", "tracker_user=$userid limit 1");
@@ -93,8 +92,8 @@ sub _getOldInfo {
     return 1;
 }
 
-sub _getCurrentInfo {
-    my ($self, $userid, $info, $node, $types, $reps) = @_;
+method _getCurrentInfo {
+  my ($userid, $info, $node, $types, $reps) = @_;
     my $DB = $self->DB;
     my $USER_HASHREF = $DB->getNodeById($userid);
 
@@ -162,8 +161,8 @@ sub _getCurrentInfo {
     return;
 }
 
-sub _meritCalc {
-    my ($self, $info, $reps) = @_;
+method _meritCalc {
+  my ($info, $reps) = @_;
 
     my @rep2 = sort { $a <=> $b } @$reps;
     my $sz = scalar(@rep2);
@@ -199,8 +198,8 @@ sub _meritCalc {
     return ($minmerit, $maxmerit);
 }
 
-sub _updateTracker {
-    my ($self, $userid, $info, $node) = @_;
+method _updateTracker {
+  my ($userid, $info, $node) = @_;
     my $DB = $self->DB;
 
     my $tStr = "$info->{xp}:$info->{nodes}:$info->{cools}:$info->{totalrep}:" .
@@ -218,8 +217,8 @@ sub _updateTracker {
     return;
 }
 
-sub _buildTrackerData {
-    my ($self, $userid, $info, $oldinfo, $node, $oldnode, $types, $minmerit, $maxmerit, $lasttime) = @_;
+method _buildTrackerData {
+  my ($userid, $info, $oldinfo, $node, $oldnode, $types, $minmerit, $maxmerit, $lasttime) = @_;
 
     # Build stats with diffs
     my %stats = (

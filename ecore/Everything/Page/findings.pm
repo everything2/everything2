@@ -1,8 +1,9 @@
-package Everything::Page::findings;
+use Object::Pad;
 
-use Moose;
+class Everything::Page::findings :isa(Everything::Page);
+
+use namespace::autoclean;
 use Readonly;
-extends 'Everything::Page';
 
 =head1 NAME
 
@@ -41,7 +42,6 @@ sub buildReactData {
     # The permission helpers below (canReadNode, canSeeDraft, isAdmin, inUsergroup) take the user
     # hashref; given the blessed user they fail closed, and drafts never made the list (#4641).
     my $USER = $REQUEST->user->NODEDATA;
-    my $NODE = $REQUEST->node;
     # URL params via the transport-agnostic accessor ($REQUEST->param delegates to the
     # Plack-backed query object) so the pagestate API path parses them identically.
     # (routing-epoch param sweep, tranche T1 -- docs/controller-rationalization-inventory.md.)
@@ -62,17 +62,7 @@ sub buildReactData {
     # Check if search term contains dirty words - if so, skip all filtering
     my $search_has_dirty_word = $self->_contains_dirty_word($title);
 
-    my @nodes = ();
-
-    # If node doesn't have group, do a search
-    if (!exists($NODE->{group}) && defined($title)) {
-        $NODE->{group} = $APP->searchNodeName($title, ["e2node"], undef, 1);
-    }
-
-    # Get the group of matching nodes
-    if (defined $NODE->{group}) {
-        @nodes = @{$NODE->{group}};
-    }
+    my @nodes = @{ $APP->searchNodeName($title, ["e2node"], undef, 1) || [] };
 
     # Identify e2nodes to check for nodeshells
     my @e2node_ids = ();
@@ -100,7 +90,7 @@ sub buildReactData {
     my @findings = ();
     my $excerpt_count = 0;
 
-    foreach my $ND (@{$NODE->{group} || []}) {
+    foreach my $ND (@nodes) {
         next unless $self->_may_find($ND, $USER);
         my $cur_type = $ND->{type}{title} // '';
         next unless $cur_type;  # Skip nodes without a valid type
@@ -302,7 +292,6 @@ sub _contains_dirty_word {
     return 0;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

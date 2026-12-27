@@ -1,9 +1,8 @@
-package Everything::API::levels;
+use Object::Pad;
 
-use Moose;
+class Everything::API::levels :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 Everything::API::levels
 
@@ -156,6 +155,5 @@ sub get_levels
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

@@ -1,18 +1,19 @@
-package Everything::Security::NoGuest;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Security::NoGuest;
 
+use Everything::Security ();
 use Everything::PermissionResult::OK;
 use Everything::PermissionResult::RedirectLogin;
 
 # The one declaration for "this page needs a signed-in member" (#4895). A guest is sent to the login
 # page, which brings them back here once they sign in. Search engines visit as guests, so they get
 # the redirect too and never index a sign-in message.
-sub check_permission
+method check_permission
 {
-  my ($self, $REQUEST, $node) = @_;
+  my ($REQUEST, $node) = @_;
 
-  if($REQUEST->user->is_guest)
+  unless(Everything::Security::lets_in('NoGuest', $REQUEST->user))
   {
     return Everything::PermissionResult::RedirectLogin->new(
       return_path => scalar _return_path($node),

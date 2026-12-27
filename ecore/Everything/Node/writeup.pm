@@ -1,9 +1,8 @@
-package Everything::Node::writeup;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Node::document';
+class Everything::Node::writeup :isa(Everything::Node::document);
 
-override 'json_display' => sub
+sub json_display
 {
   my ($self, $user) = @_;
   my $writeup = $self->single_writeup_display($user);
@@ -16,7 +15,7 @@ override 'json_display' => sub
   }
 
   return $writeup;
-};
+}
 
 sub single_writeup_display
 {
@@ -301,10 +300,10 @@ sub new_writeups_reference
   return $outdata;
 }
 
-around 'insert' => sub {
- my ($orig, $self, $user, $data) = @_;
+sub insert {
+ my ($self, $user, $data) = @_;
 
- my $newnode = $self->$orig($user, $data);
+ my $newnode = $self->SUPER::insert($user, $data);
 
  # TODO: better superuser insert
  my $root = $self->APP->node_by_name("root","user");
@@ -313,7 +312,6 @@ around 'insert' => sub {
  $parent->update($root);
 
  return $newnode;
-};
+}
 
-__PACKAGE__->meta->make_immutable;
 1;

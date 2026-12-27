@@ -72,7 +72,7 @@ my $guest_request = MockRequest->new(
     };
 }
 
-# Note: unauthorized_if_guest wrapper returns 401 UNAUTHORIZED with no body
+# Note: the NoGuest guard returns 401 UNAUTHORIZED with no body
 my $result = $api->move_users($guest_request);
 is($result->[0], $api->HTTP_UNAUTHORIZED, "Guest move_users returns 401");
 

@@ -1,9 +1,8 @@
-package Everything::API::recent_registry_entries;
+use Object::Pad;
 
-use Moose;
+class Everything::API::recent_registry_entries :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -50,7 +49,6 @@ sub list {
     return [$self->HTTP_OK, { success => 1, entries => \@entries }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

@@ -1,7 +1,8 @@
-package Everything::Controller::node_forward;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::node_forward :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for node_forward nodes
 # Handles HTTP redirects properly (headers before body)
@@ -66,5 +67,4 @@ sub display {
     return [$self->HTTP_SEE_OTHER, '', { 'Location' => $full_url }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

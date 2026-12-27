@@ -1,7 +1,8 @@
-package Everything::Controller::dbtable;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::dbtable :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for dbtable nodes
 # Migrated from Everything::Delegation::htmlpage::dbtable_display_page, dbtable_index_page
@@ -93,5 +94,4 @@ sub display {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

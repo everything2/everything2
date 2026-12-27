@@ -58,7 +58,7 @@ ecore/                          # Perl backend code
 │   ├── Controller.pm          # Base controller
 │   ├── Cron/                  # Cron sidecar (Runner, Schedule, State, Health)
 │   ├── Delegation/            # Legacy code being retired (htmlcode, etc.)
-│   ├── Node/                  # Node type classes (Moose)
+│   ├── Node/                  # Node type classes
 │   ├── NodeBase.pm            # Database/node storage layer
 │   └── Page/                  # Page controllers
 react/                          # React frontend
@@ -83,21 +83,17 @@ nodepack/                      # Development seed data (XML)
 
 **Note:** The "Add Component" sections below represent rapidly evolving patterns. For the most current architectural patterns, see [DEVELOPER-ROADMAP.md](DEVELOPER-ROADMAP.md).
 
-### Add New Moose Class
+### Add a Node Type's Class
 
 ```perl
-package Everything::Node::mytype;
-use Moose;
-extends 'Everything::Node';
+use Object::Pad;
 
-has 'my_field' => (is => 'ro', isa => 'Str');
+class Everything::Node::mytype :isa(Everything::Node);
 
-sub my_method {
-    my ($self) = @_;
-    return $self->NODEDATA->{title};
-}
+field $counted;    # kept as long as the object is
 
-__PACKAGE__->meta->make_immutable;
+method my_count { return $counted //= $self->DB->sqlSelect('COUNT(*)', 'links', 'to_node=' . $self->node_id) }
+
 1;
 ```
 
@@ -105,10 +101,11 @@ __PACKAGE__->meta->make_immutable;
 
 ```perl
 # ecore/Everything/API/myresource.pm  ->  /api/myresource/...
-package Everything::API::myresource;
-use Moose;
+use Object::Pad;
+
+class Everything::API::myresource :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 sub routes { return { "/" => "get" } }
 
@@ -118,7 +115,6 @@ sub get {
     return [$self->HTTP_OK, {success => 1, data => {}}];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 ```
 
@@ -296,7 +292,7 @@ npm run test:e2e                    # Playwright end-to-end
 ## 💡 Best Practices
 
 ### Perl
-- **Use Moose** for all new code
+- **Object::Pad** for APIs, pages, controllers, nodes, roles and new classes; **Moose** under a Moose parent (see coding-standards.md)
 - **Prepared statements** for SQL (or at minimum `quote()`)
 - **Avoid package globals** (use request context)
 - **Test everything** (unit tests for business logic)
@@ -360,7 +356,7 @@ npm run test:e2e                    # Playwright end-to-end
 ## 🎓 Code Review Checklist
 
 - [ ] Tests included and passing
-- [ ] Moose used for new Perl code
+- [ ] New Perl classes are the same kind as their parent (Object::Pad or Moose)
 - [ ] SQL queries use prepared statements or quote()
 - [ ] No secrets in code
 - [ ] Error handling present

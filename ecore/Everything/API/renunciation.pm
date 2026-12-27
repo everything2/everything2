@@ -1,7 +1,8 @@
-package Everything::API::renunciation;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::renunciation :isa(Everything::API);
+
+use namespace::autoclean;
 
 # POST /api/renunciation/{transfer,nodes} -- editors and admins (#4414; editors
 # have had Renunciation Chainsaw, an oppressor_superdoc, since 2012: #4874). Replaces the
@@ -178,6 +179,5 @@ sub list_user_nodes {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

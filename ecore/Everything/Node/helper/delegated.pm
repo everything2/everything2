@@ -1,10 +1,9 @@
-package Everything::Node::helper::delegated;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Node::helper::delegated;
 
-sub code_text
+method code_text
 {
-  my ($self) = @_;
   my $code = "Error: could not find code in delegated ".$self->type->title." (".$self->maintenance_sub.")";
   my $file="/var/everything/ecore/Everything/Delegation/".$self->type->title.".pm";
 

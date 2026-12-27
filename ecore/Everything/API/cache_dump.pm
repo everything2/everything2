@@ -1,8 +1,8 @@
-package Everything::API::cache_dump;
+use Object::Pad;
 
-use Moose;
+class Everything::API::cache_dump :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -154,7 +154,6 @@ sub show {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 
 1;
 

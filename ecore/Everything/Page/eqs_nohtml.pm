@@ -1,7 +1,8 @@
-package Everything::Page::eqs_nohtml;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
+class Everything::Page::eqs_nohtml :isa(Everything::Page);
+
+use namespace::autoclean;
 
 =head1 NAME
 
@@ -622,7 +623,6 @@ But these hands - these [semen]-covered hands are just right.'<br><br>--[jessica
     return [$self->HTTP_OK, $html];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

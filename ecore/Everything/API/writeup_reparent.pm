@@ -1,9 +1,8 @@
-package Everything::API::writeup_reparent;
+use Object::Pad;
 
-use Moose;
+class Everything::API::writeup_reparent :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
-
 use Encode qw(decode_utf8);
 use JSON::MaybeXS;
 use Everything::SecurityLog qw(:events);
@@ -383,7 +382,6 @@ sub formatE2NodeInfo
     };
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;
 

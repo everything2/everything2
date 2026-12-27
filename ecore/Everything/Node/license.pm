@@ -1,6 +1,5 @@
-package Everything::Node::license;
-use Moose;
-extends 'Everything::Node::document';
+use Object::Pad;
 
-__PACKAGE__->meta->make_immutable;
+class Everything::Node::license :isa(Everything::Node::document);
+
 1;

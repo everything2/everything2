@@ -1,9 +1,8 @@
-package Everything::API::content_reports;
+use Object::Pad;
 
-use Moose;
+class Everything::API::content_reports :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -118,7 +117,6 @@ sub driver {
     return [$self->HTTP_OK, { success => 1, view => 'driver', driver => $driver, nodes => \@nodes }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

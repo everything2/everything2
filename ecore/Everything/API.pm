@@ -1,14 +1,20 @@
-package Everything::API;
-use Moose;
+use Object::Pad;
+
+class Everything::API;
+
+use namespace::autoclean;
 use Try::Tiny;
 use JSON;
-use namespace::autoclean;
 
 use Everything::Globals;
 use Everything::HTTP;
 
-has 'CURRENT_VERSION' => (isa => "Int", default => 1, is => "ro");
-has 'MINIMUM_VERSION' => (isa => "Int", lazy => 1, builder => "_build_minimum_version", is => "ro");
+# The newest version of the API a module speaks, and the oldest it still answers
+sub CURRENT_VERSION { return 1 }
+sub MINIMUM_VERSION { my ($self) = @_; return $self->CURRENT_VERSION }
+
+# Built from routes() on the first request, then kept: a process has one object of each API class
+field $route_chooser;
 
 # This compiles the route template into perlcode which does the right thing.
 # It supports variables as denoted by :
@@ -16,13 +22,6 @@ has 'MINIMUM_VERSION' => (isa => "Int", lazy => 1, builder => "_build_minimum_ve
 # confuse things like /:id and /create
 #
 # TODO: There's no sanity checking that a variable conforms to a particular pattern such as number or string in particular
-
-sub _build_minimum_version
-{
-  my ($self) = @_;
-  # If minimum isn't set then the current version is the minimum
-  return $self->CURRENT_VERSION;
-}
 
 sub _build_routechooser
 {
@@ -134,12 +133,10 @@ sub post
   return [$self->HTTP_UNIMPLEMENTED];
 }
 
-sub route
+method route
 {
-  my ($self, $REQUEST, $path) = @_;
+  my ($REQUEST, $path) = @_;
 
-  # Since Moose is giving me trouble with this, I'll let mod_perl cover me
-  # TODO: The right way with Moose Meta 
   my $version = $REQUEST->get_api_version;
   $version = $self->CURRENT_VERSION unless(defined($version));
 
@@ -153,55 +150,8 @@ sub route
     return [$self->HTTP_GONE];
   }
 
-  $self->{routerchooser} ||= $self->_build_routechooser;
-  return $self->{routerchooser}->($REQUEST, $path);
-}
-
-sub unauthorized_if_guest
-{
-  my $orig = shift;
-  my $self = shift;
-  my $REQUEST = shift;
-
-  if($REQUEST->is_guest)
-  {
-    return [$self->HTTP_UNAUTHORIZED];
-  }
-  return $self->$orig($REQUEST, @_);
-}
-
-# Wrap an endpoint that spends from the member's own balances (GP, C!s, votes, eggs, tokens):
-# one such request per member at a time, each starting from the member's current row and vars
-# rather than this worker's cached copy.
-#   around [qw(spend give)] => \&Everything::API::one_spend_at_a_time;
-my $SPEND_LOCK_WAIT = 10;
-
-sub one_spend_at_a_time
-{
-  my $orig = shift;
-  my $self = shift;
-  my $REQUEST = shift;
-
-  my $user = $REQUEST->user;
-  return $self->$orig($REQUEST, @_)
-    unless Scalar::Util::blessed($user) && $user->isa('Everything::Node::user') && !$user->is_guest;
-
-  my $dbh  = $self->DB->{dbh};
-  my $lock = 'e2_spend_' . int($user->node_id);
-  my ($got) = eval { $dbh->selectrow_array('SELECT GET_LOCK(?, ?)', undef, $lock, $SPEND_LOCK_WAIT) };
-  return [$self->HTTP_OK, { success => 0, error => 'Still working on your last request. Please try again.' }]
-    unless $got;
-
-  my @result;
-  my $ok = eval {
-    $self->refresh_request_user($REQUEST);
-    @result = wantarray ? $self->$orig($REQUEST, @_) : scalar $self->$orig($REQUEST, @_);
-    1;
-  };
-  my $err = $@;
-  eval { $dbh->do('SELECT RELEASE_LOCK(?)', undef, $lock); 1 } or $self->devLog("could not release $lock");
-  die $err unless $ok;
-  return wantarray ? @result : $result[0];
+  $route_chooser ||= $self->_build_routechooser;
+  return $route_chooser->($REQUEST, $path);
 }
 
 # Reload the request's user row from the database into the hash every holder already has, and
@@ -217,44 +167,6 @@ sub refresh_request_user
   }
   $user->clear_VARS if $user->can('clear_VARS');
   return $user;
-}
-
-sub unauthorized_unless_type
-{
-  my $self = shift;
-  my $orig = shift;
-  my $REQUEST = shift;
-  my $type = shift;
-
-  unless($type)
-  {
-    return [$self->HTTP_UNAUTHORIZED];
-  }
-
-  $type = "is_$type";
-
-  if($REQUEST->user->$type || $REQUEST->user->is_admin)
-  {
-    return $self->$orig($REQUEST, @_);
-  }
-
-  return [$self->HTTP_UNAUTHORIZED];
-}
-
-sub unauthorized_unless_developer
-{
-  my $orig = shift;
-  my $self = shift;
-  my $REQUEST = shift;
-  return $self->unauthorized_unless_type($orig,$REQUEST,"developer", @_);
-}
-
-sub unauthorized_unless_editor
-{
-  my $orig = shift;
-  my $self = shift;
-  my $REQUEST = shift;
-  return $self->unauthorized_unless_type($orig,$REQUEST,"editor", @_);
 }
 
 # A node id from request input (a param, a JSON field, an array element): the integer when the
@@ -286,5 +198,4 @@ sub link_url
   return $value;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,8 +1,8 @@
-package Everything::Controller::datastash;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::datastash :isa(Everything::Controller);
 
+use namespace::autoclean;
 use JSON;
 use Encode qw(encode_utf8);
 
@@ -62,5 +62,4 @@ sub display {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

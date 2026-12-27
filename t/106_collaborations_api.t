@@ -103,7 +103,7 @@ ok($api, 'Created collaborations API instance');
         is_admin_flag => 1, is_guest_flag => 0,
     );
 
-    # Guest is blocked (the unauthorized_if_guest guard)
+    # Guest is blocked (the NoGuest guard)
     my $guest_req = MockRequest->new(nodedata => {}, is_guest_flag => 1);
     is($api->delete($guest_req, 1)->[0], $api->HTTP_UNAUTHORIZED,
         'guest cannot delete a collaboration');

@@ -1,8 +1,9 @@
-package Everything::API::nodevars;
+use Object::Pad;
 
-use Moose;
+class Everything::API::nodevars :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 use JSON;
 
@@ -315,7 +316,6 @@ sub bulk_update {
     }];
 }
 
-around ['get_vars', 'set_var', 'delete_var', 'bulk_update'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(get_vars set_var delete_var bulk_update);
 
-__PACKAGE__->meta->make_immutable;
 1;

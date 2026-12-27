@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useMemo } from 'react'
 import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Everything's Best Users - leaderboard by XP / devotion / addiction.
@@ -21,22 +22,12 @@ export default function EverythingsBestUsers() {
     }
   }, [])
 
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const params = new URLSearchParams()
-    if (initial.showDevotion) params.set('ebu_showdevotion', '1')
-    if (initial.showAddiction) params.set('ebu_showaddiction', '1')
-    if (initial.showNewUsers) params.set('ebu_newusers', '1')
-    if (initial.showRecent) params.set('ebu_showrecent', '1')
-    let cancelled = false
-    fetch(`/api/everything_s_best_users?${params}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [initial])
+  const { data, error } = usePageData('/api/everything_s_best_users', {
+    ebu_showdevotion: initial.showDevotion,
+    ebu_showaddiction: initial.showAddiction,
+    ebu_newusers: initial.showNewUsers,
+    ebu_showrecent: initial.showRecent
+  })
 
   const {
     users = [], showDevotion = false, showAddiction = false, showNewUsers = false, showRecent = false
@@ -46,7 +37,11 @@ export default function EverythingsBestUsers() {
   const getSortLabel = () => (showDevotion ? 'Devotion' : showAddiction ? 'Addiction' : 'Experience')
   const sortColumn = getSortColumn()
 
-  if (loading) {
+  if (error) {
+    return <div className="ebu"><p className="error-message" role="alert">{error}</p></div>
+  }
+
+  if (!data) {
     return <div className="ebu"><p>Loading...</p></div>
   }
 

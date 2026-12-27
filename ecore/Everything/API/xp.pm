@@ -1,7 +1,9 @@
-package Everything::API::xp;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::xp :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 use Readonly;
 use Everything::SecurityLog qw(:events);
@@ -264,8 +266,7 @@ sub _get_user_stats {
 }
 
 # Spends from the member's own balances: one at a time, from fresh values
-around [qw(recalculate)] => \&Everything::API::one_spend_at_a_time;
+guard one_at_a_time => qw(recalculate);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

@@ -1,12 +1,12 @@
-package Everything::Security::Permissive;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Security::Permissive;
 
 use Everything::PermissionResult::OK;
 
-sub check_permission
+method check_permission
 {
-  my ($self, $REQUEST, $node) = @_;
+  my ($REQUEST, $node) = @_;
   return Everything::PermissionResult::OK->new;
 }
 

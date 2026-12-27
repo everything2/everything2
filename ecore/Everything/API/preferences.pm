@@ -1,15 +1,16 @@
-package Everything::API::preferences;
+use Object::Pad;
 
-use Moose;
+class Everything::API::preferences :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 use Everything::Preference::List;
 use Everything::Preference::String;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
-has 'allowed_preferences' => (isa => 'HashRef', is => 'ro', default => sub { {
+my %ALLOWED_PREFERENCES = (
   ## Internal state preferences (not user-facing in Settings UI)
   'vit_hidemaintenance' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1]),
   'vit_hidenodeinfo' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1]),
@@ -127,7 +128,9 @@ has 'allowed_preferences' => (isa => 'HashRef', is => 'ro', default => sub { {
   ## Editor-specific preferences (Admin Settings)
   'killfloor_showlinks' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1]),
   'hidenodenotes' => Everything::Preference::List->new(default_value => 0, allowed_values => [0,1])
-}});
+);
+
+sub allowed_preferences { return \%ALLOWED_PREFERENCES }
 
 sub routes
 {
@@ -144,7 +147,7 @@ sub set_preferences
 {
   my ($self, $REQUEST) = @_;
 
-  # NB: guest access is already blocked by the `around unauthorized_if_guest` modifier below
+  # NB: guest access is already blocked by the NoGuest guard below
   # (returns 401). That base-class 401 is part of the larger response-code scrub, not this fix.
 
   my $data = $REQUEST->JSON_POSTDATA;
@@ -242,7 +245,7 @@ sub set_notification_preferences
   my $user = $REQUEST->user;
   my $DB = $self->DB;
 
-  # (guest access blocked by the `around unauthorized_if_guest` modifier; see set_preferences)
+  # (guest access blocked by the NoGuest guard; see set_preferences)
 
   unless ($data && ref($data) eq 'HASH' && $data->{notifications}) {
     return [$self->HTTP_OK, {  # short-term: 200-with-error until the response-code recut (filed)
@@ -411,7 +414,6 @@ sub set_admin_preferences
   return [$self->HTTP_OK, { success => 1 }];
 }
 
-around ['set_preferences', 'set_notification_preferences', 'set_admin_preferences'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(set_preferences set_notification_preferences set_admin_preferences);
 
-__PACKAGE__->meta->make_immutable;
 1;

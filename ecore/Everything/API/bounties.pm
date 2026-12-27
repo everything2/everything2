@@ -1,9 +1,11 @@
-package Everything::API::bounties;
+use Object::Pad;
 
-use Moose;
+class Everything::API::bounties :isa(Everything::API);
+
+use namespace::autoclean;
 use Everything qw(getVars setVars getNode);
 use Digest::MD5 qw(md5_hex);
-extends 'Everything::API';
+use Everything::Guard;
 
 =head1 NAME
 
@@ -469,8 +471,7 @@ sub _ok   { return [$_[0]->HTTP_OK, { success => 1, message => $_[1] }]; }
 sub _fail { return [$_[0]->HTTP_OK, { success => 0, error => $_[1] }]; }
 
 # Spends from the member's own balances: one at a time, from fresh values
-around [qw(_create_bounty remove_bounty)] => \&Everything::API::one_spend_at_a_time;
+guard one_at_a_time => qw(_create_bounty remove_bounty);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

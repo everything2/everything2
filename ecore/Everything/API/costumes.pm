@@ -1,7 +1,9 @@
-package Everything::API::costumes;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::costumes :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 sub routes {
     return {
@@ -158,8 +160,7 @@ sub remove_costume {
 }
 
 # Spends from the member's own balances: one at a time, from fresh values
-around [qw(buy_costume)] => \&Everything::API::one_spend_at_a_time;
+guard one_at_a_time => qw(buy_costume);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

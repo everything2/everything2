@@ -1,9 +1,10 @@
-package Everything::Page::other_users_xml_ticker;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
+class Everything::Page::other_users_xml_ticker :isa(Everything::Page);
 
-has 'mimetype' => (default => 'application/xml', 'is' => 'ro');
+use namespace::autoclean;
+
+sub mimetype { return 'application/xml' }
 
 use Everything::XML;
 

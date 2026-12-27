@@ -1,9 +1,8 @@
-package Everything::API::pagestate;
+use Object::Pad;
 
-use Moose;
+class Everything::API::pagestate :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
-
 use Everything::PageState;
 use URI::Escape qw(uri_unescape);
 
@@ -181,6 +180,5 @@ sub _readable_node {
     return $node;
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

@@ -1,8 +1,9 @@
-package Everything::API::nodeforbiddance;
+use Object::Pad;
 
-use Moose;
+class Everything::API::nodeforbiddance :isa(Everything::API);
+
+use namespace::autoclean;
 use Everything::HTML;
-extends 'Everything::API';
 
 # POST /api/nodeforbiddance/{forbid,unforbid} -- admin-only (#4408). Replaces the
 # render-time nodelock mutations in Everything::Page::node_forbiddance, where a
@@ -109,6 +110,5 @@ sub unforbid_user {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

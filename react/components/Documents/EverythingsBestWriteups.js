@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Everything's Best Writeups - 50 most cooled writeups (editor only)
@@ -8,33 +9,17 @@ import React, { useState, useEffect } from 'react'
  * GET /api/everything_s_best_writeups (the real boundary). Non-editors get success:0/state:'permission'.
  */
 export default function EverythingsBestWriteups() {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const { data, error } = usePageData('/api/everything_s_best_writeups')
 
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/everything_s_best_writeups', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [])
+  if (error) {
+    return <div className="best-writeups"><p className="error-message" role="alert">{data?.state ? 'This page is visible only to staff members.' : error}</p></div>
+  }
 
-  if (loading) {
+  if (!data) {
     return <div className="best-writeups"><p>Loading...</p></div>
   }
 
-  const { success = 0, writeups = [] } = data || {}
-
-  if (!success) {
-    return (
-      <div className="best-writeups">
-        <p className="best-writeups__empty">
-          This page is visible only to staff members.
-        </p>
-      </div>
-    )
-  }
+  const { writeups = [] } = data
 
   return (
     <div className="best-writeups">

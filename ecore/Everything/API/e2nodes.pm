@@ -1,18 +1,18 @@
-package Everything::API::e2nodes;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API::nodes';
+class Everything::API::e2nodes :isa(Everything::API::nodes);
 
-has 'CREATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 1);
+use namespace::autoclean;
 
-around 'routes' => sub {
-    my ($orig, $self) = @_;
-    my $parent_routes = $self->$orig();
+sub CREATE_ALLOWED { return 1 }
+
+sub routes {
+    my ($self) = @_;
     return {
-        %{$parent_routes},
+        %{ $self->SUPER::routes },
         'bulk-rename' => 'bulk_rename',
     };
-};
+}
 
 # The title is cleaned the way every other form's is
 sub translate_create_params
@@ -146,5 +146,4 @@ sub bulk_rename {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

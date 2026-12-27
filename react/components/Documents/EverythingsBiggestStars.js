@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Everything's Biggest Stars - top users by star count.
@@ -6,23 +7,17 @@ import React, { useState, useEffect } from 'react'
  * Fetch-driven (#4546): the Page is a pure gate; this fetches GET /api/everything_s_biggest_stars.
  */
 export default function EverythingsBiggestStars() {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const { data, error } = usePageData('/api/everything_s_biggest_stars')
 
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/everything_s_biggest_stars', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [])
+  if (error) {
+    return <div className="biggest-stars"><p className="error-message" role="alert">{error}</p></div>
+  }
 
-  if (loading) {
+  if (!data) {
     return <div className="biggest-stars"><p>Loading...</p></div>
   }
 
-  const { users = [], limit = 100 } = data || {}
+  const { users = [], limit = 100 } = data
 
   return (
     <div className="biggest-stars">

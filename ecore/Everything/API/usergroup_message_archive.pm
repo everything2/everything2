@@ -1,8 +1,8 @@
-package Everything::API::usergroup_message_archive;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::usergroup_message_archive :isa(Everything::API);
 
+use namespace::autoclean;
 use Everything qw(getId getNode getNodeById setVars);
 
 # GET  /api/usergroup_message_archive       -- the read view (list, #4541)
@@ -162,6 +162,5 @@ sub copy_messages {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

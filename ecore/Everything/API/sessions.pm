@@ -1,8 +1,8 @@
-package Everything::API::sessions;
+use Object::Pad;
 
-use Moose;
+class Everything::API::sessions :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 ## no critic (ProhibitBuiltinHomonyms)
 

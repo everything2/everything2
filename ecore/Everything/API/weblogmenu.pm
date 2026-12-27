@@ -1,8 +1,9 @@
-package Everything::API::weblogmenu;
+use Object::Pad;
 
-use Moose;
+class Everything::API::weblogmenu :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 sub routes {
     return {
@@ -106,8 +107,7 @@ sub update_settings {
     }];
 }
 
-around 'update_settings' => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(update_settings);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

@@ -181,14 +181,8 @@ sub cleanup_test_nodes {
 
 # Test 2: Guest cannot create drafts (should be blocked by authorization wrapper)
 {
-    # Note: The actual API wraps create_draft with unauthorized_if_guest
-    # For testing the raw method, we'll just verify the wrapper exists
-
-    # Check that the wrapper is applied
-    my $wrapped =
-      Everything::API::drafts->meta->find_method_by_name('create_draft');
-    ok( $wrapped,
-        'create_draft method exists (should be wrapped with guest check)' );
+    is_deeply( Everything::Guard::guards_on('Everything::API::drafts')->{list_or_create}, ['NoGuest'],
+        'creating a draft is for members' );
 }
 
 # Test 3: Publish draft - complete workflow
@@ -1987,7 +1981,7 @@ sub cleanup_test_nodes {
 {
     $guest_request->set_params( { q => 'test search' } );
 
-    # The search_drafts method is wrapped with unauthorized_if_guest
+    # The search_drafts method is wrapped with the NoGuest guard
     # which returns HTTP_UNAUTHORIZED for guests
     my ( $search_status, $search_response ) =
       @{ $api->search_drafts($guest_request) };

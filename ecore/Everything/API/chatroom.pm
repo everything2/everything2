@@ -1,8 +1,9 @@
-package Everything::API::chatroom;
+use Object::Pad;
 
-use Moose;
+class Everything::API::chatroom :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 sub routes
 {
@@ -379,8 +380,7 @@ sub lock_room {
   return [$self->HTTP_OK, { success => 1, room_id => $room_id, roomlocked => $locked }];
 }
 
-around ['get_other_users', 'change_room', 'set_cloaked', 'create_room', 'lock_room'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(get_other_users change_room set_cloaked create_room lock_room);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

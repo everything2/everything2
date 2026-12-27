@@ -1,7 +1,8 @@
-package Everything::API::feed_edb;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::feed_edb :isa(Everything::API);
+
+use namespace::autoclean;
 
 =head1 Everything::API::feed_edb
 
@@ -87,6 +88,5 @@ sub set_borgings {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

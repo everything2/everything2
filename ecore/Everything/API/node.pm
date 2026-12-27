@@ -1,8 +1,9 @@
-package Everything::API::node;
+use Object::Pad;
 
-use Moose;
+class Everything::API::node :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 # Generic node creation. Replaces the legacy op=new dispatch
 # (Everything::HTML::opNew): create a node of a given type + title if the user
@@ -82,7 +83,6 @@ sub _may_create_here
   return 0;
 }
 
-around ['create'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(create);
 
-__PACKAGE__->meta->make_immutable;
 1;

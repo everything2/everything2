@@ -27,7 +27,7 @@ describe('EditorEndorsements — fetch (#4528)', () => {
     })
     const { container } = render(<EditorEndorsements />)
     await waitFor(() => expect(container.querySelector('.editor-endorsements__select')).toBeTruthy())
-    expect(global.fetch.mock.calls[0][0]).toMatch(/^\/api\/editor_endorsements\?/)
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/editor_endorsements')
     expect(container.querySelectorAll('.editor-endorsements__select option')).toHaveLength(3) // placeholder + 2
   })
 

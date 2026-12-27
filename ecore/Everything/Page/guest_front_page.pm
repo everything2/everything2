@@ -1,16 +1,13 @@
-package Everything::Page::guest_front_page;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
+class Everything::Page::guest_front_page :isa(Everything::Page);
+
+use namespace::autoclean;
 
 # Guest Front Page - the landing page for non-authenticated users
 #
 # Shows: Best of The Week (altfrontpagecontent), News for Noders
 # Type: fullpage (renders complete HTML document with header, sidebar, footer)
-
-# Use HTMLShell for HTML generation (no template needed)
-# This gives us the React header and unified page layout
-sub template { return ''; }
 
 sub buildReactData {
     my ($self, $REQUEST) = @_;
@@ -165,5 +162,4 @@ sub _build_content {
     return $data;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

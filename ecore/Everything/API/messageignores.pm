@@ -1,9 +1,9 @@
-package Everything::API::messageignores;
+use Object::Pad;
 
-use Moose;
+class Everything::API::messageignores :isa(Everything::API) :does(Everything::Form::username);
+
 use namespace::autoclean;
-extends 'Everything::API';
-with 'Everything::Form::username';
+use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -94,6 +94,5 @@ sub delete
   return [$self->HTTP_OK, $REQUEST->user->set_message_ignore(int($id),0)];
 }
 
-around ['get_all','create','get_single','delete'] => \&Everything::API::unauthorized_if_guest;
-__PACKAGE__->meta->make_immutable;
+guard NoGuest => qw(get_all create get_single delete);
 1;

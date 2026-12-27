@@ -1,8 +1,8 @@
-package Everything::API::nate_s_secret_unborg_doc;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::nate_s_secret_unborg_doc :isa(Everything::API);
 
+use namespace::autoclean;
 use Everything qw(setVars);
 
 # POST /api/nate_s_secret_unborg_doc/unborg -- admin-only (#4468, Refs #4298). The "secret
@@ -34,6 +34,5 @@ sub unborg_self {
     return [$self->HTTP_OK, {success => 1, message => "you're unborged"}];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

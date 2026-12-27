@@ -1,6 +1,6 @@
-package Everything::Node::collaboration;
-use Moose;
-extends 'Everything::Node::document';
+use Object::Pad;
+
+class Everything::Node::collaboration :isa(Everything::Node::document);
 
 # Members (the collaboration's approved list), crtleads, editors and admins can work on a
 # collaboration. Anyone can read one that has been made public.
@@ -23,5 +23,4 @@ sub can_read_node
   return $self->can_access($user);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

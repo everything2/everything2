@@ -1,8 +1,5 @@
-package Everything::Node::nodegroup;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Node';
-with 'Everything::Node::helper::group';
+class Everything::Node::nodegroup :isa(Everything::Node) :does(Everything::Node::helper::group);
 
-__PACKAGE__->meta->make_immutable;
 1;

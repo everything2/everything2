@@ -1,13 +1,13 @@
-package Everything::Roles::Notelet;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Roles::Notelet;
+
 use Readonly;
 
 # The notelet itself (#4479): how much of it shows, what the editor gets, and the save and castrate
 # writes behind Everything::API::notelet.
 #
 # Consumers must provide APP() (Everything::API does, via Globals).
-requires qw(APP);
 
 # The Notelet nodelet's node_id -- notelet_enabled checks the user's nodelet list for it.
 Readonly my $NOTELET_NODELET_ID => 1290534;
@@ -16,8 +16,8 @@ Readonly my $NOTELET_RAW_CAP => 32768;
 
 # Level-based cap on how much of the raw text is *displayed* (screened). Extracted verbatim
 # from the old Notelet Editor page.
-sub notelet_max_length {
-    my ($self, $user_nodedata) = @_;
+method notelet_max_length {
+  my ($user_nodedata) = @_;
     my $APP = $self->APP;
 
     my $max = ($APP->getLevel($user_nodedata) || 0) * 100;
@@ -33,8 +33,8 @@ sub notelet_max_length {
 }
 
 # Strip <script> tags from raw text, as the editor does too.
-sub _strip_scripts {
-    my ($self, $text) = @_;
+method _strip_scripts {
+  my ($text) = @_;
     $text //= '';
     $text =~ s/<script[^>]*>.*?<\/script>//gis;
     $text =~ s/<script[^>]*>//gis;
@@ -43,8 +43,8 @@ sub _strip_scripts {
 }
 
 # What the editor shows: when it opens, and again after each write.
-sub notelet_payload {
-    my ($self, $user) = @_;
+method notelet_payload {
+  my ($user) = @_;
     my $VARS = $user->VARS;
 
     my $raw      = $self->_strip_scripts($VARS->{noteletRaw} || '');
@@ -65,8 +65,8 @@ sub notelet_payload {
 # level only limits how much is shown, which screen_notelet sees to. Handles the legacy personalRaw
 # migration + the keep-comments flag, screens, and persists. Returns a truncation error string
 # ('' if none).
-sub save_notelet {
-    my ($self, $user, $notelet_source, $keep_comments) = @_;
+method save_notelet {
+  my ($user, $notelet_source, $keep_comments) = @_;
     my $APP  = $self->APP;
     my $VARS = $user->VARS;
     my $error = '';
@@ -101,8 +101,8 @@ sub save_notelet {
 # the screened copy, persist. Idempotent (#4479): an empty notelet stays empty, blank lines are
 # left alone, and already-commented lines are not re-commented -- so repeated castration no
 # longer keeps dumbly prepending '// ' markers.
-sub castrate_notelet {
-    my ($self, $user) = @_;
+method castrate_notelet {
+  my ($user) = @_;
     my $VARS = $user->VARS;
 
     my $raw = defined $VARS->{noteletRaw} ? $VARS->{noteletRaw} : '';

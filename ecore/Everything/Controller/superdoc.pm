@@ -1,7 +1,7 @@
-package Everything::Controller::superdoc;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller::page';
+class Everything::Controller::superdoc :isa(Everything::Controller::page);
 
-__PACKAGE__->meta->make_immutable();
+use namespace::autoclean;
+
 1;

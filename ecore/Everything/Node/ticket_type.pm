@@ -1,6 +1,5 @@
-package Everything::Node::ticket_type;
-use Moose;
-extends 'Everything::Node';
+use Object::Pad;
 
-__PACKAGE__->meta->make_immutable;
+class Everything::Node::ticket_type :isa(Everything::Node);
+
 1;

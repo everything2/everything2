@@ -1,11 +1,12 @@
-package Everything::Page::new_writeups_atom_feed;
+use Object::Pad;
 
-use Moose;
+class Everything::Page::new_writeups_atom_feed :isa(Everything::Page);
+
+use namespace::autoclean;
 use utf8;
 
-extends 'Everything::Page';
 
-has 'mimetype' => (default => 'application/atom+xml', is => 'ro');
+sub mimetype { return 'application/atom+xml' }
 
 =head1 NAME
 
@@ -64,7 +65,6 @@ $str . '
     return [$self->HTTP_OK, $feed, {type => $self->mimetype}];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

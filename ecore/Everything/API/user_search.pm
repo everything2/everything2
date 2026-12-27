@@ -1,8 +1,8 @@
-package Everything::API::user_search;
+use Object::Pad;
 
-use Moose;
+class Everything::API::user_search :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 sub routes {
     return {
@@ -256,6 +256,5 @@ sub search {
     ];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

@@ -1,14 +1,16 @@
-package Everything::API::usergroups;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API::nodes';
+class Everything::API::usergroups :isa(Everything::API::nodes);
 
-has 'CREATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 1);
+use namespace::autoclean;
+use Everything::Guard;
 
-around 'routes' => sub {
-  my ($orig, $self) = @_;
+sub CREATE_ALLOWED { return 1 }
 
-  my $routes = $self->$orig;
+sub routes {
+  my ($self) = @_;
+
+  my $routes = $self->SUPER::routes;
   $routes->{':id/action/adduser'} = 'adduser(:id)';
   $routes->{':id/action/removeuser'} = 'removeuser(:id)';
   $routes->{':id/action/leave'} = 'leave(:id)';
@@ -19,7 +21,7 @@ around 'routes' => sub {
   $routes->{':id/writeups'} = 'nodelet_writeups(:id)';
 
   return $routes;
-};
+}
 
 # Returns the Usergroup Writeups nodelet payload for a given group, so the
 # nodelet can repaint in place after the user picks a different group (the
@@ -563,13 +565,12 @@ sub remove_weblogify
   }];
 }
 
-around ['adduser','removeuser'] => \&_group_operation_permissions;
-around ['reorder'] => \&_reorder_permissions;
-around ['leave'] => \&_leave_permissions;
-around ['update_description'] => \&_description_permissions;
-around ['transfer_ownership'] => \&_transfer_ownership_permissions;
-around ['weblogify'] => \&_weblogify_permissions;
+guard \&_group_operation_permissions => qw(adduser removeuser);
+guard \&_reorder_permissions => qw(reorder);
+guard \&_leave_permissions => qw(leave);
+guard \&_description_permissions => qw(update_description);
+guard \&_transfer_ownership_permissions => qw(transfer_ownership);
+guard \&_weblogify_permissions => qw(weblogify);
 
-__PACKAGE__->meta->make_immutable;
 1;
 

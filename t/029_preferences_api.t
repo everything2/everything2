@@ -92,10 +92,10 @@ subtest 'Guest cannot SET preferences' => sub {
     plan tests => 2;
 
     my $r1 = $api->set_preferences(guest_request(postdata => { vit_hidenodeinfo => 1 }));
-    is($r1->[0], $api->HTTP_UNAUTHORIZED, "Guest set List pref rejected (401 via around modifier)");
+    is($r1->[0], $api->HTTP_UNAUTHORIZED, "Guest set List pref rejected (401 from the NoGuest guard)");
 
     my $r2 = $api->set_preferences(guest_request(postdata => { collapsedNodelets => "epicenter!" }));
-    is($r2->[0], $api->HTTP_UNAUTHORIZED, "Guest set String pref rejected (401 via around modifier)");
+    is($r2->[0], $api->HTTP_UNAUTHORIZED, "Guest set String pref rejected (401 from the NoGuest guard)");
 };
 
 #############################################################################
@@ -232,7 +232,7 @@ subtest 'EDD_Sort is a whitelisted, enum-validated String preference' => sub {
     is($api->set_preferences(auth_request(postdata => { EDD_Sort => "nameA\ninjected" }))->[1]{success}, 0, "Newline-injected sort rejected (200+success:0)");
 
     # Guest blocked
-    is($api->set_preferences(guest_request(postdata => { EDD_Sort => 'nameA' }))->[0], $api->HTTP_UNAUTHORIZED, "Guest cannot set EDD_Sort (401 via around modifier)");
+    is($api->set_preferences(guest_request(postdata => { EDD_Sort => 'nameA' }))->[0], $api->HTTP_UNAUTHORIZED, "Guest cannot set EDD_Sort (401 from the NoGuest guard)");
 };
 
 #############################################################################
@@ -256,7 +256,7 @@ subtest 'ListNodesOfType_Type is a whitelisted node_id String preference' => sub
     is($api->set_preferences(auth_request(postdata => { ListNodesOfType_Type => "14\ninjected" }))->[1]{success}, 0, "Newline-injected value rejected (200+success:0)");
 
     # Guest blocked
-    is($api->set_preferences(guest_request(postdata => { ListNodesOfType_Type => '14' }))->[0], $api->HTTP_UNAUTHORIZED, "Guest cannot set ListNodesOfType_Type (401 via around modifier)");
+    is($api->set_preferences(guest_request(postdata => { ListNodesOfType_Type => '14' }))->[0], $api->HTTP_UNAUTHORIZED, "Guest cannot set ListNodesOfType_Type (401 from the NoGuest guard)");
 };
 
 #############################################################################
@@ -287,7 +287,7 @@ subtest 'customstyle is a whitelisted, length-capped (50000) String preference' 
     ok(!exists($clear->user->VARS->{customstyle}), "Empty value clears the pref");
 
     # Guest blocked
-    is($api->set_preferences(guest_request(postdata => { customstyle => $css }))->[0], $api->HTTP_UNAUTHORIZED, "Guest cannot set customstyle (401 via around modifier)");
+    is($api->set_preferences(guest_request(postdata => { customstyle => $css }))->[0], $api->HTTP_UNAUTHORIZED, "Guest cannot set customstyle (401 from the NoGuest guard)");
 };
 
 done_testing();

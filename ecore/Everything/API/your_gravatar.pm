@@ -1,9 +1,8 @@
-package Everything::API::your_gravatar;
+use Object::Pad;
 
-use Moose;
+class Everything::API::your_gravatar :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -36,5 +35,4 @@ sub show {
     return [$self->HTTP_OK, { success => 1, gravatars => \@gravatars }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

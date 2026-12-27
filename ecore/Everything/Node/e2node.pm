@@ -1,21 +1,18 @@
-package Everything::Node::e2node;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Node';
-
-with 'Everything::Node::helper::group';
+class Everything::Node::e2node :isa(Everything::Node) :does(Everything::Node::helper::group);
 
 # Its writeups. Old groups can hold other things too.
-around '_build_group' => sub
+sub _shows_member
 {
-  my ($orig, $self) = @_;
-  return [grep { $_ && $_->type->title eq 'writeup' } @{$self->$orig}];
-};
+  my ($self, $member) = @_;
+  return $member->type->title eq 'writeup';
+}
 
-override 'json_display' => sub
+sub json_display
 {
   my ($self, $user) = @_;
-  my $values = super();
+  my $values = $self->SUPER::json_display($user);
 
   my $group = [];
   my $createdby = $self->APP->node_by_id($self->createdby_user || 0);
@@ -75,7 +72,7 @@ override 'json_display' => sub
     $values->{firmlinks} = $firmlinks_data;
   }
   return $values;
-};
+}
 
 # ([writeup displays], number left out) for this viewer. Hidden writeups are left
 # out unless $include_hidden; the count never says which rule hid them.
@@ -306,14 +303,13 @@ sub publishtime
   return $most_recent;
 }
 
-around 'insert' => sub {
- my ($orig, $self, $user, $data) = @_;
+sub insert {
+ my ($self, $user, $data) = @_;
 
- my $newnode = $self->$orig($user, $data);
+ my $newnode = $self->SUPER::insert($user, $data);
  return unless $newnode;  # Parent insert failed
  $newnode->update($user, {"author_user" => $self->APP->node_by_name("Content Editors","usergroup")->node_id});
  return $newnode;
-};
+}
 
-__PACKAGE__->meta->make_immutable;
 1;

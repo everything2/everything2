@@ -14,6 +14,7 @@ use lib "$FindBin::Bin/lib";
 
 use Test::More;
 use Everything;
+use Everything::HTML;    # first, as the app does: it loads the APIs before its own exports are set up (#4222)
 use Everything::API::nodeforbiddance;
 use MockRequest;
 
@@ -53,15 +54,18 @@ like($r->[1]{error}, qr/not found/i, 'user-not-found error');
 # forbid/unforbid round-trip against a real target
 #############################################################################
 SKIP: {
-    skip "$TARGET seed user not present", 6 unless $tnode;
+    skip "$TARGET seed user not present", 7 unless $tnode;
     my $uid = $tnode->{user_id};
 
     my $admin = MockRequest->new(node_id => 113, is_admin_flag => 1,
-        postdata => { user => $TARGET, reason => 'test forbiddance' });
+        postdata => { user => $TARGET, reason => 'test [forbiddance]' });
 
     $r = $api->forbid_user($admin);
     is($r->[1]{success}, 1, 'admin forbid succeeds');
     is($DB->sqlSelect('count(*)', 'nodelock', "nodelock_node=$uid"), 1, 'one nodelock row created');
+
+    my ($listed) = grep { $_->{user_id} == $uid } @{ $api->forbidden_users($admin)->[1]{forbidden_users} };
+    like($listed->{reason}, qr{^test <a href=.*>forbiddance</a>$}, 'the list shows the reason with its links');
 
     # Idempotent -- forbidding again does not stack rows
     $api->forbid_user($admin);

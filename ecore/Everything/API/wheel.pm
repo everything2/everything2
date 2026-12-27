@@ -1,8 +1,11 @@
-package Everything::API::wheel;
+use Object::Pad;
+
+class Everything::API::wheel :isa(Everything::API);
+
+use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
 
-use Moose;
-extends 'Everything::API';
+use Everything::Guard;
 
 sub route {
   my ($self, $REQUEST, $extra) = @_;
@@ -233,6 +236,6 @@ sub spin {
 }
 
 # Spends from the member's own balances: one at a time, from fresh values
-around [qw(spin)] => \&Everything::API::one_spend_at_a_time;
+guard one_at_a_time => qw(spin);
 
 1;

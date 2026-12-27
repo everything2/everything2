@@ -1,9 +1,8 @@
-package Everything::API::simple_usergroup_editor;
+use Object::Pad;
 
-use Moose;
+class Everything::API::simple_usergroup_editor :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -86,7 +85,6 @@ sub _editable_groups {
     return @groups;
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

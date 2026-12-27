@@ -1,6 +1,5 @@
-package Everything::Node::publication_status;
-use Moose;
-extends 'Everything::Node';
+use Object::Pad;
 
-__PACKAGE__->meta->make_immutable;
+class Everything::Node::publication_status :isa(Everything::Node);
+
 1;

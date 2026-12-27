@@ -1,7 +1,8 @@
-package Everything::Controller::notification;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::notification :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for notification nodes
 # System nodes that define notification types and their display/validation code
@@ -80,5 +81,4 @@ sub display {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

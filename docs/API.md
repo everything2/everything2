@@ -32,7 +32,7 @@ Content should always be assumed to be UTF-8 encoded.
 * **400 / 410** — an unsupported API version was requested via the `Accept` header (see below).
 * Requests a browser labels (Fetch Metadata) as coming from another origin, or as a navigation/subresource load rather than a fetch/XHR/beacon, are refused, and so are unlabelled ones whose `Origin` isn't the address they were sent to, with `{"success": 0, "error": "API requests must be made by the site itself"}`.
 * While the site is in maintenance mode, every API path is answered by the catchall controller.
-* Endpoints that spend from the caller's own balances (GP, C!s, votes, eggs, tokens: `bounties`, `chatter`, `cool`, `costumes`, `e2_penny_jar`, `giftshop`, `sanctify`, `vote`, `wheel`, `xp`) run one at a time per member (`Everything::API::one_spend_at_a_time`). A request that can't start within ~10 seconds because another is still running gets `{"success": 0, "error": "Still working on your last request. Please try again."}`.
+* Endpoints that spend from the caller's own balances (GP, C!s, votes, eggs, tokens: `bounties`, `chatter`, `cool`, `costumes`, `e2_penny_jar`, `giftshop`, `sanctify`, `vote`, `wheel`, `xp`) run one at a time per member (the `one_at_a_time` guard). A request that can't start within ~10 seconds because another is still running gets `{"success": 0, "error": "Still working on your last request. Please try again."}`.
 
 ## Node references
 
@@ -886,7 +886,7 @@ Manages user drafts for the E2 Editor Beta. Drafts are nodes of type "draft" tha
 
 All draft methods require logged-in users and return 401 Unauthorized for Guest User. Most draft errors still use 4xx/5xx statuses with a `{success: 0, error}` body (noted per endpoint); `DELETE` follows the 200 convention.
 
-Routes: `GET|POST /api/drafts`, `GET /api/drafts/search`, `GET|PUT|POST|DELETE /api/drafts/:id`, `POST /api/drafts/:id/parent`, `GET /api/drafts/publishas_options`, `POST /api/drafts/:id/publish`, `POST /api/drafts/:id/republish`, `POST /api/drafts/:id/mark_reviewed`, `POST /api/drafts/preview`. An unsupported method on `/api/drafts` or `/api/drafts/:id` returns 405 `method_not_allowed`.
+Routes: `GET|POST /api/drafts`, `GET /api/drafts/search`, `GET|PUT|POST|DELETE /api/drafts/:id`, `POST /api/drafts/:id/parent`, `GET /api/drafts/publishas_options`, `POST /api/drafts/:id/publish`, `POST /api/drafts/:id/republish`, `POST /api/drafts/:id/mark_reviewed`, `POST /api/drafts/preview`. An unsupported method on `/api/drafts` or `/api/drafts/:id` is refused with `method_not_allowed`.
 
 ### GET /api/drafts
 
@@ -3064,7 +3064,7 @@ curl -X POST https://everything2.com/api/wheel/spin \
 **Implementation Notes:**
 
 - Spin cost is always 5 GP (there is no Halloween discount)
-- Spins are serialized per member (`one_spend_at_a_time`), so balances are read fresh for each spin
+- Spins are serialized per member (the `one_at_a_time` guard), so balances are read fresh for each spin
 - User must have GP opt-out disabled (`GPoptout` VARS setting)
 - Prize messages are the same as the legacy delegation/document implementation
 - Easter eggs, tokens, and C!s are stored in user VARS (persistent inventory)

@@ -1,9 +1,9 @@
-package Everything::Controller::fullpage;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller::page';
+class Everything::Controller::fullpage :isa(Everything::Controller::page);
+
+use namespace::autoclean;
 
 # TODO: Wind this type down - migrate fullpage nodes to superdoc
 
-__PACKAGE__->meta->make_immutable();
 1;

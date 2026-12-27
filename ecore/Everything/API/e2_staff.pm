@@ -1,8 +1,8 @@
-package Everything::API::e2_staff;
+use Object::Pad;
 
-use Moose;
+class Everything::API::e2_staff :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -41,7 +41,6 @@ sub show {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 
 1;
 

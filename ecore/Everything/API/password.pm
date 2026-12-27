@@ -1,9 +1,10 @@
-package Everything::API::password;
+use Object::Pad;
 
+class Everything::API::password :isa(Everything::API);
+
+use namespace::autoclean;
 use utf8;
-use Moose;
 use Everything::SecurityLog qw(SECLOG_ACCOUNT_LINK_REQUEST);
-extends 'Everything::API';
 
 sub routes {
     return {
@@ -123,6 +124,5 @@ sub reset_request {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

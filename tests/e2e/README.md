@@ -98,7 +98,7 @@ shared login helpers.
 ## Test Results Location
 
 When tests run, results are saved to:
-- `test-results/` - Screenshots, videos, traces
+- `test-results/` - Screenshots of failures; with `E2E_TRACE=1`, their videos and traces too
 - `playwright-report/` - HTML report
 
 View HTML report:
@@ -108,8 +108,10 @@ npx playwright show-report
 
 ## Debugging Failed Tests
 
-View trace for a specific test:
+To see what a failing test did, run it again with `E2E_TRACE=1` and open its trace. (Recording every test made the
+whole suite slower, only to throw the recordings of the passing ones away.)
 ```bash
+E2E_TRACE=1 npx playwright test [spec]
 npx playwright show-trace test-results/[test-name]/trace.zip
 ```
 
@@ -126,7 +128,7 @@ Playwright config: `playwright.config.js`
 - Base URL: http://localhost:9080
 - Browser: Chromium (Chrome)
 - Screenshots: On failure only
-- Videos: On failure only
+- Videos and traces: on failure, with `E2E_TRACE=1`
 - Timeout: 30 seconds per test
 
 ## Notes

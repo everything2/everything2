@@ -32,7 +32,7 @@ ok($api, 'Created node API instance');
 
 my $root = $DB->getNode('root', 'user');
 
-# Guest is blocked by the unauthorized_if_guest guard.
+# Guest is blocked by the NoGuest guard.
 is($api->create(MockRequest->new(nodedata => {}, is_guest_flag => 1))->[0],
     $api->HTTP_UNAUTHORIZED, 'guest cannot create a node');
 
