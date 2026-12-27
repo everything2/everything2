@@ -43,7 +43,7 @@ class SmokeTest
       response = http_get('/')
       if response.code.to_i == 200
         # Check that we got actual E2 content, not just any 200 response
-        if response.body && (response.body.include?('everything2.com') || response.body.include?('e2-react-page-root'))
+        if response.body&.include?('e2-react-page-root')
           puts "✓ Server is running"
         else
           puts "✗ Server returned 200 but unexpected content"

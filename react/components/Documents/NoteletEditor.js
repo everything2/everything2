@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
+import NoteletText from '../NoteletText'
 
 // Strip script blocks and stray script tags on load so users can clear out legacy scripts.
-// Display convenience only: the server screens notelets before they are rendered.
+// Only for the edit box, which shows it as text. What's displayed goes through NoteletText.
 // Repeats until stable, since removing one tag can join its neighbours into another.
 const stripScriptTags = (text) => {
   let out = text || ''
@@ -180,7 +181,7 @@ const NoteletEditor = ({ data }) => {
                 Your filtered length is currently {screenedLength} character{screenedLength === 1 ? '' : 's'}.
               </p>
               <div className="notelet-editor__preview-box">
-                <div dangerouslySetInnerHTML={{ __html: screened }} />
+                <NoteletText text={screened} />
               </div>
             </>
           ) : (

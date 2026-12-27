@@ -665,8 +665,9 @@ const InlineWriteupEditor = ({
       : htmlContent
   );
 
+  // Nothing but tags, comments and spaces. The parsed document is never shown.
   const isBlank = (html) => (
-    html.replace(/<!--[\s\S]*?-->|<[^>]*>/g, '').replace(/&nbsp;|&#160;|&#xa0;/gi, ' ').trim() === ''
+    new DOMParser().parseFromString(html, 'text/html').body.textContent.trim() === ''
   );
 
   const handleUpdate = async () => {
