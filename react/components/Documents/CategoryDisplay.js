@@ -13,7 +13,7 @@ import { FaEdit, FaUser, FaGlobe, FaUsers, FaClock } from 'react-icons/fa'
  * Provides edit button for users with permission.
  */
 const CategoryDisplay = ({ data }) => {
-  const { category, members = [], can_edit, viewer } = data
+  const { category, members = [], can_edit } = data
 
   if (!category) {
     return (

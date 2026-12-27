@@ -33,7 +33,7 @@ const UserDisplay = ({ data, e2 }) => {
 
   if (!data || !data.user) return null
 
-  const { user, viewer, is_own, is_ignored, message_count, recent_writeup_count, is_infected, daily_votes_and_cools: daily } = data
+  const { user, viewer, is_own, is_ignored, message_count, recent_writeup_count, daily_votes_and_cools: daily } = data
 
   // Shared UTC-aware date helpers (utils/dateFormat). Return JSX fallback here
   // because legacy E2 used `forever` as the sentinel for "no date".

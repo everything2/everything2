@@ -18,7 +18,7 @@ docker exec e2devapp tail -f /tmp/development.log   # App log (Apache error.log 
 ./docker/run-tests.sh                   # Run all tests (Perl + React)
 ./docker/run-tests.sh 012               # Run specific Perl test
 npm test                                # React (Jest) only
-npm run lint                            # ESLint (devbuild fails on errors, not warnings)
+npm run lint                            # ESLint (devbuild fails on what it finds)
 ./tools/coverage.sh                     # Run tests with coverage
 
 # Container shell access
@@ -349,7 +349,7 @@ npm run test:e2e                    # Playwright end-to-end
 ### Quality
 - Test coverage (target: > 70%)
 - Perl::Critic violations (target: 0 severity 1-3)
-- ESLint warnings (target: 0)
+- ESLint errors (target: 0)
 - Lighthouse score (target: > 80)
 
 ### Reliability

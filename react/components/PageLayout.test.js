@@ -13,7 +13,7 @@ jest.mock('./Layout/MobileBottomNav', () => {
 
 // Mock DocumentComponent
 jest.mock('./DocumentComponent', () => {
-  return function MockDocumentComponent({ data, user, e2 }) {
+  return function MockDocumentComponent({ data, user }) {
     return (
       <div data-testid="document-component">
         Document: {data?.type || 'unknown'}

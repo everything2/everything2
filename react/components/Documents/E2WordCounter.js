@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
  * E2WordCounter - Text word counting tool
  * Styles in CSS: .word-counter__*
  */
-const E2WordCounter = ({ data, e2 }) => {
+const E2WordCounter = () => {
   const [text, setText] = useState('');
 
   // Calculate statistics

@@ -13,7 +13,7 @@ import SystemNodeEditor from '../SystemNodeEditor'
  */
 
 const BasicEdit = ({ data }) => {
-  const { node_id, title, nodeType } = data
+  const { node_id } = data
 
   const handleCancel = () => {
     // Navigate back to display view

@@ -97,6 +97,7 @@ const MobileNotificationsModal = ({
       setError(null)
       loadNotifications()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening, not when the parent renders
   }, [isOpen])
 
   // Every 2 minutes; after a failed load, not until Retry works

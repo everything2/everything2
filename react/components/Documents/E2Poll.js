@@ -97,8 +97,7 @@ const E2Poll = ({ data, user }) => {
     poll_status,
     poll_author,
     user_vote,
-    can_edit,
-    type_nodetype
+    can_edit
   } = pollData
 
   // Transform poll data for PollDisplay component

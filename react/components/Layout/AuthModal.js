@@ -81,7 +81,6 @@ const AuthModal = ({ onClose, initialTab = 'login', useRecaptcha = false, recapt
           recaptchaKey={recaptchaKey}
           onSuccess={handleSignupSuccess}
           compact={true}
-          showConfirmEmail={false}
         />
       )}
     </Modal>

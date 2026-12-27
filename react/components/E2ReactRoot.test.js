@@ -1,6 +1,6 @@
 import React from 'react';
-import { render, screen, waitFor, act } from '@testing-library/react';
-import { renderWithProviders, createMockUser, createMockGuest } from '../test-utils';
+import { render, screen, act } from '@testing-library/react';
+import { createMockUser, createMockGuest } from '../test-utils';
 import E2ReactRoot from './E2ReactRoot';
 
 // Phase 3: Mock the nodelet components to avoid rendering complexity
@@ -112,7 +112,6 @@ describe('E2ReactRoot Component', () => {
   describe('getRandomNodesPhrase', () => {
     it('returns a random phrase', () => {
       const wrapper = render(<E2ReactRoot />);
-      const instance = wrapper.container._reactRootContainer?._internalRoot?.current?.child?.stateNode;
 
       // Since we can't easily access the instance, we'll just verify the component renders
       // The getRandomNodesPhrase is called in constructor, so if component renders, it works

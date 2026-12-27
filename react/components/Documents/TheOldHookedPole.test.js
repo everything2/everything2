@@ -1,6 +1,6 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { mockApi, openAt } from '../../test-utils'
+import { openAt } from '../../test-utils'
 import TheOldHookedPole from './TheOldHookedPole'
 
 // API-backed behaviour: the form POSTs to /api/admin/users/cleanup and the UI

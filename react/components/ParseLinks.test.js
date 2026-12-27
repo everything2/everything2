@@ -1,7 +1,6 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react'
 import ParseLinks from './ParseLinks'
-import LinkNode from './LinkNode'
 
 // Mock LinkNode component
 jest.mock('./LinkNode', () => {

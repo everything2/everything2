@@ -75,7 +75,7 @@ const PageLayout = ({ e2 }) => {
     }
     window.addEventListener('e2:nodeTitleUpdate', onNodeTitleUpdate)
     return () => window.removeEventListener('e2:nodeTitleUpdate', onNodeTitleUpdate)
-  }, [])
+  }, [e2.node?.type])
 
   // Who is in which room. E2ReactRoot hears of every change; the bottom bar's chat follows it.
   const [otherUsers, setOtherUsers] = useState(e2.otherUsersData || null)
@@ -88,9 +88,6 @@ const PageLayout = ({ e2 }) => {
 
   // Show ads only for guests (e2.guest === 1 means guest user)
   const showAds = e2.guest === 1
-
-  // User is a guest if e2.guest === 1
-  const isGuest = e2.guest === 1
 
   // Render main content based on what the backend sends
   const renderContent = () => {

@@ -261,7 +261,7 @@ const Writeup = ({ data }) => {
             draftId={existing_draft?.node_id || null}
             isEditor={isEditor}
             isMaintenanceNode={!!parent_e2node.maintenance}
-            onPublish={(writeupId) => {
+            onPublish={() => {
               // Redirect to the e2node to show all writeups
               window.location.href = `/title/${encodeURIComponent(parent_e2node.title)}`
             }}

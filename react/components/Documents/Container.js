@@ -15,7 +15,6 @@ const Container = ({ data, user }) => {
   const { container, sourceMap } = data
   const isDeveloper = user?.developer || user?.editor
   const {
-    node_id,
     title,
     parent_container,
     context_preview

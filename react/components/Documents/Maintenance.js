@@ -16,7 +16,6 @@ const Maintenance = ({ data, user }) => {
   const { maintenance, sourceMap } = data
   const isDeveloper = user?.developer || user?.editor
   const {
-    node_id,
     title,
     maintain_nodetype,
     maintain_nodetype_title,

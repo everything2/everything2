@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import DateTimePicker from '../DateTimePicker'
-import { FaPodcast, FaSave, FaTimes, FaMicrophone, FaPlus, FaSpinner } from 'react-icons/fa'
+import { FaPodcast, FaSave, FaMicrophone, FaPlus, FaSpinner } from 'react-icons/fa'
 
 /**
  * PodcastEdit - Edit podcast information
@@ -11,7 +11,7 @@ import { FaPodcast, FaSave, FaTimes, FaMicrophone, FaPlus, FaSpinner } from 'rea
  * and shows associated recordings with link to create new ones.
  */
 const PodcastEdit = ({ data }) => {
-  const { podcast, recordings, is_admin } = data
+  const { podcast, recordings } = data
 
   const [formData, setFormData] = useState({
     title: podcast.title || '',

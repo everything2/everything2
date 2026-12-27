@@ -90,7 +90,6 @@ async function login(page, username) {
 }
 
 async function validatePage(page, url, name) {
-  const issues = [];
   const fullUrl = `${BASE_URL}${url}`;
 
   try {
@@ -194,11 +193,7 @@ async function validatePage(page, url, name) {
         });
       });
 
-      // 7. Check for form elements outside forms (warning only)
-      const formInputsOutside = document.querySelectorAll('input:not(form input), select:not(form select), textarea:not(form textarea)');
-      // This is actually often OK, so just note it
-
-      // 8. Check for tables with deprecated attributes
+      // 7. Check for tables with deprecated attributes
       document.querySelectorAll('table[cellpadding], table[cellspacing], table[border], table[bgcolor], table[align]').forEach(table => {
         issues.push({
           type: 'deprecated-attr',
@@ -208,10 +203,10 @@ async function validatePage(page, url, name) {
         });
       });
 
-      // 9. Check for inline style with deprecated properties
+      // 8. Check for inline style with deprecated properties
       // (This would require parsing style attributes, skip for now)
 
-      // 10. Check for empty links
+      // 9. Check for empty links
       document.querySelectorAll('a:not([href]), a[href=""], a[href="#"]').forEach(a => {
         if (!a.getAttribute('name') && !a.id) { // Skip anchor targets
           issues.push({

@@ -70,7 +70,7 @@ const SuspensionInfo = ({ user }) => {
     handleLookupByUsername(username)
   }
 
-  const handleSuspend = async (typeId, typeName) => {
+  const handleSuspend = async (typeId) => {
     setLoading(true)
     setError(null)
     setSuccessMessage(null)
@@ -105,7 +105,7 @@ const SuspensionInfo = ({ user }) => {
     }
   }
 
-  const handleUnsuspend = async (typeId, typeName) => {
+  const handleUnsuspend = async (typeId) => {
     setLoading(true)
     setError(null)
     setSuccessMessage(null)

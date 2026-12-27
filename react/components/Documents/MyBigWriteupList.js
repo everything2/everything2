@@ -87,10 +87,6 @@ const MyBigWriteupList = ({ user }) => {
 
   // Function declaration (hoisted) so renderSearchForm can reference it from the early error-state
   // return above, before this point in source order. The form navigates by GET naturally.
-  function handleSubmit (e) {
-    // Let form submit naturally
-  }
-
   const formatTimestamp = (timestamp) => formatDateTime(timestamp) || ''
 
   function renderSearchForm() {
@@ -106,7 +102,7 @@ const MyBigWriteupList = ({ user }) => {
 
     return (
       <div className="my-big-writeup-list__form-container">
-        <form method="get" onSubmit={handleSubmit}>
+        <form method="get">
           <input type="hidden" name="node_id" value={window.e2?.node_id || ''} />
 
           {isAdmin ? (

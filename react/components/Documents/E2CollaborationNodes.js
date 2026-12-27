@@ -6,7 +6,7 @@ import React, { useState } from 'react'
  *
  * Allows users to search and create collaboration nodes.
  */
-const E2CollaborationNodes = ({ data }) => {
+const E2CollaborationNodes = () => {
   const [searchNode, setSearchNode] = useState('')
   const [createNode, setCreateNode] = useState('')
   const [soundex, setSoundex] = useState(false)

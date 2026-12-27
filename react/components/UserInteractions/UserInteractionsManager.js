@@ -9,7 +9,7 @@ import ConfirmActionModal from '../ConfirmActionModal'
  * - Hide writeups: Prevents user's writeups from appearing in New Writeups
  * - Block messages: Prevents private messages and chat from the user
  */
-const UserInteractionsManager = ({ initialBlocked = [], currentUser }) => {
+const UserInteractionsManager = ({ initialBlocked = [] }) => {
   const [blockedUsers, setBlockedUsers] = useState(initialBlocked)
   const [hideWriteups, setHideWriteups] = useState(true)
   const [blockMessages, setBlockMessages] = useState(true)
@@ -17,20 +17,6 @@ const UserInteractionsManager = ({ initialBlocked = [], currentUser }) => {
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, userId: null, username: '' })
-
-  const fetchBlockedUsers = useCallback(async () => {
-    try {
-      const response = await fetch('/api/userinteractions/', {
-        credentials: 'same-origin'
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setBlockedUsers(data.blocked_users || [])
-      }
-    } catch (err) {
-      console.error('Error fetching blocked users:', err)
-    }
-  }, [])
 
   const addBlockedUser = useCallback(async (user) => {
     const username = user.title

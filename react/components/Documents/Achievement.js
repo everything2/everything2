@@ -19,7 +19,6 @@ const Achievement = ({ data, user }) => {
   const { achievement, sourceMap } = data
   const isDeveloper = user?.developer || user?.editor
   const {
-    node_id,
     title,
     display,
     achievement_type,

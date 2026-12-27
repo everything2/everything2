@@ -8,7 +8,7 @@ import { formatDateTime } from '../../utils/dateFormat'
  * NodeNotes - Node notes management in MasterControl
  * Styles in CSS: .node-notes__*
  */
-const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
+const NodeNotes = ({ nodeId, initialNotes }) => {
   const [notes, setNotes] = useState(initialNotes || [])
   const [noteText, setNoteText] = useState('')
   const [selectedNotes, setSelectedNotes] = useState(new Set())
@@ -103,7 +103,6 @@ const NodeNotes = ({ nodeId, initialNotes, currentUserId }) => {
 
   // Group notes by node_id for display
   const groupedNotes = {}
-  let currentNodeGroup = null
 
   notes.forEach((note) => {
     const nid = note.nodenote_nodeid

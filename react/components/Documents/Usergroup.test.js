@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import Modal from 'react-modal'
 import Usergroup from './Usergroup'
 import { answerDialog } from '../../test-utils'

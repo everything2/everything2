@@ -126,9 +126,6 @@ async function measurePerformance(url, viewport = 'mobile') {
       lcpObserver.observe({ type: 'largest-contentful-paint', buffered: true });
     `
 
-    // Start measuring
-    const startTime = Date.now()
-
     // Navigate with performance timing
     const response = await page.goto(url, {
       waitUntil: 'networkidle2',

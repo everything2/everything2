@@ -19,7 +19,7 @@ const Notelet = (props) => {
     )
   }
 
-  const { isLocked, hasContent, content, isGuest } = props.noteletData
+  const { isLocked, hasContent, content } = props.noteletData
 
   return (
     <NodeletContainer

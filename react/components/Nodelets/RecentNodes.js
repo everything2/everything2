@@ -1,6 +1,5 @@
 import React from 'react'
 import NodeletContainer from '../NodeletContainer'
-import LinkNode from '../LinkNode'
 import WriteupEntry from '../WriteupEntry'
 
 const RecentNodes = (props) => {

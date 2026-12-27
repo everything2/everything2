@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import DebatecommentEdit from './DebatecommentEdit'
 import editFixture from '../../__fixtures__/pagestate/debatecommentEdit.json'
 import replytoFixture from '../../__fixtures__/pagestate/debatecommentReplyto.json'

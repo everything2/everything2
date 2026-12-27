@@ -75,7 +75,7 @@ run_react_tests() {
   } > "$REACT_OUTPUT" 2>&1
 }
 
-# Function to run ESLint. --quiet leaves out the warnings: only errors fail the run (#4611)
+# Function to run ESLint (#4611)
 run_lint() {
   {
     echo "=== Running ESLint ==="
@@ -83,7 +83,7 @@ run_lint() {
       echo "ESLint isn't installed here. Run: npm install"
       exit 1
     fi
-    npm run lint -- --quiet || exit 1
+    npm run lint || exit 1
   } > "$LINT_OUTPUT" 2>&1
 }
 

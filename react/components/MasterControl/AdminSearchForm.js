@@ -4,7 +4,7 @@ import LinkNode from '../LinkNode'
 
 const githubUrl = "https://github.com/everything2/everything2"
 
-const AdminSearchForm = ({ nodeId, nodeType, nodeTitle, serverName, scriptName, lastCommit }) => {
+const AdminSearchForm = ({ nodeId, nodeType, nodeTitle, serverName, lastCommit }) => {
   return (
     <div className="nodelet_section">
       <h4 className="ns_title">Node Info</h4>

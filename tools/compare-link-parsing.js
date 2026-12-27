@@ -15,7 +15,6 @@
  */
 
 const fs = require('fs')
-const path = require('path')
 
 // Import the E2HtmlSanitizer (we need to handle the import carefully)
 // Since it's an ES module, we'll inline the parsing logic here for Node compatibility

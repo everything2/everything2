@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import SourceMapDisplay from '../Developer/SourceMapDisplay'
-import { FaCode, FaUser, FaCopy, FaCheck, FaEdit, FaProjectDiagram } from 'react-icons/fa'
+import { FaCode, FaCopy, FaCheck, FaEdit, FaProjectDiagram } from 'react-icons/fa'
 
 /**
  * Schema - Display page for schema nodes (XML schema definitions)

@@ -32,6 +32,7 @@ const PreviewContent = ({ editor, editorMode, htmlContent, previewTrigger }) => 
       return convertToE2Syntax(withEntities);
     }
     return '';
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- previewTrigger says the editor's content changed
   }, [editor, editorMode, htmlContent, previewTrigger]);
 
   // Render through E2 sanitizer with link parsing

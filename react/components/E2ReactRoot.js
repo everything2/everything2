@@ -227,8 +227,8 @@ class E2ReactRoot extends React.Component {
 
   onPrompt = () => {}
   onIdle = () => {}
-  onActive = (e) => {}
-  onAction = (e) => {}
+  onActive = () => {}
+  onAction = () => {}
 
 
   componentDidMount() {

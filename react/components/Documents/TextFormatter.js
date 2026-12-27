@@ -16,7 +16,7 @@ import React, { useState, useRef } from 'react'
  * - Horizontal rules
  * - Undo
  */
-const TextFormatter = ({ data, user }) => {
+const TextFormatter = ({ user }) => {
   const [text, setText] = useState(
     `Text can be *formatted* in a _variety_ of */styles/*.
 Characters like <, >, and & are automatically escaped.

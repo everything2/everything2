@@ -473,7 +473,7 @@ const BestowPanel = ({ user, viewer }) => {
 /**
  * AccountLockPanel - Dedicated panel for account lock/unlock (admin only)
  */
-const AccountLockPanel = ({ user, viewer, lockStatus, onLockStatusChange }) => {
+const AccountLockPanel = ({ user, lockStatus, onLockStatusChange }) => {
   const [lockLoading, setLockLoading] = useState(false)
   const [lockError, setLockError] = useState(null)
   const [lockSuccess, setLockSuccess] = useState(null)

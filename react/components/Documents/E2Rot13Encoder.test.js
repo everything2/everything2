@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { mockApi, openAt } from '../../test-utils'
 import E2Rot13Encoder from './E2Rot13Encoder'
 

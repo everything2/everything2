@@ -17,7 +17,7 @@ import { decodeHtmlEntities } from '../../utils/textUtils'
  *
  * Data comes from e2.pageheader (built by Application.pm buildPageheaderData)
  */
-const PageHeader = ({ node, pageheader, user, feedUrl, hideCreatedBy = false, children }) => {
+const PageHeader = ({ node, pageheader, feedUrl, hideCreatedBy = false, children }) => {
   if (!node) return null
 
   const { createdby, parentLink, firmlinks, isAlso } = pageheader || {}

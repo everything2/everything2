@@ -28,7 +28,7 @@ const Usergroup = ({ data, user, e2 }) => (
   data?.usergroup ? <UsergroupPage data={data} user={user} e2={e2} /> : null
 )
 
-const UsergroupPage = ({ data, user, e2 }) => {
+const UsergroupPage = ({ data, e2 }) => {
   const [message, setMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
@@ -47,7 +47,6 @@ const UsergroupPage = ({ data, user, e2 }) => {
     discussions_node_id,
     weblog_setting,
     message_count,
-    owner_index,
     can_edit_members,
     weblog
   } = data

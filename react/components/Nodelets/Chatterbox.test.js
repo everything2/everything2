@@ -146,7 +146,7 @@ describe('Chatterbox', () => {
       json: async () => ({ success: true })
     })
 
-    const { container } = render(<Chatterbox showNodelet={true} nodeletIsOpen={true} isGuest={false} />)
+    render(<Chatterbox showNodelet={true} nodeletIsOpen={true} isGuest={false} />)
 
     const input = screen.getByPlaceholderText('Type a message...')
     const button = screen.getByText('talk')

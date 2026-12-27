@@ -17,7 +17,7 @@ import { FaEdit, FaFolder } from 'react-icons/fa'
  * - Admin-only editing via modal
  * - Type and author info for each member
  */
-const Nodegroup = ({ data, user, e2 }) => {
+const Nodegroup = ({ data }) => {
   const [showEditor, setShowEditor] = useState(false)
   const [members, setMembers] = useState(null)
   const [message, setMessage] = useState(null)
@@ -26,7 +26,6 @@ const Nodegroup = ({ data, user, e2 }) => {
 
   const {
     nodegroup,
-    user: userData,
     can_edit
   } = data
 

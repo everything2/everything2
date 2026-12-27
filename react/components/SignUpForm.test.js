@@ -15,14 +15,14 @@ describe('SignUpForm username messages', () => {
   afterEach(() => { jest.useRealTimers(); delete global.fetch })
 
   it('says a name is too long', async () => {
-    render(<SignUpForm compact showConfirmEmail={false} />)
+    render(<SignUpForm compact />)
     await typeName('b'.repeat(21))
     expect(screen.getByText('Usernames can be at most 20 characters')).toBeInTheDocument()
     expect(screen.queryByText(/invalid characters/)).toBeNull()
   })
 
   it('says spaces and underscores cannot be mixed', async () => {
-    render(<SignUpForm compact showConfirmEmail={false} />)
+    render(<SignUpForm compact />)
     await typeName('my_name is')
     expect(screen.getByText("Usernames can't mix spaces and underscores")).toBeInTheDocument()
   })
@@ -42,7 +42,7 @@ describe('SignUpForm email limit', () => {
   afterEach(() => { delete global.fetch })
 
   it('takes an address up to 254 characters, in both layouts', () => {
-    for (const props of [{ compact: true, showConfirmEmail: false }, {}]) {
+    for (const props of [{ compact: true }, {}]) {
       const { container, unmount } = render(<SignUpForm {...props} />)
       const fields = [...container.querySelectorAll('input[type="email"]')]
       expect(fields.length).toBeGreaterThan(0)
@@ -80,7 +80,7 @@ describe('SignUpForm when something outside fails', () => {
       ? Promise.resolve({ ok: true, json: async () => ({ success: 1, username: 'new comer', linkvalid: 7 }) })
       : Promise.reject(new Error('offline')))
     const onSuccess = jest.fn()
-    render(<SignUpForm compact showConfirmEmail={false} onSuccess={onSuccess} />)
+    render(<SignUpForm compact onSuccess={onSuccess} />)
     await fill()
     expect(screen.getByText(/Couldn't check this name just now/)).toBeInTheDocument()
     expect(screen.getByRole('button')).toBeEnabled()
@@ -90,7 +90,7 @@ describe('SignUpForm when something outside fails', () => {
 
   it('says what to do when reCAPTCHA is blocked', async () => {
     global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ available: 1 }) }))
-    render(<SignUpForm compact showConfirmEmail={false} useRecaptcha recaptchaKey="fake-site-key" />)
+    render(<SignUpForm compact useRecaptcha recaptchaKey="fake-site-key" />)
     await fill()
     fireEvent.error(document.head.querySelector('script[src*="recaptcha"]'))
     await submit()

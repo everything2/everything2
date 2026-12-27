@@ -3,7 +3,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import { getE2EditorExtensions } from '../Editor/useE2Editor';
 import { convertToE2Syntax } from '../Editor/E2LinkExtension';
 import { convertRawBracketsToEntities } from '../Editor/RawBracketExtension';
-import { renderE2Content, normalizeEditorHtml } from '../Editor/E2HtmlSanitizer';
+import { renderE2Content } from '../Editor/E2HtmlSanitizer';
 import MenuBar from '../Editor/MenuBar';
 import PreviewContent from '../Editor/PreviewContent';
 import Modal from '../Modal';
@@ -240,7 +240,7 @@ const EditorBeta = ({ data, user = {} }) => {
 };
 
 const DraftEditor = ({ data, user }) => {
-  const { approvedTags, drafts: initialDrafts, pagination: initialPagination, statuses = [], preferRawHtml, viewingOther = false, targetUser = null } = data || {};
+  const { drafts: initialDrafts, pagination: initialPagination, statuses = [], preferRawHtml, viewingOther = false, targetUser = null } = data || {};
 
   // The viewer's own username comes from the shared `user` prop (e2.user.title),
   // not from a per-page contentData duplicate. Per-draft author info is in

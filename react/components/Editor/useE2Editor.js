@@ -5,8 +5,7 @@ import { Superscript } from '@tiptap/extension-superscript'
 import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
 import { E2Link, convertToE2Syntax } from './E2LinkExtension'
 import { E2TextAlign } from './E2TextAlignExtension'
-import { RawBracket, convertRawBracketsToEntities, convertEntitiesToRawBrackets } from './RawBracketExtension'
-import { normalizeEditorHtml } from './E2HtmlSanitizer'
+import { RawBracket, convertRawBracketsToEntities } from './RawBracketExtension'
 import { loadEditorContent } from './setEditorContent'
 
 // TipTap v3 table cells keep their alignment, but render it as style="text-align: …".

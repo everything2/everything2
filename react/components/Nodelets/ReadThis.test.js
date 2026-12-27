@@ -4,13 +4,13 @@ import ReadThis from './ReadThis';
 
 // Mock child components
 jest.mock('../LinkNode', () => {
-  return function MockLinkNode({ title, display, type, id, params }) {
+  return function MockLinkNode({ title, display }) {
     return <span data-testid="link-node">{display || title}</span>;
   };
 });
 
 jest.mock('../NodeletContainer', () => {
-  return function MockNodeletContainer({ title, children, showNodelet, nodeletIsOpen }) {
+  return function MockNodeletContainer({ title, children, nodeletIsOpen }) {
     return (
       <div data-testid="nodelet-container" data-title={title} data-open={nodeletIsOpen}>
         {children}

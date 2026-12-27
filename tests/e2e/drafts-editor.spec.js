@@ -19,7 +19,7 @@ import { test, expect } from '@playwright/test'
 import { loginAsE2EUser } from './fixtures/auth'
 
 // Helper: Login and go to editor
-async function loginAndGoToEditor(page, username = 'e2e_user', password = 'test123') {
+async function loginAndGoToEditor(page) {
   await loginAsE2EUser(page)
   await page.goto('/title/E2%20Editor%20Beta')
   await page.waitForLoadState('load')

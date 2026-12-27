@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
-import LinkNode from './LinkNode'
 import Modal from './Modal'
 import ConfirmActionModal from './ConfirmActionModal'
 import { FaTimes, FaGripVertical, FaPlus, FaSearch, FaSave } from 'react-icons/fa'

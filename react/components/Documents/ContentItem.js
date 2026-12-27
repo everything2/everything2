@@ -25,8 +25,7 @@ const ContentItem = ({
   showByline = false,
   showDate = false,
   showLinkedBy = false,
-  showContent = true,
-  maxLength = 0
+  showContent = true
 }) => {
   const content = item?.content
 

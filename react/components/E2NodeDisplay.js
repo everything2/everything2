@@ -127,8 +127,7 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
   const {
     title,
     group,           // Array of writeups
-    softlinks,
-    createdby
+    softlinks
   } = e2node
 
   const shownWriteups = inOrder(allWriteups || group || [], saved?.writeup_ids)
@@ -250,7 +249,7 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
             draftId={existingDraft?.node_id || null}
             isEditor={!!(user && user.editor)}
             isMaintenanceNode={!!e2node.maintenance}
-            onPublish={(writeupId) => {
+            onPublish={() => {
               // Reload page to show the new writeup
               window.location.reload()
             }}
@@ -276,7 +275,7 @@ const NODESHELL_AD_INTERVAL = 4
  * - Best recent entries as browsing alternatives
  * - Ads interspersed every few entries
  */
-const GuestNodeshellMessage = ({ e2nodeTitle, bestEntries = [] }) => {
+const GuestNodeshellMessage = ({ bestEntries = [] }) => {
   return (
     <div className="guest-nodeshell-message">
       <p className="guest-nodeshell-explanation">

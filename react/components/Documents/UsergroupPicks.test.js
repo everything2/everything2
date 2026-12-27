@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { mockApi, openAt } from '../../test-utils'
 import UsergroupPicks from './UsergroupPicks'
 

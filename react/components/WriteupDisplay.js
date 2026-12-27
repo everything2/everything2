@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { FaCaretUp, FaCaretDown, FaEnvelope, FaFacebookSquare, FaTwitterSquare, FaRedditSquare, FaChartLine } from 'react-icons/fa'
-import ParseLinks from './ParseLinks'
 import LinkNode from './LinkNode'
 import AdminModal from './AdminModal'
 import MessageModal from './MessageModal'
@@ -57,7 +56,7 @@ const CoolTooltip = ({ cools, coolCount, nodeId }) => {
       window.removeEventListener('resize', compute)
       window.removeEventListener('scroll', compute, true)
     }
-  }, [showTooltip, showAll, cools && cools.length])
+  }, [showTooltip, showAll, coolCount])
 
   // Close tooltip when clicking outside
   useEffect(() => {

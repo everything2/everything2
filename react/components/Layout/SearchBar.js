@@ -88,7 +88,7 @@ const SearchBar = ({
   }, [searchValue, setLastNodeCookie])
 
   // Handle form submission (set cookie before submitting)
-  const handleSubmit = useCallback((e) => {
+  const handleSubmit = useCallback(() => {
     setLastNodeCookie()
     // Let form submit naturally
   }, [setLastNodeCookie])

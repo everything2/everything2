@@ -54,7 +54,6 @@ const EverythingDocumentDirectory = ({ e2, user }) => {
     documents = [],
     total_count,
     shown_count,
-    limit,
     available_nodetypes = [],
     is_developer
   } = data || {};

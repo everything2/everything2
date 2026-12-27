@@ -51,7 +51,6 @@ const MobileBottomNav = ({
   chatterMessages = [],
   chatterCount: initialChatterCount = 0,
   otherUsersData = null,
-  otherUsersCount = 0,
   currentRoom = 0,
   publicChatterOff = false,
   isBorged = false,

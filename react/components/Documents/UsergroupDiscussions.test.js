@@ -62,7 +62,7 @@ describe('UsergroupDiscussions — in-place selector/pagination (#4541, no reloa
   })
 
   it('paginates in place', async () => {
-    const pushSpy = jest.spyOn(window.history, 'pushState').mockImplementation(() => {})
+    jest.spyOn(window.history, 'pushState').mockImplementation(() => {})
     // 60 total, 50 shown -> a "next" link
     global.fetch = mockFetch({ success: 1, usergroups, selected_usergroup: 0, discussions: [discussion], total_discussions: 60, offset: 0, limit: 50 })
     const { getByText } = render(<UsergroupDiscussions user={{}} />)

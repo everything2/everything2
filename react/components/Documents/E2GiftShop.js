@@ -18,7 +18,7 @@ const ShopMessage = ({ message }) => {
 }
 
 // Gift of Star section
-const GiftOfStar = ({ data, user, onUpdate }) => {
+const GiftOfStar = ({ data, onUpdate }) => {
   const [recipient, setRecipient] = useState('')
   const [color, setColor] = useState('Gold')
   const [reason, setReason] = useState('')
@@ -159,7 +159,7 @@ const GiftOfSanctity = ({ data, user }) => {
 }
 
 // Buy Votes section
-const BuyVotes = ({ data, user, onUpdate }) => {
+const BuyVotes = ({ data, onUpdate }) => {
   const [amount, setAmount] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState(null)
@@ -255,7 +255,7 @@ const BuyVotes = ({ data, user, onUpdate }) => {
 }
 
 // Give Votes section
-const GiveVotes = ({ data, user, onUpdate }) => {
+const GiveVotes = ({ data, onUpdate }) => {
   const [recipient, setRecipient] = useState('')
   const [amount, setAmount] = useState('')
   const [anonymous, setAnonymous] = useState(false)
@@ -363,7 +363,7 @@ const GiveVotes = ({ data, user, onUpdate }) => {
 }
 
 // Gift of Ching section
-const GiftOfChing = ({ data, user, onUpdate }) => {
+const GiftOfChing = ({ data, onUpdate }) => {
   const [recipient, setRecipient] = useState('')
   const [anonymous, setAnonymous] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -468,7 +468,7 @@ const GiftOfChing = ({ data, user, onUpdate }) => {
 }
 
 // Buy Ching section
-const BuyChing = ({ data, user, onUpdate }) => {
+const BuyChing = ({ data, onUpdate }) => {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState(null)
 
@@ -717,7 +717,7 @@ const GiftOfTopic = ({ data, user, onUpdate }) => {
 }
 
 // Buy Eggs section
-const BuyEggs = ({ data, user, onUpdate }) => {
+const BuyEggs = ({ data, onUpdate }) => {
   const [loading, setLoading] = useState(false)
   const [loadingFive, setLoadingFive] = useState(false)
   const [message, setMessage] = useState(null)
@@ -812,7 +812,7 @@ const BuyEggs = ({ data, user, onUpdate }) => {
 }
 
 // Give Eggs section
-const GiveEggs = ({ data, user, onUpdate }) => {
+const GiveEggs = ({ data, onUpdate }) => {
   const [recipient, setRecipient] = useState('')
   const [anonymous, setAnonymous] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -908,7 +908,7 @@ const GiveEggs = ({ data, user, onUpdate }) => {
 }
 
 // Self Examination section
-const SelfExamination = ({ data, user }) => {
+const SelfExamination = ({ data }) => {
   const { gpOptOut, gp, easterEggs, tokens } = data
 
   return (

@@ -198,6 +198,7 @@ function Settings({ data, user }) {
   )
 
   // Check for trytheme parameter before initializing state
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the address the page was opened with
   const initialTryTheme = useMemo(() => getTryThemeFromUrl(data.availableStylesheets), [])
 
   const [activeTab, setActiveTab] = useState(() => {
@@ -818,7 +819,7 @@ function Settings({ data, user }) {
     } finally {
       setIsSaving(false)
     }
-  }, [settingsPrefs, advancedPrefs, nodelets, notificationPrefs, nodeletSettings, editorPrefs, macros, profileData, removeImage, selectedBookmarks, hasPasswordInput, passwordsMatch, savedBaseline, getCurrentBioContent, data.settingsPreferences, data.advancedPreferences, data.nodelets, data.notificationPreferences, data.nodeletSettings, data.editorPreferences, data.macros, data.profileData, currentUser])
+  }, [settingsPrefs, advancedPrefs, nodelets, notificationPrefs, nodeletSettings, editorPrefs, macros, profileData, removeImage, selectedBookmarks, hasPasswordInput, passwordsMatch, savedBaseline, getCurrentBioContent, currentUser])
 
   // Following the link sent to a new email address (#4908): confirm it once, show the outcome on
   // the profile tab, and take the token out of the address bar.

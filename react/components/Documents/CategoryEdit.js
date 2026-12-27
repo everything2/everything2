@@ -119,7 +119,7 @@ const CategoryEdit = ({ data }) => {
 }
 
 const CategoryEditForm = ({ data }) => {
-  const { category, viewer, members: initialMembers, can_edit_meta, can_manage_members, guest_user_id } = data
+  const { category, members: initialMembers, can_edit_meta, can_manage_members, guest_user_id } = data
   const { node_id, title, description, author, author_id, is_public } = category
 
   // Editor state

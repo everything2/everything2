@@ -1,6 +1,26 @@
 import React, { useState, useCallback } from 'react'
 import { urlParams } from '../../utils/urlParams'
 
+// Word lists with syllable counts for haiku mode
+// Format: [word, syllables]
+const verbNounsWithSyllables = [
+  ['Buffalo', 3],
+  ['buffalo', 3],
+  ['police', 2],
+  ['bream', 1],
+  ['perch', 1],
+  ['char', 1],
+  ['people', 2],
+  ['dice', 1],
+  ['cod', 1],
+  ['smelt', 1],
+  ['pants', 1]
+]
+const onlyBuffaloWords = [['buffalo', 3]]
+
+const intermediatePunctuation = [',', ';', ',', ':', '...']
+const finalPunctuation = ['.', '!', '?']
+
 /**
  * BuffaloGenerator - Generates random buffalo-style sentences
  *
@@ -24,34 +44,8 @@ const BuffaloGenerator = ({ data }) => {
   // "Only buffalo" mode: ?onlybuffalo=1, or the button below
   const [onlyBuffalo, setOnlyBuffalo] = useState(() => urlParams().flag('onlybuffalo'))
 
-  // Word lists with syllable counts for haiku mode
-  // Format: [word, syllables]
-  const verbNounsWithSyllables = [
-    ['Buffalo', 3],
-    ['buffalo', 3],
-    ['police', 2],
-    ['bream', 1],
-    ['perch', 1],
-    ['char', 1],
-    ['people', 2],
-    ['dice', 1],
-    ['cod', 1],
-    ['smelt', 1],
-    ['pants', 1]
-  ]
-
-  // For regular mode (no syllable counting needed)
-  const verbNouns = onlyBuffalo
-    ? ['buffalo']
-    : verbNounsWithSyllables.map(([word]) => word)
-
-  // For haiku mode
-  const haikuWords = onlyBuffalo
-    ? [['buffalo', 3]]
-    : verbNounsWithSyllables
-
-  const intermediatePunctuation = [',', ';', ',', ':', '...']
-  const finalPunctuation = ['.', '!', '?']
+  // [word, syllables]; regular mode uses only the words
+  const words = onlyBuffalo ? onlyBuffaloWords : verbNounsWithSyllables
 
   // Generate a regular buffalo sentence/paragraph
   const generateRegular = useCallback(() => {
@@ -63,7 +57,7 @@ const BuffaloGenerator = ({ data }) => {
 
       // Build a sentence with random words
       while (true) {
-        const word = verbNouns[Math.floor(Math.random() * verbNouns.length)]
+        const [word] = words[Math.floor(Math.random() * words.length)]
         sentence += word
 
         // 10% chance to end sentence
@@ -86,7 +80,7 @@ const BuffaloGenerator = ({ data }) => {
     }
 
     return result.trim()
-  }, [verbNouns])
+  }, [words])
 
   // Generate a buffalo haiku (5-7-5 syllables)
   // For "only buffalo" mode, we approximate since 3 doesn't divide evenly into 5 or 7
@@ -96,7 +90,7 @@ const BuffaloGenerator = ({ data }) => {
 
     // Get words that could fit in remaining space
     const getValidWords = (remaining) => {
-      return haikuWords.filter(([, s]) => s <= remaining)
+      return words.filter(([, s]) => s <= remaining)
     }
 
     for (const targetSyllables of lineTargets) {
@@ -111,7 +105,7 @@ const BuffaloGenerator = ({ data }) => {
         const validWords = getValidWords(remaining)
 
         // If no words fit exactly, just pick any word (allow slight overage)
-        const wordsToChooseFrom = validWords.length > 0 ? validWords : haikuWords
+        const wordsToChooseFrom = validWords.length > 0 ? validWords : words
 
         const picked = wordsToChooseFrom[Math.floor(Math.random() * wordsToChooseFrom.length)]
         const [word, wordSyllables] = picked
@@ -136,7 +130,7 @@ const BuffaloGenerator = ({ data }) => {
     lines[0] = lines[0].charAt(0).toUpperCase() + lines[0].slice(1)
 
     return lines
-  }, [haikuWords])
+  }, [words])
 
   // State for generated content
   const [content, setContent] = useState(() =>

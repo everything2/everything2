@@ -55,9 +55,8 @@ test.describe('Wheel of Surprise', () => {
     // Wait for React component to render
     await page.waitForSelector('button:has-text("Spin")', { timeout: 5000 })
 
-    // Get initial GP count from wheel component
-    const gpText = await page.locator('text=/Current GP: \\d+/').textContent()
-    const initialGP = parseInt(gpText.match(/Current GP: (\d+)/)[1])
+    // The wheel shows how much GP they have
+    await expect(page.locator('text=/Current GP: \\d+/')).toBeVisible()
 
     // Click spin button
     await page.click('button:has-text("Spin")')

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
 import { urlParams } from '../../utils/urlParams';
 
@@ -74,7 +74,7 @@ const NodesOfType = ({ data, user = {} }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const fetchNodes = async () => {
+  const fetchNodes = useCallback(async () => {
     if (!selectedType) return;
     setLoading(true);
     setError(null);
@@ -105,11 +105,11 @@ const NodesOfType = ({ data, user = {} }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedType, sort1, sort2, offset, filterUser, filterUserNot]);
 
   useEffect(() => {
     fetchNodes();
-  }, [selectedType, sort1, sort2, offset, filterUser, filterUserNot]);
+  }, [fetchNodes]);
 
   const sortOptions = [
     { value: '0', label: '(no sorting)' },

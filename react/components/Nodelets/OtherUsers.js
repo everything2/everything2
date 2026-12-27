@@ -30,7 +30,6 @@ const OtherUsers = (props) => {
   // Extract data with defaults - MUST be before any conditional returns to maintain hook order
   const {
     userCount,
-    currentRoom,
     currentRoomId,
     rooms,
     availableRooms,
