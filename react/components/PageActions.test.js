@@ -47,4 +47,27 @@ describe('PageActions editor cool', () => {
     await waitFor(() => expect(button()).toHaveTextContent('Editor Cool'))
     expect(global.fetch).toHaveBeenCalledWith('/api/cool/edcool/42', expect.objectContaining({ method: 'POST' }))
   })
+
+  it.each([
+    ['editor cool', 'e2node', { editor: 1 }, false, /Editor Cool/, 'Failed to toggle editor cool: Not today'],
+    ['bookmark', 'e2node', {}, true, /Bookmark/, 'Failed to toggle bookmark: Not today'],
+  ])('says why a %s was refused, until the next try', async (_, type, user, can_bookmark, name, text) => {
+    window.e2 = { user, node: { node_id: 42, type, can_bookmark } }
+    let answer = { success: 0, error: 'Not today' }
+    global.fetch = jest.fn(async (url) => ({ json: async () => (url.endsWith('/status') ? { success: 1 } : answer) }))
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    render(<PageActions />)
+    const control = screen.getByRole('button', { name })
+    await waitFor(() => expect(control).toBeEnabled())
+    fireEvent.click(control)
+    expect(await screen.findByRole('alert')).toHaveTextContent(text)
+    await waitFor(() => expect(control).toBeEnabled())
+    expect(control).toHaveTextContent(name)
+
+    answer = { success: 1, edcooled: 1, can_uncool: 1, bookmarked: true }
+    fireEvent.click(control)
+    await waitFor(() => expect(control).toHaveTextContent(/Cooled|Bookmarked/))
+    expect(screen.queryByRole('alert')).toBeNull()
+    console.error.mockRestore()
+  })
 })

@@ -12,6 +12,14 @@ const rules = {
   'no-unused-vars': ['warn', { argsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true }],
 }
 
+// An overlay or dialog role on a plain element
+const plainElement = 'JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute'
+const handMadeDialogs = [
+  `${plainElement}[name.name="className"] Literal[value=/overlay|backdrop/]`,
+  `${plainElement}[name.name="className"] TemplateElement[value.raw=/overlay|backdrop/]`,
+  `${plainElement}[name.name="role"] Literal[value="dialog"]`,
+]
+
 export default [
   {
     files: ['react/**/*.js'],
@@ -27,6 +35,14 @@ export default [
     plugins: { react, 'react-hooks': reactHooks },
     rules: {
       ...rules,
+      // Ask with ConfirmActionModal and report beside the control: browsers' own dialogs
+      // block the page and can't be styled (#4585)
+      'no-alert': 'error',
+      // Dialogs go through components/Modal.js, which handles focus, Escape and screen readers (#4584)
+      'no-restricted-syntax': ['error', ...handMadeDialogs.map((selector) => ({
+        selector,
+        message: 'Use components/Modal.js for dialogs instead of an overlay of your own.',
+      }))],
       // Only the two classic hooks rules: the plugin's newer ones are for the React compiler,
       // which the site doesn't use
       'react-hooks/rules-of-hooks': 'error',

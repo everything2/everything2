@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import Modal from '../Modal'
 import ParseLinks from '../ParseLinks'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 
@@ -226,161 +227,167 @@ const EverythingsMostWanted = ({ data }) => {
 
       {/* Bounty creation modal */}
       {showModal && (
-        <div className="emw__modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="emw__modal" onClick={e => e.stopPropagation()}>
-            <h3 className="emw__modal-title">Post a Bounty</h3>
-            <form onSubmit={submit(postBounty)}>
-              <div className="emw__form-group">
-                <label className="emw__label">
-                  Outlaw Node (nodeshell to be filled):
-                  <input
-                    type="text"
-                    value={outlawNode}
-                    onChange={e => setOutlawNode(e.target.value)}
-                    className="emw__input-full"
-                    placeholder="Enter nodeshell title"
-                    required
-                  />
-                </label>
-              </div>
+        <Modal
+          onClose={() => setShowModal(false)}
+          label="Post a Bounty"
+          className="emw__modal"
+        >
+          <h3 className="emw__modal-title">Post a Bounty</h3>
+          <form onSubmit={submit(postBounty)}>
+            <div className="emw__form-group">
+              <label className="emw__label">
+                Outlaw Node (nodeshell to be filled):
+                <input
+                  type="text"
+                  value={outlawNode}
+                  onChange={e => setOutlawNode(e.target.value)}
+                  className="emw__input-full"
+                  placeholder="Enter nodeshell title"
+                  required
+                />
+              </label>
+            </div>
 
-              <div className="emw__form-group">
-                <label className="emw__label">
-                  GP Reward (max {bounty_limit} GP, or 0 for non-GP reward):
-                  <input
-                    type="number"
-                    value={gpReward}
-                    onChange={e => setGpReward(e.target.value)}
-                    className="emw__input-full"
-                    min="0"
-                    max={bounty_limit}
-                    placeholder="0"
-                  />
-                </label>
-              </div>
+            <div className="emw__form-group">
+              <label className="emw__label">
+                GP Reward (max {bounty_limit} GP, or 0 for non-GP reward):
+                <input
+                  type="number"
+                  value={gpReward}
+                  onChange={e => setGpReward(e.target.value)}
+                  className="emw__input-full"
+                  min="0"
+                  max={bounty_limit}
+                  placeholder="0"
+                />
+              </label>
+            </div>
 
-              <div className="emw__form-group">
-                <label className="emw__label">
-                  Comment (describe conditions, other rewards, etc.):
-                  <textarea
-                    value={comment}
-                    onChange={e => setComment(e.target.value)}
-                    className="emw__textarea"
-                    rows={3}
-                    placeholder="Optional: describe any conditions or non-GP rewards"
-                  />
-                </label>
-              </div>
+            <div className="emw__form-group">
+              <label className="emw__label">
+                Comment (describe conditions, other rewards, etc.):
+                <textarea
+                  value={comment}
+                  onChange={e => setComment(e.target.value)}
+                  className="emw__textarea"
+                  rows={3}
+                  placeholder="Optional: describe any conditions or non-GP rewards"
+                />
+              </label>
+            </div>
 
-              <div className="emw__button-row">
-                <button type="submit" disabled={busy} className="emw__button">
-                  Post Bounty
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="emw__cancel-button"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="emw__button-row">
+              <button type="submit" disabled={busy} className="emw__button">
+                Post Bounty
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="emw__cancel-button"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {/* Reward GP modal */}
       {showRewardModal && (
-        <div className="emw__modal-overlay" onClick={() => setShowRewardModal(false)}>
-          <div className="emw__modal" onClick={e => e.stopPropagation()}>
-            <h3 className="emw__modal-title">Pay Out GP Reward</h3>
-            <form onSubmit={submit(rewardBounty)}>
-              <div className="emw__form-group">
-                <label className="emw__label">
-                  Who filled this bounty?
-                  <input
-                    type="text"
-                    value={rewardee}
-                    onChange={e => setRewardee(e.target.value)}
-                    className="emw__input-full"
-                    placeholder="Enter username"
-                    required
-                  />
-                </label>
-              </div>
+        <Modal
+          onClose={() => setShowRewardModal(false)}
+          label="Pay Out GP Reward"
+          className="emw__modal"
+        >
+          <h3 className="emw__modal-title">Pay Out GP Reward</h3>
+          <form onSubmit={submit(rewardBounty)}>
+            <div className="emw__form-group">
+              <label className="emw__label">
+                Who filled this bounty?
+                <input
+                  type="text"
+                  value={rewardee}
+                  onChange={e => setRewardee(e.target.value)}
+                  className="emw__input-full"
+                  placeholder="Enter username"
+                  required
+                />
+              </label>
+            </div>
 
-              <div className="emw__button-row">
-                <button type="submit" disabled={busy} className="emw__button">
-                  Pay {current_bounty?.reward || 0} GP
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowRewardModal(false)}
-                  className="emw__cancel-button"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="emw__button-row">
+              <button type="submit" disabled={busy} className="emw__button">
+                Pay {current_bounty?.reward || 0} GP
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowRewardModal(false)}
+                className="emw__cancel-button"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {/* Award custom prize modal */}
       {showAwardModal && (
-        <div className="emw__modal-overlay" onClick={() => setShowAwardModal(false)}>
-          <div className="emw__modal" onClick={e => e.stopPropagation()}>
-            <h3 className="emw__modal-title">Pay Out Custom Reward</h3>
-            <form onSubmit={submit(awardBounty)}>
-              <div className="emw__form-group">
-                <label className="emw__label">
-                  Who filled this bounty?
-                  <input
-                    type="text"
-                    value={awardee}
-                    onChange={e => setAwardee(e.target.value)}
-                    className="emw__input-full"
-                    placeholder="Enter username"
-                    required
-                  />
-                </label>
-              </div>
+        <Modal
+          onClose={() => setShowAwardModal(false)}
+          label="Pay Out Custom Reward"
+          className="emw__modal"
+        >
+          <h3 className="emw__modal-title">Pay Out Custom Reward</h3>
+          <form onSubmit={submit(awardBounty)}>
+            <div className="emw__form-group">
+              <label className="emw__label">
+                Who filled this bounty?
+                <input
+                  type="text"
+                  value={awardee}
+                  onChange={e => setAwardee(e.target.value)}
+                  className="emw__input-full"
+                  placeholder="Enter username"
+                  required
+                />
+              </label>
+            </div>
 
-              <div className="emw__form-group">
-                <label className="emw__label">
-                  What are you awarding them?
-                  <input
-                    type="text"
-                    value={awarded}
-                    onChange={e => setAwarded(e.target.value)}
-                    className="emw__input-full"
-                    placeholder="e.g., a C!, postcard, node audit"
-                    required
-                  />
-                </label>
-              </div>
+            <div className="emw__form-group">
+              <label className="emw__label">
+                What are you awarding them?
+                <input
+                  type="text"
+                  value={awarded}
+                  onChange={e => setAwarded(e.target.value)}
+                  className="emw__input-full"
+                  placeholder="e.g., a C!, postcard, node audit"
+                  required
+                />
+              </label>
+            </div>
 
-              <p className="emw__note">
-                {current_bounty?.reward > 0
-                  ? `They will also receive ${current_bounty.reward} GP.`
-                  : 'No GP reward will be given.'}
-              </p>
+            <p className="emw__note">
+              {current_bounty?.reward > 0
+                ? `They will also receive ${current_bounty.reward} GP.`
+                : 'No GP reward will be given.'}
+            </p>
 
-              <div className="emw__button-row">
-                <button type="submit" disabled={busy} className="emw__button">
-                  Award Prize
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowAwardModal(false)}
-                  className="emw__cancel-button"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="emw__button-row">
+              <button type="submit" disabled={busy} className="emw__button">
+                Award Prize
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAwardModal(false)}
+                className="emw__cancel-button"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {/* Sheriff/admin bounty removal section */}

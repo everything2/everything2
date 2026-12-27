@@ -12,6 +12,7 @@ import { formatDate } from '../utils/dateFormat'
 const WeblogEntry = ({ entry, canRemove, onRemove, weblogId }) => {
   const [isRemoving, setIsRemoving] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
+  const [error, setError] = useState(null)
 
   const { to_node, title, type, doctext, linkedtime, linkedby, author, author_user } = entry
 
@@ -34,6 +35,7 @@ const WeblogEntry = ({ entry, canRemove, onRemove, weblogId }) => {
   const handleConfirmRemove = async () => {
     setShowConfirm(false)
     setIsRemoving(true)
+    setError(null)
 
     try {
       const response = await fetch(`/api/weblog/${weblogId}/${to_node}`, {
@@ -46,10 +48,10 @@ const WeblogEntry = ({ entry, canRemove, onRemove, weblogId }) => {
       if (result.success) {
         if (onRemove) onRemove(to_node)
       } else {
-        alert(result.error || 'Failed to remove entry')
+        setError(result.error || 'Failed to remove entry')
       }
-    } catch (error) {
-      alert('Error removing entry: ' + error.message)
+    } catch (err) {
+      setError('Error removing entry: ' + err.message)
     } finally {
       setIsRemoving(false)
     }
@@ -133,6 +135,7 @@ const WeblogEntry = ({ entry, canRemove, onRemove, weblogId }) => {
           </tbody>
         </table>
       </footer>
+      {error && <p className="inline-error" role="alert">{error}</p>}
 
       {/* Confirm removal modal */}
       <ConfirmActionModal
@@ -159,6 +162,7 @@ const Weblog = ({ weblog, title }) => {
   const [entries, setEntries] = useState(weblog?.entries || [])
   const [hasMore, setHasMore] = useState(weblog?.has_more || false)
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState(null)
   const [offset, setOffset] = useState(weblog?.entries?.length || 0)
 
   const canRemove = weblog?.can_remove || false
@@ -177,6 +181,7 @@ const Weblog = ({ weblog, title }) => {
   // Load more entries
   const handleLoadMore = async () => {
     setIsLoading(true)
+    setError(null)
 
     try {
       const response = await fetch(`/api/weblog/${weblogId}?limit=5&offset=${offset}`, {
@@ -190,10 +195,10 @@ const Weblog = ({ weblog, title }) => {
         setHasMore(result.has_more)
         setOffset(offset + result.entries.length)
       } else {
-        alert(result.error || 'Failed to load more entries')
+        setError(result.error || 'Failed to load more entries')
       }
-    } catch (error) {
-      alert('Error loading entries: ' + error.message)
+    } catch (err) {
+      setError('Error loading entries: ' + err.message)
     } finally {
       setIsLoading(false)
     }
@@ -216,6 +221,7 @@ const Weblog = ({ weblog, title }) => {
       {/* Load more button */}
       {hasMore && (
         <div className="weblog__pagination">
+          {error && <p className="inline-error" role="alert">{error}</p>}
           <button
             onClick={handleLoadMore}
             disabled={isLoading}

@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import Draft from './Draft'
+import { answerDialog } from '../../test-utils'
 import { loadWriteupEditor } from '../LazyWriteupEditor'
 
 // Heavy descendants — none of these are under test here, mock them out so
@@ -204,11 +205,11 @@ describe('Draft - while a request is out', () => {
     [/delete/i, /deleting/i],
     [/mark reviewed/i, /marking/i]
   ])('%s shows a wheel, then the error, and comes back', async (label, busyLabel) => {
-    jest.spyOn(window, 'confirm').mockReturnValue(true)
     let answer
     global.fetch = jest.fn(() => new Promise((resolve) => { answer = resolve }))
     render(<Draft data={{ draft, user: editor }} />)
     fireEvent.click(screen.getByRole('button', { name: label }))
+    if (screen.queryByRole('dialog')) answerDialog('Delete')
 
     const busy = await screen.findByRole('button', { name: busyLabel })
     expect(busy).toBeDisabled()
@@ -219,5 +220,20 @@ describe('Draft - while a request is out', () => {
     const back = screen.getByRole('button', { name: label })
     expect(back).toBeEnabled()
     expect(back.querySelector('.fa-spin')).toBeNull()
+  })
+
+  it('deletes nothing until confirmed', async () => {
+    window.location = { href: 'here' }
+    global.fetch = jest.fn(async () => ({ json: async () => ({ success: 1 }) }))
+    render(<Draft data={{ draft, user: editor }} />)
+    fireEvent.click(screen.getByRole('button', { name: /delete/i }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Are you sure you want to permanently delete this draft?')
+    answerDialog('Cancel')
+    expect(global.fetch).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: /delete/i }))
+    answerDialog('Delete')
+    await waitFor(() => expect(window.location.href).toBe('/node/superdoc/Drafts'))
+    expect(global.fetch.mock.calls.map(([url, o]) => [o.method, url])).toEqual([['DELETE', '/api/drafts/5003']])
   })
 })

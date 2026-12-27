@@ -7,7 +7,7 @@ import CategoryDisplay from './CategoryDisplay'
 import { InContentAd } from './Layout/GoogleAds'
 import { FaTools } from 'react-icons/fa'
 import { decodeHtmlEntities } from '../utils/textUtils'
-import { fetchAllWriteups } from '../utils/e2nodeWriteups'
+import { fetchAllWriteups, inOrder } from '../utils/e2nodeWriteups'
 
 /**
  * HiddenWriteupsNote - one line below the writeups when the viewer's own settings
@@ -66,6 +66,8 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
   const [toolsModalOpen, setToolsModalOpen] = useState(!!startWithToolsModalOpen)
   // Every writeup, once the viewer asks for the ones their settings left out
   const [allWriteups, setAllWriteups] = useState(null)
+  // The order an editor has just saved: { writeup_ids, orderlock_user }
+  const [saved, setSaved] = useState(null)
   const [loadingHidden, setLoadingHidden] = useState(false)
   const [hiddenError, setHiddenError] = useState(null)
   const hiddenCount = (e2node && e2node.hidden_count) || 0
@@ -129,7 +131,7 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
     createdby
   } = e2node
 
-  const shownWriteups = allWriteups || group || []
+  const shownWriteups = inOrder(allWriteups || group || [], saved?.writeup_ids)
   const hasWriteups = shownWriteups.length > 0 || hiddenCount > 0
   const showTools = user && user.editor  // user.editor is from e2.user
 
@@ -229,9 +231,10 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
       {/* E2 Node Tools Modal */}
       {showTools && (
         <E2NodeToolsModal
-          e2node={e2node}
+          e2node={saved ? { ...e2node, group: inOrder(group || [], saved.writeup_ids), orderlock_user: saved.orderlock_user } : e2node}
           isOpen={toolsModalOpen}
           onClose={() => setToolsModalOpen(false)}
+          onReorder={setSaved}
           user={user}
         />
       )}

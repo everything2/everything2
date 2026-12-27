@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import EditorModeToggle from './Editor/EditorModeToggle';
+import Modal from './Modal';
 import { getE2EditorExtensions } from './Editor/useE2Editor';
 import { convertToE2Syntax } from './Editor/E2LinkExtension';
 import { convertRawBracketsToEntities } from './Editor/RawBracketExtension';
@@ -989,61 +990,68 @@ const InlineWriteupEditor = ({
 
       {/* Updating a writeup to nothing */}
       {showBlankConfirm && (
-        <div className="inline-editor-modal-overlay">
-          <div className="inline-editor-modal" role="dialog" aria-modal="true" aria-labelledby="inline-editor-blank-title">
-            <h3 className="inline-editor-modal-title" id="inline-editor-blank-title">
-              Move this writeup to drafts?
-            </h3>
-            <p className="inline-editor-modal-body">
-              A writeup can&apos;t be empty. Saving it like this takes it off the site and moves it to{' '}
-              {isOwnWriteup ? 'your' : `${writeupAuthor}'s`} drafts, with the text it has now.
-            </p>
-            <div className="inline-editor-modal-actions">
-              <button
-                onClick={() => setShowBlankConfirm(false)}
-                className="inline-editor-btn inline-editor-btn--save"
-              >
-                Keep editing
-              </button>
-              <button
-                onClick={handleUpdate}
-                className="inline-editor-btn inline-editor-btn--delete"
-              >
-                Move to drafts
-              </button>
-            </div>
+        <Modal
+          onClose={() => setShowBlankConfirm(false)}
+          label="Move this writeup to drafts?"
+          closeOnBackdrop={false}
+          className="inline-editor-modal"
+        >
+          <h3 className="inline-editor-modal-title">
+            Move this writeup to drafts?
+          </h3>
+          <p className="inline-editor-modal-body">
+            A writeup can&apos;t be empty. Saving it like this takes it off the site and moves it to{' '}
+            {isOwnWriteup ? 'your' : `${writeupAuthor}'s`} drafts, with the text it has now.
+          </p>
+          <div className="inline-editor-modal-actions">
+            <button
+              onClick={() => setShowBlankConfirm(false)}
+              className="inline-editor-btn inline-editor-btn--save"
+            >
+              Keep editing
+            </button>
+            <button
+              onClick={handleUpdate}
+              className="inline-editor-btn inline-editor-btn--delete"
+            >
+              Move to drafts
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* Delete confirmation modal */}
       {showDeleteConfirm && (
-        <div className="inline-editor-modal-overlay">
-          <div className="inline-editor-modal">
-            <h3 className="inline-editor-modal-title">
-              Delete Draft?
-            </h3>
-            <p className="inline-editor-modal-body">
-              Are you sure you want to delete this draft? This action cannot be undone.
-            </p>
-            <div className="inline-editor-modal-actions">
-              <button
-                onClick={() => setShowDeleteConfirm(false)}
-                disabled={deleting}
-                className="inline-editor-btn inline-editor-btn--save"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDeleteDraft}
-                disabled={deleting}
-                className="inline-editor-btn inline-editor-btn--delete"
-              >
-                {deleting ? 'Deleting...' : 'Delete'}
-              </button>
-            </div>
+        <Modal
+          onClose={() => setShowDeleteConfirm(false)}
+          label="Delete Draft?"
+          closeOnBackdrop={false}
+          busy={deleting}
+          className="inline-editor-modal"
+        >
+          <h3 className="inline-editor-modal-title">
+            Delete Draft?
+          </h3>
+          <p className="inline-editor-modal-body">
+            Are you sure you want to delete this draft? This action cannot be undone.
+          </p>
+          <div className="inline-editor-modal-actions">
+            <button
+              onClick={() => setShowDeleteConfirm(false)}
+              disabled={deleting}
+              className="inline-editor-btn inline-editor-btn--save"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleDeleteDraft}
+              disabled={deleting}
+              className="inline-editor-btn inline-editor-btn--delete"
+            >
+              {deleting ? 'Deleting...' : 'Delete'}
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

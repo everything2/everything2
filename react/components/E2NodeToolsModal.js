@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import Modal from 'react-modal'
+import ConfirmActionModal from './ConfirmActionModal'
 import { FaTools, FaTimes, FaLink, FaSort, FaEdit, FaLock, FaUnlink } from 'react-icons/fa'
 import {
   DndContext,
@@ -18,7 +19,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import './E2NodeToolsModal.css'
-import { fetchAllWriteups } from '../utils/e2nodeWriteups'
+import { fetchAllWriteups, inOrder } from '../utils/e2nodeWriteups'
 
 /**
  * E2NodeToolsModal - Admin tools modal for e2node management
@@ -36,7 +37,7 @@ import { fetchAllWriteups } from '../utils/e2nodeWriteups'
  * - Node Lock: Lock/unlock the node to prevent writeup creation
  */
 
-const E2NodeToolsModal = ({ e2node, isOpen, onClose, user }) => {
+const E2NodeToolsModal = ({ e2node, isOpen, onClose, user, onReorder }) => {
   const [selectedTool, setSelectedTool] = useState('firmlink')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState(null)
@@ -132,6 +133,7 @@ const E2NodeToolsModal = ({ e2node, isOpen, onClose, user }) => {
                 setMessage={setMessage}
                 isSubmitting={isSubmitting}
                 setIsSubmitting={setIsSubmitting}
+                onReorder={onReorder}
               />
             )}
 
@@ -167,6 +169,7 @@ const FirmlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
   const [toNode, setToNode] = useState('')
   const [noteText, setNoteText] = useState('')
   const [firmlinks, setFirmlinks] = useState(e2node.firmlinks || [])
+  const [linkToRemove, setLinkToRemove] = useState(null)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -203,15 +206,7 @@ const FirmlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
     }
   }
 
-  const handleRemove = async (targetNodeId, linkTitle, noteText) => {
-    const confirmMsg = noteText
-      ? `Remove firmlink to "${linkTitle}" (${noteText})?`
-      : `Remove firmlink to "${linkTitle}"?`
-
-    if (!confirm(confirmMsg)) {
-      return
-    }
-
+  const handleRemove = async (targetNodeId) => {
     setIsSubmitting(true)
     setMessage(null)
 
@@ -287,7 +282,7 @@ const FirmlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
                   {link.note_text && <span className="firmlink-note"> {link.note_text}</span>}
                 </span>
                 <button
-                  onClick={() => handleRemove(link.node_id, link.title, link.note_text)}
+                  onClick={() => setLinkToRemove(link)}
                   disabled={isSubmitting}
                   className="firmlink-remove-btn"
                 >
@@ -298,6 +293,18 @@ const FirmlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
           </ul>
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={linkToRemove !== null}
+        onClose={() => setLinkToRemove(null)}
+        onConfirm={() => handleRemove(linkToRemove.node_id)}
+        title="Remove Firmlink"
+        message={linkToRemove && (linkToRemove.note_text
+          ? `Remove firmlink to "${linkToRemove.title}" (${linkToRemove.note_text})?`
+          : `Remove firmlink to "${linkToRemove.title}"?`)}
+        confirmLabel="Remove"
+        closeOnConfirm
+      />
     </div>
   )
 }
@@ -308,6 +315,7 @@ const FirmlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
 const SoftlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) => {
   const [softlinks, setSoftlinks] = useState([])
   const [selectedIds, setSelectedIds] = useState(new Set())
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
 
   // Fetch softlinks on mount
@@ -355,11 +363,6 @@ const SoftlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
   const handleDelete = async () => {
     if (selectedIds.size === 0) {
       setMessage({ type: 'error', text: 'No softlinks selected' })
-      return
-    }
-
-    const count = selectedIds.size
-    if (!confirm(`Delete ${count} selected softlink${count > 1 ? 's' : ''}?`)) {
       return
     }
 
@@ -419,7 +422,7 @@ const SoftlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
       {/* Action buttons at top */}
       <div className="softlink-actions">
         <button
-          onClick={handleDelete}
+          onClick={() => setConfirmDelete(true)}
           disabled={isSubmitting || selectedIds.size === 0}
           className={`submit-button${selectedIds.size > 0 ? ' softlink-delete-btn' : ''}`}
         >
@@ -464,6 +467,16 @@ const SoftlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
       <div className="softlink-total">
         Total: {softlinks.length} softlink{softlinks.length !== 1 ? 's' : ''}
       </div>
+
+      <ConfirmActionModal
+        isOpen={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={handleDelete}
+        title="Delete Softlinks"
+        message={`Delete ${selectedIds.size} selected softlink${selectedIds.size > 1 ? 's' : ''}?`}
+        confirmLabel="Delete"
+        closeOnConfirm
+      />
     </div>
   )
 }
@@ -513,7 +526,7 @@ function SortableWriteupItem({ id, writeup }) {
 /**
  * OrderRepairPanel - Manage writeup ordering with drag-and-drop
  */
-const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) => {
+const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting, onReorder }) => {
   // The page leaves out writeups the editor's own settings hide (hidden_count);
   // reordering needs every one of them, so fetch the full list first.
   const hiddenCount = e2node.hidden_count || 0
@@ -553,6 +566,13 @@ const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting })
     }
   }, [])
 
+  // The order as saved, here and on the page behind
+  const showOrder = (saved) => {
+    setWriteups((items) => inOrder(items, saved.writeup_ids))
+    setHasChanges(false)
+    onReorder?.(saved)
+  }
+
   // Save order to API
   const handleSaveOrder = async () => {
     setIsSubmitting(true)
@@ -572,9 +592,7 @@ const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting })
 
       if (data.success) {
         setMessage({ type: 'success', text: data.message || 'Order saved successfully' })
-        setHasChanges(false)
-        // Reload to show new order
-        setTimeout(() => window.location.reload(), 1000)
+        showOrder(data)
       } else {
         setMessage({ type: 'error', text: data.error || 'Failed to save order' })
       }
@@ -604,8 +622,7 @@ const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting })
 
       if (data.success) {
         setMessage({ type: 'success', text: data.message || 'Order reset to default' })
-        // Reload to show new order
-        setTimeout(() => window.location.reload(), 1000)
+        showOrder(data)
       } else {
         setMessage({ type: 'error', text: data.error || 'Failed to reset order' })
       }

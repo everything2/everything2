@@ -153,11 +153,15 @@ const PageLayout = ({ e2 }) => {
           {/* google_ad_section_end */}
         </div>
 
+        {/* Not a Modal: this is the page's own sidebar, which stays where it is so its nodelets keep
+            their state */}
         {nodeletsOpen && (
+          // eslint-disable-next-line no-restricted-syntax
           <div className="mobile-modal-overlay" onClick={() => setShowNodelets(false)} />
         )}
         <div
           id="sidebar"
+          // eslint-disable-next-line no-restricted-syntax
           role={nodeletsOpen ? 'dialog' : 'complementary'}
           aria-label={nodeletsOpen ? 'Nodelets' : 'Sidebar'}
           aria-modal={nodeletsOpen ? 'true' : undefined}

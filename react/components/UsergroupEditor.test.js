@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import UsergroupEditor from './UsergroupEditor'
+import { answerDialog } from '../test-utils'
 
 // Mock fetch globally
 global.fetch = jest.fn()
@@ -116,8 +117,8 @@ describe('UsergroupEditor', () => {
       const onClose = jest.fn()
       render(<UsergroupEditor {...defaultProps} onClose={onClose} />)
 
-      // Click on the backdrop (outermost div) - should NOT close
-      const backdrop = document.querySelector('.usergroup-editor__backdrop')
+      // Click on the backdrop - should NOT close
+      const backdrop = document.querySelector('.modal-overlay')
       fireEvent.click(backdrop)
       expect(onClose).not.toHaveBeenCalled()
     })
@@ -405,8 +406,7 @@ describe('UsergroupEditor', () => {
       })
     })
 
-    it('shows warning when closing with unsaved changes', () => {
-      const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false)
+    it('asks before closing with unsaved changes', () => {
       const onClose = jest.fn()
 
       render(<UsergroupEditor {...defaultProps} onClose={onClose} />)
@@ -418,13 +418,15 @@ describe('UsergroupEditor', () => {
       fireEvent.drop(memberItems[1], { dataTransfer: createMockDataTransfer() })
       fireEvent.dragEnd(memberItems[0])
 
-      // Try to close
       fireEvent.click(screen.getByText('Done'))
-
-      expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining('unsaved changes'))
+      expect(screen.getByRole('dialog', { name: 'Unsaved Changes' })).toHaveTextContent('You have unsaved changes to the member order. Close anyway?')
+      answerDialog('Cancel')
       expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByText('Save Order')).toBeInTheDocument()
 
-      confirmSpy.mockRestore()
+      fireEvent.click(screen.getByText('Done'))
+      answerDialog('Close Anyway')
+      expect(onClose).toHaveBeenCalledTimes(1)
     })
   })
 

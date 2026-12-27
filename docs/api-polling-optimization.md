@@ -8,8 +8,8 @@
 > the server still seeds `e2.chatterbox.messages` via `getRecentChatter` inside
 > `buildNodeInfoStructure` (logged-in users only). Line references below are stale (the chatter seed
 > is now around `Application.pm` L8556, the `useChatterPolling` call around `Chatterbox.js` L206).
-> Follow-up: #4587, open (consolidate all polling on `usePolling`; stop mobile modals polling in
-> background tabs).
+> Since #4587 all polling goes through `usePolling`, which no longer fetches on mount or holds data:
+> see [spec/nodelet-periodic-updates.md](spec/nodelet-periodic-updates.md).
 
 ## Problem
 

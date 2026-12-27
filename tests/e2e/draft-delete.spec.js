@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test')
 const demo = require('./fixtures/demo')
+const { answerDialog } = require('./fixtures/dialog')
 const { loginAsE2EUser, loginAsE2EAdmin } = require('./fixtures/auth')
 
 /**
@@ -48,8 +49,8 @@ test('a member deletes a draft and The Node Crypt shows who deleted it', async (
     const del = member.page.locator('button[title="Delete this draft"]')
     await expect(del).toBeVisible({ timeout: 10000 })
     await demo.step(member.page, 'opens the draft and clicks Delete')
-    member.page.once('dialog', (dialog) => dialog.accept())
     await demo.click(del)
+    await answerDialog(member.page, 'Delete Draft', 'Delete')
     await member.page.waitForURL(/Drafts/, { timeout: 10000 })
     await expect(member.page.locator('body')).not.toContainText(title)
     await demo.step(member.page, 'confirms: back on the Drafts list, and the draft is gone')

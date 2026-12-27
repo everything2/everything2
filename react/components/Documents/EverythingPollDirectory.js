@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import Modal from 'react-modal'
 import { FaExclamationTriangle, FaTrashAlt } from 'react-icons/fa'
 import PollDisplay from '../Poll/PollDisplay'
+import ConfirmActionModal from '../ConfirmActionModal'
 
 /**
  * EverythingPollDirectory - Browse and manage polls in the queue
@@ -23,6 +24,8 @@ const EverythingPollDirectory = ({ user }) => {
   const [hasMore, setHasMore] = useState(false)
   const [showOldPolls, setShowOldPolls] = useState(false)
   const [settingCurrent, setSettingCurrent] = useState(null)
+  const [pollToMakeCurrent, setPollToMakeCurrent] = useState(null)
+  const [setCurrentError, setSetCurrentError] = useState(null) // { pollId, text }
   const [deletingVote, setDeletingVote] = useState(null)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [pollToDelete, setPollToDelete] = useState(null)
@@ -57,11 +60,8 @@ const EverythingPollDirectory = ({ user }) => {
   }
 
   const handleSetCurrent = async (pollId) => {
-    if (!confirm('Make this the current poll? This will close the current poll.')) {
-      return
-    }
-
     setSettingCurrent(pollId)
+    setSetCurrentError(null)
 
     try {
       const response = await fetch('/api/polls/set_current', {
@@ -76,10 +76,10 @@ const EverythingPollDirectory = ({ user }) => {
         // Refresh poll list
         await fetchPolls()
       } else {
-        alert('Error: ' + (result.error || 'Failed to set current poll'))
+        setSetCurrentError({ pollId, text: 'Error: ' + (result.error || 'Failed to set current poll') })
       }
     } catch (err) {
-      alert('Network error: ' + err.message)
+      setSetCurrentError({ pollId, text: 'Network error: ' + err.message })
     }
 
     setSettingCurrent(null)
@@ -274,7 +274,7 @@ const EverythingPollDirectory = ({ user }) => {
                   <div className="poll-directory__admin-actions">
                     {poll.poll_status !== 'current' && (
                       <button
-                        onClick={() => handleSetCurrent(poll.poll_id)}
+                        onClick={() => setPollToMakeCurrent(poll.poll_id)}
                         disabled={settingCurrent === poll.poll_id}
                         className={getActionBtnClass(settingCurrent === poll.poll_id)}
                       >
@@ -293,6 +293,9 @@ const EverythingPollDirectory = ({ user }) => {
                     >
                       delete
                     </button>
+                    {setCurrentError?.pollId === poll.poll_id && (
+                      <p className="inline-error" role="alert">{setCurrentError.text}</p>
+                    )}
                   </div>
                 )}
               </div>
@@ -319,6 +322,17 @@ const EverythingPollDirectory = ({ user }) => {
           )}
         </>
       )}
+
+      <ConfirmActionModal
+        isOpen={pollToMakeCurrent !== null}
+        onClose={() => setPollToMakeCurrent(null)}
+        onConfirm={() => handleSetCurrent(pollToMakeCurrent)}
+        title="Make Current Poll"
+        message="Make this the current poll? This will close the current poll."
+        confirmLabel="Make Current"
+        confirmStyle="default"
+        closeOnConfirm
+      />
 
       {/* Delete Confirmation Modal */}
       <Modal

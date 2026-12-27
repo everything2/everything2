@@ -1,6 +1,7 @@
 import React from 'react'
 import NodeletContainer from '../NodeletContainer'
 import LinkNode from '../LinkNode'
+import Modal from '../Modal'
 import { useOtherUsersPolling } from '../../hooks/useOtherUsersPolling'
 
 const OtherUsers = (props) => {
@@ -103,9 +104,6 @@ const OtherUsers = (props) => {
         if (props.onOtherUsersDataUpdate) {
           props.onOtherUsersDataUpdate(data)
         }
-      } else if (!props.onOtherUsersDataUpdate) {
-        // Fallback to reload if neither path is available
-        window.location.reload()
       }
     } catch (error) {
       setError(error.message)
@@ -201,9 +199,6 @@ const OtherUsers = (props) => {
       // Update state with new room data from API (pass full response to get room_name and room_topic)
       if (data.otherUsersData && props.onOtherUsersDataUpdate) {
         props.onOtherUsersDataUpdate(data)
-      } else {
-        // Fallback to reload if callback not provided
-        window.location.reload()
       }
 
       // Refresh polling data immediately to get updated room info
@@ -365,86 +360,94 @@ const OtherUsers = (props) => {
     )
   }
 
+  const closeCreateDialog = () => {
+    setShowCreateDialog(false)
+    setNewRoomTitle('')
+    setNewRoomDescription('')
+    setError(null)
+  }
+
   // Render Create Room Dialog
   const renderCreateDialog = () => {
     if (!showCreateDialog) return null
 
     return (
-      <div className="otherusers-dialog-overlay">
-        <div className="otherusers-dialog">
-          <h3 className="otherusers-dialog-title">
-            Create New Room
-          </h3>
+      <Modal
+        onClose={closeCreateDialog}
+        label="Create New Room"
+        overlayClassName="modal-overlay--blurred"
+        closeOnBackdrop={false}
+        closeOnEscape={!newRoomTitle && !newRoomDescription}
+        busy={isCreatingRoom}
+        className="otherusers-dialog"
+      >
+        <h3 className="otherusers-dialog-title">
+          Create New Room
+        </h3>
 
-          {error && (
-            <div className="otherusers-error">
-              {error}
-            </div>
-          )}
+        {error && (
+          <div className="otherusers-error">
+            {error}
+          </div>
+        )}
 
-          <form onSubmit={handleCreateRoom}>
-            <div className="otherusers-dialog-field">
-              <label htmlFor="otherusers-new-room-title" className="otherusers-dialog-label">
-                Room Name
-              </label>
-              <input
-                type="text"
-                id="otherusers-new-room-title"
-                name="otherusers-new-room-title"
-                value={newRoomTitle}
-                onChange={(e) => setNewRoomTitle(e.target.value)}
-                maxLength={80}
-                placeholder="Enter a unique room name..."
-                className="otherusers-dialog-input"
-                autoFocus
-              />
-            </div>
+        <form onSubmit={handleCreateRoom}>
+          <div className="otherusers-dialog-field">
+            <label htmlFor="otherusers-new-room-title" className="otherusers-dialog-label">
+              Room Name
+            </label>
+            <input
+              type="text"
+              id="otherusers-new-room-title"
+              name="otherusers-new-room-title"
+              value={newRoomTitle}
+              onChange={(e) => setNewRoomTitle(e.target.value)}
+              maxLength={80}
+              placeholder="Enter a unique room name..."
+              className="otherusers-dialog-input"
+              autoFocus
+            />
+          </div>
 
-            <div className="otherusers-dialog-field">
-              <label htmlFor="otherusers-new-room-desc" className="otherusers-dialog-label">
-                Description
-              </label>
-              <textarea
-                id="otherusers-new-room-desc"
-                name="otherusers-new-room-desc"
-                value={newRoomDescription}
-                onChange={(e) => setNewRoomDescription(e.target.value)}
-                rows={4}
-                placeholder="Describe your room..."
-                className="otherusers-dialog-textarea"
-              />
-            </div>
+          <div className="otherusers-dialog-field">
+            <label htmlFor="otherusers-new-room-desc" className="otherusers-dialog-label">
+              Description
+            </label>
+            <textarea
+              id="otherusers-new-room-desc"
+              name="otherusers-new-room-desc"
+              value={newRoomDescription}
+              onChange={(e) => setNewRoomDescription(e.target.value)}
+              rows={4}
+              placeholder="Describe your room..."
+              className="otherusers-dialog-textarea"
+            />
+          </div>
 
-            <div className="otherusers-dialog-note">
-              <strong>Note:</strong> Old rooms that are not used will be automatically cleaned up over time.
-              Room titles and descriptions are subject to community standards.
-            </div>
+          <div className="otherusers-dialog-note">
+            <strong>Note:</strong> Old rooms that are not used will be automatically cleaned up over time.
+            Room titles and descriptions are subject to community standards.
+          </div>
 
-            <div className="otherusers-dialog-actions">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCreateDialog(false)
-                  setNewRoomTitle('')
-                  setNewRoomDescription('')
-                  setError(null)
-                }}
-                disabled={isCreatingRoom}
-                className="otherusers-dialog-cancel"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isCreatingRoom || !newRoomTitle.trim()}
-                className="otherusers-dialog-submit"
-              >
-                {isCreatingRoom ? 'Creating...' : 'Create Room'}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
+          <div className="otherusers-dialog-actions">
+            <button
+              type="button"
+              onClick={closeCreateDialog}
+              disabled={isCreatingRoom}
+              className="otherusers-dialog-cancel"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isCreatingRoom || !newRoomTitle.trim()}
+              className="otherusers-dialog-submit"
+            >
+              {isCreatingRoom ? 'Creating...' : 'Create Room'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     )
   }
 

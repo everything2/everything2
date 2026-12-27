@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useEditorState } from '@tiptap/react';
 import { FaAlignLeft, FaAlignCenter, FaAlignRight } from 'react-icons/fa';
+import Modal from '../Modal';
 
 /**
  * LiteralCharDropdown - menu for inserting characters that the parser would
@@ -115,6 +116,12 @@ const Toolbar = ({ editor }) => {
     window.addEventListener('e2-open-link-dialog', handleLinkDialog);
     return () => window.removeEventListener('e2-open-link-dialog', handleLinkDialog);
   }, []);
+
+  const closeLinkDialog = () => {
+    setShowLinkDialog(false);
+    setLinkTitle('');
+    setLinkDisplay('');
+  };
 
   const insertLink = useCallback(() => {
     if (linkTitle && editor) {
@@ -390,71 +397,72 @@ const Toolbar = ({ editor }) => {
 
       {/* Link dialog modal */}
       {showLinkDialog && (
-        <div className="editor-menubar__modal-overlay">
-          <div className="editor-menubar__modal">
-            <h3 className="editor-menubar__modal-title">
-              Insert E2 Link
-            </h3>
-            <div className="editor-menubar__form-group">
-              <label className="editor-menubar__label">
-                Node Title:
-              </label>
-              <input
-                type="text"
-                value={linkTitle}
-                onChange={(e) => setLinkTitle(e.target.value)}
-                placeholder="e.g., Everything2"
-                className="editor-menubar__input"
-                autoFocus
-              />
-            </div>
-            <div className="editor-menubar__form-group editor-menubar__form-group--last">
-              <label className="editor-menubar__label">
-                Display Text (optional):
-              </label>
-              <input
-                type="text"
-                value={linkDisplay}
-                onChange={(e) => setLinkDisplay(e.target.value)}
-                placeholder="Leave blank to use node title"
-                className="editor-menubar__input"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    insertLink();
-                  }
-                }}
-              />
-            </div>
-            <div className="editor-menubar__actions">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowLinkDialog(false);
-                  setLinkTitle('');
-                  setLinkDisplay('');
-                }}
-                className="editor-menubar__btn-cancel"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={insertLink}
-                disabled={!linkTitle}
-                className={`editor-menubar__btn-submit${!linkTitle ? ' editor-menubar__btn-submit--disabled' : ''}`}
-              >
-                Insert Link
-              </button>
-            </div>
-            <div className="editor-menubar__preview">
-              <strong>Result:</strong> {linkTitle ? (
-                linkDisplay && linkDisplay !== linkTitle
-                  ? `[${linkTitle}|${linkDisplay}]`
-                  : `[${linkTitle}]`
-              ) : '(enter node title)'}
-            </div>
+        <Modal
+          onClose={closeLinkDialog}
+          label="Insert E2 Link"
+          closeOnBackdrop={false}
+          className="editor-menubar__modal"
+        >
+          <h3 className="editor-menubar__modal-title">
+            Insert E2 Link
+          </h3>
+          <div className="editor-menubar__form-group">
+            <label className="editor-menubar__label">
+              Node Title:
+            </label>
+            <input
+              type="text"
+              value={linkTitle}
+              onChange={(e) => setLinkTitle(e.target.value)}
+              placeholder="e.g., Everything2"
+              className="editor-menubar__input"
+              autoFocus
+            />
           </div>
-        </div>
+          <div className="editor-menubar__form-group editor-menubar__form-group--last">
+            <label className="editor-menubar__label">
+              Display Text (optional):
+            </label>
+            <input
+              type="text"
+              value={linkDisplay}
+              onChange={(e) => setLinkDisplay(e.target.value)}
+              placeholder="Leave blank to use node title"
+              className="editor-menubar__input"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  // The focus goes back to the toolbar button, which this key would press again
+                  e.preventDefault();
+                  insertLink();
+                }
+              }}
+            />
+          </div>
+          <div className="editor-menubar__actions">
+            <button
+              type="button"
+              onClick={closeLinkDialog}
+              className="editor-menubar__btn-cancel"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={insertLink}
+              disabled={!linkTitle}
+              className={`editor-menubar__btn-submit${!linkTitle ? ' editor-menubar__btn-submit--disabled' : ''}`}
+            >
+              Insert Link
+            </button>
+          </div>
+          <div className="editor-menubar__preview">
+            <strong>Result:</strong> {linkTitle ? (
+              linkDisplay && linkDisplay !== linkTitle
+                ? `[${linkTitle}|${linkDisplay}]`
+                : `[${linkTitle}]`
+            ) : '(enter node title)'}
+          </div>
+        </Modal>
       )}
     </div>
   );

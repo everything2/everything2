@@ -78,7 +78,9 @@ These rarely touch the same files as each other or as the queue above.
 1. ✅ **ESLint with the React hooks rules** (#4611). First, because it guards the rest. `npm run lint` fails
    devbuild's test phase on errors; 274 warnings (unused names, effect dependencies) are left to work down.
 2. **One Modal base** (#4584), then replace the 36 `confirm()`/`alert()` calls (#4585).
-3. **No full reload after an action** (#4586): 16 calls in 14 files. The router needs this.
+3. **No full reload after an action** (#4586). Mostly done: left are removing a writeup from its admin
+   menu and publishing from an e2node page. `react/noFullReload.test.js` lists the files that may reload.
+   The router needs this.
 4. **One fetch wrapper** (#4582): about 350 calls in 183 files. Last, because it overlaps everything.
 
 ### Not before Christmas

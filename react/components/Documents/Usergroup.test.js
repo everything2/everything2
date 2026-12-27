@@ -2,6 +2,7 @@ import React from 'react'
 import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
 import Modal from 'react-modal'
 import Usergroup from './Usergroup'
+import { answerDialog } from '../../test-utils'
 import fixture from '../../__fixtures__/pagestate/usergroup.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload.
 describe('Usergroup (real pagestate fixture)', () => {
@@ -50,7 +51,6 @@ describe('Usergroup actions', () => {
   const click = (name) => fireEvent.click(screen.getByRole('button', { name }))
   const type = (placeholder, value) => fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } })
 
-  const { location } = window
   beforeAll(() => {
     Modal.setAppElement(document.createElement('div'))
     // Browsers have form.fieldname; jsdom only has form.elements.fieldname
@@ -65,14 +65,12 @@ describe('Usergroup actions', () => {
   })
   beforeEach(() => {
     jest.useFakeTimers()
-    Object.defineProperty(window, 'location', { value: { ...location, reload: jest.fn() }, writable: true, configurable: true })
   })
   afterEach(() => {
     jest.useRealTimers()
     jest.restoreAllMocks()
     delete global.fetch
     localStorage.clear()
-    Object.defineProperty(window, 'location', { value: location, writable: true, configurable: true })
   })
 
   describe('leaving', () => {
@@ -93,27 +91,28 @@ describe('Usergroup actions', () => {
       expect(global.fetch).not.toHaveBeenCalled()
     })
 
-    it('leaves, says so and reloads', async () => {
+    it('leaves, says so and is no longer listed', async () => {
       server(answer({ success: 1, message: 'You have left Tea Club' }))
       page()
+      expect(screen.getByRole('link', { name: 'bob' })).toBeInTheDocument()
       confirmLeave()
       expect(await screen.findByText('You have left Tea Club')).toBeInTheDocument()
       expect(requests()).toEqual(leave)
       expect(screen.queryByRole('dialog')).toBeNull()
-      act(() => { jest.advanceTimersByTime(1000) })
-      expect(window.location.reload).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('button', { name: 'Leave Group' })).toBeNull()
+      expect(screen.queryByRole('link', { name: 'bob' })).toBeNull()
+      expect(screen.getAllByRole('link', { name: 'ann' }).length).toBeGreaterThan(0)
     })
 
     it.each([
       ["the server's reason", answer({ success: 0, error: 'You are not a member of this group' }, 400), 'You are not a member of this group'],
       ['a network failure', cutOff, 'An error occurred: offline'],
-    ])('shows %s, stays on the page and can try again', async (_, failure, message) => {
+    ])('shows %s, stays in the group and can try again', async (_, failure, message) => {
       server(failure, answer({ success: 1, message: 'You have left Tea Club' }))
       page()
       confirmLeave()
       expect(await screen.findByText(message)).toBeInTheDocument()
-      act(() => { jest.advanceTimersByTime(5000) })
-      expect(window.location.reload).not.toHaveBeenCalled()
+      expect(screen.getByRole('link', { name: 'bob' })).toBeInTheDocument()
       confirmLeave()
       expect(await screen.findByText('You have left Tea Club')).toBeInTheDocument()
       expect(requests()).toEqual([...leave, ...leave])
@@ -232,13 +231,14 @@ describe('Usergroup actions', () => {
     })
 
     it('removes one only once confirmed', async () => {
-      const confirm = jest.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
       server(answer({ success: 1, message: 'Weblog ify setting removed from Tea Club' }))
       page({ user: admin, weblog_setting: 'Teaify' })
       click('Remove')
-      expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/remove the weblog ify setting/))
+      expect(screen.getByRole('dialog')).toHaveTextContent(/remove the weblog ify setting/)
+      answerDialog('Cancel')
       expect(global.fetch).not.toHaveBeenCalled()
       click('Remove')
+      answerDialog('Remove')
       expect(await screen.findByText('Weblog ify setting removed from Tea Club')).toBeInTheDocument()
       expect(requests()).toEqual([['DELETE', url]])
       expect(screen.getByText('Add weblog ify:')).toBeInTheDocument()
@@ -248,10 +248,10 @@ describe('Usergroup actions', () => {
       ["the server's reason", answer({ success: 0, error: 'Only admins can modify weblog settings' }, 403), 'Only admins can modify weblog settings'],
       ['a network failure', cutOff, 'An error occurred: offline'],
     ])('shows %s when removing and keeps the setting', async (_, failure, message) => {
-      jest.spyOn(window, 'confirm').mockReturnValue(true)
       server(failure)
       page({ user: admin, weblog_setting: 'Teaify' })
       click('Remove')
+      answerDialog('Remove')
       expect(await screen.findByText(message)).toBeInTheDocument()
       expect(setting()).toHaveTextContent('Teaify')
       expect(screen.getByRole('button', { name: 'Remove' })).toBeEnabled()

@@ -32,16 +32,18 @@ const UsergroupPage = ({ data, user, e2 }) => {
   const [message, setMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
+  const [showRemoveIfyConfirm, setShowRemoveIfyConfirm] = useState(false)
   const [showMemberEditor, setShowMemberEditor] = useState(false)
   const [showDescriptionEditor, setShowDescriptionEditor] = useState(false)
   const [members, setMembers] = useState(null)
+  const [hasLeft, setHasLeft] = useState(false)
   const [currentDoctext, setCurrentDoctext] = useState(null)
   const [currentOwner, setCurrentOwner] = useState(null)
 
   const {
     usergroup,
     user: userData,
-    is_in_group,
+    is_in_group: was_in_group,
     discussions_node_id,
     weblog_setting,
     message_count,
@@ -49,6 +51,8 @@ const UsergroupPage = ({ data, user, e2 }) => {
     can_edit_members,
     weblog
   } = data
+
+  const is_in_group = !hasLeft && was_in_group
 
   // Use local members state if updated, otherwise use data from server
   const group = members || usergroup.group || []
@@ -92,7 +96,8 @@ const UsergroupPage = ({ data, user, e2 }) => {
 
       if (result.success) {
         setMessage({ type: 'success', text: result.message })
-        setTimeout(() => window.location.reload(), 1000)
+        setHasLeft(true)
+        setMembers(group.filter((member) => String(member.node_id) !== String(userData.node_id)))
       } else {
         setMessage({ type: 'error', text: result.error || 'Failed to leave group' })
       }
@@ -198,10 +203,6 @@ const UsergroupPage = ({ data, user, e2 }) => {
   }
 
   const handleRemoveIfy = async () => {
-    if (!confirm('Are you sure you want to remove the weblog ify setting? This will clear the can_weblog flag from all members.')) {
-      return
-    }
-
     setIsSubmitting(true)
     setMessage(null)
 
@@ -255,7 +256,7 @@ const UsergroupPage = ({ data, user, e2 }) => {
               </button>
               <button
                 type="button"
-                onClick={handleRemoveIfy}
+                onClick={() => setShowRemoveIfyConfirm(true)}
                 disabled={isSubmitting}
                 className="usergroup-admin-btn usergroup-admin-btn--danger"
               >
@@ -545,6 +546,16 @@ const UsergroupPage = ({ data, user, e2 }) => {
         title="Leave Usergroup"
         message={`Are you sure you want to leave ${usergroup.title}? You will no longer receive messages from this group.`}
         confirmLabel="Leave Group"
+        closeOnConfirm
+      />
+
+      <ConfirmActionModal
+        isOpen={showRemoveIfyConfirm}
+        onClose={() => setShowRemoveIfyConfirm(false)}
+        onConfirm={handleRemoveIfy}
+        title="Remove Weblog Setting"
+        message="Are you sure you want to remove the weblog ify setting? This will clear the can_weblog flag from all members."
+        confirmLabel="Remove"
         closeOnConfirm
       />
 

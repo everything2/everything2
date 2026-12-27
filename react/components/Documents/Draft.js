@@ -3,6 +3,7 @@ import WriteupDisplay from '../WriteupDisplay'
 import LazyWriteupEditor, { PreloadWriteupEditor } from '../LazyWriteupEditor'
 import PublishModal from './PublishModal'
 import DraftAdminModal from '../DraftAdminModal'
+import ConfirmActionModal from '../ConfirmActionModal'
 import LinkNode from '../LinkNode'
 import { FaEdit, FaTrash, FaPaperPlane, FaCheckCircle, FaSpinner } from 'react-icons/fa'
 
@@ -29,6 +30,7 @@ const Draft = ({ data }) => {
   const [currentDoctext, setCurrentDoctext] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showPublishModal, setShowPublishModal] = useState(false)
   const [adminModalOpen, setAdminModalOpen] = useState(false)
   const [isMarkingReviewed, setIsMarkingReviewed] = useState(false)
@@ -92,10 +94,6 @@ const Draft = ({ data }) => {
 
   // Handle delete
   const handleDelete = async () => {
-    if (!window.confirm('Are you sure you want to permanently delete this draft?')) {
-      return
-    }
-
     setIsDeleting(true)
     setDeleteError(null)
 
@@ -161,7 +159,7 @@ const Draft = ({ data }) => {
                 <span className="e2-action-chip__label">Publish</span>
               </button>
               <button
-                onClick={handleDelete}
+                onClick={() => setShowDeleteConfirm(true)}
                 disabled={isDeleting}
                 title="Delete this draft"
                 className="e2-action-chip"
@@ -240,6 +238,16 @@ const Draft = ({ data }) => {
           onAdminGearClick={() => setAdminModalOpen(true)}
         />
       )}
+
+      <ConfirmActionModal
+        isOpen={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDelete}
+        title="Delete Draft"
+        message="Are you sure you want to permanently delete this draft?"
+        confirmLabel="Delete"
+        closeOnConfirm
+      />
 
       {/* Publish Modal */}
       {showPublishModal && (

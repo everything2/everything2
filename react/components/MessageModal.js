@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import LinkNode from './LinkNode'
+import Modal from './Modal'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../hooks/useClickOutside'
 
@@ -147,6 +148,7 @@ const MessageModal = ({
       e.preventDefault()
       handleSelectSuggestion(suggestions[selectedSuggestionIndex])
     } else if (e.key === 'Escape') {
+      e.stopPropagation() // closes the suggestions, not the whole dialog
       clearSuggestions()
       setShowSuggestions(false)
       setSelectedSuggestionIndex(-1)
@@ -252,221 +254,232 @@ const MessageModal = ({
     }
   }
 
+  const title = replyTo ? (replyAll ? 'Reply All' : 'Reply') : 'New Message'
+
+  // A warning means the message went out, so there's nothing left to lose
+  const hasUnsentText = !warning && (message !== (initialMessage || '') || (!replyTo && recipient !== ''))
+
   // Build character count class
   const charCountClass = `message-modal-char-count${isOverLimit ? ' message-modal-char-count--over' : (isNearLimit ? ' message-modal-char-count--near' : '')}`
 
   return (
-    <div className="message-modal-overlay">
-      <div className="message-modal">
-        {/* Header */}
-        <div className="message-modal-header">
-          <h3 className="message-modal-title">
-            {replyTo ? (replyAll ? 'Reply All' : 'Reply') : 'New Message'}
-          </h3>
-          <button
-            onClick={handleCancel}
-            disabled={sending}
-            className="message-modal-close"
-          >
-            ×
-          </button>
+    <Modal
+      onClose={handleCancel}
+      label={title}
+      overlayClassName="modal-overlay--padded"
+      closeOnBackdrop={false}
+      closeOnEscape={!hasUnsentText}
+      busy={sending}
+      className="message-modal"
+    >
+      {/* Header */}
+      <div className="message-modal-header">
+        <h3 className="message-modal-title">
+          {title}
+        </h3>
+        <button
+          onClick={handleCancel}
+          disabled={sending}
+          className="message-modal-close"
+        >
+          ×
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        {/* Send As selector - only show when user has access to bots */}
+        {canSendAs && (
+          <div className="message-modal-field">
+            <label className="message-modal-label">
+              Send as:
+            </label>
+            <div className="message-modal-sendas">
+              <select
+                value={effectiveSendAs}
+                onChange={handleSendAsChange}
+                disabled={sending}
+                className="message-modal-sendas-select"
+              >
+                {sendAsOptions.map(opt => (
+                  <option key={opt.node_id} value={opt.node_id}>
+                    {opt.title}{opt.isCurrentUser ? ' (yourself)' : ''}
+                  </option>
+                ))}
+              </select>
+              {sendAsUser && sendAsUser !== currentUser?.node_id && (
+                <span className="message-modal-sendas-hint">
+                  Sending as bot
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Recipient */}
+        <div className="message-modal-field">
+          <label className="message-modal-label">
+            To:
+          </label>
+          {replyTo ? (
+            <div className="message-modal-recipient-display">
+              {replyAll ? (
+                <>
+                  <LinkNode
+                    type="usergroup"
+                    title={replyTo.for_usergroup.title}
+                  />
+                  {canReplyAll && (
+                    <button
+                      type="button"
+                      onClick={toggleReplyAll}
+                      disabled={sending}
+                      className="message-modal-toggle-btn"
+                    >
+                      Switch to individual reply
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <LinkNode
+                    type={replyTo.author_user.type}
+                    title={replyTo.author_user.title}
+                  />
+                  {canReplyAll && (
+                    <button
+                      type="button"
+                      onClick={toggleReplyAll}
+                      disabled={sending}
+                      className="message-modal-toggle-btn"
+                    >
+                      Switch to reply all
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="message-modal__autocomplete-wrapper" ref={recipientWrapperRef}>
+              <input
+                ref={recipientInputRef}
+                type="text"
+                value={recipient}
+                onChange={handleRecipientChange}
+                onKeyDown={handleRecipientKeyDown}
+                onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+                disabled={sending}
+                placeholder="Username or usergroup name"
+                autoComplete="off"
+                className="message-modal-input"
+              />
+              {/* Autocomplete suggestions dropdown */}
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="message-modal-autocomplete">
+                  {suggestions.map((suggestion, index) => (
+                    <div
+                      key={suggestion.node_id}
+                      onClick={() => handleSelectSuggestion(suggestion)}
+                      onMouseEnter={() => setSelectedSuggestionIndex(index)}
+                      className={`message-modal-suggestion${index === selectedSuggestionIndex ? ' message-modal-suggestion--selected' : ''}`}
+                    >
+                      {/* User/Group icon */}
+                      <span className={`message-modal-suggestion-icon ${suggestion.type === 'usergroup' ? 'message-modal-suggestion-icon--group' : 'message-modal-suggestion-icon--user'}`}>
+                        {suggestion.type === 'usergroup' ? '👥' : '👤'}
+                      </span>
+                      <span className={`message-modal-suggestion-title${suggestion.type === 'usergroup' ? ' message-modal-suggestion-title--group' : ''}`}>
+                        {suggestion.title}
+                      </span>
+                      {suggestion.type === 'usergroup' && (
+                        <span className="message-modal-suggestion-badge">
+                          group
+                        </span>
+                      )}
+                      {suggestion.alias && (
+                        <span className="message-modal-suggestion-alias">
+                          via {suggestion.alias}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        <form onSubmit={handleSubmit}>
-          {/* Send As selector - only show when user has access to bots */}
-          {canSendAs && (
-            <div className="message-modal-field">
-              <label className="message-modal-label">
-                Send as:
-              </label>
-              <div className="message-modal-sendas">
-                <select
-                  value={effectiveSendAs}
-                  onChange={handleSendAsChange}
-                  disabled={sending}
-                  className="message-modal-sendas-select"
-                >
-                  {sendAsOptions.map(opt => (
-                    <option key={opt.node_id} value={opt.node_id}>
-                      {opt.title}{opt.isCurrentUser ? ' (yourself)' : ''}
-                    </option>
-                  ))}
-                </select>
-                {sendAsUser && sendAsUser !== currentUser?.node_id && (
-                  <span className="message-modal-sendas-hint">
-                    Sending as bot
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
+        {/* Message */}
+        <div className="message-modal-field">
+          <label className="message-modal-label">
+            Message:
+          </label>
+          <textarea
+            id="message-modal-compose-textarea"
+            ref={textareaRef}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            disabled={sending}
+            rows={8}
+            placeholder="Type your message here..."
+            className={`message-modal-textarea${isOverLimit ? ' message-modal-textarea--error' : ''}`}
+          />
+          <div className={charCountClass}>
+            {charCount} / {charLimit} characters
+          </div>
+        </div>
 
-          {/* Recipient */}
-          <div className="message-modal-field">
-            <label className="message-modal-label">
-              To:
+        {/* Writeup-feedback checkbox. Shown only when the caller opted in
+            (editors messaging a writeup author). Unchecked by default — the
+            message stays private unless the editor opts in to also record it
+            as a public nodenote on the writeup. */}
+        {showFeedbackOption && (
+          <div className="message-modal-field message-modal-field--feedback">
+            <label className="message-modal-feedback-label">
+              <input
+                type="checkbox"
+                checked={isFeedback}
+                onChange={(e) => setIsFeedback(e.target.checked)}
+                disabled={sending}
+                className="message-modal-feedback-checkbox"
+              />
+              {' '}{feedbackLabel}
             </label>
-            {replyTo ? (
-              <div className="message-modal-recipient-display">
-                {replyAll ? (
-                  <>
-                    <LinkNode
-                      type="usergroup"
-                      title={replyTo.for_usergroup.title}
-                    />
-                    {canReplyAll && (
-                      <button
-                        type="button"
-                        onClick={toggleReplyAll}
-                        disabled={sending}
-                        className="message-modal-toggle-btn"
-                      >
-                        Switch to individual reply
-                      </button>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <LinkNode
-                      type={replyTo.author_user.type}
-                      title={replyTo.author_user.title}
-                    />
-                    {canReplyAll && (
-                      <button
-                        type="button"
-                        onClick={toggleReplyAll}
-                        disabled={sending}
-                        className="message-modal-toggle-btn"
-                      >
-                        Switch to reply all
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className="message-modal__autocomplete-wrapper" ref={recipientWrapperRef}>
-                <input
-                  ref={recipientInputRef}
-                  type="text"
-                  value={recipient}
-                  onChange={handleRecipientChange}
-                  onKeyDown={handleRecipientKeyDown}
-                  onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-                  disabled={sending}
-                  placeholder="Username or usergroup name"
-                  autoComplete="off"
-                  className="message-modal-input"
-                />
-                {/* Autocomplete suggestions dropdown */}
-                {showSuggestions && suggestions.length > 0 && (
-                  <div className="message-modal-autocomplete">
-                    {suggestions.map((suggestion, index) => (
-                      <div
-                        key={suggestion.node_id}
-                        onClick={() => handleSelectSuggestion(suggestion)}
-                        onMouseEnter={() => setSelectedSuggestionIndex(index)}
-                        className={`message-modal-suggestion${index === selectedSuggestionIndex ? ' message-modal-suggestion--selected' : ''}`}
-                      >
-                        {/* User/Group icon */}
-                        <span className={`message-modal-suggestion-icon ${suggestion.type === 'usergroup' ? 'message-modal-suggestion-icon--group' : 'message-modal-suggestion-icon--user'}`}>
-                          {suggestion.type === 'usergroup' ? '👥' : '👤'}
-                        </span>
-                        <span className={`message-modal-suggestion-title${suggestion.type === 'usergroup' ? ' message-modal-suggestion-title--group' : ''}`}>
-                          {suggestion.title}
-                        </span>
-                        {suggestion.type === 'usergroup' && (
-                          <span className="message-modal-suggestion-badge">
-                            group
-                          </span>
-                        )}
-                        {suggestion.alias && (
-                          <span className="message-modal-suggestion-alias">
-                            via {suggestion.alias}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
           </div>
+        )}
 
-          {/* Message */}
-          <div className="message-modal-field">
-            <label className="message-modal-label">
-              Message:
-            </label>
-            <textarea
-              id="message-modal-compose-textarea"
-              ref={textareaRef}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              disabled={sending}
-              rows={8}
-              placeholder="Type your message here..."
-              className={`message-modal-textarea${isOverLimit ? ' message-modal-textarea--error' : ''}`}
-            />
-            <div className={charCountClass}>
-              {charCount} / {charLimit} characters
-            </div>
+        {/* Error message */}
+        {error && (
+          <div className="message-modal-error">
+            {error}
           </div>
+        )}
 
-          {/* Writeup-feedback checkbox. Shown only when the caller opted in
-              (editors messaging a writeup author). Unchecked by default — the
-              message stays private unless the editor opts in to also record it
-              as a public nodenote on the writeup. */}
-          {showFeedbackOption && (
-            <div className="message-modal-field message-modal-field--feedback">
-              <label className="message-modal-feedback-label">
-                <input
-                  type="checkbox"
-                  checked={isFeedback}
-                  onChange={(e) => setIsFeedback(e.target.checked)}
-                  disabled={sending}
-                  className="message-modal-feedback-checkbox"
-                />
-                {' '}{feedbackLabel}
-              </label>
-            </div>
-          )}
-
-          {/* Error message */}
-          {error && (
-            <div className="message-modal-error">
-              {error}
-            </div>
-          )}
-
-          {/* Warning message */}
-          {warning && (
-            <div className="message-modal-warning">
-              {warning}
-            </div>
-          )}
-
-          {/* Buttons */}
-          <div className="message-modal-actions">
-            <button
-              type="button"
-              onClick={handleCancel}
-              disabled={sending}
-              className="message-modal-btn message-modal-btn--cancel"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={sending || isOverLimit || !message.trim()}
-              className="message-modal-btn message-modal-btn--send"
-            >
-              {sending ? 'Sending...' : 'Send Message'}
-            </button>
+        {/* Warning message */}
+        {warning && (
+          <div className="message-modal-warning">
+            {warning}
           </div>
-        </form>
-      </div>
-    </div>
+        )}
+
+        {/* Buttons */}
+        <div className="message-modal-actions">
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={sending}
+            className="message-modal-btn message-modal-btn--cancel"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={sending || isOverLimit || !message.trim()}
+            className="message-modal-btn message-modal-btn--send"
+          >
+            {sending ? 'Sending...' : 'Send Message'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 

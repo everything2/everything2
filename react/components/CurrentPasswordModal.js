@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import Modal from 'react-modal'
+import Modal from './Modal'
 
 /**
  * CurrentPasswordModal - asks for the user's current password before a password or email
@@ -30,11 +30,10 @@ const CurrentPasswordModal = ({ isOpen, onClose, onConfirm, changing = 'password
   return (
     <Modal
       isOpen={isOpen}
-      onRequestClose={isSubmitting ? undefined : onClose}
-      style={modalStyles}
-      contentLabel="Confirm your current password"
+      onClose={onClose}
+      label="Confirm your current password"
       className="modal-compact modal-compact--centered"
-      overlayClassName="nodelet-modal-overlay"
+      busy={isSubmitting}
     >
       <form className="modal-compact__content" onSubmit={handleSubmit}>
         <h3 className="modal-compact__title">Confirm it&apos;s you</h3>
@@ -80,24 +79,6 @@ const CurrentPasswordModal = ({ isOpen, onClose, onConfirm, changing = 'password
       </form>
     </Modal>
   )
-}
-
-// Same positioning as ConfirmActionModal: react-modal drops its default content styles when a
-// className is given, so position must be set here or the modal falls into the overlay's flow
-// and the transform pushes it off-screen on mobile (#4139).
-const modalStyles = {
-  overlay: {},
-  content: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    right: 'auto',
-    bottom: 'auto',
-    marginRight: '-50%',
-    transform: 'translate(-50%, -50%)',
-    padding: 0,
-    border: 'none'
-  }
 }
 
 /** What a pending change touches, for the modal's wording. */

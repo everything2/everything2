@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import LinkNode from '../LinkNode'
+import Modal from '../Modal'
 import { formatDateTime } from '../../utils/dateFormat'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
@@ -37,6 +38,7 @@ const ClientdevHome = ({ data, user }) => {
   useEffect(() => { setEntries(weblog?.entries || []) }, [weblog])
   const [confirmModal, setConfirmModal] = useState(null)
   const [removing, setRemoving] = useState(false)
+  const [removeError, setRemoveError] = useState(null)
   const [clientName, setClientName] = useState('')
   const [createError, setCreateError] = useState('')
 
@@ -72,6 +74,7 @@ const ClientdevHome = ({ data, user }) => {
     if (!confirmModal || removing) return
 
     setRemoving(true)
+    setRemoveError(null)
     try {
       const response = await fetch(`/api/weblog/${weblog_id}/${confirmModal.node_id}`, {
         method: 'DELETE',
@@ -86,10 +89,10 @@ const ClientdevHome = ({ data, user }) => {
         setEntries(entries.filter(e => e.node_id !== confirmModal.node_id))
         setConfirmModal(null)
       } else {
-        alert('Failed to remove entry: ' + (result.error || 'Unknown error'))
+        setRemoveError('Failed to remove entry: ' + (result.error || 'Unknown error'))
       }
     } catch (err) {
-      alert('Failed to remove entry: ' + err.message)
+      setRemoveError('Failed to remove entry: ' + err.message)
     } finally {
       setRemoving(false)
     }
@@ -97,6 +100,7 @@ const ClientdevHome = ({ data, user }) => {
 
   const handleCancelRemove = () => {
     setConfirmModal(null)
+    setRemoveError(null)
   }
 
   return (
@@ -259,33 +263,37 @@ const ClientdevHome = ({ data, user }) => {
 
       {/* Confirmation Modal */}
       {confirmModal && (
-        <div className="clientdev-home__modal-overlay" onClick={handleCancelRemove}>
-          <div className="clientdev-home__modal" onClick={e => e.stopPropagation()}>
-            <h3 className="clientdev-home__modal-title">Remove Entry</h3>
-            <p className="clientdev-home__modal-text">
-              Are you sure you want to remove &ldquo;{confirmModal.title}&rdquo; from this weblog?
-            </p>
-            <p className="clientdev-home__modal-note">
-              This will not delete the document, just remove it from the weblog.
-            </p>
-            <div className="clientdev-home__modal-buttons">
-              <button
-                onClick={handleCancelRemove}
-                className="clientdev-home__cancel-button"
-                disabled={removing}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmRemove}
-                className="clientdev-home__confirm-button"
-                disabled={removing}
-              >
-                {removing ? 'Removing...' : 'Remove'}
-              </button>
-            </div>
+        <Modal
+          onClose={handleCancelRemove}
+          label="Remove Entry"
+          busy={removing}
+          className="clientdev-home__modal"
+        >
+          <h3 className="clientdev-home__modal-title">Remove Entry</h3>
+          <p className="clientdev-home__modal-text">
+            Are you sure you want to remove &ldquo;{confirmModal.title}&rdquo; from this weblog?
+          </p>
+          <p className="clientdev-home__modal-note">
+            This will not delete the document, just remove it from the weblog.
+          </p>
+          {removeError && <p className="inline-error" role="alert">{removeError}</p>}
+          <div className="clientdev-home__modal-buttons">
+            <button
+              onClick={handleCancelRemove}
+              className="clientdev-home__cancel-button"
+              disabled={removing}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleConfirmRemove}
+              className="clientdev-home__confirm-button"
+              disabled={removing}
+            >
+              {removing ? 'Removing...' : 'Remove'}
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

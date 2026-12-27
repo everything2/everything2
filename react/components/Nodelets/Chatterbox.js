@@ -1,10 +1,12 @@
 import React from 'react'
 import NodeletContainer from '../NodeletContainer'
 import { useChatterPolling } from '../../hooks/useChatterPolling'
-import { useActivityDetection } from '../../hooks/useActivityDetection'
+import { usePolling } from '../../hooks/usePolling'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 import ParseLinks from '../ParseLinks'
 import parseMessageText from '../ChatterText'
 import MessageList from '../MessageList'
+import Modal from '../Modal'
 import MessageModal from '../MessageModal'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
@@ -41,10 +43,6 @@ const Chatterbox = (props) => {
   const [messageToDelete, setMessageToDelete] = React.useState(null)
   const [removingIds, setRemovingIds] = React.useState(() => new Set())
 
-  // Activity detection for mini-messages polling
-  const { isActive, isTabVisible } = useActivityDetection(10)
-  const miniMessagesPollInterval = React.useRef(null)
-  const miniMessagesMissedUpdate = React.useRef(false)
   const chatterContainerRef = React.useRef(null)
 
   // Poll at 45s when active, 2m when idle, stop when page not in focus
@@ -102,8 +100,10 @@ const Chatterbox = (props) => {
   }, [props.borged, props.numborged])
 
   // Mini-messages handlers
+  const beginMiniMessages = useLatestRequest()
   const loadMiniMessages = React.useCallback(async () => {
     if (!props.showMessagesInChatterbox) return
+    const isLatest = beginMiniMessages()
 
     try {
       const response = await fetch('/api/messages/?limit=5', {
@@ -123,11 +123,11 @@ const Chatterbox = (props) => {
       }
 
       const data = await response.json()
-      setMiniMessages(data)
+      if (isLatest()) setMiniMessages(data)
     } catch (err) {
       console.error('Error loading mini-messages:', err)
     }
-  }, [props.showMessagesInChatterbox])
+  }, [props.showMessagesInChatterbox, beginMiniMessages])
 
   const handleReply = (messageObj, replyAll = false) => {
     setReplyingTo(messageObj)
@@ -232,60 +232,7 @@ const Chatterbox = (props) => {
     setMessageToDelete(null)
   }
 
-  // Mini-messages polling effect - refresh every 2 minutes when active and nodelet is expanded
-  React.useEffect(() => {
-    if (!props.showMessagesInChatterbox) return
-
-    const shouldPoll = isActive && isTabVisible && props.nodeletIsOpen
-
-    if (shouldPoll) {
-      miniMessagesPollInterval.current = setInterval(() => {
-        loadMiniMessages()
-      }, 120000) // 2 minutes
-    } else {
-      // If we're not polling because nodelet is collapsed, mark that we missed updates
-      if (isActive && isTabVisible && !props.nodeletIsOpen) {
-        miniMessagesMissedUpdate.current = true
-      }
-
-      if (miniMessagesPollInterval.current) {
-        clearInterval(miniMessagesPollInterval.current)
-        miniMessagesPollInterval.current = null
-      }
-    }
-
-    return () => {
-      if (miniMessagesPollInterval.current) {
-        clearInterval(miniMessagesPollInterval.current)
-        miniMessagesPollInterval.current = null
-      }
-    }
-  }, [isActive, isTabVisible, props.nodeletIsOpen, props.showMessagesInChatterbox, loadMiniMessages])
-
-  // Uncollapse detection: refresh immediately when nodelet is uncollapsed after missing updates
-  React.useEffect(() => {
-    if (props.nodeletIsOpen && miniMessagesMissedUpdate.current && props.showMessagesInChatterbox) {
-      miniMessagesMissedUpdate.current = false
-      loadMiniMessages()
-    }
-  }, [props.nodeletIsOpen, props.showMessagesInChatterbox, loadMiniMessages])
-
-  // Focus refresh: immediately refresh when page becomes visible
-  React.useEffect(() => {
-    if (!props.showMessagesInChatterbox) return
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden && isActive) {
-        loadMiniMessages()
-      }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [isActive, props.showMessagesInChatterbox, loadMiniMessages])
+  usePolling(loadMiniMessages, 120000, { isOpen: props.nodeletIsOpen, enabled: Boolean(props.showMessagesInChatterbox) })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -721,50 +668,52 @@ const Chatterbox = (props) => {
 
       {/* Commands Modal */}
       {showCommands && (
-        <div className="nodelet-modal-overlay" onClick={() => setShowCommands(false)}>
-          <div className="chatter-commands-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="chatter-commands-header">
-              <h3 className="chatter-commands-title">
-                Chat Commands
-              </h3>
-              <button
-                onClick={() => setShowCommands(false)}
-                className="chatter-commands-close"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="chatter-commands-list">
-              {getAvailableCommands().map((command, index) => (
-                <div key={index} className="chatter-command-item">
-                  <div className={`chatter-command-name${command.restricted ? ' chatter-command-name--restricted' : ''}`}>
-                    {command.cmd}
-                    {!!command.restricted && (
-                      <span className="chatter-command-badge">
-                        {isAdmin ? 'ADMIN' : 'CHANOP'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="chatter-command-desc">
-                    {command.desc}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="chatter-commands-footer">
-              <p>
-                Showing {getAvailableCommands().length} available commands
-              </p>
-              {(isChanop || isAdmin) && (
-                <p className="chatter-commands-footer--warning">
-                  You have elevated privileges - use responsibly
-                </p>
-              )}
-            </div>
+        <Modal
+          onClose={() => setShowCommands(false)}
+          label="Chat Commands"
+          className="chatter-commands-modal"
+        >
+          <div className="chatter-commands-header">
+            <h3 className="chatter-commands-title">
+              Chat Commands
+            </h3>
+            <button
+              onClick={() => setShowCommands(false)}
+              className="chatter-commands-close"
+            >
+              ×
+            </button>
           </div>
-        </div>
+
+          <div className="chatter-commands-list">
+            {getAvailableCommands().map((command, index) => (
+              <div key={index} className="chatter-command-item">
+                <div className={`chatter-command-name${command.restricted ? ' chatter-command-name--restricted' : ''}`}>
+                  {command.cmd}
+                  {!!command.restricted && (
+                    <span className="chatter-command-badge">
+                      {isAdmin ? 'ADMIN' : 'CHANOP'}
+                    </span>
+                  )}
+                </div>
+                <div className="chatter-command-desc">
+                  {command.desc}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="chatter-commands-footer">
+            <p>
+              Showing {getAvailableCommands().length} available commands
+            </p>
+            {(isChanop || isAdmin) && (
+              <p className="chatter-commands-footer--warning">
+                You have elevated privileges - use responsibly
+              </p>
+            )}
+          </div>
+        </Modal>
       )}
 
       {/* Message composition modal for mini-messages */}
@@ -780,24 +729,26 @@ const Chatterbox = (props) => {
 
       {/* Delete confirmation modal for mini-messages */}
       {props.showMessagesInChatterbox && deleteConfirmOpen && (
-        <div className="nodelet-modal-overlay" onClick={cancelDelete}>
-          <div className="nodelet-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="nodelet-modal-title">
-              Delete Message
-            </h3>
-            <p className="nodelet-modal-body">
-              Are you sure you want to permanently delete this message? This action cannot be undone.
-            </p>
-            <div className="nodelet-modal-actions">
-              <button onClick={cancelDelete} className="nodelet-btn">
-                Cancel
-              </button>
-              <button onClick={confirmDelete} className="nodelet-btn nodelet-btn--danger">
-                Delete
-              </button>
-            </div>
+        <Modal
+          onClose={cancelDelete}
+          label="Delete Message"
+          className="nodelet-modal"
+        >
+          <h3 className="nodelet-modal-title">
+            Delete Message
+          </h3>
+          <p className="nodelet-modal-body">
+            Are you sure you want to permanently delete this message? This action cannot be undone.
+          </p>
+          <div className="nodelet-modal-actions">
+            <button onClick={cancelDelete} className="nodelet-btn">
+              Cancel
+            </button>
+            <button onClick={confirmDelete} className="nodelet-btn nodelet-btn--danger">
+              Delete
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </NodeletContainer>
   )

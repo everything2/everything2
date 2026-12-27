@@ -53,15 +53,28 @@ describe('EverythingPublicationDirectory (fetch-driven #4557)', () => {
   })
 
   it('does not call the API when the title is empty', async () => {
-    jest.spyOn(window, 'alert').mockImplementation(() => {})
     global.fetch = jsonFetch({ success: 1, debates: [] })
-    const { container } = render(<EverythingPublicationDirectory />)
+    const { container, getByRole } = render(<EverythingPublicationDirectory />)
     await waitFor(() => expect(container.querySelector('.e2-pub-directory__input')).toBeTruthy())
 
     fireEvent.change(container.querySelector('.e2-pub-directory__input'), { target: { value: '  ' } })
     fireEvent.submit(container.querySelector('.e2-pub-directory__create-form form'))
 
-    await waitFor(() => expect(window.alert).toHaveBeenCalled())
+    expect(getByRole('alert')).toHaveTextContent('Please enter a title for the new discussion')
     expect(global.fetch.mock.calls.some((c) => String(c[0]).includes('/api/node/create'))).toBe(false)
+  })
+
+  it('says why a debate was refused, and clears it on the next try', async () => {
+    const answers = [{ success: 1, debates: [] }, { success: 0, error: 'That title is taken' }, { success: 1, node_id: 778 }]
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => answers.shift() }))
+    const { container, findByRole, queryByRole } = render(<EverythingPublicationDirectory />)
+    await waitFor(() => expect(container.querySelector('.e2-pub-directory__input')).toBeTruthy())
+    const submit = () => fireEvent.submit(container.querySelector('.e2-pub-directory__create-form form'))
+    fireEvent.change(container.querySelector('.e2-pub-directory__input'), { target: { value: 'Old Debate' } })
+    submit()
+    expect(await findByRole('alert')).toHaveTextContent('That title is taken')
+    expect(container.querySelector('.e2-pub-directory__input')).toHaveValue('Old Debate')
+    submit()
+    await waitFor(() => expect(queryByRole('alert')).toBeNull())
   })
 })

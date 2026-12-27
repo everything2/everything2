@@ -305,11 +305,42 @@ describe('MessageModal', () => {
       const onClose = jest.fn()
       render(<MessageModal {...defaultProps} onClose={onClose} />)
 
-      // Click the backdrop (outer div) - now using CSS class
-      const modal = screen.getByRole('heading', { name: 'New Message' }).closest('.message-modal-overlay')
-      fireEvent.click(modal)
+      fireEvent.click(document.querySelector('.modal-overlay'))
 
       expect(onClose).not.toHaveBeenCalled()
+    })
+
+    describe('Escape', () => {
+      const escape = () => fireEvent.keyDown(document.activeElement, { key: 'Escape', code: 'Escape' })
+
+      it('closes it while nothing has been written', () => {
+        const onClose = jest.fn()
+        render(<MessageModal {...defaultProps} onClose={onClose} />)
+        escape()
+        expect(onClose).toHaveBeenCalledTimes(1)
+      })
+
+      it('leaves a message being written alone', () => {
+        const onClose = jest.fn()
+        render(<MessageModal {...defaultProps} onClose={onClose} />)
+        const text = screen.getByPlaceholderText('Type your message here...')
+        fireEvent.change(text, { target: { value: 'Dear' } })
+        text.focus()
+        escape()
+        expect(onClose).not.toHaveBeenCalled()
+        expect(text).toHaveValue('Dear')
+      })
+
+      it('leaves a name being typed alone, whether or not its suggestions have come', () => {
+        const onClose = jest.fn()
+        render(<MessageModal {...defaultProps} onClose={onClose} />)
+        const to = screen.getByPlaceholderText('Username or usergroup name')
+        to.focus()
+        fireEvent.change(to, { target: { value: 'ali' } })
+        escape()
+        expect(onClose).not.toHaveBeenCalled()
+        expect(to).toHaveValue('ali')
+      })
     })
 
     it('does not close when clicking modal content', () => {

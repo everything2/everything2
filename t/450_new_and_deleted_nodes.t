@@ -128,7 +128,7 @@ subtest 'a writeup is published from a draft, not made here' => sub {
 };
 
 subtest 'an admin deleting a writeup removes it from the site first' => sub {
-    my $title = "Deleted writeup $$";
+    my $title = "Deleted writeup $$ " . time;
     my $thing = $DB->getNode( 'thing', 'writeuptype' )->{node_id};
     my $draft = $route->post( $author, '/api/drafts', { title => $title, doctext => 'Some words about it' } )->{draft}{node_id};
     my $e2node = made( create( $author, 'e2node', $title ) );

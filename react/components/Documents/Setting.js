@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { FaEdit, FaPlus, FaTrash, FaSave, FaTimes } from 'react-icons/fa'
+import ConfirmActionModal from '../ConfirmActionModal'
 
 /**
  * Setting Component - Display and edit setting node vars
@@ -17,6 +18,7 @@ export default function Setting({ data }) {
   const [saveStatus, setSaveStatus] = useState(null)
   const [editingIndex, setEditingIndex] = useState(null)
   const [editValue, setEditValue] = useState('')
+  const [keyToDelete, setKeyToDelete] = useState(null)
 
   if (!setting) {
     return <div className="error">Setting not found</div>
@@ -101,8 +103,6 @@ export default function Setting({ data }) {
 
   // Handle deleting a var
   const handleDeleteVar = async (key) => {
-    if (!confirm(`Delete key "${key}"?`)) return
-
     setSaveStatus({ type: 'saving', message: 'Deleting...' })
 
     try {
@@ -325,7 +325,7 @@ export default function Setting({ data }) {
                             <FaEdit />
                           </button>
                           <button
-                            onClick={() => handleDeleteVar(v.key)}
+                            onClick={() => setKeyToDelete(v.key)}
                             className="setting__delete-button"
                             title="Delete"
                           >
@@ -341,6 +341,16 @@ export default function Setting({ data }) {
           </div>
         )}
       </div>
+
+      <ConfirmActionModal
+        isOpen={keyToDelete !== null}
+        onClose={() => setKeyToDelete(null)}
+        onConfirm={() => handleDeleteVar(keyToDelete)}
+        title="Delete Key"
+        message={`Delete key "${keyToDelete}"?`}
+        confirmLabel="Delete"
+        closeOnConfirm
+      />
 
       {/* Info box */}
       <div className="setting__info-box">

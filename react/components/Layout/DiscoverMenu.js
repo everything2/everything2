@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import Modal from '../Modal'
 import { goToRandomNode } from '../../utils/randomNode'
 
 /**
@@ -43,60 +44,63 @@ const DiscoverMenu = ({ onClose, onShowNodelets }) => {
   ]
 
   return (
-    <div className="discover-menu-overlay" onClick={onClose}>
-      <div className="discover-menu" onClick={e => e.stopPropagation()}>
-        <div className="discover-menu-handle" />
-        <h3 className="discover-menu-title">Discover</h3>
+    <Modal
+      onClose={onClose}
+      label="Discover"
+      overlayClassName="modal-overlay--bottom"
+      className="discover-menu"
+    >
+      <div className="discover-menu-handle" />
+      <h3 className="discover-menu-title">Discover</h3>
 
-        {/* New Writeups - expandable section */}
-        <button
-          type="button"
-          className="discover-menu-button"
-          onClick={() => setShowNewWriteups(!showNewWriteups)}
-        >
-          New Writeups {showNewWriteups ? '▲' : '▼'}
-        </button>
+      {/* New Writeups - expandable section */}
+      <button
+        type="button"
+        className="discover-menu-button"
+        onClick={() => setShowNewWriteups(!showNewWriteups)}
+      >
+        New Writeups {showNewWriteups ? '▲' : '▼'}
+      </button>
 
-        {showNewWriteups && (
-          <div className="discover-writeups-list">
-            {loading ? (
-              <div className="discover-loading">Loading...</div>
-            ) : newWriteups.length > 0 ? (
-              newWriteups.map(wu => (
-                <a
-                  key={wu.node_id}
-                  href={`/node/${wu.node_id}`}
-                  className="discover-writeup-item"
-                >
-                  <span className="discover-writeup-title">
-                    {wu.parent?.title || wu.title?.replace(/\s*\([^)]+\)$/, '') || 'Untitled'}
-                  </span>
-                  <span className="discover-writeup-meta">
-                    by {wu.author?.title || 'anonymous'}
-                  </span>
-                </a>
-              ))
-            ) : (
-              <div className="discover-loading">No new writeups</div>
-            )}
-            <a href="/title/Writeups+by+Type" className="discover-see-more">
-              See all new writeups →
-            </a>
-          </div>
-        )}
-
-        {menuItems.map(item => (
-          <a
-            key={item.label}
-            href={item.href || '#'}
-            onClick={item.onClick ? (e) => { e.preventDefault(); item.onClick() } : undefined}
-            className="discover-menu-item"
-          >
-            {item.label}
+      {showNewWriteups && (
+        <div className="discover-writeups-list">
+          {loading ? (
+            <div className="discover-loading">Loading...</div>
+          ) : newWriteups.length > 0 ? (
+            newWriteups.map(wu => (
+              <a
+                key={wu.node_id}
+                href={`/node/${wu.node_id}`}
+                className="discover-writeup-item"
+              >
+                <span className="discover-writeup-title">
+                  {wu.parent?.title || wu.title?.replace(/\s*\([^)]+\)$/, '') || 'Untitled'}
+                </span>
+                <span className="discover-writeup-meta">
+                  by {wu.author?.title || 'anonymous'}
+                </span>
+              </a>
+            ))
+          ) : (
+            <div className="discover-loading">No new writeups</div>
+          )}
+          <a href="/title/Writeups+by+Type" className="discover-see-more">
+            See all new writeups →
           </a>
-        ))}
-      </div>
-    </div>
+        </div>
+      )}
+
+      {menuItems.map(item => (
+        <a
+          key={item.label}
+          href={item.href || '#'}
+          onClick={item.onClick ? (e) => { e.preventDefault(); item.onClick() } : undefined}
+          className="discover-menu-item"
+        >
+          {item.label}
+        </a>
+      ))}
+    </Modal>
   )
 }
 

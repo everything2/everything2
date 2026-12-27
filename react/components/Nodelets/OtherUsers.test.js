@@ -64,6 +64,23 @@ describe('OtherUsers', () => {
     ]
   }
 
+  test('the New Room dialog closes with Escape until something is typed in it', () => {
+    render(<OtherUsers otherUsersData={{ ...mockData, canCreateRoom: true }} />)
+    const dialog = () => screen.queryByRole('dialog', { name: 'Create New Room' })
+    const escape = () => fireEvent.keyDown(document.activeElement, { key: 'Escape', code: 'Escape' })
+
+    fireEvent.click(screen.getByText('New Room'))
+    expect(screen.getByLabelText('Room Name')).toHaveFocus()
+    escape()
+    expect(dialog()).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('New Room'))
+    fireEvent.change(screen.getByLabelText('Room Name'), { target: { value: 'Soup talk' } })
+    escape()
+    fireEvent.click(document.querySelector('.modal-overlay'))
+    expect(dialog()).toBeInTheDocument()
+  })
+
   test('shows friendly message when otherUsersData is undefined', () => {
     render(<OtherUsers otherUsersData={undefined} />)
 

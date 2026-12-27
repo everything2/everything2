@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { FaSpinner } from 'react-icons/fa'
 import LinkNode from './LinkNode'
+import Modal from './Modal'
 
 /**
  * AdminModal - Modal dialog for writeup tools
@@ -66,13 +67,6 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
   const isAuthor = !!(user && writeup.author && String(user.node_id) === String(writeup.author.node_id))
   const hasVoted = writeup.vote !== undefined && writeup.vote !== null
   const hasCooled = writeup.cools && writeup.cools.some(c => String(c.node_id) === String(user?.node_id))
-
-  // Close on backdrop click
-  const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) {
-      handleClose()
-    }
-  }
 
   // Handle close - clears action status to prevent stale confirmation messages
   const handleClose = () => {
@@ -286,184 +280,186 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
   }
 
   return (
-    <div className="nodelet-modal-overlay" onClick={handleBackdropClick}>
-      <div className="modal-compact">
-        <div className="modal-compact__header">
-          <h3 className="modal-compact__title">Writeup Tools</h3>
-          <button onClick={handleClose} className="modal-compact__close">&times;</button>
+    <Modal
+      onClose={handleClose}
+      label="Writeup Tools"
+      className="modal-compact"
+    >
+      <div className="modal-compact__header">
+        <h3 className="modal-compact__title">Writeup Tools</h3>
+        <button onClick={handleClose} className="modal-compact__close">&times;</button>
+      </div>
+
+      <div className="modal-compact__content">
+        {/* Status message */}
+        {actionStatus && (
+          <div className={`modal-compact__status modal-compact__status--${actionStatus.type}`}>
+            {actionStatus.message}
+          </div>
+        )}
+
+        {/* Writeup info */}
+        <div className="modal-compact__info">
+          <strong>{writeup.title}</strong>
+          {writeup.author && (
+            <span> by <LinkNode type="user" title={writeup.author.title} /></span>
+          )}
+          <div className="modal-compact__info-badge">
+            Status: Published
+            {isHidden && ' · Hidden'}
+            {isInsured && ' · Insured'}
+          </div>
         </div>
 
-        <div className="modal-compact__content">
-          {/* Status message */}
-          {actionStatus && (
-            <div className={`modal-compact__status modal-compact__status--${actionStatus.type}`}>
-              {actionStatus.message}
-            </div>
-          )}
-
-          {/* Writeup info */}
-          <div className="modal-compact__info">
-            <strong>{writeup.title}</strong>
-            {writeup.author && (
-              <span> by <LinkNode type="user" title={writeup.author.title} /></span>
+        {/* Edit section - for authors and editors */}
+        {(isAuthor || isEditor) && (
+          <div className="modal-compact__section">
+            {onEdit ? (
+              <button
+                onClick={() => {
+                  handleClose()
+                  onEdit()
+                }}
+                className="modal-compact__action-btn"
+              >
+                Edit writeup
+              </button>
+            ) : (
+              <a
+                href={`/node/${writeup.node_id}?edit=1`}
+                className="modal-compact__link-btn"
+              >
+                Edit writeup
+              </a>
             )}
-            <div className="modal-compact__info-badge">
-              Status: Published
-              {isHidden && ' · Hidden'}
-              {isInsured && ' · Insured'}
-            </div>
           </div>
+        )}
 
-          {/* Edit section - for authors and editors */}
-          {(isAuthor || isEditor) && (
-            <div className="modal-compact__section">
-              {onEdit ? (
+        {/* Editor actions */}
+        {isEditor && (
+          <div className="modal-compact__section">
+            <h4 className="modal-compact__section-title">Editor Actions</h4>
+
+            <button onClick={handleToggleHide} disabled={!!busyAction} className="modal-compact__action-btn">
+              {actionLabel('hide', `${isHidden ? 'Unhide' : 'Hide'} writeup`, isHidden ? 'Unhiding...' : 'Hiding...')}
+            </button>
+
+            <button onClick={handleInsure} disabled={!!busyAction} className="modal-compact__action-btn">
+              {actionLabel('insure', `${isInsured ? 'Uninsure' : 'Insure'} writeup`, isInsured ? 'Uninsuring...' : 'Insuring...')}
+            </button>
+
+            <a
+              href={`/node/oppressor_superdoc/Magical Writeup Reparenter?old_writeup_id=${writeup.node_id}`}
+              className="modal-compact__link-btn"
+            >
+              Reparent writeup...
+            </a>
+
+            <a
+              href={`/node/oppressor_superdoc/Renunciation Chainsaw?wu_id=${writeup.node_id}`}
+              className="modal-compact__link-btn"
+            >
+              Change author...
+            </a>
+          </div>
+        )}
+
+        {/* Remove section - only show if writeup is not insured */}
+        {!isInsured && (isEditor || isAuthor) && (
+          <div className="modal-compact__section">
+            <h4 className="modal-compact__section-title">
+              {isAuthor && !isEditor ? 'Remove Writeup' : 'Remove'}
+            </h4>
+
+            {isEditor && !isAuthor && (
+              <input
+                type="text"
+                placeholder="Reason for removal"
+                value={removeReason}
+                onChange={(e) => setRemoveReason(e.target.value)}
+                className="modal-compact__input"
+              />
+            )}
+
+            <button
+              onClick={handleRemove}
+              disabled={!!busyAction}
+              className="modal-compact__action-btn modal-compact__action-btn--danger"
+            >
+              {isAuthor
+                ? actionLabel('remove', 'Return to drafts', 'Returning...')
+                : actionLabel('remove', 'Remove writeup', 'Removing...')}
+            </button>
+
+            {isAuthor && (
+              <p className="modal-compact__help">
+                This will unpublish your writeup and return it to draft status.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Admin tools - only show if not author AND has voted or cooled */}
+        {isAdmin && !isAuthor && (hasVoted || hasCooled) && (
+          <div className="modal-compact__section">
+            <h4 className="modal-compact__section-title">Admin Tools</h4>
+
+            {hasVoted && (
+              <button onClick={handleRemoveVote} disabled={!!busyAction} className="modal-compact__action-btn">
+                {actionLabel('remove_vote', 'Remove my vote', 'Removing...')}
+              </button>
+            )}
+
+            {hasCooled && (
+              <button onClick={handleRemoveCool} disabled={!!busyAction} className="modal-compact__action-btn">
+                {actionLabel('remove_cool', 'Remove my C!', 'Removing...')}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Post to usergroup - show for logged-in users */}
+        {!user?.is_guest && !user?.guest && (isLoadingGroups || (availableGroups && availableGroups.length > 0)) && (
+          <div className="modal-compact__section">
+            <h4 className="modal-compact__section-title">Post to Usergroup</h4>
+
+            {isLoadingGroups ? (
+              <p className="modal-compact__help">Loading available groups...</p>
+            ) : (
+              <>
+                <select
+                  value={selectedGroup}
+                  onChange={(e) => setSelectedGroup(e.target.value)}
+                  className="modal-compact__select"
+                  disabled={!!busyAction}
+                >
+                  <option value="">Select a usergroup...</option>
+                  {availableGroups.map((group) => (
+                    <option key={group.node_id} value={group.node_id}>
+                      {group.ify_display
+                        ? `${group.ify_display} (${group.title})`
+                        : group.title}
+                    </option>
+                  ))}
+                </select>
+
                 <button
-                  onClick={() => {
-                    handleClose()
-                    onEdit()
-                  }}
+                  onClick={handlePostToGroup}
+                  disabled={!selectedGroup || !!busyAction}
                   className="modal-compact__action-btn"
                 >
-                  Edit writeup
+                  {actionLabel('post', 'Post to usergroup', 'Posting...')}
                 </button>
-              ) : (
-                <a
-                  href={`/node/${writeup.node_id}?edit=1`}
-                  className="modal-compact__link-btn"
-                >
-                  Edit writeup
-                </a>
-              )}
-            </div>
-          )}
 
-          {/* Editor actions */}
-          {isEditor && (
-            <div className="modal-compact__section">
-              <h4 className="modal-compact__section-title">Editor Actions</h4>
-
-              <button onClick={handleToggleHide} disabled={!!busyAction} className="modal-compact__action-btn">
-                {actionLabel('hide', `${isHidden ? 'Unhide' : 'Hide'} writeup`, isHidden ? 'Unhiding...' : 'Hiding...')}
-              </button>
-
-              <button onClick={handleInsure} disabled={!!busyAction} className="modal-compact__action-btn">
-                {actionLabel('insure', `${isInsured ? 'Uninsure' : 'Insure'} writeup`, isInsured ? 'Uninsuring...' : 'Insuring...')}
-              </button>
-
-              <a
-                href={`/node/oppressor_superdoc/Magical Writeup Reparenter?old_writeup_id=${writeup.node_id}`}
-                className="modal-compact__link-btn"
-              >
-                Reparent writeup...
-              </a>
-
-              <a
-                href={`/node/oppressor_superdoc/Renunciation Chainsaw?wu_id=${writeup.node_id}`}
-                className="modal-compact__link-btn"
-              >
-                Change author...
-              </a>
-            </div>
-          )}
-
-          {/* Remove section - only show if writeup is not insured */}
-          {!isInsured && (isEditor || isAuthor) && (
-            <div className="modal-compact__section">
-              <h4 className="modal-compact__section-title">
-                {isAuthor && !isEditor ? 'Remove Writeup' : 'Remove'}
-              </h4>
-
-              {isEditor && !isAuthor && (
-                <input
-                  type="text"
-                  placeholder="Reason for removal"
-                  value={removeReason}
-                  onChange={(e) => setRemoveReason(e.target.value)}
-                  className="modal-compact__input"
-                />
-              )}
-
-              <button
-                onClick={handleRemove}
-                disabled={!!busyAction}
-                className="modal-compact__action-btn modal-compact__action-btn--danger"
-              >
-                {isAuthor
-                  ? actionLabel('remove', 'Return to drafts', 'Returning...')
-                  : actionLabel('remove', 'Remove writeup', 'Removing...')}
-              </button>
-
-              {isAuthor && (
                 <p className="modal-compact__help">
-                  This will unpublish your writeup and return it to draft status.
+                  Share this writeup to a usergroup weblog.
                 </p>
-              )}
-            </div>
-          )}
-
-          {/* Admin tools - only show if not author AND has voted or cooled */}
-          {isAdmin && !isAuthor && (hasVoted || hasCooled) && (
-            <div className="modal-compact__section">
-              <h4 className="modal-compact__section-title">Admin Tools</h4>
-
-              {hasVoted && (
-                <button onClick={handleRemoveVote} disabled={!!busyAction} className="modal-compact__action-btn">
-                  {actionLabel('remove_vote', 'Remove my vote', 'Removing...')}
-                </button>
-              )}
-
-              {hasCooled && (
-                <button onClick={handleRemoveCool} disabled={!!busyAction} className="modal-compact__action-btn">
-                  {actionLabel('remove_cool', 'Remove my C!', 'Removing...')}
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Post to usergroup - show for logged-in users */}
-          {!user?.is_guest && !user?.guest && (isLoadingGroups || (availableGroups && availableGroups.length > 0)) && (
-            <div className="modal-compact__section">
-              <h4 className="modal-compact__section-title">Post to Usergroup</h4>
-
-              {isLoadingGroups ? (
-                <p className="modal-compact__help">Loading available groups...</p>
-              ) : (
-                <>
-                  <select
-                    value={selectedGroup}
-                    onChange={(e) => setSelectedGroup(e.target.value)}
-                    className="modal-compact__select"
-                    disabled={!!busyAction}
-                  >
-                    <option value="">Select a usergroup...</option>
-                    {availableGroups.map((group) => (
-                      <option key={group.node_id} value={group.node_id}>
-                        {group.ify_display
-                          ? `${group.ify_display} (${group.title})`
-                          : group.title}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    onClick={handlePostToGroup}
-                    disabled={!selectedGroup || !!busyAction}
-                    className="modal-compact__action-btn"
-                  >
-                    {actionLabel('post', 'Post to usergroup', 'Posting...')}
-                  </button>
-
-                  <p className="modal-compact__help">
-                    Share this writeup to a usergroup weblog.
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-        </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
-    </div>
+    </Modal>
   )
 }
 

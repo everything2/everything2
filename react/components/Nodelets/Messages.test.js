@@ -1,6 +1,7 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import '@testing-library/jest-dom'
+import { showTab } from '../../test-utils'
 import Messages from './Messages'
 
 // Mock NodeletContainer
@@ -35,14 +36,6 @@ jest.mock('../MessageModal', () => {
     return null
   }
 })
-
-// Mock useActivityDetection
-jest.mock('../../hooks/useActivityDetection', () => ({
-  useActivityDetection: () => ({
-    isActive: true,
-    isTabVisible: false  // Disable polling in tests
-  })
-}))
 
 // Mock fetch
 global.fetch = jest.fn()
@@ -90,7 +83,9 @@ describe('Messages Component', () => {
       global.fetch.mockResolvedValue({ ok: true, json: async () => null })
       render(<Messages initialMessages={[]} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
 
-      fireEvent(document, new Event('visibilitychange'))
+      await showTab(false)
+      await showTab(true)
+      expect(global.fetch).toHaveBeenCalledTimes(1)
       expect(await screen.findByText('No messages available')).toBeInTheDocument()
     })
 
@@ -440,6 +435,28 @@ describe('Messages Component', () => {
       await waitFor(() => {
         expect(screen.getByText('Archived message')).toBeInTheDocument()
       })
+    })
+
+    test('stays on the tab just chosen when an older refresh answers late', async () => {
+      jest.useFakeTimers()
+      const message = (msgtext, archive) => ({
+        message_id: 2 + archive, msgtext, archive, author_user: { node_id: 100, title: 'testuser' }, timestamp: '2025-11-24T09:00:00Z'
+      })
+      const answer = (messages) => ({ ok: true, json: async () => messages })
+      let answerPoll
+      global.fetch.mockImplementation((url) => (url.includes('archive=1')
+        ? Promise.resolve(answer([message('Archived message', 1)]))
+        : new Promise((resolve) => { answerPoll = resolve })))
+      try {
+        render(<Messages initialMessages={[]} showNodelet={mockShowNodelet} nodeletIsOpen />)
+        await act(async () => { await jest.advanceTimersByTimeAsync(120000) })
+        await act(async () => { fireEvent.click(screen.getByText('Archived')) })
+        await act(async () => answerPoll(answer([message('Inbox message', 0)])))
+        expect(screen.getByText('Archived message')).toBeInTheDocument()
+        expect(screen.queryByText('Inbox message')).toBeNull()
+      } finally {
+        jest.useRealTimers()
+      }
     })
 
     test('loads inbox messages when Inbox button clicked after viewing archived', async () => {

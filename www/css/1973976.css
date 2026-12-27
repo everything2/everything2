@@ -4704,18 +4704,8 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Discover Menu (Mobile Bottom Sheet) */
-.discover-menu-overlay {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  z-index: 1001;
-  display: flex;
-  align-items: flex-end;
-}
-
 .discover-menu {
   background-color: var(--e2-input-bg, #fff);
-  width: 100%;
   border-radius: 16px 16px 0 0;
   padding: 12px 20px 20px;
   padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
@@ -5225,20 +5215,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* OtherUsers Create Room Dialog */
-.otherusers-dialog-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  backdrop-filter: blur(4px);
-}
-
 .otherusers-dialog {
   background-color: var(--e2-dialog-bg, #fff);
   border-radius: 12px;
@@ -5592,8 +5568,8 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   font-variant: small-caps;
 }
 
-/* Generic modal overlay */
-.nodelet-modal-overlay {
+/* The overlay under every dialog (react/components/Modal.js) */
+.modal-overlay {
   position: fixed;
   top: 0;
   left: 0;
@@ -5604,6 +5580,31 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   align-items: center;
   justify-content: center;
   z-index: 10000;
+}
+
+/* The dialog itself takes the focus when none of its fields does */
+.modal-overlay > [role="dialog"]:focus {
+  outline: none;
+}
+
+.modal-overlay--padded {
+  padding: 20px;
+}
+
+.modal-overlay--light {
+  background-color: rgba(0, 0, 0, 0.4);
+}
+
+.modal-overlay--blurred {
+  background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+/* Phone drawers, against the bottom edge */
+.modal-overlay--bottom {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
 }
 
 .nodelet-modal {
@@ -5950,6 +5951,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 /* Centered modal variant (for confirm dialogs) */
 .modal-compact--centered {
+  border: none;
   border-radius: 8px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
@@ -6868,20 +6870,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
    MESSAGE MODAL - Themeable message composition modal
    ========================================================================== */
 
-.message-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  padding: 20px;
-}
-
 .message-modal {
   background-color: var(--e2-dialog-bg, #fff);
   border-radius: 8px;
@@ -7789,19 +7777,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Delete confirmation modal */
-.inline-editor-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
 .inline-editor-modal {
   background-color: var(--e2-dialog-bg, #fff);
   border-radius: 8px;
@@ -8280,19 +8255,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Modals */
-.editor-beta-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
 .editor-beta-modal {
   background-color: var(--e2-dialog-bg, #fff);
   border-radius: 8px;
@@ -9384,20 +9346,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Category Modal */
-.categories-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  padding: 20px;
-}
-
 .categories-modal {
   background-color: var(--e2-dialog-bg, #fff);
   border-radius: 8px;
@@ -10378,20 +10326,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   animation: e2-spin 0.8s linear infinite;
 }
 
-/* Modal overlay */
-.editor-beta-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
 /* Modal box */
 .editor-beta-modal {
   background-color: var(--e2-input-bg, #fff);
@@ -10742,20 +10676,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 /* ============================================
    PublishModal
    ============================================ */
-
-/* Modal overlay */
-.publish-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
 
 /* Modal container */
 .publish-modal {
@@ -11793,6 +11713,26 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+.page-actions--error {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.page-actions--error .inline-error {
+  flex-basis: 100%;
+}
+
+/* Why the last action failed, shown beside what was clicked */
+.inline-error {
+  margin: 8px 0;
+  padding: 6px 10px;
+  border-radius: 3px;
+  background-color: var(--e2-error-bg, #ffebee);
+  color: var(--e2-error-text, #c62828);
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 /* --- Primary Buttons (larger, prominent actions) --- */
@@ -14125,20 +14065,6 @@ a.settings-nav__tab:active {
 /* ==========================================================================
    GROUP EDITOR - Modal for editing usergroups and nodegroups
    ========================================================================== */
-
-.group-editor__backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  padding: 20px;
-}
 
 .group-editor__modal {
   background-color: var(--e2-modal-bg, #fff);
@@ -17978,19 +17904,6 @@ a.node-toolset__btn {
 }
 
 /* Link Dialog Modal */
-.editor-menubar__modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
 .editor-menubar__modal {
   background-color: #fff;
   padding: 20px;
@@ -24721,20 +24634,10 @@ a.node-toolset__btn {
   color: #888888;
 }
 
-.clientdev-home__modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
 .clientdev-home__modal {
+  color: #111;
+  font-size: 13px;
+  line-height: 1.6;
   background-color: #ffffff;
   border-radius: 8px;
   padding: 24px;
@@ -25280,19 +25183,6 @@ a.node-toolset__btn {
 }
 
 /* Document Weblog Modal */
-.document-modal__backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
 .document-modal {
   background-color: #fff;
   border: 1px solid #38495e;
@@ -27369,19 +27259,6 @@ a.node-toolset__btn {
   background-color: #355090;
 }
 
-.news-for-noders__modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
 .news-for-noders__modal {
   background: #fff;
   padding: 24px;
@@ -27578,20 +27455,6 @@ a.node-toolset__btn {
 /* ==========================================================================
    UsergroupEditor - Modal for managing usergroup members
    ========================================================================== */
-
-.usergroup-editor__backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10000;
-  padding: 20px;
-}
 
 .usergroup-editor__modal {
   background-color: #fff;
@@ -30995,20 +30858,10 @@ a.node-toolset__btn {
   padding-left: 20px;
 }
 
-.emw__modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
 .emw__modal {
+  color: #111;
+  font-size: 13px;
+  line-height: 1.5;
   background-color: #ffffff;
   padding: 20px;
   border-radius: 8px;
@@ -34617,19 +34470,6 @@ a.node-toolset__btn {
   margin-bottom: 15px;
 }
 
-.weblog-viewer__modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
 .weblog-viewer__modal {
   background-color: #fff;
   border-radius: 8px;
@@ -34725,6 +34565,7 @@ a.node-toolset__btn {
 
 .page-header__actions-wrapper {
   flex: 1 0 auto;
+  max-width: 100%;
   display: flex;
   justify-content: flex-end;
 }

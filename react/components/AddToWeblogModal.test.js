@@ -26,11 +26,16 @@ describe('AddToWeblogModal', () => {
     // Effects don't run in a server render, so this is the frame the browser paints first
     // (render() from Testing Library runs effects before you can look)
     global.TextEncoder = global.TextEncoder || require('util').TextEncoder // jsdom lacks it
-    const { renderToStaticMarkup } = require('react-dom/server')
     global.fetch = jest.fn()
-    const html = renderToStaticMarkup(
-      <AddToWeblogModal nodeId={1} nodeTitle="A node" user={member} isOpen onClose={() => {}} />
-    )
+    let html
+    jest.isolateModules(() => {
+      jest.doMock('./Modal', () => ({ children }) => children) // a server render has no portals
+      const { createElement } = require('react')
+      const { renderToStaticMarkup } = require('react-dom/server')
+      const Fresh = require('./AddToWeblogModal').default
+      html = renderToStaticMarkup(createElement(Fresh, { nodeId: 1, nodeTitle: 'A node', user: member, isOpen: true, onClose: () => {} }))
+    })
+    jest.dontMock('./Modal')
     expect(html).toContain('Loading usergroups...')
     expect(html).not.toMatch(EMPTY)
   })

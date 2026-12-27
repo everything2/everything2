@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test')
 const demo = require('./fixtures/demo')
+const { answerDialog } = require('./fixtures/dialog')
 const { loginAs } = require('./fixtures/auth')
 
 /**
@@ -62,7 +63,6 @@ test('draft and writeup tools show a wheel, then the result or the reason', asyn
       'makes a member with a writeup, and an admin', { result: () => '2 members' })
     const made = JSON.parse(out.trim().split('\n')[0])
     await loginAs(page, names.admin, 'blah')
-    page.on('dialog', (d) => d.accept())
 
     // 1. Writeup Tools
     await demo.step(page, 'opens Writeup Tools and hides the writeup; the first try is refused')
@@ -137,6 +137,7 @@ test('draft and writeup tools show a wheel, then the result or the reason', asyn
     const del = page.locator('.draft-page__toolbar .e2-action-chip', { hasText: /delet/i })
     await holdNext(new RegExp(`/api/drafts/${ownDraft}$`), 'Please try that again')
     await demo.click(del)
+    await answerDialog(page, 'Delete Draft', 'Delete')
     await expectBusy(del)
     const error = page.locator('.draft-page__error')
     await expect(error).toContainText('Please try that again', { timeout: 10000 })
@@ -146,6 +147,7 @@ test('draft and writeup tools show a wheel, then the result or the reason', asyn
     await demo.step(page, 'tries again: the draft is deleted')
     await holdNext(new RegExp(`/api/drafts/${ownDraft}$`))
     await del.click()
+    await answerDialog(page, 'Delete Draft', 'Delete')
     await expectBusy(del)
     await expect(page.locator('h1').first()).toHaveText('Drafts', { timeout: 15000 })
     ownDraft = null

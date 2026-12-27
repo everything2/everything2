@@ -159,7 +159,9 @@ subtest 'polls' => sub {
 
     my @below_admin = (guest => undef, author => $member, editor => $t->editor);
     $t->refused(\@below_admin, '/api/poll/delete_vote', { poll_id => $id, voter_user => $joiner }, { status => 403 });
-    is($as_admin->('/api/poll/delete_vote', { poll_id => $id, voter_user => $joiner })->{deleted_count}, 1, 'an admin takes back a vote');
+    my $taken_back = $as_admin->('/api/poll/delete_vote', { poll_id => $id, voter_user => $joiner });
+    is($taken_back->{deleted_count}, 1, 'an admin takes back a vote');
+    is_deeply([ @{$taken_back}{qw(e2poll_results new_total)} ], [ [0, 1, 0], 1 ], '... and gets the new tally');
     is_deeply([ @{ $row->() }{qw(e2poll_results totalvotes)} ], [ '0,1,0', 1 ], '... which is no longer counted');
     $t->refused(\@below_admin, '/api/polls/delete', { poll_id => $id });
     ok(!$as_admin->('/api/polls/delete', { poll_id => $group })->{success}, 'only polls are deleted here');

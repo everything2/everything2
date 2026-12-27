@@ -524,8 +524,8 @@ describe('PublishModal', () => {
     const open = (title, hideByDefault = false) => {
       const setSelectedWriteuptypeId = jest.fn()
       useWriteuptypes.mockReturnValue({ writeuptypes: TYPES, selectedWriteuptypeId: 1, setSelectedWriteuptypeId, hideByDefault })
-      const { container } = render(<PublishModal draft={{ node_id: 123, title }} onSuccess={jest.fn()} onClose={jest.fn()} />)
-      return { setType: setSelectedWriteuptypeId, hide: container.querySelector('.publish-modal-checkbox'), type: container.querySelector('select') }
+      render(<PublishModal draft={{ node_id: 123, title }} onSuccess={jest.fn()} onClose={jest.fn()} />)
+      return { setType: setSelectedWriteuptypeId, hide: document.querySelector('.publish-modal-checkbox'), type: document.querySelector('.publish-modal select') }
     }
 
     it('a daylog is a log, hidden from New Writeups', () => {

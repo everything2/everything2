@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import Setting from './Setting'
+import { answerDialog } from '../../test-utils'
 import fixture from '../../__fixtures__/pagestate/setting.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
 // captured as an authenticated (root) request -- this is an auth-gated view.
@@ -102,10 +103,15 @@ describe('Setting editor interaction', () => {
   })
 
   it('deletes a var (after confirm) via POST /api/nodevars/:id/delete', async () => {
-    jest.spyOn(window, 'confirm').mockReturnValue(true)
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
     render(<Setting data={editData()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Delete key "foo"?')
+    answerDialog('Cancel')
+    expect(global.fetch).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    answerDialog('Delete')
 
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith('/api/nodevars/500/delete', expect.objectContaining({ method: 'POST' }))
@@ -113,5 +119,15 @@ describe('Setting editor interaction', () => {
     expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ key: 'foo' })
     // row gone
     await waitFor(() => expect(screen.queryByText('foo')).toBeNull())
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('says why a var could not be deleted, and keeps it', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0, error: 'Not that one' }) })
+    render(<Setting data={editData()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    answerDialog('Delete')
+    expect(await screen.findByText('Not that one')).toBeInTheDocument()
+    expect(screen.getByText('foo')).toBeInTheDocument()
   })
 })

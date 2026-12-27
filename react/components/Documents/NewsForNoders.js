@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
 import { renderE2Content } from '../Editor/E2HtmlSanitizer';
 import LinkNode from '../LinkNode';
+import Modal from '../Modal';
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
 
 /**
@@ -22,6 +23,7 @@ const NewsForNoders = () => {
   const [entries, setEntries] = useState([]);
   const [confirmModal, setConfirmModal] = useState(null);
   const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState(null);
 
   const load = useCallback((params, { push } = {}) => {
     const api = new URLSearchParams();
@@ -46,6 +48,7 @@ const NewsForNoders = () => {
   const handleConfirmRemove = async () => {
     if (!confirmModal || removing) return;
     setRemoving(true);
+    setRemoveError(null);
     try {
       const response = await fetch(`/api/weblog/${weblog_id}/${confirmModal.node_id}`, {
         method: 'DELETE',
@@ -56,16 +59,19 @@ const NewsForNoders = () => {
         setEntries(entries.filter((e) => e.node_id !== confirmModal.node_id));
         setConfirmModal(null);
       } else {
-        alert('Failed to remove entry: ' + (result.error || 'Unknown error'));
+        setRemoveError('Failed to remove entry: ' + (result.error || 'Unknown error'));
       }
     } catch (err) {
-      alert('Failed to remove entry: ' + err.message);
+      setRemoveError('Failed to remove entry: ' + err.message);
     } finally {
       setRemoving(false);
     }
   };
 
-  const handleCancelRemove = () => setConfirmModal(null);
+  const handleCancelRemove = () => {
+    setConfirmModal(null);
+    setRemoveError(null);
+  };
 
   if (loading && !data) {
     return <div className="news-for-noders"><p>Loading...</p></div>;
@@ -137,23 +143,27 @@ const NewsForNoders = () => {
 
       {/* Confirmation Modal */}
       {confirmModal && (
-        <div className="news-for-noders__modal-overlay" onClick={handleCancelRemove}>
-          <div className="news-for-noders__modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="news-for-noders__modal-title">Remove Entry</h3>
-            <p className="news-for-noders__modal-text">
-              Are you sure you want to remove &ldquo;{confirmModal.title}&rdquo; from this weblog?
-            </p>
-            <p className="news-for-noders__modal-note">
-              This will not delete the document, just remove it from the weblog.
-            </p>
-            <div className="news-for-noders__modal-buttons">
-              <button onClick={handleCancelRemove} className="news-for-noders__modal-cancel" disabled={removing}>Cancel</button>
-              <button onClick={handleConfirmRemove} className="news-for-noders__modal-confirm" disabled={removing}>
-                {removing ? 'Removing...' : 'Remove'}
-              </button>
-            </div>
+        <Modal
+          onClose={handleCancelRemove}
+          label="Remove Entry"
+          busy={removing}
+          className="news-for-noders__modal"
+        >
+          <h3 className="news-for-noders__modal-title">Remove Entry</h3>
+          <p className="news-for-noders__modal-text">
+            Are you sure you want to remove &ldquo;{confirmModal.title}&rdquo; from this weblog?
+          </p>
+          <p className="news-for-noders__modal-note">
+            This will not delete the document, just remove it from the weblog.
+          </p>
+          {removeError && <p className="inline-error" role="alert">{removeError}</p>}
+          <div className="news-for-noders__modal-buttons">
+            <button onClick={handleCancelRemove} className="news-for-noders__modal-cancel" disabled={removing}>Cancel</button>
+            <button onClick={handleConfirmRemove} className="news-for-noders__modal-confirm" disabled={removing}>
+              {removing ? 'Removing...' : 'Remove'}
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

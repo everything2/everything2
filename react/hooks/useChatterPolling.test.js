@@ -1,8 +1,6 @@
 import { renderHook, act } from '@testing-library/react'
 import { useChatterPolling } from './useChatterPolling'
-import { useActivityDetection } from './useActivityDetection'
-
-jest.mock('./useActivityDetection')
+import { showTab } from '../test-utils'
 
 describe('useChatterPolling after a room change', () => {
   const MINUTE = 60000
@@ -12,7 +10,6 @@ describe('useChatterPolling after a room change', () => {
 
   beforeEach(() => {
     jest.useFakeTimers()
-    useActivityDetection.mockReturnValue({ isActive: true, isRecentlyActive: true, isTabVisible: true })
     global.fetch = jest.fn(async () => ({ ok: true, json: async () => [] }))
   })
   afterEach(() => { jest.useRealTimers(); delete global.fetch })
@@ -41,7 +38,8 @@ describe('useChatterPolling after a room change', () => {
   it('asks for the new room when the tab comes back into view', async () => {
     await changeRoom()
     global.fetch.mockClear()
-    await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+    await showTab(false)
+    await showTab(true)
     expect(global.fetch).toHaveBeenCalledTimes(1)
     expect(lastRoom()).toBe('20')
   })
@@ -75,7 +73,8 @@ describe('useChatterPolling after a room change', () => {
       const waiting = slowServer()
       const { result, rerender } = start()
       rerender({ room: 20 })
-      await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+      await showTab(false)
+      await showTab(true)
       await waiting[1].answer([said(5), said(2)])
       await waiting[0].answer([said(5), said(2)])
       expect(result.current.chatter).toEqual([said(5), said(2)])

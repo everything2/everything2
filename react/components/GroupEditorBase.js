@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import LinkNode from './LinkNode'
+import Modal from './Modal'
+import ConfirmActionModal from './ConfirmActionModal'
 import { FaTimes, FaGripVertical, FaPlus, FaSearch, FaSave } from 'react-icons/fa'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
 
@@ -57,6 +59,7 @@ export const GroupEditorModal = ({
   const [draggedIndex, setDraggedIndex] = useState(null)
   const [dragOverIndex, setDragOverIndex] = useState(null)
   const [hasChanges, setHasChanges] = useState(false)
+  const [confirmClose, setConfirmClose] = useState(false)
 
   // Keep current-members visible to the (memoized) search callback without
   // re-creating it on every member update.
@@ -189,9 +192,7 @@ export const GroupEditorModal = ({
   // Close handler
   const handleClose = () => {
     if (hasChanges) {
-      if (window.confirm('You have unsaved changes to the member order. Close anyway?')) {
-        onClose()
-      }
+      setConfirmClose(true)
     } else {
       onClose()
     }
@@ -214,8 +215,14 @@ export const GroupEditorModal = ({
   }
 
   return (
-    <div className="group-editor__backdrop">
-      <div className="group-editor__modal">
+    <>
+      <Modal
+        onClose={handleClose}
+        label={title}
+        overlayClassName="modal-overlay--padded"
+        closeOnBackdrop={false}
+        className="group-editor__modal"
+      >
         {/* Header */}
         <div className="group-editor__header">
           <h3 className="group-editor__title">
@@ -326,8 +333,18 @@ export const GroupEditorModal = ({
             Done
           </button>
         </div>
-      </div>
-    </div>
+      </Modal>
+
+      <ConfirmActionModal
+        isOpen={confirmClose}
+        onClose={() => setConfirmClose(false)}
+        onConfirm={onClose}
+        title="Unsaved Changes"
+        message="You have unsaved changes to the member order. Close anyway?"
+        confirmLabel="Close Anyway"
+        closeOnConfirm
+      />
+    </>
   )
 }
 

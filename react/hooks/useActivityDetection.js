@@ -43,6 +43,8 @@ export const useActivityDetection = (sleepAfterMinutes = 10) => {
 
     const handleVisibilityChange = () => {
       setIsTabVisible(!document.hidden)
+      // Coming back to the tab is a sign of life, like a click
+      if (!document.hidden) handleActivity()
     }
 
     const checkInactivity = setInterval(() => {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { FaPlus, FaTrash, FaSave, FaTimes, FaEdit, FaArrowLeft } from 'react-icons/fa'
 import LinkNode from '../LinkNode'
+import ConfirmActionModal from '../ConfirmActionModal'
 
 /**
  * UserEditVars Component - Admin tool for editing user vars
@@ -17,6 +18,7 @@ export default function UserEditVars({ data }) {
   const [saveStatus, setSaveStatus] = useState(null)
   const [editingIndex, setEditingIndex] = useState(null)
   const [editValue, setEditValue] = useState('')
+  const [keyToDelete, setKeyToDelete] = useState(null)
 
   if (!target_user) {
     return <div className="error">User not found</div>
@@ -101,8 +103,6 @@ export default function UserEditVars({ data }) {
 
   // Handle deleting a var
   const handleDeleteVar = async (key) => {
-    if (!confirm(`Delete key "${key}"?`)) return
-
     setSaveStatus({ type: 'saving', message: 'Deleting...' })
 
     try {
@@ -270,7 +270,7 @@ export default function UserEditVars({ data }) {
                             <FaEdit />
                           </button>
                           <button
-                            onClick={() => handleDeleteVar(v.key)}
+                            onClick={() => setKeyToDelete(v.key)}
                             className="user-edit-vars__delete-button"
                             title="Delete"
                           >
@@ -286,6 +286,16 @@ export default function UserEditVars({ data }) {
           </div>
         )}
       </div>
+
+      <ConfirmActionModal
+        isOpen={keyToDelete !== null}
+        onClose={() => setKeyToDelete(null)}
+        onConfirm={() => handleDeleteVar(keyToDelete)}
+        title="Delete Key"
+        message={`Delete key "${keyToDelete}"?`}
+        confirmLabel="Delete"
+        closeOnConfirm
+      />
 
       {/* Warning box */}
       <div className="user-edit-vars__warning-box">

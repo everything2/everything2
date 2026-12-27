@@ -20,6 +20,7 @@ import { AddToWeblogButton } from './AddToWeblogModal'
  */
 const PageActions = () => {
   const [mounted, setMounted] = useState(false)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     setMounted(true)
@@ -63,12 +64,12 @@ const PageActions = () => {
   }
 
   return (
-    <div className="page-actions action-btn-row" data-reader-ignore="true">
+    <div className={`page-actions action-btn-row${error ? ' page-actions--error' : ''}`} data-reader-ignore="true">
       {showEdcool && (
-        <EditorCoolButton nodeId={node.node_id} />
+        <EditorCoolButton nodeId={node.node_id} onError={setError} />
       )}
       {showBookmark && (
-        <BookmarkButton nodeId={node.node_id} />
+        <BookmarkButton nodeId={node.node_id} onError={setError} />
       )}
       {showCategory && (
         <AddToCategoryButton
@@ -86,6 +87,7 @@ const PageActions = () => {
           user={user}
         />
       )}
+      {error && <p className="inline-error" role="alert">{error}</p>}
     </div>
   )
 }
@@ -94,7 +96,7 @@ const PageActions = () => {
  * EditorCoolButton - Toggle editor cool (endorsement) on a node
  * Fetches initial state from server
  */
-const EditorCoolButton = ({ nodeId }) => {
+const EditorCoolButton = ({ nodeId, onError }) => {
   const [isCooled, setIsCooled] = useState(false)
   // Only the editor who cooled a node can uncool it (the server decides; see can_uncool)
   const [canUncool, setCanUncool] = useState(true)
@@ -128,6 +130,7 @@ const EditorCoolButton = ({ nodeId }) => {
   const handleToggle = async () => {
     if (isLoading) return
     setIsLoading(true)
+    onError(null)
 
     try {
       const response = await fetch(`/api/cool/edcool/${nodeId}`, {
@@ -144,7 +147,7 @@ const EditorCoolButton = ({ nodeId }) => {
       applyState(data)
     } catch (error) {
       console.error('Error toggling editor cool:', error)
-      alert(`Failed to toggle editor cool: ${error.message}`)
+      onError(`Failed to toggle editor cool: ${error.message}`)
     } finally {
       setIsLoading(false)
     }
@@ -171,7 +174,7 @@ const EditorCoolButton = ({ nodeId }) => {
  * BookmarkButton - Toggle bookmark on a node
  * Fetches initial state from server
  */
-const BookmarkButton = ({ nodeId }) => {
+const BookmarkButton = ({ nodeId, onError }) => {
   const [isBookmarked, setIsBookmarked] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
 
@@ -200,6 +203,7 @@ const BookmarkButton = ({ nodeId }) => {
     const newState = !isBookmarked
     setIsBookmarked(newState)
     setIsLoading(true)
+    onError(null)
 
     try {
       const response = await fetch(`/api/cool/bookmark/${nodeId}`, {
@@ -221,7 +225,7 @@ const BookmarkButton = ({ nodeId }) => {
       // Revert on error
       setIsBookmarked(!newState)
       console.error('Error toggling bookmark:', error)
-      alert(`Failed to toggle bookmark: ${error.message}`)
+      onError(`Failed to toggle bookmark: ${error.message}`)
     } finally {
       setIsLoading(false)
     }

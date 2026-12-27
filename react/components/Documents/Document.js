@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { FaEdit, FaRss } from 'react-icons/fa'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import LinkNode from '../LinkNode'
+import Modal from '../Modal'
 import EditorLoading from '../EditorLoading'
 import { lazyEditor } from '../../utils/lazyEditor'
 
@@ -186,13 +187,6 @@ const WeblogModal = ({ nodeId, nodeTitle, onClose }) => {
     fetchGroups()
   }, [])
 
-  // Close on backdrop click
-  const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) {
-      onClose()
-    }
-  }
-
   // Handle post to usergroup
   const handlePostToGroup = async () => {
     if (!selectedGroup) {
@@ -229,66 +223,69 @@ const WeblogModal = ({ nodeId, nodeTitle, onClose }) => {
   }
 
   return (
-    <div onClick={handleBackdropClick} className="document-modal__backdrop">
-      <div className="document-modal">
-        <div className="document-modal__header">
-          <h3 className="document-modal__title">Add to Weblog</h3>
-          <button onClick={onClose} className="document-modal__close-button">&times;</button>
-        </div>
-
-        <div className="document-modal__content">
-          {/* Status message */}
-          {actionStatus && (
-            <div className={`document-modal__status document-modal__status--${actionStatus.type}`}>
-              {actionStatus.message}
-            </div>
-          )}
-
-          {/* Document info */}
-          <div className="document-modal__info">
-            <strong>{nodeTitle}</strong>
-          </div>
-
-          {isLoading ? (
-            <p className="document-modal__help-text">Loading available groups...</p>
-          ) : availableGroups.length === 0 && actionStatus?.type === 'error' ? null : availableGroups.length === 0 ? (
-            <p className="document-modal__help-text">
-              You don't have permission to post to any usergroup weblogs.
-            </p>
-          ) : (
-            <>
-              <select
-                value={selectedGroup}
-                onChange={(e) => setSelectedGroup(e.target.value)}
-                className="document-modal__input"
-                disabled={isPosting}
-              >
-                <option value="">Select a usergroup...</option>
-                {availableGroups.map((group) => (
-                  <option key={group.node_id} value={group.node_id}>
-                    {group.ify_display
-                      ? `${group.ify_display} (${group.title})`
-                      : group.title}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                onClick={handlePostToGroup}
-                disabled={!selectedGroup || isPosting}
-                className={`document-modal__action-button${(!selectedGroup || isPosting) ? ' document-modal__action-button--disabled' : ''}`}
-              >
-                {isPosting ? 'Posting...' : 'Post to usergroup'}
-              </button>
-
-              <p className="document-modal__help-text">
-                Share this document to a usergroup weblog.
-              </p>
-            </>
-          )}
-        </div>
+    <Modal
+      onClose={onClose}
+      label="Add to Weblog"
+      overlayClassName="modal-overlay--light"
+      className="document-modal"
+    >
+      <div className="document-modal__header">
+        <h3 className="document-modal__title">Add to Weblog</h3>
+        <button onClick={onClose} className="document-modal__close-button">&times;</button>
       </div>
-    </div>
+
+      <div className="document-modal__content">
+        {/* Status message */}
+        {actionStatus && (
+          <div className={`document-modal__status document-modal__status--${actionStatus.type}`}>
+            {actionStatus.message}
+          </div>
+        )}
+
+        {/* Document info */}
+        <div className="document-modal__info">
+          <strong>{nodeTitle}</strong>
+        </div>
+
+        {isLoading ? (
+          <p className="document-modal__help-text">Loading available groups...</p>
+        ) : availableGroups.length === 0 && actionStatus?.type === 'error' ? null : availableGroups.length === 0 ? (
+          <p className="document-modal__help-text">
+            You don't have permission to post to any usergroup weblogs.
+          </p>
+        ) : (
+          <>
+            <select
+              value={selectedGroup}
+              onChange={(e) => setSelectedGroup(e.target.value)}
+              className="document-modal__input"
+              disabled={isPosting}
+            >
+              <option value="">Select a usergroup...</option>
+              {availableGroups.map((group) => (
+                <option key={group.node_id} value={group.node_id}>
+                  {group.ify_display
+                    ? `${group.ify_display} (${group.title})`
+                    : group.title}
+                </option>
+              ))}
+            </select>
+
+            <button
+              onClick={handlePostToGroup}
+              disabled={!selectedGroup || isPosting}
+              className={`document-modal__action-button${(!selectedGroup || isPosting) ? ' document-modal__action-button--disabled' : ''}`}
+            >
+              {isPosting ? 'Posting...' : 'Post to usergroup'}
+            </button>
+
+            <p className="document-modal__help-text">
+              Share this document to a usergroup weblog.
+            </p>
+          </>
+        )}
+      </div>
+    </Modal>
   )
 }
 

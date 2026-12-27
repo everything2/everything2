@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import E2NodeToolsModal from './E2NodeToolsModal'
 
 // Mock react-modal
@@ -425,6 +425,26 @@ describe('E2NodeToolsModal', () => {
       expect(await screen.findByText('HiddenAuthor')).toBeInTheDocument()
       expect(fetch).toHaveBeenCalledWith('/api/e2node/123/writeups', expect.anything())
     })
+
+    it('shows the order the server saved, and passes it on', async () => {
+      const onReorder = jest.fn()
+      const saved = { success: 1, message: 'Writeup order reset to default', writeup_ids: [2, 1], orderlock_user: 0 }
+      fetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve(saved) })
+      const group = [
+        { node_id: 1, author: { title: 'Author1' }, writeuptype: { title: 'thing' } },
+        { node_id: 2, author: { title: 'Author2' }, writeuptype: { title: 'idea' } }
+      ]
+      render(
+        <E2NodeToolsModal e2node={{ ...mockE2Node, group }} isOpen={true} onClose={mockOnClose} user={mockEditor} onReorder={onReorder} />
+      )
+      fireEvent.click(screen.getByText('Order & Repair'))
+      const listed = () => screen.getAllByText(/^Author\d$/).map((el) => el.textContent)
+      expect(listed()).toEqual(['Author1', 'Author2'])
+      fireEvent.click(screen.getByRole('button', { name: 'Reset to Default' }))
+      expect(await screen.findByText('Writeup order reset to default')).toBeInTheDocument()
+      expect(listed()).toEqual(['Author2', 'Author1'])
+      expect(onReorder).toHaveBeenCalledWith(saved)
+    })
   })
 
   describe('close behavior', () => {
@@ -473,6 +493,47 @@ describe('E2NodeToolsModal', () => {
       )
 
       expect(screen.getByTestId('modal')).toBeInTheDocument()
+    })
+  })
+
+  describe('confirmations', () => {
+    const editor = { editor: true }
+    const node = { node_id: 77, title: 'Soup', firmlinks: [{ node_id: 5, title: 'Broth', note_text: 'see also' }] }
+    const asked = () => screen.getByLabelText(/^(Remove Firmlink|Delete Softlinks)$/)
+    const press = (box, name) => fireEvent.click(within(box).getByRole('button', { name }))
+    const sent = () => fetch.mock.calls.filter(([, o]) => o).map(([url, o]) => [o.method, url, ...(o.body ? [JSON.parse(o.body)] : [])])
+
+    it('removes a firmlink only once confirmed, and says why it could not', async () => {
+      fetch.mockResolvedValueOnce({ json: async () => ({ success: 0, error: 'Link is gone' }) })
+      render(<E2NodeToolsModal e2node={node} isOpen onClose={jest.fn()} user={editor} />)
+      fireEvent.click(screen.getByText('Remove'))
+      expect(asked()).toHaveTextContent('Remove firmlink to "Broth" (see also)?')
+      press(asked(), 'Cancel')
+      expect(sent()).toEqual([])
+
+      fireEvent.click(screen.getByText('Remove'))
+      press(asked(), 'Remove')
+      expect(await screen.findByText('Link is gone')).toBeInTheDocument()
+      expect(sent()).toEqual([['DELETE', '/api/e2node/77/firmlink/5']])
+      expect(screen.getByText('Broth')).toBeInTheDocument()
+    })
+
+    it('deletes the picked softlinks only once confirmed', async () => {
+      const links = [{ node_id: 8, title: 'Spoon', hits: 3 }, { node_id: 9, title: 'Ladle', hits: 1 }]
+      fetch.mockImplementation(async (_, o) => ({ json: async () => (o ? { success: 1, softlinks: [], message: 'Deleted 2' } : { success: 1, softlinks: links }) }))
+      render(<E2NodeToolsModal e2node={node} isOpen onClose={jest.fn()} user={editor} />)
+      fireEvent.click(screen.getByText('Trim Softlinks'))
+      fireEvent.click(await screen.findByText('Select All'))
+      fireEvent.click(screen.getByText('Delete Selected (2)'))
+      expect(asked()).toHaveTextContent('Delete 2 selected softlinks?')
+      press(asked(), 'Cancel')
+      expect(sent()).toEqual([])
+      expect(screen.getByText('Delete Selected (2)')).toBeEnabled()
+
+      fireEvent.click(screen.getByText('Delete Selected (2)'))
+      press(asked(), 'Delete')
+      expect(await screen.findByText('Deleted 2')).toBeInTheDocument()
+      expect(sent()).toEqual([['POST', '/api/e2node/77/softlinks', { delete_ids: [8, 9] }]])
     })
   })
 })

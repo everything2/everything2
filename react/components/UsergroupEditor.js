@@ -1,5 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react'
 import LinkNode from './LinkNode'
+import Modal from './Modal'
+import ConfirmActionModal from './ConfirmActionModal'
 import { FaTimes, FaGripVertical, FaPlus, FaSearch, FaUser, FaUsers, FaSave, FaExchangeAlt } from 'react-icons/fa'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
 
@@ -28,6 +30,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
   const [draggedIndex, setDraggedIndex] = useState(null)
   const [dragOverIndex, setDragOverIndex] = useState(null)
   const [hasChanges, setHasChanges] = useState(false)
+  const [confirmClose, setConfirmClose] = useState(false)
   const [showTransferModal, setShowTransferModal] = useState(false)
   const [isTransferring, setIsTransferring] = useState(false)
   const searchInputRef = useRef(null)
@@ -271,17 +274,21 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
   // Close handler with unsaved changes warning
   const handleClose = () => {
     if (hasChanges) {
-      if (window.confirm('You have unsaved changes to the member order. Close anyway?')) {
-        onClose()
-      }
+      setConfirmClose(true)
     } else {
       onClose()
     }
   }
 
   return (
-    <div className="usergroup-editor__backdrop">
-      <div className="usergroup-editor__modal">
+    <>
+      <Modal
+        onClose={handleClose}
+        label={`Edit Members: ${usergroup.title}`}
+        overlayClassName="modal-overlay--padded"
+        closeOnBackdrop={false}
+        className="usergroup-editor__modal"
+      >
         {/* Header */}
         <div className="usergroup-editor__header">
           <h3 className="usergroup-editor__title">
@@ -429,54 +436,69 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
             Done
           </button>
         </div>
-      </div>
+      </Modal>
+
+      <ConfirmActionModal
+        isOpen={confirmClose}
+        onClose={() => setConfirmClose(false)}
+        onConfirm={onClose}
+        title="Unsaved Changes"
+        message="You have unsaved changes to the member order. Close anyway?"
+        confirmLabel="Close Anyway"
+        closeOnConfirm
+      />
 
       {/* Transfer Ownership Modal */}
       {showTransferModal && (
-        <div className="usergroup-editor__backdrop">
-          <div className="usergroup-editor__transfer-modal">
-            <div className="usergroup-editor__header">
-              <h3 className="usergroup-editor__title">Transfer Ownership</h3>
-              <button onClick={() => setShowTransferModal(false)} className="usergroup-editor__close-button">&times;</button>
-            </div>
-            <div className="usergroup-editor__transfer-content">
-              <p className="usergroup-editor__transfer-text">
-                Select a member to become the new owner of <strong>{usergroup.title}</strong>:
-              </p>
-              <div className="usergroup-editor__transfer-member-list">
-                {members
-                  .filter(m => !m.is_owner && m.type !== 'usergroup')
-                  .map(member => (
-                    <div
-                      key={member.node_id}
-                      className="usergroup-editor__transfer-member-item"
-                      onClick={() => !isTransferring && handleTransferOwnership(member.node_id)}
-                    >
-                      <FaUser className="usergroup-editor__member-type-icon" />
-                      <span className="usergroup-editor__transfer-member-name">{member.title}</span>
-                      {member.flags && (
-                        <small className="usergroup-editor__member-flags">{member.flags}</small>
-                      )}
-                    </div>
-                  ))}
-              </div>
-              {isTransferring && (
-                <div className="usergroup-editor__transferring-message">Transferring ownership...</div>
-              )}
-            </div>
-            <div className="usergroup-editor__footer">
-              <button
-                onClick={() => setShowTransferModal(false)}
-                className="usergroup-editor__cancel-button"
-                disabled={isTransferring}
-              >
-                Cancel
-              </button>
-            </div>
+        <Modal
+          onClose={() => setShowTransferModal(false)}
+          label="Transfer Ownership"
+          overlayClassName="modal-overlay--padded"
+          closeOnBackdrop={false}
+          busy={isTransferring}
+          className="usergroup-editor__transfer-modal"
+        >
+          <div className="usergroup-editor__header">
+            <h3 className="usergroup-editor__title">Transfer Ownership</h3>
+            <button onClick={() => setShowTransferModal(false)} className="usergroup-editor__close-button">&times;</button>
           </div>
-        </div>
+          <div className="usergroup-editor__transfer-content">
+            <p className="usergroup-editor__transfer-text">
+              Select a member to become the new owner of <strong>{usergroup.title}</strong>:
+            </p>
+            <div className="usergroup-editor__transfer-member-list">
+              {members
+                .filter(m => !m.is_owner && m.type !== 'usergroup')
+                .map(member => (
+                  <div
+                    key={member.node_id}
+                    className="usergroup-editor__transfer-member-item"
+                    onClick={() => !isTransferring && handleTransferOwnership(member.node_id)}
+                  >
+                    <FaUser className="usergroup-editor__member-type-icon" />
+                    <span className="usergroup-editor__transfer-member-name">{member.title}</span>
+                    {member.flags && (
+                      <small className="usergroup-editor__member-flags">{member.flags}</small>
+                    )}
+                  </div>
+                ))}
+            </div>
+            {isTransferring && (
+              <div className="usergroup-editor__transferring-message">Transferring ownership...</div>
+            )}
+          </div>
+          <div className="usergroup-editor__footer">
+            <button
+              onClick={() => setShowTransferModal(false)}
+              className="usergroup-editor__cancel-button"
+              disabled={isTransferring}
+            >
+              Cancel
+            </button>
+          </div>
+        </Modal>
       )}
-    </div>
+    </>
   )
 }
 

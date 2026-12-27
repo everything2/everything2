@@ -11,7 +11,7 @@ describe('AltarOfSacrifice removal', () => {
   const Modal = require('react-modal')
   const reply = (body) => ({ ok: true, status: 200, json: async () => body })
   const removed = (ids) => reply({ success: 1, removed: ids, removed_count: ids.length, skipped: [] })
-  let reload, remove
+  let remove
 
   const select = (o = {}) => ({
     success: 1,
@@ -27,11 +27,11 @@ describe('AltarOfSacrifice removal', () => {
     total_pages: 1,
     ...o,
   })
-  // The page for ?author=, once it has loaded
-  const show = async (answer = select(), search = '?author=spammer') => {
+  // The page for ?author=, once it has loaded; later is the list as asked for again
+  const show = async (answer = select(), search = '?author=spammer', later = answer) => {
     openAt(search)
-    window.location.reload = reload
-    const lookup = mockApi({ '/api/admin/writeups_by': answer })
+    const answers = [answer, later]
+    const lookup = mockApi({ '/api/admin/writeups_by': () => answers.shift() })
     global.fetch = jest.fn((url, opts) => (opts?.method === 'POST' ? remove(url, opts) : lookup(url, opts)))
     const view = render(<AltarOfSacrifice user={editor} />)
     await waitFor(() => expect(screen.queryByText('Loading...')).toBeNull())
@@ -44,10 +44,7 @@ describe('AltarOfSacrifice removal', () => {
   const confirm = () => fireEvent.click(within(confirmBox()).getByRole('button', { name: 'Let the axe fall' }))
 
   beforeAll(() => Modal.setAppElement(document.createElement('div')))
-  beforeEach(() => {
-    reload = jest.fn()
-    remove = jest.fn()
-  })
+  beforeEach(() => { remove = jest.fn() })
   afterEach(() => { delete global.fetch; openAt() })
 
   it('turns away anyone who is not an editor, asking for nothing', () => {
@@ -88,9 +85,9 @@ describe('AltarOfSacrifice removal', () => {
     expect(screen.getByRole('link', { name: 'spammer' })).toHaveAttribute('href', '/node/42')
   })
 
-  it('sends the writeups left ticked, with the reason, then reloads', async () => {
+  it('sends the writeups left ticked, with the reason, then shows the ones that are left', async () => {
     remove.mockResolvedValue(removed([101, 103]))
-    await show()
+    const { lookup } = await show(select(), undefined, select({ writeups: [{ node_id: 102, title: 'Tea (thing)' }], total: 1 }))
     fireEvent.click(boxFor('Tea'))
     expect(screen.getByText(/2 selected for removal/)).toBeInTheDocument()
     giveReason('  copied from elsewhere ')
@@ -100,17 +97,26 @@ describe('AltarOfSacrifice removal', () => {
     expect(remove).not.toHaveBeenCalled()
     confirm()
 
-    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText(/Showing 1 of 1 total writeups/)).toBeInTheDocument()
+    expect(screen.queryByText('Coffee (idea)')).toBeNull()
+    expect(boxFor('Tea')).toBeChecked()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(lookup).toHaveBeenCalledTimes(2)
     expect(remove).toHaveBeenCalledTimes(1)
     const [url, opts] = remove.mock.calls[0]
     expect(url).toBe('/api/admin/remove_writeups')
     expect(opts.method).toBe('POST')
     expect(JSON.parse(opts.body)).toEqual({ writeup_ids: [101, 103], reason: 'copied from elsewhere' })
+
+    // The next removal needs a reason of its own
+    fireEvent.click(axe())
+    expect(screen.getByText('A removal reason is required.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('sends the author instead of a list when removing everything across pages', async () => {
     remove.mockResolvedValue(removed([101, 102, 103]))
-    await show(select({ total: 250, total_pages: 3 }))
+    await show(select({ total: 250, total_pages: 3 }), undefined, select({ writeups: [], total: 0, total_pages: 0 }))
     fireEvent.click(screen.getByLabelText(/remove all 250 of spammer's writeups/i))
     expect(screen.getByText(/250 selected for removal/)).toBeInTheDocument()
     giveReason('spam')
@@ -118,7 +124,7 @@ describe('AltarOfSacrifice removal', () => {
     expect(within(confirmBox()).getByText(/return 250 writeups to draft status/)).toBeInTheDocument()
     confirm()
 
-    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText(/has no writeups/)).toBeInTheDocument()
     expect(JSON.parse(remove.mock.calls[0][1].body)).toEqual({ author_id: 42, reason: 'spam' })
   })
 
@@ -126,13 +132,13 @@ describe('AltarOfSacrifice removal', () => {
     remove.mockResolvedValue(reply({
       success: 1, removed: [101, 103], removed_count: 2, skipped: [{ node_id: 102, reason: 'Permission denied' }],
     }))
-    await show()
+    const { lookup } = await show()
     giveReason('spam')
     fireEvent.click(axe())
     confirm()
 
     expect(await screen.findByText('Removed 2. Not removed: Tea (thing) (Permission denied)')).toBeInTheDocument()
-    expect(reload).not.toHaveBeenCalled()
+    expect(lookup).toHaveBeenCalledTimes(1)
     expect(screen.getByText(/Showing 1 of 1 total writeups/)).toBeInTheDocument()
     expect(screen.queryByText('Coffee (idea)')).toBeNull()
     expect(boxFor('Tea')).toBeInTheDocument()
@@ -166,25 +172,25 @@ describe('AltarOfSacrifice removal', () => {
     fireEvent.click(within(confirmBox()).getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(remove).not.toHaveBeenCalled()
-    expect(reload).not.toHaveBeenCalled()
   })
 
   it.each([
     ['a refusal', () => Promise.resolve(reply({ success: 0, error: 'Editors only' })), 'Editors only'],
     ['a network failure', () => Promise.reject(new Error('Failed to fetch')), 'Failed to fetch'],
-  ])('shows the reason after %s, does not reload, and can be tried again', async (_, outcome, text) => {
+  ])('shows the reason after %s, keeps the list, and can be tried again', async (_, outcome, text) => {
     remove.mockImplementationOnce(outcome).mockResolvedValueOnce(removed([101, 102, 103]))
-    await show()
+    const { lookup } = await show(select(), undefined, select({ writeups: [], total: 0, total_pages: 0 }))
     giveReason('spam')
     fireEvent.click(axe())
     confirm()
     expect(await screen.findByText(text)).toBeInTheDocument()
-    expect(reload).not.toHaveBeenCalled()
+    expect(lookup).toHaveBeenCalledTimes(1)
+    expect(boxFor('Coffee')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     fireEvent.click(axe())
     confirm()
-    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText(/has no writeups/)).toBeInTheDocument()
     expect(remove).toHaveBeenCalledTimes(2)
   })
 })

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen, within, fireEvent, act } from '@testing-library/react';
 
 /**
  * Custom render function that wraps components with common providers
@@ -147,8 +147,26 @@ export function mockApi(answers = {}) {
 }
 
 /**
+ * Press a button in the open dialog (the top one, if there are two), e.g. answerDialog('Delete') or answerDialog('Cancel').
+ * Twice in a row is a double click: it must not do the thing twice.
+ */
+export function answerDialog(name) {
+  const button = within(screen.getAllByRole('dialog').pop()).getByRole('button', { name });
+  fireEvent.click(button);
+  fireEvent.click(button);
+}
+
+/**
  * Open the page at an address, e.g. openAt('?username=root') or openAt('?page=2', '/title/Foo')
  */
 export function openAt(search = '', pathname = '/title/Page') {
   window.location = { href: `http://localhost${pathname}${search}`, pathname, search, hash: '' };
+}
+
+/**
+ * Go to another browser tab, or come back: showTab(false), then showTab(true)
+ */
+export async function showTab(visible) {
+  Object.defineProperty(document, 'hidden', { configurable: true, writable: true, value: !visible })
+  await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
 }
