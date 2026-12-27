@@ -1,6 +1,7 @@
-package Everything::XMLTicker;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::XMLTicker;
+
 use Everything::XML;
 
 =head1 NAME
@@ -9,10 +10,8 @@ Everything::XMLTicker - Role for XML ticker Page classes
 
 =head1 SYNOPSIS
 
-    package Everything::Page::my_xml_ticker;
-    use Moose;
-    extends 'Everything::Page';
-    with 'Everything::XMLTicker';
+    use Object::Pad;
+    class Everything::Page::my_xml_ticker :isa(Everything::Page) :does(Everything::XMLTicker);
 
     sub generate_xml {
         my ($self, $REQUEST) = @_;
@@ -27,23 +26,17 @@ This role provides common functionality for XML ticker Page classes:
 - XML declaration helper
 - Standard MIME type handling
 
-=head1 ATTRIBUTES
+=head1 METHODS
 
 =head2 xml_generator
 
-Lazy-built XML::Generator from L<Everything::XML>: plain strings are escaped as text, so pass raw
+The page's XML::Generator from L<Everything::XML>: plain strings are escaped as text, so pass raw
 values, and pass nested elements as a list rather than glued together with C<.>.
 
 =cut
 
-has 'xml_generator' => (
-    is => 'ro',
-    isa => 'XML::Generator',
-    lazy => 1,
-    default => sub { Everything::XML::generator() }
-);
-
-=head1 METHODS
+field $xml_generator;
+method xml_generator { return $xml_generator //= Everything::XML::generator() }
 
 =head2 xml_header($version, $encoding)
 
@@ -54,8 +47,8 @@ Returns an XML declaration header.
 
 =cut
 
-sub xml_header {
-    my ($self, $version, $encoding) = @_;
+method xml_header {
+  my ($version, $encoding) = @_;
     $version ||= '1.0';
 
     my $declaration = qq{<?xml version="$version"};
@@ -74,8 +67,8 @@ Subclasses should implement generate_xml() to produce XML content.
 
 =cut
 
-sub display {
-    my ($self, $REQUEST, $node) = @_;
+method display {
+  my ($REQUEST, $node) = @_;
 
     my $xml = $self->generate_xml($REQUEST, $node);
 
@@ -107,7 +100,6 @@ Generate and return the XML content for this ticker.
 
 =cut
 
-requires 'generate_xml';
 
 1;
 

@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import { formatDateTime } from '../../utils/dateFormat'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 // Static per-page choices are UI config (owned here); the writeup-type options are DB data (#4524).
 const COUNT_OPTIONS = [10, 25, 50, 75, 100, 150, 200, 250, 500]
@@ -24,18 +25,7 @@ const WriteupsByType = () => {
     }
   }, [])
 
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const params = new URLSearchParams({ wutype: initial.wutype, count: initial.count, page: initial.page })
-    let cancelled = false
-    fetch(`/api/writeups_by_type?${params}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [initial])
+  const { data, error } = usePageData('/api/writeups_by_type', initial)
 
   const {
     writeups = [],
@@ -77,7 +67,11 @@ const WriteupsByType = () => {
   const hasPrev  = pageNum > 0
   const hasNext  = countNum > 0 && writeups.length === countNum
 
-  if (loading) {
+  if (error) {
+    return <div className="writeups-by-type"><p className="error-message" role="alert">{error}</p></div>
+  }
+
+  if (!data) {
     return (
       <div className="writeups-by-type">
         <p className="writeups-by-type__empty">Loading writeups...</p>

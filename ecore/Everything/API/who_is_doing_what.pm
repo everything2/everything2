@@ -1,9 +1,8 @@
-package Everything::API::who_is_doing_what;
+use Object::Pad;
 
-use Moose;
+class Everything::API::who_is_doing_what :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -56,7 +55,6 @@ sub list {
     return [$self->HTTP_OK, { success => 1, nodes => \@nodes, days => 0 + $days, node_count => scalar(@nodes) }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

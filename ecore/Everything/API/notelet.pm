@@ -1,9 +1,8 @@
-package Everything::API::notelet;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::notelet :isa(Everything::API) :does(Everything::Roles::Notelet);
 
-with 'Everything::Roles::Notelet';
+use namespace::autoclean;
 
 # A member's own notelet, for the Notelet Editor (#4479). Saving is for signed-in members only; the
 # shared save/castrate/payload logic lives in Everything::Roles::Notelet.
@@ -65,5 +64,4 @@ sub castrate {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

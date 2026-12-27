@@ -198,7 +198,7 @@ AND author_user = $uid
 - Users can only recalculate once (`hasRecalculated` flag)
 - Confirmation checkbox required before execution
 - Gods have override capability for admin purposes
-- `API::xp::recalculate` runs one spend at a time per member (`Everything::API::one_spend_at_a_time`, #4833), so its XP/GP adjustments read fresh balances
+- `API::xp::recalculate` runs one spend at a time per member (the `one_at_a_time` guard in `Everything::Guard`, #4833), so its XP/GP adjustments read fresh balances
 
 ## Current Status
 

@@ -1,6 +1,6 @@
-package Everything::Node::node_forward;
-use Moose;
-extends 'Everything::Node';
+use Object::Pad;
+
+class Everything::Node::node_forward :isa(Everything::Node);
 
 sub created
 {
@@ -10,5 +10,4 @@ sub created
   return;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

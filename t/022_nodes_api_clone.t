@@ -321,7 +321,7 @@ subtest 'Error: invalid node ID' => sub {
 
     # Try to clone non-existent node (should fail)
     # For non-existent nodes, we can't get a node object, so this simulates what happens
-    # when the around modifier tries to get the node and fails
+    # when the guard tries to get the node and fails
     my $node_obj = $APP->node_by_id(999999999);
     # Since node doesn't exist, node_obj will be undef or a null node
     # The _can_action_okay would return UNIMPLEMENTED in this case

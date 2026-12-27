@@ -1,9 +1,9 @@
-package Everything::API::polls;
+use Object::Pad;
 
-use Moose;
+class Everything::API::polls :isa(Everything::API);
+
 use namespace::autoclean;
 use JSON;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -314,6 +314,5 @@ sub delete_poll {
     ];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

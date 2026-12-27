@@ -54,7 +54,7 @@ test('the chat on a phone rests in a hidden tab and catches up after', async ({ 
     await page.clock.install()
     await Promise.all([loginAs(page, 'normaluser20', 'blah'), loginAs(other, 'normaluser22', 'blah')])
     await demo.step(page, 'opens the chat, then goes to another tab for five minutes')
-    await demo.click(page.getByRole('button', { name: /^Chat/ }))
+    await demo.click(page.getByRole('button', { name: /^(\d+\+?\s*)?Chat$/ }))
     await expect(page.locator('.mobile-chat-list')).toBeVisible(wait)
     await expect.poll(() => asked, wait).toBeGreaterThan(0)
     await showTab(false)

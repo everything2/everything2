@@ -1,7 +1,9 @@
-package Everything::API::e2clients;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::e2clients :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 # API for managing e2clients
 # E2clients are API client applications registered by members of the clientdev usergroup
@@ -130,7 +132,6 @@ sub update {
     }];
 }
 
-around ['update'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(update);
 
-__PACKAGE__->meta->make_immutable;
 1;

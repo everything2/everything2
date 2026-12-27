@@ -55,7 +55,7 @@ marks), `preferences/admin` (the editor's own settings), and `nodebackup` (needs
 **Playwright (`tests/e2e/`): 135 spec files.**
 - 42 `waitForTimeout` calls remain (fixed sleeps; replace with `expect(...).toBeVisible()`-style waits).
 - Specs sign in through the UI on every test: 212 logins go through `fixtures/auth.js`
-  (`loginAs*`), and nothing reuses a `storageState`, so login time is paid per test.
+  (`loginAs*`). *(2026-12-27)* They sign in through the API and load one page; recordings (`E2E_DEMO`) use the form.
 - One test skips itself: the costume spec, outside Halloween.
 
 **Cron:** all 22 `Everything::DataStash` generators run in `t/316`. The `iqm-recalc` job is registered in

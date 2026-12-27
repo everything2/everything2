@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * RecentRegistryEntries - Show recent entries across all registries
@@ -10,23 +11,17 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer'
  * Members only: the server sends guests to the login page.
  */
 const RecentRegistryEntries = () => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const { data, error } = usePageData('/api/recent_registry_entries')
 
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/recent_registry_entries', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [])
+  if (error) {
+    return <div className="recent-registry-entries"><p className="error-message" role="alert">{error}</p></div>
+  }
 
-  if (loading) {
+  if (!data) {
     return <div className="recent-registry-entries"><p>Loading...</p></div>
   }
 
-  const { entries = [] } = data || {}
+  const { entries = [] } = data
 
   return (
     <div className="recent-registry-entries">

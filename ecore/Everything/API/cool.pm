@@ -1,7 +1,9 @@
-package Everything::API::cool;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::cool :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 # API endpoints for cool-related actions
 # POST /api/cool/writeup/:id - Award C! to a writeup
@@ -553,7 +555,6 @@ sub bookmark_status
 }
 
 # Spends from the member's own balances: one at a time, from fresh values
-around [qw(award_cool)] => \&Everything::API::one_spend_at_a_time;
+guard one_at_a_time => qw(award_cool);
 
-__PACKAGE__->meta->make_immutable;
 1;

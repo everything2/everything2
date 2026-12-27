@@ -1,6 +1,6 @@
-package Everything::Node::debatecomment;
-use Moose;
-extends 'Everything::Node::document';
+use Object::Pad;
+
+class Everything::Node::debatecomment :isa(Everything::Node::document);
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -48,5 +48,4 @@ sub delete
   return $self->SUPER::delete($user) ? $count + 1 : $count;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -59,6 +59,7 @@ test('writeup order and forbidden users change in place', async ({ browser }) =>
     await page.mouse.move(to.x + 40, to.y + to.height / 2, { steps: 15 })
     await page.mouse.up()
     await expect.poll(listed, { timeout: 10000 }).toEqual(wanted)
+    await page.waitForTimeout(100) // dnd-kit swallows clicks for 50ms after a drop
     await demo.click(page.getByRole('button', { name: 'Save Order' }))
     await expect(page.getByText(/Writeup order updated successfully/)).toBeVisible({ timeout: 10000 })
     expect(await authors(), 'the page behind has it already').toEqual(wanted)

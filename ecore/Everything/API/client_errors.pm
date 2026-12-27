@@ -1,13 +1,13 @@
-package Everything::API::client_errors;
+use Object::Pad;
 
-use Moose;
+class Everything::API::client_errors :isa(Everything::API);
+
 use namespace::autoclean;
 use JSON;
 use Encode qw(decode_utf8);
 use Paws;
 use Try::Tiny;
 use Readonly;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -334,6 +334,5 @@ sub _log_to_cloudwatch {
 
 # Allow guests to report errors (they're the ones most likely to have problems)
 
-__PACKAGE__->meta->make_immutable;
 
 1;

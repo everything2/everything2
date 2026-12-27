@@ -1,7 +1,8 @@
-package Everything::Controller::e2client;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::e2client :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for e2client nodes
 # E2clients are API client applications registered by members of the clientdev usergroup
@@ -102,5 +103,4 @@ sub edit {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

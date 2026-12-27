@@ -1,7 +1,8 @@
-package Everything::Node::draft;
-use Moose;
+use Object::Pad;
+
+class Everything::Node::draft :isa(Everything::Node::writeup);
+
 use POSIX;
-extends 'Everything::Node::writeup';
 
 # Drafts follow their publication status and collaborators (Application::canSeeDraft).
 sub can_read_node
@@ -25,7 +26,7 @@ sub neglected_drafts_reference
 
   foreach my $key (qw|title node_id|)
   {
-    $outdata->{$key} = $self->{NODEDATA}->{$key};
+    $outdata->{$key} = $self->NODEDATA->{$key};
   }
 
   if(defined($self->notes->[0]))
@@ -37,5 +38,4 @@ sub neglected_drafts_reference
   return $outdata;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

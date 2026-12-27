@@ -1,7 +1,8 @@
-package Everything::Controller::mail;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::mail :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for mail nodes
 # Migrated from Everything::Delegation::htmlpage::mail_display_page
@@ -53,5 +54,4 @@ sub display {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

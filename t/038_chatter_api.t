@@ -511,7 +511,7 @@ subtest 'POST /api/chatter/clear endpoint' => sub {
     is($res->[1]->{scope}, 'all', 'scope echoed back');
     is($DB->sqlSelect('count(*)', 'message', 'for_user=0'), 0, 'endpoint cleared chatter');
 
-    # guest is blocked by the unauthorized_if_guest guard before any delete
+    # guest is blocked by the NoGuest guard before any delete
     my $greq = MockRequest->new(
         user => MockUser->new(NODEDATA => {}, is_guest_flag => 1),
         _postdata => { scope => 'all' }

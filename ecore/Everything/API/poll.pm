@@ -1,8 +1,8 @@
-package Everything::API::poll;
+use Object::Pad;
 
-use Moose;
+class Everything::API::poll :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 ## no critic (ProhibitBuiltinHomonyms)
 

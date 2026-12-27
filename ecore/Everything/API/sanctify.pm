@@ -1,7 +1,9 @@
-package Everything::API::sanctify;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::sanctify :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 =head1 Everything::API::sanctify
 
@@ -131,8 +133,7 @@ sub give {
 }
 
 # Spends from the member's own balances: one at a time, from fresh values
-around [qw(give)] => \&Everything::API::one_spend_at_a_time;
+guard one_at_a_time => qw(give);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

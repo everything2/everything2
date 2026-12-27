@@ -1,8 +1,9 @@
-package Everything::API::bouncer;
+use Object::Pad;
 
-use Moose;
+class Everything::API::bouncer :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 =head1 NAME
 
@@ -157,9 +158,8 @@ sub move_users {
     }];
 }
 
-around ['move_users'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(move_users);
 
-__PACKAGE__->meta->make_immutable;
 
 1;
 

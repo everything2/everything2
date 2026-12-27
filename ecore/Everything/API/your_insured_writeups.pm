@@ -1,9 +1,8 @@
-package Everything::API::your_insured_writeups;
+use Object::Pad;
 
-use Moose;
+class Everything::API::your_insured_writeups :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -36,7 +35,6 @@ sub list {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

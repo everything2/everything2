@@ -59,10 +59,7 @@ sub create_mock_request {
     $is_guest //= 0;
 
     my $request = bless {
-        user => bless({
-            NODEDATA => $user,
-            node_id => $user->{node_id},
-        }, 'Everything::Node'),
+        user => $APP->node_by_id($user->{node_id}),
         json_postdata => $json_data,
         is_guest => $is_guest,
     }, 'MockRequest';
@@ -80,28 +77,6 @@ sub create_mock_request {
     *MockRequest::JSON_POSTDATA = sub {
         my $self = shift;
         return $self->{json_postdata};
-    };
-
-    # Add methods to the user object
-    *Everything::Node::NODEDATA = sub {
-        my $self = shift;
-        return $self->{NODEDATA};
-    };
-    *Everything::Node::node_id = sub {
-        my $self = shift;
-        return $self->{node_id};
-    };
-    *Everything::Node::is_guest = sub {
-        my $self = shift;
-        return $self->{NODEDATA}{title} eq 'Guest User' ? 1 : 0;
-    };
-    *Everything::Node::is_admin = sub {
-        my $self = shift;
-        return $APP->isAdmin($self->{NODEDATA});
-    };
-    *Everything::Node::title = sub {
-        my $self = shift;
-        return $self->{NODEDATA}{title};
     };
 
     return $request;

@@ -1,7 +1,8 @@
-package Everything::Controller::writeup;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::writeup :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for writeup nodes
 # Builds React data directly without a Page class intermediary.
@@ -134,5 +135,4 @@ sub xml {
     return [$self->HTTP_OK, $content, {type => 'application/xml'}];
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

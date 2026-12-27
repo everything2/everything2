@@ -1,8 +1,8 @@
-package Everything::API::cool_archive;
+use Object::Pad;
 
-use Moose;
+class Everything::API::cool_archive :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -225,6 +225,5 @@ sub list_writeups {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

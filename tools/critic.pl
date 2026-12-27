@@ -32,7 +32,10 @@ sub critique_file
 {
   my ($file) = @_;
   
-  my $violations = [$critic->critique($file)];
+  # Perl::Critic can't read Object::Pad's class and method (see t/000_application_health.t)
+  open(my $fh, '<', $file) or die "$file: $!";
+  my $pad = (<$fh> // '') eq "use Object::Pad;\n";
+  my $violations = [grep { !$pad || $_->policy !~ /::(?:RequireExplicitPackage|RequireEndWithOne)$/ } $critic->critique($file)];
   if(scalar(@$violations))
   {
     print "$file\n";

@@ -1,7 +1,8 @@
-package Everything::API::systemutilities;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::systemutilities :isa(Everything::API);
+
+use namespace::autoclean;
 
 sub routes
 {

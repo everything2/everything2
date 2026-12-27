@@ -1,7 +1,5 @@
-package Everything::Node::setting;
-use Moose;
-extends 'Everything::Node';
-with 'Everything::Node::helper::setting';
+use Object::Pad;
 
-__PACKAGE__->meta->make_immutable;
+class Everything::Node::setting :isa(Everything::Node) :does(Everything::Node::helper::setting);
+
 1;

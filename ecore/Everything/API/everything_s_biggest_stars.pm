@@ -1,9 +1,8 @@
-package Everything::API::everything_s_biggest_stars;
+use Object::Pad;
 
-use Moose;
+class Everything::API::everything_s_biggest_stars :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -48,7 +47,6 @@ sub list {
     return [$self->HTTP_OK, { success => 1, users => \@users, limit => $limit }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

@@ -1,8 +1,8 @@
-package Everything::Controller::nodelet;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
-with 'Everything::Security::NoGuest';
+class Everything::Controller::nodelet :isa(Everything::Controller) :does(Everything::Security::NoGuest);
+
+use namespace::autoclean;
 
 # Nodelet Controller
 #
@@ -95,5 +95,4 @@ sub display {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

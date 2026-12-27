@@ -1,9 +1,10 @@
-package Everything::Page::universal_message_json_ticker;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
+class Everything::Page::universal_message_json_ticker :isa(Everything::Page);
 
-has 'mimetype' => (default => 'application/json', is => 'ro');
+use namespace::autoclean;
+
+sub mimetype { return 'application/json' }
 
 =head1 NAME
 
@@ -212,7 +213,6 @@ sub parseLinks {
     return Everything::HTML::parseLinks($text);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

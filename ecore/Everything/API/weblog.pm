@@ -1,9 +1,9 @@
-package Everything::API::weblog;
+use Object::Pad;
 
-use Moose;
+class Everything::API::weblog :isa(Everything::API);
+
 use namespace::autoclean;
 use JSON;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -451,7 +451,6 @@ sub remove_entry {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

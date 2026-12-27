@@ -1,6 +1,9 @@
-package Everything::Node::null;
+use Object::Pad;
 
-use Moose;
+class Everything::Node::null;
+
+use Carp ();
+use overload '%{}' => sub { Carp::carp('A missing node was used as a hash'); return {} }, fallback => 1;
 
 sub is_null
 {
@@ -17,5 +20,4 @@ sub title
   return "(no title)"
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

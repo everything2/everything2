@@ -1,7 +1,9 @@
-package Everything::API::nodegroups;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API::nodes';
+class Everything::API::nodegroups :isa(Everything::API::nodes);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 # Nodegroup API - Admin-only group management for generic nodegroups
 #
@@ -10,16 +12,16 @@ extends 'Everything::API::nodes';
 # - Are only editable by admins (no owner concept)
 # - Return full type info for each member (for icon display)
 
-around 'routes' => sub {
-  my ($orig, $self) = @_;
+sub routes {
+  my ($self) = @_;
 
-  my $routes = $self->$orig;
+  my $routes = $self->SUPER::routes;
   $routes->{':id/action/addnode'} = 'addnode(:id)';
   $routes->{':id/action/removenode'} = 'removenode(:id)';
   $routes->{':id/action/reorder'} = 'reorder(:id)';
 
   return $routes;
-};
+}
 
 # Build enhanced member data with type info for icons
 sub _build_enhanced_group
@@ -209,8 +211,7 @@ sub reorder
   }];
 }
 
-around ['addnode', 'removenode'] => \&_group_operation_permissions;
-around ['reorder'] => \&_reorder_permissions;
+guard \&_group_operation_permissions => qw(addnode removenode);
+guard \&_reorder_permissions => qw(reorder);
 
-__PACKAGE__->meta->make_immutable;
 1;

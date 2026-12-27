@@ -1,12 +1,11 @@
-package Everything::API::tests;
+use Object::Pad;
 
-use Moose;
+class Everything::API::tests :isa(Everything::API);
+
 use namespace::autoclean;
 
-extends 'Everything::API';
-
-has 'MINIMUM_VERSION' => (isa => "Int", default => 2, is => "ro");
-has 'CURRENT_VERSION' => (isa => "Int", default => 3, is => "ro");
+sub MINIMUM_VERSION { return 2 }
+sub CURRENT_VERSION { return 3 }
 
 sub routes
 {
@@ -30,6 +29,5 @@ sub get
   }
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 

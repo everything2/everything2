@@ -1,7 +1,8 @@
-package Everything::API::registrations;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::registrations :isa(Everything::API);
+
+use namespace::autoclean;
 
 =head1 NAME
 
@@ -20,9 +21,9 @@ Routes:
 
 =cut
 
-around 'routes' => sub {
-  my ($orig, $self) = @_;
-  my $routes = $self->$orig;
+sub routes {
+  my ($self) = @_;
+  my $routes = $self->SUPER::routes;
 
   $routes->{':id/action/submit'} = 'submit(:id)';
   $routes->{':id/action/delete'} = 'delete_entry(:id)';
@@ -31,7 +32,7 @@ around 'routes' => sub {
   $routes->{':id/entries'} = 'get_entries(:id)';
 
   return $routes;
-};
+}
 
 =head2 get_entries
 
@@ -439,7 +440,6 @@ sub _get_user_entry {
   };
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;
 

@@ -14,7 +14,7 @@ use Everything::API::weblogmenu;
 use MockRequest;
 
 # Everything::API::weblogmenu -- POST /api/weblogmenu/update toggles weblog-menu VARS.
-# Tests the guest gate (unauthorized_if_guest modifier) and request-data validation.
+# Tests the guest gate (the NoGuest guard) and request-data validation.
 # The valid-data path writes VARS via set_vars, so it is intentionally not exercised
 # here (the invalid-data branch returns before any VARS access).
 
@@ -29,7 +29,7 @@ ok($api, 'Created weblogmenu API instance');
 is_deeply($api->routes, { '/' => 'settings', 'update' => 'update_settings' }, 'routes: the settings, and update -> update_settings');
 
 #############################################################################
-# Guest -> 401 (unauthorized_if_guest 'around')
+# Guest -> 401 (the NoGuest guard)
 #############################################################################
 
 my $guest = MockRequest->new(is_guest_flag => 1);

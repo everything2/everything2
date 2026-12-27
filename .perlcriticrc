@@ -2,3 +2,10 @@ exclude = ProhibitEmptyQuotes ProhibitManyArgs Capitalization ProhibitUnlessBloc
 
 [Subroutines::ProhibitUnusedPrivateSubroutines]
 allow_name_regex = _build_\w+
+
+# These turn on strict and warnings
+[TestingAndDebugging::RequireUseStrict]
+equivalent_modules = Object::Pad
+
+[TestingAndDebugging::RequireUseWarnings]
+equivalent_modules = Object::Pad

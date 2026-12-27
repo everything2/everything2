@@ -101,7 +101,7 @@ The Node version is pinned in `/.nvmrc`. CodeBuild, the Docker image, and `devbu
 Follow the [Coding Standards](coding-standards.md):
 - Use prepared statements for all SQL queries (prevent injection)
 - Use `$ref->{key}` not `$$ref{key}` (Perl Best Practices)
-- Use Moose for new OOP code
+- APIs, pages, controllers and nodes are Object::Pad classes, most of the rest Moose; a subclass follows its parent
 - Run `perlcritic` before committing
 
 ### More than one dev site at once
@@ -194,7 +194,7 @@ The database container automatically runs `qareload.pl` to load nodepack and see
 
 ### Backend
 - **Perl** on **Starman/PSGI** (`app.psgi`); **Apache (mpm_event)** runs as a reverse proxy only — mod_perl is gone
-- **Moose** - OOP framework for `ecore/Everything/*`
+- **Object::Pad** and **Moose** - OOP frameworks for `ecore/Everything/*` (moving from Moose to Object::Pad)
 - **MySQL 8.4** - Primary database
 
 ### Frontend

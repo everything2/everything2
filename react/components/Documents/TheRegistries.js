@@ -1,6 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect } from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
+
+const emptyFromUrl = () => urlParams().flag('include_empty')
 
 /**
  * TheRegistries - List all registries by most recent entry
@@ -11,34 +14,20 @@ import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
  * window.location assignment). Members only: the server sends guests to the login page.
  */
 const TheRegistries = () => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [showEmpty, setShowEmpty] = useState(emptyFromUrl)
+  const { data, error } = usePageData('/api/the_registries', { include_empty: showEmpty })
 
-  const load = useCallback((includeEmpty, { push } = {}) => {
-    setLoading(true)
-    const params = new URLSearchParams()
-    if (includeEmpty) params.set('include_empty', '1')
-    if (push) pushParams({ include_empty: Boolean(includeEmpty) })
-    fetch(`/api/the_registries?${params}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => setData(j))
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [])
+  useEffect(() => onUrlChange(() => setShowEmpty(emptyFromUrl())), [])
 
-  useEffect(() => {
-    const readEmpty = () => urlParams().flag('include_empty')
-    load(readEmpty())
-    return onUrlChange(() => load(readEmpty()))
-  }, [load])
+  if (error) {
+    return <div className="the-registries"><p className="error-message" role="alert">{error}</p></div>
+  }
 
-  if (loading && !data) {
+  if (!data) {
     return <div className="the-registries"><p>Loading...</p></div>
   }
 
-  const { registries = [], count, include_empty } = data || {}
-
-  const showEmpty = Boolean(include_empty)
+  const { registries = [], count } = data
 
   return (
     <div className="the-registries">
@@ -51,7 +40,7 @@ const TheRegistries = () => {
           <input
             type="checkbox"
             checked={showEmpty}
-            onChange={() => load(!showEmpty, { push: true })}
+            onChange={() => { pushParams({ include_empty: !showEmpty }); setShowEmpty(!showEmpty) }}
             className="the-registries__toggle-input"
           />
           <span className="the-registries__toggle-text">Include empty registries</span>

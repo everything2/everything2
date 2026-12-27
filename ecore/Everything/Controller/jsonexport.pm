@@ -1,7 +1,8 @@
-package Everything::Controller::jsonexport;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::jsonexport :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 =head1 NAME
 
@@ -64,7 +65,6 @@ sub display
   return $page->display($REQUEST, $node);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

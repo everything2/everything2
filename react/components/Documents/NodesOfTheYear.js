@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import LinkNode from '../LinkNode'
 import { formatShortDate } from '../../utils/dateFormat'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Nodes of the Year - Best writeups by year
@@ -22,29 +23,13 @@ const NodesOfTheYear = () => {
     }
   }, [])
 
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const params = new URLSearchParams({ wutype: initial.wutype, count: initial.count, orderby: initial.orderby })
-    if (initial.year) params.set('year', initial.year)
-    let cancelled = false
-    fetch(`/api/nodes_of_the_year?${params}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => {
-        if (cancelled) return
-        setData(j)
-        setLoading(false)
-        // If the URL omitted year, reflect the API's default (last year) in the form field.
-        if (!initial.year && j && j.year) setYear(j.year)
-      })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [initial])
+  const { data, error } = usePageData('/api/nodes_of_the_year', initial)
 
   const { writeup_types = [], writeups = [] } = data || {}
 
-  const [year, setYear] = useState(initial.year || 2014)
+  // Without a year in the address, the one the answer is for
+  const [chosenYear, setYear] = useState(initial.year)
+  const year = chosenYear || data?.year || 2014
   const [wutype, setWutype] = useState(initial.wutype || 0)
   const [count, setCount] = useState(initial.count || 50)
   const [orderby, setOrderby] = useState(initial.orderby || 'cooled DESC,reputation DESC')
@@ -65,7 +50,11 @@ const NodesOfTheYear = () => {
 
   const countOptions = [15, 25, 50, 75, 100, 150, 200, 250, 500]
 
-  if (loading) {
+  if (error) {
+    return <div className="nodes-of-year"><p className="error-message" role="alert">{error}</p></div>
+  }
+
+  if (!data) {
     return (
       <div className="nodes-of-year">
         <p className="nodes-of-year__empty-state">Loading writeups...</p>

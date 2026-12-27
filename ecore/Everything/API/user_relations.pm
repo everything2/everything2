@@ -1,9 +1,8 @@
-package Everything::API::user_relations;
+use Object::Pad;
 
-use Moose;
+class Everything::API::user_relations :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -40,7 +39,6 @@ sub list {
     return [$self->HTTP_OK, { success => 1, %answer }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

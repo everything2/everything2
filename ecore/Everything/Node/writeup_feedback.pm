@@ -1,6 +1,5 @@
-package Everything::Node::writeup_feedback;
-use Moose;
-extends 'Everything::Node';
+use Object::Pad;
 
-__PACKAGE__->meta->make_immutable;
+class Everything::Node::writeup_feedback :isa(Everything::Node);
+
 1;

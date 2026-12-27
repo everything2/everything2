@@ -1,8 +1,8 @@
-package Everything::Controller::maintenance;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
-with 'Everything::Security::StaffOrDeveloper';
+class Everything::Controller::maintenance :isa(Everything::Controller) :does(Everything::Security::StaffOrDeveloper);
+
+use namespace::autoclean;
 
 # Maintenance Controller
 #
@@ -113,5 +113,4 @@ sub _is_delegated
   return Everything::Delegation::maintenance->can($sub_name) ? 1 : 0;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * RegistryInformation - Show the current user's own registry entries
@@ -9,23 +10,17 @@ import RegistryFooter from '../shared/RegistryFooter'
  * Members only: the server sends guests to the login page.
  */
 const RegistryInformation = () => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const { data, error } = usePageData('/api/registry_information')
 
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/registry_information', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [])
+  if (error) {
+    return <div className="registry-info"><p className="error-message" role="alert">{error}</p></div>
+  }
 
-  if (loading) {
+  if (!data) {
     return <div className="registry-info"><p>Loading...</p></div>
   }
 
-  const { entries = [], has_entries } = data || {}
+  const { entries = [], has_entries } = data
 
   return (
     <div className="registry-info">

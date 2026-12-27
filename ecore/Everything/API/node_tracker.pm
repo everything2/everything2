@@ -1,9 +1,8 @@
-package Everything::API::node_tracker;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::node_tracker :isa(Everything::API) :does(Everything::Roles::NodeTrackerStats);
 
-with 'Everything::Roles::NodeTrackerStats';
+use namespace::autoclean;
 
 # POST /api/node_tracker/update -- logged-in self-service (#4458, Refs #4298). Saves the
 # requesting user's current writing-stats snapshot as the new baseline and returns the
@@ -41,6 +40,5 @@ sub update_stats {
     return [$self->HTTP_OK, {success => 1, %$data}];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

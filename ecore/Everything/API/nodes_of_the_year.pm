@@ -1,9 +1,8 @@
-package Everything::API::nodes_of_the_year;
+use Object::Pad;
 
-use Moose;
+class Everything::API::nodes_of_the_year :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -96,7 +95,6 @@ sub list {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

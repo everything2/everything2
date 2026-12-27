@@ -1,9 +1,10 @@
-package Everything::Page::nothing_found;
+use Object::Pad;
 
-use Moose;
+class Everything::Page::nothing_found :isa(Everything::Page);
+
+use namespace::autoclean;
 use Readonly;
 use List::Util qw(shuffle);
-extends 'Everything::Page';
 
 =head1 NAME
 
@@ -136,7 +137,6 @@ sub buildReactData {
     };
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

@@ -1,6 +1,6 @@
-package Everything::Node::room;
-use Moose;
-extends 'Everything::Node';
+use Object::Pad;
+
+class Everything::Node::room :isa(Everything::Node);
 
 # Rooms belong to the admins, whoever makes them
 sub created
@@ -9,5 +9,4 @@ sub created
   return $self->give_to('gods');
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

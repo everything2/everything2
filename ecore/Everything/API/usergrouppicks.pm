@@ -1,7 +1,8 @@
-package Everything::API::usergrouppicks;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::usergrouppicks :isa(Everything::API);
+
+use namespace::autoclean;
 
 =head1 NAME
 
@@ -129,6 +130,5 @@ sub unlink_node {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

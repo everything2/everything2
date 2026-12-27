@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { formatShortDate } from '../../utils/dateFormat';
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
+import { usePageData } from '../../hooks/usePageData';
 
 const FILTER_KEYS = ['filter_user', 'filter_nodetype', 'edd_limit'];
 
@@ -18,37 +19,27 @@ const readFilters = () => {
  * of POSTing the page. Members only: the server sends guests to the login page.
  */
 const EverythingDocumentDirectory = ({ e2, user }) => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [shown, setShown] = useState(readFilters); // the filters of the list on the page
+  const { data, error, reload } = usePageData('/api/everything_document_directory', shown);
   const [sortOrder, setSortOrder] = useState('0');
-  const [filterUsername, setFilterUsername] = useState('');
-  const [filterNodetype, setFilterNodetype] = useState('');
+  const [filterUsername, setFilterUsername] = useState(shown.filter_user);
+  const [filterNodetype, setFilterNodetype] = useState(shown.filter_nodetype);
 
-  const load = useCallback((params, { push } = {}) => {
-    setLoading(true);
-    const qs = new URLSearchParams();
-    FILTER_KEYS.forEach((k) => { if (params[k]) qs.set(k, params[k]); });
-    if (push) pushParams(Object.fromEntries(FILTER_KEYS.map((k) => [k, params[k]])));
-    return fetch(`/api/everything_document_directory?${qs}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => {
-        setData(j);
-        // Sort lives in the viewer's stored pref, so it comes back from the server.
-        if (j && j.current_sort) setSortOrder(j.current_sort);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+  // The sort order is one of the member's settings, so it comes with the answer
+  useEffect(() => { if (data?.current_sort) setSortOrder(data.current_sort); }, [data]);
 
-  useEffect(() => {
-    const apply = (p) => {
-      setFilterUsername(p.filter_user);
-      setFilterNodetype(p.filter_nodetype);
-      load(p);
-    };
-    apply(readFilters());
-    return onUrlChange(() => apply(readFilters()));
-  }, [load]);
+  useEffect(() => onUrlChange(() => {
+    const filters = readFilters();
+    setFilterUsername(filters.filter_user);
+    setFilterNodetype(filters.filter_nodetype);
+    setShown(filters);
+  }), []);
+
+  const show = (filters) => {
+    pushParams(filters);
+    setShown(filters);
+    reload(); // the sort order may be all that changed
+  };
 
   const {
     documents = [],
@@ -85,14 +76,11 @@ const EverythingDocumentDirectory = ({ e2, user }) => {
     } catch (err) {
       // best-effort: still show the requested view even if the pref didn't save
     }
-    load({ filter_user: filterUsername, filter_nodetype: filterNodetype, edd_limit: '' }, { push: true });
+    show({ filter_user: filterUsername, filter_nodetype: filterNodetype, edd_limit: '' });
   };
 
   const handleShowAll = () => {
-    load(
-      { filter_user: filterUsername, filter_nodetype: filterNodetype, edd_limit: String(total_count) },
-      { push: true }
-    );
+    show({ filter_user: filterUsername, filter_nodetype: filterNodetype, edd_limit: String(total_count) });
   };
 
   // Format timestamp to readable date
@@ -106,7 +94,11 @@ const EverythingDocumentDirectory = ({ e2, user }) => {
   const showNodeId = is_developer || isAdmin;
   const showListNodesLink = is_developer || isEditor;
 
-  if (loading && !data) {
+  if (error) {
+    return <div className="doc-directory"><p className="error-message" role="alert">{error}</p></div>;
+  }
+
+  if (!data) {
     return <div className="doc-directory"><p>Loading...</p></div>;
   }
 

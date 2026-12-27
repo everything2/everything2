@@ -1,8 +1,8 @@
-package Everything::API::bad_spellings_listing;
+use Object::Pad;
 
-use Moose;
+class Everything::API::bad_spellings_listing :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -43,7 +43,6 @@ sub show {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 
 1;
 

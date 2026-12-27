@@ -1,7 +1,9 @@
-package Everything::API::collaborations;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::collaborations :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -345,7 +347,6 @@ sub delete {
     return [$self->HTTP_OK, {success => 1, deleted => $node_id, message => 'Collaboration deleted'}];
 }
 
-around ['save', 'unlock', 'addmember', 'removemember', 'delete'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(save unlock addmember removemember delete);
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,7 +1,8 @@
-package Everything::Controller::superdocnolinks;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller::superdoc';
+class Everything::Controller::superdocnolinks :isa(Everything::Controller::superdoc);
+
+use namespace::autoclean;
 
 # Superdocnolinks Controller
 #
@@ -12,5 +13,4 @@ extends 'Everything::Controller::superdoc';
 # Since superdocnolinks inherits from superdoc in the nodetype hierarchy,
 # it makes sense that its controller also inherits from the superdoc controller.
 
-__PACKAGE__->meta->make_immutable();
 1;

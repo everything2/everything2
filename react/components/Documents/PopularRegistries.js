@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * PopularRegistries - Show most popular registries by submission count
@@ -8,23 +9,17 @@ import RegistryFooter from '../shared/RegistryFooter'
  * Fetch-driven (#4550): the Page is a pure gate; this fetches GET /api/popular_registries.
  */
 const PopularRegistries = () => {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const { data, error } = usePageData('/api/popular_registries')
 
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/popular_registries', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [])
+  if (error) {
+    return <div className="popular-registries"><p className="error-message" role="alert">{error}</p></div>
+  }
 
-  if (loading) {
+  if (!data) {
     return <div className="popular-registries"><p>Loading...</p></div>
   }
 
-  const { registries = [], limit = 25 } = data || {}
+  const { registries = [], limit = 25 } = data
 
   return (
     <div className="popular-registries">

@@ -1,12 +1,14 @@
-package Everything::API::signup;
+use Object::Pad;
+
+class Everything::API::signup :isa(Everything::API);
+
+use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
 
-use Moose;
 use utf8;
 use JSON;
 use LWP::UserAgent;
 use Encode qw(decode_utf8);
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -61,16 +63,10 @@ Error codes:
 
 =cut
 
-has 'seclog_user' => (
-  is => 'ro',
-  lazy => 1,
-  default => sub {
-    my $self = shift;
-    return $self->APP->node_by_name('Virgil', 'user');
-  }
-);
+# Who the security log says did it
+sub seclog_user { my ($self) = @_; return $self->APP->node_by_name('Virgil', 'user') }
 
-has 'valid_for_days' => (is => 'ro', default => 10);
+sub valid_for_days { return 10 }
 
 sub route {
   my ($self, $REQUEST, $extra) = @_;
@@ -442,6 +438,5 @@ sub _verify_recaptcha_enterprise {
   };
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

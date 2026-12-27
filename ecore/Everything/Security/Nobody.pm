@@ -1,13 +1,13 @@
-package Everything::Security::Nobody;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Security::Nobody;
 
 use Everything::PermissionResult::PermissionDenied;
 
 # Turns everyone away. A pure gate gets this when its security role isn't one we know.
-sub check_permission
+method check_permission
 {
-  my ($self, $REQUEST, $node) = @_;
+  my ($REQUEST, $node) = @_;
   return Everything::PermissionResult::PermissionDenied->new;
 }
 

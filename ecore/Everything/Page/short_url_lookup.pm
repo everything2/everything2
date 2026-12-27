@@ -1,7 +1,8 @@
-package Everything::Page::short_url_lookup;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
+class Everything::Page::short_url_lookup :isa(Everything::Page);
+
+use namespace::autoclean;
 
 =head1 Everything::Page::short_url_lookup
 
@@ -75,6 +76,5 @@ sub buildReactData {
     return {};
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

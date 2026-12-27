@@ -1,9 +1,10 @@
-package Everything::API::notifications;
+use Object::Pad;
 
-use Moose;
+class Everything::API::notifications :isa(Everything::API);
+
 use namespace::autoclean;
 use JSON ();
-extends 'Everything::API';
+use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -118,7 +119,6 @@ sub dismiss
   }];
 }
 
-around ['get_all', 'dismiss'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(get_all dismiss);
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,11 +1,12 @@
-package Everything::Page::cool_archive_atom_feed;
+use Object::Pad;
 
-use Moose;
+class Everything::Page::cool_archive_atom_feed :isa(Everything::Page);
+
+use namespace::autoclean;
 use utf8;
 
-extends 'Everything::Page';
 
-has 'mimetype' => (default => 'application/atom+xml', is => 'ro');
+sub mimetype { return 'application/atom+xml' }
 
 =head1 NAME
 
@@ -108,7 +109,6 @@ sub display {
     return [$self->HTTP_OK, $str, {type => $self->mimetype}];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

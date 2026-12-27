@@ -1,31 +1,17 @@
-package Everything::Security::StaffOrDeveloper;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Security::StaffOrDeveloper;
 
+use Everything::Security ();
 use Everything::PermissionResult::OK;
 use Everything::PermissionResult::PermissionDenied;
 
 # Allows access to editors, developers, and admins
 # Used for maintenance nodes and other system pages
-sub check_permission
+method check_permission
 {
-  my ($self, $REQUEST, $node) = @_;
-
-  my $user = $REQUEST->user;
-
-  # Allow editors (staff) - includes admins via is_editor check
-  if($user->is_editor)
-  {
-    return Everything::PermissionResult::OK->new;
-  }
-
-  # Allow developers (edev group)
-  if($user->is_developer)
-  {
-    return Everything::PermissionResult::OK->new;
-  }
-
-  # Deny everyone else
+  my ($REQUEST, $node) = @_;
+  return Everything::PermissionResult::OK->new if Everything::Security::lets_in('StaffOrDeveloper', $REQUEST->user);
   return Everything::PermissionResult::PermissionDenied->new;
 }
 

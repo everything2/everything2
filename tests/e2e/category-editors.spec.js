@@ -64,6 +64,7 @@ test('an editor edits any category, and only editors edit a public one', async (
     const saved = editor.page.waitForResponse((r) => r.url().includes('/api/category/update'), { timeout: 10000 })
     await demo.click(editor.page.getByRole('button', { name: 'Save Description' }))
     expect((await (await saved).json()).success, 'the edit is accepted').toBeTruthy()
+    await editor.page.waitForURL(`**/node/${own}`, { timeout: 10000 }) // it goes back there a moment later
 
     await demo.step(member.page, 'reloads their category')
     await member.page.reload()

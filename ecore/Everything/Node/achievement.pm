@@ -1,6 +1,5 @@
-package Everything::Node::achievement;
-use Moose;
-extends 'Everything::Node';
+use Object::Pad;
 
-__PACKAGE__->meta->make_immutable;
+class Everything::Node::achievement :isa(Everything::Node);
+
 1;

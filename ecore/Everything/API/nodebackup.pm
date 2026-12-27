@@ -1,7 +1,8 @@
-package Everything::API::nodebackup;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::nodebackup :isa(Everything::API);
+
+use namespace::autoclean;
 
 # IO::Compress::Zip is required lazily in create_backup (below), not here: it is
 # only needed when a user actually backs up a node, and it transitively pulls in
@@ -200,6 +201,5 @@ sub backup_filename {
     return join('.', $clean_user, $format_label, $APP->random_hex(16), $date, 'zip');
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

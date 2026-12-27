@@ -1,10 +1,10 @@
-package Everything::Form::username;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Form::username;
 
-sub validate_username
+method validate_username
 {
-  my ($self, $REQUEST,$form_field) = @_;
+  my ($REQUEST, $form_field) = @_;
 
   $form_field = "username" unless defined($form_field);
 

@@ -1,9 +1,8 @@
-package Everything::API::create_a_registry;
+use Object::Pad;
 
-use Moose;
+class Everything::API::create_a_registry :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -110,7 +109,6 @@ sub create_registry {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

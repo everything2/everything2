@@ -1,20 +1,19 @@
-package Everything::Node::document;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Node';
+class Everything::Node::document :isa(Everything::Node);
 
-override 'json_display' => sub
+sub json_display
 {
   my ($self) = @_;
 
-  my $values = super();
+  my $values = $self->SUPER::json_display();
   if(defined($self->doctext))
   {
       $values->{doctext} = $self->doctext;
   }
 
   return $values;
-};
+}
 
 sub doctext
 {
@@ -37,5 +36,4 @@ sub field_whitelist
   return ["doctext"];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

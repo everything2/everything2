@@ -1,7 +1,8 @@
-package Everything::Node::debate;
-use Moose;
+use Object::Pad;
+
+class Everything::Node::debate :isa(Everything::Node::debatecomment);
+
 # A debate is the root of a discussion and follows the same access rule as its comments.
-extends 'Everything::Node::debatecomment';
 
 # A discussion is its own first comment; the listing groups by this
 sub created
@@ -14,5 +15,4 @@ sub created
   return;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

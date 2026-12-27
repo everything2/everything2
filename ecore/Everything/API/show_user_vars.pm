@@ -1,9 +1,8 @@
-package Everything::API::show_user_vars;
+use Object::Pad;
 
-use Moose;
+class Everything::API::show_user_vars :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -64,7 +63,6 @@ sub show {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

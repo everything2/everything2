@@ -1,10 +1,11 @@
-package Everything::API::poll_creator;
+use Object::Pad;
 
-use Moose;
+class Everything::API::poll_creator :isa(Everything::API);
+
 use namespace::autoclean;
 use JSON;
 use Encode qw(decode_utf8);
-extends 'Everything::API';
+use Everything::Guard;
 
 =head1 NAME
 
@@ -163,8 +164,7 @@ sub create_poll {
     }];
 }
 
-around ['create_poll'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(create_poll);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

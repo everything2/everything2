@@ -1,7 +1,8 @@
-package Everything::Controller::user;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::user :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 ## no critic (ProhibitConstantPragma)
 use constant SECONDS_PER_YEAR => 365 * 24 * 60 * 60;
@@ -369,5 +370,4 @@ sub editvars {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

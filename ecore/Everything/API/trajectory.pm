@@ -1,9 +1,8 @@
-package Everything::API::trajectory;
+use Object::Pad;
 
-use Moose;
+class Everything::API::trajectory :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 Everything::API::trajectory
 
@@ -122,6 +121,5 @@ sub _by_month
     return { map { $_->[0] => $_->[1] } @{ $csr->fetchall_arrayref } };
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

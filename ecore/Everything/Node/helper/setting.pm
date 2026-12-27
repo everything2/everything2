@@ -1,19 +1,20 @@
-package Everything::Node::helper::setting;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Node::helper::setting;
 
-has 'VARS' => ('is' => 'ro', 'isa' => 'HashRef', 'lazy' => 1, 'builder' => '_build_VARS', 'clearer' => 'clear_VARS');
+field $vars;
+method VARS { return $vars //= $self->_build_VARS }
+method clear_VARS { undef $vars; return }
 
-sub _build_VARS
+method _build_VARS
 {
-  my ($self) = @_;
   return $self->APP->getVars($self->NODEDATA); 
 }
 
-sub set_vars
+method set_vars
 {
-  my ($self, $vars) = @_;
-  return Everything::setVars($self->NODEDATA, $vars);
+  my ($new) = @_;
+  return Everything::setVars($self->NODEDATA, $new);
 }
 
 1;

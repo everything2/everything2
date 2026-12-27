@@ -1,24 +1,20 @@
-package Everything::API::writeups;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API::nodes';
+class Everything::API::writeups :isa(Everything::API::nodes);
+
+use namespace::autoclean;
 
 # Writeups are made by publishing a draft (POST /api/drafts/:id/publish), never created here
-has 'CREATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 0);
+sub CREATE_ALLOWED { return 0 }
 
 # Authors and editors edit writeups in place (InlineWriteupEditor)
-has 'UPDATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 1);
+sub UPDATE_ALLOWED { return 1 }
 
 # Gate in-place writeuptype changes (issue #4224) before the inherited
-# permission wrapper + generic field whitelist run. This only adds the
+# permission guard + generic field whitelist run. This only adds the
 # editor-only restriction on 'definition'/'lede'; author/editor edit permission
-# is still enforced by the parent's `around 'update' => _can_update_okay`.
-#
-# It MUST be an `around`, not a plain `sub update` override: a subclass method
-# would shadow the parent's wrapped method and silently drop that permission
-# check. As the most-derived modifier this runs first, sees the raw ($REQUEST,
-# $id) route args, and on success delegates straight through to the permission
-# wrapper via $orig.
+# is still enforced by the parent's guard on `update`, which SUPER::update goes
+# through, so every way out of here that saves has to go through it.
 #
 # We pass the writeup's *current* type so a non-editor who already owns a
 # restricted-type writeup can keep it while editing the body, and never gets
@@ -28,13 +24,14 @@ has 'UPDATE_ALLOWED' => (is => 'ro', isa => 'Int', default => 1);
 # On a successful *type change* we also rewrite the writeup's own node title to
 # keep the "<e2node title> (<writeuptype>)" convention. That title is
 # convention-only -- all links and navigation key off the parent e2node -- so
-# rewriting it is safe and touches no permalinks. Done after $orig (which holds
-# the permission check + the doctext/wrtype write) as a second small update.
-around 'update' => sub
+# rewriting it is safe and touches no permalinks. Done after the save in
+# Everything::API::nodes (which holds the permission check + the doctext/wrtype
+# write) as a second small update.
+sub update
 {
-  my ($orig, $self, $REQUEST, $id) = @_;
+  my ($self, $REQUEST, $id) = @_;
 
-  return $self->$orig($REQUEST, $id) if $REQUEST->user->is_guest;   # refused there
+  return $self->SUPER::update($REQUEST, $id) if $REQUEST->user->is_guest;   # refused there
 
   my $postdata = $REQUEST->JSON_POSTDATA;
   my ($new_writeuptype, $type_is_changing);
@@ -100,7 +97,7 @@ around 'update' => sub
     }
   }
 
-  my $result = $self->$orig($REQUEST, $id);
+  my $result = $self->SUPER::update($REQUEST, $id);
 
   if($just_blanked and ref($result) eq "ARRAY" and $result->[0] == $self->HTTP_OK
      and ref($result->[1]) eq "HASH" and $result->[1]->{node_id})
@@ -129,7 +126,7 @@ around 'update' => sub
   }
 
   return $result;
-};
+}
 
 sub _unpublish_blanked
 {
@@ -152,5 +149,4 @@ sub _unpublish_blanked
     message => "A writeup can't be empty, so this one is back in drafts, with the text it had."}];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -94,7 +94,7 @@ my $guest_request = MockRequest->new(
     };
 }
 
-# Note: unauthorized_if_guest wrapper returns 401 UNAUTHORIZED with no body
+# Note: the NoGuest guard returns 401 UNAUTHORIZED with no body
 my $result = $api->create($guest_request);
 is($result->[0], $api->HTTP_UNAUTHORIZED, "Guest create returns 401");
 

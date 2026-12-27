@@ -1,9 +1,8 @@
-package Everything::API::node_parameter;
+use Object::Pad;
 
-use Moose;
+class Everything::API::node_parameter :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
-
 use Encode qw(decode_utf8);
 use JSON;
 use Everything::SecurityLog qw(:events);
@@ -251,7 +250,6 @@ sub delete_param {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;
 

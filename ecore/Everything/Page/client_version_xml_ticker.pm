@@ -1,10 +1,10 @@
-package Everything::Page::client_version_xml_ticker;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Page';
-with 'Everything::XMLTicker';
+class Everything::Page::client_version_xml_ticker :isa(Everything::Page) :does(Everything::XMLTicker);
 
-has 'mimetype' => (default => 'application/xml', is => 'ro');
+use namespace::autoclean;
+
+sub mimetype { return 'application/xml' }
 
 =head1 NAME
 
@@ -50,7 +50,6 @@ sub generate_xml {
     return $self->xml_header() . $XG->clientregistry(@clients);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

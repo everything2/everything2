@@ -1,9 +1,8 @@
-package Everything::API::everything_publication_directory;
+use Object::Pad;
 
-use Moose;
+class Everything::API::everything_publication_directory :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -100,7 +99,6 @@ sub list {
     return [$self->HTTP_OK, { success => 1, debates => \@debates }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

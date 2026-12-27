@@ -1,8 +1,9 @@
-package Everything::API::personallinks;
+use Object::Pad;
 
-use Moose;
+class Everything::API::personallinks :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -248,7 +249,6 @@ sub delete_link
 }
 
 # Require logged-in users (no guests)
-around ['get_personal_links', 'update_personal_links', 'add_current_node', 'delete_link'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(get_personal_links update_personal_links add_current_node delete_link);
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,13 +1,11 @@
-package Everything::Node::usergroup;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Node::document';
-with 'Everything::Node::helper::group';
+class Everything::Node::usergroup :isa(Everything::Node::document) :does(Everything::Node::helper::group);
 
-override 'json_display' => sub
+sub json_display
 {
   my ($self) = @_;
-  my $values = super();
+  my $values = $self->SUPER::json_display();
 
   my $group = [];
 
@@ -22,7 +20,7 @@ override 'json_display' => sub
   }
 
   return $values;
-};
+}
 
 
 sub deliver_message
@@ -101,5 +99,4 @@ sub deliver_message
 }
 
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,9 +1,8 @@
-package Everything::API::who_killed_what;
+use Object::Pad;
 
-use Moose;
+class Everything::API::who_killed_what :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -96,7 +95,6 @@ sub list {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

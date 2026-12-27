@@ -1,9 +1,8 @@
-package Everything::API::historical_iron_noder_stats;
+use Object::Pad;
 
-use Moose;
+class Everything::API::historical_iron_noder_stats :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -276,7 +275,6 @@ sub _get_available_years {
     return @years;
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

@@ -1,10 +1,8 @@
-package Everything::Node::stylesheet;
-use Moose;
+use Object::Pad;
 
-extends 'Everything::Node';
-with 'Everything::Node::helper::s3';
+class Everything::Node::stylesheet :isa(Everything::Node) :does(Everything::Node::helper::s3);
 
-has 'media_extension' => (isa => 'Str', is => 'ro', default => 'css');
+sub media_extension { return 'css' }
 
 # Stylesheets that aren't themes a member can use: the parts every page has, and two nodes that
 # never got a CSS file (#4672)
@@ -28,5 +26,4 @@ sub supported
   return $self->APP->getParameter($self->NODEDATA, "supported_sheet");
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

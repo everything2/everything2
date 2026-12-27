@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import LinkNode from '../LinkNode';
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * Editor Endorsements - Shows nodes endorsed (cooled) by editors.
@@ -14,48 +15,34 @@ import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
 const editorFromUrl = () => urlParams().text('editor').replace(/[^\d]/g, '');
 
 const EditorEndorsements = () => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // The one picked in the form, and the one whose endorsements are asked for
   const [selectedEditorId, setSelectedEditorId] = useState(editorFromUrl);
+  const [shown, setShown] = useState(editorFromUrl);
+  const { data, error } = usePageData('/api/editor_endorsements', { editor: shown });
 
-  // Fetch the endorsements for an editor id (empty = just the picker) and update
-  // state. When `push` is set, reflect the selection in the URL (pushState) so it's
-  // shareable and back/forward work -- without reloading the page.
-  const load = useCallback((editorId, { push } = {}) => {
-    const params = new URLSearchParams();
-    if (editorId) params.set('editor', editorId);
-
-    if (push) pushParams({ editor: editorId });
-
-    setLoading(true);
-    return fetch(`/api/editor_endorsements?${params}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { setData(j); setLoading(false); })
-      .catch(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    load(editorFromUrl());
-    return onUrlChange(() => {
-      const id = editorFromUrl();
-      setSelectedEditorId(id);
-      load(id);
-    });
-  }, [load]);
+  useEffect(() => onUrlChange(() => {
+    const id = editorFromUrl();
+    setSelectedEditorId(id);
+    setShown(id);
+  }), []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (selectedEditorId) {
-      load(selectedEditorId, { push: true });
+      pushParams({ editor: selectedEditorId });
+      setShown(selectedEditorId);
     }
   };
 
-  // First paint only: keep the current view during later refetches to avoid a flash.
-  if (loading && !data) {
+  if (error) {
+    return <div className="editor-endorsements"><p className="error-message" role="alert">{error}</p></div>;
+  }
+
+  if (!data) {
     return <div className="editor-endorsements"><p>Loading...</p></div>;
   }
 
-  const { editors = [], selected_editor, endorsements = [] } = data || {};
+  const { editors = [], selected_editor, endorsements = [] } = data;
 
   return (
     <div className="editor-endorsements">

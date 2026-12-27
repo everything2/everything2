@@ -138,7 +138,7 @@ subtest 'Change room - Unauthorized guest user' => sub {
   my $result = $api->change_room($mock_request);
 
   is($result->[0], 401, 'Returns 401 Unauthorized');
-  ok(!defined($result->[1]), 'Returns no data (handled by around modifier)');
+  ok(!defined($result->[1]), 'Returns no data (from the NoGuest guard)');
 };
 
 # Test 2: Change room - Success
@@ -261,7 +261,7 @@ subtest 'Set cloaked - Unauthorized guest user' => sub {
   my $result = $api->set_cloaked($mock_request);
 
   is($result->[0], 401, 'Returns 401 Unauthorized');
-  ok(!defined($result->[1]), 'Returns no data (handled by around modifier)');
+  ok(!defined($result->[1]), 'Returns no data (from the NoGuest guard)');
 };
 
 # Test 7: Set cloaked - Success (cloak)
@@ -359,7 +359,7 @@ subtest 'Create room - Unauthorized guest user' => sub {
   my $result = $api->create_room($mock_request);
 
   is($result->[0], 401, 'Returns 401 Unauthorized');
-  ok(!defined($result->[1]), 'Returns no data (handled by around modifier)');
+  ok(!defined($result->[1]), 'Returns no data (from the NoGuest guard)');
 };
 
 # Test 11: Create room - Success

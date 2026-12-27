@@ -1,8 +1,8 @@
-package Everything::API::everything_finger;
+use Object::Pad;
 
-use Moose;
+class Everything::API::everything_finger :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -88,7 +88,6 @@ sub show {
     return [$self->HTTP_OK, { success => 1, users => \@users }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 
 1;
 

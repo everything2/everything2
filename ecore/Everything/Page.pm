@@ -1,13 +1,13 @@
-package Everything::Page;
+use Object::Pad;
 
-use Moose;
+class Everything::Page;
+
 use namespace::autoclean;
 use Everything::Globals;
 use Everything::HTTP;
 use Everything::PermissionResult::OK;
 
-has 'mimetype' => (is => 'ro', default => 'text/html');
-has 'template' => (is => 'ro', default => '');
+sub mimetype { return 'text/html' }
 
 # Who may see the page: anyone, unless it takes an Everything::Security role, whose rule replaces this
 sub check_permission
@@ -20,5 +20,4 @@ sub display
   return {}
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

@@ -1,7 +1,8 @@
-package Everything::Controller::htmlcode;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::htmlcode :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Htmlcode Controller
 #
@@ -68,5 +69,4 @@ sub display {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

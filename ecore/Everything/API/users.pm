@@ -1,19 +1,19 @@
-package Everything::API::users;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API::nodes';
+class Everything::API::users :isa(Everything::API::nodes);
 
+use namespace::autoclean;
 
-around 'routes' => sub {
-  my ($orig, $self) = @_;
+sub routes {
+  my ($self) = @_;
 
-  my $routes = $self->$orig;
+  my $routes = $self->SUPER::routes;
   $routes->{'lookup'} = 'lookup';
   $routes->{'confirm'} = 'confirm';
   $routes->{'confirm_link'} = 'confirm_link';
 
   return $routes;
-};
+}
 
 # What stops an emailed link from being used (invalid_action, expired, no_user, locked), if anything
 # does, and the account it's for. We no longer delete the unactivated account of an expired link
@@ -151,5 +151,4 @@ sub lookup
   }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,7 +1,8 @@
-package Everything::Controller::debate;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller::debatecomment';
+class Everything::Controller::debate :isa(Everything::Controller::debatecomment);
+
+use namespace::autoclean;
 
 # Debate Controller
 #
@@ -9,5 +10,4 @@ extends 'Everything::Controller::debatecomment';
 # Fully inherits from debatecomment controller since debate extends
 # debatecomment in the nodetype hierarchy.
 
-__PACKAGE__->meta->make_immutable;
 1;

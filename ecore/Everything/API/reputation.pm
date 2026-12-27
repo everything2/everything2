@@ -1,10 +1,10 @@
-package Everything::API::reputation;
+use Object::Pad;
 
-use Moose;
+class Everything::API::reputation :isa(Everything::API);
+
 use namespace::autoclean;
 use Time::Piece;
 
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -228,7 +228,6 @@ sub _parse_date {
     return (1900, 1);
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

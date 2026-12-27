@@ -1,7 +1,8 @@
-package Everything::API::markdiscussionsread;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::markdiscussionsread :isa(Everything::API);
+
+use namespace::autoclean;
 
 # POST /api/markdiscussionsread/{ce,admin} (#4410). Replaces the render-time
 # lastreaddebate writes in Everything::Page::mark_all_discussions_as_read, where
@@ -81,6 +82,5 @@ sub _mark_debates_as_read {
     return $count;
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

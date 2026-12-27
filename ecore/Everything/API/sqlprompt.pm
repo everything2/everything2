@@ -1,8 +1,8 @@
-package Everything::API::sqlprompt;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::sqlprompt :isa(Everything::API);
 
+use namespace::autoclean;
 use Time::HiRes qw(gettimeofday tv_interval);
 use Everything::HTML;
 
@@ -144,6 +144,5 @@ sub _run_sql {
     };
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

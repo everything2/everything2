@@ -1,8 +1,8 @@
-package Everything::API::e2_sperm_counter;
+use Object::Pad;
 
-use Moose;
+class Everything::API::e2_sperm_counter :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -32,7 +32,6 @@ sub show {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 
 1;
 

@@ -1,8 +1,8 @@
-package Everything::Controller::debatecomment;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::debatecomment :isa(Everything::Controller);
 
+use namespace::autoclean;
 use URI::Escape qw(uri_escape);
 
 # CGI::escape parity (UTF-8-encode wide strings only, then escape) -- see
@@ -545,5 +545,4 @@ sub _build_atom_entry {
     return $entry;
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

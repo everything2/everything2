@@ -1,7 +1,8 @@
-package Everything::Controller::e2poll;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::e2poll :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # E2Poll Controller
 #
@@ -93,5 +94,4 @@ sub display {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

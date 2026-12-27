@@ -110,8 +110,8 @@ for my $name (sort keys %$no_guest) {
 }
 my $members = Everything::PureGatePage->with_security('NoGuest')->new(content => { type => 'noding_speedometer' });
 isa_ok($members, 'Everything::PureGatePage', 'the members-only gate');
-ok($members->does('Everything::Security::NoGuest'), '  carries Security::NoGuest');
-ok(!$gate->does('Everything::Security::NoGuest'), '  and the ordinary gate does not');
+ok($members->DOES('Everything::Security::NoGuest'), '  carries Security::NoGuest');
+ok(!$gate->DOES('Everything::Security::NoGuest'), '  and the ordinary gate does not');
 
 # The security field (#4776): names an Everything::Security role, and never reaches the payload.
 is(Everything::PureGates::security('login'), 'Permissive', 'a gate with no security field is open to anyone');

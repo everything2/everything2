@@ -1,8 +1,8 @@
-package Everything::API::newwriteups;
+use Object::Pad;
 
-use Moose;
+class Everything::API::newwriteups :isa(Everything::API);
 
-extends 'Everything::API';
+use namespace::autoclean;
 
 sub routes
 {

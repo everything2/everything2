@@ -1,7 +1,9 @@
-package Everything::API::vote;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::vote :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 # API endpoint for casting votes on writeups
 # POST /api/vote/writeup/:id
@@ -148,7 +150,6 @@ sub cast_vote {
 }
 
 # Spends from the member's own balances: one at a time, from fresh values
-around [qw(cast_vote)] => \&Everything::API::one_spend_at_a_time;
+guard one_at_a_time => qw(cast_vote);
 
-__PACKAGE__->meta->make_immutable;
 1;

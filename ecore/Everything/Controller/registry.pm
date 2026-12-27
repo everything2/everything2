@@ -1,7 +1,8 @@
-package Everything::Controller::registry;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::registry :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for registry nodes
 # Migrated from Everything::Delegation::htmlpage::registry_display_page
@@ -105,10 +106,9 @@ sub display {
 
 # ?displaytype=edit is the raw field editor for admins (basicedit). Everyone else gets the page,
 # where the creator has an Edit button.
-around 'edit' => sub {
-    my ($orig, $self, $REQUEST, $node) = @_;
-    return $REQUEST->user->is_admin ? $self->$orig($REQUEST, $node) : $self->display($REQUEST, $node);
-};
+sub edit {
+    my ($self, $REQUEST, $node) = @_;
+    return $REQUEST->user->is_admin ? $self->SUPER::edit($REQUEST, $node) : $self->display($REQUEST, $node);
+}
 
-__PACKAGE__->meta->make_immutable;
 1;

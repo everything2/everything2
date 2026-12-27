@@ -1,19 +1,19 @@
-package Everything::Node::user;
+use Object::Pad;
 
-use Moose;
+class Everything::Node::user :isa(Everything::Node::document) :does(Everything::Node::helper::setting);
+
 use Everything::SecurityLog qw(:events);
 use Digest::MD5;
+use Scalar::Util qw(blessed);
 
-extends 'Everything::Node::document';
-with 'Everything::Node::helper::setting';
 
 ## no critic (ProhibitBuiltinHomonyms)
 
-override 'json_display' => sub
+sub json_display
 {
   my ($self, $viewer) = @_;
 
-  my $values = super();
+  my $values = $self->SUPER::json_display($viewer);
 
   # User image
   if ($self->NODEDATA->{imgsrc}) {
@@ -119,7 +119,7 @@ override 'json_display' => sub
   $values->{cools_spent} = $self->numcools;
 
   return $values;
-};
+}
 
 sub numwriteups
 {
@@ -408,7 +408,7 @@ sub is_borged
 sub level
 {
   my ($self) = @_;
-  return $self->APP->getLevel($self->{NODEDATA});
+  return $self->APP->getLevel($self->NODEDATA);
 }
 
 sub leveltitle
@@ -866,5 +866,4 @@ sub delete
   return $deleted;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

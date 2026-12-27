@@ -1,8 +1,8 @@
-package Everything::API::ilikeit;
+use Object::Pad;
 
-use Moose;
+class Everything::API::ilikeit :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -279,5 +279,4 @@ sub _send_like_notification
   return;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -1,8 +1,10 @@
-package Everything::API::podcasts;
+use Object::Pad;
 
-use Moose;
+class Everything::API::podcasts :isa(Everything::API);
+
+use namespace::autoclean;
 use Time::Local qw(timegm);
-extends 'Everything::API';
+use Everything::Guard;
 
 # API for managing podcasts
 # Provides update endpoint for podcast metadata
@@ -105,7 +107,6 @@ sub update {
     }];
 }
 
-around ['update'] => \&Everything::API::unauthorized_if_guest;
+guard NoGuest => qw(update);
 
-__PACKAGE__->meta->make_immutable;
 1;

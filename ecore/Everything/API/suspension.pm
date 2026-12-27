@@ -1,8 +1,10 @@
-package Everything::API::suspension;
+use Object::Pad;
+
+class Everything::API::suspension :isa(Everything::API);
+
+use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
 
-use Moose;
-extends 'Everything::API';
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -374,5 +376,4 @@ sub _get_available_suspension_types
   return \@types;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

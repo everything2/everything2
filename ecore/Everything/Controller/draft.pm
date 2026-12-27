@@ -1,7 +1,9 @@
-package Everything::Controller::draft;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::draft :isa(Everything::Controller);
+
+use namespace::autoclean;
+use Everything::PermissionResult::PermissionDenied;
 
 # Controller for draft nodes
 # Builds React data for draft display, similar to writeup controller.
@@ -12,15 +14,11 @@ sub display {
     my ($self, $REQUEST, $node) = @_;
 
     my $user = $REQUEST->user;
-    my $DB = $self->DB;
     my $APP = $self->APP;
 
-    # Check draft visibility permissions
-    unless ($APP->canSeeDraft($user->NODEDATA, $node->NODEDATA)) {
-        # User cannot see this draft - redirect to search results
-        my $search_node = $DB->getNodeById($self->CONF->search_results);
-        return $self->CONTROLLER_TABLE->{$search_node->{type}{title}}->display($REQUEST, $APP->node_by_id($search_node->{node_id}));
-    }
+    # Whoever can't see it was turned away before this (the page and /api/pagestate show search results)
+    return $self->refuse(Everything::PermissionResult::PermissionDenied->new)
+        unless $APP->canSeeDraft($user->NODEDATA, $node->NODEDATA);
 
     # Build draft data similar to writeup display
     my $draft_data = $self->_build_draft_data($node, $user);
@@ -110,5 +108,4 @@ sub edit {
     return $self->display($REQUEST, $node);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

@@ -1,8 +1,8 @@
-package Everything::Controller::collaboration;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::collaboration :isa(Everything::Controller);
 
+use namespace::autoclean;
 use POSIX qw(strftime);
 use Readonly;
 
@@ -254,5 +254,4 @@ sub useredit {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

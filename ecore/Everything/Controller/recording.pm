@@ -1,7 +1,8 @@
-package Everything::Controller::recording;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::recording :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for recording nodes
 # Migrated from Everything::Delegation::htmlpage::recording_display_page, recording_edit_page
@@ -159,5 +160,4 @@ sub edit {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

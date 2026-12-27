@@ -1,7 +1,8 @@
-package Everything::Controller::achievement;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::achievement :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for achievement nodes
 # System nodes that display achievement info and the rule that earns it
@@ -73,5 +74,4 @@ sub display {
     return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

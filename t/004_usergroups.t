@@ -853,7 +853,7 @@ my $delete_set_request = MockRequest->new(
   postdata => { ify_display => "DeleteTestify" }
 );
 
-# Call weblogify directly - the around modifier handles the wrapper automatically
+# Call weblogify directly - its guard runs first
 $result = $api->weblogify($delete_set_request, $delete_test_group_id);
 is($result->[0], 200, "POST weblogify returns 200");
 ok($result->[1]{success}, "POST weblogify was successful");
@@ -873,7 +873,7 @@ my $delete_request = MockRequest->new(
   request_method => 'DELETE'
 );
 
-# Call weblogify - the around modifier handles permissions and request_method check
+# Call weblogify - its guard checks permissions and the method
 $result = $api->weblogify($delete_request, $delete_test_group_id);
 is($result->[0], 200, "DELETE weblogify returns 200");
 ok($result->[1]{success}, "DELETE weblogify was successful");

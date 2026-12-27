@@ -1,9 +1,8 @@
-package Everything::API::easter_eggs;
+use Object::Pad;
 
-use Moose;
+class Everything::API::easter_eggs :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 Everything::API::easter_eggs
 
@@ -93,6 +92,5 @@ sub bestow
     return [$self->HTTP_OK, { results => \@results }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

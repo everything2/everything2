@@ -1,9 +1,8 @@
-package Everything::API::my_recent_writeups;
+use Object::Pad;
 
-use Moose;
+class Everything::API::my_recent_writeups :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -34,7 +33,6 @@ sub show {
     return [$self->HTTP_OK, { success => 1, writeup_count => int($count) }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

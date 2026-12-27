@@ -1,13 +1,12 @@
-package Everything::API::settings;
+use Object::Pad;
 
-use Moose;
+class Everything::API::settings :isa(Everything::API);
+
 use namespace::autoclean;
-
 use JSON;
 use Everything::Constants;
 use Everything::Node::stylesheet;
 
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -242,5 +241,4 @@ sub _references {
     return [ map { +{ node_id => int($_->[0]), title => $_->[1] } } @$rows ];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -78,8 +78,8 @@ DBIx::Class was evaluated (May–June 2026) and rejected outright: E2's domain i
 `Everything::Node::*` already is the domain layer; the plan is to finish it (relationship helpers,
 fewer raw `$APP`/hashref call sites) and migrate Moose → Object::Pad in the order
 Globals/Configuration (#4178) → controllers (`Everything::API`, `Everything::Page`) → `Node::*` →
-PluginFactory teardown. Object::Pad fields aren't hash-accessible, which is what eventually removes
-the blessed-vs-hashref split. Schema migrations (sqitch) are a separate, parallel track. Details:
+PluginFactory teardown. A node object isn't a hash any more: `$node->{title}` finds nothing
+and writes a line to the log. Rows (`NODEDATA`) still are. Schema migrations (sqitch) are a separate, parallel track. Details:
 [docs/orm-migration-plan.md](orm-migration-plan.md).
 
 ---
@@ -181,11 +181,11 @@ In `Everything::API::*` modules (and `Everything::Page`/`Everything::Controller`
 ### Correct API Patterns
 
 ```perl
-package Everything::API::example;
+use Object::Pad;
 
-use Moose;
+class Everything::API::example :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 sub some_endpoint {
   my ($self, $REQUEST) = @_;
@@ -487,8 +487,8 @@ my $writeups = $user->writeups->search(
 ### Migration Path (current)
 
 1. ✅ `Everything::Globals` / Configuration off Moose roles (#4178, 2026-12-27)
-2. Controllers (`Everything::API`, `Everything::Page`) to Object::Pad
-3. `Everything::Node::*` to Object::Pad (long pole: hashref pokes in `Application.pm`)
+2. ✅ Controllers (`Everything::API`, `Everything::Page`, `Everything::Controller`) to Object::Pad (2026-12-27)
+3. ✅ `Everything::Node::*` to Object::Pad (2026-12-27). Next: each type's logic out of `Application.pm` and into its class
 4. Retire `PluginFactory` for a plain dispatch table
 
 ---

@@ -1,12 +1,12 @@
-package Everything::Page::personal_session_xml_ticker;
+use Object::Pad;
 
-use Moose;
+class Everything::Page::personal_session_xml_ticker :isa(Everything::Page) :does(Everything::XMLTicker);
+
+use namespace::autoclean;
 use POSIX qw(asctime);
 
-extends 'Everything::Page';
-with 'Everything::XMLTicker';
 
-has 'mimetype' => (default => 'application/xml', is => 'ro');
+sub mimetype { return 'application/xml' }
 
 =head1 NAME
 
@@ -103,7 +103,6 @@ sub generate_xml {
     return $self->xml_header() . $XG->e2session("\n", @content, "\n");
 }
 
-__PACKAGE__->meta->make_immutable;
 1;
 
 =head1 SEE ALSO

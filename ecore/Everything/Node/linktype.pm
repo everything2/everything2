@@ -1,6 +1,6 @@
-package Everything::Node::linktype;
-use Moose;
-extends 'Everything::Node';
+use Object::Pad;
+
+class Everything::Node::linktype :isa(Everything::Node);
 
 sub get_link
 {
@@ -23,5 +23,4 @@ sub any_link
   return Everything::Link->new($linkdata);
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

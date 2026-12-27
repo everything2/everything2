@@ -12,9 +12,11 @@ use Everything::Roles::Notelet;
 # break React pages
 
 # The filter the notelet editor and its API share
+{ use Object::Pad; class NoteletFilter :does(Everything::Roles::Notelet); }
+
 sub filter_notelet_content {
     my ($content) = @_;
-    return Everything::Roles::Notelet->_strip_scripts($content);
+    return NoteletFilter->new->_strip_scripts($content);
 }
 
 # Test 1: Simple script tag removal

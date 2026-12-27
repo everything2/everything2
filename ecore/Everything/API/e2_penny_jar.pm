@@ -1,7 +1,9 @@
-package Everything::API::e2_penny_jar;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::e2_penny_jar :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 # POST /api/e2_penny_jar/give | /take -- the community "penny jar", a shared GP pot
 # (#4451-stacked, Refs #4298). Any logged-in, non-GP-opted-out user gives a penny (1 GP)
@@ -96,8 +98,7 @@ sub _move_penny {
 }
 
 # Spends from the member's own balances: one at a time, from fresh values
-around [qw(give_penny take_penny)] => \&Everything::API::one_spend_at_a_time;
+guard one_at_a_time => qw(give_penny take_penny);
 
-__PACKAGE__->meta->make_immutable;
 
 1;

@@ -1,9 +1,8 @@
-package Everything::API::edev_faq;
+use Object::Pad;
 
-use Moose;
+class Everything::API::edev_faq :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -29,5 +28,4 @@ sub show {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

@@ -23,6 +23,7 @@ requires 'JSON::XS';
 requires 'LWP::UserAgent';
 requires 'Module::Pluggable';
 requires 'Moose';
+requires 'Object::Pad', '0.800';
 
 # Handled by Ubuntu LTS for now
 # requires 'Image::Magick';

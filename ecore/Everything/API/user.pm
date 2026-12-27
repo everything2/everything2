@@ -1,7 +1,9 @@
-package Everything::API::user;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::user :isa(Everything::API);
+
+use namespace::autoclean;
+use Everything::Guard;
 
 use Scalar::Util ();
 use Everything::SecurityLog qw(SECLOG_EMAIL_CHANGE);
@@ -717,28 +719,31 @@ Response:
 
 # Every upload attempt leaves one log line (Application::log_event): who, what came in, what
 # happened. Refusals are HTTP 200 with success 0, so nothing else would record them.
-around 'upload_image' => sub {
-  my ($orig, $self, $REQUEST) = @_;
-  local $self->{upload_log} = {};
-  my $response = $self->$orig($REQUEST);
+our $UPLOAD_LOG;    # the line's fields while an upload is being handled
+
+sub _log_the_upload {
+  my ($handler, $self, $REQUEST) = @_;
+  local $UPLOAD_LOG = {};
+  my $response = $self->$handler($REQUEST);
 
   my $body = (ref($response) eq 'ARRAY' && ref($response->[1]) eq 'HASH') ? $response->[1] : {};
   my %fields = (
     user    => ($REQUEST->user ? $REQUEST->user->title : undef),
     outcome => $body->{success} ? 'stored' : 'refused',
     ($body->{success} ? () : (reason => $body->{error})),
-    %{ $self->{upload_log} },
+    %{ $UPLOAD_LOG },
   );
   my $target = eval { $REQUEST->cgi->param('target_user_id') };
   $fields{target_user_id} = int($target) if $target;
   $self->APP->log_event('homenode_image_upload', \%fields);
 
   return $response;
-};
+}
+guard \&_log_the_upload => qw(upload_image);
 
 sub _upload_log {
   my ($self, %fields) = @_;
-  $self->{upload_log} = { %{ $self->{upload_log} || {} }, %fields };
+  $UPLOAD_LOG = { %{ $UPLOAD_LOG || {} }, %fields };
   return;
 }
 

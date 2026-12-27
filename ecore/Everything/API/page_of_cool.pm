@@ -1,8 +1,8 @@
-package Everything::API::page_of_cool;
+use Object::Pad;
 
-use Moose;
+class Everything::API::page_of_cool :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -195,6 +195,5 @@ sub get_endorsements {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;

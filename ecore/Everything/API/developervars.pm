@@ -1,8 +1,9 @@
-package Everything::API::developervars;
+use Object::Pad;
 
-use Moose;
+class Everything::API::developervars :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
+use Everything::Guard;
 
 sub routes
 { 
@@ -25,6 +26,5 @@ sub get_vars
   return [$self->HTTP_OK, $output];
 }
 
-around ['get_vars'] => \&Everything::API::unauthorized_unless_developer;
-__PACKAGE__->meta->make_immutable;
+guard DeveloperOnly => qw(get_vars);
 1;

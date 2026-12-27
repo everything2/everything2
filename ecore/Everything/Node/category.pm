@@ -1,6 +1,6 @@
-package Everything::Node::category;
-use Moose;
-extends 'Everything::Node::document';
+use Object::Pad;
+
+class Everything::Node::category :isa(Everything::Node::document);
 
 # Who may edit a category: its title page, description, order and entries. Editors, for every
 # category; otherwise the maintainer, or a member of the usergroup that maintains it. A public
@@ -59,5 +59,4 @@ sub _get_member_count {
     return $count || 0;
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

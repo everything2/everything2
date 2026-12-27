@@ -1,9 +1,10 @@
-package Everything::API::messages;
+use Object::Pad;
 
-use Moose;
+class Everything::API::messages :isa(Everything::API);
+
 use namespace::autoclean;
 use JSON;
-extends 'Everything::API';
+use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -344,7 +345,6 @@ sub _message_operation_okay
 {
   my ($orig, $self, $REQUEST, $id) = @_;
 
-  # TODO: The Moose method wrapping won't let me get away with this
   if($REQUEST->user->is_guest)
   {
     $self->devLog("Can't access path due to being Guest");
@@ -419,9 +419,8 @@ sub _can_access_bot_inbox
   return $self->DB->isApproved($REQUEST->user->NODEDATA, $group_node);
 }
 
-around ['get_all','create','get_count','mailbox'] => \&Everything::API::unauthorized_if_guest;
-around ['archive','unarchive','delete','get_single_message'] => \&_message_operation_okay;
-around ['delete_outbox'] => \&_outbox_operation_okay;
+guard NoGuest => qw(get_all create get_count mailbox);
+guard \&_message_operation_okay => qw(archive unarchive delete get_single_message);
+guard \&_outbox_operation_okay => qw(delete_outbox);
 
-__PACKAGE__->meta->make_immutable;
 1;

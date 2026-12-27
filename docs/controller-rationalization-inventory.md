@@ -190,8 +190,13 @@ non-trivial SSR seam worth a shared role. **AdminBestowTool** backs websterbless
 - **Page** — declarative `Everything::Security::*` mixin (enforced by `Controller/page.pm`, for
   every view of the page: html, xml and `/api/pagestate`) *and/or* inline `$user->is_*` checks in `buildReactData`, *and* the node-level
   permission bits on the superdoc/document node itself (nodepack XML).
-- **API** — inline `$user->is_admin`/`is_editor`/`is_guest` per method; **no** `check_permission`
-  wiring (#4463). 30+ API controllers gate this way (category 21, admin 17, collaborations 12, …).
+- **API** — `guard NoGuest => qw(save delete)` at the end of the module (`Everything::Guard`,
+  2026-12-27), or an inline `$user->is_admin`/`is_editor`/`is_guest` in the handler. The guards replaced
+  every Moose `around` in the API modules, 121 handlers in 40 of them, one for one. The inline checks
+  mostly have wording of their own, and move to a guard when their file is next open.
+
+**Who each permission lets in is written once,** in `Everything::Security` (`lets_in('StaffOnly', $user)`).
+The page mixins and the guards both ask it.
 
 **The 4 mixins (the canonical gates):**
 | Mixin | Gate | API equivalent |
@@ -213,7 +218,7 @@ not re-architecting controller permissions — we are using them as the referenc
 2. Extract the API twin's per-route implemented gate. This is the **actual**.
 3. Assert actual == expected (via the mixin→predicate mapping above). Record match / **MISMATCH**;
    MISMATCH = a bug on the API side (the boundary that actually enforces).
-4. End-state (#4463): the gate is declared once (an `Everything::Security::*` predicate) and referenced
+4. End-state (#4463; the predicates and `guard` are in place): the gate is declared once (an `Everything::Security::*` predicate) and referenced
    by both sides — Page via `:does`, API via a per-route `gate` key in the routes table — so the audited
    match can't silently drift later. See "Object::Pad note" below.
 
@@ -269,13 +274,12 @@ check, not the gate).
 | resurrect ↔ dr_nate_s_secret_lab | admin | `unless isAdmin` | MATCH |
 | costumes ↔ the_costume_shop / costume_remover | NoGuest (buy) / StaffOnly (remove) | buy is_guest-gate; remove `unless isEditor` | MATCH |
 | giftshop ↔ e2_gift_shop | NoGuest | all ops is_guest-gate | MATCH |
-| weblogmenu ↔ edit_weblog_menu | NoGuest | `around 'update_settings' => unauthorized_if_guest` | MATCH |
+| weblogmenu ↔ edit_weblog_menu | NoGuest | `guard NoGuest => qw(update_settings)` | MATCH |
 | recordings/podcasts ↔ RecordingEdit/PodcastEdit | NoGuest + ownership | is_guest-gate + ownership | MATCH |
 | debatecomments ↔ DebatecommentEdit | usergroup membership / author / admin | membership\|\|author\|\|admin; delete=admin | MATCH |
 | e2clients ↔ E2clientEdit | NoGuest + ownership | is_guest-gate + ownership | MATCH |
 | suspension ↔ SuspensionInfo | editor (site) / chanop (chat) | scoped editor/chanop | MATCH |
 
-**Structural finding:** guest-gating is frequently done via a base-class `around … => \&Everything::API::unauthorized_if_guest` modifier (preferences, weblogmenu, …) — a **de-facto declarative gate**. This validates the #4463 direction: the mechanism to unify already half-exists; #4463 generalizes it to a per-route `gate` naming any `Everything::Security::*` predicate.
 
 **Read-only mixin Pages (no mutation twin): audit-clean by construction.** ~18 Pages carry a `NoGuest`/`StaffOnly` mixin and have no mutation API to reconcile (chatterlight*, silver_trinkets, everything_s_best/obscure_writeups, your_nodeshells/filled/insured, the_nodeshell_hopper, golden_trinkets, recalculated_users, topic_archive, news_archives, pit_of_abomination, manna_from_heaven, wharfinger_s_linebreaker, your_ignore_list, what_does_what, recent_node_notes). Their gate IS the mixin (dispatcher-enforced); any privileged SSR data they ship is governed by that mixin. No permission-parity work; if they read via an API, that's a #3768 consumption concern, not an authz mismatch.
 
@@ -502,7 +506,9 @@ UX/disclosure gap, not escalation). Fixed in #4500. Full mixin consolidation gat
 - **Role interface** = Node:: blessed-object (Jay 2026-07-05) — roles `requires` accessors, no raw hashrefs.
 - **#4463 permission shape** (Jay 2026-07-06): APIs do **not** `:does` the mixin (they're per-route, not
   per-controller). One stateless `Everything::Security::*` predicate is the single source of truth; Page
-  consumes via `:does`, API via a per-route `gate` key in its routes table. Object::Pad-native.
+  consumes via `:does`, API via a per-route `gate` key in its routes table. Object::Pad-native. *As built
+  (2026-12-27):* the API names it in a `guard` beside the handlers, not in the routes table, because handlers are
+  also called by each other and by the tests, and several gates load the node they check and pass it on.
 - **Audit model** (Jay 2026-07-06): the current controller permission is the **oracle**; the audit checks
   the API's implemented gate against it. Controller perms are the reference spec, not something we
   re-architect. MISMATCH = an API-side bug (the real boundary).

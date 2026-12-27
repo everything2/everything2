@@ -47,6 +47,10 @@ development site), read from the environment or a file. It may use the constants
 
 =cut
 
+# Object::Pad names this once, for a debugger we don't have, and perl -w says so each time a process starts
+# unless somebody else names it too
+{ no warnings 'once'; push @Devel::MAT::Dumper::MORE_ROOTS, (); }    ## no critic (ProhibitNoWarnings)
+
 my %SERVICE = (
     DB   => sub { return $Everything::DB },
     APP  => sub { return $Everything::APP },

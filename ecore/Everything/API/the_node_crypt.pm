@@ -1,10 +1,8 @@
-package Everything::API::the_node_crypt;
+use Object::Pad;
 
-use Moose;
+class Everything::API::the_node_crypt :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
-
 use Everything::Serialization qw(safe_deserialize_dumper);
 
 =head1 NAME
@@ -148,7 +146,6 @@ sub _list_tomb {
     };
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

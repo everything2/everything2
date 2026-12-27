@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Level Distribution - Active users at each level
@@ -7,23 +8,17 @@ import React, { useState, useEffect } from 'react'
  * Fetch-driven (#4546): the Page is a pure gate; this fetches GET /api/level_distribution.
  */
 export default function LevelDistribution() {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const { data, error } = usePageData('/api/level_distribution')
 
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/level_distribution', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
-      .catch(() => { if (!cancelled) setLoading(false) })
-    return () => { cancelled = true }
-  }, [])
+  if (error) {
+    return <div className="level-distribution"><p className="error-message" role="alert">{error}</p></div>
+  }
 
-  if (loading) {
+  if (!data) {
     return <div className="level-distribution"><p>Loading...</p></div>
   }
 
-  const { levels = [] } = data || {}
+  const { levels = [] } = data
 
   return (
     <div className="level-distribution">

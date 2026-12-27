@@ -1,7 +1,8 @@
-package Everything::Controller::nodetype;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::Controller';
+class Everything::Controller::nodetype :isa(Everything::Controller);
+
+use namespace::autoclean;
 
 # Controller for nodetype nodes
 # Migrated from Everything::Delegation::htmlpage::nodetype_display_page
@@ -179,5 +180,4 @@ sub _reference {
     };
 }
 
-__PACKAGE__->meta->make_immutable();
 1;

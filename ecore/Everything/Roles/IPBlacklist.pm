@@ -1,6 +1,6 @@
-package Everything::Roles::IPBlacklist;
+use Object::Pad;
 
-use Moose::Role;
+role Everything::Roles::IPBlacklist;
 
 # Shared IP-blacklist logic (#4464, Refs #4298). The two pages (IP Blacklist and
 # Mass IP Blacklister) share Everything::API::ip_blacklist. The securityLog event is passed in by it
@@ -8,15 +8,14 @@ use Moose::Role;
 # the mutation path.
 #
 # Consumers must provide DB() and APP() (Everything::Page and Everything::API both do).
-requires qw(DB APP);
 
 # ---- reads ----------------------------------------------------------------
 
 # Human-readable address label for a joined row (ipblacklist_ipaddress / min_ip / max_ip).
 # Ranges render as CIDR (min/bits) when they line up, else "min - max" -- always dotted
 # addresses, never the raw integers stored in ipblacklistrange.
-sub _format_entry_address {
-    my ($self, $row) = @_;
+method _format_entry_address {
+  my ($row) = @_;
     return unless $row;
 
     if (defined $row->{min_ip}) {
@@ -29,8 +28,8 @@ sub _format_entry_address {
 }
 
 # Paginated blacklist entries: { items => [...], total => N }.
-sub get_blacklist_entries {
-    my ($self, $offset, $limit) = @_;
+method get_blacklist_entries {
+  my ($offset, $limit) = @_;
     my $DB = $self->DB;
 
     $offset = 0   unless (defined $offset && $offset =~ /^\d+$/);
@@ -95,8 +94,8 @@ WHERE ipblacklist.ipblacklist_ipaddress IS NOT NULL OR ipblacklistrange.min_ip I
 # ---- mutations ------------------------------------------------------------
 
 # Add a single IP (no CIDR). Used directly by the mass tool.
-sub add_single_ip {
-    my ($self, $ipToAdd, $blockReason, $USER, $event) = @_;
+method add_single_ip {
+  my ($ipToAdd, $blockReason, $USER, $event) = @_;
     my $DB  = $self->DB;
     my $APP = $self->APP;
 
@@ -145,8 +144,8 @@ sub add_single_ip {
 }
 
 # Add a single IP OR a CIDR range. Used by the regular (non-mass) tool.
-sub add_ip_or_range {
-    my ($self, $ipToAdd, $blockReason, $USER, $event) = @_;
+method add_ip_or_range {
+  my ($ipToAdd, $blockReason, $USER, $event) = @_;
     my $DB  = $self->DB;
     my $APP = $self->APP;
 
@@ -178,8 +177,8 @@ sub add_ip_or_range {
     return {success => 1, message => "The IP range \"$ipToAdd\" was successfully added to the blacklist."};
 }
 
-sub remove_ip {
-    my ($self, $idToRemove, $USER, $event) = @_;
+method remove_ip {
+  my ($idToRemove, $USER, $event) = @_;
     my $DB  = $self->DB;
     my $APP = $self->APP;
 
@@ -227,8 +226,8 @@ DELETE ipblacklist, ipblacklistref, ipblacklistrange
 
 # ---- IP/CIDR helpers ------------------------------------------------------
 
-sub parse_cidr_range {
-    my ($self, $cidrIP) = @_;
+method parse_cidr_range {
+  my ($cidrIP) = @_;
 
     return () unless $cidrIP =~ m/^(\d{1,3}\.\d{1,3}.\d{1,3}\.\d{1,3})\s*\/(\d{1,2})$/;
     my $addr = $1;
@@ -247,8 +246,8 @@ sub parse_cidr_range {
     return (1, $addrMin, $addrMax);
 }
 
-sub int_from_addr {
-    my ($self, $addr) = @_;
+method int_from_addr {
+  my ($addr) = @_;
 
     return unless $addr =~ /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
     return if $1 > 255 or $2 > 255 or $3 > 255 or $4 > 255;
@@ -256,8 +255,8 @@ sub int_from_addr {
     return ((int $1) * 256 * 256 * 256 + (int $2) * 256 * 256 + (int $3) * 256 + (int $4));
 }
 
-sub addr_from_int {
-    my ($self, $intAddr) = @_;
+method addr_from_int {
+  my ($intAddr) = @_;
 
     my ($oc1, $oc2, $oc3, $oc4) = (
         $intAddr & 255,
@@ -269,8 +268,8 @@ sub addr_from_int {
     return "$oc4.$oc3.$oc2.$oc1";
 }
 
-sub range_bits_from_ints {
-    my ($self, $minAddr, $maxAddr) = @_;
+method range_bits_from_ints {
+  my ($minAddr, $maxAddr) = @_;
 
     my $diff     = abs($maxAddr - $minAddr) + 1;
     my $log2diff = log($diff) / log(2);

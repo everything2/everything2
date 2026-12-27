@@ -15,7 +15,7 @@ use MockRequest;
 
 # Everything::API::resurrect -- POST /api/resurrect/node restores a deleted node from
 # node heaven. Admin-only. This test pins the two authorization gates (guest -> 401 via
-# the unauthorized_if_guest modifier; non-admin -> permission-denied) without performing
+# the NoGuest guard; non-admin -> permission-denied) without performing
 # an actual resurrection (which mutates the node table).
 
 initEverything('development-docker');
@@ -29,7 +29,7 @@ ok($api, 'Created resurrect API instance');
 is_deeply($api->routes, { 'node' => 'resurrect_node' }, 'routes: node -> resurrect_node');
 
 #############################################################################
-# Guest -> 401 (the unauthorized_if_guest 'around' fires before the body)
+# Guest -> 401 (the NoGuest guard comes before the body)
 #############################################################################
 
 my $guest = MockRequest->new(is_guest_flag => 1);

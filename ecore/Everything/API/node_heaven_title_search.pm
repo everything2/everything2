@@ -1,9 +1,8 @@
-package Everything::API::node_heaven_title_search;
+use Object::Pad;
 
-use Moose;
+class Everything::API::node_heaven_title_search :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -74,7 +73,6 @@ sub list {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

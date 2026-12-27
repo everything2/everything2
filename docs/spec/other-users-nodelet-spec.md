@@ -39,7 +39,7 @@ The Other Users nodelet shows who is currently online in the chatterbox, their s
 | `/api/chatroom/create_room` | POST | Create a new room |
 | `/api/chatroom/lock_room` | POST | Admin-only: set `roomlocked` on a room (used by `Documents/Room.js`, not the nodelet) |
 
-All chatroom endpoints reject guests (`unauthorized_if_guest`).
+All chatroom endpoints reject guests (the `NoGuest` guard).
 
 ---
 

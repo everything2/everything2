@@ -1,9 +1,8 @@
-package Everything::API::nodetypes;
+use Object::Pad;
 
-use Moose;
+class Everything::API::nodetypes :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -37,7 +36,6 @@ sub list {
     return [$self->HTTP_OK, { success => 1, nodetypes => \@types }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

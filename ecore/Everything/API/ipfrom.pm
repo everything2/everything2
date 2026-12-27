@@ -1,9 +1,8 @@
-package Everything::API::ipfrom;
+use Object::Pad;
 
-use Moose;
+class Everything::API::ipfrom :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -24,5 +23,4 @@ sub show {
     return [$self->HTTP_OK, { success => 1, ip => $REQUEST->get_ip }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

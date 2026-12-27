@@ -1,9 +1,8 @@
-package Everything::API::voting_data;
+use Object::Pad;
 
-use Moose;
+class Everything::API::voting_data :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -76,7 +75,6 @@ sub list {
     }];
 }
 
-__PACKAGE__->meta->make_immutable(inline_constructor => 0);
 1;
 
 =head1 SEE ALSO

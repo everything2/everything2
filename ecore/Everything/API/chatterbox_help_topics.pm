@@ -1,9 +1,8 @@
-package Everything::API::chatterbox_help_topics;
+use Object::Pad;
 
-use Moose;
+class Everything::API::chatterbox_help_topics :isa(Everything::API);
+
 use namespace::autoclean;
-
-extends 'Everything::API';
 
 =head1 NAME
 
@@ -33,5 +32,4 @@ sub show {
     }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

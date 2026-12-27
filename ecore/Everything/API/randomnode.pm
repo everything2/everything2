@@ -1,8 +1,8 @@
-package Everything::API::randomnode;
+use Object::Pad;
 
-use Moose;
+class Everything::API::randomnode :isa(Everything::API);
+
 use namespace::autoclean;
-extends 'Everything::API';
 
 # GET /api/randomnode -> { node_id, title } of a random content node.
 # Replaces the legacy op=randomnode mod_perlInit redirect (#4335 Phase 3).
@@ -42,5 +42,4 @@ sub get_random
   return [$self->HTTP_OK, { success => 0, error => 'No random node available' }];
 }
 
-__PACKAGE__->meta->make_immutable;
 1;

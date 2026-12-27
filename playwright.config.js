@@ -1,5 +1,18 @@
 const { defineConfig, devices } = require('@playwright/test')
 
+// Test pages carry the live site's Google Analytics and AdSense tags. Unblocked, every run counts as
+// visits and ad requests, and a slow Google server can hold a test up. Only these hosts: signing up
+// needs reCAPTCHA, on www.google.com and gstatic.com.
+const BLOCKED_HOSTS = [
+  '*.googletagmanager.com',
+  '*.google-analytics.com',
+  'analytics.google.com',
+  '*.googlesyndication.com',
+  '*.doubleclick.net',
+  '*.googleadservices.com',
+  '*.adtrafficquality.google',
+]
+
 /**
  * Playwright E2E Testing Configuration for Everything2
  *
@@ -33,14 +46,17 @@ module.exports = defineConfig({
     // Run headless by default (use --headed flag to show browser)
     headless: true,
 
+    launchOptions: {
+      args: [`--host-resolver-rules=${BLOCKED_HOSTS.map((host) => `MAP ${host} ~NOTFOUND`).join(',')}`],
+    },
+
     // Capture screenshots on failure
     screenshot: 'only-on-failure',
 
-    // Record video on failure
-    video: 'retain-on-failure',
-
-    // Collect trace on failure
-    trace: 'retain-on-failure',
+    // Every test would be recorded, only for the recording of each one that passes to be thrown away.
+    // To see what a failing test did, run it again with E2E_TRACE=1.
+    video: process.env.E2E_TRACE ? 'retain-on-failure' : 'off',
+    trace: process.env.E2E_TRACE ? 'retain-on-failure' : 'off',
 
     // Browser viewport
     viewport: { width: 1280, height: 720 },

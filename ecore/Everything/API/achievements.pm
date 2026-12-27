@@ -1,8 +1,8 @@
-package Everything::API::achievements;
+use Object::Pad;
 
-use Moose;
-extends 'Everything::API';
+class Everything::API::achievements :isa(Everything::API);
 
+use namespace::autoclean;
 use Everything::Achievements;
 
 =head1 Everything::API::achievements
@@ -55,6 +55,5 @@ sub check
     ];
 }
 
-__PACKAGE__->meta->make_immutable;
 
 1;
