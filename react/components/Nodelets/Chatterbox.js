@@ -3,7 +3,7 @@ import NodeletContainer from '../NodeletContainer'
 import { useChatterPolling } from '../../hooks/useChatterPolling'
 import { usePolling } from '../../hooks/usePolling'
 import { useLatestRequest } from '../../hooks/useLatestRequest'
-import ParseLinks from '../ParseLinks'
+import RoomTopic from '../RoomTopic'
 import parseMessageText from '../ChatterText'
 import MessageList from '../MessageList'
 import Modal from '../Modal'
@@ -487,7 +487,7 @@ const Chatterbox = (props) => {
           {props.roomTopic ? (
             <>
               <strong>{props.roomName}:</strong>{' '}
-              <ParseLinks text={props.roomTopic} />
+              <RoomTopic text={props.roomTopic} />
             </>
           ) : (
             <em>You are now chatting {props.roomName === 'outside' ? 'outside' : `in ${props.roomName}`}</em>

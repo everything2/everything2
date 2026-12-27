@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import LinkNode from '../LinkNode'
+import RoomTopic from '../RoomTopic'
 
 // "1 egg", "2 eggs"
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -669,7 +670,7 @@ const GiftOfTopic = ({ data, user, onUpdate }) => {
             Violators will lose their topic-setting privileges.
           </p>
           {lastTopicChange && (
-            <p className="giftshop-paragraph"><strong>Last topic change:</strong> At {lastTopicChange.time}, {lastTopicChange.details}</p>
+            <p className="giftshop-paragraph"><strong>Last topic change:</strong> At {lastTopicChange.time}, <RoomTopic text={lastTopicChange.details} links={false} /></p>
           )}
           <form onSubmit={handleSetTopic} className="giftshop-form">
             <div className="giftshop-form-row">
