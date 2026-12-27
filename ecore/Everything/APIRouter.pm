@@ -63,7 +63,9 @@ sub dispatcher
 # from the same origin. Anything else a browser sends here isn't the site
 # calling its API: following a link, submitting a form, loading an image or script, or a
 # request from another origin, other everything2.com hosts included. Those are refused.
-# Requests without Fetch Metadata (scripts, curl, API clients, older browsers) are unaffected.
+# Browsers too old for that (Safari before 16.4) still name the page's site in Origin when it's
+# another site's, or on a write, so without Fetch Metadata that has to be ours. Requests with
+# neither (scripts, curl, API clients) are unaffected.
 sub is_site_api_request
 {
   my ($self, $REQUEST) = @_;
@@ -72,11 +74,21 @@ sub is_site_api_request
   my $mode = lc( $req->header('Sec-Fetch-Mode') // '' );
   my $dest = lc( $req->header('Sec-Fetch-Dest') // '' );
 
-  return 1 unless length $site or length $mode;
+  return $self->is_own_origin($req) unless length $site or length $mode;
   return 0 if length $site and $site ne 'same-origin' and $site ne 'none';
   return 0 if $mode eq 'navigate' or $mode eq 'nested-navigate';
   return 0 if $mode eq 'no-cors' and length $dest and $dest ne 'empty' and $dest ne 'report';
   return 1;
+}
+
+# No Origin at all, or the address this request was sent to
+sub is_own_origin
+{
+  my ($self, $req) = @_;
+  my $origin = $req->header('Origin');
+  return 1 unless defined $origin and length $origin;
+  my ($host) = $origin =~ m{\Ahttps?://([^/]+)\z}i or return 0;   # "null" is a page without an address
+  return lc($host) eq lc( $req->header('Host') // '' ) ? 1 : 0;
 }
 
 # Return-based emission (replaces the page path's print-into-capture for the API).

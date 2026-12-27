@@ -419,6 +419,8 @@ subtest 'the verdict decides the signup and is recorded' => sub {
   my ($line) = $DB->sqlSelect('seclog_details', 'seclog',
     "seclog_id > $before AND seclog_details LIKE " . $DB->{dbh}->quote("Created user%R$$%"), 'LIMIT 1');
   like($line // '', qr/reCAPTCHA score=0\.9, action=signup, hostname=everything2\.com/, '... and the log keeps the verdict');
+  is($DB->sqlSelect('seclog_subject', 'seclog', "seclog_id > $before AND seclog_details LIKE " . $DB->{dbh}->quote("Created user%R$$%"), 'LIMIT 1'),
+    $root->{node_id}, '... and which account it was');
 };
 
 subtest 'security log details longer than the column are truncated, not lost' => sub {

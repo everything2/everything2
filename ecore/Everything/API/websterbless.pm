@@ -75,7 +75,7 @@ sub bless_users {
         my $gp = $self->APP->adjustGP($recipient, $GP_AMOUNT) ? $GP_AMOUNT : 0;
 
         $self->APP->securityLog(SECLOG_WEBSTERBLESS, $user->NODEDATA,
-            $user->title . " [Websterbless|Websterblessed] $recipient->{title} with $gp GP.");
+            $user->title . " [Websterbless|Websterblessed] $recipient->{title} with $gp GP.", $recipient);
 
         push @results, {success => 1, message => $gp
             ? "User $recipient->{title} was given $gp GP"

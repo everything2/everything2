@@ -261,6 +261,16 @@ export function normalizeEditorHtml(html) {
 }
 
 /**
+ * Whether there's nothing to read in some HTML: only tags, comments and spaces.
+ *
+ * @param {string} html - HTML string
+ * @returns {boolean}
+ */
+export function hasNoText(html) {
+  return purifier.sanitize(html || '', { RETURN_DOM_FRAGMENT: true }).textContent.trim() === ''
+}
+
+/**
  * Convert h1 tags to h2 for proper heading hierarchy
  * The page title is the only h1, so user-submitted h1s become h2s
  * Adds class="user-h1" so they can be styled larger than regular h2s
@@ -463,4 +473,5 @@ export default {
   formatCompatibilityReport,
   escapeHtml,
   breakTags,
+  hasNoText,
 }

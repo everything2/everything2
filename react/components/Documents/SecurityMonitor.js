@@ -34,6 +34,9 @@ const SecurityMonitor = () => {
 
   const viewing = viewing_type !== undefined
 
+  // Who or what an event was about. Few kinds record it apart from the details; failed sign-ins do.
+  const hasSubjects = entries.some(entry => entry.subject_id)
+
   // Find the name of the currently viewed category
   const viewingCategory = viewing
     ? categories.find(c => c.id === viewing_type)
@@ -81,9 +84,11 @@ const SecurityMonitor = () => {
             <table className="security-monitor__log-table logtable">
               <thead>
                 <tr>
-                  <th className="security-monitor__th">
-                    <strong>Subject</strong>
-                  </th>
+                  {hasSubjects && (
+                    <th className="security-monitor__th">
+                      <strong>Subject</strong>
+                    </th>
+                  )}
                   <th className="security-monitor__th">
                     <strong>User</strong>
                   </th>
@@ -98,13 +103,13 @@ const SecurityMonitor = () => {
               <tbody>
                 {entries.map((entry, idx) => (
                   <tr key={idx}>
-                    <td className="security-monitor__td">
-                      {entry.subject_id ? (
-                        <a href={`/?node_id=${entry.subject_id}`}>{entry.subject_title}</a>
-                      ) : (
-                        entry.subject_title
-                      )}
-                    </td>
+                    {hasSubjects && (
+                      <td className="security-monitor__td">
+                        {Boolean(entry.subject_id) && (
+                          <a href={`/?node_id=${entry.subject_id}`}>{entry.subject_title}</a>
+                        )}
+                      </td>
+                    )}
                     <td className="security-monitor__td">
                       {entry.user_id ? (
                         <a href={`/?node_id=${entry.user_id}`}>{entry.user_title}</a>

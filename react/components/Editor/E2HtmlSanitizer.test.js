@@ -10,6 +10,7 @@
  */
 
 import {
+  hasNoText,
   sanitizeHtml,
   parseE2Links,
   renderE2Content,
@@ -1437,5 +1438,30 @@ And some [links] too.`
         { type: 'unsupported_attribute', tag: 'h2', attr: 'class' },
       ])
     })
+  })
+})
+
+describe('hasNoText', () => {
+  it.each([
+    ['nothing', ''],
+    ['null', null],
+    ['an empty paragraph', '<p></p>'],
+    ['spaces of every kind', '<p> &nbsp;\n</p><br>'],
+    ['a comment', '<p></p><!-- later > now -->'],
+    ['a tag with > in an attribute', '<p title="a > b"></p>'],
+    ['a script', '<script>let a = 1</script>'],
+  ])('is true for %s', (_what, html) => {
+    expect(hasNoText(html)).toBe(true)
+  })
+
+  it.each([
+    ['plain text', 'Hello'],
+    ['text deep in tags', '<ul><li><em>Hello</em></li></ul>'],
+    ['text in a tag we take out', '<article>Hello</article>'],
+    ['a link', '[Hello]'],
+    ['a zero', '<p>0</p>'],
+    ['a bare angle bracket', '1 &lt; 2'],
+  ])('is false for %s', (_what, html) => {
+    expect(hasNoText(html)).toBe(false)
   })
 })

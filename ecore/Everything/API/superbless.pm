@@ -112,7 +112,8 @@ sub grant_gp
         # Security log
         $APP->securityLog(SECLOG_SUPERBLESS,
             $USER,
-            "$target_user->{title} was superblessed $amount GP by $USER->{title}"
+            "$target_user->{title} was superblessed $amount GP by $USER->{title}",
+            $target_user
         );
 
         my $new_gp = $target_user->{GP} || 0;
@@ -204,7 +205,8 @@ sub grant_xp
         # Security log
         $APP->securityLog(SECLOG_XP_SUPERBLESS,
             $USER,
-            "$target_user->{title} was superblessed $amount XP by $USER->{title}"
+            "$target_user->{title} was superblessed $amount XP by $USER->{title}",
+            $target_user
         );
 
         my $new_xp = $target_user->{experience} || 0;
@@ -333,7 +335,8 @@ sub grant_cools
 
             $APP->securityLog(SECLOG_COOLS_BESTOWED,
                 $USER,
-                "$target_user->{title} was given $amount cools by $USER->{title}"
+                "$target_user->{title} was given $amount cools by $USER->{title}",
+                $target_user
             );
 
             my $cools_word = $amount == 1 ? 'cool' : 'cools';
@@ -437,7 +440,8 @@ sub fiery_hug
         # Security log
         $APP->securityLog(SECLOG_SUPERBLESS,
             $USER,
-            "$USER->{title} hugged $target_user->{title} using the [Fiery Teddy Bear suit] for negative $lost GP."
+            "$USER->{title} hugged $target_user->{title} using the [Fiery Teddy Bear suit] for negative $lost GP.",
+            $target_user
         );
 
         push @results, {

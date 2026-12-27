@@ -4317,7 +4317,7 @@ sub unpublish_writeup {
   $this->add_nodenote($wu, "Removed by $remover$reason");
 
   my $author = $db->getNodeById($wu->{author_user});
-  $this->securityLog(SECLOG_MASSACRE, $user, "[$title] by [$author->{title}] was removed$reason");
+  $this->securityLog(SECLOG_MASSACRE, $user, "[$title] by [$author->{title}] was removed$reason", $wu);
 
   unless ($noexp) {
     $this->adjustExp($wu->{author_user}, -5);

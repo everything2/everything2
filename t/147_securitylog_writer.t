@@ -64,10 +64,9 @@ subtest 'user -1 resolves to root' => sub {
 };
 
 subtest 'undef event logs nothing' => sub {
-    my $before = $DB->sqlSelect( 'COUNT(*)', 'seclog' );
-    $APP->securityLog( undef, $root, "$marker shouldnotappear" );
-    my $after = $DB->sqlSelect( 'COUNT(*)', 'seclog' );
-    is( $after, $before, 'no row inserted for undef event' );
+    # Other tests log things at the same time, so look for this entry rather than count them all.
+    my $id = $APP->securityLog( undef, $root, "$marker shouldnotappear" );
+    is( $id, undef, 'nothing is inserted for undef event' );
     ok( !fetch_last("$marker shouldnotappear"), 'no row with that marker' );
 };
 

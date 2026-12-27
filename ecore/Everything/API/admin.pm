@@ -273,7 +273,8 @@ sub edit_node
   # Log the edit
   $APP->securityLog(SECLOG_NODE_EDIT,
     $user->NODEDATA,
-    $user->title . " edited $nodetype '" . $node->title . "' via admin API. Fields: " . join(', ', @updated_fields)
+    $user->title . " edited $nodetype '" . $node->title . "' via admin API. Fields: " . join(', ', @updated_fields),
+    $node->NODEDATA
   );
 
   # Return updated node data
@@ -367,7 +368,8 @@ sub insure_writeup
     # Security log
     $APP->securityLog(SECLOG_WRITEUP_INSURANCE,
       $user->NODEDATA,
-      $user->title . " uninsured \"$NODE->{title}\" by " . ($author ? $author->title : "unknown")
+      $user->title . " uninsured \"$NODE->{title}\" by " . ($author ? $author->title : "unknown"),
+      $NODE
     );
   }
   else
@@ -395,7 +397,8 @@ sub insure_writeup
     # Security log
     $APP->securityLog(SECLOG_WRITEUP_INSURANCE,
       $user->NODEDATA,
-      $user->title . " insured \"$NODE->{title}\" by " . ($author ? $author->title : "unknown")
+      $user->title . " insured \"$NODE->{title}\" by " . ($author ? $author->title : "unknown"),
+      $NODE
     );
   }
 
@@ -671,7 +674,7 @@ sub remove_writeup
   if ($is_author && !$is_editor)
   {
     $APP->securityLog(SECLOG_NODE_REMOVE, $user->NODEDATA,
-      $user->title . " returned \"$NODE->{title}\" to drafts");
+      $user->title . " returned \"$NODE->{title}\" to drafts", $NODE);
   }
   elsif ($is_editor)
   {
@@ -681,7 +684,8 @@ sub remove_writeup
 
     $APP->securityLog(SECLOG_NODE_REMOVE,
       $user->NODEDATA,
-      $log_msg
+      $log_msg,
+      $NODE
     );
   }
 
@@ -1123,7 +1127,8 @@ sub unlock_user
   # Security log
   $APP->securityLog(SECLOG_ACCOUNT_UNLOCK,
     $user->NODEDATA,
-    $target->title . "'s account was unlocked by " . $user->title
+    $target->title . "'s account was unlocked by " . $user->title,
+    $target->NODEDATA
   );
 
   return [$self->HTTP_OK, {
@@ -1178,7 +1183,8 @@ sub _do_lock_account
 
   $APP->securityLog(SECLOG_ACCOUNT_LOCK,
     $locker,
-    "$TARGET->{title}'s account was locked by $locker->{title}"
+    "$TARGET->{title}'s account was locked by $locker->{title}",
+    $TARGET
   );
 
   return;
@@ -1661,7 +1667,8 @@ sub basicedit_node
   # Log the edit
   $APP->securityLog(SECLOG_NODE_EDIT,
     $user->NODEDATA,
-    $user->title . " used basicedit on $nodetype '" . $node->title . "'. Fields: " . join(', ', sort @updated_fields)
+    $user->title . " used basicedit on $nodetype '" . $node->title . "'. Fields: " . join(', ', sort @updated_fields),
+    $node->NODEDATA
   );
 
   return [$self->HTTP_OK, {

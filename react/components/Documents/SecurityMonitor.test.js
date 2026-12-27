@@ -41,6 +41,22 @@ describe('SecurityMonitor', () => {
     expect(container.querySelector('a[href="/title/Page?sectype=1"]')).toBeTruthy()
   })
 
+  it('has a Subject column only when an entry on the page has one', async () => {
+    const cellsPerEntry = () => [...document.querySelectorAll('.security-monitor__log-table tbody tr')].map((row) => row.cells.length)
+    openAt('?sectype=5&startat=50')
+    mockApi({ '/api/security_monitor': opened })
+    const { unmount } = render(<SecurityMonitor />)
+    expect(await screen.findByRole('columnheader', { name: 'Subject' })).toBeInTheDocument()
+    expect(cellsPerEntry()).toEqual([4, 4])
+    unmount()
+
+    mockApi({ '/api/security_monitor': { ...opened, entries: [opened.entries[1]] } })
+    render(<SecurityMonitor />)
+    expect(await screen.findByText('no subject here')).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['User', 'Time', 'Details'])
+    expect(cellsPerEntry()).toEqual([3])
+  })
+
   it('shows the refusal', async () => {
     mockApi({ '/api/security_monitor': { success: 0, error: 'This page is restricted to editors.' } })
     render(<SecurityMonitor />)

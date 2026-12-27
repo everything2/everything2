@@ -5,7 +5,7 @@ import Modal from './Modal';
 import { getE2EditorExtensions } from './Editor/useE2Editor';
 import { convertToE2Syntax } from './Editor/E2LinkExtension';
 import { convertRawBracketsToEntities } from './Editor/RawBracketExtension';
-import { normalizeEditorHtml } from './Editor/E2HtmlSanitizer';
+import { hasNoText, normalizeEditorHtml } from './Editor/E2HtmlSanitizer';
 import MenuBar from './Editor/MenuBar';
 import PreviewContent from './Editor/PreviewContent';
 import { useWriteuptypes, usePublishAsOptions } from '../hooks/usePublishDraft';
@@ -665,11 +665,6 @@ const InlineWriteupEditor = ({
       : htmlContent
   );
 
-  // Nothing but tags, comments and spaces. The parsed document is never shown.
-  const isBlank = (html) => (
-    new DOMParser().parseFromString(html, 'text/html').body.textContent.trim() === ''
-  );
-
   const handleUpdate = async () => {
     setShowBlankConfirm(false);
 
@@ -867,7 +862,7 @@ const InlineWriteupEditor = ({
                 <button
                   onClick={() => {
                     // A writeup can't be empty: ask before sending it back to drafts
-                    if (isBlank(writeupContent())) {
+                    if (hasNoText(writeupContent())) {
                       setShowBlankConfirm(true);
                     } else {
                       handleUpdate();
