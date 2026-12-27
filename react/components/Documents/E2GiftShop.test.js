@@ -130,6 +130,9 @@ describe('E2GiftShop last topic change', () => {
     expect(change({ time: '2026-12-01 10:00:00', details: "someone changed room topic to '[hello] there'" }))
       .toContain("Last topic change: At 2026-12-01 10:00:00, someone changed room topic to '[hello] there'")
   })
+  it('says it as it was typed, not with the codes it was saved with (#5026)', () => {
+    expect(change({ time: '2026-12-01 10:00:00', details: "someone changed room topic to 'I &lt;3 noding'" })).toContain("'I <3 noding'")
+  })
   it('says nothing before the first one', () => {
     expect(change(null)).not.toContain('Last topic change')
   })
