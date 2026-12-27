@@ -3,14 +3,18 @@ use Object::Pad;
 class Everything::API::e2node :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Guard;
 
 # API endpoints for e2node management operations
-# These operations are restricted to editors only, except GET :id/writeups
+# These operations are restricted to editors only (the guard at the end), except GET :id/writeups
+
+# What firmlink_note.firmlink_note_text holds
+my $MAX_NOTE_LENGTH = 1024;
 
 sub routes {
     return {
         ":id/firmlink"           => "create_firmlink(:id)",
-        ":id/firmlink/:target"   => "remove_firmlink(:id,:target)",
+        ":id/firmlink/:target"   => "change_firmlink(:id,:target)",
         ":id/repair"             => "repair_node(:id)",
         ":id/orderlock"          => "toggle_orderlock(:id)",
         ":id/title"              => "change_title(:id)",
@@ -49,14 +53,6 @@ sub all_writeups {
 
 sub create_firmlink {
     my ( $self, $REQUEST, $e2node_id ) = @_;
-    my $user = $REQUEST->user;
-
-    # Check editor permission
-    unless ( $user->is_editor ) {
-        return [
-            $self->HTTP_OK, { success => 0, error => 'Editor access required' }
-        ];
-    }
 
     # Validate e2node exists
     my $e2node = $self->APP->node_by_id($e2node_id);
@@ -68,7 +64,8 @@ sub create_firmlink {
     # Get request data
     my $data         = $REQUEST->JSON_POSTDATA;
     my $to_node_name = $data->{to_node}   || '';
-    my $note_text    = $data->{note_text} || '';
+    my ( $note_text, $bad_note ) = $self->_note_text($data);
+    return $bad_note if $bad_note;
 
     unless ($to_node_name) {
         return [
@@ -135,26 +132,14 @@ sub create_firmlink {
     );
 
     # Create firmlink note if provided
-    if ($note_text) {
-        $self->DB->sqlInsert(
-            'firmlink_note',
-            {
-                to_node            => $target_node->{node_id},
-                from_node          => $e2node_id,
-                firmlink_note_text => $note_text
-            }
-        );
-    }
-
-    # Get updated firmlinks list to return to client
-    my $firmlinks = $self->_get_firmlinks($e2node_id);
+    $self->_save_note( $e2node_id, $target_node->{node_id}, $note_text ) if length $note_text;
 
     return [
         $self->HTTP_OK,
         {
             success   => 1,
             message   => 'Firmlink created to ' . $target_node->{title},
-            firmlinks => $firmlinks,
+            firmlinks => $e2node->firmlinks,
             target    => {
                 node_id => $target_node->{node_id},
                 title   => $target_node->{title}
@@ -170,14 +155,6 @@ sub create_firmlink {
 
 sub repair_node {
     my ( $self, $REQUEST, $e2node_id ) = @_;
-    my $user = $REQUEST->user;
-
-    # Check editor permission
-    unless ( $user->is_editor ) {
-        return [
-            $self->HTTP_OK, { success => 0, error => 'Editor access required' }
-        ];
-    }
 
     # Validate e2node exists
     my $e2node = $self->APP->node_by_id($e2node_id);
@@ -215,13 +192,6 @@ sub repair_node {
 sub toggle_orderlock {
     my ( $self, $REQUEST, $e2node_id ) = @_;
     my $user = $REQUEST->user;
-
-    # Check editor permission
-    unless ( $user->is_editor ) {
-        return [
-            $self->HTTP_OK, { success => 0, error => 'Editor access required' }
-        ];
-    }
 
     # Validate e2node exists
     my $e2node = $self->APP->node_by_id($e2node_id);
@@ -267,14 +237,6 @@ sub toggle_orderlock {
 
 sub change_title {
     my ( $self, $REQUEST, $e2node_id ) = @_;
-    my $user = $REQUEST->user;
-
-    # Check editor permission
-    unless ( $user->is_editor ) {
-        return [
-            $self->HTTP_OK, { success => 0, error => 'Editor access required' }
-        ];
-    }
 
     # Validate e2node exists
     my $e2node = $self->APP->node_by_id($e2node_id);
@@ -359,13 +321,6 @@ sub change_title {
 sub node_lock {
     my ( $self, $REQUEST, $e2node_id ) = @_;
     my $user = $REQUEST->user;
-
-    # Check editor permission
-    unless ( $user->is_editor ) {
-        return [
-            $self->HTTP_OK, { success => 0, error => 'Editor access required' }
-        ];
-    }
 
     # Validate e2node exists
     my $e2node = $self->APP->node_by_id($e2node_id);
@@ -472,83 +427,96 @@ sub node_lock {
 }
 
 #############################################################################
-# DELETE /api/e2node/:id/firmlink/:target
-# Remove a firmlink from this node to target node
+# PUT /api/e2node/:id/firmlink/:target     { note_text }: change the note, or clear it
+# DELETE /api/e2node/:id/firmlink/:target  remove the firmlink and its note
 #############################################################################
 
-sub remove_firmlink {
+sub change_firmlink {
     my ( $self, $REQUEST, $e2node_id, $target_id ) = @_;
-    my $user = $REQUEST->user;
 
-    # Check editor permission
-    unless ( $user->is_editor ) {
-        return [
-            $self->HTTP_OK, { success => 0, error => 'Editor access required' }
-        ];
-    }
+    my $method = lc( $REQUEST->request_method // '' );
+    return $self->edit_firmlink_note( $REQUEST, $e2node_id, $target_id ) if $method eq 'put';
+    return $self->remove_firmlink( $REQUEST, $e2node_id, $target_id )    if $method eq 'delete';
+    return [ $self->HTTP_OK, { success => 0, error => 'method_not_allowed' } ];
+}
 
-    # Validate e2node exists
-    my $e2node = $self->APP->node_by_id($e2node_id);
-    unless ( $e2node && $e2node->type->title eq 'e2node' ) {
-        return [ $self->HTTP_OK,
-            { success => 0, error => 'E2node not found' } ];
-    }
+sub edit_firmlink_note {
+    my ( $self, $REQUEST, $e2node_id, $target_id, $e2node, $target_node ) = @_;
 
-    # Validate target node exists
-    my $target_node = $self->APP->node_by_id($target_id);
-    unless ($target_node) {
-        return [ $self->HTTP_OK,
-            { success => 0, error => 'Target node not found' } ];
-    }
+    my $data = $REQUEST->JSON_POSTDATA;
+    return [ $self->HTTP_OK, { success => 0, error => 'note_text required' } ]
+        unless defined $data->{note_text};
+    my ( $note_text, $bad_note ) = $self->_note_text($data);
+    return $bad_note if $bad_note;
 
-    # Get firmlink linktype
-    my $firmlink_type = $self->DB->getNode( 'firmlink', 'linktype' );
-    unless ($firmlink_type) {
-        return [
-            $self->HTTP_OK,
-            { success => 0, error => 'Firmlink type not found in database' }
-        ];
-    }
+    $self->_save_note( $e2node_id, $target_id, $note_text );
 
-    # Check if firmlink exists
-    my $existing_link = $self->DB->sqlSelectHashref( '*', 'links',
-            "from_node=$e2node_id AND to_node="
-          . $target_id
-          . " AND linktype="
-          . $firmlink_type->{node_id} );
+    return [
+        $self->HTTP_OK,
+        {
+            success   => 1,
+            message   => ( length $note_text ? 'Note saved for ' : 'Note removed from ' ) . $target_node->title,
+            firmlinks => $e2node->firmlinks
+        }
+    ];
+}
 
-    unless ($existing_link) {
-        return [
-            $self->HTTP_OK,
-            {
-                success => 0,
-                error   => 'Firmlink does not exist to ' . $target_node->title
-            }
-        ];
-    }
+sub remove_firmlink {
+    my ( $self, $REQUEST, $e2node_id, $target_id, $e2node, $target_node, $linktype ) = @_;
 
-    # Remove the firmlink
-    $self->DB->sqlDelete( 'links',
-            "from_node=$e2node_id AND to_node="
-          . $target_id
-          . " AND linktype="
-          . $firmlink_type->{node_id} );
-
-    # Remove firmlink note if it exists
-    $self->DB->sqlDelete( 'firmlink_note',
-        "from_node=$e2node_id AND to_node=" . $target_id );
-
-    # Get updated firmlinks list to return to client
-    my $firmlinks = $self->_get_firmlinks($e2node_id);
+    $self->DB->sqlDelete( 'links', "from_node=$e2node_id AND to_node=$target_id AND linktype=$linktype" );
+    $self->_save_note( $e2node_id, $target_id, '' );
 
     return [
         $self->HTTP_OK,
         {
             success   => 1,
             message   => 'Firmlink removed from ' . $target_node->title,
-            firmlinks => $firmlinks
+            firmlinks => $e2node->firmlinks
         }
     ];
+}
+
+# A guard for the handlers that work on a firmlink there is: they're also given the e2node, the node it
+# goes to and the linktype's id
+sub _with_firmlink {
+    my ( $handler, $self, $REQUEST, $e2node_id, $target_id ) = @_;
+    my $refuse = sub { return [ $self->HTTP_OK, { success => 0, error => $_[0] } ] };
+
+    my $e2node = $self->APP->node_by_id($e2node_id);
+    return $refuse->('E2node not found') unless $e2node && $e2node->type->title eq 'e2node';
+
+    my $target_node = $self->APP->node_by_id($target_id);
+    return $refuse->('Target node not found') unless $target_node;
+
+    my $firmlink_type = $self->DB->getNode( 'firmlink', 'linktype' );
+    return $refuse->('Firmlink type not found in database') unless $firmlink_type;
+
+    my ( $from, $to, $linktype ) = ( $e2node->node_id, $target_node->node_id, $firmlink_type->{node_id} );
+    return $refuse->( 'Firmlink does not exist to ' . $target_node->title )
+        unless $self->DB->sqlSelect( 'to_node', 'links', "from_node=$from AND to_node=$to AND linktype=$linktype" );
+
+    return $self->$handler( $REQUEST, $from, $to, $e2node, $target_node, $linktype );
+}
+
+# (the note a request sends, without spaces around it), or (undef, the refusal)
+sub _note_text {
+    my ( $self, $data ) = @_;
+    my $note_text = $data->{note_text} // '';
+    $note_text =~ s/^\s+|\s+$//g;
+    return $note_text if length $note_text <= $MAX_NOTE_LENGTH;
+    return ( undef, [ $self->HTTP_OK, { success => 0, error => "A note can be at most $MAX_NOTE_LENGTH characters" } ] );
+}
+
+# No note is no row
+sub _save_note {
+    my ( $self, $from, $to, $note_text ) = @_;
+    return $self->DB->sqlDelete( 'firmlink_note', "from_node=$from AND to_node=$to" ) unless length $note_text;
+    return $self->DB->sqlInsert(
+        'firmlink_note',
+        { from_node => $from, to_node => $to, firmlink_note_text => $note_text },
+        { firmlink_note_text => $note_text }
+    );
 }
 
 #############################################################################
@@ -564,13 +532,6 @@ sub remove_firmlink {
 sub reorder_writeups {
     my ( $self, $REQUEST, $e2node_id ) = @_;
     my $user = $REQUEST->user;
-
-    # Check editor permission
-    unless ( $user->is_editor ) {
-        return [
-            $self->HTTP_OK, { success => 0, error => 'Editor access required' }
-        ];
-    }
 
     # Validate e2node exists
     my $e2node = $self->APP->node_by_id($e2node_id);
@@ -715,47 +676,6 @@ sub _writeup_order_changed {
 }
 
 #############################################################################
-# Helper function: Get firmlinks for an e2node
-# Returns array of {node_id, title, type} hashrefs
-#############################################################################
-
-sub _get_firmlinks {
-    my ( $self, $e2node_id ) = @_;
-
-    # Get firmlink linktype
-    my $firmlink_type = $self->DB->getNode( 'firmlink', 'linktype' );
-    return [] unless $firmlink_type;
-
-    # Get all firmlinks for this e2node with note text
-    my $cursor = $self->DB->sqlSelectMany(
-        'links.to_node, note.firmlink_note_text',
-        'links
-        LEFT JOIN firmlink_note AS note
-          ON note.from_node = links.from_node
-          AND note.to_node = links.to_node',
-        "links.from_node=$e2node_id AND links.linktype=" . $firmlink_type->{node_id}
-    );
-
-    my @firmlinks;
-    while ( my $row = $cursor->fetchrow_hashref ) {
-        my $target = $self->APP->node_by_id($row->{to_node});
-        if ($target) {
-            my $firmlink = {
-                node_id => $target->node_id,
-                title   => $target->title,
-                type    => $target->type->title
-            };
-            # Include note text if present
-            $firmlink->{note_text} = $row->{firmlink_note_text} if $row->{firmlink_note_text};
-            push @firmlinks, $firmlink;
-        }
-    }
-    $cursor->finish;
-
-    return \@firmlinks;
-}
-
-#############################################################################
 # GET /api/e2node/:id/softlinks
 # Get all softlinks for an e2node (ordered by hits descending)
 #
@@ -768,14 +688,6 @@ sub _get_firmlinks {
 
 sub manage_softlinks {
     my ( $self, $REQUEST, $e2node_id ) = @_;
-    my $user = $REQUEST->user;
-
-    # Check editor permission
-    unless ( $user->is_editor ) {
-        return [
-            $self->HTTP_OK, { success => 0, error => 'Editor access required' }
-        ];
-    }
 
     # Validate e2node exists
     my $e2node = $self->APP->node_by_id($e2node_id);
@@ -878,5 +790,9 @@ sub uri_escape {
     $str =~ s/([^A-Za-z0-9\-._~])/sprintf("%%%02X", ord($1))/eg;
     return $str;
 }
+
+guard \&_with_firmlink => qw(edit_firmlink_note remove_firmlink);
+guard StaffOnly => qw(create_firmlink change_firmlink edit_firmlink_note remove_firmlink repair_node toggle_orderlock
+    change_title node_lock reorder_writeups manage_softlinks);
 
 1;

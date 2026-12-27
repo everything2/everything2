@@ -164,6 +164,28 @@ subtest 'e2node tools' => sub {
     like($route->post($editor, "/api/e2node/$from/firmlink", { to_node => "$stamp tools to" })->{error}, qr/already exists/, 'once');
     like($route->post($editor, "/api/e2node/$from/firmlink", { to_node => "$stamp tools from" })->{error}, qr/itself/, 'not to itself');
 
+    my $note = sub { return $field->('firmlink_note_text', 'firmlink_note', "from_node=$from AND to_node=$_[0]") };
+    my $edit = sub { my ($as, $of, $text) = @_; return $route->put($as, "/api/e2node/$from/firmlink/$of", { note_text => $text }) };
+    is($edit->($_, $to, 'mine')->{success}, 0, 'editing a note: not for ' . ($_ ? 'members' : 'guests')) for undef, $alice;
+    is($note->($to), 'see also', '... so it stays');
+    my $edited = $edit->($editor, $to, "  for the caf\x{e9} \x{2014} it's better  ");
+    is($edited->{success}, 1, 'an editor changes a note') or diag(explain($edited));
+    is_deeply({ map { $_->{node_id} => $_->{note_text} } @{ $edited->{firmlinks} } }, { $to => "for the caf\x{e9} \x{2014} it's better", $second => undef },
+        '... and is sent the list with it, without the spaces around it');
+    is($route->get(undef, "/api/pagestate?node_id=$from")->{pageheader}{firmlinks}[1]{note}, "for the caf\x{e9} \x{2014} it's better", '... which readers see');
+    is($edit->($editor, $second, 'added later')->{success}, 1, 'a link without a note can be given one');
+    is($note->($second), 'added later', '... which is saved');
+    is($edit->($editor, $second, '0')->{success}, 1, 'even "0"');
+    is($note->($second), '0', '... which is saved');
+    like($edit->($editor, $to, 'x' x 1025)->{error}, qr/1024 characters/, 'a note that would be cut short is refused');
+    is($route->put($editor, "/api/e2node/$from/firmlink/$to", {})->{success}, 0, '... and so is a request without one');
+    like($note->($to), qr/better$/, '... and changes nothing');
+    is($edit->($editor, $second, ' ')->{success}, 1, 'an empty note');
+    is($field->('COUNT(*)', 'firmlink_note', "from_node=$from AND to_node=$second"), 0, '... removes it');
+    is($firmlinks->(), 1, '... and no link goes');
+    like($edit->($editor, $root, 'hello')->{error}, qr/does not exist/, "there's no note without a firm link");
+    is($field->('COUNT(*)', 'firmlink_note', "from_node=$from AND to_node=$root"), 0, '... so none is saved');
+
     is($route->post($editor, "/api/e2node/$from/orderlock", {})->{success}, 1, 'an editor locks the order');
     is($field->('orderlock_user', 'e2node', "e2node_id=$from"), $editor, '... in their name');
     is($route->post($editor, "/api/e2node/$from/orderlock", { unlock => 1 })->{success}, 1, 'and unlocks it');

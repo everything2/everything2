@@ -306,6 +306,57 @@ describe('E2NodeToolsModal', () => {
     })
   })
 
+  describe("editing a firmlink's note", () => {
+    const node = {
+      ...mockE2Node,
+      firmlinks: [{ node_id: 5, title: 'Broth', note_text: 'see allso' }, { node_id: 6, title: 'Stock' }]
+    }
+    const answer = (body) => fetch.mockResolvedValueOnce({ json: async () => body })
+    const modal = () => <E2NodeToolsModal e2node={node} isOpen onClose={mockOnClose} user={mockEditor} />
+    const edit = (title) => fireEvent.click(screen.getByRole('button', { name: `Edit the note for ${title}` }))
+    const field = (title) => screen.getByLabelText(`Note for ${title}:`)
+
+    it('saves the note, which is still there when the tool is opened again', async () => {
+      answer({ success: 1, message: 'Note saved for Broth', firmlinks: [{ node_id: 5, title: 'Broth', note_text: 'see also' }, { node_id: 6, title: 'Stock' }] })
+      render(modal())
+      edit('Broth')
+      expect(field('Broth')).toHaveValue('see allso')
+      expect(field('Broth')).toHaveFocus()
+      fireEvent.change(field('Broth'), { target: { value: 'see also' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(await screen.findByText('Note saved for Broth')).toBeInTheDocument()
+      const [url, sent] = fetch.mock.calls[0]
+      expect([sent.method, url, JSON.parse(sent.body)]).toEqual(['PUT', '/api/e2node/123/firmlink/5', { note_text: 'see also' }])
+      expect(screen.queryByLabelText('Note for Broth:')).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByText('Node Lock'))
+      fireEvent.click(screen.getByText('Firmlink'))
+      expect(screen.getByText('see also')).toBeInTheDocument()
+      expect(screen.queryByText('see allso')).not.toBeInTheDocument()
+    })
+
+    it('keeps what was typed when it could not be saved', async () => {
+      answer({ success: 0, error: 'Link is gone' })
+      render(modal())
+      edit('Stock')
+      expect(field('Stock')).toHaveValue('')
+      fireEvent.change(field('Stock'), { target: { value: 'for later' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(await screen.findByText('Link is gone')).toBeInTheDocument()
+      expect(field('Stock')).toHaveValue('for later')
+    })
+
+    it('changes nothing when cancelled', () => {
+      render(modal())
+      edit('Broth')
+      fireEvent.change(field('Broth'), { target: { value: 'oops' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(screen.getByText('see allso')).toBeInTheDocument()
+      expect(fetch).not.toHaveBeenCalled()
+    })
+  })
+
   describe('Title Change panel', () => {
     it('displays current title', () => {
       render(

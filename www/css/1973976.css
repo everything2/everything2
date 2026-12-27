@@ -11011,6 +11011,36 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   font-size: 0.9em;
 }
 
+.firmlink-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  margin-left: 0.75rem;
+}
+
+.firmlink-edit {
+  flex: 1;
+}
+
+.firmlink-edit .firmlink-actions {
+  margin: 0.5rem 0 0;
+}
+
+.firmlink-edit-btn {
+  background: var(--e2-btn-secondary-bg);
+  color: var(--e2-btn-secondary-text);
+  border: 1px solid var(--e2-btn-secondary-border);
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.firmlink-edit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .firmlink-remove-btn {
   background: var(--e2-color-danger, #dc3545);
   color: #fff;

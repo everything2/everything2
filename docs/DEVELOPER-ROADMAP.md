@@ -2,7 +2,7 @@
 
 **Created**: 2025-12-17 (original)
 **Rewritten**: 2026-05-24 (this revision)
-**Updated**: 2026-12-23 (plan for the run to Christmas added; controller, issue and test-coverage counts re-measured; React router still unbuilt)
+**Updated**: 2026-12-27 (the run to Christmas is finished and replaced by a new plan; issue counts re-measured; no class of ours uses Moose any more)
 **Owner**: Jay Bonci
 **Status**: Living document — strategic priorities + sequencing
 
@@ -18,7 +18,7 @@ The prior version (Dec 2025, 5,281 lines) tried to be both index and per-phase p
 
 **Approach:** Alternating rounds — optimization rounds drive operating cost down, traffic-driving rounds grow revenue. Rinse, repeat. The cost target lowers with each pass; the revenue target rises.
 
-**Baseline** (as of 2026-05-24 — not re-measured in the 2026-11-16, 2026-12-05, 2026-12-19 or 2026-12-23 refreshes):
+**Baseline** (as of 2026-05-24 — not re-measured in the refreshes since):
 - AWS spend: ~$345/mo
 - AdSense revenue: ~$140-150/mo (trending up — May running rate is ~$153)
 - Gap: about $200/mo deficit
@@ -32,66 +32,55 @@ The prior version (Dec 2025, 5,281 lines) tried to be both index and per-phase p
 
 ---
 
-## Next up: the run to Christmas (written 2026-12-23)
+## Next up (written 2026-12-27)
 
-AI agents do most of this work in separate worktrees, so the limit is how many finished branches the
-maintainer can check and merge, not how fast they're written. The plan favors branches that are big but
-easy to check: tests that can't break the site, refactors with no visible change, and SEO fixes whose
-output can be measured.
+The run to Christmas is done: everything it planned shipped except the parts listed under
+[Smaller work](#smaller-work-any-time). What it delivered is in
+[Where we are](#where-we-are-verified-2026-12-27).
 
-**Rules for the run**
-- Branches merge one at a time. Each is moved onto the new master and passes the full Perl, React and
-  browser suites before it's committed.
-- Only one branch at a time makes broad edits in `react/components/`.
-- Nothing starts that needs a production schema change, new infrastructure or a slow rollout.
+### In order
 
-### First: merge what's finished
-
-| Order | Branch | Issues |
-|---|---|---|
-| 1 | Small interface fixes, plus this docs update | #4974, #4975, #3903, #4030, #2988, #4019, #4991 |
-| 2 | Changes reach every worker at once; server errors are logged | #4749, #4315, #4304, #4376, #4373, #4420, #4222, #4988 |
-| 3 | Similar API endpoints follow the same rules | #4984–#4987 |
-| 4 | Unused code removed (about 4,000 lines) | #4777, #4691, #4671, #4595, #4655, #4670; parts of #4778, #4669, #4952 |
-
-### Wave 1: start now, in parallel
-
-These rarely touch the same files as each other or as the queue above.
-
-| Lane | Work | Done when | Needs from the maintainer |
+| # | Work | Why | Done when |
 |---|---|---|---|
-| **SEO basics** | Old double-encoded URLs redirect (#4963); canonical URLs match the sitemap (#4964); ISO dates (#4966); empty profiles leave the sitemap (#4965); page titles (#4967), with the home page as "Everything2: A writing website about everything"; descriptions and a share image (#4968). The image is the "e2" logo in the Decipher font, drawn from the vector outlines in `E2Logo.js`; the same artwork gives us high-resolution site icons, including the `apple-touch-icon` (#28) | Each page type's canonical equals its sitemap URL, checked by a test | A look at the share image and icons before they merge |
-| **Real-route tests** (write APIs done) | Write APIs that only have mock-request tests (#4953), then the node-type controllers, now the least-covered Perl at 58% on average ([PERL-MODULE-COVERAGE.md](../coverage/PERL-MODULE-COVERAGE.md)) | Every API that writes to the database has a test through `app.psgi` | Nothing: tests only |
-| **Backlog triage** | Check old issues against today's code. 304 are open, 132 of them filed before 2024 | A list of issues to close, each with its evidence, and the live ones labeled | Approve the close list |
-| **Client router groundwork** (done) | URL resolver, `useDocumentMeta` and a parity harness, in new files and switched off: [client-router.md](client-router.md) | One shared set of URLs resolves the same way in Perl and JavaScript | Nothing: no page uses it yet |
+| 1 | **Trial: writeup text in the HTML sent to guests** (#4969) | Until JavaScript runs, a guest's page has no text and no links. Google copes, many other crawlers don't | Page size, layout shift and flicker are measured in dev, and the maintainer decides whether it ships |
+| 2 | **Small bugs from the December review** | A stray "0" after "Load older entries", "Load More Drafts" skipping a draft, vote buttons that don't say you're out of votes, sidebar sections the keyboard can't open | One branch, each with a test |
+| 3 | **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file is 9,400 lines and knows about every type | One type per branch, no visible change. The `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards go as their classes take over |
 
-### Wave 2: after the unused-code branch merges
+### Waiting for a decision
 
-| Lane | Work | Done when |
-|---|---|---|
-| **Last pages that read the address** (done, but for the three search pages) | Move 17 pages' URL reading into React (list under [Current thrust](#current-thrust--the-react-routing-thread), step 6), and list the 6 already-pure pages in `Everything::PureGates`. `confirm_password` is #4512 | No Page module outside the feeds and the short-link redirect reads a request parameter |
-| **Editor out of the main bundle** (done) | Load the rich-text editor only when someone opens it (#4608) | Guests no longer download it |
-| **Maintenance hooks** (done) | Drop the old form-submission branches (#4688), then retire the leftover Delegation modules (#4780) | `Delegation::maintenance` has no `$query` |
+- **The client router.** It's built and switched off ([client-router.md](client-router.md)). To decide: who
+  gets it first, whether guests ever do (ads are requested once per page load), how softlinks and the day's
+  votes work without page loads, and how page views are counted. Two pieces need no decision: addresses of
+  writeups by author, and `?lastnode_id=0`.
+- **Ads.** Every position shares one ad unit, so earnings can't be told apart. Separate units come first,
+  then placement and loading. #4316 and #419 belong with this.
+- **Script policy** (#4182). It only reports today. Enforcing it means deciding what the ad and analytics
+  scripts may load.
+- **Old issues.** Each was checked against today's code in December; the list of ones to close needs
+  approval.
 
-### Wave 3: broad React changes, one at a time
+### Smaller work, any time
 
-1. ✅ **ESLint with the React hooks rules** (#4611). First, because it guards the rest. `npm run lint` fails
-   devbuild's test phase, now on unused names and effect dependencies too (#5022).
-2. ✅ **One Modal base** (#4584), and no `confirm()`/`alert()` (#4585). Lint rejects new ones of either.
-   Also done: all polling goes through `usePolling` (#4587).
-3. **No full reload after an action** (#4586). Mostly done: left are removing a writeup from its admin
-   menu and publishing from an e2node page. `react/noFullReload.test.js` lists the files that may reload.
-   The router needs this.
-4. **One fetch wrapper** (#4582): about 350 calls in 183 files. Last, because it overlaps everything.
+- One fetch wrapper (#4582): about 340 calls in 166 files, so it overlaps everything. Shared pager (#4583)
+  and loading message (#4588).
+- No full reload after an action (#4586): left are removing a writeup from its admin menu and publishing from
+  an e2node page. The router needs both.
+- One look for errors, empty lists and "you can't see this" messages, which come in many versions now. Goes
+  with the [CSS clean-up](css-consistency-audit.md).
+- Duplicate test coverage (#4952), and 12 test files whose stand-in users are still Moose classes.
+- Repeated sitemap entries (#5018), and one canonical page for an e2node with a single writeup (#4970), once
+  the December SEO changes have settled.
+- After the object model: settings stored as JSON (#4184), then the merit calculation as a datastash (#3330).
 
-### Not before Christmas
+**Not scheduled:** sqitch and schema changes, social login, React 19, and hosting commitments.
 
-Turning the client router on, server-sent article text (#4969) and page consolidation (#4970), the
-object-model epoch, sqitch and schema changes, social login, and hosting commitments.
+**How it's worked:** AI agents do most of this in separate worktrees, so the limit is how many finished
+branches the maintainer can check. Finished branches are merged in batches, and each batch passes the full
+Perl, React and browser suites first. A user-facing change comes with a recording of it working.
 
 ---
 
-## Where we are (verified 2026-12-23)
+## Where we are (verified 2026-12-27)
 
 **Shipped (the gates and the big levers):**
 - ✅ **MySQL 8.4 migration** — done 2026-06-07 (#4226). (Phase 1.)
@@ -176,10 +165,36 @@ object-model epoch, sqitch and schema changes, social login, and hosting commitm
 - ✅ **Side-by-side dev sites** — `./docker/devbuild.sh --slot N` and `tools/slot.sh`, so branches in
   separate worktrees can be built and tested at the same time.
 
-**Not done yet:** switching on the React client router ([client-router.md](client-router.md)), the CSRF guard (#4301), and everything in the object-model epoch.
+**Shipped since the 2026-12-23 refresh:**
+- ✅ **Object::Pad everywhere** (#5044, #5046) — the APIs, pages, controllers, node classes, routers, request
+  and response, datastashes and cron moved off Moose, 378 files in all, and a test fails if a Moose class
+  appears. Moose stays installed because the AWS library (Paws) is built on it. In a local comparison the
+  Perl app used about 20% less memory. `Everything::Globals` is detangled (#4178).
+- ✅ **Pages load through APIs** (#5013 and others) — more than 50 pages. No page reads its address on the server except the
+  feeds, the short-link redirect and the search pages.
+- ✅ **Permissions in one place** (#4498) — `Everything::Security` holds the rules, and an API module names who
+  may call each handler with `guard`. #4463 stays open for the checks still written inside handlers.
+- ✅ **SEO basics** (#4963–#4968) — old double-encoded URLs redirect, canonical URLs match the sitemap, ISO
+  dates, descriptive titles and descriptions, a share image and new icons. Empty profiles left the sitemap.
+- ✅ **React clean-up** — ESLint with the hooks rules, clean and enforced (#4611); one Modal, no
+  `confirm()`/`alert()` (#4584, #4585); polling stops in hidden tabs (#4587); most actions show in place
+  (#4586); the editor loads only when someone writes (#4608).
+- ✅ **Fewer queries** — signed-in e2node pages make about 60 fewer; Writeups by Type, The Recommender and The
+  Node Crypt are faster.
+- ✅ **API requests check their origin** (#4301), and more generic "Security fix" issues.
+- ✅ **Lost behaviour restored** — guests see "See also", "is also a" and "See all of…" again (#5048), editors
+  can correct the note on a firm link (#5049), links with bold or italic text stay links (#5037),
+  and the fixes from the December reviews.
+- ✅ **Maintenance** — about 4,000 unused lines removed (#4777), `Everything::Delegation` is down to
+  `maintenance` (#4780), and reviewed SQL change files are the way to fix production rows
+  ([maintenance-jobs.md](maintenance-jobs.md)).
+- ✅ **Browser tests** take a little over half the time, and no longer load the live analytics and ad scripts.
 
-**Active GH issue backlog:** 304 open issues (2026-12-23), 132 of them filed before 2024. An `epoch:react-cleanup` tranche (#4580–#4595: shared
-Modal/Pagination/Loading, one fetch wrapper, stop full-page reloads after mutations) was filed Nov 2026.
+**Not done yet:** switching on the React client router ([client-router.md](client-router.md)), and moving type logic into the node classes.
+
+**Active GH issue backlog:** 242 open issues (2026-12-27; 304 four days earlier), 118 of them filed before 2024.
+What's left of the `epoch:react-cleanup` tranche (#4580–#4595) is mostly shared components: the pager, the
+loading message, the fetch wrapper and colours.
 
 ---
 
@@ -205,7 +220,7 @@ display-only text moves into React too. Controllers become pure gates.
    #4493 (post-deploy regen deadlock on the guestchrome datastash).
 3. ✅ **htmlpage cleanup (#4361) and the maintenance-hook `$query` sweep (#4688)** — `Everything::Delegation::maintenance`
    is down to 9 hooks for writeups, e2nodes, drafts and node forwards, and none reads the request. They
-   stay until those `Everything::Node` classes are replaced in the object-model epoch, because anything
+   stay until those `Everything::Node` classes take the work over in the object-model epoch, because anything
    that calls `insertNode`, `updateNode` or `nukeNode` relies on them. The other Delegation modules are
    gone (#4780): notifications are `Everything::Notifications`, room rules `Everything::RoomAccess`,
    achievements `Everything::Achievements` (#4866).
@@ -213,7 +228,7 @@ display-only text moves into React too. Controllers become pure gates.
 5. 🟡 **API test coverage** — 145 of the 146 `Everything::API::*` modules have a `t/` test (the other is
    the empty `catchall`), and 97 are requested through the real route (`app.psgi`), many of them only to
    check who's allowed in (2026-12-23); see [test-coverage-worklist.md](test-coverage-worklist.md)
-   for where to add tests next. CSRF guard **#4301 still open**.
+   for where to add tests next. The origin check on API requests (#4301) is done.
 6. ✅ **Param-free controllers** — 217 pages are pure gates, and no other page reads its address except on
    purpose: the 18 feeds, `short_url_lookup` (a redirect), and the search pages `findings`,
    `duplicates_found` and `nothing_found`, which show the name search the server has already run to choose the
@@ -241,7 +256,7 @@ the classes of step 3 are done** (2026-12-27). Cutover sequence:
 2. **Controllers (`Everything::API` + `Everything::Page`)** — ✅ done 2026-12-27: the APIs, the pages, the
    per-nodetype controllers and their roles are Object::Pad.
 3. **`Everything::Node::*`** — ✅ the classes are Object::Pad (2026-12-27). What's left is moving each type's logic
-   out of `Application.pm` (~10.2K lines, on raw rows by design) and into them.
+   out of `Application.pm` (~9.4K lines, on raw rows by design) and into them.
 4. **PluginFactory teardown (#4261)** — reconsider first: it's 80 lines now, and loading every class before the
    workers fork is what lets them share the memory.
 
@@ -263,7 +278,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 
 **2025-2026 — Frontend modernization & post-Mason era.** 26 sidebar nodelets migrated to React, 200+ superdoc/htmlpage migrated to React, Mason2 mostly eliminated. Inline-styles → BEM CSS refactor (the big stalled change that landed Apr-May 2026). Mobile-first redesign shipped Jan 2026.
 
-**2026-present — Cost rationalization & forced infrastructure work.** MySQL 8.4 migration (done June 2026). PSGI/Plack migration (live June 2026). Cost optimization (Fargate right-sizing, cron sidecar on the webheads). Retiring the delegation layer (opcode + htmlcode gone) and moving every mutation to an API, ahead of client-side React routing.
+**2026-present — Cost rationalization & forced infrastructure work.** MySQL 8.4 migration (done June 2026). PSGI/Plack migration (live June 2026). Cost optimization (Fargate right-sizing, cron sidecar on the webheads). Retiring the delegation layer (opcode + htmlcode gone) and moving every mutation to an API, ahead of client-side React routing. Moose, brought in with the delegation era, was replaced by Object::Pad in December 2026.
 
 ---
 
@@ -287,7 +302,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 - **Estimated savings:** $30-50/mo
 - **No long commits yet** — wait for post-PSGI shape
 
-### Phase 3 — React simplification ⬜ starting (Wave 3 of [the run to Christmas](#next-up-the-run-to-christmas-written-2026-12-23); scope filed as `epoch:react-cleanup`, #4580–#4595)
+### Phase 3 — React simplification 🟡 the larger half shipped December 2026; the rest is under [Smaller work](#smaller-work-any-time) (`epoch:react-cleanup`, #4580–#4595)
 - **Window:** ~~August-September 2026~~ — not taken; the Nov 2026 issue tranche is the concrete work list
 - **Why here:** Finish what the Jan 2026 refactor started while context is fresh; before adding new React features (social login UI)
 - **Scope:**
@@ -347,8 +362,8 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 - **Scope:** evaluate Cloudflare (free tier covers bot management at this scale; replaces mod_evasive AND offloads ALB LCUs) vs AWS WAF rate-based rules (stays AWS-native; costs ~$5-10/mo). Decision largely about "one more vendor or not."
 - **Constraint:** CloudFront was rejected at this scale (see memory) — Cloudflare's free egress is the key differentiator
 
-### Phase 11 — Traffic-driving round 🟡 SEO part filed (#4963–#4970)
-- **Window:** the SEO basics (#4963–#4968) are in Wave 1 of [the run to Christmas](#next-up-the-run-to-christmas-written-2026-12-23); #4969 and #4970 come later, once those have settled
+### Phase 11 — Traffic-driving round 🟡 SEO basics shipped (#4963–#4968)
+- **Window:** #4969 is second in [Next up](#next-up-written-2026-12-27), as a trial; #4970 waits until the December changes have settled
 - **Why here:** per the strategic posture — costs are now meaningfully lower, time to grow the top line
 - **Scope (beyond SEO still TBD):** SEO work targeting the page-2 search rankings already in Search Console data (~430 clicks/day at avg position 17-22); content strategy; possibly newsletter or external-community outreach
 - **Spawns a separate doc when the non-SEO part is planned**
@@ -386,8 +401,8 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 | 7 | (no dedicated doc yet — small) | Right-size done; commit TBD |
 | 8 | [docs/react-19-migration.md](react-19-migration.md) | Stale; needs refresh before Phase 8 |
 | 9 | [docs/sqitch-migration-plan.md](sqitch-migration-plan.md) | Plan only; not started |
-| Object-model epoch | [docs/orm-migration-plan.md](orm-migration-plan.md) | Decided 2026-06-29 (no DBIC; Node:: + Object::Pad); Globals, the controllers and the node classes are done; logic out of `Application.pm` is next |
-| React routing | [controller-rationalization-inventory.md](controller-rationalization-inventory.md), [test-coverage-worklist.md](test-coverage-worklist.md), [api-driven-architecture.md](api-driven-architecture.md) | Prereqs mostly done; router not built |
+| Object-model epoch | [docs/orm-migration-plan.md](orm-migration-plan.md) | Decided 2026-06-29 (no DBIC; Node:: + Object::Pad); Every class is on Object::Pad; moving logic out of `Application.pm` is next |
+| React routing | [controller-rationalization-inventory.md](controller-rationalization-inventory.md), [test-coverage-worklist.md](test-coverage-worklist.md), [api-driven-architecture.md](api-driven-architecture.md) | Router built and switched off; waiting for decisions |
 | 10 | (no dedicated doc yet) | — |
 | 11 | (no dedicated doc yet) | — |
 
