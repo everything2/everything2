@@ -41,6 +41,7 @@ sub recalculated_users {
     return [$self->HTTP_OK, {success => 1, users => [ sort { lc($a->{title}) cmp lc($b->{title}) } @users ]}];
 }
 
+# /api/xp/stats -- a GET gives your own numbers (the Recalculate XP page); an admin may POST a username.
 sub get_stats {
     my ($self, $REQUEST) = @_;
 
@@ -66,13 +67,16 @@ sub get_stats {
     # Check eligibility
     my $can_recalculate = 1;
     my $ineligible_reason = '';
+    my $ineligible_state = '';
 
     if ($uid > $CUTOFF_NODE_ID) {
         $can_recalculate = 0;
         $ineligible_reason = 'User joined after October 29, 2008';
+        $ineligible_state = 'joined_later';
     } elsif ($vars->{hasRecalculated}) {
         $can_recalculate = 0;
         $ineligible_reason = 'Already recalculated';
+        $ineligible_state = 'already_done';
     }
 
     my $stats = $self->_get_user_stats($uid);
@@ -82,6 +86,7 @@ sub get_stats {
         username => $target_user->{title},
         canRecalculate => $can_recalculate ? \1 : \0,
         ineligibleReason => $ineligible_reason,
+        ineligibleState => $ineligible_state,
         %$stats,
     }];
 }

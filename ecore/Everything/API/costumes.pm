@@ -5,9 +5,30 @@ extends 'Everything::API';
 
 sub routes {
     return {
+        'shop'   => 'shop',
         'buy'    => 'buy_costume',
         'remove' => 'remove_costume',
     };
+}
+
+# GET /api/costumes/shop -- whether it's open, what a costume costs the member asking, and what they wear.
+sub shop {
+    my ($self, $REQUEST) = @_;
+
+    my $user = $REQUEST->user;
+    return [$self->HTTP_OK, {success => 0, error => 'Login required'}]
+        if $user->is_guest;
+
+    my $cost    = $user->is_admin ? 0 : 30;
+    my $costume = $user->VARS->{costume} // '';
+    return [$self->HTTP_OK, {
+        success        => 1,
+        isHalloween    => $self->APP->inHalloweenPeriod() ? \1 : \0,
+        costumeCost    => $cost,
+        currentCostume => $costume,
+        hasCostume     => $costume ? \1 : \0,
+        canAfford      => int($user->NODEDATA->{GP} || 0) >= $cost ? \1 : \0,
+    }];
 }
 
 sub buy_costume {

@@ -8,8 +8,9 @@ import LinkNode from '../LinkNode'
  * Members who can cloak get a button to recloak.
  * Quote is from Shakespeare's All's Well That Ends Well (Parolles).
  */
-const Decloaker = ({ data }) => {
-  const [message, setMessage] = useState(data.message)
+const Decloaker = () => {
+  const [message, setMessage] = useState('Uncloaking...')
+  const [canCloak, setCanCloak] = useState(false)
   const [hasUncloaked, setHasUncloaked] = useState(false)
   const [isCloaked, setIsCloaked] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -34,6 +35,7 @@ const Decloaker = ({ data }) => {
 
         // Tell the sidebar
         if (result.otherUsersData) {
+          setCanCloak(!!result.otherUsersData.canCloak)
           window.dispatchEvent(new CustomEvent('e2:otherUsersUpdate', { detail: result }))
         }
         return true
@@ -50,16 +52,14 @@ const Decloaker = ({ data }) => {
   }
 
   useEffect(() => {
-    // Only call API if user is logged in (success=true from server)
-    // and we haven't already uncloaked
-    if (data.success && !hasUncloaked) {
+    if (!hasUncloaked) {
       setCloakStatus(false).then((success) => {
         if (success) {
           setHasUncloaked(true)
         }
       })
     }
-  }, [data.success, hasUncloaked])
+  }, [hasUncloaked])
 
   const handleRecloak = () => {
     setCloakStatus(true)
@@ -71,7 +71,7 @@ const Decloaker = ({ data }) => {
         <em>Or to drown my clothes, and say I was stripped.</em> --- <LinkNode title="Parolles" />
       </p>
       <p>{message}</p>
-      {!!data.success && !!data.can_cloak && hasUncloaked && !isCloaked && (
+      {canCloak && hasUncloaked && !isCloaked && (
         <p>
           <button onClick={handleRecloak} disabled={isLoading}>
             {isLoading ? 'Working...' : 'Back into the shadows'}

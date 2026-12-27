@@ -45,7 +45,7 @@ Where:
 - `coolcache` = Cached C!s from deleted content (from `xpHistoryCache`)
 - `NodeHeavenCoolCount` = C!s on content in Node Heaven
 
-The `heaven` table is empty in prod and nothing writes to it any more (deleted writeups go to `tomb`), so both Node Heaven terms are 0 in practice. #4204 retires the table and its readers, including the two queries here (`Page/recalculate_xp.pm` and `API/xp.pm`).
+The `heaven` table is empty in prod and nothing writes to it any more (deleted writeups go to `tomb`), so both Node Heaven terms are 0 in practice. #4204 retires the table and its readers, including the two queries here (in `API/xp.pm`).
 
 ## Database Tables
 
@@ -122,11 +122,9 @@ Admins (`user.admin` in React) can recalculate other users by:
 
 ### Request flow
 
-- Initial page data: `Everything::Page::recalculate_xp::buildReactData` returns `recalculateXp` (eligibility + the viewer's own stats).
+- Initial page data: `GET /api/xp/stats` returns the viewer's own eligibility and stats. `ineligibleState` says why they can't; the page has the words.
 - `POST /api/xp/stats` → `get_stats` (self, or `username` if admin)
 - `POST /api/xp/recalculate` → `recalculate` (requires `confirmed`)
-
-Note: `_get_user_stats` is duplicated in `Page/recalculate_xp.pm` and `API/xp.pm`; keep them in sync if the formula changes.
 
 ## Maintenance Integration
 
@@ -216,7 +214,7 @@ It is unrelated to everyday vote XP. Since #4865 an upvote again gives the write
 
 The React migration is **done**:
 
-1. **Recalculate XP** — React component `react/components/Documents/RecalculateXp.js` + `ecore/Everything/Page/recalculate_xp.pm`, backed by `Everything::API::xp` (`POST /api/xp/stats`, `POST /api/xp/recalculate`).
+1. **Recalculate XP** — React component `react/components/Documents/RecalculateXp.js`, a pure gate backed by `Everything::API::xp` (`POST /api/xp/stats`, `POST /api/xp/recalculate`).
 2. **Recalculated Users** — React component `react/components/Documents/RecalculatedUsers.js`, a pure gate (`Everything::PureGates`) backed by `GET /api/xp/recalculated`.
 
 The original migration considerations were honored:

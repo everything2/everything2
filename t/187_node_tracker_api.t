@@ -2,9 +2,8 @@
 # Everything::API::node_tracker -- POST /api/node_tracker/update (#4458, Refs #4298).
 #
 # The node-tracker "update" snapshot-save (persist the current writing stats as the new
-# baseline) used to run inside Everything::Page::node_tracker's buildReactData off the
-# ?update query param. It now lives here, sharing the stats computation with the page via
-# Everything::Roles::NodeTrackerStats. Tests the NoGuest gate and a real update for
+# baseline) used to run when the page was drawn, off its ?update query param. The computation is
+# in Everything::Roles::NodeTrackerStats. Looking, which saves nothing, is in t/481. Tests the NoGuest gate and a real update for
 # normaluser1, restoring normaluser1's nodetracker row afterward so re-runs stay stable.
 use strict;
 use warnings;
@@ -24,7 +23,7 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::node_tracker->new();
 ok($api, 'Created node_tracker API instance');
-is_deeply($api->routes, {'update' => 'update_stats'}, 'routes: update -> update_stats');
+is_deeply($api->routes, {'/' => 'show_stats', 'update' => 'update_stats'}, 'routes: look, and update');
 
 #############################################################################
 # Gate: guest -> refused (200 + success=0)
@@ -46,7 +45,7 @@ SKIP: {
     my $existed   = $DB->sqlSelect('tracker_user', 'nodetracker', "tracker_user=$uid limit 1");
     my $orig_data = $existed ? $DB->sqlSelect('tracker_data', 'nodetracker', "tracker_user=$uid limit 1") : undef;
 
-    $r = $api->update_stats(MockRequest->new(is_guest_flag => 0, nodedata => $target));
+    $r = $api->update_stats(MockRequest->new(is_guest_flag => 0, nodedata => $target, request_method => 'POST'));
     is($r->[0], $api->HTTP_OK, 'returns 200');
     is($r->[1]{success}, 1, 'update succeeds');
     ok(exists $r->[1]{stats}, 'payload has stats');

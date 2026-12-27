@@ -9,12 +9,24 @@ use Everything::SecurityLog qw(:events);
 # POST /api/websterbless/bless -- editor/admin-only (#4451, Refs #4298). Blesses users
 # who suggested Webster 1913 corrections: per user, sends a thank-you PM from Webster
 # 1913, +1 karma, a karma achievement check, +3 GP, and a securityLog entry. Replaces
-# the render-time mutation loop in Everything::Page::websterbless.
+# the render-time mutation loop in the page.
 
 my $GP_AMOUNT = 3;
 
 sub routes {
-    return { 'bless' => 'bless_users' };
+    return { '/' => 'webster', 'bless' => 'bless_users' };
+}
+
+# GET /api/websterbless -- Webster 1913's id and how many messages they have. Editors only, as the page is.
+sub webster {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK,
+        {success => 0, error => 'Access denied. This tool is restricted to editors and administrators.'}]
+        unless $REQUEST->user->is_editor;
+
+    my $payload = $self->webster_payload;
+    return [$self->HTTP_OK, {success => $payload->{error} ? 0 : 1, %$payload}];
 }
 
 sub bless_users {

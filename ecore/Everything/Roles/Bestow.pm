@@ -30,16 +30,15 @@ sub webster_message_count {
     return $self->DB->sqlSelect('COUNT(*)', 'message', "for_user=$webster->{node_id}") || 0;
 }
 
-# The websterbless page's read payload: { webster_id, msg_count }, or { error } if the Webster
-# 1913 account is missing. This is the data the page used to assemble inline off $DB; the page
-# now just gates + calls this + adds the prefill param.
+# What GET /api/websterbless answers: { webster_id, msg_count }, or { error } if the Webster 1913
+# account is missing.
 sub webster_payload {
     my ($self) = @_;
     my $webster = $self->webster_user
         or return { error => 'Webster 1913 user not found in database.' };
     return {
-        webster_id => $webster->{node_id},
-        msg_count  => $self->webster_message_count,
+        webster_id => int($webster->{node_id}),
+        msg_count  => int($self->webster_message_count),
     };
 }
 

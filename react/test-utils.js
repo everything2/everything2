@@ -157,6 +157,21 @@ export function answerDialog(name) {
 }
 
 /**
+ * A page that loads from one address and then saves: mockPage('/api/weblogmenu', { success: 1, ... }, post).
+ * The GET is answered as given (anything but that address is a 404), and every POST goes to the jest
+ * mock you pass, so its calls are only the page's own requests.
+ */
+export function mockPage(path, answer, post) {
+  global.fetch = jest.fn(async (url, options) => {
+    if (options?.method === 'POST') return post(url, options);
+    return url.split('?')[0] === path
+      ? { ok: true, status: 200, json: async () => answer }
+      : { ok: false, status: 404, json: async () => ({}) };
+  });
+  return global.fetch;
+}
+
+/**
  * Open the page at an address, e.g. openAt('?username=root') or openAt('?page=2', '/title/Foo')
  */
 export function openAt(search = '', pathname = '/title/Page') {

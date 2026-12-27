@@ -1,11 +1,19 @@
 import React, { useState, useCallback } from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * EditWeblogMenu - Configure weblog visibility and display options
  * Styles in CSS: .edit-weblog-menu__*
  */
-const EditWeblogMenu = ({ data }) => {
-  const { weblogs = [], nameifyWeblogs: initialNameify = false } = data || {}
+const EditWeblogMenu = () => {
+  const { data, error } = usePageData('/api/weblogmenu')
+
+  if (error) return <div className="edit-weblog-menu"><p>{error}</p></div>
+  if (!data) return <div className="edit-weblog-menu"><p>Loading...</p></div>
+  return <WeblogMenuForm weblogs={data.weblogs} initialNameify={data.nameifyWeblogs} />
+}
+
+const WeblogMenuForm = ({ weblogs, initialNameify }) => {
 
   const [nameifyWeblogs, setNameifyWeblogs] = useState(initialNameify)
   const [weblogVisibility, setWeblogVisibility] = useState(() => {

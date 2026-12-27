@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { urlParams } from '../../utils/urlParams';
+import { usePageData } from '../../hooks/usePageData';
 
 const QUIPS = [
   'Yeah, yeah, get a room...',
@@ -17,11 +18,12 @@ const QUIPS = [
  * Also known as "Nerf Borg" - a softer way to manage user locations
  * by moving them to different chat rooms instead of borging them.
  */
-const E2Bouncer = ({ data, e2, user }) => {
-  const { rooms = [] } = data;
+const E2Bouncer = ({ user }) => {
   const [quip] = useState(() => QUIPS[Math.floor(Math.random() * QUIPS.length)]);
 
   const isChanop = !!user?.chanop;
+  const { data } = usePageData(isChanop ? '/api/bouncer/rooms' : null);
+  const rooms = data?.rooms || [];
 
   const [usernames, setUsernames] = useState(() => urlParams().text('borguser'));
   const [selectedRoom, setSelectedRoom] = useState('outside');

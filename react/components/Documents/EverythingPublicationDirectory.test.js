@@ -77,4 +77,14 @@ describe('EverythingPublicationDirectory (fetch-driven #4557)', () => {
     submit()
     await waitFor(() => expect(queryByRole('alert')).toBeNull())
   })
+
+  it('says so when the request for a new debate fails', async () => {
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ success: 1, debates: [] }) }))
+    const { container, findByRole } = render(<EverythingPublicationDirectory />)
+    await waitFor(() => expect(container.querySelector('.e2-pub-directory__input')).toBeTruthy())
+    global.fetch.mockRejectedValue(new Error('offline'))
+    fireEvent.change(container.querySelector('.e2-pub-directory__input'), { target: { value: 'New Debate' } })
+    fireEvent.submit(container.querySelector('.e2-pub-directory__create-form form'))
+    expect(await findByRole('alert')).toHaveTextContent('Could not create the discussion')
+  })
 })

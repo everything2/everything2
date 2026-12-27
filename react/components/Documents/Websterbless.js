@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Websterbless - Tool for rewarding users who suggest corrections to Webster 1913
@@ -9,8 +10,8 @@ import { urlParams } from '../../utils/urlParams'
  * Fixed blessing amount: 3 GP
  * Sends automated thank-you message from Webster 1913
  */
-const Websterbless = ({ data }) => {
-  const { error, msg_count, webster_id, results: initialResults = [] } = data
+const Websterbless = () => {
+  const { data, error } = usePageData('/api/websterbless')
 
   // Prefill the first username from the URL hint (user-tools / spam-detection tool links pass
   // ?prefill_username=…). This is a pure client concern — the server doesn't read or ship it.
@@ -24,7 +25,7 @@ const Websterbless = ({ data }) => {
         writeup: ''
       }))
   )
-  const [results, setResults] = useState(initialResults)
+  const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
 
   if (error) {
@@ -34,6 +35,9 @@ const Websterbless = ({ data }) => {
       </div>
     )
   }
+  if (!data) return <div className="websterbless"><p>Loading...</p></div>
+
+  const { msg_count, webster_id } = data
 
   const updateRow = (index, field, value) => {
     const newRows = [...rows]

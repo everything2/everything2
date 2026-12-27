@@ -6,8 +6,39 @@ extends 'Everything::API';
 
 sub routes {
     return {
+        '/'      => 'settings',
         'update' => 'update_settings',
     };
+}
+
+# GET /api/weblogmenu -- the weblogs a member may post to, each by both its names, and which they hide.
+sub settings {
+    my ($self, $REQUEST) = @_;
+    my $DB = $self->DB;
+
+    return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $REQUEST->user->is_guest;
+
+    my $VARS         = $REQUEST->user->VARS;
+    my $setting      = $DB->getNode('webloggables', 'setting');
+    my $webloggables = ($setting && $self->APP->getVars($setting)) || {};
+
+    my @weblogs;
+    foreach my $id (grep { $_ } split /,/, $VARS->{can_weblog} || '') {
+        my $group = $DB->getNodeById($id, 'light') or next;
+        my $title = $id == 165580 ? 'News' : $group->{title};
+        push @weblogs, {
+            node_id      => int($id),
+            staticTitle  => $title,
+            dynamicTitle => $webloggables->{$id} || $title,
+            hidden       => $VARS->{"hide_weblog_$id"} ? \1 : \0,
+        };
+    }
+
+    return [$self->HTTP_OK, {
+        success        => 1,
+        weblogs        => \@weblogs,
+        nameifyWeblogs => $VARS->{nameifyweblogs} ? \1 : \0,
+    }];
 }
 
 sub update_settings {

@@ -67,6 +67,16 @@ test.describe('E2 Editor Beta', () => {
     await expect(page.locator('#e2-react-page-root h1:has-text("E2 Editor Beta")')).toBeVisible()
   })
 
+  test('types plain spaces, also without the styles TipTap adds', async ({ page }) => {
+    await loginAndGoToEditor(page)
+    // TipTap can remove these itself while an editor is being replaced
+    await page.evaluate(() => document.querySelectorAll('style[data-tiptap-style]').forEach((s) => s.remove()))
+    const editor = page.locator('.tiptap.e2-editor-content')
+    await editor.click()
+    await page.keyboard.type('soup ')
+    expect(await editor.evaluate((e) => e.textContent)).toBe('soup ')
+  })
+
   test('toggles between Rich and HTML mode', async ({ page }) => {
     await loginAndGoToEditor(page)
 

@@ -26,7 +26,7 @@ test('a member in costume shows up by their costume in the chatterbox', async ({
     const page = await ctx.newPage()
     await loginAsE2EAdmin(page)
     await page.goto('/title/The%20Costume%20Shop')
-    await page.locator('.costume-shop').first().waitFor({ timeout: 10000 })
+    await page.locator('.costume-shop__message').first().waitFor({ timeout: 10000 })
     const closed = await page.locator('.costume-shop__message--closed').isVisible()
     await ctx.close()
     test.skip(closed, 'not the Halloween period: build dev with force_halloween_mode to run this')

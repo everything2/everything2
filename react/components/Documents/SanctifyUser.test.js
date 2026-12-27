@@ -1,62 +1,51 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockPage } from '../../test-utils'
 import SanctifyUser from './SanctifyUser'
-import fixture from '../../__fixtures__/pagestate/sanctify_user.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('SanctifyUser (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<SanctifyUser data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<SanctifyUser data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
+
+const post = jest.fn()
+const show = async (answer) => {
+  mockPage('/api/sanctify/status', { success: 1, ...answer }, post)
+  const view = render(<SanctifyUser />)
+  await waitFor(() => expect(screen.queryByText('Loading...')).toBeNull())
+  return view
+}
+
+beforeEach(() => post.mockReset())
+afterEach(() => { delete global.fetch })
 
 // API-backed behaviour: the form POSTs to /api/sanctify/give and the UI reflects
 // the new GP balance on success / surfaces the error on failure (#4198).
 describe('SanctifyUser (API-backed)', () => {
   // A user permitted to sanctify: form renders.
-  const canSanctifyData = {
-    sanctify: {
-      canSanctify: true,
-      reason: '',
-      gp: 50,
-      level: 12,
-      sanctifyAmount: 10,
-      minLevel: 11,
-      gpOptOut: false,
-      userSanctity: 0
-    }
-  }
+  const canSanctifyData = { canSanctify: true, reason: '', gp: 50, level: 12, sanctifyAmount: 10, minLevel: 11, gpOptOut: false }
 
-  afterEach(() => jest.restoreAllMocks())
-
-  it('does not render the form when the user cannot sanctify (level gate)', () => {
-    render(
-      <SanctifyUser
-        data={{ sanctify: { canSanctify: false, reason: 'You must be at least Level 11 to sanctify users.', minLevel: 11, sanctifyAmount: 10 } }}
-      />
-    )
-    // brush-off copy for the level case, no submit button
-    expect(screen.getByText(/The Pope or something/)).toBeInTheDocument()
+  it.each([
+    ['You must be at least Level 11 to sanctify users.', /The Pope or something\?Sorry, but you will have to come back when you reach Level 11\./],
+    ['You need at least 10 GP to sanctify a user.', /Sorry, but you don't have at least 10 GP to give away\./],
+    ['You have opted out of the GP system.', /only be used by people who have opted in to the GP system/],
+  ])('has no form when the API says: %s', async (reason, text) => {
+    const { container } = await show({ ...canSanctifyData, canSanctify: false, reason })
+    expect(container.textContent).toMatch(text)
     expect(screen.queryByRole('button', { name: /Sanctify/ })).toBeNull()
   })
 
+  it('keeps the form after giving the last of it', async () => {
+    post.mockResolvedValue({ json: async () => ({ success: 1, message: 'Done.', newGP: 5 }) })
+    await show({ ...canSanctifyData, gp: 15 })
+    expect(screen.getByText('You currently have: 15 GP')).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText('Username'), { target: { value: 'bob' } })
+    fireEvent.click(screen.getByRole('button', { name: /Sanctify/ }))
+    expect(await screen.findByText('You currently have: 5 GP')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Sanctify/ })).toBeInTheDocument()
+  })
+
   it('POSTs the recipient + anonymous flag and renders the success balance', async () => {
-    const fetchMock = (global.fetch = jest.fn().mockResolvedValue({
+    (post.mockResolvedValue({
       json: async () => ({ success: 1, message: 'You gave 10 GP to bob.', newGP: 40 })
     }))
 
-    render(<SanctifyUser data={canSanctifyData} />)
+    await show(canSanctifyData)
 
     fireEvent.change(screen.getByPlaceholderText('Username'), { target: { value: '  bob  ' } })
     fireEvent.click(screen.getByLabelText('Remain anonymous'))
@@ -65,7 +54,7 @@ describe('SanctifyUser (API-backed)', () => {
     await waitFor(() => expect(screen.getByText(/You gave 10 GP to bob\./)).toBeInTheDocument())
 
     // correct request shape: recipient trimmed, anonymous true
-    const [url, opts] = fetchMock.mock.calls[0]
+    const [url, opts] = post.mock.calls[0]
     expect(url).toBe('/api/sanctify/give')
     expect(opts.method).toBe('POST')
     expect(JSON.parse(opts.body)).toEqual({ recipient: 'bob', anonymous: true })
@@ -76,13 +65,13 @@ describe('SanctifyUser (API-backed)', () => {
   })
 
   it('dispatches an e2:userUpdate event carrying the new GP on success', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
+    post.mockResolvedValue({
       json: async () => ({ success: 1, message: 'Done.', newGP: 25 })
     })
     const listener = jest.fn()
     window.addEventListener('e2:userUpdate', listener)
 
-    render(<SanctifyUser data={canSanctifyData} />)
+    await show(canSanctifyData)
     fireEvent.change(screen.getByPlaceholderText('Username'), { target: { value: 'carol' } })
     fireEvent.click(screen.getByRole('button', { name: /Sanctify/ }))
 
@@ -92,11 +81,11 @@ describe('SanctifyUser (API-backed)', () => {
   })
 
   it('surfaces the API error and leaves the form intact', async () => {
-    global.fetch = jest.fn().mockResolvedValue({
+    post.mockResolvedValue({
       json: async () => ({ success: 0, error: 'That user does not exist.' })
     })
 
-    render(<SanctifyUser data={canSanctifyData} />)
+    await show(canSanctifyData)
     fireEvent.change(screen.getByPlaceholderText('Username'), { target: { value: 'ghost' } })
     fireEvent.click(screen.getByRole('button', { name: /Sanctify/ }))
 
@@ -106,9 +95,9 @@ describe('SanctifyUser (API-backed)', () => {
   })
 
   it('reports a network failure with the generic message', async () => {
-    global.fetch = jest.fn().mockRejectedValue(new Error('boom'))
+    post.mockRejectedValue(new Error('boom'))
 
-    render(<SanctifyUser data={canSanctifyData} />)
+    await show(canSanctifyData)
     fireEvent.change(screen.getByPlaceholderText('Username'), { target: { value: 'dave' } })
     fireEvent.click(screen.getByRole('button', { name: /Sanctify/ }))
 

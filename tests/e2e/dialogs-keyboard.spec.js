@@ -109,6 +109,7 @@ test('dialogs work from the keyboard', async ({ browser }) => {
     await expect(editor).toBeFocused()
     await page.keyboard.type(' about soup')
     await expect(editor).toHaveText(/^Ask Everything about soup$/)
+    await expect(editor.locator('e2link'), 'only the title is the link').toHaveText('Everything')
     await demo.show(editor)
 
     // 4. Phone drawers

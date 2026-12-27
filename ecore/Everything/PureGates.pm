@@ -275,6 +275,20 @@ my %REGISTRY = (
     wheel_of_surprise                 => {},                              # superdoc            -> NoGuest
     your_filled_nodeshells            => {},                              # superdoc            -> NoGuest
     your_insured_writeups             => { security => 'StaffOnly' },     # superdoc
+
+    # Members' tools and numbers, and the staff tools that loaded a little data.
+    create_room       => {},   # superdoc            -> NoGuest
+    decloaker         => {},   # superdoc            -> NoGuest
+    e2_bouncer        => {},   # superdoc            -> public; the tool is for chanops
+    edit_weblog_menu  => {},   # superdoc            -> NoGuest
+    feed_edb          => {},   # restricted_superdoc -> admin
+    node_tracker      => {},   # superdoc            -> NoGuest
+    recalculate_xp    => {},   # superdoc            -> NoGuest; someone else's admin
+    sanctify_user     => {},   # superdoc            -> NoGuest
+    super_mailbox     => {},   # superdoc            -> whoever may read a mailbox
+    the_costume_shop  => {},   # superdoc            -> NoGuest
+    websterbless      => {},   # oppressor_superdoc  -> editor
+    everything2_user_relations_e2contact_and_chanops => { type => 'user_relations' },   # oppressor_superdoc -> editor
 );
 
 # Pure gates that need a signed-in member (#4895): the same as security => 'NoGuest' on the entry. A
@@ -314,6 +328,13 @@ my %NO_GUEST = map { $_ => 1 } qw(
     voting_oracle
     wheel_of_surprise
     your_filled_nodeshells
+    create_room
+    decloaker
+    edit_weblog_menu
+    node_tracker
+    recalculate_xp
+    sanctify_user
+    the_costume_shop
 );
 
 # The security field comes out of the payloads here, once, so nothing that reads registry() can send

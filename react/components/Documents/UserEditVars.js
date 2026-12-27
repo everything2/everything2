@@ -16,7 +16,7 @@ export default function UserEditVars({ data }) {
   const [newKey, setNewKey] = useState('')
   const [newValue, setNewValue] = useState('')
   const [saveStatus, setSaveStatus] = useState(null)
-  const [editingIndex, setEditingIndex] = useState(null)
+  const [editingKey, setEditingKey] = useState(null)
   const [editValue, setEditValue] = useState('')
   const [keyToDelete, setKeyToDelete] = useState(null)
 
@@ -89,7 +89,7 @@ export default function UserEditVars({ data }) {
       if (result.success) {
         // Update local state
         setVars(vars.map(v => v.key === key ? { ...v, value: editValue } : v))
-        setEditingIndex(null)
+        setEditingKey(null)
         setEditValue('')
         setSaveStatus({ type: 'success', message: 'Saved' })
         setTimeout(() => setSaveStatus(null), 2000)
@@ -128,14 +128,14 @@ export default function UserEditVars({ data }) {
   }
 
   // Start editing a value
-  const startEditing = (index, currentValue) => {
-    setEditingIndex(index)
+  const startEditing = (key, currentValue) => {
+    setEditingKey(key)
     setEditValue(currentValue || '')
   }
 
   // Cancel editing
   const cancelEditing = () => {
-    setEditingIndex(null)
+    setEditingKey(null)
     setEditValue('')
   }
 
@@ -231,7 +231,7 @@ export default function UserEditVars({ data }) {
                   <tr key={v.key} className={idx % 2 === 0 ? 'user-edit-vars__even-row' : 'user-edit-vars__odd-row'}>
                     <td className="user-edit-vars__key-cell">{v.key}</td>
                     <td className="user-edit-vars__value-cell">
-                      {editingIndex === idx ? (
+                      {editingKey === v.key ? (
                         <textarea
                           value={editValue}
                           onChange={(e) => setEditValue(e.target.value)}
@@ -243,7 +243,7 @@ export default function UserEditVars({ data }) {
                       )}
                     </td>
                     <td className="user-edit-vars__actions-cell">
-                      {editingIndex === idx ? (
+                      {editingKey === v.key ? (
                         <>
                           <button
                             onClick={() => handleUpdateVar(v.key)}
@@ -263,7 +263,7 @@ export default function UserEditVars({ data }) {
                       ) : (
                         <>
                           <button
-                            onClick={() => startEditing(idx, v.value)}
+                            onClick={() => startEditing(v.key, v.value)}
                             className="user-edit-vars__edit-button"
                             title="Edit"
                           >

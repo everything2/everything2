@@ -110,6 +110,14 @@ export const E2Link = Node.create({
       new Plugin({
         key: new PluginKey('e2LinkClick'),
         props: {
+          // With the cursor right after a link, browsers put what's typed inside it
+          handleTextInput(view, from, to, text) {
+            const { empty, $from } = view.state.selection;
+            if (from !== to || !empty || $from.nodeBefore?.type.name !== 'e2link' || $from.pos - from > 1) return false;
+            view.dispatch(view.state.tr.insertText(text, $from.pos).scrollIntoView());
+            return true;
+          },
+
           handleClick(view, pos, event) {
             // Handle clicks on E2 links in editor (could open edit dialog)
             const { schema, doc } = view.state;

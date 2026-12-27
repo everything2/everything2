@@ -11,6 +11,7 @@ sub routes
     'go_outside' => 'go_outside',
     'set_cloaked' => 'set_cloaked',
     'create_room' => 'create_room',
+    'may_create_room' => 'may_create_room',
     'lock_room' => 'lock_room',
     '/' => 'get_other_users',
   }
@@ -186,6 +187,25 @@ sub set_cloaked {
     message => $cloaked ? 'You are now cloaked' : 'You are now visible',
     cloaked => $cloaked ? 1 : 0,
     otherUsersData => $otherUsersData
+  }];
+}
+
+# GET /api/chatroom/may_create_room -- whether the member asking could, for the Create Room page.
+sub may_create_room {
+  my ($self, $REQUEST) = @_;
+  my $APP = $self->APP;
+
+  return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $REQUEST->user->is_guest;
+
+  my $USER = $REQUEST->user->NODEDATA;
+  my $level = $APP->getLevel($USER);
+  my $required = $self->CONF->create_room_level || 0;
+  return [$self->HTTP_OK, {
+    success => 1,
+    can_create => ($level >= $required || $APP->isAdmin($USER) || $APP->isChanop($USER)) ? 1 : 0,
+    is_suspended => $APP->isSuspended($USER, 'room') ? 1 : 0,
+    required_level => int($required),
+    user_level => int($level),
   }];
 }
 

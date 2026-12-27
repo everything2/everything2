@@ -1,25 +1,18 @@
 import React from 'react'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mockPage } from '../../test-utils'
 import TheCostumeShop from './TheCostumeShop'
-import fixture from '../../__fixtures__/pagestate/the_costume_shop.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('TheCostumeShop (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<TheCostumeShop data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<TheCostumeShop data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
+
+const post = jest.fn()
+const show = async (answer, user) => {
+  mockPage('/api/costumes/shop', { success: 1, ...answer }, post)
+  const view = render(<TheCostumeShop user={user} />)
+  await waitFor(() => expect(screen.queryByText('Loading...')).toBeNull())
+  return view
+}
+
+beforeEach(() => post.mockReset())
+afterEach(() => { delete global.fetch })
 
 // #4390: viewer identity (admin, gp) reads from the global `user` prop, NOT from page
 // contentData (which used to re-emit isAdmin/userGP -- the same bytes shipped twice).
@@ -28,21 +21,19 @@ describe('TheCostumeShop — viewer identity from the user prop (#4390)', () => 
     isHalloween: true, costumeCost: 0, currentCostume: '', hasCostume: false, canAfford: true,
   }
 
-  it('gates the admin note on user.admin and prints user.gp (not contentData)', () => {
-    const { container, rerender } = render(
-      <TheCostumeShop data={{ costumeShop: openShop }} user={{ admin: true, gp: 42 }} />
-    )
+  it('gates the admin note on user.admin and prints user.gp (not contentData)', async () => {
+    const { container, rerender } = await show(openShop, { admin: true, gp: 42 })
     expect(container.textContent).toMatch(/you are an administrator/i)  // user.admin -> note shown
     expect(container.textContent).toContain('Your GP: 42')              // user.gp, not data.userGP
 
-    rerender(<TheCostumeShop data={{ costumeShop: openShop }} user={{ admin: false, gp: 42 }} />)
+    rerender(<TheCostumeShop user={{ admin: false, gp: 42 }} />)
     expect(container.textContent).not.toMatch(/you are an administrator/i)  // non-admin -> hidden
     expect(container.textContent).toContain('Your GP: 42')
   })
 
-  it('treats a missing user prop as non-admin, GP 0 (no crash)', () => {
+  it('treats a missing user prop as non-admin, GP 0 (no crash)', async () => {
     const cantAfford = { ...openShop, costumeCost: 30, canAfford: false }
-    const { container } = render(<TheCostumeShop data={{ costumeShop: cantAfford }} user={undefined} />)
+    const { container } = await show(cantAfford, undefined)
     expect(container.textContent).toContain('Your GP: 0')
     expect(container.textContent).not.toMatch(/you are an administrator/i)
   })
@@ -51,18 +42,18 @@ describe('TheCostumeShop — viewer identity from the user prop (#4390)', () => 
 // Costume Remover is an editor page (#4874): editors are pointed at it too
 describe('TheCostumeShop editor note', () => {
   const openShop = { isHalloween: true, costumeCost: 30, hasCostume: false, canAfford: true }
-  it('points editors at the Costume Remover', () => {
-    const { container } = render(<TheCostumeShop data={{ costumeShop: openShop }} user={{ editor: true, gp: 5 }} />)
+  it('points editors at the Costume Remover', async () => {
+    const { container } = await show(openShop, { editor: true, gp: 5 })
     expect(container.textContent).toMatch(/As an editor, you can remove abusive costumes/)
     expect(container.querySelector('a[href="/title/Costume Remover"]')).not.toBeNull()
   })
-  it('shows admins only the admin note', () => {
-    const { container } = render(<TheCostumeShop data={{ costumeShop: openShop }} user={{ admin: true, editor: true, gp: 5 }} />)
+  it('shows admins only the admin note', async () => {
+    const { container } = await show(openShop, { admin: true, editor: true, gp: 5 })
     expect(container.textContent).not.toMatch(/As an editor/)
     expect(container.textContent).toMatch(/you are an administrator/i)
   })
-  it('shows members neither', () => {
-    const { container } = render(<TheCostumeShop data={{ costumeShop: openShop }} user={{ gp: 5 }} />)
+  it('shows members neither', async () => {
+    const { container } = await show(openShop, { gp: 5 })
     expect(container.querySelector('a[href="/title/Costume Remover"]')).toBeNull()
   })
 })
@@ -70,7 +61,7 @@ describe('TheCostumeShop editor note', () => {
 // Buying goes to POST /api/costumes/buy (#4779)
 describe('TheCostumeShop buying', () => {
   const openShop = { isHalloween: true, costumeCost: 30, currentCostume: '', hasCostume: false, canAfford: true }
-  const page = (o = {}) => render(<TheCostumeShop data={{ costumeShop: { ...openShop, ...o } }} user={{ gp: 100 }} />)
+  const page = (o = {}) => show({ ...openShop, ...o }, { gp: 100 })
   const answer = (body) => Promise.resolve({ ok: true, status: 200, json: async () => body })
   const field = () => screen.getByPlaceholderText('Enter your costume name...')
   const button = () => screen.getByRole('button', { name: 'Dress Me Up' })
@@ -79,17 +70,15 @@ describe('TheCostumeShop buying', () => {
     fireEvent.click(button())
   }
 
-  afterEach(() => { delete global.fetch })
-
   it('sends the trimmed name and shows the new costume', async () => {
-    global.fetch = jest.fn(() => answer({ success: 1, message: 'You\'re now dressed as "Ghost"!', newCostume: 'Ghost', newGP: 70 }))
-    page({ currentCostume: 'Pirate', hasCostume: true })
+    post.mockImplementation(() => answer({ success: 1, message: 'You\'re now dressed as "Ghost"!', newCostume: 'Ghost', newGP: 70 }))
+    await page({ currentCostume: 'Pirate', hasCostume: true })
     expect(screen.getByText('Pirate')).toBeInTheDocument()
     buy('  <Ghost>  ')
 
     expect(await screen.findByText('You\'re now dressed as "Ghost"!')).toBeInTheDocument()
-    expect(global.fetch).toHaveBeenCalledTimes(1)
-    const [url, options] = global.fetch.mock.calls[0]
+    expect(post).toHaveBeenCalledTimes(1)
+    const [url, options] = post.mock.calls[0]
     expect(url).toBe('/api/costumes/buy')
     expect(options.method).toBe('POST')
     expect(JSON.parse(options.body)).toEqual({ costume: '<Ghost>' })
@@ -101,8 +90,8 @@ describe('TheCostumeShop buying', () => {
 
   it("shows the shop's reason for refusing and keeps the name", async () => {
     const reason = 'That costume is also a username! Please try another option.'
-    global.fetch = jest.fn(() => answer({ success: 0, error: reason }))
-    page()
+    post.mockImplementation(() => answer({ success: 0, error: reason }))
+    await page()
     buy('root')
     expect(await screen.findByText(reason)).toBeInTheDocument()
     expect(field()).toHaveValue('root')
@@ -111,10 +100,9 @@ describe('TheCostumeShop buying', () => {
   })
 
   it('reports a network failure and can try again', async () => {
-    global.fetch = jest.fn()
-      .mockReturnValueOnce(Promise.reject(new Error('offline')))
+    post.mockImplementationOnce(() => Promise.reject(new Error('offline')))
       .mockReturnValueOnce(answer({ success: 1, message: 'You\'re now dressed as "Ghost"!', newCostume: 'Ghost', newGP: 70 }))
-    page()
+    await page()
     buy('Ghost')
     expect(screen.getByRole('button', { name: 'Dressing...' })).toBeDisabled()
     expect(await screen.findByText('Failed to connect to the server')).toBeInTheDocument()
@@ -123,23 +111,28 @@ describe('TheCostumeShop buying', () => {
     expect(screen.queryByText('Failed to connect to the server')).toBeNull()
   })
 
-  it("won't send a blank name", () => {
-    global.fetch = jest.fn()
-    page()
+  it("won't send a blank name", async () => {
+    await page()
     expect(button()).toBeDisabled()
     buy('   ')
     expect(button()).toBeDisabled()
-    expect(global.fetch).not.toHaveBeenCalled()
+    expect(post).not.toHaveBeenCalled()
   })
 
   it.each([
     ['closed', { isHalloween: false }, /shop's closed/],
     ['too dear', { canAfford: false }, /a costume don't come free/],
     ['too dear to change', { canAfford: false, hasCostume: true, currentCostume: 'Pirate' }, /Wanna change it\? Bring me back/],
-  ])('has no form when the shop is %s', (_, shop, message) => {
-    page(shop)
+  ])('has no form when the shop is %s', async (_, shop, message) => {
+    await page(shop)
     expect(screen.getByText(message)).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
   })
+})
+
+it("shows the API's reason when it refuses", async () => {
+  const { container } = await show({ success: 0, error: 'Login required' })
+  expect(container).toHaveTextContent('Login required')
+  expect(screen.queryByRole('button')).toBeNull()
 })

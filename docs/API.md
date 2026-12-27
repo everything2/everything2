@@ -78,7 +78,7 @@ During the rapid development period, we may be changing the APIs, but we will be
 
 This section documents the automated test coverage for each API endpoint. Coverage indicates how many endpoints have dedicated test suites verifying their functionality.
 
-> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **160** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 159 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
+> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **162** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 161 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
 
 **Last verified**: 2026-12-19 (every route in `ecore/Everything/API/*.pm` matched to an entry below; nothing listed that no longer routes)
 
@@ -2500,6 +2500,10 @@ curl -X POST https://everything2.com/api/chatroom/set_cloaked \
 - Returns full `otherUsersData` to enable UI refresh without page reload
 - Cloaked users are hidden from normal users but visible to editors/chanops/infravision users
 
+### GET /api/chatroom/may_create_room
+
+Whether the caller could create a room: `{ can_create, is_suspended, required_level, user_level }`. Logged-in members.
+
 ### POST /api/chatroom/create_room
 
 Creates a new chatroom and automatically moves the creating user into it.
@@ -4246,6 +4250,10 @@ Error - guest:
 
 ## Feed EDB
 
+### GET /api/feed_edb
+
+Admins. How many times the caller has been borged: `{ current_count }`.
+
 ### POST /api/feed_edb/borg
 
 **Test Coverage: ✅** (t/171_feed_edb_api.t)
@@ -4526,7 +4534,7 @@ All chatter endpoints require login (401 for guests).
 | `POST /api/chatter/clear` | `{ scope: "room" }` (default; **chanops**) or `{ scope: "all" }` (**admins**). Returns `{success: 1, deleted, scope}`; denial is 403 `{error}` |
 | `POST /api/chatter/clear_all` | Same as `clear` with `scope: "all"` (admins) |
 
-The Other Users nodelet data lives at `GET /api/chatroom` (see **Chatroom**); mass-moving users between rooms is `POST /api/bouncer` (chanops; `{ usernames: [...], room_title }`).
+The Other Users nodelet data lives at `GET /api/chatroom` (see **Chatroom**); mass-moving users between rooms is `POST /api/bouncer` (chanops; `{ usernames: [...], room_title }`), and the rooms to choose from are `GET /api/bouncer/rooms` (chanops).
 
 ## Notifications
 
@@ -4561,11 +4569,13 @@ All require login (guests get 401 or `{success: 0, error}`).
 | `POST /api/nodelets` | `{ nodelet_ids: [...] }` — save a new order; ids that aren't nodelets are left out; 4xx `{success: 0, error}` for bad ids |
 | `POST /api/notelet/save` | `{ notelet_source, keep_comments? }` — save the Notelet nodelet source |
 | `POST /api/notelet/castrate` | Comment out all JavaScript in the caller's notelet |
+| `GET /api/weblogmenu` | The weblogs the caller may post to: `{ weblogs: [{node_id, staticTitle, dynamicTitle, hidden}], nameifyWeblogs }` |
 | `POST /api/weblogmenu/update` | `{ nameifyWeblogs?, weblogs?: { "<group id>": 0/1 } }` — Usergroup Weblog menu settings |
+| `GET /api/node_tracker` | The caller's writing stats, and what changed since they last updated. Saves nothing |
 | `POST /api/node_tracker/update` | Saves the caller's current writing stats as the new Node Tracker baseline; returns the refreshed tracker payload |
 | `POST /api/nodebackup/create` | `{ contentType: "writeups"|"drafts"|"both", format: "raw"|"html"|"both" }` — builds a zip of your content and returns `{success: 1, downloadUrl, filename, nodeCount}` (admins may pass `forNoder`). Not available in development |
 | `GET /api/xp/recalculated` | **Editors.** Everyone who has used Recalculate XP: `{ users: [{node_id, title, level, xp}] }` |
-| `POST /api/xp/stats` | Caller's XP breakdown (admins may pass `{ username }`; for anyone else it's ignored) |
+| `GET`/`POST /api/xp/stats` | Caller's XP breakdown, with `ineligibleState` (`joined_later`, `already_done` or empty) beside the reason they can't recalculate (admins may POST `{ username }`; for anyone else it's ignored) |
 | `POST /api/xp/recalculate` | `{ confirmed: 1 }` — one-time XP recalculation for eligible users (admins may pass `username`; for anyone else it's ignored) |
 | `POST /api/customstyle/clear` | See **Custom Style** |
 
@@ -4624,6 +4634,7 @@ All require login and follow the 200 convention.
 | `POST /api/sanctify/give` | `{ recipient, anonymous? }` — gift 10 GP and a point of sanctity; notifies via Cool Man Eddie. Neither member may have opted out of GP. Same rules as the chatterbox `/sanctify` (both use `Application::sanctify_user`) |
 | `GET /api/e2_penny_jar` | How many pennies are in the jar: `{ pennies_in_jar }` |
 | `POST /api/e2_penny_jar/give` / `take` | Add a penny to, or take one from, the community GP jar |
+| `GET /api/costumes/shop` | Whether the shop is open, what a costume costs the caller, and what they wear: `{ isHalloween, costumeCost, currentCostume, hasCostume, canAfford }` |
 | `POST /api/costumes/buy` | `{ costume }` (≤40 chars, not an existing username) — Halloween only; 30 GP (free for admins), not for members who have opted out of GP |
 | `POST /api/costumes/remove` | **Editors.** `{ username }` — strip someone's costume |
 
@@ -4650,6 +4661,7 @@ Unless noted, these follow the 200 convention.
 | `POST /api/superbless/grant_xp` / `grant_cools` / `fiery_hug` | admins | Same body shape (older-style 4xx errors) |
 | `POST /api/teddybear/hug` | admins | `{ users: [...] }` or `{ usernames: [...] }` (older-style 4xx errors) |
 | `POST /api/easter_eggs/bestow` | admins | `{ users: [{ username, amount? }] }` or `{ usernames: [...] }` (older-style 4xx errors) |
+| `GET /api/websterbless` | editors, admins | `{ webster_id, msg_count }` |
 | `POST /api/websterbless/bless` | editors, admins | `{ blessings: [...] }` — thank users for Webster 1913 corrections (PM, karma, GP) |
 | `POST /api/the_tokenator/tokenate` | admins | `{ users: [...] }` — give chatterbox-topic tokens |
 | `GET /api/borgclinic?clinic_user=` · `POST /api/borgclinic/setborg` | admins | The member's borg count (`{ user, user_id, borg_count }`); `{ user, count }` |
@@ -4724,12 +4736,14 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/security_monitor` | editors (failed sign-ins and email changes: admins) | `sectype`, `startat` |
 | `/api/show_user_vars` | admins; developers, for themselves only | `username` (admins) |
 | `/api/simple_usergroup_editor` | anyone (`no_access: 1` with no group to edit) | `for_usergroup` |
+| `/api/super_mailbox` | members of a mailbox's usergroup, editors | — |
 | `/api/the_catwalk` | logged-in | `ListNodesOfType_Sort` (`nameA`, `nameD`, `createA`, `createD`), `filter_user`, `filter_user_not`, `next` |
 | `/api/the_node_crypt` | admins | `opencoffin` (a deleted node's id) |
 | `/api/the_registries` | logged-in | `include_empty` |
 | `/api/topic_archive` | logged-in | `startat` |
 | `/api/trajectory/get_data` | logged-in (guests get `success: 0`) | `back_to_year` |
 | `/api/user_drafts` | logged-in (drafts the viewer may find) | `other_user`, `offset`. Your own are at `/api/drafts` |
+| `/api/user_relations` | editors | — |
 | `/api/user_statistics` | admins | — |
 | `/api/usergroup_attendance_monitor` | admins | — |
 | `/api/usergroup_discussions` | logged-in (your groups) | `show_ug`, `offset` |

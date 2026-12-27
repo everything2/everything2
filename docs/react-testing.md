@@ -179,7 +179,7 @@ it('displays user information', () => {
 
 ### Fixture-Backed Document Tests
 
-Many `Documents/*.test.js` files mount the component against a real, captured `/api/pagestate` payload from `react/__fixtures__/pagestate/` (pattern: `Decloaker.test.js`). Re-capture fixtures after the pagestate contract changes with `tools/capture-pagestate-fixtures.sh [base_url] [node_id[:displaytype] ...]` (set `E2_LOGIN_USER`/`E2_LOGIN_PASS` for authed views).
+Many `Documents/*.test.js` files mount the component against a real, captured `/api/pagestate` payload from `react/__fixtures__/pagestate/` (pattern: `NoteletEditor.test.js`). Re-capture fixtures after the pagestate contract changes with `tools/capture-pagestate-fixtures.sh [base_url] [node_id[:displaytype] ...]` (set `E2_LOGIN_USER`/`E2_LOGIN_PASS` for authed views).
 
 For API-driven Documents, prefer the submit → result → error interaction pattern over render-only checks; templates: `Documents/TheOldHookedPole.test.js`, `Documents/EverythingsMostWanted.test.js`.
 

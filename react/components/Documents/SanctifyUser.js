@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * SanctifyUser - GP gifting tool
@@ -8,15 +9,16 @@ import { urlParams } from '../../utils/urlParams'
  *
  * Allows users to transfer GP to other users, optionally anonymously.
  */
-const SanctifyUser = ({ data }) => {
-  const initialData = data.sanctify || {}
-  const [sanctifyData, setSanctifyData] = useState(initialData)
+const SanctifyUser = () => {
+  const { data, error } = usePageData('/api/sanctify/status')
+  const [newGP, setNewGP] = useState(null)
   const [recipient, setRecipient] = useState('')
   const [anonymous, setAnonymous] = useState(false)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState(null)
 
-  const { canSanctify, reason, gp, level, sanctifyAmount, minLevel, gpOptOut, userSanctity } = sanctifyData
+  const { canSanctify, reason, sanctifyAmount, minLevel } = data || {}
+  const gp = newGP ?? data?.gp
 
   // Pre-fill recipient from query parameter if provided
   useEffect(() => {
@@ -45,11 +47,7 @@ const SanctifyUser = ({ data }) => {
 
       if (result.success) {
         setMessage({ type: 'success', text: result.message })
-        setSanctifyData(prev => ({
-          ...prev,
-          gp: result.newGP,
-          canSanctify: result.newGP >= sanctifyAmount,
-        }))
+        setNewGP(result.newGP)
         setRecipient('')
         setAnonymous(false)
 
@@ -65,10 +63,12 @@ const SanctifyUser = ({ data }) => {
     } finally {
       setLoading(false)
     }
-  }, [recipient, anonymous, sanctifyAmount])
+  }, [recipient, anonymous])
 
-  // Cannot sanctify - show the reason from the Page controller
-  // The Page controller handles all permission checks including:
+  if (error) return <div className="sanctify-user"><p>{error}</p></div>
+  if (!data) return <div className="sanctify-user"><p>Loading...</p></div>
+
+  // Cannot sanctify - the API says why not:
   // - GP optout
   // - Level requirement (with editor bypass)
   // - Insufficient GP
@@ -168,7 +168,7 @@ const SanctifyUser = ({ data }) => {
           {message.text}
           {message.type === 'success' && (
             <p className="sanctify-user__message-followup">
-              You have <strong>{sanctifyData.gp} GP</strong> left.
+              You have <strong>{gp} GP</strong> left.
               Would you like to sanctify someone else?
             </p>
           )}

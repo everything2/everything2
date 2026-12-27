@@ -4,19 +4,18 @@ use Moose::Role;
 
 use Everything qw();
 
-# Shared node-tracker statistics logic (#4458, Refs #4298). Extracted verbatim from
-# Everything::Page::node_tracker so both the pure-render page and the new
-# Everything::API::node_tracker "update" endpoint compute stats the same way. The single
+# Shared node-tracker statistics logic (#4458, Refs #4298). Both endpoints of
+# Everything::API::node_tracker compute stats this way. The single
 # orchestrator build_tracker_payload($userid, $do_update) returns the React payload;
-# with $do_update it also persists the current snapshot as the new baseline.
+# with $do_update it also persists the current snapshot as the new baseline. Without it
+# nothing is written: a member who has never updated is compared with nothing.
 #
-# Consumers must provide DB() and APP() (Everything::Page and Everything::API both do,
-# via Everything::Globals).
+# Consumers must provide DB() and APP() (Everything::API does, via Everything::Globals).
 requires qw(DB APP);
 
 # Compute (and optionally persist) a user's tracker payload. $do_update true -> save the
 # current snapshot as the new baseline, then re-read it so the returned diffs reflect the
-# freshly-saved state (matches the old ?update behaviour in buildReactData).
+# freshly-saved state.
 sub build_tracker_payload {
     my ($self, $userid, $do_update) = @_;
     my $DB = $self->DB;
@@ -24,10 +23,6 @@ sub build_tracker_payload {
     my %oldinfo;
     my %oldnode;
     my $hasOld = $self->_getOldInfo($userid, \%oldinfo, \%oldnode);
-
-    if (!$hasOld) {
-        $DB->sqlInsert("nodetracker", {tracker_user => $userid, tracker_data => 'data'});
-    }
 
     my %info;
     my %node;
@@ -38,6 +33,7 @@ sub build_tracker_payload {
     my ($minmerit, $maxmerit) = $self->_meritCalc(\%info, \@reps);
 
     if ($do_update) {
+        $DB->sqlInsert("nodetracker", {tracker_user => $userid, tracker_data => 'data'}) unless $hasOld;
         $self->_updateTracker($userid, \%info, \%node);
         $self->_getOldInfo($userid, \%oldinfo, \%oldnode);
     }

@@ -26,7 +26,7 @@ ok($APP, 'Application object created');
 
 my $api = Everything::API::feed_edb->new();
 ok($api, 'Created feed_edb API instance');
-is_deeply($api->routes, { 'borg' => 'set_borgings' }, 'routes: borg -> set_borgings');
+is_deeply($api->routes, { '/' => 'borg_count', 'borg' => 'set_borgings' }, 'routes: the count, and borg -> set_borgings');
 
 #############################################################################
 # Guest -> login required
