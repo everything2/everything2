@@ -75,8 +75,9 @@ sub change_room {
 
   # room_id 0 means "outside" - no node needed
   my $room_node = undef;
-  if ($room_id != 0) {
-    $room_node = $DB->getNodeById($room_id);
+  if ($room_id) {
+    my $id = $self->as_id($room_id);
+    $room_node = $id ? $DB->getNodeById($id) : undef;
     unless ($room_node && $room_node->{type}{title} eq 'room') {
       return [$self->HTTP_NOT_FOUND, { error => 'Room not found' }];
     }
@@ -360,7 +361,7 @@ sub lock_room {
   }
 
   my $data = $REQUEST->JSON_POSTDATA || {};
-  my $room_id = int($data->{room_id} || 0);
+  my $room_id = $self->as_id($data->{room_id});
   unless ($room_id) {
     return [$self->HTTP_BAD_REQUEST, { error => 'room_id is required' }];
   }

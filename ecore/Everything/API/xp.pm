@@ -153,8 +153,7 @@ sub recalculate {
 
     # Award GP bonus if applicable
     if ($gp_bonus > 0) {
-        $target_user->{GP} += $gp_bonus;
-        $DB->updateNode($target_user, -1);
+        $APP->add_to_user($target_user, 'GP', $gp_bonus);
         $target_vars->{oldexp} = $target_user->{experience};
     }
 
@@ -164,7 +163,7 @@ sub recalculate {
     if ($target_username && $user->is_admin && $target_username ne $user->title) {
         # Admin recalculating another user
         Everything::setVars($target_user, $target_vars);
-        $DB->updateNode($target_user, -1);
+        $DB->update_node_except_balances($target_user, -1);
     } else {
         # Self recalculation - target_vars is user's VARS, save via set_vars
         $user->set_vars($target_vars);

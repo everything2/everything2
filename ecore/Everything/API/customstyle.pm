@@ -31,6 +31,9 @@ sub clear_customstyle {
     return [$self->HTTP_OK, {success => 0, error => 'Login required'}]
         if $user->is_guest;
 
+    return [$self->HTTP_OK, {success => 0, error => 'POST only'}]
+        unless uc($REQUEST->request_method // '') eq 'POST';
+
     my $VARS = $user->VARS;
     delete $VARS->{customstyle};
     $user->set_vars($VARS);

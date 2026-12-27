@@ -29,7 +29,6 @@ sub list {
     my ($self, $REQUEST) = @_;
     my $DB = $self->DB;
 
-    my $wuType = abs($REQUEST->int_param('wutype', 0));
     my $count  = abs($REQUEST->int_param('count', 50));
     my $page   = abs($REQUEST->int_param('page', 0));
     $count = 50 if $count < 10 || $count > 500;   # sanity clamp (bounds the LIMIT)
@@ -41,6 +40,11 @@ sub list {
     for my $wt (sort { $a->{title} cmp $b->{title} } @writeup_types) {
         push @type_options, { value => int($wt->{node_id}), label => $wt->{title} };
     }
+
+    # The chosen type, if it's one of them
+    my $wuType = abs($REQUEST->int_param('wutype', 0));
+    my ($chosen) = grep { $_->{value} == $wuType } @type_options;
+    $wuType = 0 unless $chosen;
 
     # $wuType/$offset/$count are abs(int(...)) -> injection-safe to interpolate into the LIMIT/WHERE.
     my $where  = $wuType ? "wrtype_writeuptype = $wuType" : '';
@@ -67,18 +71,12 @@ sub list {
     }
     $sth->finish;
 
-    my $selected_type_name = 'All';
-    if ($wuType) {
-        my $type_node = $DB->getNodeById($wuType);
-        $selected_type_name = $type_node->{title} if $type_node;
-    }
-
     return [$self->HTTP_OK, {
         success           => 1,
         writeups          => \@writeups,
         type_options      => \@type_options,
         current_type      => $wuType + 0,
-        current_type_name => $selected_type_name,
+        current_type_name => $chosen ? $chosen->{label} : 'All',
         current_count     => $count + 0,
         current_page      => $page + 0,
     }];
