@@ -1,7 +1,7 @@
 import React from 'react'
 import NodeletContainer from '../NodeletContainer'
 import LinkNode from '../LinkNode'
-import ParseLinks from '../ParseLinks'
+import NoteletText from '../NoteletText'
 
 const Notelet = (props) => {
   if (!props.noteletData) {
@@ -43,7 +43,7 @@ const Notelet = (props) => {
             </div>
           ) : (
             <div className="notelet__content">
-              <ParseLinks>{content}</ParseLinks>
+              <NoteletText text={content} />
             </div>
           )}
           <div className="nodeletfoot">

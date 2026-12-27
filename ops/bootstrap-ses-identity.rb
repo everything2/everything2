@@ -8,7 +8,7 @@ require 'aws-sdk-ses'
 identities=@sesclient.list_identities.identities
 
 
-if identities.include?("everything2.com")
+if identities.any? { |identity| identity == 'everything2.com' }
   puts "everything2.com already created"
   pp @sesclient.get_identity_verification_attributes(identities: ["everything2.com"])
 else

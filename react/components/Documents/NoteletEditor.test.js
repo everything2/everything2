@@ -79,6 +79,22 @@ describe('NoteletEditor interaction (#4479)', () => {
   })
 })
 
+describe('NoteletEditor preview', () => {
+  it('shows simple HTML and links the way the nodelet does', () => {
+    const text = '<b>To do</b>: [tea]<i>, one tag left open'
+    const { container } = render(<NoteletEditor data={{ notelet_raw: text, notelet_screened: text }} />)
+    const preview = container.querySelector('.notelet-editor__preview-box')
+    expect(preview).toHaveTextContent('To do: tea, one tag left open')
+    expect(screen.getByText('To do').tagName).toBe('B')
+    expect(screen.getByRole('link', { name: 'tea' })).toHaveAttribute('href', '/title/tea')
+  })
+
+  it('keeps to the tags a writeup can have', () => {
+    const { container } = render(<NoteletEditor data={{ notelet_screened: '<b>Buy</b> <img src="/milk.png"><font size="7">milk</font>' }} />)
+    expect(container.querySelector('.notelet-editor__preview-box > div').innerHTML).toBe('<p><b>Buy</b> milk</p>')
+  })
+})
+
 describe('NoteletEditor script stripping on load', () => {
   const loaded = (notelet_raw) => {
     const { container } = render(<NoteletEditor data={{ notelet_raw, notelet_screened: '', char_count: 0, max_length: 2000, user_level: 5, notelet_enabled: true }} />)

@@ -1061,6 +1061,18 @@ describe('InlineWriteupEditor', () => {
       await waitFor(() => expect(sentTo('/api/writeups/789')).toHaveLength(1))
     })
 
+    it.each([
+      ['a comment', '<p></p><!-- later > now -->'],
+      ['a tag with > in an attribute', '<p title="a > b"></p>'],
+    ])('counts %s as nothing', async (_what, html) => {
+      answer()
+      mockEditor.getHTML.mockImplementation(() => html)
+      render(<InlineWriteupEditor {...defaultProps} writeupId={789} isOwnWriteup />)
+      fireEvent.click(screen.getByRole('button', { name: 'Update' }))
+      expect(screen.getByRole('dialog', { name: /move this writeup to drafts/i })).toBeInTheDocument()
+      expect(sentTo('/api/writeups/789')).toHaveLength(0)
+    })
+
     it('saves one with text straight away', async () => {
       answer()
       render(<InlineWriteupEditor {...defaultProps} writeupId={789} isOwnWriteup />)

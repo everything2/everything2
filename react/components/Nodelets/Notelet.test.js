@@ -30,11 +30,8 @@ jest.mock('../LinkNode', () => {
   }
 })
 
-jest.mock('../ParseLinks', () => {
-  return function MockParseLinks({ children }) {
-    return <div data-testid="parse-links">{children}</div>
-  }
-})
+// What the member wrote, as it's shown
+const shown = () => document.querySelector('.notelet__content > div')
 
 describe('Notelet', () => {
   const mockShowNodelet = jest.fn()
@@ -59,7 +56,7 @@ describe('Notelet', () => {
         isGuest: false
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.getByTestId('parse-links')).toHaveTextContent('My personal notes here')
+      expect(shown()).toHaveTextContent('My personal notes here')
     })
 
     test('renders edit link in footer when content exists', () => {
@@ -126,7 +123,7 @@ describe('Notelet', () => {
         isGuest: false
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.queryByTestId('parse-links')).not.toBeInTheDocument()
+      expect(shown()).not.toBeInTheDocument()
       expect(screen.queryByText('Hidden content')).not.toBeInTheDocument()
     })
 
@@ -200,7 +197,7 @@ describe('Notelet', () => {
   })
 
   describe('Content Display', () => {
-    test('uses ParseLinks component for content', () => {
+    test('shows a [link] as a link', () => {
       const noteletData = {
         isLocked: false,
         hasContent: true,
@@ -208,7 +205,7 @@ describe('Notelet', () => {
         isGuest: false
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.getByTestId('parse-links')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'important notes' })).toHaveAttribute('href', '/title/important%20notes')
     })
 
     test('renders content with E2 bracket links', () => {
@@ -219,7 +216,7 @@ describe('Notelet', () => {
         isGuest: false
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.getByTestId('parse-links')).toHaveTextContent('Check out [Everything2 Help] and [root[user]]')
+      expect(shown()).toHaveTextContent('Check out Everything2 Help and root')
     })
 
     test('renders empty content gracefully', () => {
@@ -230,7 +227,7 @@ describe('Notelet', () => {
         isGuest: false
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.getByTestId('parse-links')).toBeInTheDocument()
+      expect(shown()).toBeInTheDocument()
     })
 
     test('renders multiline content', () => {
@@ -241,9 +238,7 @@ describe('Notelet', () => {
         isGuest: false
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.getByTestId('parse-links')).toHaveTextContent('Line 1')
-      expect(screen.getByTestId('parse-links')).toHaveTextContent('Line 2')
-      expect(screen.getByTestId('parse-links')).toHaveTextContent('Line 3')
+      expect(shown().innerHTML).toMatch(/Line 1<br ?\/?>\s*Line 2<br ?\/?>\s*Line 3/)
     })
   })
 
@@ -367,10 +362,10 @@ describe('Notelet', () => {
         isGuest: false
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.getByTestId('parse-links')).toHaveTextContent(longContent)
+      expect(shown()).toHaveTextContent(longContent)
     })
 
-    test('handles content with HTML entities', () => {
+    test('shows simple HTML as HTML', () => {
       const noteletData = {
         isLocked: false,
         hasContent: true,
@@ -378,7 +373,8 @@ describe('Notelet', () => {
         isGuest: false
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.getByTestId('parse-links')).toHaveTextContent('Test <b>bold</b> & "quotes"')
+      expect(shown()).toHaveTextContent('Test bold & "quotes"')
+      expect(screen.getByText('bold').tagName).toBe('B')
     })
 
     test('handles content with special characters', () => {
@@ -389,7 +385,7 @@ describe('Notelet', () => {
         isGuest: false
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.getByTestId('parse-links')).toHaveTextContent('© 2025 • Everything2 — Notes™')
+      expect(shown()).toHaveTextContent('© 2025 • Everything2 — Notes™')
     })
 
     test('handles isLocked as string "1"', () => {
@@ -421,7 +417,7 @@ describe('Notelet', () => {
         content: 'Test content'
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.getByTestId('parse-links')).toBeInTheDocument()
+      expect(shown()).toBeInTheDocument()
     })
   })
 
@@ -471,7 +467,7 @@ describe('Notelet', () => {
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
       expect(screen.getByText(/your Notelet is currently locked/i)).toBeInTheDocument()
-      expect(screen.queryByTestId('parse-links')).not.toBeInTheDocument()
+      expect(shown()).not.toBeInTheDocument()
     })
 
     test('not locked and has content shows content', () => {
@@ -482,7 +478,7 @@ describe('Notelet', () => {
         isGuest: false
       }
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
-      expect(screen.getByTestId('parse-links')).toHaveTextContent('Visible content')
+      expect(shown()).toHaveTextContent('Visible content')
       expect(screen.queryByText(/locked/i)).not.toBeInTheDocument()
     })
 
@@ -496,7 +492,7 @@ describe('Notelet', () => {
       render(<Notelet noteletData={noteletData} showNodelet={mockShowNodelet} nodeletIsOpen={true} />)
       expect(screen.getByText(/You currently have no text set/i)).toBeInTheDocument()
       expect(screen.queryByText(/locked/i)).not.toBeInTheDocument()
-      expect(screen.queryByTestId('parse-links')).not.toBeInTheDocument()
+      expect(shown()).not.toBeInTheDocument()
     })
   })
 })
