@@ -60,6 +60,10 @@
   --e2-notice-bg: #e8ecd8;                 /* Light sage for notices */
   --e2-notice-border: #91AA9D;
   --e2-notice-accent: #4a6350;             /* Dark sage accent */
+
+  /* XP and GP gains on a light bar */
+  --e2-epicenter-xp-gain: #064a1b;
+  --e2-epicenter-gp-gain: #5a3600;
 }
 
 /* ====================================================================

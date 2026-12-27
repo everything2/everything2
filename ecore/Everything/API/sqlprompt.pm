@@ -6,24 +6,32 @@ extends 'Everything::API';
 use Time::HiRes qw(gettimeofday tv_interval);
 use Everything::HTML;
 
-# POST /api/sqlprompt/query -- executor for the root-only SQL console (#4442, Refs
-# #4298). Replaces the render-time SQL execution in Everything::Page::sql_prompt so
-# that page becomes a pure React view. Gated to the SAME username whitelist the page
-# enforced (jaybonci, root) -- deliberately NOT is_admin. This is the same capability
-# the page already had, just API-shaped; keep the gate byte-identical.
+# The root-only SQL console (#4442, Refs #4298): GET /api/sqlprompt opens the page, POST
+# /api/sqlprompt/query runs a query. Both are for a username whitelist (jaybonci, root) --
+# deliberately NOT is_admin.
 
 my @SQL_PROMPT_USERS = qw(jaybonci root);
 
 sub routes {
-    return { 'query' => 'run_query' };
+    return { '/' => 'show', 'query' => 'run_query' };
+}
+
+# GET /api/sqlprompt -- what the page opens with, for the same people
+sub show {
+    my ($self, $REQUEST) = @_;
+    return [$self->HTTP_OK, {success => 0, error => 'unauthorized'}] unless _may_use($REQUEST->user);
+    return [$self->HTTP_OK, {success => 1, formatStyle => int($REQUEST->user->VARS->{sqlprompt_wrap} || 0)}];
+}
+
+sub _may_use {
+    my ($user) = @_;
+    return scalar grep { $_ eq $user->title } @SQL_PROMPT_USERS;
 }
 
 sub run_query {
     my ($self, $REQUEST) = @_;
 
-    my $username = $REQUEST->user->title;
-    return [$self->HTTP_OK, {success => 0, error => 'unauthorized'}]
-        unless grep { $_ eq $username } @SQL_PROMPT_USERS;
+    return [$self->HTTP_OK, {success => 0, error => 'unauthorized'}] unless _may_use($REQUEST->user);
 
     my $data         = $REQUEST->JSON_POSTDATA;
     my $sql          = $data->{query};

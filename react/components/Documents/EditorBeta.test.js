@@ -1,16 +1,17 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react'
 import { openAt } from '../../test-utils'
-import EditorBeta from './EditorBeta'
+import EditorBeta, { DraftEditor } from './EditorBeta'
+
+const mockEditor = {
+  commands: { setContent: jest.fn() },
+  getHTML: jest.fn(() => '<p>Test content</p>'),
+}
 
 // Mock Tiptap editor - the real editor requires a DOM environment
 jest.mock('@tiptap/react', () => ({
-  useEditor: jest.fn(() => ({
-    commands: {
-      setContent: jest.fn(),
-    },
-    getHTML: jest.fn(() => '<p>Test content</p>'),
-  })),
+  // The same editor on every render, as in the real one
+  useEditor: jest.fn(() => mockEditor),
   EditorContent: () => (
     <div className="e2-editor-content" data-testid="editor-content">
       Mock Editor Content
@@ -53,15 +54,7 @@ global.fetch = jest.fn(() =>
 
 describe('EditorBeta', () => {
   const mockData = {
-    canAccess: true,
-    approvedTags: ['p', 'strong', 'em', 'a', 'h1', 'h2', 'ul', 'li'],
     drafts: [],
-    statuses: [
-      { id: '1', name: 'private' },
-      { id: '2', name: 'shared' },
-      { id: '3', name: 'findable' },
-      { id: '4', name: 'review' },
-    ],
   }
 
   beforeEach(() => {
@@ -76,17 +69,16 @@ describe('EditorBeta', () => {
     )
   })
 
-  describe('access control', () => {
-
-    it('shows editor when canAccess is true', () => {
-      render(<EditorBeta data={mockData} />)
+  describe('the viewer', () => {
+    it('sees their drafts', () => {
+      render(<DraftEditor data={mockData} />)
 
       expect(screen.getByText('Your Drafts')).toBeInTheDocument()
     })
 
     it('renders the viewer identity from the user prop, not contentData', () => {
       const { container } = render(
-        <EditorBeta data={mockData} user={{ title: 'alice' }} />
+        <DraftEditor data={mockData} user={{ title: 'alice' }} />
       )
 
       // The logged-in viewer's name is sourced from e2.user.title (the `user`
@@ -97,25 +89,25 @@ describe('EditorBeta', () => {
 
   describe('UI elements', () => {
     it('renders title input', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       expect(screen.getByPlaceholderText('Enter draft title...')).toBeInTheDocument()
     })
 
     it('renders the editor menu bar', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       expect(screen.getByTestId('menu-bar')).toBeInTheDocument()
     })
 
     it('renders the editor content area', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       expect(screen.getByTestId('editor-content')).toBeInTheDocument()
     })
 
     it('renders status dropdown with all statuses', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       const select = screen.getByRole('combobox')
       expect(select).toBeInTheDocument()
@@ -128,13 +120,13 @@ describe('EditorBeta', () => {
     })
 
     it('renders Hide Preview button (preview shown by default)', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       expect(screen.getByRole('button', { name: 'Hide Preview' })).toBeInTheDocument()
     })
 
     it('renders Create Draft button when no draft selected', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       expect(screen.getByRole('button', { name: 'Create Draft' })).toBeInTheDocument()
     })
@@ -143,7 +135,7 @@ describe('EditorBeta', () => {
 
   describe('drafts sidebar', () => {
     it('shows empty state when no drafts', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       expect(screen.getByText('No drafts yet. Your drafts will appear here.')).toBeInTheDocument()
     })
@@ -169,26 +161,26 @@ describe('EditorBeta', () => {
         ],
       }
 
-      render(<EditorBeta data={dataWithDrafts} />)
+      render(<DraftEditor data={dataWithDrafts} />)
 
       expect(screen.getByText('My First Draft')).toBeInTheDocument()
       expect(screen.getByText('Second Draft')).toBeInTheDocument()
     })
 
     it('dates drafts the way other lists do (#4875)', () => {
-      render(<EditorBeta data={{ ...mockData, drafts: [{ node_id: 123, title: 'Dated Draft', status: 'private', doctext: '', createtime: '2025-12-05 13:23:00' }] }} />)
+      render(<DraftEditor data={{ ...mockData, drafts: [{ node_id: 123, title: 'Dated Draft', status: 'private', doctext: '', createtime: '2025-12-05 13:23:00' }] }} />)
       expect(screen.getByText('Dec 5, 2025')).toBeInTheDocument()
       expect(screen.queryByText('2025-12-05')).toBeNull()
     })
 
     it('renders + New Draft button', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       expect(screen.getByRole('button', { name: '+ New Draft' })).toBeInTheDocument()
     })
 
     it('can collapse sidebar', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       const collapseButton = screen.getByRole('button', { name: '<' })
       expect(collapseButton).toBeInTheDocument()
@@ -215,7 +207,7 @@ describe('EditorBeta', () => {
         ],
       }
 
-      render(<EditorBeta data={dataWithDrafts} />)
+      render(<DraftEditor data={dataWithDrafts} />)
 
       const draftItem = screen.getByText('My First Draft')
       fireEvent.click(draftItem)
@@ -241,7 +233,7 @@ describe('EditorBeta', () => {
         ],
       }
 
-      render(<EditorBeta data={dataWithDrafts} />)
+      render(<DraftEditor data={dataWithDrafts} />)
 
       // Click on draft to select it
       fireEvent.click(screen.getByText('My Draft'))
@@ -251,7 +243,7 @@ describe('EditorBeta', () => {
     })
 
     it('hides Version History button when no draft selected', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       expect(screen.queryByRole('button', { name: 'Version History' })).not.toBeInTheDocument()
     })
@@ -271,7 +263,7 @@ describe('EditorBeta', () => {
           }),
       })
 
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       // Enter a title
       const titleInput = screen.getByPlaceholderText('Enter draft title...')
@@ -315,7 +307,7 @@ describe('EditorBeta', () => {
           }),
       })
 
-      render(<EditorBeta data={dataWithDrafts} />)
+      render(<DraftEditor data={dataWithDrafts} />)
 
       // Select the draft
       fireEvent.click(screen.getByText('Existing Draft'))
@@ -334,7 +326,65 @@ describe('EditorBeta', () => {
     })
   })
 
+  describe('publishing', () => {
+    const drafts = [{ node_id: 123, title: 'Untitled Draft', status: 'private', doctext: '<p>Text</p>', createtime: '2025-01-15', collaborators: '' }]
+    const open = () => {
+      render(<DraftEditor data={{ ...mockData, drafts }} />)
+      fireEvent.click(screen.getByText('Untitled Draft'))
+      fireEvent.change(screen.getByPlaceholderText('Enter draft title...'), { target: { value: 'My Essay' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Publish...' }))
+    }
+
+    it('saves what is on the screen first, and starts from the new title', async () => {
+      global.fetch.mockImplementation(async (url) => ({
+        ok: true, json: async () => (url === '/api/drafts/123' ? { success: 1, updated: { title: 'My Essay' } } : { success: 1, writeuptypes: [] })
+      }))
+      open()
+      expect(await screen.findByPlaceholderText(/enter the e2node title/i)).toHaveValue('My Essay')
+      const [url, options] = global.fetch.mock.calls[0]
+      expect([url, options.method, JSON.parse(options.body).title]).toEqual(['/api/drafts/123', 'PUT', 'My Essay'])
+    })
+
+    it('goes no further when that is refused', async () => {
+      global.fetch.mockImplementation(async () => ({ ok: true, json: async () => ({ success: 0, message: 'Not today' }) }))
+      open()
+      expect(await screen.findByText('Not today')).toBeInTheDocument()
+      expect(screen.queryByPlaceholderText(/enter the e2node title/i)).toBeNull()
+    })
+  })
+
+  it('autosaves in HTML mode while the author keeps typing', async () => {
+    jest.useFakeTimers()
+    try {
+      global.fetch.mockImplementation(async () => ({ ok: true, json: async () => ({ success: 1, saved: 1 }) }))
+      render(<DraftEditor data={{ ...mockData, drafts: [{ node_id: 123, title: 'Mine', status: 'private', doctext: 'a', createtime: '2025-01-15' }], prefer_raw_html: 1 }} />)
+      fireEvent.click(screen.getByText('Mine'))
+      const text = document.querySelector('textarea')
+      for (let i = 1; i <= 7; i++) {
+        fireEvent.change(text, { target: { value: 'a'.repeat(i + 1) } })
+        await act(async () => { jest.advanceTimersByTime(10000) })
+      }
+      const saves = global.fetch.mock.calls.filter(([url]) => url === '/api/autosave')
+      expect(saves.map(([, options]) => JSON.parse(options.body))).toEqual([{ node_id: 123, doctext: 'a'.repeat(7) }])
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   describe('collaborators (#4773)', () => {
+    it('can be set on a draft made a moment ago', async () => {
+      global.fetch.mockImplementation(async (url) => ({
+        ok: true, json: async () => (url === '/api/drafts' ? { success: 1, draft: { node_id: 9, title: 'New', status: 'private' } } : { success: 1, updated: { collaborators: 'alice' } })
+      }))
+      render(<DraftEditor data={mockData} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Create Draft' }))
+      fireEvent.change(await screen.findByLabelText('Collaborators'), { target: { value: 'alice' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2))
+      expect(JSON.parse(global.fetch.mock.calls[1][1].body).collaborators).toBe('alice')
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+    })
+
     const draftWith = (extra = {}) => ({
       ...mockData,
       drafts: [
@@ -351,12 +401,12 @@ describe('EditorBeta', () => {
     })
 
     it('has no Collaborators field before the draft is saved', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
       expect(screen.queryByLabelText('Collaborators')).not.toBeInTheDocument()
     })
 
     it('shows the saved list when a draft is opened', () => {
-      render(<EditorBeta data={draftWith()} />)
+      render(<DraftEditor data={draftWith()} />)
       fireEvent.click(screen.getByText('Shared Draft'))
       expect(screen.getByLabelText('Collaborators')).toHaveValue('normaluser8')
       expect(screen.getByText(/can edit this draft unless you set its status/)).toBeInTheDocument()
@@ -371,7 +421,7 @@ describe('EditorBeta', () => {
             draft_id: 123,
           }),
       })
-      render(<EditorBeta data={draftWith()} />)
+      render(<DraftEditor data={draftWith()} />)
       fireEvent.click(screen.getByText('Shared Draft'))
       fireEvent.change(screen.getByLabelText('Collaborators'), {
         target: { value: 'normaluser8,EDEV' },
@@ -394,7 +444,7 @@ describe('EditorBeta', () => {
             message: 'No user or usergroup called "nobodyatall"',
           }),
       })
-      render(<EditorBeta data={draftWith()} />)
+      render(<DraftEditor data={draftWith()} />)
       fireEvent.click(screen.getByText('Shared Draft'))
       fireEvent.change(screen.getByLabelText('Collaborators'), {
         target: { value: 'nobodyatall' },
@@ -410,7 +460,7 @@ describe('EditorBeta', () => {
     })
 
     it('is not shown on someone else\'s drafts', () => {
-      render(<EditorBeta data={{ ...draftWith(), viewingOther: true }} />)
+      render(<DraftEditor data={{ ...draftWith(), viewingOther: true }} />)
       fireEvent.click(screen.getByText('Shared Draft'))
       expect(screen.queryByLabelText('Collaborators')).not.toBeInTheDocument()
     })
@@ -418,7 +468,7 @@ describe('EditorBeta', () => {
 
   describe("another member's drafts (?other_user=)", () => {
     const theirs = (n, extra = {}) => ({ node_id: n, title: `Their draft ${n}`, status: 'findable', doctext: '<p>x</p>', createtime: '2025-01-15', ...extra })
-    const own = { ...mockData, drafts: [theirs(1, { title: 'My own draft' })] }
+    const mine = () => reply({ user: undefined, drafts: [theirs(1, { title: 'My own draft' })] })
     const reply = (extra) => ({ json: () => Promise.resolve({ success: 1, user: { node_id: 9, title: 'normaluser8' }, drafts: [], pagination: { offset: 0, limit: 20, total: 0, has_more: 0 }, ...extra }) })
     beforeEach(() => { openAt('?other_user=normaluser8') })
     afterEach(() => openAt())
@@ -427,7 +477,7 @@ describe('EditorBeta', () => {
       global.fetch
         .mockResolvedValueOnce(reply({ drafts: [theirs(2)], pagination: { offset: 0, limit: 20, total: 21, has_more: 1 } }))
         .mockResolvedValueOnce(reply({ drafts: [theirs(3)], pagination: { offset: 20, limit: 20, total: 21, has_more: 0 } }))
-      render(<EditorBeta data={own} user={{ title: 'root' }} />)
+      render(<EditorBeta user={{ title: 'root' }} />)
       expect(screen.queryByText('My own draft')).toBeNull()
       expect(await screen.findByText('Their draft 2')).toBeInTheDocument()
       expect(global.fetch.mock.calls[0][0]).toBe('/api/user_drafts?other_user=normaluser8')
@@ -437,20 +487,35 @@ describe('EditorBeta', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /load more/i }))
       expect(await screen.findByText('Their draft 3')).toBeInTheDocument()
-      expect(global.fetch.mock.calls[1][0]).toBe('/api/user_drafts?other_user=normaluser8&offset=20')
+      expect(global.fetch.mock.calls[1][0]).toBe('/api/user_drafts?other_user=normaluser8&offset=1')
     })
 
     it("shows your own when the name is yours or nobody's", async () => {
-      global.fetch.mockResolvedValueOnce(reply({ user: null }))
-      render(<EditorBeta data={own} user={{ title: 'root' }} />)
+      global.fetch.mockResolvedValueOnce(reply({ user: null })).mockResolvedValueOnce(mine())
+      render(<EditorBeta user={{ title: 'root' }} />)
       expect(await screen.findByText('My own draft')).toBeInTheDocument()
       expect(screen.getByText('+ New Draft')).toBeInTheDocument()
+      expect(global.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/user_drafts?other_user=normaluser8', '/api/drafts'])
+    })
+
+    it('shows your own when nobody is named, or why not', async () => {
+      openAt()
+      global.fetch.mockResolvedValueOnce(mine())
+      const { unmount } = render(<EditorBeta user={{ title: 'root' }} />)
+      expect(screen.getByText('Loading...')).toBeInTheDocument()
+      expect(await screen.findByText('My own draft')).toBeInTheDocument()
+      expect(global.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/drafts'])
+      unmount()
+
+      global.fetch.mockResolvedValueOnce(reply({ success: 0, error: 'Not today' }))
+      render(<EditorBeta user={{ title: 'root' }} />)
+      expect(await screen.findByText('Not today')).toHaveClass('error-message')
     })
   })
 
   describe('preview functionality', () => {
     it('shows preview by default without API call', async () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       // Preview should be visible by default
       expect(screen.getByRole('button', { name: /Hide Preview/i })).toBeInTheDocument()
@@ -464,7 +529,7 @@ describe('EditorBeta', () => {
     })
 
     it('toggles preview pane visibility', async () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       // Preview should be visible initially
       expect(screen.getByText('Preview', { selector: 'h3' })).toBeInTheDocument()
@@ -482,7 +547,7 @@ describe('EditorBeta', () => {
 
   describe('edit mode toggle', () => {
     it('renders Rich/HTML slider toggle', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       // Should show both Rich and HTML options in the toggle
       expect(screen.getByText('Rich')).toBeInTheDocument()
@@ -490,7 +555,7 @@ describe('EditorBeta', () => {
     })
 
     it('switches to HTML editing mode when toggle is clicked', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       // Click the toggle (it's the container div with class e2-mode-toggle)
       const toggle = screen.getByText('Rich').parentElement
@@ -501,7 +566,7 @@ describe('EditorBeta', () => {
     })
 
     it('switches back to rich text mode', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       // Switch to HTML mode
       const toggle = screen.getByText('Rich').parentElement
@@ -517,15 +582,15 @@ describe('EditorBeta', () => {
       expect(screen.queryByText(/Editing raw HTML/)).not.toBeInTheDocument()
     })
 
-    it('respects preferRawHtml prop to start in HTML mode', () => {
-      render(<EditorBeta data={{ ...mockData, preferRawHtml: true }} />)
+    it('starts in HTML mode for someone who last used it', () => {
+      render(<DraftEditor data={{ ...mockData, prefer_raw_html: 1 }} />)
 
       // Should start in HTML mode
       expect(screen.getByText(/Editing raw HTML/)).toBeInTheDocument()
     })
 
     it('saves preference when mode is toggled', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       const toggle = screen.getByText('Rich').parentElement
       fireEvent.click(toggle)
@@ -544,7 +609,7 @@ describe('EditorBeta', () => {
 
   describe('status management', () => {
     it('allows changing publication status', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       const statusSelect = screen.getByRole('combobox')
       fireEvent.change(statusSelect, { target: { value: 'review' } })
@@ -555,7 +620,7 @@ describe('EditorBeta', () => {
 
   describe('title editing', () => {
     it('updates title when input changes', () => {
-      render(<EditorBeta data={mockData} />)
+      render(<DraftEditor data={mockData} />)
 
       const titleInput = screen.getByPlaceholderText('Enter draft title...')
       fireEvent.change(titleInput, { target: { value: 'My New Title' } })
@@ -579,7 +644,7 @@ describe('EditorBeta', () => {
         ],
       }
 
-      render(<EditorBeta data={dataWithDrafts} />)
+      render(<DraftEditor data={dataWithDrafts} />)
 
       // First select a draft
       fireEvent.click(screen.getByText('Existing Draft'))
@@ -599,7 +664,7 @@ describe('EditorBeta', () => {
 
   describe('edge cases', () => {
     it('handles missing data gracefully', () => {
-      const { container } = render(<EditorBeta data={{}} />)
+      const { container } = render(<DraftEditor data={{}} />)
       expect(container).toBeTruthy()
     })
 
@@ -610,21 +675,13 @@ describe('EditorBeta', () => {
       }
 
       // Should not throw and should show empty state
-      render(<EditorBeta data={dataWithNullDrafts} />)
+      render(<DraftEditor data={dataWithNullDrafts} />)
       expect(screen.getByText('No drafts yet. Your drafts will appear here.')).toBeInTheDocument()
     })
 
-    it('handles empty statuses array', () => {
-      const dataWithNoStatuses = {
-        ...mockData,
-        statuses: [],
-      }
-
-      render(<EditorBeta data={dataWithNoStatuses} />)
-
-      const select = screen.getByRole('combobox')
-      expect(select).toBeInTheDocument()
-      expect(select.options.length).toBe(0)
+    it('offers the four statuses an author can choose', () => {
+      render(<DraftEditor data={mockData} />)
+      expect([...screen.getByRole('combobox').options].map((o) => o.value)).toEqual(['private', 'shared', 'findable', 'review'])
     })
   })
 
@@ -638,7 +695,7 @@ describe('EditorBeta', () => {
       ['a network failure', async () => { throw new Error('offline') }, 'Failed to delete draft. Please try again.'],
     ])('shows %s where it was asked, and can try again', async (_, answer, text) => {
       jest.spyOn(console, 'error').mockImplementation(() => {})
-      render(<EditorBeta data={{ ...mockData, drafts }} />)
+      render(<DraftEditor data={{ ...mockData, drafts }} />)
       global.fetch.mockImplementationOnce(answer)
       ask()
       press('Delete')

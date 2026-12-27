@@ -5,6 +5,8 @@ import OtherUsers from './OtherUsers'
 // Stub fetch — tests that exercise the click/change paths replace it per case.
 global.fetch = jest.fn()
 
+let mockPolled // the component's handler for a poll's answer
+
 // Mock the polling hook. Use real React state so the component can drive
 // setOtherUsersData updates through the hook (needed for the cloak-flag
 // regression test below — without this, the cloak response can't sync back
@@ -12,7 +14,8 @@ global.fetch = jest.fn()
 jest.mock('../../hooks/useOtherUsersPolling', () => {
   const { useState } = require('react')
   return {
-    useOtherUsersPolling: (pollIntervalMs, initialData) => {
+    useOtherUsersPolling: (pollIntervalMs, initialData, isOpen, onPolled) => {
+      mockPolled = onPolled
       const [otherUsersData, setOtherUsersData] = useState(initialData ?? null)
       return {
         otherUsersData,
@@ -63,6 +66,16 @@ describe('OtherUsers', () => {
       }
     ]
   }
+
+  test('tells the page when the member has moved to another room', () => {
+    const update = jest.fn()
+    render(<OtherUsers otherUsersData={mockData} onOtherUsersDataUpdate={update} />)
+    mockPolled(mockData)
+    expect(update).not.toHaveBeenCalled()
+    const moved = { ...mockData, currentRoomId: 456, room_name: 'Other Room', room_topic: 'Tea' }
+    mockPolled(moved)
+    expect(update).toHaveBeenCalledWith(moved)
+  })
 
   test('a room can be made from an empty one', () => {
     render(<OtherUsers otherUsersData={{ ...mockData, canCreateRoom: true, userCount: 0, rooms: [] }} />)

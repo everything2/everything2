@@ -9,10 +9,10 @@ const PreviewBox = ({ html }) => {
     return (
       <div style={{
         padding: '20px',
-        backgroundColor: '#fff',
-        border: '1px solid #e0e0e0',
+        backgroundColor: 'var(--e2-bg-body, #fff)',
+        border: '1px solid var(--e2-border-color-light, #e0e0e0)',
         borderRadius: '4px',
-        color: '#999',
+        color: 'var(--e2-color-muted, #666)',
         fontStyle: 'italic',
         textAlign: 'center'
       }}>
@@ -26,8 +26,8 @@ const PreviewBox = ({ html }) => {
       className="content"
       style={{
         padding: '12px',
-        backgroundColor: '#fff',
-        border: '1px solid #e0e0e0',
+        backgroundColor: 'var(--e2-bg-body, #fff)',
+        border: '1px solid var(--e2-border-color-light, #e0e0e0)',
         borderRadius: '4px',
         lineHeight: '1.6'
       }}

@@ -9,6 +9,7 @@ import MenuBar from '../Editor/MenuBar'
 import PreviewContent from '../Editor/PreviewContent'
 import LinkNode from '../LinkNode'
 import { useIsMobile } from '../../hooks/useMediaQuery'
+import usePageData from '../../hooks/usePageData'
 import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
 
@@ -33,7 +34,15 @@ const getInitialEditorMode = () => {
   return 'rich'
 }
 
-const CreateCategory = ({ data, user = {} }) => {
+const CreateCategory = ({ user = {} }) => {
+  const { data, error } = usePageData('/api/category/form')
+
+  if (error) return <p className="error-message">{error}</p>
+  if (!data) return <p>Loading...</p>
+  return <CategoryForm data={data} user={user} />
+}
+
+const CategoryForm = ({ data, user }) => {
   const {
     state,
     usergroups = [],

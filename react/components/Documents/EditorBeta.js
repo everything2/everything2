@@ -225,22 +225,28 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
  * ?other_user= shows that member's drafts instead, the ones the viewer may find
  * (GET /api/user_drafts), read-only.
  */
-const EditorBeta = ({ data, user = {} }) => {
-  const otherUser = user.guest ? '' : urlParams().text('other_user');
+const EditorBeta = ({ user = {} }) => {
+  const otherUser = urlParams().text('other_user');
   const { data: found, error } = usePageData(otherUser ? '/api/user_drafts' : null, { other_user: otherUser });
 
-  if (otherUser && error) return <div className="error-message">{error}</div>;
-  if (otherUser && !found) return <div className="editor-beta-container"><p>Loading...</p></div>;
-
   // Your own name, or nobody's: your own drafts
-  const pageData = found?.user
-    ? { ...data, drafts: found.drafts, pagination: found.pagination, viewingOther: true, targetUser: found.user }
-    : data;
-  return <DraftEditor data={pageData} user={user} />;
+  const own = !otherUser || (found && !found.user);
+  const { data: mine, error: ownError } = usePageData(own ? '/api/drafts' : null);
+
+  if (otherUser && error) return <div className="error-message">{error}</div>;
+  if (own && ownError) return <div className="error-message">{ownError}</div>;
+  if (own ? !mine : !found) return <div className="editor-beta-container"><p>Loading...</p></div>;
+
+  return own
+    ? <DraftEditor data={mine} user={user} />
+    : <DraftEditor data={{ drafts: found.drafts, pagination: found.pagination, viewingOther: true, targetUser: found.user }} user={user} />;
 };
 
-const DraftEditor = ({ data, user }) => {
-  const { drafts: initialDrafts, pagination: initialPagination, statuses = [], preferRawHtml, viewingOther = false, targetUser = null } = data || {};
+// What an author can make a draft
+const STATUSES = ['private', 'shared', 'findable', 'review'];
+
+export const DraftEditor = ({ data, user = {} }) => {
+  const { drafts: initialDrafts, pagination: initialPagination, prefer_raw_html: preferRawHtml, viewingOther = false, targetUser = null } = data;
 
   // The viewer's own username comes from the shared `user` prop (e2.user.title),
   // not from a per-page contentData duplicate. Per-draft author info is in
@@ -350,6 +356,10 @@ const DraftEditor = ({ data, user }) => {
     }
     return '';
   }, [editor, editMode, rawHtmlContent]);
+  // The autosave timer reads the text through this, so that typing doesn't restart it
+  const getCurrentContentRef = useRef(getCurrentContent);
+  getCurrentContentRef.current = getCurrentContent;
+  const selectedDraftId = selectedDraft?.node_id;
 
   // Toggle between rich and HTML editing modes and save preference
   const toggleEditMode = useCallback(() => {
@@ -386,7 +396,7 @@ const DraftEditor = ({ data, user }) => {
   // Autosave effect - saves directly to main draft, stashing previous version
   // Works with both rich and HTML editing modes
   useEffect(() => {
-    if (!selectedDraft) return;
+    if (!selectedDraftId) return;
     // In rich mode, need editor; in HTML mode, we use rawHtmlContent
     if (editMode === 'rich' && !editor) return;
 
@@ -398,10 +408,10 @@ const DraftEditor = ({ data, user }) => {
     // Set up autosave every 60 seconds
     autosaveTimerRef.current = setInterval(async () => {
       // Use getCurrentContent to ensure raw brackets are converted to entities
-      const currentContent = getCurrentContent();
+      const currentContent = getCurrentContentRef.current();
 
       // Only autosave if content has changed from last saved version
-      if (currentContent !== lastSavedContentRef.current && selectedDraft) {
+      if (currentContent !== lastSavedContentRef.current) {
         setSaving(true);
 
         try {
@@ -409,7 +419,7 @@ const DraftEditor = ({ data, user }) => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              node_id: selectedDraft.node_id,
+              node_id: selectedDraftId,
               doctext: currentContent
             })
           });
@@ -422,7 +432,7 @@ const DraftEditor = ({ data, user }) => {
 
             // Update draft in sidebar list
             setDrafts(prev => prev.map(d =>
-              d.node_id === selectedDraft.node_id
+              d.node_id === selectedDraftId
                 ? { ...d, doctext: currentContent }
                 : d
             ));
@@ -442,7 +452,7 @@ const DraftEditor = ({ data, user }) => {
         clearInterval(autosaveTimerRef.current);
       }
     };
-  }, [editor, selectedDraft, getCurrentContent, editMode]);
+  }, [editor, selectedDraftId, editMode]);
 
   // Load a draft into the editor
   const loadDraft = useCallback((draft) => {
@@ -487,13 +497,14 @@ const DraftEditor = ({ data, user }) => {
     hasEditedRef.current = false; // Reset so welcome text clears on focus again
   }, [editor, defaultContent]);
 
-  // Save draft (create or update) - manual save
+  // Save draft (create or update) - manual save. Returns whether it was saved.
   const saveDraft = useCallback(async () => {
     // In rich mode, need editor; in HTML mode, we use rawHtmlContent
-    if (editMode === 'rich' && !editor) return;
+    if (editMode === 'rich' && !editor) return false;
 
     setSaving(true);
     setSaveError(null);
+    let saved = false;
 
     const content = getCurrentContent();
     const title = draftTitle.trim() || 'Untitled Draft';
@@ -529,6 +540,7 @@ const DraftEditor = ({ data, user }) => {
       const result = await response.json();
 
       if (result.success) {
+        saved = true;
         lastSavedContentRef.current = content;
         setLastSaveTime(new Date().toLocaleTimeString());
         setLastSaveType('manual');
@@ -541,6 +553,7 @@ const DraftEditor = ({ data, user }) => {
             title: result.draft.title || title,
             status: result.draft.status || 'private',
             doctext: content,
+            collaborators: '',
             createtime: new Date().toISOString()
           };
           setDrafts([newDraft, ...drafts]);
@@ -548,17 +561,17 @@ const DraftEditor = ({ data, user }) => {
           setDraftTitle(newDraft.title);
         } else if (selectedDraft) {
           // Update existing draft in list
-          setDrafts(drafts.map(d =>
-            d.node_id === selectedDraft.node_id
-              ? {
-                  ...d,
-                  title: result.updated?.title || title,
-                  status: result.updated?.status || draftStatus,
-                  collaborators: result.updated?.collaborators ?? d.collaborators,
-                  doctext: content
-                }
-              : d
-          ));
+          const update = (d) => d.node_id === selectedDraft.node_id
+            ? {
+                ...d,
+                title: result.updated?.title || title,
+                status: result.updated?.status || draftStatus,
+                collaborators: result.updated?.collaborators ?? d.collaborators,
+                doctext: content
+              }
+            : d;
+          setDrafts(drafts.map(update));
+          setSelectedDraft(update);
           if (result.updated?.title) {
             setDraftTitle(result.updated.title);
           }
@@ -583,7 +596,13 @@ const DraftEditor = ({ data, user }) => {
     }
 
     setSaving(false);
+    return saved;
   }, [editor, selectedDraft, draftTitle, draftStatus, draftCollaborators, drafts, editMode, getCurrentContent]);
+
+  // What's published is what's stored, so save what's on the screen first
+  const openPublishModal = async () => {
+    if (await saveDraft()) setShowPublishModal(true);
+  };
 
   // Handle restore from version history
   const handleVersionRestore = useCallback(async () => {
@@ -623,7 +642,8 @@ const DraftEditor = ({ data, user }) => {
   const loadMoreDrafts = useCallback(async () => {
     setLoadingMore(true);
     try {
-      const nextOffset = pagination.offset + pagination.limit;
+      // Counted from the list, which drafts made or deleted since have changed
+      const nextOffset = drafts.length;
       const response = await fetch(targetUser?.title
         ? `/api/user_drafts?other_user=${encodeURIComponent(targetUser.title)}&offset=${nextOffset}`
         : `/api/drafts?limit=${pagination.limit}&offset=${nextOffset}`);
@@ -631,7 +651,7 @@ const DraftEditor = ({ data, user }) => {
 
       if (result.success && result.drafts) {
         // Append new drafts to existing list
-        setDrafts(prev => [...prev, ...result.drafts]);
+        setDrafts(prev => [...prev, ...result.drafts.filter(d => !prev.some(p => p.node_id === d.node_id))]);
 
         // Update pagination metadata
         if (result.pagination) {
@@ -642,7 +662,7 @@ const DraftEditor = ({ data, user }) => {
       console.error('Failed to load more drafts:', err);
     }
     setLoadingMore(false);
-  }, [pagination, targetUser]);
+  }, [pagination, drafts.length, targetUser]);
 
   // Delete a draft
   const deleteDraft = useCallback(async (draft) => {
@@ -1078,8 +1098,8 @@ const DraftEditor = ({ data, user }) => {
                 className="editor-beta-status-select"
                 title={statusDescriptions[draftStatus]}
               >
-                {statuses.map((s) => (
-                  <option key={s.id} value={s.name}>{s.name}</option>
+                {STATUSES.map((status) => (
+                  <option key={status} value={status}>{status}</option>
                 ))}
               </select>
             )}
@@ -1139,7 +1159,7 @@ const DraftEditor = ({ data, user }) => {
         {selectedDraft && !isReadOnly && (
           <div className="editor-beta-publish-section">
             <button
-              onClick={() => setShowPublishModal(true)}
+              onClick={openPublishModal}
               disabled={saving}
               className="editor-beta-publish-btn"
             >

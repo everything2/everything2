@@ -1577,7 +1577,7 @@ sub cleanup_test_nodes {
     # Now unpublish via admin API (return to drafts)
     # First we need to use the admin API
     require Everything::API::admin;
-    my $admin_api = Everything::API::admin->new( APP => $APP, DB => $DB );
+    my $admin_api = Everything::API::admin->new;
 
     my ( $remove_status, $remove_response ) =
       @{ $admin_api->remove_writeup( $regular_request, $draft_id ) };
@@ -1641,7 +1641,7 @@ sub cleanup_test_nodes {
 
     # Unpublish
     require Everything::API::admin;
-    my $admin_api = Everything::API::admin->new( APP => $APP, DB => $DB );
+    my $admin_api = Everything::API::admin->new;
 
     my ( $remove_status, $remove_response ) =
       @{ $admin_api->remove_writeup( $regular_request, $draft_id ) };
@@ -1724,7 +1724,7 @@ sub cleanup_test_nodes {
 
     # Unpublish
     require Everything::API::admin;
-    my $admin_api = Everything::API::admin->new( APP => $APP, DB => $DB );
+    my $admin_api = Everything::API::admin->new;
     $admin_api->remove_writeup( $regular_request, $draft_id );
 
     # Republish with same writeuptype to same e2node

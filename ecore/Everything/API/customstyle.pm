@@ -7,6 +7,8 @@ extends 'Everything::API';
 
 The viewer's custom stylesheet override (C<$VARS-E<gt>{customstyle}>).
 
+C<GET /api/customstyle> is what the Style Defacer edits (it saves through C</api/preferences/set>).
+
 C<POST /api/customstyle/clear> deletes it. This replaces the legacy C<?clearVandalism>
 GET that mutated VARS as a side effect inside the_catwalk / theme_nirvana's
 C<buildReactData>, so those page controllers can be pure-render resolvers
@@ -18,9 +20,21 @@ C<GET /api/customstyle/popular> is the stylesheets members use, for Theme Nirvan
 
 sub routes {
     return {
+        '/' => 'show',
         'clear' => 'clear_customstyle',
         'popular' => 'popular',
     };
+}
+
+# GET /api/customstyle -- the viewer's custom styles.
+sub show {
+    my ($self, $REQUEST) = @_;
+
+    my $user = $REQUEST->user;
+    return [$self->HTTP_OK, {success => 0, error => 'Login required'}]
+        if $user->is_guest;
+
+    return [$self->HTTP_OK, { success => 1, customstyle => $user->VARS->{customstyle} || '' }];
 }
 
 # POST /api/customstyle/clear -- drop the viewer's custom stylesheet override.

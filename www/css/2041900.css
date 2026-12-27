@@ -205,6 +205,10 @@ div#e2logo a {
   color: var(--e2-color-link);
 }
 
+#header #epicenter_zen a:link, #header #epicenter_zen a:visited {
+  color: var(--e2-epicenter-text);
+}
+
 /* ====================================================================
    NODELETS
    ==================================================================== */

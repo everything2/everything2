@@ -92,8 +92,8 @@ doesn't, so those links are page loads.
    loads a page would never get the day's votes and C!s.
 6. **Full reloads (#4586).** They keep working, but each throws away what the router saved. The
    ones left in `react/` need local updates instead.
-7. **Pages that read the address on the server.** Parameters are passed on to `/api/pagestate`, so these
-   work, but [the inventory](controller-rationalization-inventory.md) should be down to feeds first.
+7. **Pages that read the address on the server.** Done (2026-12-27): only the feeds, short links and the
+   three search pages still do. Their parameters are passed on to `/api/pagestate`, so the search pages work.
 8. **The CSRF guard (#4301).** The router only makes GET requests, so it neither needs the guard nor gets in its
    way. Land it first anyway: more of the site then runs from one long-lived page.
 

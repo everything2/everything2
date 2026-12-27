@@ -364,7 +364,7 @@ for my $id (@cleanup) {
 # link-resolution e2e fails. Rebuild the stash from the now-clean writeup table.
 eval {
     require Everything::DataStash::newwriteups;
-    Everything::DataStash::newwriteups->new(DB => $DB)->generate;
+    Everything::DataStash::newwriteups->new->generate;
     1;
 } or diag("newwriteups stash regen skipped: $@");
 

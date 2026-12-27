@@ -56,7 +56,7 @@ The whole point: **a key's tier is the cache it belongs in.** `@CHROME_KEYS` fus
 | `favoriteWriteups` | `_build_favoriteWriteups` | |
 | `epicenter` | `_build_epicenter` | user control nodelet |
 | `forReviewData` | `buildForReviewData($USER)` | per-role (editors); empty otherwise |
-| `otherUsersData` | `buildOtherUsersData($USER)` | code marks AMBIGUOUS; second (pagenodelets) gate now uses `//=` so it's built once |
+| `otherUsersData` | `buildOtherUsersData($USER)` | code marks AMBIGUOUS |
 | `chatterbox` | inline `$e2->{chatterbox}->{...}` | **hybrid**: room (per-room) + miniMessages/borged/numborged/publicChatterOff/chatSuspended/easterEggs (per-user). Room build is skipped for guests (#4419) |
 | `masterControl` | `_build_masterControl` (editor/admin gate) | ⚠ **really per-node + role-gate**, not chrome — see Misclassifications |
 
@@ -123,7 +123,7 @@ Cross-controller sweep (Page/Controller/API). **No `Controller/*.pm` writes the 
 
 So a guest front-page hit read `frontpagenews`/`coolnodes`/`staffpicks` **twice** — and because node 124/2030780's types (superdocnolinks/fullpage) are in `%GUEST_CACHE_REACT_TYPES`, the blob *also* bypasses the guest chrome cache (still true 2026-12). The double *decode* is resolved by `cached_stash` (below); the double read/assembly remains.
 
-**Nodelet-vs-pagenodelet double-gate inside `buildNodeInfoStructure`.** Three keys are gated twice — once on the user's sidebar `$nodelets`, once on a page's `pagenodelets` — and the second call silently overwrites the first, so the first call's query is pure waste whenever both fire (a fullpage/superdoc whose `pagenodelets` overlaps the user's sidebar):
+**Nodelet-vs-pagenodelet double-gate inside `buildNodeInfoStructure`.** *(2026-12-27: only `messagesData` still has a second gate, for the full-screen chat pages in `Everything::PureGates`; it uses `//=`.)* Three keys were gated twice — once on the user's sidebar `$nodelets`, once on a page's `pagenodelets` — and the second call silently overwrites the first, so the first call's query is pure waste whenever both fire (a fullpage/superdoc whose `pagenodelets` overlaps the user's sidebar):
 | key | gate 1 | gate 2 |
 |---|---|---|
 | `otherUsersData` | `$nodelets =~ /91/` | `pagenodelets` has 1969174 |
@@ -136,7 +136,7 @@ So a guest front-page hit read `frontpagenews`/`coolnodes`/`staffpicks` **twice*
 These are standalone endpoints that re-query the same underlying data the blob also builds; not redundant *within* a request, but they'd consume the shared **global cache** once it exists:
 - `newWriteups` → `API/newwriteups.pm:16`, `Page/new_writeups_xml_ticker.pm:40`, `Page/new_writeups_atom_feed.pm:42`
 - `coolnodes` → `Page/cool_nodes_xml_ticker.pm`, `Page/editor_cools_xml_ticker.pm`
-- `messagesData` → `Page/message_inbox.pm:135`, `API/messages.pm:75`
+- `messagesData` → `API/messages.pm` (`mailbox`, `get_all`)
 - `otherUsersData` → `API/chatroom.pm:22,92,141,254`
 - `usergroupData` → `API/usergroups.pm:43` (by design — in-place nodelet reload)
 

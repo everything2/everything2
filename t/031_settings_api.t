@@ -122,7 +122,7 @@ package main;
 #############################################################################
 
 {
-    my $api = Everything::API::nodelets->new(DB => $DB, APP => $APP);
+    my $api = Everything::API::nodelets->new;
     my $mock_user = MockUser->new_from_node($test_user);
     my $mock_request = MockRequest->new(
         user => $mock_user,
@@ -150,7 +150,7 @@ package main;
 #############################################################################
 
 {
-    my $api = Everything::API::nodelets->new(DB => $DB, APP => $APP);
+    my $api = Everything::API::nodelets->new;
     my $mock_user = MockUser->new_from_node($test_user);
 
     # Reverse the nodelet order as a test
@@ -195,7 +195,7 @@ package main;
 #############################################################################
 
 {
-    my $api = Everything::API::nodelets->new(DB => $DB, APP => $APP);
+    my $api = Everything::API::nodelets->new;
     my $mock_user = MockUser->new_from_node($test_user);
 
     my $json_body = JSON::encode_json({ nodelet_ids => [999999999] });
@@ -218,7 +218,7 @@ package main;
 #############################################################################
 
 {
-    my $api = Everything::API::nodelets->new(DB => $DB, APP => $APP);
+    my $api = Everything::API::nodelets->new;
     my $mock_user = MockUser->new_from_node($test_user);
 
     my $mock_request = MockRequest->new(

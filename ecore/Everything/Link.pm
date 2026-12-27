@@ -2,7 +2,7 @@ package Everything::Link;
 
 use Moose;
 
-with 'Everything::Globals';
+use Everything::Globals;
 
 has 'LINKDATA' => (isa => 'HashRef', is => 'ro', required => 1);
 

@@ -258,19 +258,19 @@ Borg status moved from `epicenter.borgcheck` to `e2.chatterbox.borged`. Note: bu
 |----------|------|-------------|
 | `e2.usergroupData` | object | Weblog writeups from selected usergroup |
 
-### Other Users (nodelet ID: 91, or a page's `pagenodelets` 1969174)
+### Other Users (nodelet ID: 91)
 
 | Property | Type | Description |
 |----------|------|-------------|
 | `e2.otherUsersData` | object | Online users list and room info |
 
-### Messages (nodelet ID: 2044453, or `pagenodelets`)
+### Messages (nodelet ID: 2044453, or a full-screen chat page's `pagenodelets`)
 
 | Property | Type | Description |
 |----------|------|-------------|
 | `e2.messagesData` | array | Private messages (initial 10; `<Messages>` refreshes via `/api/messages`) |
 
-### Notifications (nodelet ID: 1930708, or `pagenodelets`)
+### Notifications (nodelet ID: 1930708)
 
 | Property | Type | Description |
 |----------|------|-------------|

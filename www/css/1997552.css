@@ -72,6 +72,10 @@
   --e2-bg-writeup-content: #f0efff;      /* Match page background */
   --e2-bg-writeup-footer: #d0d0ff;       /* Light lavender footer */
   --e2-border-dark: #aaaacc;             /* Lavender-gray border */
+
+  /* XP and GP gains on a light bar */
+  --e2-epicenter-xp-gain: #064a1b;
+  --e2-epicenter-gp-gain: #5a3600;
 }
 
 /* ====================================================================

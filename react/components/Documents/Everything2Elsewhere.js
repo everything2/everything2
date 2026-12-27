@@ -1,13 +1,15 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 
+// Who looks after this page
+const MAINTAINER = 'Oolong'
+
 /**
  * Everything2 Elsewhere - Social media and external links
  *
  * Lists E2's presence on other platforms
  */
-const Everything2Elsewhere = ({ data, user }) => {
-  const { maintainer } = data
+const Everything2Elsewhere = ({ user }) => {
   const isGuest = user?.guest
 
   return (
@@ -21,9 +23,9 @@ const Everything2Elsewhere = ({ data, user }) => {
         <li><a href="http://www.segnbora.com/e2web.html">Web Pages of Everythingians</a></li>
       </ul>
       <p>You might also like to see the <LinkNode title="Community Directory" type="document" />.</p>
-      {!isGuest && maintainer && (
+      {!isGuest && (
         <p>
-          Complaints? Suggestions? Tell <LinkNode nodeId={maintainer.node_id} title={maintainer.title} /> about it.
+          Complaints? Suggestions? Tell <LinkNode type="user" title={MAINTAINER} /> about it.
           {/* TODO: Add message box component when available */}
         </p>
       )}

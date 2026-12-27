@@ -46,6 +46,8 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
             public: data.public_categories || [],
             other: data.other_categories || []
           })
+        } else {
+          setActionStatus({ type: 'error', message: data.error || 'The categories could not be loaded' })
         }
       } catch (error) {
         console.error('Failed to fetch categories:', error)

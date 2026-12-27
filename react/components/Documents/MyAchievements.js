@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * MyAchievements - the member's earned and available achievements
@@ -8,11 +9,12 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer'
  * Each achievement's display is staff-written HTML that can hold [bracket] links, so it
  * goes through renderE2Content like other node text.
  *
- * The page arrives with the current list. On opening it, the page asks the server to check
+ * The page shows the current list (GET /api/achievements), and on opening asks the server to check
  * for anything newly earned (POST /api/achievements/check) and shows the updated list.
  */
-const MyAchievements = ({ data }) => {
-  const [list, setList] = useState(data)
+const MyAchievements = () => {
+  const { data, error } = usePageData('/api/achievements')
+  const [checked, setChecked] = useState(null)
   const [awarded, setAwarded] = useState(0)
 
   useEffect(() => {
@@ -25,7 +27,7 @@ const MyAchievements = ({ data }) => {
       .then((res) => (res.ok ? res.json() : null))
       .then((result) => {
         if (cancelled || !result || !result.success) return
-        setList(result)
+        setChecked(result)
         setAwarded((result.awarded || []).length)
       })
       .catch(() => {})
@@ -34,6 +36,9 @@ const MyAchievements = ({ data }) => {
     }
   }, [])
 
+  const list = checked || data
+  if (!checked && error) return <div className="error-message">{error}</div>
+  if (!list) return <p>Loading...</p>
   const { achieved = [], unachieved = [], achieved_count, total_count } = list
 
   return (

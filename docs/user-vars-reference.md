@@ -3,7 +3,7 @@
 This document catalogs all known user VARS (settings) stored in the `setting` table's `vars` field. As we migrate away from this legacy storage format toward JSON-based settings, this reference helps track what can be cleaned up.
 
 **Last Updated**: 2026-12-19
-**Last verified: 2026-12-19** — keys cross-checked against literal reads/writes in `ecore/` and `react/` (`$VARS->{…}`, `$$VARS{…}`, `->VARS->{…}`, `$vars->{…}`, preference whitelists). "Files" lists actual readers/writers; the settings UI (`Page/settings.pm` → `Documents/Settings.js` → `POST /api/preferences/set`, whitelist in `API/preferences.pm`) is implied for any key marked **(pref)**. `Everything::Delegation::document`/`opcode` no longer exist, so earlier `document.pm`/`opcode.pm` attributions were removed.
+**Last verified: 2026-12-19** — keys cross-checked against literal reads/writes in `ecore/` and `react/` (`$VARS->{…}`, `$$VARS{…}`, `->VARS->{…}`, `$vars->{…}`, preference whitelists). "Files" lists actual readers/writers; the settings UI (`API/settings.pm` → `Documents/Settings.js` → `POST /api/preferences/set`, whitelist in `API/preferences.pm`) is implied for any key marked **(pref)**. `Everything::Delegation::document`/`opcode` no longer exist, so earlier `document.pm`/`opcode.pm` attributions were removed.
 
 ## Storage Format
 
@@ -61,7 +61,7 @@ $user->set_vars($VARS);                      # wraps Everything::setVars($self->
 |-----|------|-------------|---------|-------|
 | `userstyle` | node_id | Stylesheet selection | System default | Node/user.pm, the_catwalk.pm, theme_nirvana.pm **(pref)** |
 | `customstyle` | CSS | User custom CSS | Empty | Node/user.pm, the_catwalk/theme_nirvana, API/customstyle.pm **(pref)** |
-| `repThreshold` | integer (usually negative) or 'none' | Leave writeups at or below this reputation out of e2node pages ("N writeups hidden" line; own writeups never) | unset = site default `writeuplowrepthreshold` (-8, guests too) | Node/e2node.pm (`writeup_hide_rules`), Page/settings.pm, Settings.js **(pref)** |
+| `repThreshold` | integer (usually negative) or 'none' | Leave writeups at or below this reputation out of e2node pages ("N writeups hidden" line; own writeups never) | unset = site default `writeuplowrepthreshold` (-8, guests too) | Node/e2node.pm (`writeup_hide_rules`), API/settings.pm, Settings.js **(pref)** |
 | `num_newwus` | 1-40 | Number of new writeups to show | 20 | Application.pm (`display_preferences`), Node/user.pm **(pref)** |
 | `nw_nojunk` | Boolean | Hide junk in New Writeups | 0 | Application.pm, E2ReactRoot.js **(pref)** |
 | `noSoftLinks` | Boolean | Hide softlinks on e2node/writeup pages | 0 | Controller/e2node.pm, Node/e2node.pm **(pref)** |
@@ -90,7 +90,7 @@ $user->set_vars($VARS);                      # wraps Everything::setVars($self->
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `mission`, `motto`, `employment`, `specialties` | String | Homenode profile fields | Empty | Node/user.pm, Page/settings.pm |
+| `mission`, `motto`, `employment`, `specialties` | String | Homenode profile fields | Empty | Node/user.pm, API/settings.pm |
 | `hidemsgme` | Boolean | Hide the /msg box on your homenode | 0 | Node/user.pm, UserDisplay.js **(pref)** |
 | `hidemsgyou` | Boolean | Hide "/msgs from me" link | 0 | Controller/user.pm, Controller/usergroup.pm **(pref)** |
 | `hidevotedata` | Boolean | Hide "your daily votes and C!s" on your own homenode | 0 | Node/user.pm (`daily_votes_and_cools`), Controller/user.pm **(pref)** |
@@ -100,8 +100,7 @@ $user->set_vars($VARS);                      # wraps Everything::setVars($self->
 | `hidelastnoded` | Boolean (inverse) | Hide link to most recent writeup | 0 (show) | Controller/user.pm, Node/user.pm **(pref)** |
 | `hidelastseen` | Boolean | Hide "last seen" (you and editors still see it) | 0 | Application.pm (`lasttime_visible_to`), Controller/user.pm, Node/user.pm, Node/writeup.pm **(pref)** |
 | `browser` | String | Last User-Agent (set at login) | - | Request.pm, Controller/user.pm |
-| `pending_email`, `pending_email_expiry` | String / Epoch | Requested new email address awaiting confirmation, and when the request lapses (#4917). Cleared on confirm or cancel | - | Application.pm (`request_email_change`, `pending_email_change`), Page/settings.pm, Controller/user.pm |
-| `bookmarks` | CSV node_ids | Bookmark ids shown on settings page | - | Page/settings.pm |
+| `pending_email`, `pending_email_expiry` | String / Epoch | Requested new email address awaiting confirmation, and when the request lapses (#4917). Cleared on confirm or cancel | - | Application.pm (`request_email_change`, `pending_email_change`), API/settings.pm, Controller/user.pm |
 
 ### Notifications
 
@@ -126,7 +125,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 | `defaultpostwriteup` | Boolean | Publish immediately by default | 0 | **(pref)** — no reader found outside the settings UI |
 | `HideNewWriteups` | Boolean | Hide your new writeups by default | 0 | **(pref)** — no reader found (PublishModal/InlineWriteupEditor default `hideFromNewWriteups` to false) |
 | `GPoptout` | Boolean | Opt out of GP | 0 | Application.pm, PageState.pm, Node/user.pm, gift shop/wheel/bounties/sanctify APIs **(pref)** |
-| `tiptap_editor_raw` | Boolean (0/1) | Default to raw HTML mode in the editor | 0 | API/preferences.pm, Page/e2_editor_beta.pm, Page/drafts.pm, `react/components/Editor/useE2Editor.js` + editor components |
+| `tiptap_editor_raw` | Boolean (0/1) | Default to raw HTML mode in the editor | 0 | API/preferences.pm, API/drafts.pm, `react/components/Editor/useE2Editor.js` + editor components |
 
 ### Time & Localization
 
@@ -159,7 +158,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 | `tokens` | Integer | Tokens | 0 | API/giftshop.pm, API/wheel.pm, API/the_tokenator.pm |
 | `tokens_bought` | Integer | Lifetime tokens acquired | 0 | API/giftshop.pm, API/wheel.pm, Achievements.pm |
 | `spin_wheel` | Integer | Total wheel spins | 0 | API/wheel.pm, Achievements.pm |
-| `chingbought` | Timestamp | Last ching purchase (gift shop cooldown) | - | Page/e2_gift_shop.pm, API/giftshop.pm |
+| `chingbought` | Timestamp | Last ching purchase (gift shop cooldown) | - | API/giftshop.pm |
 | `Bounty`, `BountyNumber` | Boolean / Integer | User has an open bounty; its slot in the bounty order | 0 | API/bounties.pm |
 | `costume`, `treats` | String / Integer | Halloween costume + treat counter | - | API/costumes.pm, Application.pm |
 
@@ -191,7 +190,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `chatmacro_*` | String | User-defined chat macros (dynamic keys) | - | Application.pm, Page/settings.pm, Page/macro_faq.pm |
+| `chatmacro_*` | String | User-defined chat macros (dynamic keys) | - | Application.pm, API/settings.pm, API/preferences.pm |
 | `getofflinemsgs` | Boolean | Get online-only usergroup messages while offline | 0 | Application.pm, Node/user.pm **(pref)** |
 | `ugma_resettime` | Boolean | Usergroup message archive reset-time pref | 0 | API/usergroup_message_archive.pm |
 
@@ -217,10 +216,10 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `alphabetizer_sep` / `_case` / `_sortorder` / `_format` | mixed | Alphabetizer tool options | - | Page/alphabetizer.pm |
-| `sqlprompt_wrap` | 0-3 | SQL output format | 0 | Page/sql_prompt.pm, SQLPrompt.js **(pref)** |
+| `alphabetizer_sep` / `_case` / `_sortorder` / `_format` | mixed | Alphabetizer tool options | - | API/alphabetizer.pm |
+| `sqlprompt_wrap` | 0-3 | SQL output format | 0 | API/sqlprompt.pm, SQLPrompt.js **(pref)** |
 | `EDD_Sort` | String | Everything Document Directory sort (0, idA/idD, nameA/nameD, authorA/authorD, createA/createD) | 0 | API/everything_document_directory.pm; written via /api/preferences/set |
-| `ListNodesOfType_Type` | Integer | Last node type in List Nodes of Type | - | Page/list_nodes_of_type.pm **(pref)** |
+| `ListNodesOfType_Type` | Integer | Last node type in List Nodes of Type | - | API/list_nodes.pm **(pref)** |
 | `ListNodesOfType_Sort` | String | Listing sort (read by The Catwalk) | 0 | Page/the_catwalk.pm |
 | `showuseractions` | Boolean | Show user actions in Other Users | 0 | Application.pm (`buildOtherUsersData`) |
 
@@ -251,7 +250,7 @@ Some "preferences" aren't stored in VARS:
 These keys are no longer used and can be cleaned up from user settings.
 
 > **Still wired in code (re-checked 2026-12-19):** these deprecated keys remain in the `API/preferences.pm`
-> whitelist **and** the `Page/settings.pm` payload, so the settings UI can still write them:
+> whitelist **and** the `API/settings.pm` payload, so the settings UI can still write them:
 > `fxDuration`, `noquickvote`, `nonodeletcollapser`, `textareaSize`, `nullvote`, `noreplacevotebuttons`,
 > `nogradlinks`, `sortmyinbox`, `informmsgignore`, `nohints`, `nohintSpelling`, `nohintHTML`,
 > `hintXHTML`, `hintSilly`; `killfloor_showlinks` is whitelist-only. `noquickvote`/`nonodeletcollapser` are
@@ -345,7 +344,7 @@ When migrating to JSON storage, the following cleanup should be performed:
 ### Phase 1: Remove Dead Code
 - [x] Remove `bucketop` and `addbucket` opcodes (2025-11-30)
 - [ ] Remove `nodebucket`/`bookbucket`/`settings_useTinyMCE` entries from `Page/the_oracle.pm`'s var catalog
-- [ ] Drop deprecated keys from the `API/preferences.pm` whitelist and `Page/settings.pm` payload (list above)
+- [ ] Drop deprecated keys from the `API/preferences.pm` whitelist and `API/settings.pm` payload (list above)
 
 ### Phase 2: Consolidate Similar Keys
 - [~] Merge `personalRaw`/`personalScreened` into `noteletRaw`/`noteletScreened` (on-save migration exists in `Roles/Notelet.pm`)

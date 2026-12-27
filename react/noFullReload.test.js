@@ -6,7 +6,6 @@ import path from 'path'
 // "try again" for the page itself. AdminModal and E2NodeDisplay (publishing) are still to do.
 const MAY_RELOAD = [
   'components/AdminModal.js',
-  'components/Documents/BlindVotingBooth.js',
   'components/Documents/NatesSecretUnborgDoc.js',
   'components/Documents/TheCatwalk.js',
   'components/Documents/ThemeNirvana.js',

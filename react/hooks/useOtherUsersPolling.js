@@ -9,13 +9,14 @@ import { useLatestRequest } from './useLatestRequest'
  * @param {number} pollIntervalMs - Milliseconds between polls (default: 120000 = 2 minutes)
  * @param {object} initialData - Initial data to use (skips initial API call if provided)
  * @param {boolean} isOpen - Whether the nodelet is expanded; there's no polling while it isn't
+ * @param {function} onPolled - Called with each poll's answer
  * @returns {Object} { otherUsersData, loading, error, refresh, setOtherUsersData }
  *   - setOtherUsersData lets callers inject the fresh otherUsersData payload
  *     that POST endpoints (change_room, set_cloaked, create_room) return in
  *     their responses, so we don't need an extra GET round-trip to see the
  *     change reflected in the polled state. A poll already on its way is ignored then.
  */
-export const useOtherUsersPolling = (pollIntervalMs = 120000, initialData = null, isOpen = true) => {
+export const useOtherUsersPolling = (pollIntervalMs = 120000, initialData = null, isOpen = true, onPolled = null) => {
   const [otherUsersData, setOtherUsersData] = useState(initialData)
   const [loading, setLoading] = useState(!initialData)
   const [error, setError] = useState(null)
@@ -51,6 +52,7 @@ export const useOtherUsersPolling = (pollIntervalMs = 120000, initialData = null
       setOtherUsersData(data)
       setLoading(false)
       setError(null)
+      onPolled?.(data)
     } catch (err) {
       if (!isLatest()) return
       console.error('Failed to fetch other users:', err)

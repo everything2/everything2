@@ -1,8 +1,19 @@
-import { parseDraftTitle, isLogTitle, suggestWriteuptype } from './publishDefaults'
+import fs from 'fs'
+import path from 'path'
+import { WRITEUPTYPES, parseDraftTitle, isLogTitle, suggestWriteuptype } from './publishDefaults'
+
+it('knows every writeup type', () => {
+  const files = fs.readdirSync(path.join(__dirname, '../../nodepack/writeuptype'))
+  expect(WRITEUPTYPES).toEqual(files.map((file) => file.replace('.xml', '')).sort())
+})
 
 describe('parseDraftTitle', () => {
   it.each([
     ['good poetry (thing)', { e2nodeTitle: 'good poetry', writeuptypeName: 'thing' }],
+    ['good poetry (Idea)', { e2nodeTitle: 'good poetry', writeuptypeName: 'Idea' }],
+    ['good poetry (1)', { e2nodeTitle: 'good poetry', writeuptypeName: '1' }],
+    ['Mercury (planet)', { e2nodeTitle: 'Mercury (planet)' }],
+    ['Orwell (1984)', { e2nodeTitle: 'Orwell (1984)' }],
     ['good poetry', { e2nodeTitle: 'good poetry' }],
     ['', { e2nodeTitle: '' }],
     [undefined, { e2nodeTitle: '' }],

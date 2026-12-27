@@ -9,6 +9,7 @@ import ConfirmActionModal from '../ConfirmActionModal'
 import { formatMessageTimestamp, formatDateTime } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
 import { urlParams, replaceParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 // Sanitize legacy HTML messages - only allow <a> tags with href attribute
 // Legacy messages from sendPrivateMessage htmlcode contain pre-parsed HTML links
@@ -33,14 +34,19 @@ const sanitizeMessageHtml = (html) => {
  *
  * Uses the same visual patterns as the Messages nodelet for consistency.
  */
-const MessageInbox = ({ data }) => {
-  // Core state - default to inbox unless page specifies outbox
-  const defaultTab = data.defaultTab || 'inbox'
+const MessageInbox = ({ data: page, user }) => {
+  const defaultTab = page?.defaultTab || 'inbox' // Message Outbox opens on Sent
+  const { data, error } = usePageData('/api/messages/mailbox', { outbox: defaultTab === 'outbox' })
+  if (error) return <div className="error-message">{error}</div>
+  if (!data) return <p>Loading...</p>
+  return <Mailbox defaultTab={defaultTab} data={data} currentUser={user || {}} />
+}
 
+export const Mailbox = ({ defaultTab, data, currentUser }) => {
   // ?spy_user= opens a bot's inbox the viewer may use, ?fromuser= one sender's messages.
-  // The page only ships the viewer's own messages, so either means asking the API first.
+  // The page opens with the viewer's own messages, so either means asking the API first.
   const [asked] = React.useState(() => ({
-    bot: (data.accessibleBots || []).find(bot => bot.title === urlParams().text('spy_user')) || null,
+    bot: data.bots.find(bot => bot.title === urlParams().text('spy_user')) || null,
     fromUser: urlParams().text('fromuser')
   }))
   const filtered = Boolean(asked.bot || asked.fromUser)
@@ -48,17 +54,17 @@ const MessageInbox = ({ data }) => {
   const [activeTab, setActiveTab] = React.useState(defaultTab)
   const [showArchived, setShowArchived] = React.useState(false)
   const [messages, setMessages] = React.useState(
-    filtered ? [] : defaultTab === 'outbox' ? (data.outbox?.messages || []) : (data.inbox?.messages || [])
+    filtered ? [] : data.messages
   )
   // totalCount/archivedCount are the Inbox tab's counts whichever tab opens first;
   // the Sent tab has its own outboxCount.
-  const [totalCount, setTotalCount] = React.useState(data.inbox?.count || 0)
-  const [archivedCount, setArchivedCount] = React.useState(data.inbox?.archivedCount || 0)
-  const [outboxCount, setOutboxCount] = React.useState(data.outbox?.count || 0)
+  const [totalCount, setTotalCount] = React.useState(data.inbox_count)
+  const [archivedCount, setArchivedCount] = React.useState(data.archived_count)
+  const [outboxCount, setOutboxCount] = React.useState(data.outbox_count)
   const [loading, setLoading] = React.useState(filtered)
   const [error, setError] = React.useState(null)
   const [page, setPage] = React.useState(0)
-  const pageSize = data.pageSize || 25
+  const pageSize = data.page_size
 
   // Filtering state
   const [viewingBot, setViewingBot] = React.useState(asked.bot) // Bot user being viewed
@@ -67,20 +73,15 @@ const MessageInbox = ({ data }) => {
   const [showFilters, setShowFilters] = React.useState(false) // Collapsible filter panel
 
   // Bot and usergroup data from server
-  const accessibleBots = data.accessibleBots || []
-  // The usergroup picker now offers any group the user is in or has received
-  // mail from — server pre-computes the union to avoid suggesting groups
-  // they couldn't reasonably want to filter on.
-  const accessibleUsergroups = data.accessibleUsergroups
-    || data.usergroupsWithMessages
-    || []
-  const currentUser = data.currentUser || {}
+  const accessibleBots = data.bots
+  // Any group the user is in or has received mail from
+  const accessibleUsergroups = data.usergroups
 
   // Modal state
   const [modalOpen, setModalOpen] = React.useState(false)
   const [replyingTo, setReplyingTo] = React.useState(null)
   const [isReplyAll, setIsReplyAll] = React.useState(false)
-  const [sendAsUser, setSendAsUser] = React.useState(null) // For sending as bot
+  const [sendAsUser, setSendAsUser] = React.useState(null) // The id of the bot to send as, or null
 
   // Delete confirmation state
   const [deleteConfirmOpen, setDeleteConfirmOpen] = React.useState(false)
@@ -88,8 +89,8 @@ const MessageInbox = ({ data }) => {
   const [isOutboxDelete, setIsOutboxDelete] = React.useState(false)
 
   // Load messages when tab, archive filter, or page changes
-  const loadMessages = React.useCallback(async (tab, archived, pageNum, botUser = viewingBot, ugFilter = filterUsergroup, senderFilter = fromUser) => {
-    setLoading(true)
+  const loadMessages = React.useCallback(async (tab, archived, pageNum, botUser = viewingBot, ugFilter = filterUsergroup, senderFilter = fromUser, keepShowing = false) => {
+    if (!keepShowing) setLoading(true)
     setError(null)
 
     try {
@@ -227,7 +228,7 @@ const MessageInbox = ({ data }) => {
     // When viewing-as a bot, default the compose "send as" to that bot
     // so replies go out under the bot's identity, matching the inbox/outbox
     // view the editor is looking at.
-    setSendAsUser(bot)
+    setSendAsUser(bot ? bot.node_id : null)
     // Apply to whichever tab is open — viewingBot is meaningful on both
     // now (bot's inbox vs. bot's sent items).
     loadMessages(activeTab, false, 0, bot, filterUsergroup, fromUser)
@@ -270,6 +271,18 @@ const MessageInbox = ({ data }) => {
     loadMessages(activeTab, showArchived, newPage)
   }
 
+  // A message left this list: take it off the page, and when there are more after this page, load
+  // it again so that the next ones move up
+  const removeFromPage = (messageId) => {
+    setMessages(messages.filter(m => m.message_id !== messageId))
+    const left = currentCount - 1
+    const lastPage = Math.max(0, Math.ceil(left / pageSize) - 1)
+    if (page > lastPage || page * pageSize + messages.length - 1 < left) {
+      setPage(Math.min(page, lastPage))
+      loadMessages(activeTab, showArchived, Math.min(page, lastPage), viewingBot, filterUsergroup, fromUser, true)
+    }
+  }
+
   // Archive a message (inbox)
   const handleArchive = async (messageId) => {
     try {
@@ -280,7 +293,7 @@ const MessageInbox = ({ data }) => {
 
       if (!response.ok) throw new Error('Failed to archive message')
 
-      setMessages(messages.filter(m => m.message_id !== messageId))
+      removeFromPage(messageId)
       setTotalCount(prev => Math.max(0, prev - 1))
       setArchivedCount(prev => prev + 1)
     } catch (err) {
@@ -298,7 +311,7 @@ const MessageInbox = ({ data }) => {
 
       if (!response.ok) throw new Error('Failed to unarchive message')
 
-      setMessages(messages.filter(m => m.message_id !== messageId))
+      removeFromPage(messageId)
       setArchivedCount(prev => Math.max(0, prev - 1))
       setTotalCount(prev => prev + 1)
     } catch (err) {
@@ -326,7 +339,7 @@ const MessageInbox = ({ data }) => {
 
       if (!response.ok) throw new Error('Failed to delete message')
 
-      setMessages(messages.filter(m => m.message_id !== messageToDelete))
+      removeFromPage(messageToDelete)
       if (isOutboxDelete) {
         setOutboxCount(prev => Math.max(0, prev - 1))
       } else if (showArchived) {
@@ -354,11 +367,7 @@ const MessageInbox = ({ data }) => {
     setReplyingTo(message)
     setIsReplyAll(replyAll)
     // If viewing bot inbox, default to replying as that bot
-    if (viewingBot) {
-      setSendAsUser(viewingBot)
-    } else {
-      setSendAsUser(null)
-    }
+    setSendAsUser(viewingBot ? viewingBot.node_id : null)
     setModalOpen(true)
   }
 
@@ -370,8 +379,8 @@ const MessageInbox = ({ data }) => {
       }
 
       // Add send_as if sending as a bot
-      if (sendAs && sendAs.node_id !== currentUser.node_id) {
-        body.send_as = sendAs.node_id
+      if (sendAs && sendAs !== currentUser.node_id) {
+        body.send_as = sendAs
       }
 
       const data = await sendMessage(body)

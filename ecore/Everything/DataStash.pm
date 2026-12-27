@@ -4,7 +4,7 @@ use Moose;
 use namespace::autoclean;
 use JSON;
 
-with 'Everything::Globals';
+use Everything::Globals;
 
 has 'interval' => (isa => 'Int', is => 'ro', required => 1, default => 300);
 has 'lengthy' => (isa => 'Int', is => 'ro', default => 0);

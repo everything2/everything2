@@ -1,16 +1,10 @@
 import React, { useState } from 'react'
+import usePageData from '../../hooks/usePageData'
 
-export default function SQLPrompt({ data }) {
-  const [query, setQuery] = useState('')
-  const [formatStyle, setFormatStyle] = useState(
-    data.formatStyle != null ? String(data.formatStyle) : '0'
-  )
-  const [hideResults, setHideResults] = useState(false)
-  const [results, setResults] = useState(null)
-  const [running, setRunning] = useState(false)
-  const [runError, setRunError] = useState(null)
+export default function SQLPrompt() {
+  const { data, error } = usePageData('/api/sqlprompt')
 
-  if (data.state === 'unauthorized') {
+  if (error === 'unauthorized') {
     return (
       <div className="sql-prompt__denied">
         <h2>Access Denied</h2>
@@ -18,6 +12,18 @@ export default function SQLPrompt({ data }) {
       </div>
     )
   }
+  if (error) return <p className="error-message">{error}</p>
+  if (!data) return <p>Loading...</p>
+  return <Prompt data={data} />
+}
+
+function Prompt({ data }) {
+  const [query, setQuery] = useState('')
+  const [formatStyle, setFormatStyle] = useState(String(data.formatStyle))
+  const [hideResults, setHideResults] = useState(false)
+  const [results, setResults] = useState(null)
+  const [running, setRunning] = useState(false)
+  const [runError, setRunError] = useState(null)
 
   // Persist the display-format preference via the allowlisted preferences API
   // (#4442). Non-fatal on failure -- the choice still applies locally this session.

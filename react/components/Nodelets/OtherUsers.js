@@ -17,7 +17,10 @@ const OtherUsers = (props) => {
 
   // Use polling hook for automatic updates every 2 minutes
   // Pass initial data from props to skip initial API call
-  const { otherUsersData: polledData, loading: pollingLoading, error: pollingError, refresh, setOtherUsersData } = useOtherUsersPolling(120000, props.otherUsersData, Boolean(props.nodeletIsOpen))
+  const { otherUsersData: polledData, loading: pollingLoading, error: pollingError, refresh, setOtherUsersData } = useOtherUsersPolling(120000, props.otherUsersData, Boolean(props.nodeletIsOpen), (data) => {
+    // Moved to another room somewhere else (another tab, or by a chanop): the chatterbox follows
+    if (props.otherUsersData && data.currentRoomId !== props.otherUsersData.currentRoomId) props.onOtherUsersDataUpdate?.(data)
+  })
 
   // Newer data from elsewhere on the page (Create Room, the Decloaker)
   React.useEffect(() => {

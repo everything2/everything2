@@ -4,10 +4,10 @@
 
 :root {
   /* mikoyan25 light color palette - light gray theme */
-  --e2-color-primary: #bcbcbc;            /* Light gray - main text color */
-  --e2-color-link: #bcbcbc;               /* Light gray links */
-  --e2-color-link-visited: #a0a0a0;       /* Darker gray visited */
-  --e2-color-link-active: #d0d0d0;        /* Lighter gray on hover */
+  --e2-color-primary: #808080;            /* Light gray - main text color */
+  --e2-color-link: #808080;               /* Light gray links */
+  --e2-color-link-visited: #707070;       /* Darker gray visited */
+  --e2-color-link-active: #a0a0a0;        /* Lighter gray on hover */
   --e2-color-accent: #c9c9c9;             /* Silver - headers, accents */
 
   /* Backgrounds */
@@ -20,9 +20,9 @@
   --e2-bg-oddrow: #ffffff;                /* White for alternating rows */
 
   /* Text colors */
-  --e2-text-body: #bcbcbc;                /* Light gray text */
+  --e2-text-body: #808080;                /* Light gray text */
   --e2-text-header: #ffffff;              /* White header text */
-  --e2-text-muted: #a0a0a0;               /* Darker gray muted text */
+  --e2-text-muted: #808080;               /* Darker gray muted text */
 
   /* Borders */
   --e2-border-light: #c9c9c9;
@@ -52,7 +52,7 @@
   /* Nodelet controls/filters */
   --e2-nodelet-filter-bg: #f5f5f5;
   --e2-input-bg: #f8f8f8;
-  --e2-color-muted: #a0a0a0;
+  --e2-color-muted: #808080;
 
   /* Dialog/modal backgrounds */
   --e2-dialog-bg: #ffffff;
@@ -65,6 +65,10 @@
   /* Logo */
   --e2-logo-text: #ffffff;
   --e2-logo-bg: #c9c9c9;
+
+  /* XP and GP gains on a light bar */
+  --e2-epicenter-xp-gain: #064a1b;
+  --e2-epicenter-gp-gain: #5a3600;
 }
 
 /* ====================================================================
@@ -133,11 +137,11 @@ a:visited {
 
 .oddrow {
   background-color: var(--e2-bg-oddrow);
-  color: var(--e2-color-accent);
+  color: var(--e2-text-body);
 }
 
 .oddrow a {
-  color: var(--e2-color-accent);
+  color: var(--e2-color-link);
   font-weight: bold;
   text-decoration: none;
 }

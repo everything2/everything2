@@ -32,6 +32,7 @@ import PendingEmailNotice from '../PendingEmailNotice'
 import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
 import { urlParams, replaceParams } from '../../utils/urlParams'
+import { usePageData } from '../../hooks/usePageData'
 
 // Maximum length for macros (from legacy system)
 const MAX_MACRO_LENGTH = 768
@@ -186,12 +187,16 @@ export function RepThresholdSetting({ value, siteDefault, onChange }) {
   )
 }
 
-function Settings({ data, user }) {
-  // Viewer role flag now lives on the global e2.user prop (#4390 contentData dedup)
+function Settings({ data: page, user }) {
+  const { data, error } = usePageData('/api/settings')
+  if (error) return <div className="error-message">{error}</div>
+  if (!data) return <p>Loading...</p>
+  return <SettingsForm data={data} defaultTab={page?.defaultTab} user={user} />
+}
+
+export function SettingsForm({ data, defaultTab, user }) {
   const isEditor = !!user?.editor
 
-  // Viewer identity (node_id/title) now lives on the global e2.user prop
-  // (#4399 contentData identity dedup) rather than a duplicated data.currentUser key.
   const currentUser = useMemo(
     () => (user ? { node_id: user.node_id, title: user.title } : null),
     [user]
@@ -204,7 +209,9 @@ function Settings({ data, user }) {
   const [activeTab, setActiveTab] = useState(() => {
     // If we have a valid trytheme, start on advanced tab
     if (initialTryTheme) return 'advanced'
-    return getInitialTab(data.defaultTab)
+    // The Admin tab is for editors; anyone else who asks for it starts at the beginning
+    const tab = getInitialTab(defaultTab)
+    return tab === 'admin' && !isEditor ? 'settings' : tab
   })
   const [isDirty, setIsDirty] = useState(false)
 
@@ -328,6 +335,10 @@ function Settings({ data, user }) {
     }
   })
   const [removeImage, setRemoveImage] = useState(false)
+  // The theme they chose, as saved; nothing for the site's default
+  const currentStylesheet = (data.availableStylesheets || [])
+    .find(style => String(style.node_id) === String(data.settingsPreferences?.userstyle))?.title
+  const [bookmarks, setBookmarks] = useState(data.bookmarks || [])
   const [selectedBookmarks, setSelectedBookmarks] = useState(new Set())
   const [previewTrigger, setPreviewTrigger] = useState(0)
 
@@ -519,13 +530,12 @@ function Settings({ data, user }) {
   }, [])
 
   const handleCheckAllBookmarks = useCallback(() => {
-    const bookmarks = data.bookmarks || []
     if (selectedBookmarks.size === bookmarks.length) {
       setSelectedBookmarks(new Set())
     } else {
       setSelectedBookmarks(new Set(bookmarks.map(b => b.node_id)))
     }
-  }, [data.bookmarks, selectedBookmarks.size])
+  }, [bookmarks, selectedBookmarks.size])
 
   // Handle drag end for nodelets
   const handleDragEnd = useCallback((event) => {
@@ -793,6 +803,7 @@ function Settings({ data, user }) {
         setProfileData(prev => ({ ...prev, passwd: '', email: emailAfterSave }))
         setConfirmPasswd('')
         setRemoveImage(false)
+        setBookmarks(prev => prev.filter(b => !selectedBookmarks.has(b.node_id)))
         setSelectedBookmarks(new Set())
       }
 
@@ -1248,9 +1259,9 @@ function Settings({ data, user }) {
                 Preview
               </button>
 
-              {data.currentStylesheet && (
+              {currentStylesheet && (
                 <span className="settings-current-value">
-                  Current: <strong>{data.currentStylesheet}</strong>
+                  Current: <strong>{currentStylesheet}</strong>
                 </span>
               )}
             </div>
@@ -1866,7 +1877,7 @@ function Settings({ data, user }) {
           </fieldset>
 
           {/* Bookmarks section */}
-          {data.bookmarks && data.bookmarks.length > 0 && (
+          {bookmarks.length > 0 && (
             <>
               <h2 className="settings-section-header">Bookmarks</h2>
 
@@ -1880,10 +1891,10 @@ function Settings({ data, user }) {
                   onClick={handleCheckAllBookmarks}
                   className="settings-btn-secondary settings-btn-sm"
                 >
-                  {selectedBookmarks.size === data.bookmarks.length ? 'Uncheck All' : 'Check All'}
+                  {selectedBookmarks.size === bookmarks.length ? 'Uncheck All' : 'Check All'}
                 </button>
                 <div className="settings-scroll-list-short">
-                  {data.bookmarks.map((bookmark) => (
+                  {bookmarks.map((bookmark) => (
                     <label key={bookmark.node_id} className="settings-bookmark-item">
                       <input
                         type="checkbox"

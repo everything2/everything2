@@ -26,7 +26,7 @@ use TestRoute;
 initEverything('development-docker');
 ok($DB, 'DB connection established');
 
-my $J = JSON->new;   # exactly Everything::Globals::_build_JSON
+my $J = JSON->new;   # exactly what Everything::Router encodes with
 my $encodes = sub { my $ok = eval { $J->encode($_[0]); 1 }; return $ok };
 
 #############################################################################

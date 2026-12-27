@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import CurrentUserPoll from './CurrentUserPoll'
 import { answerDialog } from '../../test-utils'
 
@@ -53,6 +53,14 @@ describe('CurrentUserPoll', () => {
     title: 'root',
     admin: true
   }
+
+  test('says why a vote was refused', async () => {
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ success: 0, error: 'You have already voted on this poll' }) }))
+    render(<CurrentUserPoll currentPoll={mockPoll} user={mockUser} />)
+    fireEvent.click(screen.getAllByRole('radio')[1])
+    fireEvent.click(screen.getByRole('button', { name: /vote/i }))
+    await waitFor(() => expect(screen.getByText('You have already voted on this poll')).toBeInTheDocument())
+  })
 
   test('shows "No current poll" when poll is undefined', () => {
     render(<CurrentUserPoll currentPoll={undefined} user={mockUser} />)

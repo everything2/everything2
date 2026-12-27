@@ -62,7 +62,7 @@ const CurrentUserPoll = (props) => {
 
       const data = await response.json()
 
-      if (!response.ok) {
+      if (!response.ok || !data.success) {
         throw new Error(data.error || 'Failed to submit vote')
       }
 
@@ -99,7 +99,7 @@ const CurrentUserPoll = (props) => {
 
       const data = await response.json()
 
-      if (!response.ok) {
+      if (!response.ok || !data.success) {
         throw new Error(data.error || 'Failed to delete vote')
       }
 

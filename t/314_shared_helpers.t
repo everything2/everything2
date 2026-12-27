@@ -116,8 +116,8 @@ subtest 'a stylesheet that is no theme gives the default one (#4672)' => sub {
         is($style->($title), $default->title, "$title is not");
     }
 
-    my $choices = TestRoute->new($DB)->page($DB->getNode('normaluser9', 'user'), $DB->getNode('Settings', 'superdoc')->{node_id});
-    my @offered = map { $_->{title} } @{ ($choices->{settings} || $choices)->{availableStylesheets} || [] };
+    my $choices = TestRoute->new($DB)->get($DB->getNode('normaluser9', 'user'), '/api/settings');
+    my @offered = map { $_->{title} } @{ $choices->{availableStylesheets} || [] };
     ok((grep { $_ eq 'Deep Ice' } @offered), 'Settings offers themes');
     ok(!(grep { /^(?:basesheet|print|Responsive)/ } @offered), '... and only those') or diag("@offered");
 };

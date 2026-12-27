@@ -239,12 +239,9 @@ subtest 'smaller changes are stored straight away' => sub {
 subtest 'Settings shows the waiting address' => sub {
     my $address = "s$stamp\@seventh$stamp.example.org";
     ok( change_to($address)->{success}, 'a change is asked for' );
-    my $page_node = $DB->getNode( 'Settings', 'superdoc' );
-    plan skip_all => 'no Settings node' unless $page_node;
-    my $res = $test->request( HTTP::Request::Common::GET(
-        "/api/pagestate?node_id=$page_node->{node_id}", Cookie => cookie_for($member_id) ) );
+    my $res = $test->request( HTTP::Request::Common::GET( '/api/settings', Cookie => cookie_for($member_id) ) );
     my $raw = $res->content;
-    like( $raw, qr/"pending_email":"\Q$address\E"/, 'the page data carries the waiting address' );
+    like( $raw, qr/"pending_email":"\Q$address\E"/, 'the settings carry the waiting address' );
     like( $raw, qr/"email":"\Qadmin$stamp\E\@/, 'next to the current one' );
 };
 

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { usePageData } from '../../hooks/usePageData'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import LinkNode from '../LinkNode'
 
@@ -11,17 +12,17 @@ import LinkNode from '../LinkNode'
  * - Paginated results
  * - Modern Kernel Blue UI
  */
-const PageOfCool = ({ data }) => {
+const PageOfCool = () => {
   const isMobile = useIsMobile()
-  const { editors = [], initial_coolnodes = [], pagination: initialPagination } = data || {}
+  const { data: staff } = usePageData('/api/page_of_cool/editors')
+  const editors = staff?.editors || []
+  const [offset, setOffset] = useState(0)
+  const { data: cooled, error } = usePageData('/api/page_of_cool/coolnodes', { offset })
 
   // State
   const [selectedEditor, setSelectedEditor] = useState('')
   const [editorEndorsements, setEditorEndorsements] = useState(null)
   const [loadingEndorsements, setLoadingEndorsements] = useState(false)
-  const [coolnodes, setCoolnodes] = useState(initial_coolnodes)
-  const [pagination, setPagination] = useState(initialPagination || { offset: 0, limit: 50, total: 0 })
-  const [loadingNodes, setLoadingNodes] = useState(false)
 
   // Fetch editor endorsements
   const fetchEditorEndorsements = async (editorId) => {
@@ -44,23 +45,6 @@ const PageOfCool = ({ data }) => {
     setLoadingEndorsements(false)
   }
 
-  // Fetch coolnodes page
-  const fetchCoolnodes = async (offset) => {
-    setLoadingNodes(true)
-    try {
-      const response = await fetch(`/api/page_of_cool/coolnodes?offset=${offset}&limit=${pagination.limit}`)
-      const result = await response.json()
-
-      if (result.success) {
-        setCoolnodes(result.coolnodes || [])
-        setPagination(result.pagination || pagination)
-      }
-    } catch (err) {
-      console.error('Failed to load cool nodes:', err)
-    }
-    setLoadingNodes(false)
-  }
-
   // Handle editor selection
   const handleEditorChange = (e) => {
     const editorId = e.target.value
@@ -70,9 +54,13 @@ const PageOfCool = ({ data }) => {
 
   // Handle pagination
   const goToPage = (newOffset) => {
-    fetchCoolnodes(newOffset)
+    setOffset(newOffset)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+
+  // The next page's answer replaces the last one, so until then it's loading
+  const { coolnodes, pagination } = cooled || {}
+  const loadingNodes = !error && pagination?.offset !== offset
 
   const containerClass = isMobile ? 'page-of-cool page-of-cool--mobile' : 'page-of-cool'
   const introClass = isMobile ? 'page-of-cool__intro page-of-cool__intro--mobile' : 'page-of-cool__intro'
@@ -152,6 +140,8 @@ const PageOfCool = ({ data }) => {
           <div className="page-of-cool__loading page-of-cool__loading--large">
             Loading...
           </div>
+        ) : error ? (
+          <p>{error}</p>
         ) : (
           <>
             <table className="page-of-cool__table">

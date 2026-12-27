@@ -50,7 +50,6 @@ sub page {
     require $file;
     return $class->new->buildReactData(NoParams->new(user => $APP->node_by_id($who{$role}), node => $APP->node_by_id($who{admin})));
 }
-sub keys_of { my ($data) = @_; return join ' ', sort grep { $_ ne 'type' } keys %$data; }
 
 # --- pages that are nothing but their type -------------------------------------------
 my $route = TestRoute->new($DB);
@@ -69,15 +68,7 @@ SKIP: {
     }
 }
 
-# --- pages with data: these keys and no others ---------------------------------------
-for my $row (
-    ['e2_gift_shop',                 'member', 'giftShop'],
-    ['sql_prompt',                   'admin',  'formatStyle node_id'],
-) {
-    my ($page, $role, $keys) = @$row;
-    my $data = page($page, $role);
-    is(keys_of($data), $keys, "$page sends its data to $role");
-}
+# --- the signed-out front page --------------------------------------------------------
 ok(!exists page('guest_front_page', 'guest')->{hero}, "guest_front_page doesn't send the welcome text");
 {
     # A member with no sidebar saved yet opens the signed-out front page
@@ -87,16 +78,6 @@ ok(!exists page('guest_front_page', 'guest')->{hero}, "guest_front_page doesn't 
     Everything::Page::guest_front_page->new->buildReactData(NoParams->new(user => $user, node => $user));
     ok(!$user->VARS->{nodelets}, "guest_front_page doesn't give a member the signed-out sidebar");
 }
-
-# --- when a page has something to say, it's a code -------------------------------------
-sub says {
-    my ($page, $role, $state) = @_;
-    is_deeply(page($page, $role), { type => $page, %$state }, "$page: " . join(', ', map { "$_ $state->{$_}" } sort keys %$state));
-    return;
-}
-says('sql_prompt',         'editor', { state => 'unauthorized' });
-says('create_category',    'member', { state => 'needs_level' });
-says('blind_voting_booth', 'member', { state => 'no_votes_left' });
 
 # --- the username form answers in codes ------------------------------------------------
 {

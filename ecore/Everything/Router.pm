@@ -6,11 +6,12 @@ use namespace::autoclean;
 use Everything;
 use Everything::Request;
 use Everything::Response;
+use JSON ();
 use Encode ();
 use Readonly;
 
-with 'Everything::Globals';
-with 'Everything::HTTP';
+use Everything::Globals;
+use Everything::HTTP;
 
 has 'CONTROLLER_TABLE' => (isa => "HashRef", is => "ro", builder => "_build_controller_table", lazy => 1);
 has 'CONTROLLER_TYPE' => (is => 'ro', isa => 'Str', default => 'Controller');
@@ -65,7 +66,7 @@ sub _build_response_parts
   my $body;
   if($data)
   {
-    $body = Encode::encode("utf8", $headers->{type} eq "application/json" ? $self->JSON->encode($data) : $data);
+    $body = Encode::encode("utf8", $headers->{type} eq "application/json" ? JSON->new->encode($data) : $data);
   }
 
   return ($headers, $body);

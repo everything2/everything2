@@ -71,6 +71,10 @@
   --e2-writeup-header-text: #000000;
   --e2-writeup-footer-bg: #cccc99;
   --e2-writeup-footer-text: #000000;
+
+  /* XP and GP gains on a light bar */
+  --e2-epicenter-xp-gain: #064a1b;
+  --e2-epicenter-gp-gain: #5a3600;
 }
 
 /* ====================================================================

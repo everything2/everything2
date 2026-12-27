@@ -28,7 +28,6 @@
   /* Text colors */
   --e2-text-body: #000033;               /* Near black text */
   --e2-text-header: #dddddd;             /* Light gray header text */
-  --e2-text-nodelet-title: #dddddd;      /* Match logo color */
   --e2-text-error: #8b0000;              /* Dark red for nodeshell */
   --e2-text-error-hover: #ff0000;        /* Red on hover */
 
@@ -39,8 +38,8 @@
   --e2-border-dark: #38495e;             /* Dark borders */
 
   /* Nodelet header */
-  --e2-nodelet-header-bg: #44bbff;       /* Bright blue */
-  --e2-nodelet-header-text: #000033;     /* Dark text */
+  --e2-nodelet-header-bg: #38495e;       /* Bright blue */
+  --e2-nodelet-header-text: #dddddd;     /* Dark text */
 
   /* Softlinks */
   --e2-softlink-bg: #9cffff;             /* Cyan softlink background */
@@ -95,6 +94,9 @@
   --e2-tab-active-bg: #9cffff;
   --e2-tab-active-border: #44bbff;
   --e2-tab-inactive-bg: #99cfff;
+
+  /* Readable text */
+  --e2-color-muted: #2f5070;
 }
 
 /* ====================================================================

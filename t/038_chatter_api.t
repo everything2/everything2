@@ -108,7 +108,7 @@ $DB->sqlUpdate('user', { in_room => 0 }, "user_id=$test_user->{node_id}");
 $test_user->{in_room} = 0;
 
 # Create API instance
-my $api = Everything::API::chatter->new(DB => $DB, APP => $APP);
+my $api = Everything::API::chatter->new;
 ok($api, "Created chatter API instance");
 
 #############################################################################

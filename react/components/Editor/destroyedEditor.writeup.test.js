@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, showPage } from '../../test-utils'
 
 // TipTap v3's useEditor can hand a component an editor it has already destroyed (#4639). Loading
 // content into it must not throw: an uncaught throw in an effect unmounts the whole page, and one
@@ -27,15 +27,13 @@ beforeEach(() => {
 })
 
 describe('writeup editors with a destroyed TipTap instance', () => {
-  const data = {
-    canAccess: true,
-    approvedTags: ['p'],
-    drafts: [{ node_id: 5, title: 'My draft', doctext: '<p>draft text</p>', status: 'private' }],
-    statuses: [{ id: '1', name: 'private' }],
-  }
-
-  it('E2 Editor Beta loads a draft and starts a new one', () => {
-    render(<EditorBeta data={data} user={{ title: 'tester' }} />)
+  it('E2 Editor Beta loads a draft and starts a new one', async () => {
+    await showPage(<EditorBeta user={{ title: 'tester' }} />, '/api/drafts', {
+      success: 1,
+      drafts: [{ node_id: 5, title: 'My draft', doctext: '<p>draft text</p>', status: 'private' }],
+      pagination: { limit: 20, offset: 0, total: 1, has_more: false },
+      prefer_raw_html: 0,
+    })
     fireEvent.click(document.querySelector('.editor-beta-draft-card-body'))
     expect(screen.getByDisplayValue('My draft')).toBeInTheDocument()
     fireEvent.click(screen.getByText(/New Draft/))

@@ -2,8 +2,8 @@ package Everything::PermissionResult;
 
 use Moose;
 
-with 'Everything::Globals';
-with 'Everything::HTTP';
+use Everything::Globals;
+use Everything::HTTP;
 
 has allowed => (default => '1', is => 'ro');
 has redirect => (default => '', is => 'ro');

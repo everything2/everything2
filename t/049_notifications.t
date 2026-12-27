@@ -149,7 +149,7 @@ subtest 'Create node note via API and verify notification' => sub {
   my $note_text = "API test note - " . time();
   my $request = MockRequest->new(user => $editor_user, _postdata => { notetext => $note_text });
 
-  my $api = Everything::API::nodenotes->new(DB => $DB, APP => $APP);
+  my $api = Everything::API::nodenotes->new;
   my ($status, $response) = @{$api->add_note($request, $test_writeup_id)};
 
   is($status, 200, 'API call succeeded (HTTP 200)');
@@ -167,7 +167,7 @@ subtest 'Create node note via API and verify notification' => sub {
   my $args = decode_json($notification->{args});
   is($args->{node_id}, $test_writeup_id, 'Notification args contains correct node_id');
 
-  my $notifications_api = Everything::API::notifications->new(DB => $DB, APP => $APP);
+  my $notifications_api = Everything::API::notifications->new;
   my $root_user = MockUser->new(real_node => $root);
   my $root_request = MockRequest->new(user => $root_user);
   my ($notif_status, $notif_response) = @{$notifications_api->get_all($root_request)};

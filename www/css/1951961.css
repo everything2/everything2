@@ -4,7 +4,7 @@
 
 :root {
   /* mikoyan25 flipped color palette - gray theme with black accents */
-  --e2-color-primary: #808080;            /* Gray - main text/bg color */
+  --e2-color-primary: #000000;            /* Gray - main text/bg color */
   --e2-color-link: #000000;               /* Black links */
   --e2-color-link-visited: #404040;       /* Dark gray visited */
   --e2-color-link-active: #000000;        /* Black on hover */
@@ -22,7 +22,7 @@
   /* Text colors */
   --e2-text-body: #000000;                /* Black text */
   --e2-text-header: #ffffff;              /* White header text */
-  --e2-text-muted: #404040;               /* Dark gray muted text */
+  --e2-text-muted: #202020;               /* Dark gray muted text */
 
   /* Borders */
   --e2-border-light: #000000;
@@ -52,7 +52,7 @@
   /* Nodelet controls/filters */
   --e2-nodelet-filter-bg: #707070;
   --e2-input-bg: #909090;
-  --e2-color-muted: #404040;
+  --e2-color-muted: #202020;
 
   /* Dialog/modal backgrounds */
   --e2-dialog-bg: #707070;
@@ -65,6 +65,12 @@
   /* Logo */
   --e2-logo-text: #ffffff;
   --e2-logo-bg: #000000;
+
+  /* Readable text */
+  --e2-btn-secondary-text: #ffffff;
+  --e2-input-text: #000000;
+  --e2-input-placeholder: #303030;
+  --e2-notice-text: #ffcc00;
 }
 
 /* ====================================================================

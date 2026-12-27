@@ -136,6 +136,7 @@ sub routes
   "get" => "get_preferences",
   "notifications" => "set_notification_preferences",
   "admin" => "set_admin_preferences",
+  "macros" => "get_macros",
   }
 }
 
@@ -219,6 +220,18 @@ sub current_preferences
     $result->{$key} = $self->allowed_preferences->{$key}->default_value;
   }
   return $result;
+}
+
+# GET /api/preferences/macros -- the viewer's chatterbox macros, for the Macro FAQ. A guest has none.
+sub get_macros
+{
+  my ($self, $REQUEST) = @_;
+
+  my $vars = $REQUEST->user->is_guest ? {} : $REQUEST->user->VARS;
+  return [$self->HTTP_OK, {
+    success => 1,
+    macros => [ map { /\Achatmacro_(.+)/s ? { name => $1, text => $vars->{$_} } : () } sort keys %$vars ],
+  }];
 }
 
 sub set_notification_preferences

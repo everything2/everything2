@@ -71,6 +71,10 @@
   /* Logo */
   --e2-logo-text: #000000;
   --e2-logo-bg: transparent;
+
+  /* XP and GP gains on a light bar */
+  --e2-epicenter-xp-gain: #064a1b;
+  --e2-epicenter-gp-gain: #5a3600;
 }
 
 /* ====================================================================

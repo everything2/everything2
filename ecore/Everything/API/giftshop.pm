@@ -117,6 +117,15 @@ sub _send_eddie_message {
   return;
 }
 
+# Helper: the last room topic bought here, as the security log tells it
+sub _last_topic_change {
+  my ($self) = @_;
+  my ($details, $time) = $self->DB->sqlSelect('seclog_details, seclog_time', 'seclog',
+    'seclog_event = ' . SECLOG_GIFTSHOP_TOPIC . " AND seclog_details LIKE '%changed room topic%'",
+    'ORDER BY seclog_id DESC LIMIT 1');
+  return $details ? { time => $time, details => $details } : undef;
+}
+
 # GET /api/giftshop/status - Get user's gift shop status
 sub status {
   my ($self, $REQUEST) = @_;
@@ -133,7 +142,7 @@ sub status {
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $level = $APP->getLevel($USER);
+  my $level = int($APP->getLevel($USER));
 
   return [$self->HTTP_OK, {
     success => 1,
@@ -148,6 +157,7 @@ sub status {
     chingCooldownMinutes => $self->_ching_cooldown_remaining($VARS),
     topicSuspended => $APP->isSuspended($USER, "topic") ? \1 : \0,
     gpOptOut => $VARS->{GPoptout} ? \1 : \0,
+    lastTopicChange => $self->_last_topic_change,
   }];
 }
 
@@ -594,6 +604,7 @@ sub set_topic {
     message => "The topic has been updated.",
     tokens => int($VARS->{tokens} || 0),
     newTopic => $new_topic,
+    lastTopicChange => $self->_last_topic_change,
   }];
 }
 

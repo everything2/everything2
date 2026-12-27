@@ -143,13 +143,13 @@ describe('PublishModal', () => {
 
     it('overrides default "thing" selection when title contains different writeuptype', async () => {
       // This tests the race condition fix: useWriteuptypes defaults to 'thing',
-      // but if the draft title contains a different writeuptype (like 'howto'),
+      // but if the draft title contains a different writeuptype (like 'how-to'),
       // the component should still set the correct type
       const setSelectedWriteuptypeId = jest.fn()
       useWriteuptypes.mockReturnValue({
         writeuptypes: [
           { node_id: 1, title: 'thing' },
-          { node_id: 5, title: 'howto' },
+          { node_id: 5, title: 'how-to' },
           { node_id: 6, title: 'poetry' }
         ],
         selectedWriteuptypeId: 1, // Already defaulted to 'thing' (simulating race condition)
@@ -158,13 +158,13 @@ describe('PublishModal', () => {
 
       render(
         <PublishModal
-          draft={{ node_id: 456, title: 'quick brown fox (howto)' }}
+          draft={{ node_id: 456, title: 'quick brown fox (how-to)' }}
           onSuccess={jest.fn()}
           onClose={jest.fn()}
         />
       )
 
-      // Should override the 'thing' default with 'howto' from the title
+      // Should override the 'thing' default with 'how-to' from the title
       await waitFor(() => {
         expect(setSelectedWriteuptypeId).toHaveBeenCalledWith(5) // howto's node_id
       })

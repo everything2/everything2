@@ -1,7 +1,7 @@
 package Everything::PageMetadata;
 
 use Moose;
-with 'Everything::Globals';
+use Everything::Globals;
 
 use HTML::Entities qw(decode_entities);
 use Readonly;

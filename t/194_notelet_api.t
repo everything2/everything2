@@ -24,7 +24,7 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::notelet->new();
 ok($api, 'Created notelet API instance');
-is_deeply($api->routes, {save => 'save', castrate => 'castrate'}, 'routes: save + castrate');
+is_deeply($api->routes, {'/' => 'show', save => 'save', castrate => 'castrate'}, 'routes: show, save and castrate');
 
 #############################################################################
 # Gate: guest -> refused (200 + success=0) on both endpoints

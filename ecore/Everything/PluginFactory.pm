@@ -5,8 +5,6 @@ use namespace::autoclean;
 use Try::Tiny;
 use Module::Runtime qw(use_module);
 
-with 'Everything::Globals';
-
 has 'PLUGINCLASS' => (isa => 'Str', required => 1, is => 'ro');
 has 'plugins' => (isa => 'HashRef', is => 'rw', builder => "_build_plugins");
 has 'errors' => (isa => 'HashRef', is => 'rw', default => sub { {} });

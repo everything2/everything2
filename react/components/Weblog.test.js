@@ -253,4 +253,16 @@ describe('Weblog Entry Removal', () => {
     fireEvent.click(screen.getByText('Load older entries'))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   })
+
+  it('ends without a stray 0, and counts entries removed since', async () => {
+    global.fetch.mockImplementation(async (url) => ({ json: async () => (/offset/.test(url) ? { success: 1, entries: [{ ...sampleEntries[0], to_node: 125, title: 'Older' }], has_more: 0 } : { success: 1 }) }))
+    const { container } = render(<Weblog weblog={{ ...sampleWeblog, has_more: 1, can_remove: 1 }} />)
+    fireEvent.click(screen.getAllByTitle('Remove from weblog')[0])
+    answerDialog('Remove')
+    await waitFor(() => expect(screen.queryByText('Test Writeup 1')).toBeNull())
+    fireEvent.click(screen.getByText('Load older entries'))
+    await screen.findByText('Older')
+    expect(global.fetch.mock.calls.at(-1)[0]).toBe('/api/weblog/999?limit=5&offset=1')
+    expect(container.querySelector('.weblog').lastChild.nodeType).toBe(Node.ELEMENT_NODE)
+  })
 })

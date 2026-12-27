@@ -6,7 +6,7 @@ use DBI ();
 use POSIX qw(:sys_wait_h);
 use Time::HiRes ();
 
-with 'Everything::Globals';
+use Everything::Globals;
 
 use Everything::Cron::Schedule;
 use Everything::Cron::State;

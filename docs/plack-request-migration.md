@@ -212,7 +212,7 @@ package Everything::Request;
 use Moose; use namespace::autoclean;
 use Plack::Request;
 # `use CGI` stays only until the shim is deleted (final phase)
-with 'Everything::Globals';
+use Everything::Globals;
 
 # --- NEW backing: the real Plack::Request over the PSGI env ---------------------
 has 'req' => (
@@ -444,7 +444,7 @@ whole world per navigation.
 ```perl
 package Everything::PageState;
 use Moose; use namespace::autoclean;
-with 'Everything::Globals';
+use Everything::Globals;
 
 # named inputs replace the positional god-signature ($NODE,$USER,$VARS,$query,$REQUEST)
 has 'request' => (is=>'ro', isa=>'Everything::Request', required=>1, handles=>['user']);

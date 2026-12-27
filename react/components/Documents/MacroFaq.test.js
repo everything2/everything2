@@ -1,76 +1,41 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import MacroFaq from './MacroFaq'
-import fixture from '../../__fixtures__/pagestate/macro_faq.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('MacroFaq (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<MacroFaq data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<MacroFaq data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
+import { mockPage, showPage } from '../../test-utils'
 
-describe('MacroFaq (viewer flags from e2.user, #4390)', () => {
-  const data = { username: 'someuser', userMacros: [], contentEditorsId: 0, godsId: 0 }
+const show = (user, macros = []) => showPage(<MacroFaq user={user} />, '/api/preferences/macros', { success: 1, macros })
+const NOT_YET = '(Note: you are not allowed to use macros yet)'
 
-  it('guest viewer: shows login prompt, shows not-allowed notice', () => {
-    const { container } = render(<MacroFaq data={data} user={{ guest: true, editor: false }} />)
-    expect(container.textContent).toContain('Log in to see your macros.')
-    expect(container.textContent).toContain('you are not allowed to use macros yet')
-  })
+describe('MacroFaq', () => {
+  afterEach(() => { delete global.fetch })
 
-  it('editor viewer: no login prompt, no not-allowed notice', () => {
-    const { container } = render(<MacroFaq data={data} user={{ guest: false, editor: true }} />)
-    expect(container.textContent).not.toContain('Log in to see your macros.')
-    expect(container.textContent).not.toContain('you are not allowed to use macros yet')
-  })
-
-  it('undefined user does not crash (treated as non-guest, non-editor)', () => {
-    const { container } = render(<MacroFaq data={data} user={undefined} />)
-    // non-editor -> not-allowed notice shown; non-guest -> no login prompt
-    expect(container.textContent).toContain('you are not allowed to use macros yet')
-    expect(container.textContent).not.toContain('Log in to see your macros.')
-  })
-})
-
-describe('MacroFaq (viewer username from user prop, #4399)', () => {
-  const data = { userMacros: [], contentEditorsId: 0, godsId: 0 }
-
-  it('non-guest viewer: example macro uses user.title (underscored), not contentData', () => {
-    const { container } = render(
-      <MacroFaq data={data} user={{ guest: false, editor: true, title: 'Some User' }} />
-    )
-    // username from user.title, spaces -> underscores in the /macro example
-    expect(container.textContent).toContain('/macro newbie Some_User')
-  })
-
-  it('ignores any stale username left in contentData (read from user prop only)', () => {
-    const { container } = render(
-      <MacroFaq
-        data={{ ...data, username: 'StaleFromPerl' }}
-        user={{ guest: false, editor: true, title: 'RealViewer' }}
-      />
-    )
-    expect(container.textContent).toContain('/macro newbie RealViewer')
-    expect(container.textContent).not.toContain('StaleFromPerl')
-  })
-
-  it('guest viewer: falls back to placeholder example username', () => {
-    const { container } = render(
-      <MacroFaq data={data} user={{ guest: true, editor: false, title: 'IgnoredForGuest' }} />
-    )
+  it('asks a guest to log in, without asking for their macros', () => {
+    const fetch = mockPage('/api/preferences/macros', { success: 1, macros: [] })
+    const { container } = render(<MacroFaq user={{ guest: true, title: 'Guest User' }} />)
+    expect(screen.getByText('Log in to see your macros.')).toBeInTheDocument()
+    expect(screen.getByText(NOT_YET)).toBeInTheDocument()
     expect(container.textContent).toContain('/macro newbie your_username')
-    expect(container.textContent).not.toContain('IgnoredForGuest')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it("lists an editor's macros, a line at a time", async () => {
+    const { container } = await show({ editor: true, title: 'Some User' }, [{ name: 'hi', text: '/say one\n/say two' }])
+    expect(screen.queryByText(NOT_YET)).toBeNull()
+    expect(container.querySelector('.macro-faq__macro-text').innerHTML).toBe('/say one<br>/say two')
+    expect(container.textContent).toContain('/macro newbie Some_User')
+    expect(screen.getByRole('link', { name: 'Content Editors' })).toHaveAttribute('href', '/node/usergroup/Content%20Editors')
+    expect(screen.getByRole('link', { name: 'gods' })).toHaveAttribute('href', '/node/usergroup/gods')
+  })
+
+  it('tells a member they have none, and may not use them yet', async () => {
+    await show({ editor: false, title: 'member' })
+    expect(screen.getByText('You have no macros defined.')).toBeInTheDocument()
+    expect(screen.getByText(NOT_YET)).toBeInTheDocument()
+  })
+
+  it("says so when they can't be loaded, and still shows the rest", async () => {
+    await showPage(<MacroFaq user={{ editor: true, title: 'x' }} />, '/api/preferences/macros', { success: 0, error: 'Not today' })
+    expect(screen.getByText('Not today')).toBeInTheDocument()
+    expect(screen.getByText('Who can use macros?', { exact: false })).toBeInTheDocument()
   })
 })

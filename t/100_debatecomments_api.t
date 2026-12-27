@@ -182,7 +182,7 @@ subtest 'Reply to debatecomment node' => sub {
     SKIP: {
         skip "Could not create root debatecomment", 4 unless $root;
 
-        my $api = Everything::API::debatecomments->new(APP => $APP, DB => $DB, CONF => $Everything::CONF);
+        my $api = Everything::API::debatecomments->new;
         my $request = create_mock_request($admin_user, {
             title => "Test Reply " . time(),
             doctext => "This is a test reply to a debatecomment",
@@ -213,7 +213,7 @@ subtest 'Reply to debate node' => sub {
     SKIP: {
         skip "Could not create debate", 4 unless $debate;
 
-        my $api = Everything::API::debatecomments->new(APP => $APP, DB => $DB, CONF => $Everything::CONF);
+        my $api = Everything::API::debatecomments->new;
         my $request = create_mock_request($admin_user, {
             title => "Test Reply to Debate " . time(),
             doctext => "This is a test reply to a debate node",
@@ -244,7 +244,7 @@ subtest 'Reply fails for non-debate/debatecomment node' => sub {
     SKIP: {
         skip "Could not get test node", 2 unless $doc;
 
-        my $api = Everything::API::debatecomments->new(APP => $APP, DB => $DB, CONF => $Everything::CONF);
+        my $api = Everything::API::debatecomments->new;
         my $request = create_mock_request($admin_user, {
             title => "Test Invalid Reply " . time(),
             doctext => "This should fail",
@@ -268,7 +268,7 @@ subtest 'Edit debatecomment' => sub {
     SKIP: {
         skip "Could not create debatecomment", 4 unless $comment;
 
-        my $api = Everything::API::debatecomments->new(APP => $APP, DB => $DB, CONF => $Everything::CONF);
+        my $api = Everything::API::debatecomments->new;
         my $new_doctext = "Updated content " . time();
         my $request = create_mock_request($admin_user, {
             doctext => $new_doctext,
@@ -299,7 +299,7 @@ subtest 'Edit debate node' => sub {
     SKIP: {
         skip "Could not create debate", 4 unless $debate;
 
-        my $api = Everything::API::debatecomments->new(APP => $APP, DB => $DB, CONF => $Everything::CONF);
+        my $api = Everything::API::debatecomments->new;
         my $new_doctext = "Updated debate content " . time();
         my $request = create_mock_request($admin_user, {
             doctext => $new_doctext,
@@ -331,7 +331,7 @@ subtest 'Guest cannot reply' => sub {
         skip "Could not create debatecomment", 2 unless $comment;
 
         my $guest = $DB->getNode('Guest User', 'user');
-        my $api = Everything::API::debatecomments->new(APP => $APP, DB => $DB, CONF => $Everything::CONF);
+        my $api = Everything::API::debatecomments->new;
         my $request = create_mock_request($guest, {
             title => "Guest Reply " . time(),
             doctext => "This should fail",
@@ -358,7 +358,7 @@ subtest 'Delete debatecomment' => sub {
     SKIP: {
         skip "Could not create debatecomment", 3 unless $comment;
 
-        my $api = Everything::API::debatecomments->new(APP => $APP, DB => $DB, CONF => $Everything::CONF);
+        my $api = Everything::API::debatecomments->new;
         my $request = create_mock_request($admin_user, {});
 
         my $result = $api->delete_comment($request, $comment->{node_id});
@@ -382,7 +382,7 @@ subtest 'Delete debate node' => sub {
     SKIP: {
         skip "Could not create debate", 3 unless $debate;
 
-        my $api = Everything::API::debatecomments->new(APP => $APP, DB => $DB, CONF => $Everything::CONF);
+        my $api = Everything::API::debatecomments->new;
         my $request = create_mock_request($admin_user, {});
 
         my $result = $api->delete_comment($request, $debate->{node_id});

@@ -130,12 +130,7 @@ is( in_category($newbies), 1, '  and it is there' );
 
 # Creating a category: the same Level 2 / editor rule
 sub category_named { $DB->getNode( $_[0], 'category' ) }
-sub create_page {
-    my ($who) = @_;
-    my $cc  = $DB->getNode( 'Create Category', 'superdoc' );
-    my $res = $test->request( HTTP::Request::Common::GET( "/api/pagestate?node_id=$cc->{node_id}", Cookie => cookie_for($who) ) );
-    return ( eval { decode_json( $res->content ) } || {} )->{contentData} || {};
-}
+sub create_page { return category_api( $_[0], 'GET', 'form' ) }
 my $wanted = "e2eseed newbie made category $$";
 $r = category_api( $newbie, 'POST', 'create', { title => $wanted } );
 ok( !$r->{success}, "a member below Level 2 can't create a category" );

@@ -53,13 +53,13 @@ my @PAGES = (
     [ 'Create Node'                => 'create_node' ],
     [ 'Display Categories'         => 'display_categories' ],
     [ "Dr. Nate's Secret Lab"      => 'dr_nate_s_secret_lab' ],
-    [ 'Drafts'                     => 'drafts', undef ],
+    [ 'Drafts'                     => 'drafts' ],
     [ 'E2 Bouncer'                 => 'e2_bouncer' ],
-    [ 'E2 Editor Beta'             => 'e2_editor_beta', undef ],
+    [ 'E2 Editor Beta'             => 'e2_editor_beta' ],
     [ 'E2 Rot13 Encoder'           => 'e2_rot13_encoder' ],
     [ 'Historical Iron Noder Stats' => 'historical_iron_noder_stats' ],
     [ 'ip2name'                    => 'ip2name' ],
-    [ 'Message Inbox'              => 'message_inbox', undef ],
+    [ 'Message Inbox'              => 'message_inbox' ],
     [ 'Node Heaven Title Search'   => 'node_heaven_title_search' ],
     [ 'Node Parameter Editor'      => 'node_parameter_editor' ],
     [ 'Renunciation Chainsaw'      => 'renunciation_chainsaw' ],
@@ -91,7 +91,6 @@ subtest 'the pages send the same thing whatever the address holds' => sub {
         }
         is($plain->{type}, $type, "$title is a $type");
         is_deeply($asked, $plain, '  whatever the parameters');
-        next if @data && !defined $data[0];
         is_deeply([ sort keys %$plain ], [ sort 'type', @data ], '  with nothing but ' . (@data ? "its @data" : 'the type'));
     }
 };

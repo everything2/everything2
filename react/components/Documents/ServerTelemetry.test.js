@@ -1,33 +1,35 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { screen, showPage } from '../../test-utils'
 import ServerTelemetry from './ServerTelemetry'
-import fixture from '../../__fixtures__/pagestate/server_telemetry.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('ServerTelemetry (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<ServerTelemetry data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+afterEach(() => { delete global.fetch })
+
+const panel = (name) => screen.getByRole('heading', { name }).nextSibling.textContent
+
+describe('ServerTelemetry', () => {
+  it('shows each report under its heading', async () => {
+    await showPage(<ServerTelemetry />, '/api/server_telemetry', {
+      success: 1, worker_count: 14, apache_count: 2, app_workers: 'starman master --workers 14',
+      memory_analysis: 'used 900 MB', health_check: 'all well', cron_status: 'Cron subsystem: DEGRADED  --  1 failing',
+    })
+    expect(panel('Cron Subsystem')).toBe('Cron subsystem: DEGRADED  --  1 failing')
+    expect(panel('App Workers (14 Starman · 2 apache front)')).toBe('starman master --workers 14')
+    expect(panel('Memory Analysis')).toBe('used 900 MB')
+    expect(panel('Cloud Health Check')).toBe('all well')
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
+
+  it('says which reports came back empty', async () => {
+    await showPage(<ServerTelemetry />, '/api/server_telemetry', {
+      success: 1, worker_count: 0, apache_count: 0, app_workers: '', memory_analysis: '', health_check: '', cron_status: '',
+    })
+    expect(panel('Cron Subsystem')).toBe('No cron status available')
+    expect(panel('App Workers (0 Starman · 0 apache front)')).toBe('No Starman workers found')
+    expect(panel('Memory Analysis')).toBe('No memory analysis available')
+    expect(panel('Cloud Health Check')).toBe('No health check data available')
   })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<ServerTelemetry data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-  it('renders the cron subsystem status block', () => {
-    const cron = 'Cron subsystem: DEGRADED  --  1 failing\nLeader: host-x (ok, heartbeat 5s ago)'
-    const { getByText, container } = render(<ServerTelemetry data={{ cron_status: cron }} />)
-    expect(getByText('Cron Subsystem')).toBeTruthy()
-    expect(container.textContent).toContain('Cron subsystem: DEGRADED')
-  })
-  it('renders the Starman app-workers panel', () => {
-    const { container } = render(<ServerTelemetry data={{ worker_count: 14, apache_count: 2, app_workers: 'starman master --workers 14' }} />)
-    expect(container.textContent).toContain('App Workers')
-    expect(container.textContent).toContain('14 Starman')
+
+  it('shows why not to anyone else', async () => {
+    const { container } = await showPage(<ServerTelemetry />, '/api/server_telemetry', { success: 0, error: 'Staff only' })
+    expect(container.textContent).toBe('Staff only')
   })
 })

@@ -4,8 +4,8 @@ use Try::Tiny;
 use JSON;
 use namespace::autoclean;
 
-with 'Everything::Globals';
-with 'Everything::HTTP';
+use Everything::Globals;
+use Everything::HTTP;
 
 has 'CURRENT_VERSION' => (isa => "Int", default => 1, is => "ro");
 has 'MINIMUM_VERSION' => (isa => "Int", lazy => 1, builder => "_build_minimum_version", is => "ro");

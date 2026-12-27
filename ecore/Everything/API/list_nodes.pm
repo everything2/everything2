@@ -28,7 +28,7 @@ my %ROW_CHECKED = map { $_ => 1 } qw(debate debatecomment collaboration);
 =head2 hidden_types($user)
 
 The node types List Nodes of Type does not list for this (blessed) user, as a hashref of type
-titles. Shared by the page's type menu and this API.
+titles. Shared by the type menu and the list.
 
 =cut
 
@@ -44,8 +44,36 @@ sub hidden_types {
 
 sub routes {
     return {
+        "types" => "types",
         "list" => "list"
     };
+}
+
+=head2 types($REQUEST)
+
+What the page opens with: C<node_types>, the types this user may list, and C<default_type>, the one they
+picked last (0 for none, or one they can't list).
+
+GET /api/list_nodes/types
+
+=cut
+
+sub types {
+    my ($self, $REQUEST) = @_;
+    my $USER = $REQUEST->user;
+
+    return [$self->HTTP_OK, { success => 0, error => 'Access denied' }]
+        unless $USER->is_editor || $USER->is_developer;
+
+    my $hidden = hidden_types($USER);
+    my $rows = $self->DB->{dbh}->selectall_arrayref(
+        'SELECT node_id, title FROM node JOIN nodetype ON node_id = nodetype_id ORDER BY title', { Slice => {} });
+    my @types = map { { node_id => int($_->{node_id}), title => $_->{title} } } grep { !$hidden->{ $_->{title} } } @$rows;
+
+    my ($last) = ($USER->VARS->{ListNodesOfType_Type} // '') =~ /\A(\d{1,10})\z/;
+    $last = 0 unless $last && grep { $_->{node_id} == $last } @types;
+
+    return [$self->HTTP_OK, { success => 1, node_types => \@types, default_type => int($last) }];
 }
 
 =head2 list($REQUEST)

@@ -3544,18 +3544,6 @@ sub devLog
   if($this->inDevEnvironment)
   {
     my $callerinfo = [caller()];
-
-    # Check to see if this is a convenience call to the delegation method in Everything::Globals
-    if($callerinfo->[0] eq "Moose::Meta::Method::Delegation")
-    {
-      $callerinfo = [caller(2)];
-    }
-
-    if($callerinfo->[0] =~ /^Eval::Closure::Sandbox/)
-    {
-      $callerinfo = [caller(1)];
-    }
-
     my $logfile = $ENV{E2_DEV_LOG} || "/tmp/development.log";
     return $this->genericLog($logfile, join(":",$callerinfo->[0],$callerinfo->[2])." - ".$entry);
   }
@@ -4433,7 +4421,7 @@ sub get_messages
   }
 
   # Filter by sender if specified (powers the "/msgs from me" link
-  # on homenodes — see Page::message_inbox).
+  # on homenodes — see API::messages).
   if (defined($from_user_id) && $from_user_id ne '') {
     $from_user_id = int($from_user_id);
     $where .= " AND author_user=$from_user_id";
@@ -5001,11 +4989,12 @@ sub handlePrivateMessageCommand
   if ($result->{errors} && @{$result->{errors}}) {
     # Check if message was sent to anyone (partial success for usergroup)
     if ($result->{sent_to} && @{$result->{sent_to}}) {
-      # Partial success - some members blocked, but message delivered to others
-      my $blocked_count = scalar @{$result->{errors}};
-      my $warning_msg = $blocked_count == 1
-        ? "Message sent, but 1 user is blocking you"
-        : "Message sent, but $blocked_count users are blocking you";
+      # Partial success: some members are blocking the sender, or a name was mistyped
+      my @not_found = grep { /not found/ } @{$result->{errors}};
+      my $blocked_count = @{$result->{errors}} - @not_found;
+      my $warning_msg = 'Message sent, but ' . join('; ',
+        ($blocked_count == 1 ? '1 user is blocking you' : $blocked_count ? "$blocked_count users are blocking you" : ()),
+        map { lcfirst } @not_found);
       # User is in the usergroup so they'll receive their own message - trigger poll
       return { success => 1, warning => $warning_msg, poll_messages => 1 };
     } else {
@@ -7416,7 +7405,7 @@ sub updateNewWriteups
 {
   my ($this) = @_;
 
-  my $datastash = Everything::DataStash::newwriteups->new(APP => $this, CONF => $this->{conf}, DB => $this->{db});
+  my $datastash = Everything::DataStash::newwriteups->new;
   return $datastash->generate();
 }
 
@@ -7928,8 +7917,7 @@ sub buildNodeInfoStructure
       && !$GUEST_CACHE_REACT_TYPES{$NODE->{type}->{title}})
   {
     require Everything::DataStash::guestchrome;
-    my $chrome = Everything::DataStash::guestchrome->new(
-      APP => $this, CONF => $this->{conf}, DB => $this->{db} )->current_or_build;
+    my $chrome = Everything::DataStash::guestchrome->new->current_or_build;
     if ($chrome) {
       my $e2 = { %$chrome };
       # Returns the cached chrome + per-node content, untyped: int-key coercion is done
@@ -8435,35 +8423,6 @@ sub buildNodeInfoStructure
         type => $page_name,
         %{$page_data || {}}  # Spread page data into contentData
       };
-
-      # Build nodelet data for pages with pagenodelets array (fullpage and superdoc)
-      # This handles pages like chatterlight (fullpage) and chatterlighter (superdoc)
-      if ($page_data->{pagenodelets}) {
-        my @pagenodelets = @{$page_data->{pagenodelets}};
-
-        # //= below: the sidebar-nodelet gates above (on $VARS->{nodelets}) may have
-        # already built these for the same user. When a page also declares the nodelet in
-        # its pagenodelets, only build if not already present -- defined-or short-circuits
-        # the (identical) builder call instead of rebuilding and overwriting. #3981 dedup.
-
-        # Check for Notifications nodelet (1930708)
-        if (grep { $_ == 1930708 } @pagenodelets) {
-          $e2->{notificationsData} //= $this->buildNotificationsData($NODE, $USER, $VARS, $query);
-        }
-
-        # Check for Other Users nodelet (1969174)
-        if (grep { $_ == 1969174 } @pagenodelets) {
-          $e2->{otherUsersData} //= $this->buildOtherUsersData($USER);
-        }
-
-        # Check for Messages nodelet (2044453)
-        if (grep { $_ == 2044453 } @pagenodelets) {
-          $e2->{messagesData} //= $this->get_messages($USER, 10, 0);
-        }
-
-        # Note: newWriteups is loaded unconditionally earlier for all users
-        # since it's core to site navigation (mobile bottom nav)
-      }
     } elsif (my $gate_content = Everything::PureGates::registry()->{$page_name}) {
       # Fall-through pure gate (#4513): no dedicated Everything::Page::$page_name module -- the page
       # is just a static React payload from the whitelist. type defaults to the page name; the
@@ -8471,6 +8430,13 @@ sub buildNodeInfoStructure
       # reputation_graph component with a layout flag).
       $e2->{reactPageMode} = \1;
       $e2->{contentData} = { type => $page_name, %$gate_content };
+
+      # The full-screen chat pages show the inbox even when the viewer's sidebar doesn't (//=, because
+      # the sidebar above may have built it already), and Notifications only when it does.
+      if ($gate_content->{pagenodelets} && !$this->isGuest($USER)) {
+        $e2->{contentData}{pagenodelets} = [ grep { $_ != 1930708 || $nodelets =~ /\b1930708\b/ } @{$gate_content->{pagenodelets}} ];
+        $e2->{messagesData} //= $this->get_messages($USER, 10, 0);
+      }
     } elsif ($nodetype eq 'maintenance' || $nodetype eq 'nodelet') {
       # Maintenance and nodelet nodes use generic system_node display
       # They don't have individual Page classes - all nodes of these types

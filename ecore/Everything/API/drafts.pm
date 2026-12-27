@@ -22,7 +22,8 @@ Handles draft CRUD operations for the E2 Editor Beta.
 
 =head2 GET /api/drafts
 
-Get list of user's drafts.
+The viewer's own drafts, newest first (C<limit>, 20 unless said otherwise, and C<offset>).
+C<prefer_raw_html> is whether they last edited as HTML.
 
 =head2 GET /api/drafts/:id
 
@@ -159,7 +160,7 @@ sub list_drafts {
     # Transform rows to match expected format (status instead of status_title)
     my @drafts = map {
         {
-            node_id    => $_->{node_id},
+            node_id    => int($_->{node_id}),
             title      => $_->{title},
             createtime => $_->{createtime},
             status     => $_->{status_title} || 'unknown',
@@ -179,10 +180,11 @@ sub list_drafts {
         {
             success    => 1,
             drafts     => \@drafts,
+            prefer_raw_html => $REQUEST->user->VARS->{tiptap_editor_raw} ? 1 : 0,
             pagination => {
                 limit    => $limit,
                 offset   => $offset,
-                total    => $total || 0,
+                total    => int($total || 0),
                 has_more => ( $offset + $limit ) < ( $total || 0 )
             }
         }

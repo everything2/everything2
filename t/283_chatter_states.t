@@ -34,7 +34,7 @@ my $uid = $member->{node_id};
     sub is_guest { return 0 }
 }
 
-my $api = Everything::API::chatter->new(DB => $DB, APP => $APP);
+my $api = Everything::API::chatter->new;
 my $say = sub {
     my ($text) = @_;
     my $user = $APP->node_by_id($uid);

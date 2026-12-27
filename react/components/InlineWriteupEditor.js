@@ -61,8 +61,9 @@ const InlineWriteupEditor = ({
   onPublish = () => {},
   onSave = () => {}
 }) => {
-  // Parse the e2nodeTitle to extract actual e2node title and writeuptype (if present)
-  const parsedTitle = parseDraftTitle(e2nodeTitleProp)
+  // An e2node's own title is used as it is. Without an e2node this is a draft's title, which may
+  // end in the type it had as a writeup
+  const parsedTitle = e2nodeId ? { e2nodeTitle: e2nodeTitleProp || '' } : parseDraftTitle(e2nodeTitleProp)
   const e2nodeTitle = parsedTitle.e2nodeTitle
   const isLog = isLogTitle(e2nodeTitle)
 
@@ -268,10 +269,12 @@ const InlineWriteupEditor = ({
     }, 3000);
   };
 
+  // What the editor holds, as it's stored: links as [title|text], and plain brackets as entities
+  const contentToStore = (content) => convertToE2Syntax(convertRawBracketsToEntities(content));
+
   // Create a new draft with retry logic for transient network failures
   const createDraft = async (content) => {
-    // Convert raw bracket spans to HTML entities before saving
-    const processedContent = convertRawBracketsToEntities(content);
+    const processedContent = contentToStore(content);
 
     const maxRetries = 3;
     let lastError = null;
@@ -335,9 +338,7 @@ const InlineWriteupEditor = ({
 
     setSaveStatus('saving');
 
-    // Convert raw bracket spans to HTML entities before saving
-    // This ensures [text] in the editor saves as &#91;text&#93; in the database
-    const processedContent = convertRawBracketsToEntities(content);
+    const processedContent = contentToStore(content);
 
     const maxRetries = 3;
     let lastError = null;
@@ -659,11 +660,7 @@ const InlineWriteupEditor = ({
   };
 
   // Updating a published writeup
-  const writeupContent = () => (
-    editorMode === 'rich'
-      ? convertToE2Syntax(convertRawBracketsToEntities(editor.getHTML()))
-      : htmlContent
-  );
+  const writeupContent = () => (editorMode === 'rich' ? contentToStore(editor.getHTML()) : htmlContent);
 
   const handleUpdate = async () => {
     setShowBlankConfirm(false);

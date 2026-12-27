@@ -18,7 +18,6 @@ Categories are special nodes that group related e2nodes and writeups into curate
 |-----------|----------|---------|
 | `Categories.js` | `react/components/Nodelets/Categories.js` | Sidebar nodelet UI (current memberships + built-in add modal) |
 | `CreateCategory.js` | `react/components/Documents/CreateCategory.js` | Category creation form |
-| `create_category.pm` | `ecore/Everything/Page/create_category.pm` | Creation page data |
 | `AddToCategoryModal.js` | `react/components/AddToCategoryModal.js` | Add-to-category modal opened from `PageActions.js` |
 | `Everything::API::category` | `ecore/Everything/API/category.pm` | Category REST backend (create/add/remove/list/reorder/update) |
 | `Everything::Controller::category` | `ecore/Everything/Controller/category.pm` | Category page display/edit |
@@ -157,19 +156,18 @@ Permission lives in `Everything::Application` and is shared by the API, `display
 
 ## Creating Categories
 
-### Page: create_category.pm
+### The page
 
-Returns form data:
+A pure gate (`Everything::PureGates`) for members; guests are sent to the login page and back (#4895). The form loads `GET /api/category/form`:
 ```perl
 {
-  type              => 'create_category',
-  usergroups        => \@usergroups,  # Groups user belongs to
-  category_type_id  => 1522375,
-  guest_user_id     => $guest_user_id,
+  success       => 1,
+  usergroups    => [...],           # Groups user belongs to
+  guest_user_id => $guest_user_id,  # "Any Noder"
 }
 ```
 
-(Guests never reach `buildReactData`: the page uses `Everything::Security::NoGuest`, which redirects them to the login page and back (#4895). The page returns `error`/`forbidden` for users with a `nodelock` row, and `{ type, needs_level => 1 }` for members below Level 2 who aren't content editors: creating a category follows the same rule as adding to one (#4872), so the page shows a note instead of the form and `POST /api/category/create` refuses. The viewer's id and title come from the global `user` prop.)
+(It answers `state => 'forbidden'` for users with a `nodelock` row, and `state => 'needs_level'` for members below Level 2 who aren't content editors: creating a category follows the same rule as adding to one (#4872), so the page shows a note instead of the form and `POST /api/category/create` refuses. The viewer's id and title come from the global `user` prop.)
 
 ### React Form: CreateCategory.js
 
@@ -228,7 +226,6 @@ The user profile (`Everything::Controller::user`) lists categories from `Everyth
 | `react/components/Documents/CreateCategory.js` | Creation form |
 | `react/components/AddToCategoryModal.js` | Add-to-category modal (from `PageActions.js`) |
 | `ecore/Everything/Controller/category.pm` | Category page display/edit |
-| `ecore/Everything/Page/create_category.pm` | Creation page data |
 | `ecore/Everything/API/category.pm` | Category REST backend (add/remove/list/reorder/meta) |
 | `ecore/Everything/Node/user.pm` | `editable_categories` / `maintained_categories` |
 | `ecore/Everything/Application.pm` (`buildNodeInfoStructure`) | Categories nodelet data |

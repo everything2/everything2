@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import NoteletText from '../NoteletText'
+import { usePageData } from '../../hooks/usePageData'
 
 // Strip script blocks and stray script tags on load so users can clear out legacy scripts.
 // Only for the edit box, which shows it as text. What's displayed goes through NoteletText.
@@ -21,9 +22,16 @@ const stripScriptTags = (text) => {
  * Styles in CSS: .notelet-editor__*
  *
  * Castrator comments out all JS; the editor saves the raw source (per-level display cap).
- * Both actions POST to /api/notelet (#4479, Refs #4298) — the page itself is pure-render.
+ * The page loads from GET /api/notelet, and both actions POST there (#4479).
  */
-const NoteletEditor = ({ data }) => {
+const NoteletEditor = () => {
+  const { data, error } = usePageData('/api/notelet')
+  if (error) return <div className="error-message">{error}</div>
+  if (!data) return <p>Loading...</p>
+  return <NoteletForm data={data} />
+}
+
+export const NoteletForm = ({ data }) => {
   const {
     notelet_raw: initialNoteletRaw = '',
     notelet_screened: initialScreened = '',
@@ -31,9 +39,7 @@ const NoteletEditor = ({ data }) => {
     max_length = 2000,
     user_level = 0,
     notelet_enabled = false,
-    keep_comments: initialKeepComments = false,
-    success_message = '',
-    error = ''
+    keep_comments: initialKeepComments = false
   } = data
 
   const [noteletRaw, setNoteletRaw] = useState(stripScriptTags(initialNoteletRaw))
@@ -42,8 +48,8 @@ const NoteletEditor = ({ data }) => {
   const [charCount, setCharCount] = useState(initialCharCount)
   const [showPreview, setShowPreview] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [successMessage, setSuccessMessage] = useState(success_message)
-  const [errorMsg, setErrorMsg] = useState(error)
+  const [successMessage, setSuccessMessage] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
   const [tooLong, setTooLong] = useState('')
 
   // Show warning if script tags were stripped

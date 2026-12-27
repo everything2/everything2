@@ -77,7 +77,8 @@ sub single_writeup_display
     $values->{unvotable} = 1;
   }
 
-  if($self->author_user == $user->node_id)
+  # Whether it's hidden from New Writeups, for those who can change that
+  if($self->author_user == $user->node_id || $user->is_editor)
   {
     $values->{notnew} = $self->notnew;
   }

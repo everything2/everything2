@@ -482,6 +482,7 @@ const UserEditForm = ({ data }) => {
         })
         setFormData(prev => ({ ...prev, passwd: '', email: keptEmail }))
         setConfirmPasswd('')
+        if (removeImage) setNewImage({ imgsrc: '', imgsrc_url: '' })
         setRemoveImage(false)
         setBioModified(false)
         setIsDirty(false)

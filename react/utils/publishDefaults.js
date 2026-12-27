@@ -3,14 +3,23 @@
  */
 
 /**
+ * Every writeup type (publishDefaults.test.js checks this against the nodepack)
+ */
+export const WRITEUPTYPES = [
+  'definition', 'dream', 'essay', 'event', 'fiction', 'help', 'how-to', 'idea', 'lede', 'log',
+  'opinion', 'person', 'personal', 'place', 'poetry', 'recipe', 'review', 'thing'
+]
+
+/**
  * Split a draft title into its e2node title and writeup type. A writeup that went back to drafts
- * is titled "e2node title (writeuptype)"; any other title comes back whole.
+ * is titled "e2node title (writeuptype)", and the second draft of a title "title (1)"; any other
+ * comes back whole, brackets and all ("Mercury (planet)").
  */
 export const parseDraftTitle = (title) => {
   if (!title) return { e2nodeTitle: '' }
 
   const match = title.match(/^(.+?)\s+\(([^)]+)\)$/)
-  if (match) {
+  if (match && (WRITEUPTYPES.includes(match[2].toLowerCase()) || /^\d{1,2}$/.test(match[2]))) {
     return {
       e2nodeTitle: match[1],
       writeuptypeName: match[2]

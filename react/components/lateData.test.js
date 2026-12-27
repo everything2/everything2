@@ -1,6 +1,5 @@
 import React from 'react'
 import { render, act } from '@testing-library/react'
-import BlindVotingBooth from './Documents/BlindVotingBooth'
 import Document from './Documents/Document'
 import UserEdit from './Documents/UserEdit'
 import Usergroup from './Documents/Usergroup'
@@ -11,11 +10,9 @@ import usergroup from '../__fixtures__/pagestate/usergroup.json'
 // These components show something else, or nothing, until they have their data. Getting it (or
 // losing it) while mounted has to work: with hooks both above and below the early return, React
 // throws (#4611).
-const writeup = { node_id: 5, title: 'tea (thing)', author: { node_id: 6, title: 'alice' }, doctext: 'Leaves.' }
 const page = (fixture) => [{ data: {}, user: fixture.user }, { data: fixture.contentData, user: fixture.user }]
 
 const cases = [
-  ['BlindVotingBooth', BlindVotingBooth, { data: { state: 'no_votes_left' } }, { data: { writeup, votesLeft: 5 } }],
   ['Document', Document, ...page(document)],
   ['UserEdit', UserEdit, ...page(userEdit)],
   ['Usergroup', Usergroup, ...page(usergroup)],

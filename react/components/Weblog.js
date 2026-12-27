@@ -160,7 +160,7 @@ const WeblogEntry = ({ entry, canRemove, onRemove, weblogId }) => {
  */
 const Weblog = ({ weblog, title }) => {
   const [entries, setEntries] = useState(weblog?.entries || [])
-  const [hasMore, setHasMore] = useState(weblog?.has_more || false)
+  const [hasMore, setHasMore] = useState(Boolean(weblog?.has_more))
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(null)
   const [offset, setOffset] = useState(weblog?.entries?.length || 0)
@@ -176,6 +176,7 @@ const Weblog = ({ weblog, title }) => {
   // Handle entry removal - remove from local state
   const handleEntryRemoved = (toNode) => {
     setEntries(entries.filter(e => e.to_node !== toNode))
+    setOffset(offset - 1)
   }
 
   // Load more entries
@@ -192,7 +193,7 @@ const Weblog = ({ weblog, title }) => {
 
       if (result.success) {
         setEntries([...entries, ...result.entries])
-        setHasMore(result.has_more)
+        setHasMore(Boolean(result.has_more))
         setOffset(offset + result.entries.length)
       } else {
         setError(result.error || 'Failed to load more entries')

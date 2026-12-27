@@ -1,12 +1,16 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Chatterbox Help Topics - List of available /help commands
  *
  * Shows all available help topics that can be accessed via /help in chatterbox
  */
-const ChatterboxHelpTopics = ({ data }) => {
+const ChatterboxHelpTopics = () => {
+  const { data, error } = usePageData('/api/chatterbox_help_topics')
+  if (error) return <div className="error-message">{error}</div>
+  if (!data) return <p>Loading...</p>
   const { helpuser, helptopics } = data
 
   // Filter out aliases (topics that just point to other topics with /help)
