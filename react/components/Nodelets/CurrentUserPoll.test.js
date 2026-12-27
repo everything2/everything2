@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import CurrentUserPoll from './CurrentUserPoll'
+import { answerDialog } from '../../test-utils'
 
 // Mock child components
 jest.mock('../NodeletContainer', () => {
@@ -188,5 +189,34 @@ describe('CurrentUserPoll', () => {
     render(<CurrentUserPoll currentPoll={votedPoll} user={undefined} />)
 
     expect(screen.queryByText('Delete my vote (admin)')).not.toBeInTheDocument()
+  })
+
+  describe('deleting your vote', () => {
+    const button = () => screen.getByRole('button', { name: 'Delete my vote (admin)' })
+    afterEach(() => { delete global.fetch })
+
+    test('happens only once confirmed', async () => {
+      global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ success: 1, new_total: 34 }) }))
+      render(<CurrentUserPoll currentPoll={{ ...mockPoll, userVote: 1 }} user={mockAdminUser} />)
+      fireEvent.click(button())
+      expect(screen.getByRole('dialog')).toHaveTextContent('Delete your vote from this poll?')
+      answerDialog('Cancel')
+      expect(global.fetch).not.toHaveBeenCalled()
+
+      fireEvent.click(button())
+      answerDialog('Delete')
+      expect(await screen.findByRole('button', { name: 'vote' })).toBeInTheDocument()
+      expect(global.fetch).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ poll_id: 123, voter_user: 1 })
+    })
+
+    test('says why it could not', async () => {
+      global.fetch = jest.fn(async () => { throw new Error('offline') })
+      render(<CurrentUserPoll currentPoll={{ ...mockPoll, userVote: 1 }} user={mockAdminUser} />)
+      fireEvent.click(button())
+      answerDialog('Delete')
+      expect(await screen.findByText('offline')).toBeInTheDocument()
+      expect(button()).toBeEnabled()
+    })
   })
 })

@@ -609,7 +609,9 @@ sub reorder_writeups {
         $cursor->execute($e2node_id);
 
         my $orderby = 0;
+        my @order;
         while ( my $row = $cursor->fetchrow_hashref ) {
+            push @order, int( $row->{node_id} );
             $self->DB->sqlUpdate(
                 'nodegroup',
                 { orderby => $orderby },
@@ -625,6 +627,7 @@ sub reorder_writeups {
             {
                 success        => 1,
                 message        => $message . 'Writeup order reset to default (by publish time)',
+                writeup_ids    => \@order,
                 orderlock_user => $node_data->{orderlock_user}
             }
         ];
@@ -695,6 +698,7 @@ sub reorder_writeups {
         {
             success        => 1,
             message        => $message . 'Writeup order updated successfully',
+            writeup_ids    => [ map { int } @$writeup_ids ],
             orderlock_user => $node_data->{orderlock_user}
         }
     ];

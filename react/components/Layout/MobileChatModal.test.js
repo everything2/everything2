@@ -1,6 +1,7 @@
 import React from 'react'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, fireEvent } from '@testing-library/react'
 import '@testing-library/jest-dom'
+import { showTab } from '../../test-utils'
 import MobileChatModal from './MobileChatModal'
 
 jest.mock('../LinkNode', () => ({ type, title, display }) => <a href={`/node/${type}/${title}`}>{display || title}</a>)
@@ -36,6 +37,30 @@ describe('MobileChatModal input', () => {
     open({ isGuest: true })
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(screen.getByText('Please log in to chat')).toBeInTheDocument()
+  })
+})
+
+describe('MobileChatModal as a dialog', () => {
+  const escape = () => fireEvent.keyDown(document.activeElement, { key: 'Escape', code: 'Escape' })
+
+  beforeEach(() => {
+    global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve([]) }))
+  })
+
+  it('closes with Escape, but not while something is being typed, and not from the backdrop', async () => {
+    const onClose = jest.fn()
+    open({ onClose })
+    await act(async () => {})
+    expect(screen.getByRole('dialog', { name: 'Chat' })).toHaveFocus()
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'hel' } })
+    escape()
+    fireEvent.click(document.querySelector('.modal-overlay'))
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } })
+    escape()
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -80,6 +105,33 @@ describe('MobileChatModal polling', () => {
 
     global.fetch.mockClear()
     await wait(30000)
+    expect(chatterCalls()).toBe(1)
+  })
+
+  it('stops after a failed load, and starts again when Retry works', async () => {
+    global.fetch = jest.fn(async () => ({ ok: false, status: 500 }))
+    open()
+    await wait(0)
+    global.fetch.mockClear()
+    await wait(60000)
+    expect(chatterCalls()).toBe(0)
+
+    global.fetch.mockImplementation(async () => ({ ok: true, json: async () => [] }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry' })) })
+    expect(chatterCalls()).toBe(1)
+    await wait(30000)
+    expect(chatterCalls()).toBe(2)
+  })
+
+  it('asks for nothing in a hidden tab, and catches up on coming back', async () => {
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => [] }))
+    open()
+    await wait(0)
+    global.fetch.mockClear()
+    await showTab(false)
+    await wait(300000)
+    expect(chatterCalls()).toBe(0)
+    await showTab(true)
     expect(chatterCalls()).toBe(1)
   })
 })

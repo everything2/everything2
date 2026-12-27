@@ -1,466 +1,118 @@
-/**
- * Tests for usePolling hook
- */
-
-import { renderHook, act, waitFor } from '@testing-library/react'
+import fs from 'fs'
+import path from 'path'
+import { renderHook, act, fireEvent } from '@testing-library/react'
+import { showTab } from '../test-utils'
 import { usePolling } from './usePolling'
-import { useActivityDetection } from './useActivityDetection'
 
-// Mock useActivityDetection
-jest.mock('./useActivityDetection')
+const MINUTE = 60000
+const EVERY = 2 * MINUTE
 
 describe('usePolling', () => {
-  let mockFetchFunction
-  let consoleErrorSpy
+  const wait = (ms) => act(async () => { await jest.advanceTimersByTimeAsync(ms) })
+  const start = (options = {}, everyMs = EVERY) => {
+    const refresh = jest.fn()
+    const hook = renderHook((props) => usePolling(refresh, everyMs, props), { initialProps: options })
+    return { refresh, ...hook }
+  }
 
-  beforeEach(() => {
-    jest.useFakeTimers()
-    mockFetchFunction = jest.fn()
-    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation()
+  beforeEach(() => { jest.useFakeTimers() })
+  afterEach(async () => { await showTab(true); jest.useRealTimers() })
 
-    // Default: user is active and tab is focused
-    useActivityDetection.mockReturnValue({
-      isActive: true,
-      isTabVisible: true
-    })
-
-    // Mock document.hidden
-    Object.defineProperty(document, 'hidden', {
-      configurable: true,
-      writable: true,
-      value: false
-    })
+  it('calls at each interval, leaving the first load to the caller', async () => {
+    const { refresh } = start()
+    expect(refresh).not.toHaveBeenCalled()
+    await wait(EVERY)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    await wait(EVERY)
+    expect(refresh).toHaveBeenCalledTimes(2)
   })
 
-  afterEach(() => {
-    jest.useRealTimers()
-    jest.clearAllMocks()
-    consoleErrorSpy.mockRestore()
+  it('stops in a hidden tab, and catches up once on coming back', async () => {
+    const { refresh } = start()
+    await showTab(false)
+    await wait(5 * MINUTE)
+    expect(refresh).not.toHaveBeenCalled()
+    await showTab(true)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    await wait(EVERY)
+    expect(refresh).toHaveBeenCalledTimes(2)
   })
 
-  describe('Initial fetch', () => {
-    it('fetches data immediately on mount', async () => {
-      mockFetchFunction.mockResolvedValue({ message: 'data' })
-
-      const { result } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      expect(result.current.loading).toBe(true)
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      expect(result.current.data).toEqual({ message: 'data' })
-      expect(result.current.error).toBeNull()
-    })
-
-    it('skips initial fetch when initialData is provided', () => {
-      const initialData = { message: 'cached' }
-
-      const { result } = renderHook(() =>
-        usePolling(mockFetchFunction, 5000, { initialData })
-      )
-
-      expect(result.current.loading).toBe(false)
-      expect(result.current.data).toEqual(initialData)
-      expect(mockFetchFunction).not.toHaveBeenCalled()
-    })
-
-    it('handles fetch errors', async () => {
-      mockFetchFunction.mockRejectedValue(new Error('Network error'))
-
-      const { result } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-
-      expect(result.current.error).toBe('Network error')
-      expect(result.current.data).toBeNull()
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        'Polling fetch error:',
-        expect.any(Error)
-      )
-    })
+  it('catches up at once after a long time in another tab', async () => {
+    const { refresh } = start()
+    await showTab(false)
+    await wait(60 * MINUTE)
+    await showTab(true)
+    expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  describe('Polling behavior', () => {
-    it('polls at specified interval when user is active', async () => {
-      mockFetchFunction.mockResolvedValue({ count: 1 })
-
-      const { result } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      // Wait for initial fetch to complete (loading becomes false)
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-
-      // Now polling interval is active - advance timer
-      mockFetchFunction.mockResolvedValue({ count: 2 })
-      await act(async () => {
-        jest.advanceTimersByTime(5000)
-      })
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(2)
-      })
-
-      // Advance again
-      mockFetchFunction.mockResolvedValue({ count: 3 })
-      await act(async () => {
-        jest.advanceTimersByTime(5000)
-      })
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(3)
-      })
-    })
-
-    it('stops polling when user becomes inactive', async () => {
-      mockFetchFunction.mockResolvedValue({ data: 'test' })
-
-      const { rerender } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-      })
-
-      // User becomes inactive
-      useActivityDetection.mockReturnValue({
-        isActive: false,
-        isTabVisible: true
-      })
-      rerender()
-
-      // Advance timer - should NOT poll
-      act(() => {
-        jest.advanceTimersByTime(5000)
-      })
-
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-    })
-
-    it('stops polling when tab loses focus', async () => {
-      mockFetchFunction.mockResolvedValue({ data: 'test' })
-
-      const { rerender } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-      })
-
-      // Tab loses focus
-      useActivityDetection.mockReturnValue({
-        isActive: true,
-        isTabVisible: false
-      })
-      rerender()
-
-      // Advance timer - should NOT poll
-      act(() => {
-        jest.advanceTimersByTime(5000)
-      })
-
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-    })
-
-    it('resumes polling when user becomes active again', async () => {
-      mockFetchFunction.mockResolvedValue({ data: 'test' })
-
-      const { rerender } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-      })
-
-      // User becomes inactive
-      useActivityDetection.mockReturnValue({
-        isActive: false,
-        isTabVisible: true
-      })
-      rerender()
-
-      // Polling should stop
-      act(() => {
-        jest.advanceTimersByTime(5000)
-      })
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-
-      // User becomes active again
-      useActivityDetection.mockReturnValue({
-        isActive: true,
-        isTabVisible: true
-      })
-      rerender()
-
-      // Polling should resume
-      act(() => {
-        jest.advanceTimersByTime(5000)
-      })
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(2)
-      })
-    })
-
-    it('does not poll while loading', async () => {
-      // Make fetch take a long time
-      mockFetchFunction.mockImplementation(
-        () => new Promise(resolve => setTimeout(() => resolve({ data: 'slow' }), 10000))
-      )
-
-      renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-
-      // Try to advance timer while still loading
-      act(() => {
-        jest.advanceTimersByTime(5000)
-      })
-
-      // Should not trigger another fetch
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-    })
+  it('stops when nobody has touched the page for ten minutes, until they do', async () => {
+    const { refresh } = start()
+    await wait(11 * MINUTE)
+    const before = refresh.mock.calls.length
+    await wait(10 * MINUTE)
+    expect(refresh).toHaveBeenCalledTimes(before)
+    await act(async () => { fireEvent.keyDown(window) })
+    expect(refresh).toHaveBeenCalledTimes(before + 1)
   })
 
-  describe('Manual refresh', () => {
-    it('refreshes data when refresh is called', async () => {
-      mockFetchFunction.mockResolvedValue({ count: 1 })
-
-      const { result } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(result.current.data).toEqual({ count: 1 })
-      })
-
-      mockFetchFunction.mockResolvedValue({ count: 2 })
-
-      act(() => {
-        result.current.refresh()
-      })
-
-      await waitFor(() => {
-        expect(result.current.data).toEqual({ count: 2 })
-      })
-
-      expect(mockFetchFunction).toHaveBeenCalledTimes(2)
-    })
-
-    it('handles errors in manual refresh', async () => {
-      mockFetchFunction.mockResolvedValue({ data: 'initial' })
-
-      const { result } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(result.current.data).toEqual({ data: 'initial' })
-      })
-
-      mockFetchFunction.mockRejectedValue(new Error('Refresh failed'))
-
-      act(() => {
-        result.current.refresh()
-      })
-
-      await waitFor(() => {
-        expect(result.current.error).toBe('Refresh failed')
-      })
-    })
+  it('stops while the panel is collapsed, and catches up when it is opened', async () => {
+    const { refresh, rerender } = start({ isOpen: false })
+    await wait(EVERY)
+    await showTab(false)
+    await showTab(true)
+    expect(refresh).not.toHaveBeenCalled()
+    rerender({ isOpen: true })
+    expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  describe('Focus refresh', () => {
-    it('refreshes when page becomes visible', async () => {
-      mockFetchFunction.mockResolvedValue({ data: 'initial' })
-
-      renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-      })
-
-      mockFetchFunction.mockResolvedValue({ data: 'refreshed' })
-
-      // Simulate page becoming visible
-      Object.defineProperty(document, 'hidden', { value: false, writable: true })
-      act(() => {
-        document.dispatchEvent(new Event('visibilitychange'))
-      })
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(2)
-      })
-    })
-
-    it('does not refresh when page becomes visible if user is inactive', async () => {
-      mockFetchFunction.mockResolvedValue({ data: 'test' })
-
-      const { rerender } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-      })
-
-      // User becomes inactive
-      useActivityDetection.mockReturnValue({
-        isActive: false,
-        isTabVisible: true
-      })
-      rerender()
-
-      // Page becomes visible
-      Object.defineProperty(document, 'hidden', { value: false, writable: true })
-      act(() => {
-        document.dispatchEvent(new Event('visibilitychange'))
-      })
-
-      // Should not trigger refresh
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-    })
-
-    it('does not refresh on visibility when refreshOnFocus is false', async () => {
-      mockFetchFunction.mockResolvedValue({ data: 'test' })
-
-      renderHook(() => usePolling(mockFetchFunction, 5000, { refreshOnFocus: false }))
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-      })
-
-      // Page becomes visible
-      Object.defineProperty(document, 'hidden', { value: false, writable: true })
-      act(() => {
-        document.dispatchEvent(new Event('visibilitychange'))
-      })
-
-      // Should not trigger refresh
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-    })
-
-    it('does not refresh when page becomes hidden', async () => {
-      mockFetchFunction.mockResolvedValue({ data: 'test' })
-
-      renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-      })
-
-      // Page becomes hidden
-      Object.defineProperty(document, 'hidden', { value: true, writable: true })
-      act(() => {
-        document.dispatchEvent(new Event('visibilitychange'))
-      })
-
-      // Should not trigger refresh
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-    })
+  it('never calls while disabled, nor for being enabled', async () => {
+    const { refresh, rerender } = start({ enabled: false })
+    await wait(EVERY)
+    await showTab(false)
+    await showTab(true)
+    rerender({ enabled: true })
+    expect(refresh).not.toHaveBeenCalled()
+    await wait(EVERY)
+    expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  describe('setData', () => {
-    it('allows manual data updates', async () => {
-      mockFetchFunction.mockResolvedValue({ count: 1 })
-
-      const { result } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(result.current.data).toEqual({ count: 1 })
-      })
-
-      act(() => {
-        result.current.setData({ count: 999 })
-      })
-
-      expect(result.current.data).toEqual({ count: 999 })
-    })
+  it('slows down after a minute without activity, when asked to', async () => {
+    const { refresh } = start({ idleEveryMs: 10 * MINUTE }, 45000)
+    await wait(45000)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    await wait(20000) // the minute is up
+    await wait(5 * MINUTE)
+    expect(refresh).toHaveBeenCalledTimes(1)
   })
 
-  describe('Cleanup', () => {
-    it('clears interval on unmount', async () => {
-      mockFetchFunction.mockResolvedValue({ data: 'test' })
-
-      const { unmount } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-      })
-
-      unmount()
-
-      // Advance timer after unmount
-      act(() => {
-        jest.advanceTimersByTime(5000)
-      })
-
-      // Should not call fetch after unmount
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-    })
-
-    it('removes visibility event listener on unmount', () => {
-      const removeEventListenerSpy = jest.spyOn(document, 'removeEventListener')
-
-      const { unmount } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      unmount()
-
-      expect(removeEventListenerSpy).toHaveBeenCalledWith(
-        'visibilitychange',
-        expect.any(Function)
-      )
-
-      removeEventListenerSpy.mockRestore()
-    })
-
-    it('does not update state after unmount', async () => {
-      let resolveFetch
-      mockFetchFunction.mockImplementation(
-        () => new Promise(resolve => { resolveFetch = resolve })
-      )
-
-      const { result, unmount } = renderHook(() => usePolling(mockFetchFunction, 5000))
-
-      expect(result.current.loading).toBe(true)
-
-      unmount()
-
-      // Resolve fetch after unmount
-      act(() => {
-        resolveFetch({ data: 'late' })
-      })
-
-      // Should not cause state update warnings
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-      })
-    })
+  it('calls the function from the latest render', async () => {
+    const [old, latest] = [jest.fn(), jest.fn()]
+    const { rerender } = renderHook(({ refresh }) => usePolling(refresh, EVERY), { initialProps: { refresh: old } })
+    rerender({ refresh: latest })
+    await wait(EVERY)
+    expect(old).not.toHaveBeenCalled()
+    expect(latest).toHaveBeenCalledTimes(1)
   })
 
-  describe('Custom poll intervals', () => {
-    it('uses custom poll interval', async () => {
-      mockFetchFunction.mockResolvedValue({ data: 'test' })
-
-      const { result } = renderHook(() => usePolling(mockFetchFunction, 10000)) // 10 seconds
-
-      // Wait for initial fetch to complete
-      await waitFor(() => {
-        expect(result.current.loading).toBe(false)
-      })
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-
-      // Advance by 5 seconds - should NOT poll yet
-      await act(async () => {
-        jest.advanceTimersByTime(5000)
-      })
-      expect(mockFetchFunction).toHaveBeenCalledTimes(1)
-
-      // Advance by another 5 seconds - NOW should poll
-      await act(async () => {
-        jest.advanceTimersByTime(5000)
-      })
-
-      await waitFor(() => {
-        expect(mockFetchFunction).toHaveBeenCalledTimes(2)
-      })
-    })
+  it('stops for good when the component goes away', async () => {
+    const { refresh, unmount } = start()
+    unmount()
+    await wait(EVERY)
+    expect(refresh).not.toHaveBeenCalled()
   })
+})
+
+// A timer of its own is how a component comes to poll in hidden tabs (#4587)
+it('nothing else runs a timer that repeats, except the borg countdown and autosave', () => {
+  const root = path.join(__dirname, '..')
+  const found = fs.readdirSync(root, { recursive: true })
+    .filter((file) => file.endsWith('.js') && !file.endsWith('.test.js'))
+    .filter((file) => /setInterval\(/.test(fs.readFileSync(path.join(root, file), 'utf8')))
+  expect(found.sort()).toEqual([
+    'components/Documents/EditorBeta.js',
+    'components/Nodelets/Chatterbox.js',
+    'hooks/useActivityDetection.js',
+    'hooks/usePolling.js',
+  ])
 })

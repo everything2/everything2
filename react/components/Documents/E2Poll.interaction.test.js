@@ -4,11 +4,12 @@ import E2Poll from './E2Poll'
 
 // E2Poll's own responsibility is the vote/delete-vote handlers it passes down to PollDisplay:
 // POST /api/poll/vote (updating results in place on success) and POST /api/poll/delete_vote
-// (admin, reload on success). Mock PollDisplay to surface those callbacks + the current
+// (admin, likewise). Mock PollDisplay to surface those callbacks + the current
 // totalvotes, so we unit-test E2Poll's logic without PollDisplay's rendering (covered by its
 // own test). The existing E2Poll.test.js keeps exercising the real child.
 jest.mock('../Poll/PollDisplay', () => (props) => (
-  <div data-testid="poll" data-totalvotes={String(props.poll.totalvotes)}>
+  <div data-testid="poll" data-totalvotes={String(props.poll.totalvotes)}
+    data-results={JSON.stringify(props.poll.results)} data-uservote={String(props.poll.user_vote)}>
     <button onClick={() => props.onVote(props.poll.poll_id, 1)}>vote</button>
     <button onClick={() => props.onDeleteVote(props.poll.poll_id, 7)}>delvote</button>
   </div>
@@ -60,25 +61,19 @@ describe('E2Poll voting interaction', () => {
     await waitFor(() => expect(screen.getByText('Poll is closed')).toBeInTheDocument())
   })
 
-  it('deletes a vote (admin) and reloads on success', async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-    const orig = window.location
-    Object.defineProperty(window, 'location', {
-      value: { ...orig, reload: jest.fn() },
-      writable: true,
-      configurable: true,
+  it('deletes a vote (admin) and shows the tally without it', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, new_total: 4, e2poll_results: [3, 1] }),
     })
-    try {
-      render(<E2Poll data={baseData} user={{ admin: true }} />)
-      fireEvent.click(screen.getByRole('button', { name: 'delvote' }))
-      await waitFor(() =>
-        expect(global.fetch).toHaveBeenCalledWith('/api/poll/delete_vote', expect.objectContaining({ method: 'POST' }))
-      )
-      const body = JSON.parse(global.fetch.mock.calls[0][1].body)
-      expect(body).toEqual({ poll_id: 42, voter_user: 7 })
-      await waitFor(() => expect(window.location.reload).toHaveBeenCalled())
-    } finally {
-      Object.defineProperty(window, 'location', { value: orig, writable: true, configurable: true })
-    }
+    const voted = { ...baseData, poll: { ...baseData.poll, user_vote: 1 } }
+    render(<E2Poll data={voted} user={{ admin: true }} />)
+    expect(screen.getByTestId('poll')).toHaveAttribute('data-uservote', '1')
+    fireEvent.click(screen.getByRole('button', { name: 'delvote' }))
+    await waitFor(() => expect(screen.getByTestId('poll')).toHaveAttribute('data-totalvotes', '4'))
+    expect(screen.getByTestId('poll')).toHaveAttribute('data-results', '[3,1]')
+    expect(screen.getByTestId('poll')).toHaveAttribute('data-uservote', 'null')
+    expect(global.fetch).toHaveBeenCalledWith('/api/poll/delete_vote', expect.objectContaining({ method: 'POST' }))
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ poll_id: 42, voter_user: 7 })
   })
 })

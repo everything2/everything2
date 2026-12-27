@@ -43,6 +43,7 @@ const NoteletEditor = ({ data, e2 }) => {
   const [submitting, setSubmitting] = useState(false)
   const [successMessage, setSuccessMessage] = useState(success_message)
   const [errorMsg, setErrorMsg] = useState(error)
+  const [tooLong, setTooLong] = useState('')
 
   // Show warning if script tags were stripped
   const hadScriptTags = initialNoteletRaw !== stripScriptTags(initialNoteletRaw)
@@ -221,13 +222,16 @@ const NoteletEditor = ({ data, e2 }) => {
                 // One that is already too long can still be cut down, a bit at a time
                 if (newValue.length <= MAX_RAW || newValue.length < noteletRaw.length) {
                   setNoteletRaw(newValue);
+                  setTooLong('');
                 } else {
-                  alert(`You can only have up to ${MAX_RAW} characters in this notelet. You currently have ${newValue.length}. Anything typed past this point will be irretrievably removed.`);
+                  setTooLong(`You can only have up to ${MAX_RAW} characters in this notelet. You currently have ${newValue.length}. Anything typed past this point will be irretrievably removed.`);
                 }
               }}
               className="notelet-editor__textarea"
               maxLength={32768}
             />
+
+            {tooLong && <p className="inline-error" role="alert">{tooLong}</p>}
 
             <div className="notelet-editor__char-counter">
               {currentLength} / 32768 characters (first {max_length} will be used)

@@ -1,5 +1,5 @@
 import React from 'react'
-import Modal from 'react-modal'
+import Modal from './Modal'
 
 /**
  * ConfirmActionModal - Reusable confirmation dialog for destructive actions
@@ -47,11 +47,10 @@ const ConfirmActionModal = ({
   return (
     <Modal
       isOpen={isOpen}
-      onRequestClose={onClose}
-      style={modalStyles}
-      contentLabel={title}
+      onClose={onClose}
+      label={title}
       className="modal-compact modal-compact--centered"
-      overlayClassName="nodelet-modal-overlay"
+      busy={isSubmitting}
     >
       <div className="modal-compact__content">
         <h3 className="modal-compact__title">{title}</h3>
@@ -77,32 +76,6 @@ const ConfirmActionModal = ({
       </div>
     </Modal>
   )
-}
-
-// react-modal requires style objects for positioning, but we use CSS classes for everything else.
-//
-// `position: absolute` MUST be set here. Per react-modal's source (when a
-// `className` prop is given, the default content styles are discarded), so
-// without this the modal computes to `position: static` and falls into the
-// flex overlay's normal flow, after which the `transform: translate(-50%)`
-// shifts it off-screen. Symptom was the modal rendering with its left edge
-// at roughly -50px on mobile while looking fine on desktop — a flex-layout
-// + transform interaction. See #4139 / Star Trek #9: Triangle vote modal.
-const modalStyles = {
-  overlay: {
-    // Let CSS class handle styling via overlayClassName
-  },
-  content: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    right: 'auto',
-    bottom: 'auto',
-    marginRight: '-50%',
-    transform: 'translate(-50%, -50%)',
-    padding: 0,
-    border: 'none'
-  }
 }
 
 export default ConfirmActionModal

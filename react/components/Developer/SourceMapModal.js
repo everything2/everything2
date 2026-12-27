@@ -1,5 +1,5 @@
 import React from 'react'
-import Modal from 'react-modal'
+import Modal from '../Modal'
 import SourceMapDisplay from './SourceMapDisplay'
 
 /**
@@ -12,11 +12,9 @@ const SourceMapModal = ({ isOpen, onClose, sourceMap, nodeTitle }) => {
   return (
     <Modal
       isOpen={isOpen}
-      onRequestClose={onClose}
-      ariaHideApp={false}
-      contentLabel="Source Map"
+      onClose={onClose}
+      label="Source Map"
       className="modal-compact modal-compact--wide"
-      overlayClassName="nodelet-modal-overlay"
     >
       <div className="modal-compact__content">
         <SourceMapDisplay
@@ -40,9 +38,5 @@ const SourceMapModal = ({ isOpen, onClose, sourceMap, nodeTitle }) => {
     </Modal>
   )
 }
-
-// Centering is handled by the flex overlay (.nodelet-modal-overlay); no inline
-// positioning needed. The old absolute-centering (top/left/transform) fought the
-// flex centering and pushed the modal off the top of the screen.
 
 export default SourceMapModal

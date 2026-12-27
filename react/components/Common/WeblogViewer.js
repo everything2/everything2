@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import Modal from '../Modal'
 import { formatDateTime } from '../../utils/dateFormat'
 
 const formatDate = (timestamp) => formatDateTime(timestamp) ?? 'unknown'
@@ -195,30 +196,32 @@ const WeblogViewer = ({
 
       {/* Confirmation Modal */}
       {confirmModal && (
-        <div className="weblog-viewer__modal-overlay" onClick={handleCancelUnlink}>
-          <div className="weblog-viewer__modal" onClick={e => e.stopPropagation()}>
-            <h3 className="weblog-viewer__modal-title">Confirm Unlink</h3>
-            <p className="weblog-viewer__modal-text">
-              Are you sure you want to unlink{' '}
-              <span className="weblog-viewer__modal-node-title">{confirmModal.title}</span>{' '}
-              from this group?
-            </p>
-            <div className="weblog-viewer__modal-buttons">
-              <button
-                className="weblog-viewer__modal-cancel-btn"
-                onClick={handleCancelUnlink}
-              >
-                Cancel
-              </button>
-              <button
-                className="weblog-viewer__modal-confirm-btn"
-                onClick={handleConfirmUnlink}
-              >
-                Unlink
-              </button>
-            </div>
+        <Modal
+          onClose={handleCancelUnlink}
+          label="Confirm Unlink"
+          className="weblog-viewer__modal"
+        >
+          <h3 className="weblog-viewer__modal-title">Confirm Unlink</h3>
+          <p className="weblog-viewer__modal-text">
+            Are you sure you want to unlink{' '}
+            <span className="weblog-viewer__modal-node-title">{confirmModal.title}</span>{' '}
+            from this group?
+          </p>
+          <div className="weblog-viewer__modal-buttons">
+            <button
+              className="weblog-viewer__modal-cancel-btn"
+              onClick={handleCancelUnlink}
+            >
+              Cancel
+            </button>
+            <button
+              className="weblog-viewer__modal-confirm-btn"
+              onClick={handleConfirmUnlink}
+            >
+              Unlink
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

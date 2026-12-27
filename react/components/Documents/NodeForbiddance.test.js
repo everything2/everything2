@@ -1,25 +1,24 @@
 import React from 'react'
-import { render, fireEvent, waitFor } from '@testing-library/react'
+import { render, fireEvent } from '@testing-library/react'
 import { mockApi } from '../../test-utils'
 import NodeForbiddance from './NodeForbiddance'
 
 const victim = { user_id: 7, user_title: 'victim', forbidder_id: 9, forbidder_title: 'forbidder', reason: '' }
 
 describe('NodeForbiddance', () => {
-  const reload = jest.fn()
-  const saved = window.location
-  beforeEach(() => { reload.mockClear(); delete window.location; window.location = { reload } })
-  afterEach(() => { window.location = saved; delete global.fetch })
+  afterEach(() => { delete global.fetch })
 
-  const show = async (forbidden_users = [victim], answer = { success: 1 }) => {
+  // later: who is forbidden when the list is asked for again
+  const show = async (forbidden_users = [victim], answer = { success: 1 }, later = forbidden_users) => {
+    const lists = [forbidden_users, later]
     const fetch = mockApi({
-      '/api/nodeforbiddance': { success: 1, forbidden_users },
+      '/api/nodeforbiddance': () => ({ success: 1, forbidden_users: lists.shift() }),
       '/api/nodeforbiddance/forbid': answer,
       '/api/nodeforbiddance/unforbid': answer
     })
     const view = render(<NodeForbiddance />)
     await view.findByText('Currently Forbidden Users')
-    return { ...view, posts: () => fetch.mock.calls.slice(1).map(([url, { body }]) => [url, JSON.parse(body)]) }
+    return { ...view, posts: () => fetch.mock.calls.filter(([, { method }]) => method === 'POST').map(([url, { body }]) => [url, JSON.parse(body)]) }
   }
 
   it('lists who is forbidden, by whom and why, with the links in the reason', async () => {
@@ -42,29 +41,31 @@ describe('NodeForbiddance', () => {
     expect(queryByRole('button')).toBeNull()
   })
 
-  // Forbid and unforbid are API calls, then a reload (#4408)
-  it('forbids, and reloads', async () => {
-    const { getByPlaceholderText, getByRole, posts } = await show()
+  // Forbid and unforbid are API calls, then the list is asked for again (#4408)
+  it('forbids, shows the new list and clears the form', async () => {
+    const { getByPlaceholderText, getByRole, findByText, posts } = await show([victim], undefined, [victim, { ...victim, user_id: 8, user_title: 'baduser' }])
     fireEvent.change(getByPlaceholderText('Username'), { target: { value: 'baduser' } })
     fireEvent.change(getByPlaceholderText('Reason for forbiddance'), { target: { value: 'spamming' } })
     fireEvent.click(getByRole('button', { name: /forbid user/i }))
-    await waitFor(() => expect(reload).toHaveBeenCalled())
+    expect(await findByText('baduser')).toBeInTheDocument()
+    expect(getByPlaceholderText('Username')).toHaveValue('')
+    expect(getByPlaceholderText('Reason for forbiddance')).toHaveValue('')
     expect(posts()).toEqual([['/api/nodeforbiddance/forbid', { user: 'baduser', reason: 'spamming' }]])
   })
 
-  it('unforbids, and reloads', async () => {
-    const { getByRole, posts } = await show()
+  it('unforbids, and shows the new list', async () => {
+    const { getByRole, findByText, posts } = await show([victim], undefined, [])
     fireEvent.click(getByRole('button', { name: /unforbid/i }))
-    await waitFor(() => expect(reload).toHaveBeenCalled())
+    expect(await findByText('No users are currently forbidden.')).toBeInTheDocument()
     expect(posts()).toEqual([['/api/nodeforbiddance/unforbid', { user_id: 7 }]])
   })
 
-  it('shows an error and does not reload when the API rejects', async () => {
+  it('shows an error and keeps the form when the API rejects', async () => {
     const { getByPlaceholderText, getByRole, findByText } = await show([victim], { success: 0, error: 'User not found: x' })
     fireEvent.change(getByPlaceholderText('Username'), { target: { value: 'x' } })
     fireEvent.click(getByRole('button', { name: /forbid user/i }))
     expect(await findByText('User not found: x')).toBeInTheDocument()
-    expect(reload).not.toHaveBeenCalled()
+    expect(getByPlaceholderText('Username')).toHaveValue('x')
   })
 
   it('requires a username before forbidding (no request)', async () => {

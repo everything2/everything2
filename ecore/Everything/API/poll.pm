@@ -173,7 +173,8 @@ sub delete_vote
     message => "Deleted $deleted_count vote(s)",
     deleted_count => $deleted_count,
     poll_id => $poll->{node_id},
-    new_total => $total_votes
+    new_total => $total_votes,
+    e2poll_results => [ map { int($_) } split(',', $poll->{e2poll_results} // '') ]
   }];
 }
 

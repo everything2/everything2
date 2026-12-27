@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import CategoryEdit from './CategoryEdit'
+import { answerDialog } from '../../test-utils'
 
 // CategoryEdit's category-specific mutations: member removal (/api/category/remove_member) and
 // the meta/settings save (/api/category/update_meta). The doctext save (/api/category/update) is
@@ -34,17 +35,58 @@ describe('CategoryEdit interaction', () => {
   })
 
   it('removes a member (after confirm) via /api/category/remove_member', async () => {
-    jest.spyOn(window, 'confirm').mockReturnValue(true)
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
     render(<CategoryEdit data={makeData()} />)
-    fireEvent.click(screen.getByRole('button', { name: /remove from category/i }))
+    const remove = () => fireEvent.click(document.querySelector('.category-edit__member-remove'))
+    remove()
+    expect(screen.getByRole('dialog')).toHaveTextContent('Remove "a sub-node" from this category?')
+    answerDialog('Cancel')
+    expect(global.fetch).not.toHaveBeenCalled()
 
+    remove()
+    answerDialog('Remove')
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith('/api/category/remove_member', expect.objectContaining({ method: 'POST' }))
     )
     expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ node_id: 950, member_id: 11 })
     // removed from the list
     await waitFor(() => expect(screen.queryByText('a sub-node')).toBeNull())
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('says why a member could not be removed, and keeps it', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0, error: 'Not yours to edit' }) })
+    render(<CategoryEdit data={makeData()} />)
+    fireEvent.click(document.querySelector('.category-edit__member-remove'))
+    answerDialog('Remove')
+    expect(await screen.findByText('Not yours to edit')).toBeInTheDocument()
+    expect(screen.getByText('a sub-node')).toBeInTheDocument()
+  })
+
+  describe('Cancel', () => {
+    const cancel = () => fireEvent.click(document.querySelector('.category-edit__cancel-btn'))
+    beforeEach(() => { window.location = { href: 'here' } })
+
+    it('leaves straight away when nothing changed', () => {
+      render(<CategoryEdit data={makeData()} />)
+      cancel()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(window.location.href).toBe('/node/950')
+    })
+
+    it('asks first when something did, and keeps the edits unless told to discard them', () => {
+      render(<CategoryEdit data={makeData()} />)
+      fireEvent.change(screen.getByDisplayValue('My Category'), { target: { value: 'Half a tit' } })
+      cancel()
+      expect(screen.getByRole('dialog')).toHaveTextContent('You have unsaved changes. Are you sure you want to cancel?')
+      answerDialog('Keep Editing')
+      expect(window.location.href).toBe('here')
+      expect(screen.getByDisplayValue('Half a tit')).toBeInTheDocument()
+
+      cancel()
+      answerDialog('Discard Changes')
+      expect(window.location.href).toBe('/node/950')
+    })
   })
 
   it('saves category meta via /api/category/update_meta (public -> author_user is the guest id)', async () => {

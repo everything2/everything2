@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import Registry from './Registry'
+import { answerDialog } from '../../test-utils'
 
 // Registry drives three mutations against /api/registrations/:id/action/{submit,delete,admin_delete}.
 // These lock the endpoint + payload for each, plus the guest gate.
@@ -43,18 +44,33 @@ describe('Registry interaction', () => {
   })
 
   it('removes the user\'s own entry (after confirm) via /action/delete', async () => {
-    jest.spyOn(window, 'confirm').mockReturnValue(true)
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, entries: [], message: 'Removed' }) })
     render(<Registry data={makeData({ user_entry: { data: 'mine', in_user_profile: false } })} />)
     fireEvent.click(screen.getByRole('button', { name: /remove my entry/i }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Are you sure you want to remove your entry?')
+    answerDialog('Cancel')
+    expect(global.fetch).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: /remove my entry/i }))
+    answerDialog('Remove')
 
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith('/api/registrations/900/action/delete', expect.objectContaining({ method: 'POST' }))
     )
+    expect(await screen.findByText('Removed')).toBeInTheDocument()
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('says why an entry could not be removed', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0, error: 'You have no entry here' }) })
+    render(<Registry data={makeData({ user_entry: { data: 'mine', in_user_profile: false } })} />)
+    fireEvent.click(screen.getByRole('button', { name: /remove my entry/i }))
+    answerDialog('Remove')
+    expect(await screen.findByText('You have no entry here')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /remove my entry/i })).toBeEnabled()
   })
 
   it('lets an admin delete another entry (after confirm) via /action/admin_delete', async () => {
-    jest.spyOn(window, 'confirm').mockReturnValue(true)
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, entries: [], message: 'Deleted' }) })
     render(
       <Registry
@@ -62,6 +78,12 @@ describe('Registry interaction', () => {
       />
     )
     fireEvent.click(screen.getByRole('button', { name: /delete entry for alice/i }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Are you sure you want to delete the entry for alice?')
+    answerDialog('Cancel')
+    expect(global.fetch).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: /delete entry for alice/i }))
+    answerDialog('Delete')
 
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith('/api/registrations/900/action/admin_delete', expect.objectContaining({ method: 'POST' }))

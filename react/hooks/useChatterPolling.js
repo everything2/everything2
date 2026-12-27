@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
-import { useActivityDetection } from './useActivityDetection'
+import { usePolling } from './usePolling'
+import { useLatestRequest } from './useLatestRequest'
 
 /**
  * Hook to poll the chatter API for new messages
- * Uses activity detection to adjust polling rate and pause when inactive
+ * less often when the user is idle, and not when nobody is looking (usePolling)
  *
  * @param {number} activeIntervalMs - Milliseconds between polls when user is active (default: 45000)
  * @param {number} idleIntervalMs - Milliseconds between polls when user is idle (default: 120000)
@@ -16,14 +17,11 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
   const [chatter, setChatter] = useState(initialChatter || [])
   const [loading, setLoading] = useState(!initialChatter)
   const [error, setError] = useState(null)
-  const { isActive, isRecentlyActive, isTabVisible } = useActivityDetection(10)
   const lastTimestamp = useRef(null)
-  const pollInterval = useRef(null)
-  const missedUpdate = useRef(false)
   const previousRoom = useRef(currentRoom)
   // Where the user is now. Callers can hold on to an older refresh() across a room change.
   const room = useRef(currentRoom)
-  const latestRequest = useRef(0)
+  const begin = useLatestRequest()
 
   // Before the other effects, which fetch
   useEffect(() => { room.current = currentRoom }, [currentRoom])
@@ -38,8 +36,7 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
   const fetchChatter = async (isInitial = false) => {
     // Only the latest request counts. An answer that arrives after a newer request was made may be
     // for the room just left, and the newer one asks for all it has anyway.
-    const request = ++latestRequest.current
-    const isLatest = () => request === latestRequest.current
+    const isLatest = begin()
     // Without a time to ask from, it's everything
     const full = isInitial || !lastTimestamp.current
 
@@ -120,65 +117,7 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
     }
   }, [])
 
-  // Focus refresh: immediately refresh when page becomes visible
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (!document.hidden && isActive) {
-        // Page just became visible and user is active - refresh immediately
-        fetchChatter(false)
-      }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [isActive, currentRoom])
-
-  // Polling effect
-  useEffect(() => {
-    // Only poll if:
-    // 1. User is active (not idle for 10+ minutes)
-    // 2. This is the active tab (page is in focus)
-    // 3. Not currently loading
-    // 4. Nodelet is expanded (not collapsed)
-    const shouldPoll = isActive && isTabVisible && !loading && nodeletIsOpen
-
-    if (shouldPoll) {
-      // Use active interval (45s) if recently active, idle interval (2m) otherwise
-      const currentInterval = isRecentlyActive ? activeIntervalMs : idleIntervalMs
-
-      pollInterval.current = setInterval(() => {
-        fetchChatter(false)
-      }, currentInterval)
-    } else {
-      // If we're not polling because nodelet is collapsed, mark that we missed updates
-      if (isActive && isTabVisible && !loading && !nodeletIsOpen) {
-        missedUpdate.current = true
-      }
-
-      if (pollInterval.current) {
-        clearInterval(pollInterval.current)
-        pollInterval.current = null
-      }
-    }
-
-    return () => {
-      if (pollInterval.current) {
-        clearInterval(pollInterval.current)
-        pollInterval.current = null
-      }
-    }
-  }, [isActive, isRecentlyActive, isTabVisible, loading, nodeletIsOpen, activeIntervalMs, idleIntervalMs, currentRoom])
-
-  // Uncollapse detection: refresh immediately when nodelet is uncollapsed after missing updates
-  useEffect(() => {
-    if (nodeletIsOpen && missedUpdate.current) {
-      missedUpdate.current = false
-      fetchChatter(false)
-    }
-  }, [nodeletIsOpen])
+  usePolling(() => fetchChatter(false), activeIntervalMs, { idleEveryMs: idleIntervalMs, isOpen: nodeletIsOpen })
 
   // Room change detection: refresh immediately when user changes rooms
   useEffect(() => {

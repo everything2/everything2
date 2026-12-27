@@ -61,6 +61,16 @@ describe('useOtherUsersPolling', () => {
     expect(global.fetch).not.toHaveBeenCalled()
   })
 
+  it("doesn't undo a change with a poll that was already on its way", async () => {
+    let answer
+    global.fetch = jest.fn(() => new Promise((resolve) => { answer = resolve }))
+    const { result } = start()
+    await wait(MINUTE)
+    act(() => result.current.setOtherUsersData(room(7)))
+    await act(async () => answer({ ok: true, json: async () => room(0) }))
+    expect(result.current.otherUsersData).toEqual(room(7))
+  })
+
   it('keeps the last list when a request fails, and says so', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {})
     global.fetch = jest.fn(async () => ({ ok: false, status: 500, statusText: 'Oops' }))

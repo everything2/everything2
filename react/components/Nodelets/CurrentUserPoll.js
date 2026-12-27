@@ -2,12 +2,14 @@ import React from 'react'
 import NodeletContainer from '../NodeletContainer'
 import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
+import ConfirmActionModal from '../ConfirmActionModal'
 
 const CurrentUserPoll = (props) => {
   const [selectedOption, setSelectedOption] = React.useState(null)
   const [pollData, setPollData] = React.useState(props.currentPoll)
   const [isVoting, setIsVoting] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
+  const [confirmDelete, setConfirmDelete] = React.useState(false)
   const [voteError, setVoteError] = React.useState(null)
 
   // Update local poll data when props change
@@ -78,7 +80,6 @@ const CurrentUserPoll = (props) => {
 
   const handleDeleteVote = async () => {
     if (!isAdmin || !hasVoted) return
-    if (!confirm('Delete your vote from this poll?')) return
 
     setIsDeleting(true)
     setVoteError(null)
@@ -257,12 +258,21 @@ const CurrentUserPoll = (props) => {
             {isAdmin && hasVoted && (
               <div className="poll-admin-actions">
                 <button
-                  onClick={handleDeleteVote}
+                  onClick={() => setConfirmDelete(true)}
                   disabled={isDeleting}
                   className="poll-delete-vote-btn"
                 >
                   {isDeleting ? 'Deleting...' : 'Delete my vote (admin)'}
                 </button>
+                <ConfirmActionModal
+                  isOpen={confirmDelete}
+                  onClose={() => setConfirmDelete(false)}
+                  onConfirm={handleDeleteVote}
+                  title="Delete Vote"
+                  message="Delete your vote from this poll?"
+                  confirmLabel="Delete"
+                  closeOnConfirm
+                />
               </div>
             )}
           </>

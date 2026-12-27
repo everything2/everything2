@@ -24,6 +24,7 @@ import { convertRawBracketsToEntities } from '../Editor/RawBracketExtension'
 import MenuBar from '../Editor/MenuBar'
 import PreviewContent from '../Editor/PreviewContent'
 import LinkNode from '../LinkNode'
+import ConfirmActionModal from '../ConfirmActionModal'
 import { FaFolder, FaSave, FaTimes, FaGripVertical, FaTrash, FaCheck, FaSpinner, FaEye } from 'react-icons/fa'
 import { fetchWithErrorReporting } from '../../utils/reportClientError'
 import '../Editor/E2Editor.css'
@@ -151,6 +152,8 @@ const CategoryEditForm = ({ data }) => {
   const [hasMemberChanges, setHasMemberChanges] = useState(false)
   const [isMemberSaving, setIsMemberSaving] = useState(false)
   const [memberSaveStatus, setMemberSaveStatus] = useState(null)
+  const [memberToRemove, setMemberToRemove] = useState(null)
+  const [confirmCancel, setConfirmCancel] = useState(false)
 
   // DnD sensors
   const sensors = useSensors(
@@ -257,14 +260,14 @@ const CategoryEditForm = ({ data }) => {
   }, [node_id, getCurrentContent])
 
   // Cancel editing
-  const handleCancel = useCallback(() => {
+  const leave = () => { window.location.href = `/node/${node_id}` }
+  const handleCancel = () => {
     if (hasChanges || hasMetaChanges || hasMemberChanges) {
-      if (!window.confirm('You have unsaved changes. Are you sure you want to cancel?')) {
-        return
-      }
+      setConfirmCancel(true)
+    } else {
+      leave()
     }
-    window.location.href = `/node/${node_id}`
-  }, [node_id, hasChanges, hasMetaChanges, hasMemberChanges])
+  }
 
   // Handle HTML textarea changes
   const handleHtmlChange = (e) => {
@@ -416,10 +419,6 @@ const CategoryEditForm = ({ data }) => {
   }
 
   const handleRemoveMember = async (member) => {
-    if (!window.confirm(`Remove "${member.title}" from this category?`)) {
-      return
-    }
-
     try {
       const response = await fetchWithErrorReporting('/api/category/remove_member', {
         method: 'POST',
@@ -613,7 +612,7 @@ const CategoryEditForm = ({ data }) => {
                 <SortableMemberItem
                   key={member.node_id}
                   member={member}
-                  onRemove={handleRemoveMember}
+                  onRemove={setMemberToRemove}
                 />
               ))}
             </SortableContext>
@@ -724,6 +723,26 @@ const CategoryEditForm = ({ data }) => {
           />
         )}
       </div>
+
+      <ConfirmActionModal
+        isOpen={memberToRemove !== null}
+        onClose={() => setMemberToRemove(null)}
+        onConfirm={() => handleRemoveMember(memberToRemove)}
+        title="Remove from Category"
+        message={`Remove "${memberToRemove?.title}" from this category?`}
+        confirmLabel="Remove"
+        closeOnConfirm
+      />
+      <ConfirmActionModal
+        isOpen={confirmCancel}
+        onClose={() => setConfirmCancel(false)}
+        onConfirm={leave}
+        title="Unsaved Changes"
+        message="You have unsaved changes. Are you sure you want to cancel?"
+        confirmLabel="Discard Changes"
+        cancelLabel="Keep Editing"
+        closeOnConfirm
+      />
 
       {/* Help text */}
       <div className="category-edit__help">

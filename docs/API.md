@@ -2915,7 +2915,8 @@ curl -X POST https://everything2.com/api/poll/vote \
   "message": "Deleted 1 vote(s)",
   "deleted_count": 1,
   "poll_id": 2205828,
-  "new_total": 20
+  "new_total": 20,
+  "e2poll_results": [12, 8]
 }
 ```
 
@@ -2925,6 +2926,7 @@ curl -X POST https://everything2.com/api/poll/vote \
 * **deleted_count** - Number of votes deleted
 * **poll_id** - Poll node ID
 * **new_total** - Updated total vote count after deletion
+* **e2poll_results** - Votes for each choice, after the deletion
 
 **Error Responses:**
 
@@ -4477,7 +4479,7 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 | `POST /api/e2node/:id/orderlock` | `{ unlock? }` — lock or unlock writeup order |
 | `POST /api/e2node/:id/title` | `{ new_title }` — retitle; fails if an e2node with that title exists |
 | `GET`/`POST /api/e2node/:id/lock` | GET (or POST without `action`) returns lock status; POST `{ action: "lock", reason }` or `{ action: "unlock" }` |
-| `POST /api/e2node/:id/reorder` | `{ writeup_ids: [...] }` (must list every writeup in the node), optionally `lock_order`; or `{ reset_to_default: 1 }` |
+| `POST /api/e2node/:id/reorder` | `{ writeup_ids: [...] }` (must list every writeup in the node), optionally `lock_order`; or `{ reset_to_default: 1 }`. Answers with the order saved, `writeup_ids` |
 | `GET`/`POST /api/e2node/:id/softlinks` | GET (or POST without `delete_ids`) lists softlinks; POST `{ delete_ids: [...] }` removes them |
 | `GET /api/e2node/:id/writeups` | **Anyone who can read the e2node** (not editor-only). `{ success: 1, group: [...] }`: every writeup, including the ones the viewer's settings (Pit of Abomination, `repThreshold`) leave out of the page payload, which sends only `hidden_count`. Used by the "N writeups hidden. show" line and the reorder panel |
 

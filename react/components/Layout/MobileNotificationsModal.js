@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { FaBell, FaTimes } from 'react-icons/fa'
 import ParseLinks from '../ParseLinks'
+import { usePolling } from '../../hooks/usePolling'
+import Modal from '../Modal'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 
 /**
  * MobileNotificationsModal - Mobile drawer for notifications
@@ -20,23 +23,16 @@ const MobileNotificationsModal = ({
   const [showSettings, setShowSettings] = useState(initialNotifications?.showSettings || false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  const pollInterval = useRef(null)
-  const isLoading = useRef(false) // a ref, so the polling timer always sees the current value
-
-  // Stop polling helper
-  const stopPolling = useCallback(() => {
-    if (pollInterval.current) {
-      clearInterval(pollInterval.current)
-      pollInterval.current = null
-    }
-  }, [])
+  const isLoading = useRef(false) // a ref, so two calls in a row see each other
 
   // Load notifications from API
+  const begin = useLatestRequest()
   const loadNotifications = useCallback(async () => {
     if (isLoading.current) return
 
     isLoading.current = true
     setLoading(true)
+    const isLatest = begin()
     try {
       const response = await fetch('/api/notifications/', {
         credentials: 'include',
@@ -48,6 +44,7 @@ const MobileNotificationsModal = ({
       }
 
       const data = await response.json()
+      if (!isLatest()) return
       const notificationList = data.notifications || []
       setNotifications(notificationList)
       setShowSettings(data.showSettings || false)
@@ -60,12 +57,11 @@ const MobileNotificationsModal = ({
     } catch (err) {
       console.error('Failed to load notifications:', err)
       setError(err.message)
-      stopPolling()
     } finally {
       isLoading.current = false
       setLoading(false)
     }
-  }, [onNotificationsUpdate, stopPolling])
+  }, [onNotificationsUpdate, begin])
 
   // Dismiss a notification
   const handleDismiss = async (notifiedId) => {
@@ -80,6 +76,7 @@ const MobileNotificationsModal = ({
       if (response.ok) {
         const data = await response.json()
         if (data.notifications) {
+          begin() // a poll already on its way may still have the one just dismissed
           setNotifications(data.notifications)
           // Notify parent of updated count
           if (onNotificationsUpdate) {
@@ -99,23 +96,11 @@ const MobileNotificationsModal = ({
     if (isOpen) {
       setError(null)
       loadNotifications()
-    } else {
-      stopPolling()
     }
-
-    return () => stopPolling()
   }, [isOpen])
 
-  // Set up polling when modal is open (every 2 minutes)
-  useEffect(() => {
-    if (isOpen && !error) {
-      pollInterval.current = setInterval(() => {
-        loadNotifications()
-      }, 120000)
-    }
-
-    return () => stopPolling()
-  }, [isOpen, error, stopPolling])
+  // Every 2 minutes; after a failed load, not until Retry works
+  usePolling(loadNotifications, 120000, { enabled: isOpen && !error })
 
   // Lock body scroll when modal is open
   useEffect(() => {
@@ -134,86 +119,89 @@ const MobileNotificationsModal = ({
   const hasNotifications = notifications.length > 0
 
   return (
-    <div className="mobile-modal-overlay" onClick={onClose}>
-      <div className="mobile-modal-drawer" onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
-        <div className="mobile-modal-header">
-          <div className="mobile-notifications-header-title">
-            <FaBell className="mobile-notifications-header-icon" />
-            <span>Notifications</span>
-            {hasNotifications && (
-              <span className="mobile-modal-badge">{notifications.length}</span>
-            )}
-          </div>
-          <button type="button" onClick={onClose} className="mobile-modal-close-btn">
-            <FaTimes />
-          </button>
-        </div>
-
-        {/* Content area */}
-        <div className="mobile-notifications-content">
-          {error ? (
-            <div className="mobile-modal-api-error">
-              <strong>Error loading notifications:</strong> {error}
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null)
-                  loadNotifications()
-                }}
-                className="mobile-modal-retry-btn"
-              >
-                Retry
-              </button>
-            </div>
-          ) : loading && notifications.length === 0 ? (
-            <div className="mobile-modal-loading">Loading notifications...</div>
-          ) : (
-            <>
-              {showSettings && (
-                <div className="mobile-notifications-settings-prompt">
-                  <strong>Configure notifications</strong>
-                  <p className="mobile-notifications-settings-text">
-                    You haven't configured any notifications yet. Tap settings below to get started.
-                  </p>
-                </div>
-              )}
-
-              {hasNotifications ? (
-                <ul className="mobile-notifications-list">
-                  {notifications.map((notification, index) => (
-                    <li key={notification.notified_id || index} className="mobile-notifications-list-item">
-                      <button
-                        type="button"
-                        onClick={() => handleDismiss(notification.notified_id)}
-                        className="mobile-notifications-dismiss-btn"
-                        title="Dismiss notification"
-                      >
-                        <FaTimes />
-                      </button>
-                      <div className="mobile-notifications-text">
-                        <ParseLinks text={notification.text} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="mobile-modal-empty">
-                  {showSettings ? 'Configure notifications to get started' : 'No new notifications'}
-                </div>
-              )}
-            </>
+    <Modal
+      onClose={onClose}
+      label="Notifications"
+      overlayClassName="modal-overlay--bottom"
+      className="mobile-modal-drawer"
+    >
+      {/* Header */}
+      <div className="mobile-modal-header">
+        <div className="mobile-notifications-header-title">
+          <FaBell className="mobile-notifications-header-icon" />
+          <span>Notifications</span>
+          {hasNotifications && (
+            <span className="mobile-modal-badge">{notifications.length}</span>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="mobile-modal-footer">
-          <a href="/title/Settings#notifications" className="mobile-modal-footer-link">
-            Notification settings
-          </a>
-        </div>
+        <button type="button" onClick={onClose} className="mobile-modal-close-btn">
+          <FaTimes />
+        </button>
       </div>
-    </div>
+
+      {/* Content area */}
+      <div className="mobile-notifications-content">
+        {error ? (
+          <div className="mobile-modal-api-error">
+            <strong>Error loading notifications:</strong> {error}
+            <button
+              type="button"
+              onClick={() => {
+                setError(null)
+                loadNotifications()
+              }}
+              className="mobile-modal-retry-btn"
+            >
+              Retry
+            </button>
+          </div>
+        ) : loading && notifications.length === 0 ? (
+          <div className="mobile-modal-loading">Loading notifications...</div>
+        ) : (
+          <>
+            {showSettings && (
+              <div className="mobile-notifications-settings-prompt">
+                <strong>Configure notifications</strong>
+                <p className="mobile-notifications-settings-text">
+                  You haven't configured any notifications yet. Tap settings below to get started.
+                </p>
+              </div>
+            )}
+
+            {hasNotifications ? (
+              <ul className="mobile-notifications-list">
+                {notifications.map((notification, index) => (
+                  <li key={notification.notified_id || index} className="mobile-notifications-list-item">
+                    <button
+                      type="button"
+                      onClick={() => handleDismiss(notification.notified_id)}
+                      className="mobile-notifications-dismiss-btn"
+                      title="Dismiss notification"
+                    >
+                      <FaTimes />
+                    </button>
+                    <div className="mobile-notifications-text">
+                      <ParseLinks text={notification.text} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mobile-modal-empty">
+                {showSettings ? 'Configure notifications to get started' : 'No new notifications'}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="mobile-modal-footer">
+        <a href="/title/Settings#notifications" className="mobile-modal-footer-link">
+          Notification settings
+        </a>
+      </div>
+    </Modal>
   )
 }
 

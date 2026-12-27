@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import ConfirmActionModal from '../ConfirmActionModal'
 
 /**
  * PollDisplay - Display an E2 poll with voting or results
@@ -17,6 +18,7 @@ import LinkNode from '../LinkNode'
 const PollDisplay = ({ poll, showStatus = false, isOwnPage = false, canEdit = false, onVote, onDeleteVote, isAdmin = false, userId = null }) => {
   const [voting, setVoting] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [selectedOption, setSelectedOption] = useState(null)
 
   const hasVoted = poll.user_vote !== null && poll.user_vote !== undefined
@@ -36,7 +38,6 @@ const PollDisplay = ({ poll, showStatus = false, isOwnPage = false, canEdit = fa
 
   const handleDeleteVote = async () => {
     if (!isAdmin || !hasVoted || deleting) return
-    if (!confirm('Delete your vote from this poll?')) return
 
     setDeleting(true)
     if (onDeleteVote) {
@@ -153,12 +154,21 @@ const PollDisplay = ({ poll, showStatus = false, isOwnPage = false, canEdit = fa
       {!!isAdmin && hasVoted && showResults && onDeleteVote && (
         <div className="poll-display__delete-vote">
           <button
-            onClick={handleDeleteVote}
+            onClick={() => setConfirmDelete(true)}
             disabled={deleting}
             className="poll-display__delete-btn"
           >
             {deleting ? 'Deleting...' : 'Delete my vote (admin)'}
           </button>
+          <ConfirmActionModal
+            isOpen={confirmDelete}
+            onClose={() => setConfirmDelete(false)}
+            onConfirm={handleDeleteVote}
+            title="Delete Vote"
+            message="Delete your vote from this poll?"
+            confirmLabel="Delete"
+            closeOnConfirm
+          />
         </div>
       )}
     </div>

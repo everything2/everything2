@@ -6,6 +6,7 @@ import { convertRawBracketsToEntities } from '../Editor/RawBracketExtension';
 import { renderE2Content, normalizeEditorHtml } from '../Editor/E2HtmlSanitizer';
 import MenuBar from '../Editor/MenuBar';
 import PreviewContent from '../Editor/PreviewContent';
+import Modal from '../Modal';
 import PublishModal from './PublishModal';
 import '../Editor/E2Editor.css';
 import { formatDateTime, formatShortDate } from '../../utils/dateFormat';
@@ -27,32 +28,37 @@ const SaveSpinner = () => (
 );
 
 // Delete Confirmation Modal Component
-const DeleteConfirmModal = ({ draft, onConfirm, onCancel, deleting }) => {
+const DeleteConfirmModal = ({ draft, onConfirm, onCancel, deleting, error }) => {
   return (
-    <div className="editor-beta-modal-overlay">
-      <div className="editor-beta-modal">
-        <h3 className="editor-beta-modal-title">Delete Draft?</h3>
-        <p className="editor-beta-modal-body">
-          Are you sure you want to delete "<strong>{draft.title}</strong>"? This action cannot be undone.
-        </p>
-        <div className="editor-beta-modal-actions">
-          <button
-            onClick={onCancel}
-            disabled={deleting}
-            className="editor-beta-modal-btn editor-beta-modal-btn--cancel"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={onConfirm}
-            disabled={deleting}
-            className="editor-beta-modal-btn editor-beta-modal-btn--danger"
-          >
-            {deleting ? 'Deleting...' : 'Delete'}
-          </button>
-        </div>
+    <Modal
+      onClose={onCancel}
+      label="Delete Draft?"
+      closeOnBackdrop={false}
+      busy={deleting}
+      className="editor-beta-modal"
+    >
+      <h3 className="editor-beta-modal-title">Delete Draft?</h3>
+      <p className="editor-beta-modal-body">
+        Are you sure you want to delete "<strong>{draft.title}</strong>"? This action cannot be undone.
+      </p>
+      {error && <p className="inline-error" role="alert">{error}</p>}
+      <div className="editor-beta-modal-actions">
+        <button
+          onClick={onCancel}
+          disabled={deleting}
+          className="editor-beta-modal-btn editor-beta-modal-btn--cancel"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={onConfirm}
+          disabled={deleting}
+          className="editor-beta-modal-btn editor-beta-modal-btn--danger"
+        >
+          {deleting ? 'Deleting...' : 'Delete'}
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 };
 
@@ -121,82 +127,86 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
   const formatDate = (dateStr) => formatDateTime(dateStr) ?? '';
 
   return (
-    <div className="editor-beta-modal-overlay">
-      <div className="editor-beta-modal editor-beta-modal--wide">
-        {/* Header */}
-        <div className="editor-beta-version-modal-header">
-          <h2 className="editor-beta-version-modal-title">Version History</h2>
-          <button
-            onClick={onClose}
-            className="editor-beta-modal-btn editor-beta-modal-btn--cancel"
-          >
-            Close
-          </button>
+    <Modal
+      onClose={onClose}
+      label="Version History"
+      closeOnBackdrop={false}
+      busy={restoring}
+      className="editor-beta-modal editor-beta-modal--wide"
+    >
+      {/* Header */}
+      <div className="editor-beta-version-modal-header">
+        <h2 className="editor-beta-version-modal-title">Version History</h2>
+        <button
+          onClick={onClose}
+          className="editor-beta-modal-btn editor-beta-modal-btn--cancel"
+        >
+          Close
+        </button>
+      </div>
+
+      {/* Content */}
+      <div className="editor-beta-version-modal-content">
+        {/* Version list */}
+        <div className="editor-beta-version-list">
+          {loading ? (
+            <p className="editor-beta-version-empty">Loading...</p>
+          ) : versions.length === 0 ? (
+            <p className="editor-beta-version-empty">
+              No previous versions yet. Version history is created when you save or autosave.
+            </p>
+          ) : (
+            versions.map((version) => (
+              <div
+                key={version.autosave_id}
+                onClick={() => loadVersionPreview(version)}
+                className={`editor-beta-version-item${selectedVersion?.autosave_id === version.autosave_id ? ' editor-beta-version-item--selected' : ''}`}
+              >
+                <div className="editor-beta-version-date">
+                  {formatDate(version.createtime)}
+                </div>
+                <div className="editor-beta-version-meta">
+                  <span className={`editor-beta-version-badge ${version.save_type === 'manual' ? 'editor-beta-version-badge--manual' : 'editor-beta-version-badge--auto'}`}>
+                    {version.save_type === 'manual' ? 'Saved' : 'Auto'}
+                  </span>
+                  <span className="editor-beta-version-size">
+                    {Math.round((version.content_length || 0) / 1024 * 10) / 10} KB
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
 
-        {/* Content */}
-        <div className="editor-beta-version-modal-content">
-          {/* Version list */}
-          <div className="editor-beta-version-list">
-            {loading ? (
-              <p className="editor-beta-version-empty">Loading...</p>
-            ) : versions.length === 0 ? (
-              <p className="editor-beta-version-empty">
-                No previous versions yet. Version history is created when you save or autosave.
-              </p>
-            ) : (
-              versions.map((version) => (
-                <div
-                  key={version.autosave_id}
-                  onClick={() => loadVersionPreview(version)}
-                  className={`editor-beta-version-item${selectedVersion?.autosave_id === version.autosave_id ? ' editor-beta-version-item--selected' : ''}`}
+        {/* Preview pane */}
+        <div className="editor-beta-version-preview">
+          {selectedVersion ? (
+            <>
+              <div className="editor-beta-version-preview-header">
+                <span className="editor-beta-version-preview-date">
+                  Preview of version from {formatDate(selectedVersion.createtime)}
+                </span>
+                <button
+                  onClick={handleRestore}
+                  disabled={restoring}
+                  className="editor-beta-modal-btn editor-beta-modal-btn--success"
                 >
-                  <div className="editor-beta-version-date">
-                    {formatDate(version.createtime)}
-                  </div>
-                  <div className="editor-beta-version-meta">
-                    <span className={`editor-beta-version-badge ${version.save_type === 'manual' ? 'editor-beta-version-badge--manual' : 'editor-beta-version-badge--auto'}`}>
-                      {version.save_type === 'manual' ? 'Saved' : 'Auto'}
-                    </span>
-                    <span className="editor-beta-version-size">
-                      {Math.round((version.content_length || 0) / 1024 * 10) / 10} KB
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          {/* Preview pane */}
-          <div className="editor-beta-version-preview">
-            {selectedVersion ? (
-              <>
-                <div className="editor-beta-version-preview-header">
-                  <span className="editor-beta-version-preview-date">
-                    Preview of version from {formatDate(selectedVersion.createtime)}
-                  </span>
-                  <button
-                    onClick={handleRestore}
-                    disabled={restoring}
-                    className="editor-beta-modal-btn editor-beta-modal-btn--success"
-                  >
-                    {restoring ? 'Restoring...' : 'Restore This Version'}
-                  </button>
-                </div>
-                <div
-                  className="editor-beta-version-preview-content"
-                  dangerouslySetInnerHTML={{ __html: previewContent }}
-                />
-              </>
-            ) : (
-              <p className="editor-beta-version-empty">
-                Select a version to preview
-              </p>
-            )}
-          </div>
+                  {restoring ? 'Restoring...' : 'Restore This Version'}
+                </button>
+              </div>
+              <div
+                className="editor-beta-version-preview-content"
+                dangerouslySetInnerHTML={{ __html: previewContent }}
+              />
+            </>
+          ) : (
+            <p className="editor-beta-version-empty">
+              Select a version to preview
+            </p>
+          )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 
@@ -271,6 +281,7 @@ const DraftEditor = ({ data, user }) => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [showPublishModal, setShowPublishModal] = useState(false);
   const [deleteModalDraft, setDeleteModalDraft] = useState(null);
+  const [deleteError, setDeleteError] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState(null);
@@ -636,6 +647,7 @@ const DraftEditor = ({ data, user }) => {
   // Delete a draft
   const deleteDraft = useCallback(async (draft) => {
     setDeleting(true);
+    setDeleteError(null);
     try {
       const response = await fetch(`/api/drafts/${draft.node_id}`, {
         method: 'DELETE',
@@ -656,16 +668,16 @@ const DraftEditor = ({ data, user }) => {
         if (searchResults) {
           setSearchResults(prev => prev.filter(d => d.node_id !== draft.node_id));
         }
+        setDeleteModalDraft(null);
       } else {
         console.error('Delete failed:', result.error);
-        alert('Failed to delete draft: ' + (result.error || 'Unknown error'));
+        setDeleteError('Failed to delete draft: ' + (result.error || 'Unknown error'));
       }
     } catch (err) {
       console.error('Delete failed:', err);
-      alert('Failed to delete draft. Please try again.');
+      setDeleteError('Failed to delete draft. Please try again.');
     }
     setDeleting(false);
-    setDeleteModalDraft(null);
   }, [selectedDraft, clearEditor, searchResults]);
 
   // Search drafts with debounce
@@ -767,8 +779,12 @@ const DraftEditor = ({ data, user }) => {
         <DeleteConfirmModal
           draft={deleteModalDraft}
           onConfirm={() => deleteDraft(deleteModalDraft)}
-          onCancel={() => setDeleteModalDraft(null)}
+          onCancel={() => {
+            setDeleteModalDraft(null);
+            setDeleteError(null);
+          }}
           deleting={deleting}
+          error={deleteError}
         />
       )}
 

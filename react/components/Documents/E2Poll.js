@@ -68,8 +68,12 @@ const E2Poll = ({ data, user }) => {
       const result = await response.json()
 
       if (result.success) {
-        // Refresh page to get accurate results
-        window.location.reload()
+        setPollData(prev => ({
+          ...prev,
+          totalvotes: result.new_total,
+          results: result.e2poll_results,
+          user_vote: null
+        }))
       } else {
         setError(result.error || 'Failed to delete vote')
       }

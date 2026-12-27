@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import E2NodeDisplay from './E2NodeDisplay'
 import { loadWriteupEditor } from './LazyWriteupEditor'
 
@@ -26,7 +26,8 @@ jest.mock('./InlineWriteupEditor', () => {
 
 // Mock E2NodeToolsModal
 jest.mock('./E2NodeToolsModal', () => {
-  return function MockE2NodeToolsModal() {
+  return function MockE2NodeToolsModal(props) {
+    global.toolsProps = props
     return null
   }
 })
@@ -447,6 +448,21 @@ describe('E2NodeDisplay hidden writeups', () => {
     window.location.hash = '#sunk'
     render(<E2NodeDisplay e2node={e2node} user={user} />)
     await waitFor(() => expect(shown()).toContain('Sunk (thing)'))
+  })
+})
+
+describe('a new writeup order', () => {
+  const group = [1, 2, 3].map((n) => ({ node_id: n, title: `Writeup ${n}`, author: { title: `author${n}` } }))
+  const e2node = { node_id: 9, title: 'Test E2Node', createdby: { title: 'creator' }, group, softlinks: [], orderlock_user: 0 }
+  const shown = () => screen.getAllByTestId('writeup').map((el) => el.textContent)
+
+  it('shows on the page, and when the tools are opened again', () => {
+    render(<E2NodeDisplay e2node={e2node} user={{ node_id: 5, editor: true }} />)
+    expect(shown()).toEqual(['Writeup 1', 'Writeup 2', 'Writeup 3'])
+    act(() => global.toolsProps.onReorder({ writeup_ids: [3, 1, 2], orderlock_user: 5 }))
+    expect(shown()).toEqual(['Writeup 3', 'Writeup 1', 'Writeup 2'])
+    expect(global.toolsProps.e2node.group.map((w) => w.node_id)).toEqual([3, 1, 2])
+    expect(global.toolsProps.e2node.orderlock_user).toBe(5)
   })
 })
 

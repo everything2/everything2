@@ -73,24 +73,22 @@ describe('UserEdit', () => {
     await waitFor(() => expect(screen.getByText(/email already in use/i)).toBeInTheDocument())
   })
 
-  it('uploads a selected image as multipart to /api/user/upload-image', async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, message: 'Image saved' }) })
-    const orig = window.location
-    Object.defineProperty(window, 'location', { value: { ...orig, reload: jest.fn() }, writable: true, configurable: true })
-    try {
-      const { container } = render(<UserEdit data={makeData()} />)
-      const file = new File(['x'], 'avatar.png', { type: 'image/png' })
-      fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [file] } })
-      fireEvent.click(screen.getByRole('button', { name: /upload image/i }))
+  it('uploads a selected image as multipart to /api/user/upload-image, and shows it', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, message: 'Image saved', imgsrc_url: 'https://pictures.example/me' }) })
+    const { container } = render(<UserEdit data={makeData()} />)
+    setField(container, 'realname', 'Not saved yet')
+    const file = new File(['x'], 'avatar.png', { type: 'image/png' })
+    fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: /upload image/i }))
 
-      await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/user/upload-image', expect.objectContaining({ method: 'POST' })))
-      const sentBody = global.fetch.mock.calls[0][1].body
-      expect(sentBody).toBeInstanceOf(FormData)
-      expect(sentBody.get('imgsrc_file')).toBe(file)
-      await waitFor(() => expect(window.location.reload).toHaveBeenCalled())
-    } finally {
-      Object.defineProperty(window, 'location', { value: orig, writable: true, configurable: true })
-    }
+    expect(await screen.findByText('✓ Image saved')).toBeInTheDocument()
+    expect(global.fetch).toHaveBeenCalledWith('/api/user/upload-image', expect.objectContaining({ method: 'POST' }))
+    const sentBody = global.fetch.mock.calls[0][1].body
+    expect(sentBody).toBeInstanceOf(FormData)
+    expect(sentBody.get('imgsrc_file')).toBe(file)
+    // The address can be the old picture's, so it is asked for afresh
+    expect(container.querySelector('img[src^="https://pictures.example/me?new="]')).toBeInTheDocument()
+    expect(container.querySelector('input[name="realname"]')).toHaveValue('Not saved yet')
   })
 
   it('rejects a non-image file client-side and does not upload', () => {

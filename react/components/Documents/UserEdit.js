@@ -132,6 +132,7 @@ const UserEditForm = ({ data }) => {
   const [selectedFile, setSelectedFile] = useState(null)
   const [uploadStatus, setUploadStatus] = useState(null)
   const [uploading, setUploading] = useState(false)
+  const [newImage, setNewImage] = useState(null) // Uploaded since the page was opened
   const [bookmarks, setBookmarks] = useState([])
   const [removedBookmarks, setRemovedBookmarks] = useState(new Set())
   const [savedBookmarkOrder, setSavedBookmarkOrder] = useState(null) // Track last saved order
@@ -255,7 +256,8 @@ const UserEditForm = ({ data }) => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [isDirty])
 
-  const { user, viewer, can_have_image } = data
+  const { viewer, can_have_image } = data
+  const user = newImage ? { ...data.user, ...newImage } : data.user
 
   // Determine if this is the user editing their own profile
   // Use == for comparison since viewer.node_id may be string while user.node_id is number
@@ -385,8 +387,9 @@ const UserEditForm = ({ data }) => {
       if (result.success) {
         setUploadStatus({ type: 'success', message: result.message })
         setSelectedFile(null)
-        // Reload the page to show the new image
-        window.location.reload()
+        // A new image can have the address of the old one, which the browser would show again
+        setNewImage({ imgsrc: 1, imgsrc_url: `${result.imgsrc_url}?new=${Date.now()}` })
+        setRemoveImage(false)
       } else {
         setUploadStatus({ type: 'error', message: result.error || 'Upload failed' })
       }

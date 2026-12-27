@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import NewsForNoders from './NewsForNoders'
 
 // #4543: fetch-driven. GET /api/news_for_noders on mount; older/newer nav refetches in place via
@@ -96,5 +96,29 @@ describe('NewsForNoders date', () => {
     const { container } = render(<NewsForNoders />)
     await waitFor(() => expect(container.querySelector('.news-for-noders__date')).not.toBeNull())
     expect(container.querySelector('.news-for-noders__date').textContent).toBe('Jan 2, 2026, 10:00 AM')
+  })
+})
+
+// Why a removal failed is shown in the window that asked for it (#4585)
+describe('NewsForNoders failed removal', () => {
+  afterEach(() => { delete global.fetch })
+
+  it.each([
+    ["the server's reason", async () => ({ success: 0, error: 'Not your weblog' }), 'Failed to remove entry: Not your weblog'],
+    ['a network failure', async () => { throw new Error('offline') }, 'Failed to remove entry: offline'],
+  ])('shows %s, keeps the entry and forgets it on Cancel', async (_, answer, text) => {
+    global.fetch = jest.fn(async (url, o) => ({
+      ok: true,
+      json: () => (o?.method === 'DELETE' ? answer() : Promise.resolve({ success: 1, weblog_id: 77, can_remove: 1, entries: [{ node_id: 42, title: 'Big News', author: 'root', linkedtime: '2026-01-02 10:00:00', content: '' }] })),
+    }))
+    render(<NewsForNoders />)
+    fireEvent.click(await screen.findByTitle('Remove from weblog'))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('Big News')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTitle('Remove from weblog'))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

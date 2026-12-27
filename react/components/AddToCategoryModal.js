@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { FaFolderPlus } from 'react-icons/fa'
+import Modal from './Modal'
 
 /**
  * AddToCategoryModal - Modal for adding a node to a category
@@ -66,12 +67,6 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
 
   if (!isOpen) return null
 
-  const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) {
-      onClose()
-    }
-  }
-
   const handleAddToCategory = async () => {
     if (!selectedCategory) {
       setActionStatus({ type: 'error', message: 'Please select a category' })
@@ -120,84 +115,86 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
   const isEditor = !!(user?.is_editor || user?.editor)
 
   return (
-    <div className="nodelet-modal-overlay" onClick={handleBackdropClick}>
-      <div className="modal-compact">
-        <div className="modal-compact__header">
-          <h3 className="modal-compact__title">Add to Category</h3>
-          <button onClick={onClose} className="modal-compact__close">&times;</button>
-        </div>
-
-        <div className="modal-compact__content">
-          {/* Status message */}
-          {actionStatus && (
-            <div className={`modal-compact__status modal-compact__status--${actionStatus.type}`}>
-              {actionStatus.message}
-            </div>
-          )}
-
-          {isLoading ? (
-            <p className="modal-compact__help">Loading categories...</p>
-          ) : !hasCategories ? (
-            <p className="modal-compact__help">
-              No categories available. This {nodeType || 'item'} may already be in all available categories.
-            </p>
-          ) : (
-            <>
-              <p className="mb-3 modal-compact__intro">
-                Add <strong>{nodeTitle}</strong> to a category:
-              </p>
-
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="modal-compact__select"
-                disabled={isAdding}
-              >
-                <option value="">Select a category...</option>
-
-                {categories.your.length > 0 && (
-                  <optgroup label="Your Categories">
-                    {categories.your.map((cat) => (
-                      <option key={cat.node_id} value={cat.node_id}>
-                        {cat.title}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-
-                {categories.public.length > 0 && (
-                  <optgroup label="Public Categories">
-                    {categories.public.map((cat) => (
-                      <option key={cat.node_id} value={cat.node_id}>
-                        {cat.title}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-
-                {isEditor && categories.other.length > 0 && (
-                  <optgroup label="Other Categories (Editors)">
-                    {categories.other.map((cat) => (
-                      <option key={cat.node_id} value={cat.node_id}>
-                        {cat.title} ({cat.author_username})
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
-
-              <button
-                onClick={handleAddToCategory}
-                disabled={!selectedCategory || isAdding}
-                className="modal-compact__btn"
-              >
-                {isAdding ? 'Adding...' : 'Add to Category'}
-              </button>
-            </>
-          )}
-        </div>
+    <Modal
+      onClose={onClose}
+      label="Add to Category"
+      className="modal-compact"
+    >
+      <div className="modal-compact__header">
+        <h3 className="modal-compact__title">Add to Category</h3>
+        <button onClick={onClose} className="modal-compact__close">&times;</button>
       </div>
-    </div>
+
+      <div className="modal-compact__content">
+        {/* Status message */}
+        {actionStatus && (
+          <div className={`modal-compact__status modal-compact__status--${actionStatus.type}`}>
+            {actionStatus.message}
+          </div>
+        )}
+
+        {isLoading ? (
+          <p className="modal-compact__help">Loading categories...</p>
+        ) : !hasCategories ? (
+          <p className="modal-compact__help">
+            No categories available. This {nodeType || 'item'} may already be in all available categories.
+          </p>
+        ) : (
+          <>
+            <p className="mb-3 modal-compact__intro">
+              Add <strong>{nodeTitle}</strong> to a category:
+            </p>
+
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="modal-compact__select"
+              disabled={isAdding}
+            >
+              <option value="">Select a category...</option>
+
+              {categories.your.length > 0 && (
+                <optgroup label="Your Categories">
+                  {categories.your.map((cat) => (
+                    <option key={cat.node_id} value={cat.node_id}>
+                      {cat.title}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+
+              {categories.public.length > 0 && (
+                <optgroup label="Public Categories">
+                  {categories.public.map((cat) => (
+                    <option key={cat.node_id} value={cat.node_id}>
+                      {cat.title}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+
+              {isEditor && categories.other.length > 0 && (
+                <optgroup label="Other Categories (Editors)">
+                  {categories.other.map((cat) => (
+                    <option key={cat.node_id} value={cat.node_id}>
+                      {cat.title} ({cat.author_username})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+
+            <button
+              onClick={handleAddToCategory}
+              disabled={!selectedCategory || isAdding}
+              className="modal-compact__btn"
+            >
+              {isAdding ? 'Adding...' : 'Add to Category'}
+            </button>
+          </>
+        )}
+      </div>
+    </Modal>
   )
 }
 

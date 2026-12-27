@@ -2,13 +2,13 @@
 
 **Purpose**: Keep nodelet data fresh via background polling with activity awareness
 **Status**: Implemented
-**Last verified**: 2026-12-19
+**Last verified**: 2026-12-26
 
 ---
 
 ## Overview
 
-React nodelets use a shared activity detection hook combined with individual polling to keep data fresh. The system pauses when users are inactive to conserve resources.
+Everything that keeps itself fresh does it with one hook, `usePolling`. It pauses when nobody is looking, and catches up when they look again.
 
 ---
 
@@ -17,11 +17,11 @@ React nodelets use a shared activity detection hook combined with individual pol
 | Component | Location | Purpose |
 |-----------|----------|---------|
 | `useActivityDetection` | `react/hooks/useActivityDetection.js` | Shared sleep/wake + multi-tab detection |
-| `usePolling` | `react/hooks/usePolling.js` | Generic polling hook with activity integration (**currently unused** by any component; tests only) |
+| `usePolling` | `react/hooks/usePolling.js` | The timer, its pauses and the catching up. Every other poller calls it |
 | `useChatterPolling` | `react/hooks/useChatterPolling.js` | Chatter-specific polling with incremental updates |
 | `useOtherUsersPolling` | `react/hooks/useOtherUsersPolling.js` | Other Users polling |
 
-Most nodelets (Messages, Notifications, New Writeups, Chatterbox mini-messages) implement the inline pattern below directly with `useActivityDetection` rather than `usePolling`.
+Don't write a `setInterval` that fetches: `react/hooks/usePolling.test.js` lists the only files that may have one.
 
 ### Design Rationale
 
@@ -29,7 +29,7 @@ The system uses **individual polling per nodelet with shared activity detection*
 
 1. **Different intervals**: Different nodelets have different freshness needs (chatter needs 45s, writeups need 5m)
 2. **Hybrid-friendly**: Works during React migration with some legacy nodelets still active
-3. **Simple**: Each component manages its own polling, shared hook handles sleep/wake
+3. **Simple**: Each component says what to fetch and how often; the hook decides when
 4. **Testable**: Hooks can be tested independently
 
 ---
@@ -51,7 +51,7 @@ const { isActive, isRecentlyActive, isTabVisible } = useActivityDetection(10)
 ### Events Monitored
 
 - `mousedown`, `keydown`, `scroll`, `touchstart` — for `isActive` / `isRecentlyActive`
-- `visibilitychange` — for `isTabVisible`
+- `visibilitychange` — for `isTabVisible`; coming back to the tab also counts as activity
 
 ### Multi-Tab Behavior
 
@@ -64,70 +64,29 @@ Each tab polls independently while in the foreground, and stops polling when the
 | Nodelet | Interval | Hook | API Endpoint |
 |---------|----------|------|--------------|
 | **Chatterbox** | 45s recently-active / 2m otherwise | `useChatterPolling` | `/api/chatter/` |
-| **Chatterbox mini-messages** | 2 minutes (when `showMessagesInChatterbox`) | inline | `/api/messages/` |
+| **Chatterbox mini-messages** | 2 minutes (when `showMessagesInChatterbox`) | `usePolling` | `/api/messages/` |
 | **Other Users** | 2 minutes | `useOtherUsersPolling` | `/api/chatroom/` |
-| **Messages** | 2 minutes | inline | `/api/messages/?limit=10` |
-| **Notifications** | 2 minutes | inline | `/api/notifications/` |
-| **New Writeups** | 5 minutes (logged-in only) | inline | `/api/newwriteups/` |
-| **Mobile chat modal** | 30 seconds while open | inline (`Layout/MobileChatModal.js`) | `/api/chatter/` (+ `/api/chatroom/` on open) |
-| **Mobile notifications modal** | 2 minutes while open | inline (`Layout/MobileNotificationsModal.js`) | `/api/notifications/` |
+| **Messages** | 2 minutes | `usePolling` | `/api/messages/?limit=10` |
+| **Notifications** | 2 minutes | `usePolling` | `/api/notifications/` |
+| **New Writeups** | 5 minutes (logged-in only) | `usePolling` | `/api/newwriteups/` |
+| **Mobile chat modal** | 30 seconds while open | `usePolling` (`Layout/MobileChatModal.js`) | `/api/chatter/` (+ `/api/chatroom/` on open) |
+| **Mobile notifications modal** | 2 minutes while open | `usePolling` (`Layout/MobileNotificationsModal.js`) | `/api/notifications/` |
 
-All polling stops when the user is inactive for 10 minutes or the tab is hidden.
+All polling stops when the user is inactive for 10 minutes or the tab is hidden, and fetches at once when they come back. The mobile modals also stop after a failed load, until Retry works.
 
 ---
 
 ## Collapse-Aware Polling
 
-Nodelets stop polling when collapsed to reduce unnecessary requests. (Applies to Chatterbox, Messages, Notifications, New Writeups. **Other Users does not** — `useOtherUsersPolling` takes no `nodeletIsOpen` argument and keeps polling while collapsed. Chatterbox also stops when public chatter is off.)
-
-### Behavior
-
-1. **Collapsed**: Polling stops completely
-2. **Missed updates tracked**: System notes when polls were skipped
-3. **Immediate refresh on expand**: When uncollapsed after missing updates, fetches immediately
-
-### Implementation Pattern
+Nodelets stop polling while collapsed, and fetch at once when expanded. Chatterbox also stops when public chatter is off.
 
 ```javascript
 const MyNodelet = (props) => {
-  const missedUpdate = React.useRef(false)
-  const pollInterval = React.useRef(null)
-  const { isActive, isTabVisible } = useActivityDetection(10)
-
-  // Polling effect
-  React.useEffect(() => {
-    const shouldPoll = isActive && isTabVisible && props.nodeletIsOpen
-
-    if (shouldPoll) {
-      pollInterval.current = setInterval(() => {
-        loadData()
-      }, INTERVAL_MS)
-    } else {
-      if (isActive && isTabVisible && !props.nodeletIsOpen) {
-        missedUpdate.current = true
-      }
-      if (pollInterval.current) {
-        clearInterval(pollInterval.current)
-        pollInterval.current = null
-      }
-    }
-
-    return () => {
-      if (pollInterval.current) {
-        clearInterval(pollInterval.current)
-      }
-    }
-  }, [isActive, isTabVisible, props.nodeletIsOpen])
-
-  // Refresh on uncollapse
-  React.useEffect(() => {
-    if (props.nodeletIsOpen && missedUpdate.current) {
-      missedUpdate.current = false
-      loadData()
-    }
-  }, [props.nodeletIsOpen])
+  usePolling(loadData, INTERVAL_MS, { isOpen: props.nodeletIsOpen })
 }
 ```
+
+`loadData` needn't be memoized: the hook calls the one from the latest render. The first load isn't its job; most nodelets come with the page's data. Options: `enabled: false` to poll not at all (guests in New Writeups), `idleEveryMs` for a slower pace after a minute without activity (chatter).
 
 ---
 
@@ -170,27 +129,21 @@ Without this, background polling would make users appear constantly active.
 
 ---
 
-## Focus Refresh
-
-The `usePolling` and `useChatterPolling` hooks also refresh when the page becomes visible (via `visibilitychange` event), so data is current when returning to a backgrounded tab.
-
----
-
 ## Related Files
 
 | File | Purpose |
 |------|---------|
 | `react/hooks/useActivityDetection.js` | Shared activity detection hook |
 | `react/hooks/useActivityDetection.test.js` | Hook tests |
-| `react/hooks/usePolling.js` | Generic polling hook |
+| `react/hooks/usePolling.js` | The timer, its pauses and catching up |
 | `react/hooks/useChatterPolling.js` | Chatter polling hook |
 | `react/hooks/useOtherUsersPolling.js` | Other users polling hook |
 | `react/components/Nodelets/Chatterbox.js` | Uses useChatterPolling |
 | `react/components/Nodelets/OtherUsers.js` | Uses useOtherUsersPolling |
-| `react/components/Nodelets/Messages.js` | Inline polling |
-| `react/components/Nodelets/Notifications.js` | Inline polling |
-| `react/components/Nodelets/NewWriteups.js` | Inline polling |
+| `react/components/Nodelets/Messages.js` | Uses usePolling |
+| `react/components/Nodelets/Notifications.js` | Uses usePolling |
+| `react/components/Nodelets/NewWriteups.js` | Uses usePolling |
 
 ---
 
-*Last verified: 2026-12-19*
+*Last verified: 2026-12-26*

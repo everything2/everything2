@@ -1,6 +1,7 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import EverythingPollDirectory from './EverythingPollDirectory'
+import { answerDialog } from '../../test-utils'
 import fixture from '../../__fixtures__/pagestate/everything_poll_directory.json'
 // Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
 // pinning the int-typed contract (#4152/#4108).
@@ -72,11 +73,6 @@ describe('EverythingPollDirectory requests', () => {
     await waitFor(() => expect(screen.queryByText('Loading polls...')).toBeNull())
   }
 
-  let confirm, alert
-  beforeEach(() => {
-    confirm = jest.spyOn(window, 'confirm').mockReturnValue(true)
-    alert = jest.spyOn(window, 'alert').mockImplementation(() => {})
-  })
   afterEach(() => {
     jest.restoreAllMocks()
     delete global.fetch
@@ -171,11 +167,12 @@ describe('EverythingPollDirectory requests', () => {
     })
 
     it('sends nothing when the confirmation is cancelled', async () => {
-      confirm.mockReturnValue(false)
       serve(listing([poll()]))
       await show()
       fireEvent.click(screen.getByRole('button', { name: 'make current' }))
-      expect(confirm).toHaveBeenCalledWith('Make this the current poll? This will close the current poll.')
+      expect(screen.getByRole('dialog')).toHaveTextContent('Make this the current poll? This will close the current poll.')
+      answerDialog('Cancel')
+      expect(screen.queryByRole('dialog')).toBeNull()
       expect(posts()).toHaveLength(0)
     })
 
@@ -185,21 +182,24 @@ describe('EverythingPollDirectory requests', () => {
       await show()
       status = 'current'
       fireEvent.click(screen.getByRole('button', { name: 'make current' }))
+      answerDialog('Make Current')
       expect(await screen.findByRole('heading', { name: 'Best soup (current)' })).toBeInTheDocument()
+      expect(posts()).toHaveLength(1)
       expect(posts()[0][0]).toBe('/api/polls/set_current')
       expect(JSON.parse(posts()[0][1].body)).toEqual({ poll_id: 11 })
       expect(lists()).toHaveLength(2)
-      expect(alert).not.toHaveBeenCalled()
+      expect(screen.queryByRole('alert')).toBeNull()
     })
 
     it.each([
       ['refuses', reply({ success: 0, error: 'Poll not found' }), 'Error: Poll not found'],
       ['is unreachable', new Error('offline'), 'Network error: offline']
-    ])('alerts when the server %s, and the button works again', async (_, answer, text) => {
+    ])('says so beside the poll when the server %s, and the button works again', async (_, answer, text) => {
       serve(listing([poll()]), answer)
       await show()
       fireEvent.click(screen.getByRole('button', { name: 'make current' }))
-      await waitFor(() => expect(alert).toHaveBeenCalledWith(text))
+      answerDialog('Make Current')
+      expect(await screen.findByRole('alert')).toHaveTextContent(text)
       expect(await screen.findByRole('button', { name: 'make current' })).toBeEnabled()
     })
   })
@@ -216,11 +216,11 @@ describe('EverythingPollDirectory requests', () => {
     })
 
     it('sends nothing when the confirmation is cancelled', async () => {
-      confirm.mockReturnValue(false)
       serve(listing([voted]))
       await show()
       fireEvent.click(button())
-      expect(confirm).toHaveBeenCalledWith('Delete your vote from this poll?')
+      expect(screen.getByRole('dialog')).toHaveTextContent('Delete your vote from this poll?')
+      answerDialog('Cancel')
       expect(posts()).toHaveLength(0)
     })
 
@@ -230,6 +230,7 @@ describe('EverythingPollDirectory requests', () => {
       await show()
       current = { ...open, results: ['1', '1'], totalvotes: 2 }
       fireEvent.click(button())
+      answerDialog('Delete')
       expect(await screen.findByRole('button', { name: 'vote' })).toBeInTheDocument()
       expect(posts()[0][0]).toBe('/api/poll/delete_vote')
       expect(JSON.parse(posts()[0][1].body)).toEqual({ poll_id: 12, voter_user: 7 })
@@ -242,6 +243,7 @@ describe('EverythingPollDirectory requests', () => {
       serve(listing([voted]), answer)
       await show()
       fireEvent.click(button())
+      answerDialog('Delete')
       expect(await screen.findByText(text)).toBeInTheDocument()
       expect(button()).toBeEnabled()
     })

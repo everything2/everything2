@@ -15,6 +15,7 @@ const EverythingPublicationDirectory = () => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [title, setTitle] = useState('')
+  const [createError, setCreateError] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -47,9 +48,10 @@ const EverythingPublicationDirectory = () => {
   // Create the debate via the generic node API (was op=new). #4340.
   const handleCreateDebate = async (e) => {
     e.preventDefault()
+    setCreateError(null)
     const trimmed = title.trim()
     if (!trimmed) {
-      alert('Please enter a title for the new discussion')
+      setCreateError('Please enter a title for the new discussion')
       return
     }
 
@@ -64,7 +66,7 @@ const EverythingPublicationDirectory = () => {
       window.location.href = `/node/${result.node_id}`
       return
     }
-    alert((result && result.error) || 'Could not create the discussion')
+    setCreateError((result && result.error) || 'Could not create the discussion')
   }
 
   return (
@@ -147,6 +149,7 @@ const EverythingPublicationDirectory = () => {
               className="e2-pub-directory__submit-button"
             />
           </div>
+          {createError && <p className="inline-error" role="alert">{createError}</p>}
         </form>
       </div>
     </div>

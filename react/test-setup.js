@@ -1,5 +1,9 @@
 // Jest setup file - runs before all tests
 import '@testing-library/jest-dom';
+import Modal from 'react-modal';
+
+// index.js gives react-modal the page to hide while a dialog is open; tests have no page
+Modal.setAppElement(document.createElement('div'));
 
 // Mock window.matchMedia for responsive hooks
 Object.defineProperty(window, 'matchMedia', {

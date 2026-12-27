@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { FaTimes, FaInbox, FaArchive, FaPen, FaReply, FaReplyAll, FaTrash } from 'react-icons/fa'
 import LinkNode from '../LinkNode'
+import Modal from '../Modal'
 import ParseLinks from '../ParseLinks'
 import MessageModal from '../MessageModal'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
@@ -192,8 +193,14 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
   if (!isOpen) return null
 
   return (
-    <div className="mobile-modal-overlay">
-      <div className="mobile-modal-drawer">
+    <>
+      <Modal
+        onClose={onClose}
+        label="Messages"
+        overlayClassName="modal-overlay--bottom"
+        closeOnBackdrop={false}
+        className="mobile-modal-drawer"
+      >
         {/* Header */}
         <div className="mobile-modal-header">
           <h2 className="mobile-modal-title">Messages</h2>
@@ -365,7 +372,7 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
             Full Inbox
           </a>
         </div>
-      </div>
+      </Modal>
 
       {/* Message composition modal */}
       <MessageModal
@@ -375,7 +382,7 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
         onSend={handleSendMessage}
         initialReplyAll={isReplyAll}
       />
-    </div>
+    </>
   )
 }
 

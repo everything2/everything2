@@ -1,14 +1,12 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import NodeletContainer from '../NodeletContainer'
 import ParseLinks from '../ParseLinks'
-import { useActivityDetection } from '../../hooks/useActivityDetection'
+import { usePolling } from '../../hooks/usePolling'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 
 const Notifications = (props) => {
   const { notificationsData: initialData } = props
   const listRef = useRef(null)
-  const pollInterval = useRef(null)
-  const missedUpdate = useRef(false)
-  const { isActive, isTabVisible } = useActivityDetection(10)
 
   // Track current notifications (can be updated after dismiss)
   const [notificationsData, setNotificationsData] = useState(initialData)
@@ -23,10 +21,12 @@ const Notifications = (props) => {
   }, [initialData])
 
   // Load notifications from API
+  const begin = useLatestRequest()
   const loadNotifications = useCallback(async () => {
     if (loading) return
 
     setLoading(true)
+    const isLatest = begin()
     try {
       const response = await fetch('/api/notifications/', {
         credentials: 'include',
@@ -37,65 +37,16 @@ const Notifications = (props) => {
 
       if (response.ok) {
         const data = await response.json()
-        setNotificationsData(data)
+        if (isLatest()) setNotificationsData(data)
       }
     } catch (error) {
       console.error('Error loading notifications:', error)
     } finally {
       setLoading(false)
     }
-  }, [loading])
+  }, [loading, begin])
 
-  // Polling effect - refresh every 2 minutes when active and nodelet is expanded
-  useEffect(() => {
-    const shouldPoll = isActive && isTabVisible && !loading && props.nodeletIsOpen
-
-    if (shouldPoll) {
-      pollInterval.current = setInterval(() => {
-        loadNotifications()
-      }, 120000) // 2 minutes
-    } else {
-      // If we're not polling because nodelet is collapsed, mark that we missed updates
-      if (isActive && isTabVisible && !loading && !props.nodeletIsOpen) {
-        missedUpdate.current = true
-      }
-
-      if (pollInterval.current) {
-        clearInterval(pollInterval.current)
-        pollInterval.current = null
-      }
-    }
-
-    return () => {
-      if (pollInterval.current) {
-        clearInterval(pollInterval.current)
-        pollInterval.current = null
-      }
-    }
-  }, [isActive, isTabVisible, loading, props.nodeletIsOpen, loadNotifications])
-
-  // Uncollapse detection: refresh immediately when nodelet is uncollapsed after missing updates
-  useEffect(() => {
-    if (props.nodeletIsOpen && missedUpdate.current) {
-      missedUpdate.current = false
-      loadNotifications()
-    }
-  }, [props.nodeletIsOpen, loadNotifications])
-
-  // Focus refresh: immediately refresh when page becomes visible
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (!document.hidden && isActive) {
-        loadNotifications()
-      }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [isActive, loadNotifications])
+  usePolling(loadNotifications, 120000, { isOpen: props.nodeletIsOpen })
 
   const { notifications, showSettings } = notificationsData || {}
 
@@ -140,6 +91,7 @@ const Notifications = (props) => {
           const data = await response.json()
           // Update notifications with server response (contains updated HTML-rendered notifications)
           if (data.notifications) {
+            begin() // a poll already on its way may still have the one just dismissed
             setNotificationsData(prev => ({
               ...prev,
               notifications: data.notifications
@@ -159,7 +111,7 @@ const Notifications = (props) => {
         listRef.current.removeEventListener('click', handleDismiss)
       }
     }
-  }, [notificationList])
+  }, [notificationList, begin])
 
   if (!notificationsData) {
     return (

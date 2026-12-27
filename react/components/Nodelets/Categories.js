@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import NodeletContainer from '../NodeletContainer'
 import LinkNode from '../LinkNode'
+import Modal from '../Modal'
 import ConfirmActionModal from '../ConfirmActionModal'
 import { FaPlus, FaSpinner, FaFolder, FaGlobe, FaTimes, FaList, FaSearch, FaUser } from 'react-icons/fa'
 import { fetchWithErrorReporting } from '../../utils/reportClientError'
@@ -31,23 +32,14 @@ const Categories = (props) => {
   const [loadError, setLoadError] = useState(null)
   const [addingTo, setAddingTo] = useState(null)
   const [searchFilter, setSearchFilter] = useState('')
+  const [addError, setAddError] = useState(null)
+  const [removeError, setRemoveError] = useState(null)
 
   // Load categories when modal opens
   useEffect(() => {
     if (isModalOpen && availableCategories === null && !isLoading) {
       loadAvailableCategories()
     }
-  }, [isModalOpen])
-
-  // Handle ESC key to close modal
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isModalOpen) {
-        setIsModalOpen(false)
-      }
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isModalOpen])
 
   const loadAvailableCategories = async () => {
@@ -85,6 +77,7 @@ const Categories = (props) => {
     if (!currentNodeId) return
 
     setAddingTo(categoryId)
+    setAddError(null)
 
     try {
       const response = await fetchWithErrorReporting('/api/category/add_member', {
@@ -123,10 +116,10 @@ const Categories = (props) => {
         setIsModalOpen(false)
         setSearchFilter('')
       } else {
-        alert(data.error || 'Failed to add to category')
+        setAddError(data.error || 'Failed to add to category')
       }
     } catch (err) {
-      alert('Failed to add to category')
+      setAddError('Failed to add to category')
     } finally {
       setAddingTo(null)
     }
@@ -142,6 +135,7 @@ const Categories = (props) => {
     const categoryId = confirmRemove.node_id
     setConfirmRemove(null)
     setRemovingFrom(categoryId)
+    setRemoveError(null)
 
     try {
       const response = await fetchWithErrorReporting('/api/category/remove_member', {
@@ -165,10 +159,10 @@ const Categories = (props) => {
         // Reset available categories so they reload with updated list
         setAvailableCategories(null)
       } else {
-        alert(data.error || 'Failed to remove from category')
+        setRemoveError(data.error || 'Failed to remove from category')
       }
     } catch (err) {
-      alert('Failed to remove from category')
+      setRemoveError('Failed to remove from category')
     } finally {
       setRemovingFrom(null)
     }
@@ -177,6 +171,7 @@ const Categories = (props) => {
   const openModal = () => {
     setIsModalOpen(true)
     setSearchFilter('')
+    setAddError(null)
   }
 
   const closeModal = () => {
@@ -253,6 +248,8 @@ const Categories = (props) => {
           </div>
         )}
 
+        {removeError && <p className="inline-error" role="alert">{removeError}</p>}
+
         {/* Add to category: Level 2 or editors, the rule the API enforces (#4872) */}
         {canAdd ? (
           <button onClick={openModal} className="categories-add-btn">
@@ -278,168 +275,173 @@ const Categories = (props) => {
 
       {/* Add to Category Modal */}
       {isModalOpen && (
-        <div className="categories-modal-overlay" onClick={closeModal}>
-          <div className="categories-modal" onClick={(e) => e.stopPropagation()}>
-            {/* Modal Header */}
-            <div className="categories-modal-header">
-              <h3 className="categories-modal-title">
-                Add to Category
-              </h3>
-              <button onClick={closeModal} className="categories-modal-close">
-                <FaTimes size={16} />
-              </button>
-            </div>
+        <Modal
+          onClose={closeModal}
+          label="Add to Category"
+          overlayClassName="modal-overlay--padded"
+          className="categories-modal"
+        >
+          {/* Modal Header */}
+          <div className="categories-modal-header">
+            <h3 className="categories-modal-title">
+              Add to Category
+            </h3>
+            <button onClick={closeModal} className="categories-modal-close">
+              <FaTimes size={16} />
+            </button>
+          </div>
 
-            {/* Search input */}
-            {availableCategories && hasAvailableCategories && (
-              <div className="categories-modal-search">
-                <div className="categories-search-box">
-                  <FaSearch size={12} className="categories-search-icon" />
-                  <input
-                    type="text"
-                    placeholder="Search categories..."
-                    value={searchFilter}
-                    onChange={(e) => setSearchFilter(e.target.value)}
-                    className="categories-search-input"
-                    autoFocus
-                  />
-                  {searchFilter && (
-                    <button onClick={() => setSearchFilter('')} className="categories-search-clear">
-                      <FaTimes size={10} />
-                    </button>
-                  )}
-                </div>
+          {/* Search input */}
+          {availableCategories && hasAvailableCategories && (
+            <div className="categories-modal-search">
+              <div className="categories-search-box">
+                <FaSearch size={12} className="categories-search-icon" />
+                <input
+                  type="text"
+                  placeholder="Search categories..."
+                  value={searchFilter}
+                  onChange={(e) => setSearchFilter(e.target.value)}
+                  className="categories-search-input"
+                  autoFocus
+                />
+                {searchFilter && (
+                  <button onClick={() => setSearchFilter('')} className="categories-search-clear">
+                    <FaTimes size={10} />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Modal Content */}
+          <div className="categories-modal-content">
+            {isLoading && (
+              <div className="categories-modal-loading">
+                <FaSpinner className="fa-spin" size={20} />
+                <div>Loading categories...</div>
               </div>
             )}
 
-            {/* Modal Content */}
-            <div className="categories-modal-content">
-              {isLoading && (
-                <div className="categories-modal-loading">
-                  <FaSpinner className="fa-spin" size={20} />
-                  <div>Loading categories...</div>
-                </div>
-              )}
+            {loadError && (
+              <div className="categories-modal-error">
+                {loadError}
+                <button onClick={loadAvailableCategories} className="categories-retry-btn">
+                  Retry
+                </button>
+              </div>
+            )}
 
-              {loadError && (
-                <div className="categories-modal-error">
-                  {loadError}
-                  <button onClick={loadAvailableCategories} className="categories-retry-btn">
-                    Retry
-                  </button>
-                </div>
-              )}
+            {availableCategories && !hasAvailableCategories && (
+              <div className="categories-modal-empty">
+                <em>No categories available to add to</em>
+              </div>
+            )}
 
-              {availableCategories && !hasAvailableCategories && (
-                <div className="categories-modal-empty">
-                  <em>No categories available to add to</em>
-                </div>
-              )}
+            {availableCategories && hasAvailableCategories && !hasFilteredResults && searchFilter && (
+              <div className="categories-modal-empty">
+                <em>No categories match "{searchFilter}"</em>
+              </div>
+            )}
 
-              {availableCategories && hasAvailableCategories && !hasFilteredResults && searchFilter && (
-                <div className="categories-modal-empty">
-                  <em>No categories match "{searchFilter}"</em>
+            {/* Your Categories section */}
+            {filteredYour.length > 0 && (
+              <div>
+                <div className="categories-section-title">
+                  <FaFolder size={12} className="categories-section-icon" />
+                  Your Categories ({filteredYour.length})
                 </div>
-              )}
+                <ul className="categories-modal-list">
+                  {filteredYour.map(cat => (
+                    <li key={cat.node_id}>
+                      <button
+                        onClick={() => handleAddToCategory(cat.node_id, cat.title)}
+                        disabled={addingTo === cat.node_id}
+                        className="categories-select-btn"
+                      >
+                        <span>{cat.title}</span>
+                        {addingTo === cat.node_id && (
+                          <FaSpinner className="fa-spin categories-spinner" size={12} />
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-              {/* Your Categories section */}
-              {filteredYour.length > 0 && (
-                <div>
-                  <div className="categories-section-title">
-                    <FaFolder size={12} className="categories-section-icon" />
-                    Your Categories ({filteredYour.length})
-                  </div>
-                  <ul className="categories-modal-list">
-                    {filteredYour.map(cat => (
-                      <li key={cat.node_id}>
-                        <button
-                          onClick={() => handleAddToCategory(cat.node_id, cat.title)}
-                          disabled={addingTo === cat.node_id}
-                          className="categories-select-btn"
-                        >
-                          <span>{cat.title}</span>
-                          {addingTo === cat.node_id && (
-                            <FaSpinner className="fa-spin categories-spinner" size={12} />
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+            {/* Public Categories section */}
+            {filteredPublic.length > 0 && (
+              <div>
+                <div className={`categories-section-title${filteredYour.length > 0 ? ' categories-section-title--bordered' : ''}`}>
+                  <FaGlobe size={12} className="categories-section-icon" />
+                  Public Categories ({filteredPublic.length})
                 </div>
-              )}
+                <ul className="categories-modal-list">
+                  {filteredPublic.map(cat => (
+                    <li key={cat.node_id}>
+                      <button
+                        onClick={() => handleAddToCategory(cat.node_id, cat.title)}
+                        disabled={addingTo === cat.node_id}
+                        className="categories-select-btn"
+                      >
+                        <span>{cat.title}</span>
+                        {addingTo === cat.node_id && (
+                          <FaSpinner className="fa-spin categories-spinner" size={12} />
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-              {/* Public Categories section */}
-              {filteredPublic.length > 0 && (
-                <div>
-                  <div className={`categories-section-title${filteredYour.length > 0 ? ' categories-section-title--bordered' : ''}`}>
-                    <FaGlobe size={12} className="categories-section-icon" />
-                    Public Categories ({filteredPublic.length})
-                  </div>
-                  <ul className="categories-modal-list">
-                    {filteredPublic.map(cat => (
-                      <li key={cat.node_id}>
-                        <button
-                          onClick={() => handleAddToCategory(cat.node_id, cat.title)}
-                          disabled={addingTo === cat.node_id}
-                          className="categories-select-btn"
-                        >
-                          <span>{cat.title}</span>
-                          {addingTo === cat.node_id && (
-                            <FaSpinner className="fa-spin categories-spinner" size={12} />
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+            {/* Other Users' Categories section (editors only) */}
+            {filteredOther.length > 0 && (
+              <div>
+                <div className={`categories-section-title${(filteredYour.length > 0 || filteredPublic.length > 0) ? ' categories-section-title--bordered' : ''}`}>
+                  <FaUser size={12} className="categories-section-icon" />
+                  Other Users' Categories ({filteredOther.length})
                 </div>
-              )}
-
-              {/* Other Users' Categories section (editors only) */}
-              {filteredOther.length > 0 && (
-                <div>
-                  <div className={`categories-section-title${(filteredYour.length > 0 || filteredPublic.length > 0) ? ' categories-section-title--bordered' : ''}`}>
-                    <FaUser size={12} className="categories-section-icon" />
-                    Other Users' Categories ({filteredOther.length})
-                  </div>
-                  <ul className="categories-modal-list">
-                    {filteredOther.map(cat => (
-                      <li key={cat.node_id}>
-                        <button
-                          onClick={() => handleAddToCategory(cat.node_id, cat.title)}
-                          disabled={addingTo === cat.node_id}
-                          className="categories-select-btn"
-                        >
-                          <span>
-                            {cat.title}
-                            <span className="categories-author">
-                              by {cat.author_username}
-                            </span>
+                <ul className="categories-modal-list">
+                  {filteredOther.map(cat => (
+                    <li key={cat.node_id}>
+                      <button
+                        onClick={() => handleAddToCategory(cat.node_id, cat.title)}
+                        disabled={addingTo === cat.node_id}
+                        className="categories-select-btn"
+                      >
+                        <span>
+                          {cat.title}
+                          <span className="categories-author">
+                            by {cat.author_username}
                           </span>
-                          {addingTo === cat.node_id && (
-                            <FaSpinner className="fa-spin categories-spinner" size={12} />
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="categories-modal-footer">
-              <LinkNode
-                title="Create category"
-                type="superdoc"
-                display="Create new category"
-                className="categories-create-link"
-              />
-              <button onClick={closeModal} className="categories-cancel-btn">
-                Cancel
-              </button>
-            </div>
+                        </span>
+                        {addingTo === cat.node_id && (
+                          <FaSpinner className="fa-spin categories-spinner" size={12} />
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-        </div>
+
+          {addError && <p className="inline-error" role="alert">{addError}</p>}
+
+          {/* Modal Footer */}
+          <div className="categories-modal-footer">
+            <LinkNode
+              title="Create category"
+              type="superdoc"
+              display="Create new category"
+              className="categories-create-link"
+            />
+            <button onClick={closeModal} className="categories-cancel-btn">
+              Cancel
+            </button>
+          </div>
+        </Modal>
       )}
 
       {/* Confirm Remove Modal */}

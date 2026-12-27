@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import LinkNode from '../LinkNode'
+import ConfirmActionModal from '../ConfirmActionModal'
 import { FaTimes, FaPlus, FaCheck, FaTrash, FaUser, FaEdit } from 'react-icons/fa'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 
@@ -35,6 +36,8 @@ const Registry = ({ data }) => {
   })
   const [message, setMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [confirmDeleteOwn, setConfirmDeleteOwn] = useState(false)
+  const [entryToDelete, setEntryToDelete] = useState(null) // an admin's choice
 
   // Parse existing date entry if input_style is 'date'
   useEffect(() => {
@@ -153,8 +156,6 @@ const Registry = ({ data }) => {
 
   // Handle user deleting their own entry
   const handleDeleteOwn = async () => {
-    if (!window.confirm('Are you sure you want to remove your entry?')) return
-
     setIsSubmitting(true)
     setMessage(null)
 
@@ -181,9 +182,7 @@ const Registry = ({ data }) => {
   }
 
   // Handle admin deleting any entry
-  const handleAdminDelete = async (userId, username) => {
-    if (!window.confirm(`Are you sure you want to delete the entry for ${username}?`)) return
-
+  const handleAdminDelete = async (userId) => {
     setIsSubmitting(true)
     setMessage(null)
 
@@ -396,7 +395,7 @@ const Registry = ({ data }) => {
             {userEntry && (
               <button
                 type="button"
-                onClick={handleDeleteOwn}
+                onClick={() => setConfirmDeleteOwn(true)}
                 className="registry__delete-button"
                 disabled={isSubmitting}
               >
@@ -451,7 +450,7 @@ const Registry = ({ data }) => {
                     {!!is_admin && (
                       <td className="registry__td">
                         <button
-                          onClick={() => handleAdminDelete(entry.user_id, entry.username)}
+                          onClick={() => setEntryToDelete(entry)}
                           className="registry__admin-delete-button"
                           title={`Delete entry for ${entry.username}`}
                           disabled={isSubmitting}
@@ -467,6 +466,25 @@ const Registry = ({ data }) => {
           </div>
         )}
       </div>
+
+      <ConfirmActionModal
+        isOpen={confirmDeleteOwn}
+        onClose={() => setConfirmDeleteOwn(false)}
+        onConfirm={handleDeleteOwn}
+        title="Remove My Entry"
+        message="Are you sure you want to remove your entry?"
+        confirmLabel="Remove"
+        closeOnConfirm
+      />
+      <ConfirmActionModal
+        isOpen={entryToDelete !== null}
+        onClose={() => setEntryToDelete(null)}
+        onConfirm={() => handleAdminDelete(entryToDelete.user_id)}
+        title="Delete Entry"
+        message={`Are you sure you want to delete the entry for ${entryToDelete?.username}?`}
+        confirmLabel="Delete"
+        closeOnConfirm
+      />
 
       {/* Footer link */}
       <div className="registry__footer">

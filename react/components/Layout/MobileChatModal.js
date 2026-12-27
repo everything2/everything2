@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { FaTimes, FaComments, FaUsers, FaPaperPlane } from 'react-icons/fa'
 import LinkNode from '../LinkNode'
+import Modal from '../Modal'
 import parseMessageText from '../ChatterText'
+import { usePolling } from '../../hooks/usePolling'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 
 /**
@@ -38,15 +40,6 @@ const MobileChatModal = ({
   const [loadingUsers, setLoadingUsers] = useState(false)
   const chatterEndRef = useRef(null)
   const inputRef = useRef(null)
-  const pollInterval = useRef(null)
-
-  // Stop polling helper
-  const stopPolling = useCallback(() => {
-    if (pollInterval.current) {
-      clearInterval(pollInterval.current)
-      pollInterval.current = null
-    }
-  }, [])
 
   // Scroll to bottom of chatter
   const scrollToBottom = useCallback(() => {
@@ -89,12 +82,10 @@ const MobileChatModal = ({
     } catch (err) {
       console.error('Failed to load chatter:', err)
       setChatterError(err.message)
-      // Stop polling on error to avoid hammering the API
-      stopPolling()
     } finally {
       setLoadingChatter(false)
     }
-  }, [currentRoom, loadingChatter, scrollToBottom, stopPolling, onChatterUpdate])
+  }, [currentRoom, loadingChatter, scrollToBottom, onChatterUpdate])
 
   // Load other users (one-time, no polling)
   const loadUsers = useCallback(async () => {
@@ -131,15 +122,11 @@ const MobileChatModal = ({
 
       loadChatter(true)
       loadUsers()
-
-      // Poll for new messages every 30 seconds (a failed load stops it)
-      pollInterval.current = setInterval(() => loadChatter(false), 30000)
-    }
-
-    return () => {
-      stopPolling()
     }
   }, [isOpen]) // Intentionally minimal deps to avoid re-triggering
+
+  // New messages every 30 seconds; after a failed load, not until Retry works
+  usePolling(() => loadChatter(false), 30000, { enabled: isOpen && !chatterError })
 
   // Prevent body scroll when modal is open
   useEffect(() => {
@@ -221,203 +208,209 @@ const MobileChatModal = ({
   if (!isOpen) return null
 
   return (
-    <div className="mobile-modal-overlay">
-      <div className="mobile-modal-drawer">
-        {/* Header */}
-        <div className="mobile-modal-header">
-          <h2 className="mobile-modal-title">Chat</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="mobile-modal-close-btn"
-            aria-label="Close chat"
-          >
-            <FaTimes />
-          </button>
-        </div>
+    <Modal
+      onClose={onClose}
+      label="Chat"
+      overlayClassName="modal-overlay--bottom"
+      closeOnBackdrop={false}
+      closeOnEscape={!message}
+      busy={sending}
+      className="mobile-modal-drawer"
+    >
+      {/* Header */}
+      <div className="mobile-modal-header">
+        <h2 className="mobile-modal-title">Chat</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mobile-modal-close-btn"
+          aria-label="Close chat"
+        >
+          <FaTimes />
+        </button>
+      </div>
 
-        {/* Tab bar */}
-        <div className="mobile-modal-tab-bar">
-          <button
-            type="button"
-            onClick={() => setActiveTab('chat')}
-            className={`mobile-modal-tab${activeTab === 'chat' ? ' mobile-modal-tab--active' : ''}`}
-          >
-            <FaComments className="mobile-modal-tab-icon" />
-            Chat
-            {chatCount > 0 && (
-              <span className="mobile-modal-badge">{chatCount > 99 ? '99+' : chatCount}</span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('users')}
-            className={`mobile-modal-tab${activeTab === 'users' ? ' mobile-modal-tab--active' : ''}`}
-          >
-            <FaUsers className="mobile-modal-tab-icon" />
-            Users
-            {userCount > 0 && (
-              <span className="mobile-modal-badge">{userCount}</span>
-            )}
-          </button>
-        </div>
+      {/* Tab bar */}
+      <div className="mobile-modal-tab-bar">
+        <button
+          type="button"
+          onClick={() => setActiveTab('chat')}
+          className={`mobile-modal-tab${activeTab === 'chat' ? ' mobile-modal-tab--active' : ''}`}
+        >
+          <FaComments className="mobile-modal-tab-icon" />
+          Chat
+          {chatCount > 0 && (
+            <span className="mobile-modal-badge">{chatCount > 99 ? '99+' : chatCount}</span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('users')}
+          className={`mobile-modal-tab${activeTab === 'users' ? ' mobile-modal-tab--active' : ''}`}
+        >
+          <FaUsers className="mobile-modal-tab-icon" />
+          Users
+          {userCount > 0 && (
+            <span className="mobile-modal-badge">{userCount}</span>
+          )}
+        </button>
+      </div>
 
-        {/* Error display */}
-        {error && (
-          <div className="mobile-modal-error">{error}</div>
-        )}
+      {/* Error display */}
+      {error && (
+        <div className="mobile-modal-error">{error}</div>
+      )}
 
-        {/* Content area */}
-        <div className="mobile-chat-content">
-          {activeTab === 'chat' ? (
-            <>
-              {/* Chatter messages */}
-              <div className="mobile-chat-list">
-                {chatterError ? (
-                  <div className="mobile-modal-api-error">
-                    <strong>Error loading chat:</strong> {chatterError}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setChatterError(null)
-                        loadChatter(true)
-                      }}
-                      className="mobile-modal-retry-btn"
-                    >
-                      Retry
-                    </button>
-                  </div>
-                ) : publicChatterOff ? (
-                  <div className="mobile-chat-off">
-                    You have chatter off. Use <code>/chatteron</code> to enable it.
-                  </div>
-                ) : loadingChatter && chatter.length === 0 ? (
-                  <div className="mobile-modal-loading">Loading chat...</div>
-                ) : chatter.length === 0 ? (
-                  <div className="mobile-modal-empty">and all is quiet...</div>
-                ) : (
-                  [...chatter].reverse().map((msg) => (
-                    <div key={msg.message_id} className="mobile-chat-message">
-                      <div className="mobile-chat-message-content">
-                        {parseMessageText(msg)}
-                      </div>
-                      <span className="mobile-chat-timestamp">
-                        {formatMessageTimestamp(msg.timestamp)}
-                      </span>
-                    </div>
-                  ))
-                )}
-                <div ref={chatterEndRef} />
-              </div>
-
-              {isBorged && !isGuest && (
-                <div className="mobile-chat-borged-message">
-                  You are borged and can't chat. You can still /msg.
-                </div>
-              )}
-
-              {chatSuspended && !isBorged && !isGuest && (
-                <div className="mobile-chat-suspended-message">
-                  You are currently suspended from public chat. You can still /msg.
-                </div>
-              )}
-
-              {/* Message input. Borged and chat-suspended members keep it for private messages (#4834). */}
-              {!isGuest && (
-                <form onSubmit={handleSend} className="mobile-chat-input-form">
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder={isBorged || chatSuspended ? '/msg <user> <text>' : 'Type a message...'}
-                    disabled={sending}
-                    maxLength={512}
-                    className="mobile-chat-input"
-                  />
-                  <button
-                    type="submit"
-                    disabled={sending || !message.trim()}
-                    className={`mobile-chat-send-btn${sending || !message.trim() ? ' mobile-chat-send-btn--disabled' : ''}`}
-                  >
-                    <FaPaperPlane />
-                  </button>
-                </form>
-              )}
-
-              {isGuest && (
-                <div className="mobile-chat-guest-message">
-                  Please log in to chat
-                </div>
-              )}
-            </>
-          ) : (
-            /* Users list */
-            <div className="mobile-chat-users-list">
-              {usersError ? (
+      {/* Content area */}
+      <div className="mobile-chat-content">
+        {activeTab === 'chat' ? (
+          <>
+            {/* Chatter messages */}
+            <div className="mobile-chat-list">
+              {chatterError ? (
                 <div className="mobile-modal-api-error">
-                  <strong>Error loading users:</strong> {usersError}
+                  <strong>Error loading chat:</strong> {chatterError}
                   <button
                     type="button"
                     onClick={() => {
-                      setUsersError(null)
-                      loadUsers()
+                      setChatterError(null)
+                      loadChatter(true)
                     }}
                     className="mobile-modal-retry-btn"
                   >
                     Retry
                   </button>
                 </div>
-              ) : loadingUsers && !usersData ? (
-                <div className="mobile-modal-loading">Loading users...</div>
-              ) : !usersData || userCount === 0 ? (
-                <div className="mobile-modal-empty">No one else is here</div>
+              ) : publicChatterOff ? (
+                <div className="mobile-chat-off">
+                  You have chatter off. Use <code>/chatteron</code> to enable it.
+                </div>
+              ) : loadingChatter && chatter.length === 0 ? (
+                <div className="mobile-modal-loading">Loading chat...</div>
+              ) : chatter.length === 0 ? (
+                <div className="mobile-modal-empty">and all is quiet...</div>
               ) : (
-                <>
-                  {usersData.currentRoom && (
-                    <div className="mobile-chat-room-header">
-                      {usersData.currentRoom}
+                [...chatter].reverse().map((msg) => (
+                  <div key={msg.message_id} className="mobile-chat-message">
+                    <div className="mobile-chat-message-content">
+                      {parseMessageText(msg)}
                     </div>
-                  )}
-
-                  {usersData.rooms?.map((room, roomIndex) => (
-                    <div key={roomIndex} className="mobile-chat-room-section">
-                      {room.title && usersData.rooms.length > 1 && (
-                        <div className="mobile-chat-room-title">{room.title}</div>
-                      )}
-                      {room.users.map((u, userIndex) => (
-                        <div
-                          key={userIndex}
-                          className={`mobile-chat-user-item${u.isCurrentUser ? ' mobile-chat-user-item--current' : ''}`}
-                        >
-                          <LinkNode
-                            id={u.userId}
-                            display={u.displayName}
-                          />
-                          {renderFlags(u.flags)}
-                          {u.action && u.action.type === 'action' && (
-                            <span className="mobile-chat-user-action">
-                              {' '}is {u.action.verb} {u.action.noun}
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </>
+                    <span className="mobile-chat-timestamp">
+                      {formatMessageTimestamp(msg.timestamp)}
+                    </span>
+                  </div>
+                ))
               )}
+              <div ref={chatterEndRef} />
             </div>
-          )}
-        </div>
 
-        {/* Footer link */}
-        <div className="mobile-modal-footer">
-          <a href="/title/Chatterlight" className="mobile-modal-footer-link">
-            Mobile Chat
-          </a>
-        </div>
+            {isBorged && !isGuest && (
+              <div className="mobile-chat-borged-message">
+                You are borged and can't chat. You can still /msg.
+              </div>
+            )}
+
+            {chatSuspended && !isBorged && !isGuest && (
+              <div className="mobile-chat-suspended-message">
+                You are currently suspended from public chat. You can still /msg.
+              </div>
+            )}
+
+            {/* Message input. Borged and chat-suspended members keep it for private messages (#4834). */}
+            {!isGuest && (
+              <form onSubmit={handleSend} className="mobile-chat-input-form">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder={isBorged || chatSuspended ? '/msg <user> <text>' : 'Type a message...'}
+                  disabled={sending}
+                  maxLength={512}
+                  className="mobile-chat-input"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || !message.trim()}
+                  className={`mobile-chat-send-btn${sending || !message.trim() ? ' mobile-chat-send-btn--disabled' : ''}`}
+                >
+                  <FaPaperPlane />
+                </button>
+              </form>
+            )}
+
+            {isGuest && (
+              <div className="mobile-chat-guest-message">
+                Please log in to chat
+              </div>
+            )}
+          </>
+        ) : (
+          /* Users list */
+          <div className="mobile-chat-users-list">
+            {usersError ? (
+              <div className="mobile-modal-api-error">
+                <strong>Error loading users:</strong> {usersError}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUsersError(null)
+                    loadUsers()
+                  }}
+                  className="mobile-modal-retry-btn"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : loadingUsers && !usersData ? (
+              <div className="mobile-modal-loading">Loading users...</div>
+            ) : !usersData || userCount === 0 ? (
+              <div className="mobile-modal-empty">No one else is here</div>
+            ) : (
+              <>
+                {usersData.currentRoom && (
+                  <div className="mobile-chat-room-header">
+                    {usersData.currentRoom}
+                  </div>
+                )}
+
+                {usersData.rooms?.map((room, roomIndex) => (
+                  <div key={roomIndex} className="mobile-chat-room-section">
+                    {room.title && usersData.rooms.length > 1 && (
+                      <div className="mobile-chat-room-title">{room.title}</div>
+                    )}
+                    {room.users.map((u, userIndex) => (
+                      <div
+                        key={userIndex}
+                        className={`mobile-chat-user-item${u.isCurrentUser ? ' mobile-chat-user-item--current' : ''}`}
+                      >
+                        <LinkNode
+                          id={u.userId}
+                          display={u.displayName}
+                        />
+                        {renderFlags(u.flags)}
+                        {u.action && u.action.type === 'action' && (
+                          <span className="mobile-chat-user-action">
+                            {' '}is {u.action.verb} {u.action.noun}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        )}
       </div>
-    </div>
+
+      {/* Footer link */}
+      <div className="mobile-modal-footer">
+        <a href="/title/Chatterlight" className="mobile-modal-footer-link">
+          Mobile Chat
+        </a>
+      </div>
+    </Modal>
   )
 }
 

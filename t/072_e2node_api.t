@@ -501,7 +501,7 @@ my $ng_check = $DB->{dbh}->selectcol_arrayref(
 my $can_test_reorder = (scalar(@$ng_check) == scalar(@test_writeup_ids));
 
 SKIP: {
-    skip "Writeups not in nodegroup (repair_node may have modified them)", 6 unless $can_test_reorder;
+    skip "Writeups not in nodegroup (repair_node may have modified them)", 8 unless $can_test_reorder;
 
 # Reverse the order
 my @reversed_ids = reverse @test_writeup_ids;
@@ -518,6 +518,7 @@ $result = $api->reorder_writeups($editor_request, $e2node_id);
 is($result->[0], $api->HTTP_OK, "Reorder returns HTTP 200");
 is($result->[1]{success}, 1, "Reorder succeeds");
 like($result->[1]{message}, qr/updated/i, "Message mentions updated");
+is_deeply($result->[1]{writeup_ids}, \@reversed_ids, "The answer has the new order");
 
 #############################################################################
 # Test: reorder_writeups - reset to default
@@ -536,6 +537,9 @@ $result = $api->reorder_writeups($editor_request, $e2node_id);
 is($result->[0], $api->HTTP_OK, "Reset order returns HTTP 200");
 is($result->[1]{success}, 1, "Reset order succeeds");
 like($result->[1]{message}, qr/reset/i, "Message mentions reset");
+is_deeply($result->[1]{writeup_ids}, $DB->{dbh}->selectcol_arrayref(
+    "SELECT node_id FROM nodegroup WHERE nodegroup_id = ? ORDER BY orderby", {}, $e2node_id
+), "The answer has the order it was reset to");
 
 }  # End SKIP block for reorder tests
 

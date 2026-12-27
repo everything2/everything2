@@ -2,12 +2,10 @@ import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import Weblog from './Weblog'
+import { answerDialog } from '../test-utils'
 
 // Mock fetch
 global.fetch = jest.fn()
-
-// Mock confirm
-window.confirm = jest.fn(() => true)
 
 // Sample weblog data
 const sampleEntries = [
@@ -227,5 +225,32 @@ describe('Weblog Entry Removal', () => {
         expect.objectContaining({ method: 'DELETE' })
       )
     })
+  })
+
+  it.each([
+    ["the server's reason", () => Promise.resolve({ json: async () => ({ success: 0, error: 'Not your weblog' }) }), 'Not your weblog'],
+    ['a network failure', () => Promise.reject(new Error('offline')), 'Error removing entry: offline'],
+  ])('shows %s under the entry, which stays', async (_, answer, text) => {
+    fetch.mockImplementationOnce(answer)
+    render(<Weblog weblog={{ ...sampleWeblog, can_remove: true }} />)
+    fireEvent.click(screen.getAllByTitle('Remove from weblog')[1])
+    answerDialog('Remove')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(text)
+    expect(alert.closest('article')).toHaveAttribute('id', 'weblog_124')
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ["the server's reason", () => Promise.resolve({ json: async () => ({ success: 0, error: 'No such weblog' }) }), 'No such weblog'],
+    ['a network failure', () => Promise.reject(new Error('offline')), 'Error loading entries: offline'],
+  ])('shows %s when older entries do not load, and can try again', async (_, answer, text) => {
+    fetch.mockImplementationOnce(answer)
+      .mockResolvedValueOnce({ json: async () => ({ success: 1, entries: [], has_more: 0 }) })
+    render(<Weblog weblog={{ ...sampleWeblog, has_more: true }} />)
+    fireEvent.click(screen.getByText('Load older entries'))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text)
+    fireEvent.click(screen.getByText('Load older entries'))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   })
 })

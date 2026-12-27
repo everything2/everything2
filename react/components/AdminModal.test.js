@@ -352,7 +352,7 @@ describe('AdminModal', () => {
       render(<AdminModal {...defaultProps} onClose={onClose} />)
 
       // Click the backdrop overlay element
-      const backdrop = document.querySelector('.nodelet-modal-overlay')
+      const backdrop = document.querySelector('.modal-overlay')
       fireEvent.click(backdrop)
 
       expect(onClose).toHaveBeenCalled()

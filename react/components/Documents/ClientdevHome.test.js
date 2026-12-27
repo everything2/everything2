@@ -100,3 +100,27 @@ describe('ClientdevHome register-client create form', () => {
     expect(window.location.href).toBe('/node/999')
   })
 })
+
+// Why a removal failed is shown in the window that asked for it (#4585)
+describe('ClientdevHome failed removal', () => {
+  afterEach(() => { delete global.fetch })
+
+  it.each([
+    ["the server's reason", async () => ({ success: 0, error: 'Not your weblog' }), 'Failed to remove entry: Not your weblog'],
+    ['a network failure', async () => { throw new Error('offline') }, 'Failed to remove entry: offline'],
+  ])('shows %s, keeps the entry and forgets it on Cancel', async (_, answer, text) => {
+    global.fetch = jest.fn(async (url, o) => ({
+      ok: true,
+      json: () => (o?.method === 'DELETE' ? answer() : Promise.resolve({ success: 1, weblog_id: 77, can_remove: 1, entries: [{ node_id: 42, title: 'Big News', author: 'root', linkedtime: '2026-01-02 10:00:00', content: '' }] })),
+    }))
+    render(<ClientdevHome data={{ clients: [] }} user={{}} />)
+    fireEvent.click(await screen.findByTitle('Remove from weblog'))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('Big News')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTitle('Remove from weblog'))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})

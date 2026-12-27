@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { openAt } from '../../test-utils'
 import EditorBeta from './EditorBeta'
 
@@ -625,6 +625,33 @@ describe('EditorBeta', () => {
       const select = screen.getByRole('combobox')
       expect(select).toBeInTheDocument()
       expect(select.options.length).toBe(0)
+    })
+  })
+
+  describe('deleting a draft', () => {
+    const drafts = [{ node_id: 123, title: 'Doomed', status: 'private', doctext: '', createtime: '2025-01-15' }]
+    const ask = () => fireEvent.click(screen.getByTitle('Delete draft'))
+    const press = (name) => fireEvent.click(within(document.querySelector('.editor-beta-modal')).getByRole('button', { name }))
+
+    it.each([
+      ["the server's reason", async () => ({ json: async () => ({ success: 0, error: 'Not yours' }) }), 'Failed to delete draft: Not yours'],
+      ['a network failure', async () => { throw new Error('offline') }, 'Failed to delete draft. Please try again.'],
+    ])('shows %s where it was asked, and can try again', async (_, answer, text) => {
+      jest.spyOn(console, 'error').mockImplementation(() => {})
+      render(<EditorBeta data={{ ...mockData, drafts }} />)
+      global.fetch.mockImplementationOnce(answer)
+      ask()
+      press('Delete')
+      expect(await screen.findByRole('alert')).toHaveTextContent(text)
+      press('Cancel')
+      expect(screen.getByText('Doomed')).toBeInTheDocument()
+
+      ask()
+      expect(screen.queryByRole('alert')).toBeNull() // the last try's reason is gone
+      press('Delete')
+      await waitFor(() => expect(screen.queryByText('Doomed')).toBeNull())
+      expect(screen.queryByText('Delete Draft?')).toBeNull()
+      console.error.mockRestore()
     })
   })
 })

@@ -1,8 +1,10 @@
 import React from 'react'
 import NodeletContainer from '../NodeletContainer'
 import MessageList from '../MessageList'
+import Modal from '../Modal'
 import MessageModal from '../MessageModal'
-import { useActivityDetection } from '../../hooks/useActivityDetection'
+import { usePolling } from '../../hooks/usePolling'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 import { sendMessage } from '../../utils/sendMessage'
 
 // Must match the .message-list-item--removing animation duration in CSS.
@@ -20,9 +22,6 @@ const Messages = (props) => {
   const [messageToDelete, setMessageToDelete] = React.useState(null)
   const [isReplyAll, setIsReplyAll] = React.useState(false)
   const [removingIds, setRemovingIds] = React.useState(() => new Set())
-  const { isActive, isTabVisible } = useActivityDetection(10)
-  const pollInterval = React.useRef(null)
-  const missedUpdate = React.useRef(false)
 
   // `silent` skips toggling the loading state, which otherwise unmounts
   // <MessageList> behind the {loading && ...} / {!loading && ...} conditional.
@@ -30,7 +29,9 @@ const Messages = (props) => {
   // message-slide-in keyframe — the "list pops back in" reflow after a
   // delete/archive animation (#4102). The Inbox/Archived tab buttons still
   // call with silent=false because the spinner is the point there.
+  const begin = useLatestRequest()
   const loadMessages = React.useCallback(async (archived = false, silent = false) => {
+    const isLatest = begin()
     if (!silent) setLoading(true)
     setError(null)
 
@@ -52,65 +53,18 @@ const Messages = (props) => {
       }
 
       const data = await response.json()
+      if (!isLatest()) return
       setMessages(data)
       setShowArchived(archived)
     } catch (err) {
-      setError(err.message)
+      if (isLatest()) setError(err.message)
     } finally {
       if (!silent) setLoading(false)
     }
-  }, [])
+  }, [begin])
 
-  // Polling effect - refresh every 2 minutes when active and nodelet is expanded
-  React.useEffect(() => {
-    const shouldPoll = isActive && isTabVisible && !loading && props.nodeletIsOpen
-
-    if (shouldPoll) {
-      pollInterval.current = setInterval(() => {
-        loadMessages(showArchived, true)
-      }, 120000) // 2 minutes
-    } else {
-      // If we're not polling because nodelet is collapsed, mark that we missed updates
-      if (isActive && isTabVisible && !loading && !props.nodeletIsOpen) {
-        missedUpdate.current = true
-      }
-
-      if (pollInterval.current) {
-        clearInterval(pollInterval.current)
-        pollInterval.current = null
-      }
-    }
-
-    return () => {
-      if (pollInterval.current) {
-        clearInterval(pollInterval.current)
-        pollInterval.current = null
-      }
-    }
-  }, [isActive, isTabVisible, loading, props.nodeletIsOpen, showArchived, loadMessages])
-
-  // Uncollapse detection: refresh immediately when nodelet is uncollapsed after missing updates
-  React.useEffect(() => {
-    if (props.nodeletIsOpen && missedUpdate.current) {
-      missedUpdate.current = false
-      loadMessages(showArchived, true)
-    }
-  }, [props.nodeletIsOpen, showArchived, loadMessages])
-
-  // Focus refresh: immediately refresh when page becomes visible
-  React.useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (!document.hidden && isActive) {
-        loadMessages(showArchived, true)
-      }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [isActive, showArchived, loadMessages])
+  // Not while a tab is loading: that's newer than the tab this would ask for
+  usePolling(() => { if (!loading) loadMessages(showArchived, true) }, 120000, { isOpen: props.nodeletIsOpen })
 
   if (!messages) {
     return (
@@ -322,24 +276,26 @@ const Messages = (props) => {
 
       {/* Delete confirmation modal */}
       {deleteConfirmOpen && (
-        <div className="nodelet-modal-overlay" onClick={cancelDelete}>
-          <div className="nodelet-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="nodelet-modal-title">
-              Delete Message
-            </h3>
-            <p className="nodelet-modal-body">
-              Are you sure you want to permanently delete this message? This action cannot be undone.
-            </p>
-            <div className="nodelet-modal-actions">
-              <button onClick={cancelDelete} className="nodelet-btn">
-                Cancel
-              </button>
-              <button onClick={confirmDelete} className="nodelet-btn nodelet-btn--danger">
-                Delete
-              </button>
-            </div>
+        <Modal
+          onClose={cancelDelete}
+          label="Delete Message"
+          className="nodelet-modal"
+        >
+          <h3 className="nodelet-modal-title">
+            Delete Message
+          </h3>
+          <p className="nodelet-modal-body">
+            Are you sure you want to permanently delete this message? This action cannot be undone.
+          </p>
+          <div className="nodelet-modal-actions">
+            <button onClick={cancelDelete} className="nodelet-btn">
+              Cancel
+            </button>
+            <button onClick={confirmDelete} className="nodelet-btn nodelet-btn--danger">
+              Delete
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </NodeletContainer>
   )

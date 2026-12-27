@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test')
 const { loginAs, loginAsE2EAdmin } = require('./fixtures/auth')
 const demo = require('./fixtures/demo')
+const { answerDialog } = require('./fixtures/dialog')
 const { notificationsUI } = require('./fixtures/notifications')
 
 /**
@@ -37,8 +38,6 @@ test('an admin edits a node, prunes a nodegroup, resets a poll vote and views a 
 
   await demo.scenario('admin-node-tools', [admin], async () => {
     await loginAsE2EAdmin(page)
-    // Removing members and deleting a vote ask with the browser's confirm dialog: say OK.
-    page.on('dialog', (d) => d.accept())
 
     // 1. Basic edit: rename a throwaway document.
     const doc = await post('/api/node/create', { type: 'document', title: `Admin edit check ${stamp}` })
@@ -117,6 +116,7 @@ test('an admin edits a node, prunes a nodegroup, resets a poll vote and views a 
     await demo.step(page, `opens the Poll Directory and makes "${pollTitle}" current`)
     const setCurrent = page.waitForResponse((r) => r.url().includes('/api/polls/set_current'))
     await demo.click(makeCurrent)
+    await answerDialog(page, 'Make Current Poll', 'Make Current')
     expect((await (await setCurrent).json()).success).toBeTruthy()
     await expect(pollRow.locator('.poll-display__title')).toContainText('(current)', { timeout: 10000 })
     await expect(makeCurrent).toHaveCount(0)
@@ -134,6 +134,7 @@ test('an admin edits a node, prunes a nodegroup, resets a poll vote and views a 
     const deleted = page.waitForResponse((r) => r.url().includes('/api/poll/delete_vote'))
     await demo.step(page, 'deletes the vote with the admin control')
     await demo.click(deleteBtn)
+    await answerDialog(page, 'Delete Vote', 'Delete')
     expect((await deleted).status()).toBe(200)
     await expect(page.locator('.poll-display__vote-btn')).toBeVisible({ timeout: 10000 })
     await demo.step(page, 'the poll is open to vote again')
@@ -187,7 +188,6 @@ test('making a poll current notifies the members who follow new polls', async ({
 
     // The admin makes it current from the Poll Directory
     const ap = admin.page
-    ap.on('dialog', (d) => d.accept())
     await ap.goto('/title/Everything%20Poll%20Directory')
     const pollRow = ap.locator('.poll-directory__item', { has: ap.locator('.poll-display__title', { hasText: pollTitle }) })
     const makeCurrent = pollRow.locator('button', { hasText: 'make current' })
@@ -195,6 +195,7 @@ test('making a poll current notifies the members who follow new polls', async ({
     await demo.step(ap, `makes "${pollTitle}" the current poll`)
     const setCurrent = ap.waitForResponse((r) => r.url().includes('/api/polls/set_current'), { timeout: 10000 })
     await demo.click(makeCurrent)
+    await answerDialog(ap, 'Make Current Poll', 'Make Current')
     expect((await (await setCurrent).json()).success).toBeTruthy()
     await expect(pollRow.locator('.poll-display__title')).toContainText('(current)', { timeout: 10000 })
     await demo.show(pollRow.locator('.poll-display__title'))

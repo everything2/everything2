@@ -8,12 +8,12 @@ import { usePageData } from '../../hooks/usePageData'
  *
  * Forbid/unforbid POST to /api/nodeforbiddance/{forbid,unforbid} (#4408) rather
  * than mutating nodelock via a POST form / GET link inside the controller. On
- * success the page reloads so the forbidden-users list reflects the change.
+ * success the list is asked for again.
  *
  * Styles in CSS: .node-forbiddance__*
  */
 const NodeForbiddance = () => {
-  const { data, error: loadError } = usePageData('/api/nodeforbiddance')
+  const { data, error: loadError, reload } = usePageData('/api/nodeforbiddance')
 
   const [forbidUser, setForbidUser] = useState('')
   const [forbidReason, setForbidReason] = useState('')
@@ -32,13 +32,17 @@ const NodeForbiddance = () => {
       })
       const result = res.ok ? await res.json() : null
       if (result && result.success) {
-        window.location.reload()
+        if (route === 'forbid') {
+          setForbidUser('')
+          setForbidReason('')
+        }
+        reload()
       } else {
         setError((result && result.error) || 'Action failed')
-        setBusy(false)
       }
     } catch (err) {
       setError(err.message || 'Action failed')
+    } finally {
       setBusy(false)
     }
   }

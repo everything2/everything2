@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { FaShareSquare } from 'react-icons/fa'
+import Modal from './Modal'
 
 /**
  * AddToWeblogModal - Modal for adding a node to a usergroup weblog
@@ -64,12 +65,6 @@ const AddToWeblogModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose }
 
   if (!isOpen) return null
 
-  const handleBackdropClick = (e) => {
-    if (e.target === e.currentTarget) {
-      onClose()
-    }
-  }
-
   const handlePostToGroup = async () => {
     if (!selectedGroup) {
       setActionStatus({ type: 'error', message: 'Please select a usergroup' })
@@ -107,78 +102,80 @@ const AddToWeblogModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose }
   }
 
   return (
-    <div className="nodelet-modal-overlay" onClick={handleBackdropClick}>
-      <div className="modal-compact">
-        <div className="modal-compact__header">
-          <h3 className="modal-compact__title">Add to Page</h3>
-          <button onClick={onClose} className="modal-compact__close">&times;</button>
-        </div>
-
-        <div className="modal-compact__content">
-          {/* Status message */}
-          {actionStatus && (
-            <div className={`modal-compact__status modal-compact__status--${actionStatus.type}`}>
-              {actionStatus.message}
-            </div>
-          )}
-
-          {groups === null && loadFailed ? (
-            <p className="modal-compact__help">
-              Your usergroups couldn't be loaded. Close this and try again.
-            </p>
-          ) : groups === null ? (
-            <p className="modal-compact__help">Loading usergroups...</p>
-          ) : groups.length === 0 ? (
-            <div>
-              <p className="modal-compact__help">
-                No usergroups available. You need to be a member of a usergroup to post to its weblog.
-              </p>
-              <p className="modal-compact__help mt-2">
-                <a href="/node/superdoc/Edit%20weblog%20menu" className="modal-compact__link">
-                  Edit weblog menu...
-                </a>
-              </p>
-            </div>
-          ) : (
-            <>
-              <p className="mb-3 modal-compact__intro">
-                Add <strong>{nodeTitle}</strong> to a usergroup page:
-              </p>
-
-              <select
-                value={selectedGroup}
-                onChange={(e) => setSelectedGroup(e.target.value)}
-                className="modal-compact__select"
-                disabled={isPosting}
-              >
-                <option value="">Select a usergroup...</option>
-                {groups.map((group) => (
-                  <option key={group.node_id} value={group.node_id}>
-                    {group.ify_display
-                      ? `${group.ify_display} (${group.title})`
-                      : group.title}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                onClick={handlePostToGroup}
-                disabled={!selectedGroup || isPosting}
-                className="modal-compact__btn"
-              >
-                {isPosting ? 'Posting...' : 'Post to Page'}
-              </button>
-
-              <p className="modal-compact__help mt-2">
-                <a href="/node/superdoc/Edit%20weblog%20menu" className="modal-compact__link">
-                  Edit this menu...
-                </a>
-              </p>
-            </>
-          )}
-        </div>
+    <Modal
+      onClose={onClose}
+      label="Add to Page"
+      className="modal-compact"
+    >
+      <div className="modal-compact__header">
+        <h3 className="modal-compact__title">Add to Page</h3>
+        <button onClick={onClose} className="modal-compact__close">&times;</button>
       </div>
-    </div>
+
+      <div className="modal-compact__content">
+        {/* Status message */}
+        {actionStatus && (
+          <div className={`modal-compact__status modal-compact__status--${actionStatus.type}`}>
+            {actionStatus.message}
+          </div>
+        )}
+
+        {groups === null && loadFailed ? (
+          <p className="modal-compact__help">
+            Your usergroups couldn't be loaded. Close this and try again.
+          </p>
+        ) : groups === null ? (
+          <p className="modal-compact__help">Loading usergroups...</p>
+        ) : groups.length === 0 ? (
+          <div>
+            <p className="modal-compact__help">
+              No usergroups available. You need to be a member of a usergroup to post to its weblog.
+            </p>
+            <p className="modal-compact__help mt-2">
+              <a href="/node/superdoc/Edit%20weblog%20menu" className="modal-compact__link">
+                Edit weblog menu...
+              </a>
+            </p>
+          </div>
+        ) : (
+          <>
+            <p className="mb-3 modal-compact__intro">
+              Add <strong>{nodeTitle}</strong> to a usergroup page:
+            </p>
+
+            <select
+              value={selectedGroup}
+              onChange={(e) => setSelectedGroup(e.target.value)}
+              className="modal-compact__select"
+              disabled={isPosting}
+            >
+              <option value="">Select a usergroup...</option>
+              {groups.map((group) => (
+                <option key={group.node_id} value={group.node_id}>
+                  {group.ify_display
+                    ? `${group.ify_display} (${group.title})`
+                    : group.title}
+                </option>
+              ))}
+            </select>
+
+            <button
+              onClick={handlePostToGroup}
+              disabled={!selectedGroup || isPosting}
+              className="modal-compact__btn"
+            >
+              {isPosting ? 'Posting...' : 'Post to Page'}
+            </button>
+
+            <p className="modal-compact__help mt-2">
+              <a href="/node/superdoc/Edit%20weblog%20menu" className="modal-compact__link">
+                Edit this menu...
+              </a>
+            </p>
+          </>
+        )}
+      </div>
+    </Modal>
   )
 }
 

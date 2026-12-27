@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { FaSpinner } from 'react-icons/fa'
+import Modal from '../Modal'
 import { useWriteuptypes, useSetParentE2node, usePublishDraft, usePublishAsOptions } from '../../hooks/usePublishDraft'
 import PublishAsPicker from '../PublishAsPicker'
 import { parseDraftTitle, isLogTitle, suggestWriteuptype } from '../../utils/publishDefaults'
@@ -171,178 +172,168 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
 
   // Handle keyboard navigation
   const handleKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      onClose()
-    } else if (e.key === 'Enter' && !showSuggestions) {
+    if (e.key === 'Enter' && !showSuggestions) {
       e.preventDefault()
       handlePublish()
     }
   }
 
   return (
-    <div
-      className="publish-modal-overlay"
-      onClick={(e) => {
-        // Close on backdrop click
-        if (e.target === e.currentTarget) {
-          onClose()
-        }
-      }}
+    <Modal
+      onClose={onClose}
+      label="Publish Draft"
+      busy={loading}
+      className="publish-modal"
     >
-      <div
-        className="publish-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="publish-modal-header">
-          <h2 className="publish-modal-title">
-            Publish Draft
-          </h2>
-          <button
-            onClick={onClose}
-            className="publish-modal-close-btn"
-          >
-            Close
-          </button>
-        </div>
+      {/* Header */}
+      <div className="publish-modal-header">
+        <h2 className="publish-modal-title">
+          Publish Draft
+        </h2>
+        <button
+          onClick={onClose}
+          className="publish-modal-close-btn"
+        >
+          Close
+        </button>
+      </div>
 
-        {/* Body */}
-        <div className="publish-modal-body">
-          {/* Dynamic title preview that updates with e2node title and writeup type */}
-          {(() => {
-            const selectedType = writeuptypes.find(wt => wt.node_id === selectedWriteuptypeId)
-            const typeName = selectedType?.title || ''
-            const displayTitle = e2nodeTitle.trim()
-              ? (typeName ? `${e2nodeTitle.trim()} (${typeName})` : e2nodeTitle.trim())
-              : draft?.title || 'Untitled'
-            return (
-              <p className="publish-modal-preview">
-                Publishing as: <strong>{displayTitle}</strong>
-              </p>
-            )
-          })()}
+      {/* Body */}
+      <div className="publish-modal-body">
+        {/* Dynamic title preview that updates with e2node title and writeup type */}
+        {(() => {
+          const selectedType = writeuptypes.find(wt => wt.node_id === selectedWriteuptypeId)
+          const typeName = selectedType?.title || ''
+          const displayTitle = e2nodeTitle.trim()
+            ? (typeName ? `${e2nodeTitle.trim()} (${typeName})` : e2nodeTitle.trim())
+            : draft?.title || 'Untitled'
+          return (
+            <p className="publish-modal-preview">
+              Publishing as: <strong>{displayTitle}</strong>
+            </p>
+          )
+        })()}
 
-          {/* Error message */}
-          {error && (
-            <div className="publish-modal-error">
-              {error}
+        {/* Error message */}
+        {error && (
+          <div className="publish-modal-error">
+            {error}
+          </div>
+        )}
+
+        {/* E2node title input */}
+        <div className="publish-modal-field">
+          <label className="publish-modal-label">
+            E2node Title
+          </label>
+          <input
+            type="text"
+            value={e2nodeTitle}
+            onChange={handleTitleChange}
+            onKeyDown={handleKeyDown}
+            onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+            placeholder="Enter the e2node title for this writeup..."
+            autoFocus
+            className="publish-modal-input"
+          />
+
+          {/* Suggestions dropdown */}
+          {showSuggestions && suggestions.length > 0 && (
+            <div className="publish-modal-suggestions">
+              {suggestions.map((s) => (
+                <div
+                  key={s.node_id}
+                  onClick={() => handleSelectSuggestion(s)}
+                  className="publish-modal-suggestion"
+                >
+                  <div className="publish-modal-suggestion-title">{s.title}</div>
+                  {s.writeup_count !== undefined && (
+                    <div className="publish-modal-suggestion-meta">
+                      {s.writeup_count} writeup{s.writeup_count !== 1 ? 's' : ''}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           )}
 
-          {/* E2node title input */}
-          <div className="publish-modal-field">
-            <label className="publish-modal-label">
-              E2node Title
-            </label>
-            <input
-              type="text"
-              value={e2nodeTitle}
-              onChange={handleTitleChange}
-              onKeyDown={handleKeyDown}
-              onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-              placeholder="Enter the e2node title for this writeup..."
-              autoFocus
-              className="publish-modal-input"
-            />
-
-            {/* Suggestions dropdown */}
-            {showSuggestions && suggestions.length > 0 && (
-              <div className="publish-modal-suggestions">
-                {suggestions.map((s) => (
-                  <div
-                    key={s.node_id}
-                    onClick={() => handleSelectSuggestion(s)}
-                    className="publish-modal-suggestion"
-                  >
-                    <div className="publish-modal-suggestion-title">{s.title}</div>
-                    {s.writeup_count !== undefined && (
-                      <div className="publish-modal-suggestion-meta">
-                        {s.writeup_count} writeup{s.writeup_count !== 1 ? 's' : ''}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <p className="publish-modal-hint">
-              {selectedE2node
-                ? 'Adding writeup to existing e2node'
-                : "If this e2node doesn't exist, it will be created automatically."}
-            </p>
-          </div>
-
-          {/* Writeup type selector */}
-          <div className="publish-modal-field publish-modal-field--large">
-            <label className="publish-modal-label">
-              Writeup Type
-            </label>
-            <select
-              value={selectedWriteuptypeId || ''}
-              onChange={(e) => {
-                setTypeChosen(true)
-                setSelectedWriteuptypeId(Number(e.target.value))
-              }}
-              className="publish-modal-select"
-            >
-              {writeuptypes.length > 0 ? (
-                writeuptypes.map((wt) => (
-                  <option key={wt.node_id} value={wt.node_id}>
-                    {wt.title}
-                  </option>
-                ))
-              ) : (
-                <option value="">Loading...</option>
-              )}
-            </select>
-          </div>
-
-          {/* Hide from New Writeups checkbox */}
-          <div className="publish-modal-field publish-modal-field--large">
-            <label className="publish-modal-checkbox-label">
-              <input
-                type="checkbox"
-                checked={hideFromNewWriteups}
-                onChange={(e) => setHideChoice(e.target.checked)}
-                className="publish-modal-checkbox"
-              />
-              Don't show in New Writeups nodelet
-            </label>
-            <p className="publish-modal-hint publish-modal-hint--indented">
-              Check this to publish without appearing in the New Writeups list (for maintenance, logs, etc.)
-            </p>
-          </div>
-
-          {/* Publish-as picker (canpublishas, #4354) - renders nothing when ineligible */}
-          <div className="publish-modal-field publish-modal-field--large">
-            <PublishAsPicker
-              options={publishAsOptions}
-              value={publishAs}
-              onChange={setPublishAs}
-              disabled={loading}
-            />
-          </div>
+          <p className="publish-modal-hint">
+            {selectedE2node
+              ? 'Adding writeup to existing e2node'
+              : "If this e2node doesn't exist, it will be created automatically."}
+          </p>
         </div>
 
-        {/* Footer */}
-        <div className="publish-modal-footer">
-          <button
-            onClick={onClose}
+        {/* Writeup type selector */}
+        <div className="publish-modal-field publish-modal-field--large">
+          <label className="publish-modal-label">
+            Writeup Type
+          </label>
+          <select
+            value={selectedWriteuptypeId || ''}
+            onChange={(e) => {
+              setTypeChosen(true)
+              setSelectedWriteuptypeId(Number(e.target.value))
+            }}
+            className="publish-modal-select"
+          >
+            {writeuptypes.length > 0 ? (
+              writeuptypes.map((wt) => (
+                <option key={wt.node_id} value={wt.node_id}>
+                  {wt.title}
+                </option>
+              ))
+            ) : (
+              <option value="">Loading...</option>
+            )}
+          </select>
+        </div>
+
+        {/* Hide from New Writeups checkbox */}
+        <div className="publish-modal-field publish-modal-field--large">
+          <label className="publish-modal-checkbox-label">
+            <input
+              type="checkbox"
+              checked={hideFromNewWriteups}
+              onChange={(e) => setHideChoice(e.target.checked)}
+              className="publish-modal-checkbox"
+            />
+            Don't show in New Writeups nodelet
+          </label>
+          <p className="publish-modal-hint publish-modal-hint--indented">
+            Check this to publish without appearing in the New Writeups list (for maintenance, logs, etc.)
+          </p>
+        </div>
+
+        {/* Publish-as picker (canpublishas, #4354) - renders nothing when ineligible */}
+        <div className="publish-modal-field publish-modal-field--large">
+          <PublishAsPicker
+            options={publishAsOptions}
+            value={publishAs}
+            onChange={setPublishAs}
             disabled={loading}
-            className={`publish-modal-cancel-btn${loading ? ' publish-modal-cancel-btn--disabled' : ''}`}
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handlePublish}
-            disabled={loading || !e2nodeTitle.trim()}
-            className={`publish-modal-submit-btn${loading || !e2nodeTitle.trim() ? ' publish-modal-submit-btn--disabled' : ''}`}
-          >
-            {loading ? <><FaSpinner className="fa-spin" /> Publishing...</> : 'Publish'}
-          </button>
+          />
         </div>
       </div>
-    </div>
+
+      {/* Footer */}
+      <div className="publish-modal-footer">
+        <button
+          onClick={onClose}
+          disabled={loading}
+          className={`publish-modal-cancel-btn${loading ? ' publish-modal-cancel-btn--disabled' : ''}`}
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handlePublish}
+          disabled={loading || !e2nodeTitle.trim()}
+          className={`publish-modal-submit-btn${loading || !e2nodeTitle.trim() ? ' publish-modal-submit-btn--disabled' : ''}`}
+        >
+          {loading ? <><FaSpinner className="fa-spin" /> Publishing...</> : 'Publish'}
+        </button>
+      </div>
+    </Modal>
   )
 }
 

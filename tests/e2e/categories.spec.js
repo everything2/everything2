@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test')
 const { loginAsE2EEditor, loginAsE2EAdmin } = require('./fixtures/auth')
 const demo = require('./fixtures/demo')
+const { answerDialog } = require('./fixtures/dialog')
 
 /**
  * Categories, as a member uses them:
@@ -68,9 +69,8 @@ test('a member adds to, prunes and reorders their category', async ({ browser })
     const firstItem = items.filter({ hasText: first.title }).first()
     const removed = page.waitForResponse((r) => r.url().includes('/api/category/remove_member'))
     await demo.step(page, `removes "${first.title}"`)
-    // Removing asks with the browser's own confirm dialog (#4096 replaces these); say OK.
-    page.once('dialog', (dialog) => dialog.accept())
     await demo.click(firstItem.locator('button[title="Remove from category"]'))
+    await answerDialog(page, 'Remove from Category', 'Remove')
     expect((await (await removed).json()).success).toBeTruthy()
     await expect(items).toHaveCount(2, { timeout: 10000 })
 

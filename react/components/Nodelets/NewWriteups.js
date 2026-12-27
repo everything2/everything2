@@ -3,16 +3,13 @@ import WriteupEntry from '../WriteupEntry'
 import NewWriteupsFilter from '../NewWriteupsFilter'
 import LinkNode from '../LinkNode'
 import NodeletContainer from '../NodeletContainer'
-import { useActivityDetection } from '../../hooks/useActivityDetection'
+import { usePolling } from '../../hooks/usePolling'
 
 const NewWriteups = (props) => {
   const [writeups, setWriteups] = React.useState(props.newWriteups || [])
-  const { isActive, isTabVisible } = useActivityDetection(10)
-  const pollInterval = React.useRef(null)
-  const missedUpdate = React.useRef(false)
 
   // Load new writeups from API
-  const loadWriteups = React.useCallback(async () => {
+  const loadWriteups = async () => {
     try {
       const response = await fetch('/api/newwriteups/', {
         credentials: 'include',
@@ -28,62 +25,10 @@ const NewWriteups = (props) => {
     } catch (err) {
       console.error('Failed to load new writeups:', err)
     }
-  }, [])
+  }
 
-  // Polling effect - refresh every 5 minutes when active and nodelet is expanded
-  // IMPORTANT: Do not poll for guest users - they see static content from initial page load
-  React.useEffect(() => {
-    const isGuest = props.user?.guest
-    const shouldPoll = !isGuest && isActive && isTabVisible && props.nodeletIsOpen
-
-    if (shouldPoll) {
-      pollInterval.current = setInterval(() => {
-        loadWriteups()
-      }, 300000) // 5 minutes
-    } else {
-      // If we're not polling because nodelet is collapsed, mark that we missed updates
-      if (!isGuest && isActive && isTabVisible && !props.nodeletIsOpen) {
-        missedUpdate.current = true
-      }
-
-      if (pollInterval.current) {
-        clearInterval(pollInterval.current)
-        pollInterval.current = null
-      }
-    }
-
-    return () => {
-      if (pollInterval.current) {
-        clearInterval(pollInterval.current)
-        pollInterval.current = null
-      }
-    }
-  }, [isActive, isTabVisible, props.nodeletIsOpen, props.user, loadWriteups])
-
-  // Uncollapse detection: refresh immediately when nodelet is uncollapsed after missing updates
-  React.useEffect(() => {
-    if (props.nodeletIsOpen && missedUpdate.current) {
-      missedUpdate.current = false
-      loadWriteups()
-    }
-  }, [props.nodeletIsOpen, loadWriteups])
-
-  // Focus refresh: immediately refresh when page becomes visible (logged-in users only)
-  React.useEffect(() => {
-    const isGuest = props.user?.guest
-
-    const handleVisibilityChange = () => {
-      if (!isGuest && !document.hidden && isActive) {
-        loadWriteups()
-      }
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
-  }, [isActive, props.user, loadWriteups])
+  // Every 5 minutes. Not for guests: they keep the list the page came with
+  usePolling(loadWriteups, 300000, { isOpen: props.nodeletIsOpen, enabled: !props.user?.guest })
 
   const filteredWriteups = writeups
     .filter((entry) => !entry.is_junk || !props.noJunk)

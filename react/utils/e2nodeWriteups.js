@@ -10,3 +10,12 @@ export async function fetchAllWriteups(e2nodeId) {
   }
   return data.group || []
 }
+
+// Writeups sorted as their ids are in the list; any that aren't in it go last, and without a list
+// they stay as they are
+export const inOrder = (writeups, ids) => {
+  if (!ids) return writeups
+  const place = new Map(ids.map((id, at) => [String(id), at]))
+  const placeOf = (writeup) => place.get(String(writeup.node_id)) ?? ids.length
+  return [...writeups].sort((a, b) => placeOf(a) - placeOf(b))
+}

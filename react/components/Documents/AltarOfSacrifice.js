@@ -18,7 +18,7 @@ const AltarOfSacrifice = ({ user }) => {
   const isEditor = !!user?.editor
   const params = urlParams()
   const author = params.text('author')
-  const { data, error } = usePageData(isEditor && author ? '/api/admin/writeups_by' : null, {
+  const { data, error, reload } = usePageData(isEditor && author ? '/api/admin/writeups_by' : null, {
     author,
     page: params.text('page')
   })
@@ -67,6 +67,8 @@ const AltarOfSacrifice = ({ user }) => {
 
       {data?.author && data.total > 0 && (
         <StepSelect
+          key={data.writeups.map((w) => w.node_id).join()}
+          onRemoved={() => { setReason(''); reload() }}
           authorId={data.author.node_id}
           authorName={data.author.title}
           writeups={data.writeups}
@@ -123,7 +125,8 @@ const StepSelect = ({
   page,
   totalPages,
   reason,
-  setReason
+  setReason,
+  onRemoved
 }) => {
   // Those already removed, when some of the others couldn't be
   const [removed, setRemoved] = useState([])
@@ -199,7 +202,8 @@ const StepSelect = ({
         setShowConfirmModal(false)
         return
       }
-      window.location.reload() // writeups are now drafts; reload to reflect
+      // They're drafts now. The new list replaces this step.
+      onRemoved()
     } catch (err) {
       setError(err.message)
       setIsSubmitting(false)

@@ -247,7 +247,7 @@ describe('Categories', () => {
         expect(screen.getByText('Add to Category')).toBeInTheDocument()
       })
 
-      fireEvent.keyDown(document, { key: 'Escape' })
+      fireEvent.keyDown(document.activeElement, { key: 'Escape', code: 'Escape' })
 
       await waitFor(() => {
         expect(screen.queryByText('Add to Category')).not.toBeInTheDocument()
@@ -380,7 +380,6 @@ describe('Categories', () => {
     })
 
     test('handles API error gracefully', async () => {
-      const alertMock = jest.spyOn(window, 'alert').mockImplementation(() => {})
       global.fetch.mockResolvedValueOnce({
         json: () => Promise.resolve({ success: 0, error: 'Server error' })
       })
@@ -397,11 +396,27 @@ describe('Categories', () => {
       fireEvent.click(removeButton)
       fireEvent.click(screen.getByTestId('confirm-button'))
 
-      await waitFor(() => {
-        expect(alertMock).toHaveBeenCalledWith('Server error')
-      })
+      expect(await screen.findByRole('alert')).toHaveTextContent('Server error')
+      expect(removeButton).toBeEnabled()
+    })
 
-      alertMock.mockRestore()
+    test('says in the add window why a category was refused, and lets you pick again', async () => {
+      const update = jest.fn()
+      const answers = [
+        { success: 1, your_categories: [{ node_id: 9, title: 'Soups' }] },
+        { success: 0, error: 'Already in that category' },
+        { success: 1 },
+      ]
+      global.fetch.mockImplementation(async () => ({ json: async () => answers.shift() }))
+      render(<Categories user={member} nodeCategories={[]} currentNodeId={100} updateNodeCategories={update} />)
+      fireEvent.click(screen.getByText('Add to category'))
+      fireEvent.click(await screen.findByText('Soups'))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Already in that category')
+      expect(update).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByText('Soups'))
+      await waitFor(() => expect(update).toHaveBeenCalled())
+      expect(screen.queryByRole('alert')).toBeNull()
     })
   })
 
