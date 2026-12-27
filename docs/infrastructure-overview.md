@@ -101,6 +101,7 @@ The CodeBuild project has no GitHub webhook, so nothing deploys on push. A FAILE
 
 **Networking:**
 - Application Load Balancer (ALB) — terminates client TLS (TLS 1.2+ policy) and forwards HTTP to port 80
+- The ALB also does the redirects: `http://` to `https://`, and www, m, images and the .org/.net names to `everything2.com`. Each one has to say `"Port": "443"`; without it the ALB keeps the port the request came in on, and `http://` addresses go to `https://…:80`, which can't answer (#5052, `t/494_http_redirects.t`). Check from outside: `curl -sIL http://www.everything2.com/title/Coffee | grep -iE '^(HTTP|location)'` ends in a 200
 - Route53 DNS for everything2.com/.org/.net
 - Dual-stack VPC (`AWS::EC2::VPCCidrBlock` adds IPv6). The template carries allow-all IPv6 ingress/egress entries (rule 101) on the VPC's default network ACL (`AppVPCDefaultAclIPv6Ingress`/`Egress`, #4628). Without them the default ACL drops all IPv6, so outbound calls that resolve to IPv6 (e.g. reCAPTCHA verification at signup) hang.
 
