@@ -6,15 +6,13 @@ import { usePageData } from '../../hooks/usePageData'
 /**
  * ShowUserVars - Displays user variables for debugging.
  * Styles in CSS: .show-user-vars__*
- * Admin/Developer tool. Viewvars comes with its data; Show User Vars asks for the
- * member in ?username= (admins only, otherwise the viewer).
+ * Admin/Developer tool. Show User Vars asks for the member in ?username= (admins only,
+ * otherwise the viewer); Viewvars is always the viewer.
  */
 const ShowUserVars = ({ data: pageData, user }) => {
   const viewvars_mode = pageData?.viewvars_mode
-  const needsData = !viewvars_mode && !pageData?.access_denied
-  const loaded = usePageData(needsData ? '/api/show_user_vars' : null, { username: urlParams().text('username') })
-  const { inspect_user, vars_data = [], user_data = [] } = (needsData ? loaded.data : pageData) || {}
-  const message = needsData ? loaded.error : pageData.access_denied && pageData.message
+  const { data, error: message } = usePageData('/api/show_user_vars', { username: viewvars_mode ? '' : urlParams().text('username') })
+  const { inspect_user, vars_data = [], user_data = [] } = data || {}
   const isAdmin = !!user?.admin
 
   const [typedName, setUsername] = useState(null)

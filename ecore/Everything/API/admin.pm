@@ -40,6 +40,8 @@ sub routes
     "user/:id/lock" => "lock_user(:id)",
     "user/:id/unlock" => "unlock_user(:id)",
     "users/cleanup" => "cleanup_users",
+    "users/infravision" => "users_with_infravision",
+    "users/gp_optouts" => "gp_optouts",
   }
 }
 
@@ -688,6 +690,36 @@ sub remove_writeup
     message => 'Writeup removed and returned to draft status',
     node_id => $writeup->node_id
   }];
+}
+
+# Members with a setting turned on, by name. GET /api/admin/users/infravision (Users with
+# Infravision) and GET /api/admin/users/gp_optouts (GP Optouts).
+sub users_with_infravision { my ($self, $REQUEST) = @_; return $self->_users_with($REQUEST, 'infravision'); }
+sub gp_optouts             { my ($self, $REQUEST) = @_; return $self->_users_with($REQUEST, 'GPoptout'); }
+
+sub _users_with
+{
+  my ($self, $REQUEST, $var) = @_;
+
+  return [$self->HTTP_OK, { success => 0, error => 'This page is restricted to administrators.' }]
+    unless $REQUEST->user->is_admin;
+
+  my $rows = $self->DB->{dbh}->selectall_arrayref(
+    'SELECT user_id, GP FROM setting JOIN user ON user_id = setting_id WHERE setting.vars LIKE ?',
+    undef, "%$var=1%");
+
+  my @users;
+  foreach my $row (@$rows) {
+    my $member = $self->DB->getNodeById($row->[0]) or next;
+    push @users, {
+      user_id => int($row->[0]),
+      title => $member->{title},
+      level => int($self->APP->getLevel($member) || 0),
+      gp => int($row->[1] || 0),
+    };
+  }
+
+  return [$self->HTTP_OK, { success => 1, users => [ sort { lc($a->{title}) cmp lc($b->{title}) } @users ] }];
 }
 
 =head2 writeups_by

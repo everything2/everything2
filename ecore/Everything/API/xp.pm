@@ -13,7 +13,32 @@ sub routes {
     return {
         'recalculate' => 'recalculate',
         'stats'       => 'get_stats',
+        'recalculated' => 'recalculated_users',
     };
+}
+
+# GET /api/xp/recalculated -- everyone who has used Recalculate XP, by name. Editors only.
+sub recalculated_users {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, {success => 0, error => 'Editors only'}]
+        unless $REQUEST->user->is_editor;
+
+    my $rows = $self->DB->{dbh}->selectall_arrayref(
+        q{SELECT user_id, experience FROM setting JOIN user ON user_id = setting_id WHERE setting.vars LIKE '%hasRecalculated=1%'});
+
+    my @users;
+    foreach my $row (@$rows) {
+        my $member = $self->DB->getNodeById($row->[0]) or next;
+        push @users, {
+            node_id => int($row->[0]),
+            title   => $member->{title},
+            level   => int($self->APP->getLevel($member) || 0),
+            xp      => int($row->[1] || 0),
+        };
+    }
+
+    return [$self->HTTP_OK, {success => 1, users => [ sort { lc($a->{title}) cmp lc($b->{title}) } @users ]}];
 }
 
 sub get_stats {

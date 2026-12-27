@@ -8,6 +8,7 @@ sub routes
 {
   return {
     'change_room' => 'change_room',
+    'go_outside' => 'go_outside',
     'set_cloaked' => 'set_cloaked',
     'create_room' => 'create_room',
     'lock_room' => 'lock_room',
@@ -61,15 +62,7 @@ sub change_room {
   }
 
   # Check if user is suspended from changing rooms
-  my $suspension = $APP->isSuspended($USER, "changeroom");
-  if ($suspension) {
-    my $message;
-    if (defined($suspension->{ends}) && $suspension->{ends} != 0) {
-      my $seconds = $APP->convertDateToEpoch($suspension->{ends}) - time();
-      $message = "You are locked here for $seconds seconds";
-    } else {
-      $message = "You are locked here indefinitely";
-    }
+  if (my $message = $self->_locked_here($USER)) {
     return [$self->HTTP_FORBIDDEN, { error => $message }];
   }
 
@@ -99,6 +92,53 @@ sub change_room {
     room_name => $room_data->{roomName},
     room_topic => $room_data->{roomTopic},
     otherUsersData => $otherUsersData
+  }];
+}
+
+# What to tell someone suspended from changing rooms; nothing for anyone else
+sub _locked_here {
+  my ($self, $USER) = @_;
+
+  my $suspension = $self->APP->isSuspended($USER, 'changeroom') or return;
+  return 'You are locked here indefinitely' unless $suspension->{ends} && $self->APP->convertDateToEpoch($suspension->{ends});
+  my $seconds = $self->APP->convertDateToEpoch($suspension->{ends}) - time();
+  return "You are locked here for $seconds seconds";
+}
+
+# POST /api/chatroom/go_outside -- what opening Go Outside does. Someone with a lockedin time still to
+# run stays where they are, unless they're an editor or a chanop.
+sub go_outside {
+  my ($self, $REQUEST) = @_;
+  my $APP = $self->APP;
+  my $user = $REQUEST->user;
+
+  return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $user->is_guest;
+  return [$self->HTTP_OK, { success => 0, error => 'POST only' }] unless uc($REQUEST->request_method) eq 'POST';
+
+  my $USER = $user->NODEDATA;
+  my $locked_in = $APP->getVars($USER)->{lockedin} || 0;
+  if ($locked_in > time && !$user->is_editor && !$user->is_chanop) {
+    my $minutes = int(($locked_in - time) / 60 + 0.5);
+    return [$self->HTTP_OK, {
+      success => 0,
+      locked_in => 1,
+      remaining_time => $minutes,
+      error => "You cannot change rooms for $minutes minutes."
+    }];
+  }
+
+  if (my $message = $self->_locked_here($USER)) {
+    return [$self->HTTP_OK, { success => 0, locked_in => 1, error => $message }];
+  }
+
+  $APP->changeRoom($USER, 0);
+
+  my $room = $APP->getRoomData($USER->{in_room});
+  return [$self->HTTP_OK, {
+    success => 1,
+    room_name => $room->{roomName},
+    room_topic => $room->{roomTopic},
+    otherUsersData => $APP->buildOtherUsersData($USER)
   }];
 }
 

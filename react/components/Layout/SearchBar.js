@@ -72,7 +72,10 @@ const SearchBar = ({
     // Set softlink cookie before navigating
     setLastNodeCookie()
     // Navigate to the node
-    const url = suggestion.type === 'user'
+    // Browsers take a last part of "." or ".." for a folder and drop it (#935)
+    const url = /^\.\.?$/.test(suggestion.title)
+      ? `/node/${suggestion.node_id}`
+      : suggestion.type === 'user'
       ? `/user/${encodeURIComponent(suggestion.title)}`
       : `/title/${encodeURIComponent(suggestion.title)}`
     window.location.href = url

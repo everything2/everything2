@@ -24,8 +24,8 @@ ok($APP, 'Application object created');
 my $api = Everything::API::nodeforbiddance->new();
 ok($api, 'Created nodeforbiddance API instance');
 is_deeply($api->routes,
-    { 'forbid' => 'forbid_user', 'unforbid' => 'unforbid_user' },
-    'routes map to forbid_user / unforbid_user');
+    { '/' => 'forbidden_users', 'forbid' => 'forbid_user', 'unforbid' => 'unforbid_user' },
+    'routes map to forbidden_users / forbid_user / unforbid_user');
 
 my $TARGET = 'normaluser2';
 my $tnode  = $DB->getNode($TARGET, 'user');

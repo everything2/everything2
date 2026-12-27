@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { usePageData } from '../../hooks/usePageData';
 
-export default function E2PennyJar({ data, user }) {
+export default function E2PennyJar({ user }) {
+  const { data, error } = usePageData(user?.gpOptOut ? null : '/api/e2_penny_jar');
   const [message, setMessage] = useState('');
   const [gp, setGp] = useState(user?.gp || 0);
-  const [pennies, setPennies] = useState(data.pennies_in_jar || 0);
+  const [counted, setPennies] = useState(null);
   const [loading, setLoading] = useState(false);
 
   if (user?.gpOptOut) {
@@ -13,6 +15,11 @@ export default function E2PennyJar({ data, user }) {
       </div>
     );
   }
+
+  if (error) return <div className="penny-jar"><p>{error}</p></div>;
+  if (!data) return <div className="penny-jar"><p>Loading...</p></div>;
+
+  const pennies = counted ?? data.pennies_in_jar;
 
   // The give/take WRITE moved to POST /api/e2_penny_jar/give|take (#4453, Refs #4298);
   // update the jar count / GP / message from the response in place -- no full-page

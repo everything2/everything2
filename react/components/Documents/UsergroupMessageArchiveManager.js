@@ -1,39 +1,25 @@
 import React, { useState } from 'react'
-
-const STATE_COPY = {
-  admin_only: 'This page is restricted to administrators.'
-}
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * UsergroupMessageArchiveManager - Manage usergroup message archiving
  *
  * Admin tool for enabling/disabling automatic message archiving for usergroups.
  * Submit posts the checked changes to /api/usergroup_message_archive_manager/apply
- * (#4479, Refs #4298) — the page itself is pure-render. Styles: ug-archive__*.
+ * (#4479, Refs #4298), which answers with the new status. Styles: ug-archive__*.
  */
-const UsergroupMessageArchiveManager = ({ data }) => {
-  const {
-    state,
-    node_id,
-    archive_node_id,
-    usergroups: initialUsergroups = [],
-    num_archiving: initialNumArchiving = 0,
-    num_not_archiving: initialNumNot = 0,
-    changes: initialChanges = []
-  } = data
-
-  const [usergroups, setUsergroups] = useState(initialUsergroups)
-  const [numArchiving, setNumArchiving] = useState(initialNumArchiving)
-  const [numNot, setNumNot] = useState(initialNumNot)
-  const [changes, setChanges] = useState(initialChanges)
+const UsergroupMessageArchiveManager = () => {
+  const { data: loaded, error } = usePageData('/api/usergroup_message_archive_manager')
+  const [applied, setApplied] = useState(null)
   // per-group selection: group_id -> { sure: bool, action: '0'|'1'|'2' }
   const [selections, setSelections] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
 
-  if (state) {
-    return <div className="error-message">{STATE_COPY[state]}</div>
-  }
+  if (error) return <div className="error-message">{error}</div>
+  if (!loaded) return <div className="usergroup-message-archive-manager"><p>Loading...</p></div>
+
+  const { archive_node_id, usergroups, num_archiving: numArchiving, num_not_archiving: numNot, changes = [] } = applied || loaded
 
   const selFor = (id) => selections[id] || { sure: false, action: '0' }
   const setSel = (id, patch) =>
@@ -60,10 +46,7 @@ const UsergroupMessageArchiveManager = ({ data }) => {
       if (!res.ok || result.success === 0) {
         setErrorMsg(result.error || 'Something went wrong applying your changes.')
       } else {
-        setUsergroups(result.usergroups || [])
-        setNumArchiving(result.num_archiving || 0)
-        setNumNot(result.num_not_archiving || 0)
-        setChanges(result.changes || [])
+        setApplied(result)
         setSelections({})
       }
     } catch (err) {
@@ -125,8 +108,6 @@ const UsergroupMessageArchiveManager = ({ data }) => {
 
       {/* Main form */}
       <form onSubmit={handleSubmit}>
-        <input type="hidden" name="node_id" value={node_id} />
-
         <table className="ug-archive__table">
           <thead>
             <tr>

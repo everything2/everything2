@@ -403,6 +403,7 @@ class E2ReactRoot extends React.Component {
     }
 
     this.setState(newState)
+    this.props.onOtherUsersUpdate?.(otherUsersData)
   }
 
   // Phase 3: Render individual nodelets based on name (no more Portals)

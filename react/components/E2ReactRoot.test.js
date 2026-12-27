@@ -292,13 +292,15 @@ describe('E2ReactRoot Component', () => {
       global.e2.user = createMockUser();
       global.e2.nodeletorder = ['other_users'];
       global.e2.otherUsersData = { currentRoomId: 0, rooms: [] };
-      const { unmount } = render(<E2ReactRoot />);
+      const onOtherUsersUpdate = jest.fn();
+      const { unmount } = render(<E2ReactRoot onOtherUsersUpdate={onOtherUsersUpdate} />);
       expect(await screen.findByText('room 0')).toBeInTheDocument();
       const move = () => window.dispatchEvent(new CustomEvent('e2:otherUsersUpdate', {
         detail: { success: 1, otherUsersData: { currentRoomId: 555, rooms: [] } },
       }));
       act(() => { move(); });
       expect(screen.getByText('room 555')).toBeInTheDocument();
+      expect(onOtherUsersUpdate.mock.calls).toEqual([[{ currentRoomId: 555, rooms: [] }]]);
       unmount();
       expect(move).not.toThrow();
     });

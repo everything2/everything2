@@ -1,10 +1,6 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
-
-const STATE_COPY = {
-  prepare_failed: 'Database query failed',
-  execute_failed: 'Query execution failed'
-}
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * GP Optouts - Display users who have opted out of the GP system
@@ -13,16 +9,19 @@ const STATE_COPY = {
  * Admin tool showing users who have disabled Group Points in their settings.
  * Shows username, level, and current GP for each opted-out user.
  */
-const GpOptouts = ({ data }) => {
-  const { users = [], state } = data
+const GpOptouts = () => {
+  const { data, error } = usePageData('/api/admin/users/gp_optouts')
 
-  if (state) {
+  if (error) {
     return (
       <div className="gp-optouts">
-        <div className="gp-optouts__error">{STATE_COPY[state]}</div>
+        <div className="gp-optouts__error">{error}</div>
       </div>
     )
   }
+  if (!data) return <div className="gp-optouts"><p>Loading...</p></div>
+
+  const { users } = data
 
   return (
     <div className="gp-optouts">
@@ -34,7 +33,7 @@ const GpOptouts = ({ data }) => {
         <ol className="gp-optouts__list">
           {users.map((user) => (
             <li key={user.user_id} className="gp-optouts__list-item">
-              <LinkNode nodeId={user.user_id} title={user.username} />
+              <LinkNode nodeId={user.user_id} title={user.title} />
               {' - '}
               Level: {user.level}; GP: {user.gp}
             </li>

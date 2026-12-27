@@ -74,21 +74,12 @@ for my $row (
     ['available_rooms',              'guest',  'rooms'],
     ['bad_spellings_listing',        'guest',  'setting_node_id shown_count spellings total_count user_has_disabled'],
     ['cache_dump',                   'admin',  'cache_size group_cache group_cache_size max_size memoize_cache nodes num_permanent perf_stats process_id stash_cache type_stats'],
-    ['drafts_for_review',            'editor', 'drafts'],
     ['e2_gift_shop',                 'member', 'giftShop'],
-    ['e2_penny_jar',                 'member', 'pennies_in_jar'],
     ['everything_finger',            'member', 'total users'],
-    ['gp_optouts',                   'admin',  'users'],
-    ['ip_blacklist',                 'admin',  'entries guest_user_id offset page_size source total_count'],
-    ['mass_ip_blacklister',          'admin',  'entries guest_user_id offset page_size source total_count'],
     ['iron_noder_progress',          'member', 'is_historical is_iron_leader is_participant max_daylogs participants stats writeup_goal year'],
-    ['my_recent_writeups',           'member', 'writeup_count'],
-    ['nodetype_changer',             'admin',  'node_id nodetypes'],
     ['sql_prompt',                   'admin',  'formatStyle node_id'],
     ['super_mailbox',                'admin',  'bots'],
     ['theme_nirvana',                'guest',  'current_style has_custom_style stylesheets'],
-    ['usergroup_attendance_monitor', 'admin',  'count inactive_users'],
-    ['users_with_infravision',       'admin',  'count users'],
 ) {
     my ($page, $role, $keys) = @$row;
     my $data = page($page, $role);
@@ -110,24 +101,11 @@ sub says {
     is_deeply(page($page, $role), { type => $page, %$state }, "$page: " . join(', ', map { "$_ $state->{$_}" } sort keys %$state));
     return;
 }
-says($_, 'editor', { state => 'admin_only' })
-    for qw(cache_dump nodetype_changer usergroup_attendance_monitor usergroup_message_archive_manager);
-is_deeply(page($_, 'editor'), { type => $_, source => $_, state => 'admin_only' }, "$_: state admin_only")
-    for qw(ip_blacklist mass_ip_blacklister);
+says('cache_dump',         'editor', { state => 'admin_only' });
 says('sql_prompt',         'editor', { state => 'unauthorized' });
 says('super_mailbox',      'member', { state => 'no_mailboxes' });
 says('create_category',    'member', { state => 'needs_level' });
 says('blind_voting_booth', 'member', { state => 'no_votes_left' });
-says('go_outside',         'member', { success => 1 });
-{
-    my $user = $DB->getNodeById($who{member}, 'force');
-    my $vars = $APP->getVars($user);
-    $vars->{lockedin} = time + 600;
-    Everything::setVars($user, $vars);
-    $DB->updateNode($user, -1);
-    is_deeply(page('go_outside', 'member'), { type => 'go_outside', success => 0, locked_in => 1, remaining_time => 10 },
-        'go_outside: locked in, and for how long');
-}
 
 # ...including what only a broken database brings out: hide what the page depends on
 sub page_without {
@@ -140,7 +118,6 @@ sub page_without {
 for my $row (
     ['available_rooms',       'guest',  'room',                'no_room_type'],
     ['bad_spellings_listing', 'guest',  'bad spellings en-US', 'no_setting'],
-    ['drafts_for_review',     'editor', 'review',              'no_review_status'],
     ['super_mailbox',         'editor', 'bot inboxes',         'no_setting'],
 ) {
     my ($page, $role, $title, $state) = @$row;

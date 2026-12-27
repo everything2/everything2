@@ -37,17 +37,13 @@ describe('ShowUserVars', () => {
     expect(await screen.findByText('Ummmm... no.')).toBeInTheDocument()
   })
 
-  it('uses the data Viewvars ships, without asking the API', () => {
-    const fetch = mockApi()
-    render(<ShowUserVars data={{ ...answer, viewvars_mode: 1 }} user={{ admin: true }} />)
-    expect(screen.getByText('easter_eggs')).toBeInTheDocument()
-    expect(fetch).not.toHaveBeenCalled()
-  })
-
-  it("and Viewvars' own refusal", () => {
-    const fetch = mockApi()
-    render(<ShowUserVars data={{ viewvars_mode: 1, access_denied: 1, message: 'Try logging in.' }} user={{ guest: true }} />)
-    expect(screen.getByText('Try logging in.')).toBeInTheDocument()
-    expect(fetch).not.toHaveBeenCalled()
+  it('is only ever your own as Viewvars, with no lookup form', async () => {
+    openAt('?username=someone')
+    const fetch = mockApi({ '/api/show_user_vars': answer })
+    const { container } = render(<ShowUserVars data={{ type: 'show_user_vars', viewvars_mode: 1 }} user={{ admin: true }} />)
+    expect(await screen.findByText('easter_eggs')).toBeInTheDocument()
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/show_user_vars'])
+    expect(container.querySelector('p').textContent).toBe('Showing variables for: root')
+    expect(container.querySelector('input')).toBeNull()
   })
 })

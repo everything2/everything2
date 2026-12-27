@@ -58,6 +58,15 @@ sub single_writeup_display
     $values->{author}{is_bot} = ($author->title eq 'Webster 1913') ? 1 : 0;
   }
 
+  my $parent = $self->parent;
+  if($parent && !UNIVERSAL::isa($parent, "Everything::Node::null"))
+  {
+    $values->{parent} = $parent->json_reference;
+    # Add writeup count from parent's group
+    my $parent_group = $parent->group || [];
+    $values->{parent}{writeup_count} = scalar(@$parent_group);
+  }
+
   return $values if $user->is_guest;
 
   my $vote = $self->user_has_voted($user);
@@ -84,15 +93,6 @@ sub single_writeup_display
   if($vote)
   {
     $values->{vote} = $vote->{weight};
-  }
-
-  my $parent = $self->parent;
-  if($parent && !UNIVERSAL::isa($parent, "Everything::Node::null"))
-  {
-    $values->{parent} = $parent->json_reference;
-    # Add writeup count from parent's group
-    my $parent_group = $parent->group || [];
-    $values->{parent}{writeup_count} = scalar(@$parent_group);
   }
 
   # Add insured status for editors

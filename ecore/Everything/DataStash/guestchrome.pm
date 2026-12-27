@@ -87,15 +87,23 @@ sub current_chrome {
 
 # Consumer accessor: the current guest chrome, building + stashing it INLINE on a cache
 # miss (cold start / first guest after a deploy) so subsequent guests hit a warm cache
-# instead of every one rebuilding until the next cron tick (#4369). Returns undef only if
-# the inline build also failed, in which case the caller falls back to a normal full render.
+# instead of every one rebuilding until the next cron tick (#4369). Returns undef if another
+# worker is building it or the inline build failed, in which case the caller falls back to a normal full render.
 sub current_or_build {
     my ($this) = @_;
 
     my $chrome = $this->current_chrome;
     return $chrome if $chrome;
 
-    $this->generate;                  # build + stash { buildid => chrome }
+    # One worker at a time: after a deploy every guest page misses at once, and their writes to the
+    # one stash row deadlock (#4493). The others don't wait; they render the page in full.
+    my $dbh = $this->DB->{dbh};
+    my ($got) = $dbh->selectrow_array( 'SELECT GET_LOCK(?, 0)', undef, 'guestchrome' );
+    return unless $got;
+    my $built = eval { $this->generate; 1 };   # build + stash { buildid => chrome }
+    my $err   = $@;
+    $dbh->do( 'SELECT RELEASE_LOCK(?)', undef, 'guestchrome' );
+    die $err unless $built;
     return $this->current_chrome;     # the freshly-stashed value (undef if the build errored)
 }
 

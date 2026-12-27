@@ -3095,6 +3095,8 @@ sub urlGenNoParams {
 
   my $retval = "";
   my $typeTitle = $$NODE{type}{title} || "";
+  # Browsers take a last part of "." or ".." for a folder, so those titles go by id
+  $typeTitle = '' if ($$NODE{title} // '') =~ /\A\.\.?\z/;
   if ($typeTitle eq 'e2node') {
     $retval = "/title/".$this->rewriteCleanEscape($$NODE{title});
   }
@@ -7062,7 +7064,7 @@ sub chatterbox_cleanup
 
   $this->{db}->{dbh}->do($messageSaveSQL);
 
-  return $this->{db}->sqlDelete("message", "for_user=0 AND TIMESTAMPADD(SECOND, -$expireInSeconds, NOW()) > tstamp");
+  return int($this->{db}->sqlDelete("message", "for_user=0 AND TIMESTAMPADD(SECOND, -$expireInSeconds, NOW()) > tstamp") || 0);
 
 }
 
@@ -8699,12 +8701,14 @@ sub buildSourceMap
     }
 
     if ($has_document) {
+      # Some pages share a component, or have one with another name: the page registry says which
       my $doc_component = $this->titleToComponentName($nodetitle);
+      my $is_file = -e $this->{conf}->everything_root . "/react/components/Documents/$doc_component.js";
       push @{$sourceMap->{components}}, {
         type => 'react_document',
-        name => $doc_component,
-        path => "react/components/Documents/$doc_component.js",
-        description => 'React document component'
+        name => $is_file ? $doc_component : 'DocumentComponent',
+        path => $is_file ? "react/components/Documents/$doc_component.js" : 'react/components/DocumentComponent.js',
+        description => $is_file ? 'React document component' : "The registry of React documents ($page_name)"
       };
     }
   }

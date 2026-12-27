@@ -1,24 +1,28 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { mockApi } from '../../test-utils'
 import YourInsuredWriteups from './YourInsuredWriteups'
-import fixture from '../../__fixtures__/pagestate/your_insured_writeups.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-// YourInsuredWriteups renders LinkNode, but LinkNode is a plain anchor helper (no react-router),
-// so no router provider is needed.
-describe('YourInsuredWriteups (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<YourInsuredWriteups data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+afterEach(() => { delete global.fetch })
+
+const show = (answer) => { mockApi({ '/api/your_insured_writeups': answer }); return render(<YourInsuredWriteups />) }
+
+describe('YourInsuredWriteups', () => {
+  it('lists what you insured', async () => {
+    const { container } = show({ success: 1, writeups: [{ node_id: 7, title: 'safe (idea)', type: 'draft' }] })
+    expect(await screen.findByText('safe (idea)')).toHaveAttribute('href', '/node/7')
+    expect(container.textContent).toContain('Total: 1 insured writeup')
+    expect(container.textContent).not.toContain('writeups')
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
+
+  it('says when there are none', async () => {
+    show({ success: 1, writeups: [] })
+    expect(await screen.findByText('You have no insured writeups')).toBeInTheDocument()
+    expect(screen.getByText(/Total: 0 insured writeups/)).toBeInTheDocument()
   })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<YourInsuredWriteups data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+  it('shows a refusal', async () => {
+    show({ success: 0, error: 'Editors only' })
+    expect(await screen.findByText('Editors only')).toBeInTheDocument()
   })
 })

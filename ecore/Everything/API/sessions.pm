@@ -38,9 +38,10 @@ sub user_api_structure
     {
       $userinfo->{display}->{powers} = $powers;
     }
+    # 'keep': what they gained is still theirs to hear about on the next page (#4174)
     foreach my $property ("coolsleft","votesleft","infravision","newgp","newxp","writeups_to_level","xp_to_level")
     {
-      my $p = $user->$property;
+      my $p = $user->$property($property =~ /^new/ ? 'keep' : ());
       if($p)
       {
         $userinfo->{display}->{$property} = $p;

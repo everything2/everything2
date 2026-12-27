@@ -76,7 +76,7 @@ sub get_all
     };
   }
 
-  return [$self->HTTP_OK, { blocked_users => \@results }];
+  return [$self->HTTP_OK, { success => 1, blocked_users => \@results }];
 }
 
 sub create

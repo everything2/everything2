@@ -1,22 +1,32 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { mockApi } from '../../test-utils'
 import PitOfAbomination from './PitOfAbomination'
-import fixture from '../../__fixtures__/pagestate/pit_of_abomination.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('PitOfAbomination (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<PitOfAbomination data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+afterEach(() => { delete global.fetch })
+
+const blocked = { node_id: 9, title: 'pest', type: 'user', hide_writeups: 1, block_messages: 0 }
+const show = (answer) => {
+  const fetch = mockApi({ '/api/userinteractions/': answer })
+  return { fetch, ...render(<PitOfAbomination user={{ node_id: 2, title: 'me' }} />) }
+}
+
+describe('PitOfAbomination', () => {
+  it('lists who you have blocked', async () => {
+    const { fetch } = show({ success: 1, blocked_users: [blocked] })
+    expect(await screen.findByText('pest')).toBeInTheDocument()
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/userinteractions/'])
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
+
+  it('shows its preamble while the list loads', () => {
+    global.fetch = jest.fn(() => new Promise(() => {}))
+    const { container } = render(<PitOfAbomination user={{}} />)
+    expect(container.textContent).toContain('For they are an Offense in thine Eyes')
+    expect(screen.getByText('Loading...')).toBeInTheDocument()
   })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<PitOfAbomination data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+  it('shows a failure', async () => {
+    show({ success: 0, error: 'Login required' })
+    expect(await screen.findByText('Login required')).toBeInTheDocument()
   })
 })

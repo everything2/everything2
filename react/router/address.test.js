@@ -70,6 +70,7 @@ describe('nodes', () => {
 
   it('a node with no title or author of use is at its number', () => {
     expect(nodeAddress({ node_id: 5 })).toBe('/node/5')
+    expect(['.', '..', '...'].map((title) => nodeAddress({ node_id: 5, type: 'e2node', title }))).toEqual(['/node/5', '/node/5', '/title/...'])
     expect(nodeAddress({ node_id: 5, type: 'superdoc', title: '' })).toBe('/node/5')
     expect(nodeAddress({ node_id: 5, type: 'writeup', title: 'Tea (idea)' })).toBe('/node/5')
   })

@@ -1,22 +1,30 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { mockApi } from '../../test-utils'
 import RecalculatedUsers from './RecalculatedUsers'
-import fixture from '../../__fixtures__/pagestate/recalculated_users.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('RecalculatedUsers (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<RecalculatedUsers data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+afterEach(() => { delete global.fetch })
+
+const show = (answer) => { mockApi({ '/api/xp/recalculated': answer }); return render(<RecalculatedUsers />) }
+
+describe('RecalculatedUsers', () => {
+  it('lists who has, with their level and XP', async () => {
+    const { container } = show({ success: 1, users: [
+      { node_id: 5, title: 'alice b', level: 3, xp: 12345 }, { node_id: 6, title: 'bob', level: 0, xp: 0 }
+    ] })
+    expect(await screen.findByText('alice b')).toHaveAttribute('href', '/user/alice%20b')
+    expect(container.textContent).toContain('2 users found')
+    expect(container.textContent).toContain('- Level: 3 - XP: 12,345')
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
+
+  it('says when nobody has', async () => {
+    show({ success: 1, users: [] })
+    expect(await screen.findByText('No users have run the Recalculate XP function yet.')).toBeInTheDocument()
+    expect(screen.getByText('0 users found')).toBeInTheDocument()
   })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<RecalculatedUsers data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+  it('shows a refusal', async () => {
+    show({ success: 0, error: 'Editors only' })
+    expect(await screen.findByText('Editors only')).toBeInTheDocument()
   })
 })

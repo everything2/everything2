@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * NewUserImages - Admin tool to review user images
@@ -28,9 +29,9 @@ const ImageCard = ({ image, onApprove, onDelete }) => {
         setStatus({ type: 'success', message: data.message })
         setProcessed(true)
         if (action === 'approve') {
-          onApprove?.(image.id)
+          onApprove?.()
         } else {
-          onDelete?.(image.id)
+          onDelete?.()
         }
       } else {
         setStatus({ type: 'error', message: data.error || 'Action failed' })
@@ -91,11 +92,17 @@ const ImageCard = ({ image, onApprove, onDelete }) => {
   )
 }
 
-const NewUserImages = ({ data }) => {
-  const { images, count } = data?.newUserImages || { images: [], count: 0 }
+const NewUserImages = () => {
+  const { data, error } = usePageData('/api/userimages')
   // The card stays on the page, marked as done
-  const [pending, setPending] = useState(count)
-  const handleProcessed = useCallback(() => setPending((n) => n - 1), [])
+  const [done, setDone] = useState(0)
+  const handleProcessed = useCallback(() => setDone((n) => n + 1), [])
+
+  if (error) return <div className="new-user-images"><p>{error}</p></div>
+  if (!data) return <div className="new-user-images"><p>Loading...</p></div>
+
+  const { images } = data
+  const pending = images.length - done
 
   return (
     <div className="new-user-images">
@@ -111,7 +118,7 @@ const NewUserImages = ({ data }) => {
         <div className="new-user-images__list">
           {images.map((image) => (
             <ImageCard
-              key={image.id}
+              key={image.userId}
               image={image}
               onApprove={handleProcessed}
               onDelete={handleProcessed}

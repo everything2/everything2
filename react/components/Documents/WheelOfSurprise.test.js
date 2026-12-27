@@ -1,29 +1,9 @@
 import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import WheelOfSurprise from './WheelOfSurprise'
-import fixture from '../../__fixtures__/pagestate/wheel_of_surprise.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('WheelOfSurprise (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<WheelOfSurprise data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<WheelOfSurprise data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
 describe('WheelOfSurprise spins', () => {
-  const show = (userGP) =>
-    render(<WheelOfSurprise data={{ userGP, hasGPOptout: 0, isHalloween: 0 }} user={{ guest: false }} />)
+  const show = (gp, gpOptOut = false) => render(<WheelOfSurprise data={{ type: 'wheel_of_surprise' }} user={{ gp, gpOptOut }} />)
   const spinLeaves = (GP) => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -53,6 +33,12 @@ describe('WheelOfSurprise spins', () => {
   it('offers no Spin button to someone who arrives with too little GP', () => {
     show(4)
     expect(screen.getByText(/You need 5 GP, but you only have 4 GP/)).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('turns away a member who opted out of GP', () => {
+    show(20, true)
+    expect(screen.getByText(/Your vow of poverty does not allow you to gamble/)).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })

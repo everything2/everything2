@@ -71,6 +71,17 @@ describe('useChatterPolling after a room change', () => {
       expect(result.current.chatter).toEqual([said(5)])
     })
 
+    it('has all of the new room when another request overtakes the first one', async () => {
+      const waiting = slowServer()
+      const { result, rerender } = start()
+      rerender({ room: 20 })
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+      await waiting[1].answer([said(5), said(2)])
+      await waiting[0].answer([said(5), said(2)])
+      expect(result.current.chatter).toEqual([said(5), said(2)])
+      expect(waiting.map(({ url }) => url)).toEqual(Array(2).fill('/api/chatter/?limit=30&room=20'))
+    })
+
     it('does not show a message twice when two requests overlap', async () => {
       const waiting = slowServer()
       const { result } = start()

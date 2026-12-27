@@ -1,23 +1,29 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { mockApi } from '../../test-utils'
 import YourFilledNodeshells from './YourFilledNodeshells'
-import fixture from '../../__fixtures__/pagestate/your_filled_nodeshells.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-// Renders LinkNode, which is a plain anchor helper (no react-router), so no router provider needed.
-describe('YourFilledNodeshells (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<YourFilledNodeshells data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+afterEach(() => { delete global.fetch })
+
+const show = (answer) => { mockApi({ '/api/nodeshells/filled': answer }); return render(<YourFilledNodeshells />) }
+
+describe('YourFilledNodeshells', () => {
+  it.each([
+    [['a filled node'], '1 nodeshell created by you which has been filled by someone else:'],
+    [['a filled node', 'b filled node'], '2 nodeshells created by you which have been filled by someone else:'],
+  ])('lists %j', async (titles, text) => {
+    const { container } = show({ success: 1, nodeshells: titles.map((title, i) => ({ node_id: 40 + i, title })) })
+    expect(await screen.findByText('a filled node')).toHaveAttribute('href', '/node/40')
+    expect(container.querySelectorAll('p')[1].textContent).toBe(text)
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
+
+  it('says when there are none', async () => {
+    show({ success: 1, nodeshells: [] })
+    expect(await screen.findByText('No filled nodeshells found.')).toBeInTheDocument()
   })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<YourFilledNodeshells data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+  it('shows a refusal', async () => {
+    show({ success: 0, error: 'Login required' })
+    expect(await screen.findByText('Login required')).toBeInTheDocument()
   })
 })

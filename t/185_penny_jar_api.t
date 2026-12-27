@@ -26,8 +26,8 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::e2_penny_jar->new();
 ok($api, 'Created e2_penny_jar API instance');
-is_deeply($api->routes, {give => 'give_penny', take => 'take_penny'},
-    'routes: give -> give_penny, take -> take_penny');
+is_deeply($api->routes, {'/' => 'count_pennies', give => 'give_penny', take => 'take_penny'},
+    'routes: / -> count_pennies, give -> give_penny, take -> take_penny');
 
 #############################################################################
 # Guest gate -- refused for both actions (200 + success=0), no state touched

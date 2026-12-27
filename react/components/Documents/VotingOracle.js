@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * VotingOracle - Voting statistics display
@@ -7,7 +8,12 @@ import React from 'react';
  * Displays user's voting statistics including total votes,
  * upvote/downvote counts, and percentage breakdowns.
  */
-const VotingOracle = ({ data, e2 }) => {
+const VotingOracle = () => {
+  const { data, error } = usePageData('/api/voting_oracle');
+
+  if (error) return <div className="voting-oracle"><p>{error}</p></div>;
+  if (!data) return <div className="voting-oracle"><p>Loading...</p></div>;
+
   const {
     no_votes,
     is_level_zero,

@@ -1,19 +1,50 @@
 package Everything::API::nodeforbiddance;
 
 use Moose;
+use Everything::HTML;
 extends 'Everything::API';
 
 # POST /api/nodeforbiddance/{forbid,unforbid} -- admin-only (#4408). Replaces the
 # render-time nodelock mutations in Everything::Page::node_forbiddance, where a
 # POST `forbid` and (worse) a GET `?unforbid=` link wrote nodelock inside
 # buildReactData. The page node is a restricted_superdoc, but an /api/ route
-# bypasses node perms, so both actions gate on is_admin here.
+# bypasses node perms, so all of these gate on is_admin here.
+#
+# GET /api/nodeforbiddance -- who is forbidden, by whom and why. The reason is HTML, with its
+# [links] made.
 
 sub routes {
     return {
+        '/'        => 'forbidden_users',
         'forbid'   => 'forbid_user',
         'unforbid' => 'unforbid_user',
     };
+}
+
+sub forbidden_users {
+    my ($self, $REQUEST) = @_;
+    my $DB = $self->DB;
+
+    return [$self->HTTP_OK, {success => 0, error => 'Admin access required'}]
+        unless $REQUEST->user->is_admin;
+
+    my $locks = $DB->{dbh}->selectall_arrayref(
+        'SELECT nodelock_node, nodelock_user, nodelock_reason, title FROM nodelock JOIN node ON node_id = nodelock_node WHERE type_nodetype = ?',
+        { Slice => {} }, $DB->getType('user')->{node_id});
+
+    my @forbidden;
+    foreach my $lock (@$locks) {
+        my $by = $DB->getNodeById($lock->{nodelock_user});
+        push @forbidden, {
+            user_id         => int($lock->{nodelock_node}),
+            user_title      => $lock->{title},
+            forbidder_id    => $by ? int($by->{node_id}) : 0,
+            forbidder_title => $by ? $by->{title} : 'unknown',
+            reason          => $lock->{nodelock_reason} ? parseLinks($lock->{nodelock_reason}) : '',
+        };
+    }
+
+    return [$self->HTTP_OK, {success => 1, forbidden_users => \@forbidden}];
 }
 
 sub forbid_user {

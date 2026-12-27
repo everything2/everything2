@@ -1,20 +1,18 @@
 import React from 'react'
-
-const STATE_COPY = {
-  admin_only: 'This page is restricted to administrators.'
-}
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * UsergroupAttendanceMonitor - Monitor inactive usergroup members
  *
  * Shows users in usergroups who haven't logged in for over 365 days.
  */
-const UsergroupAttendanceMonitor = ({ data }) => {
-  const { state, inactive_users = [], count = 0 } = data
+const UsergroupAttendanceMonitor = () => {
+  const { data, error } = usePageData('/api/usergroup_attendance_monitor')
 
-  if (state) {
-    return <div className="error-message">{STATE_COPY[state]}</div>
-  }
+  if (error) return <div className="error-message">{error}</div>
+  if (!data) return <div className="usergroup-attendance-monitor"><p>Loading...</p></div>
+
+  const { inactive_users } = data
 
   return (
     <div className="usergroup-attendance-monitor">
@@ -29,7 +27,7 @@ const UsergroupAttendanceMonitor = ({ data }) => {
 
       <hr className="usergroup-attendance-monitor__divider" />
 
-      {count === 0 ? (
+      {inactive_users.length === 0 ? (
         <p><em>No inactive usergroup members found.</em></p>
       ) : (
         <ul>
@@ -52,7 +50,7 @@ const UsergroupAttendanceMonitor = ({ data }) => {
       )}
 
       <p className="usergroup-attendance-monitor__total">
-        <strong>Total inactive users:</strong> {count}
+        <strong>Total inactive users:</strong> {inactive_users.length}
       </p>
     </div>
   )

@@ -77,6 +77,9 @@ const PageLayout = ({ e2 }) => {
     return () => window.removeEventListener('e2:nodeTitleUpdate', onNodeTitleUpdate)
   }, [])
 
+  // Who is in which room. E2ReactRoot hears of every change; the bottom bar's chat follows it.
+  const [otherUsers, setOtherUsers] = useState(e2.otherUsersData || null)
+
   // Check if this is a standalone page (fullscreen, no header/footer/sidebar)
   const isStandalone = e2.contentData?.standalone === true
 
@@ -174,7 +177,7 @@ const PageLayout = ({ e2 }) => {
               </button>
             </div>
           )}
-          <E2ReactRoot e2={e2} />
+          <E2ReactRoot e2={e2} onOtherUsersUpdate={setOtherUsers} />
           {nodeletsOpen && (
             <p className="sidebar-drawer__settings">
               <LinkNode title="Nodelet Settings" type="superdoc" display="Choose your nodelets" />
@@ -199,9 +202,9 @@ const PageLayout = ({ e2 }) => {
           onShowAuth={() => setShowAuthModal(true)}
           chatterMessages={e2.chatterbox?.messages || []}
           chatterCount={e2.chatterbox?.messages?.length || 0}
-          otherUsersData={e2.otherUsersData || null}
-          otherUsersCount={e2.otherUsersData?.userCount || 0}
-          currentRoom={e2.otherUsersData?.currentRoomId ?? user?.in_room ?? 0}
+          otherUsersData={otherUsers}
+          otherUsersCount={otherUsers?.userCount || 0}
+          currentRoom={otherUsers?.currentRoomId ?? user?.in_room ?? 0}
           publicChatterOff={!!e2.chatterbox?.publicChatterOff}
           isBorged={!!e2.chatterbox?.borged}
           chatSuspended={!!e2.chatterbox?.chatSuspended}

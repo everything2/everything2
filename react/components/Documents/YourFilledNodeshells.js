@@ -1,5 +1,6 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Your Filled Nodeshells - Shows user's nodeshells that have been filled by others
@@ -9,8 +10,14 @@ import LinkNode from '../LinkNode'
  * 1. Have been filled by someone else (have writeups)
  * 2. User doesn't have their own writeup in them
  */
-const YourFilledNodeshells = ({ data }) => {
-  const { nodeshells = [], count = 0 } = data
+const YourFilledNodeshells = () => {
+  const { data, error } = usePageData('/api/nodeshells/filled')
+
+  if (error) return <div className="your-filled-nodeshells"><p>{error}</p></div>
+  if (!data) return <div className="your-filled-nodeshells"><p>Loading...</p></div>
+
+  const { nodeshells } = data
+  const count = nodeshells.length
 
   return (
     <div className="your-filled-nodeshells">

@@ -1,11 +1,17 @@
 import React from 'react';
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * RandomNodeshells - Random nodeshell generator
  * Styles in CSS: .random-nodeshells__*
  */
-const RandomNodeshells = ({ data }) => {
-  const { num_searched, num_found, nodeshells = [] } = data;
+const RandomNodeshells = () => {
+  const { data, error } = usePageData('/api/nodeshells/random');
+
+  if (error) return <div className="random-nodeshells"><p>{error}</p></div>;
+  if (!data) return <div className="random-nodeshells"><p>Loading...</p></div>;
+
+  const { num_searched, nodeshells } = data;
 
   return (
     <div className="random-nodeshells">
@@ -23,7 +29,7 @@ const RandomNodeshells = ({ data }) => {
       </p>
 
       <p className="random-nodeshells__result-text">
-        Here are <strong>{num_found}</strong> random nodeshells:
+        Here are <strong>{nodeshells.length}</strong> random nodeshells:
       </p>
 
       <ul className="random-nodeshells__list">

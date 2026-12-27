@@ -4,10 +4,10 @@
 
 > **Status (verified 2026-12-26).** The goal tightened after this doc was written: **zero param reads in
 > Page controllers** (URL params and display-only text move into React; the controller is a pure gate).
-> That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **131 pages are
+> That supersedes the `$query`→`$REQUEST->param` facade sweep in Part E. Results so far: **157 pages are
 > now pure-gate registry entries** in `Everything::PureGates` (#4513; no Page module at all; `login`
 > joined them in #4900, six trivial or StaffOnly pages in #4776, four display-only pages in #4781), and
-> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 22 of 124 Page
+> the pure-controller conversions (#4511–#4557) emptied most of Tranches 3/4. **Left:** 22 of 98 Page
 > modules still read params — 18 feeds/tickers (out of scope), `short_url_lookup` (a redirect) and the
 > three pages a search lands on, which stay on the server (see below). Since 2026-12-05 `login` became a pure gate and
 > `my_achievements` stopped reading params (achievements refactor, #4866). The per-tranche lists below
@@ -27,6 +27,14 @@
 > search term on the server on purpose: it can be in the path as well as the query, their results are the
 > server's own name search, which has already run to choose the page, and a pure gate would make every visitor
 > and crawler send a second request for them. `t/430` fails if any other page starts reading its address.
+>
+> **Later on 2026-12-26** came the first batch of pages that read no address but loaded their data on the
+> server: 26 staff lists and tools and members' own numbers, now pure gates with small `GET` APIs (listed in
+> [API.md](API.md#page-read-models); `t/480` checks that each page and its API allow the same people).
+> `klaproth_van_lines` and `wheel_of_surprise` need no request. Go Outside moved people between rooms while it
+> rendered; its page now sends `POST /api/chatroom/go_outside`. About 62 Page modules still load data or
+> settings. The public reading pages among them stay on the server for now, so what search engines index
+> doesn't wait for a second request.
 
 The denominator + classification for the module-by-module controller sweep. Three intertwined
 goals, tracked together so each module is touched once:
@@ -51,10 +59,10 @@ scope** (legacy APIs, per Jay).
 
 *(2026-07-05 figures, with 2026-12-26 values in brackets.)*
 
-- **255** Page controllers [**124** Page modules + **131** pure-gate registry entries]. **229** already
-  free of `$query`/`param`/CGI [**102** Page modules + all 131 pure gates]. **26** touch it [**22**, counted
+- **255** Page controllers [**98** Page modules + **157** pure-gate registry entries]. **229** already
+  free of `$query`/`param`/CGI [**76** Page modules + all 157 pure gates]. **26** touch it [**22**, counted
   more widely]; ~30 of those are feeds/tickers [18] → **~70 real Page controllers** to sweep [**3**, which stay].
-- **97** API controllers [**150** routed modules, plus the empty `catchall`]. **14** share an exact name with a Page (confirmed twins); many more pair
+- **97** API controllers [**159** routed modules, plus the empty `catchall`]. **14** share an exact name with a Page (confirmed twins); many more pair
   semantically via the React Document they render.
 - **4** `Everything::Security::*` mixins [still 4: NoGuest, Permissive, StaffOnly, StaffOrDeveloper; pure
   gates name one with a `security` field, #4776, and a name that isn't one of the four gets
@@ -345,8 +353,8 @@ via `/api/pagestate?year=2020&count=7` reflects the params on the client-router 
 `who_killed_what`, and since #4789 `show_user_vars`, `node_parameter_editor`, `the_borg_clinic`,
 `ip2name`, `renunciation_chainsaw`, `node_heaven_title_search`, `dr_nate_s_secret_lab`,
 `simple_usergroup_editor`; since 2026-12-26 `altar_of_sacrifice`, `e2node_reparenter`,
-`magical_writeup_reparenter`, `the_oracle`; param-free Page modules since #4789: `e2_bouncer`, `drafts`,
-`e2_editor_beta`, `message_inbox`, `create_node`.
+`magical_writeup_reparenter`, `the_oracle`; `create_node`; param-free Page modules since #4789: `e2_bouncer`,
+`drafts`, `e2_editor_beta`, `message_inbox`.
 
 Parity: `entity-deeplink.spec.js` (Gap D). Params: `id/username/user/for_node/for_usergroup/author/
 editor/cooluser/…` (single-entity selector).

@@ -55,6 +55,9 @@ test('an autosave and a restored version show on every load', async ({ browser }
     const showDrafts = page.getByRole('button', { name: /Show Drafts/ }) // the list is folded away on phones
     if (await showDrafts.isVisible({ timeout: 5000 }).catch(() => false)) await demo.click(showDrafts)
     await demo.click(page.locator('.editor-beta-draft-title', { hasText: title }))
+    const mode = page.locator('.editor-beta-main .e2-mode-toggle')
+    await expect(mode).toBeVisible({ timeout: 10000 })
+    if (await mode.locator('.active').textContent() === 'HTML') await mode.click() // as another spec may have left it
     const editor = page.locator('.editor-beta-main .ProseMirror')
     await expect(editor).toContainText(first, { timeout: 10000 })
     await editor.fill(second)

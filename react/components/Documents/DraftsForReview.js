@@ -1,25 +1,25 @@
 import React from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
-
-const STATE_COPY = {
-  no_review_status: 'Review publication status not found'
-};
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * DraftsForReview - Editor drafts pending review
  * Styles in CSS: .drafts-for-review__*
  */
-const DraftsForReview = ({ data, user }) => {
-  const { drafts = [], state } = data;
+const DraftsForReview = ({ user }) => {
+  const { data, error } = usePageData('/api/drafts_for_review');
   const isEditor = !!user?.editor;
 
-  if (state) {
+  if (error) {
     return (
       <div className="drafts-for-review">
-        <p className="drafts-for-review__error">{STATE_COPY[state]}</p>
+        <p className="drafts-for-review__error">{error}</p>
       </div>
     );
   }
+  if (!data) return <div className="drafts-for-review"><p>Loading...</p></div>;
+
+  const { drafts } = data;
 
   // Format timestamp to readable date
   const formatDate = (timestamp) => formatDateTime(timestamp) ?? '';

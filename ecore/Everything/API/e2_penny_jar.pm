@@ -7,13 +7,24 @@ extends 'Everything::API';
 # (#4451-stacked, Refs #4298). Any logged-in, non-GP-opted-out user gives a penny (1 GP)
 # into the jar or takes one out. Replaces the render-time give/take mutation that ran off
 # query params in Everything::Page::e2_penny_jar's buildReactData. The jar count lives in
-# the 'penny jar' setting node's vars under key '1'.
+# the 'penny jar' setting node's vars under key '1'. GET /api/e2_penny_jar says how many there are.
 
 sub routes {
     return {
+        '/'    => 'count_pennies',
         'give' => 'give_penny',
         'take' => 'take_penny',
     };
+}
+
+sub count_pennies {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, {success => 0, error => 'You must be logged in to touch the pennies.'}]
+        if $REQUEST->user->is_guest;
+
+    my $jar = $self->DB->getNode('penny jar', 'setting');
+    return [$self->HTTP_OK, {success => 1, pennies_in_jar => $jar ? int($self->APP->getVars($jar)->{1} || 0) : 0}];
 }
 
 sub give_penny { my ($self, $REQUEST) = @_; return $self->_touch_penny($REQUEST, 'give'); }

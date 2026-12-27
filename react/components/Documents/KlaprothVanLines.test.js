@@ -1,25 +1,6 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import KlaprothVanLines from './KlaprothVanLines'
-import fixture from '../../__fixtures__/pagestate/klaproth_van_lines.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('KlaprothVanLines (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<KlaprothVanLines data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<KlaprothVanLines data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
 describe('KlaprothVanLines moving writeups (#4938)', () => {
   const writeup = { node_id: 501, title: 'old home (thing)', author_id: 77, author_title: 'Mover' }
@@ -38,7 +19,7 @@ describe('KlaprothVanLines moving writeups (#4938)', () => {
     fireEvent.change(screen.getByPlaceholderText('One e2node title per line'), { target: { value: 'new home' } })
     fireEvent.submit(container.querySelector('form'))
   }
-  const page = () => render(<KlaprothVanLines data={{}} e2={fixture} user={fixture.user || {}} />)
+  const page = () => render(<KlaprothVanLines data={{ type: 'klaproth_van_lines' }} user={{ admin: true }} />)
 
   afterEach(() => { delete global.fetch })
 
@@ -71,5 +52,13 @@ describe('KlaprothVanLines moving writeups (#4938)', () => {
     const { container } = page()
     fill(container)
     await waitFor(() => expect(container).toHaveTextContent('not by Other (author: Mover)'))
+  })
+})
+
+describe('KlaprothVanLines for anyone but an admin', () => {
+  it.each([[{ editor: true, admin: false }], [undefined]])('has no business with %j', (user) => {
+    render(<KlaprothVanLines data={{ type: 'klaproth_van_lines' }} user={user} />)
+    expect(screen.getByText('[Klaproth] has no business with you ... just now.')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).toBeNull()
   })
 })

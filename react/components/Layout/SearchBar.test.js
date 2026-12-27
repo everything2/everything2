@@ -265,6 +265,16 @@ describe('SearchBar', () => {
       expect(window.location.href).toContain('/title/')
     })
 
+    it('goes to a title a browser would drop from the address by its number', async () => {
+      fetch.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ success: true, results: [{ node_id: 9, title: '..', type: 'e2node' }] }) })
+      render(<SearchBar />)
+      fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: '..' } })
+      jest.advanceTimersByTime(200)
+      await waitFor(() => expect(document.querySelector('.search-bar-suggestion')).not.toBeNull())
+      fireEvent.click(document.querySelector('.search-bar-suggestion'))
+      expect(window.location.href).toBe('/node/9')
+    })
+
     it('performs full search on form submit', () => {
       render(<SearchBar />)
       const input = screen.getByPlaceholderText(/search/i)

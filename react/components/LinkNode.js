@@ -75,7 +75,9 @@ const LinkNode = ({type,title,id,display,className,author,anchor,url,params,styl
       {
         if(type == undefined)
         {
-          prefix = "/title/"+title
+          // Browsers take a last part of "." or ".." for a folder and drop it (#935)
+          prefix = title === '.' || title === '..' ? "/" : "/title/"+title
+          if(prefix === "/") params = { node: title, ...params }
         }else if(type == "user"){
           // User profile: /user/$username
           prefix = "/user/"+title

@@ -170,7 +170,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 | `borged` | Timestamp | When the user was borged (expiry 300 + 60·2·numborged s; `borg_active` checks it) | - | Application.pm (`borg_active`, `expire_borg_if_due`), API/feed_edb.pm |
 | `numborged` | Integer | Borg count multiplier | 1 | Application.pm |
 | `lastborg` | Timestamp | Previous borg (set on expiry) | - | Application.pm |
-| `lockedin` | Timestamp | Locked in until | - | Page/go_outside.pm |
+| `lockedin` | Timestamp | Locked in until | - | API/chatroom.pm (`go_outside`) |
 | `infected` | Boolean | Infection flag | 0 | Application.pm, API/user.pm, API/signup.pm, Controller/user.pm |
 | `visible` | Boolean | Cloaked in Other Users (`1` = cloaked) | 0 | Application.pm (`cloak`/`uncloak`) |
 | `publicchatteroff` | Boolean | Public chatter suppressed | 0 | Application.pm |

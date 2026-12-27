@@ -1,21 +1,42 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 
 /**
- * GoOutside - Moves user to the "outside" room (room 0).
- * Displays result message after the action is performed.
+ * GoOutside - Moves user to the "outside" room (room 0) when it's opened, and says how that went.
  * Styles in CSS: .go-outside__*
  */
-const GoOutside = ({ data }) => {
-  const { locked_in, remaining_time } = data
+const GoOutside = () => {
+  const [result, setResult] = useState(null)
+
+  useEffect(() => {
+    fetch('/api/chatroom/go_outside', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: '{}'
+    })
+      .then((response) => response.json())
+      .catch(() => ({ success: 0, error: 'Could not load this page. Please try again.' }))
+      .then((answer) => {
+        setResult(answer)
+        // Tell the sidebar
+        if (answer.otherUsersData) {
+          window.dispatchEvent(new CustomEvent('e2:otherUsersUpdate', { detail: answer }))
+        }
+      })
+  }, [])
+
+  if (!result) return <div className="go-outside"><p>Loading...</p></div>
 
   return (
     <div className="go-outside">
-      {locked_in ? (
+      {!result.success ? (
         <div className="go-outside__error-box">
           <p className="go-outside__warning-text">
-            <strong>You cannot change rooms for {remaining_time} minutes.</strong>
+            <strong>{result.error}</strong>
           </p>
-          <p>You can still send private messages, however, or talk to people in your current room.</p>
+          {!!result.locked_in && (
+            <p>You can still send private messages, however, or talk to people in your current room.</p>
+          )}
         </div>
       ) : (
         <div className="go-outside__success-box">

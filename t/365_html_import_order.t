@@ -15,7 +15,7 @@ my $out = qx{$^X -I/var/everything/ecore -I/var/libraries/lib/perl5 -we 'use Eve
 like($out, qr/^loaded$/m, 'Everything::HTML loads first');
 is_deeply([ grep { /import/ } split /\n/, $out ], [], 'with no warning about imports');
 
-# In the order the app loads them, the page still has the function it uses
-ok(Everything::Page::node_forbiddance->can('parseLinks'), 'Node Forbiddance can link its reasons');
+# In the order the app loads them, the API still has the function it uses
+ok(Everything::API::nodeforbiddance->can('parseLinks'), 'Node Forbiddance can link its reasons');
 
 done_testing();

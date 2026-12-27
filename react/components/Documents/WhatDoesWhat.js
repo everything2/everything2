@@ -1,20 +1,22 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
- * What Does What - Admin page listing superdocs and their documentation
+ * What Does What - Staff page listing superdocs and their documentation
  *
- * Lists all superdocs, oppressor_superdocs, restricted_superdocs, and settings
- * with their documentation descriptions. Admin-only.
+ * Lists all superdocs and oppressor_superdocs with their documentation descriptions, and for
+ * admins the restricted_superdocs and settings too.
  */
-const WhatDoesWhat = ({ data, user }) => {
-  const { sections, mainDocSettingId } = data
+const WhatDoesWhat = ({ user }) => {
+  const { data, error } = usePageData('/api/what_does_what')
   const isAdmin = !!user?.admin
 
-  if (data.error) {
-    return <div className="error">{data.error}</div>
-  }
+  if (error) return <div className="error">{error}</div>
+  if (!data) return <div className="what-does-what"><p>Loading...</p></div>
+
+  const { sections, mainDocSettingId } = data
 
   return (
     <div className="what-does-what">
