@@ -331,18 +331,6 @@
         "Type": "A"
       }
     },
-    "E2DotComOutage": {
-      "Type": "AWS::Route53::RecordSet",
-      "Properties": {
-        "Name": "outage.everything2.com",
-        "HostedZoneName": "everything2.com.",
-        "AliasTarget": {
-          "HostedZoneId": {"Fn::FindInMap" : [ "RegionMap", { "Ref" : "AWS::Region" }, "S3hostedzoneID"]},
-          "DNSName": {"Fn::FindInMap" : [ "RegionMap", { "Ref" : "AWS::Region" }, "websiteendpoint"]}
-        },
-        "Type": "A"
-      }
-    },
     "E2DotComSitemap": {
       "Type": "AWS::Route53::RecordSet",
       "Properties": {
@@ -1931,6 +1919,7 @@
         "Actions": [{
           "RedirectConfig": {
               "Protocol": "HTTPS",
+              "Port": "443",
               "Host": "everything2.com",
               "Path": "/#{path}",
               "Query": "#{query}",
@@ -1953,6 +1942,7 @@
         "Actions": [{
           "RedirectConfig": {
               "Protocol": "HTTPS",
+              "Port": "443",
               "Host": "everything2.com",
               "Path": "/#{path}",
               "Query": "#{query}",
@@ -1975,6 +1965,7 @@
             "Type": "redirect",
             "RedirectConfig": {
               "Protocol": "HTTPS",
+              "Port": "443",
               "Host": "#{host}",
               "Path": "/#{path}",
               "Query": "#{query}",
