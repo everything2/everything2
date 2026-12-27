@@ -50,7 +50,7 @@ Statuses below were last updated 2026-11-16; all mutating rows are API-driven.
 | everything_poll_directory | yes | vote; admin poll management | ✅ `/api/poll/*` (single) + `/api/polls/*` (directory) |
 | bad_spellings_listing | — | read-only | — |
 | create_room | yes | create a chatroom | ✅ `POST /api/chatroom/create_room` |
-| list_nodes_of_type | yes | node-type listing pref | ✅ `POST /api/preferences/update` |
+| list_nodes_of_type | yes | node-type listing pref | ✅ `POST /api/preferences/set` |
 | news_archives / usergroup_picks | yes | unlink a weblog entry | ✅ `POST /api/usergrouppicks/unlink` |
 | node_backup | yes | generate a node backup | ✅ `POST /api/nodebackup/create` |
 | recalculate_xp | yes | recalc XP→GP; stats lookup | ✅ `POST /api/xp/recalculate`, `/api/xp/stats` |

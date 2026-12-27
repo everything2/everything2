@@ -1,11 +1,8 @@
 #!/usr/bin/perl -w
 # Everything::API::sqlprompt -- POST /api/sqlprompt/query (#4442, Refs #4298).
 #
-# The root-only SQL console's query execution used to run inside
-# Everything::Page::sql_prompt's buildReactData (execute SQL + write the
-# sqlprompt_wrap var off query params, during render). It now lives here, gated to
-# the SAME username whitelist the page enforced (jaybonci, root) -- deliberately NOT
-# is_admin. Tests the gate, empty-query rejection, a real query, hide_results, and
+# The root-only SQL console: gated to a username whitelist (jaybonci, root),
+# deliberately NOT is_admin. Tests the gate, empty-query rejection, a real query, hide_results, and
 # the bad-SQL error path (a successful API call carrying a SQL-level error).
 use strict;
 use warnings;
@@ -25,7 +22,7 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::sqlprompt->new();
 ok($api, 'Created sqlprompt API instance');
-is_deeply($api->routes, {'query' => 'run_query'}, 'routes: query -> run_query');
+is_deeply($api->routes, {'/' => 'show', 'query' => 'run_query'}, 'routes: what the page opens with, and running a query');
 
 #############################################################################
 # Gate: a logged-in but non-whitelisted user is refused (200 + success=0)

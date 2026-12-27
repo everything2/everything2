@@ -23,7 +23,7 @@ test('sign up explains a blocked reCAPTCHA', async ({ browser }) => {
     await page.route(/\/api\/user\/available\//, (route) => route.abort())
     await page.route(/Sign(\+|%20)up$/i, async (route) => {
       const answer = await route.fetch()
-      await route.fulfill({ response: answer, body: (await answer.text()).replace(/"use_recaptcha":\s*(0|false)/, '"use_recaptcha":1') })
+      await route.fulfill({ response: answer, body: (await answer.text()).replace(/("recaptcha":\{[^}]*"enabled":)(0|false)/, '$1true') })
     })
     let sent = 0
     page.on('request', (r) => { if (r.method() === 'POST' && /\/api\/signup$/.test(r.url())) sent += 1 })

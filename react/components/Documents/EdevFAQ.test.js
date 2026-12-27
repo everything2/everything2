@@ -1,22 +1,19 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import EdevFAQ from './EdevFAQ'
-import fixture from '../../__fixtures__/pagestate/edev_faq.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('EdevFAQ (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<EdevFAQ data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<EdevFAQ data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
+import { showPage } from '../../test-utils'
+
+afterEach(() => { delete global.fetch })
+
+it.each([
+  [1, /You, N-Wing, are a respected \(haha, yeah, right!\) member of the edev group/],
+  [0, /You, N-Wing, are not a member of the edev group/],
+])('tells the reader whether they are in edev: %s', async (is_edev, text) => {
+  const { container } = await showPage(<EdevFAQ user={{ title: 'N-Wing' }} />, '/api/edev_faq', { success: 1, is_edev })
+  expect(container.textContent).toMatch(text)
+})
+
+it('shows why not', async () => {
+  await showPage(<EdevFAQ />, '/api/edev_faq', { success: 0, error: 'Not today' })
+  expect(screen.getByText('Not today')).toHaveClass('error-message')
 })

@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * NodeBackup - Node backup utility
@@ -6,9 +7,8 @@ import React, { useState, useCallback } from 'react'
  *
  * Allows users to download backups of their writeups and/or drafts.
  */
-const NodeBackup = ({ data, user }) => {
-  const backupData = data || {}
-  const { isDevelopment } = backupData
+const NodeBackup = ({ user }) => {
+  const { data: storage, error: loadError } = usePageData('/api/nodebackup')
   const isAdmin = !!user?.admin
 
   const [contentType, setContentType] = useState('both')
@@ -54,7 +54,11 @@ const NodeBackup = ({ data, user }) => {
     }
   }, [contentType, format, forNoder, isAdmin])
 
-  if (isDevelopment) {
+  if (loadError) return <div className="error-message">{loadError}</div>
+  if (!storage) return <p>Loading...</p>
+
+  // In development there's nowhere to store one
+  if (!storage.available) {
     return (
       <div className="node-backup">
         <div className="node-backup__dev-notice">

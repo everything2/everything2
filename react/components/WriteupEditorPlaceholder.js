@@ -20,8 +20,8 @@ import { decodeHtmlEntities } from '../utils/textUtils'
  * onRetry: given when the download failed; tries it again.
  */
 const WriteupEditorPlaceholder = ({ onRetry, initialContent, ...editorProps }) => {
-  const { writeupId, draftId, draftAuthor } = editorProps
-  const e2nodeTitle = parseDraftTitle(editorProps.e2nodeTitle).e2nodeTitle
+  const { e2nodeId, writeupId, draftId, draftAuthor } = editorProps
+  const e2nodeTitle = e2nodeId ? editorProps.e2nodeTitle : parseDraftTitle(editorProps.e2nodeTitle).e2nodeTitle
   const htmlMode = storedEditorMode() === 'html'
   const text = useMemo(() => normalizeEditorHtml(initialContent || ''), [initialContent])
   // An empty rich editor holds an empty paragraph

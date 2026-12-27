@@ -18,7 +18,7 @@ use Everything::Link;
 use Everything::Node::null;
 use Everything::XML;
 
-with 'Everything::Globals';
+use Everything::Globals;
 
 ## no critic (ProhibitBuiltinHomonyms)
 

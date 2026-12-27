@@ -1,27 +1,29 @@
-package Everything::Page::server_telemetry;
+package Everything::API::server_telemetry;
 
 use Moose;
-extends 'Everything::Page';
+
+extends 'Everything::API';
 
 =head1 NAME
 
-Everything::Page::server_telemetry - Server diagnostics and telemetry
+Everything::API::server_telemetry - how the webhead that answers is doing
 
 =head1 DESCRIPTION
 
-Displays server diagnostics including Apache processes, VM stats, uptime,
-health checks, and Apache configuration.
+  GET /api/server_telemetry
 
-=head1 METHODS
-
-=head2 buildReactData($REQUEST)
-
-Returns server telemetry data from shell commands.
+Editors only. Everything here is about the one webhead that answered: its Starman workers and memory
+(C<app_workers>, C<worker_count>, C<apache_count>, C<memory_analysis>), its health check
+(C<health_check>) and the cron jobs (C<cron_status>), each as text ready to show.
 
 =cut
 
-sub buildReactData {
+sub routes { return { '/' => 'show' }; }
+
+sub show {
     my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, { success => 0, error => 'Staff only' }] unless $REQUEST->user->is_editor;
 
     # The app runs under Starman (PSGI, app.psgi) -- the worker processes are where the
     # app and its memory actually live. apache2 is just the mpm_event reverse proxy out
@@ -48,15 +50,15 @@ sub buildReactData {
     # Fargate task (see CloudWatch /aws/fargate/fargate-cron-awslogs), not the sidecar.
     my $cron_status = _get_cron_status();
 
-    return {
-        type => 'server_telemetry',
-        app_workers => $app_workers,
-        worker_count => $worker_count,
-        apache_count => $apache_count,
-        health_check => $health_check,
+    return [$self->HTTP_OK, {
+        success         => 1,
+        app_workers     => $app_workers,
+        worker_count    => int($worker_count || 0),
+        apache_count    => int($apache_count || 0),
+        health_check    => $health_check,
         memory_analysis => $memory_analysis,
-        cron_status => $cron_status
-    };
+        cron_status     => $cron_status,
+    }];
 }
 
 # In-webhead cron health, formatted as a fixed-width status block. Reads the
@@ -268,9 +270,3 @@ sub _read_kv {
 
 __PACKAGE__->meta->make_immutable;
 1;
-
-=head1 SEE ALSO
-
-L<Everything::Page>
-
-=cut

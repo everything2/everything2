@@ -1,4 +1,5 @@
 import React from 'react'
+import usePageData from '../../hooks/usePageData'
 
 /**
  * Server Telemetry - Server diagnostics and monitoring
@@ -9,8 +10,15 @@ import React from 'react'
  * - Starman app-worker processes (the PSGI app server)
  * - Task memory analysis (cgroup-authoritative)
  * - Cloud health check results
+ *
+ * Each load (GET /api/server_telemetry) is about whichever webhead answers it.
  */
-const ServerTelemetry = ({ data }) => {
+const ServerTelemetry = () => {
+  const { data, error } = usePageData('/api/server_telemetry')
+
+  if (error) return <p className="error-message">{error}</p>
+  if (!data) return <p>Loading...</p>
+
   const {
     app_workers = '',
     worker_count = 0,

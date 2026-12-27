@@ -22,6 +22,10 @@ Query parameters:
 - offset: Starting offset (default: 0)
 - limit: Results per page (default: 50, max: 100)
 
+=head2 GET /api/page_of_cool/editors
+
+The editors and former editors whose endorsements can be chosen, by name.
+
 =head2 GET /api/page_of_cool/endorsements/:editor_id
 
 Get list of nodes endorsed (C!'ed) by a specific editor.
@@ -31,8 +35,37 @@ Get list of nodes endorsed (C!'ed) by a specific editor.
 sub routes {
     return {
         '/coolnodes' => 'list_coolnodes',
+        '/editors' => 'list_editors',
         '/endorsements/:editor_id' => 'get_endorsements'
     };
+}
+
+# Gods, Content Editors and the ones who used to be, without the bots among them
+sub list_editors {
+    my ($self, $REQUEST) = @_;
+    my $DB = $self->DB;
+
+    my %seen;
+    for my $bot ('Cool Man Eddie', 'EDB', 'Webster 1913', 'Klaproth', 'PadLock') {
+        my $user = $DB->getNode($bot, 'user') or next;
+        $seen{ $user->{node_id} } = 1;
+    }
+
+    my @editors;
+    for my $group ([ 'gods', 'usergroup' ], [ 'Content Editors', 'usergroup' ], [ 'exeds', 'nodegroup' ]) {
+        my $node = $DB->getNode(@$group) or next;
+        for my $id (@{ $node->{group} || [] }) {
+            next if $seen{$id}++;
+            my $user = $DB->getNodeById($id);
+            next unless $user && $user->{type}{title} eq 'user';
+            push @editors, { node_id => int($user->{node_id}), title => $user->{title} };
+        }
+    }
+
+    return [$self->HTTP_OK, {
+        success => 1,
+        editors => [ sort { lc($a->{title}) cmp lc($b->{title}) } @editors ],
+    }];
 }
 
 sub list_coolnodes {

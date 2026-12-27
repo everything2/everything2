@@ -260,9 +260,10 @@ class E2ReactRoot extends React.Component {
     }
   }
 
+  // A new topic for the room outside
   handleRoomTopicUpdate = (event) => {
     const { roomTopic } = event.detail || {}
-    if (roomTopic !== undefined) {
+    if (roomTopic !== undefined && !this.state.currentRoomId) {
       this.setState({ roomTopic })
     }
   }

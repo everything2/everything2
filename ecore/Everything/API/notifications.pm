@@ -2,6 +2,7 @@ package Everything::API::notifications;
 
 use Moose;
 use namespace::autoclean;
+use JSON ();
 extends 'Everything::API';
 
 ## no critic (ProhibitBuiltinHomonyms)
@@ -78,7 +79,7 @@ sub dismiss
 
     if ($$VARS{settings})
     {
-      my $settings = $self->JSON->decode($$VARS{settings});
+      my $settings = JSON->new->decode($$VARS{settings});
       $notificationList = $settings->{notifications} if $settings;
 
       if ($notificationList && ref($notificationList) eq 'HASH' && exists $notificationList->{$for_user})

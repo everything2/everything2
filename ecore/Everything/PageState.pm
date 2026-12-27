@@ -336,7 +336,7 @@ sub _build_currentPoll {
         poll_status    => $POLL->{poll_status},
         e2poll_results => \@results,
         totalvotes     => $POLL->{totalvotes} || 0,
-        userVote       => $vote
+        userVote       => int($vote)
     };
 }
 

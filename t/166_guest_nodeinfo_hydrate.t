@@ -29,8 +29,7 @@ my $j = JSON::PP->new->canonical->allow_nonref;
 my $guest = $DB->getNode( 'Guest User', 'user' );
 my $gvars = Everything::getVars($guest);
 
-my $gc = Everything::DataStash::guestchrome->new(
-    APP => $APP, CONF => $APP->{conf}, DB => $DB );
+my $gc = Everything::DataStash::guestchrome->new;
 
 # Populating the cache exercises the RECURSION GUARD: generate() -> _build_chrome ->
 # buildNodeInfoStructure(skip_guest_cache) must NOT loop back through current_or_build.

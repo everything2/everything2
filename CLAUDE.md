@@ -69,11 +69,11 @@ The "Kernel Blue" palette is the design system: `#38495e` primary, `#4060b0` lin
 | Docs index | [docs/README.md](docs/README.md) — every doc with a one-line description. All of `docs/` was re-verified against code 2026-12-19 (each has a "Last verified" line); finished plans carry a status banner |
 | Project roadmap | [docs/DEVELOPER-ROADMAP.md](docs/DEVELOPER-ROADMAP.md) (starts with the current plan, "Next up"; "Where we are" verified 2026-12-23, still cross-check with `git log`) |
 | MySQL 8.4 migration | ✅ **done 2026-06-07** (#4226); [docs/mysql-migration-plan.md](docs/mysql-migration-plan.md) is now a tombstone, forward work in the dependency tree + #4225 |
-| Object-model plan | [docs/orm-migration-plan.md](docs/orm-migration-plan.md) — DBIx::Class was **rejected** (Jun 2026); the plan is to finish `Everything::Node::*` on Object::Pad. Not started; #4178 (Globals) is step 1 |
+| Object-model plan | [docs/orm-migration-plan.md](docs/orm-migration-plan.md) — DBIx::Class was **rejected** (Jun 2026); the plan is to finish `Everything::Node::*` on Object::Pad. Step 1 (#4178, Globals) is done; the API base is next, after #4463 |
 | CSS architecture + theme backlog | [docs/stylesheet-system.md](docs/stylesheet-system.md), [docs/css-consistency-audit.md](docs/css-consistency-audit.md) (inline-styles refactor is resolved) |
 | Mobile audit | [docs/mobile-audit.md](docs/mobile-audit.md), `tools/mobile-layout-checker.js` |
 | Schema (current) | `nodepack/dbtable/*.xml` — CREATE TABLE statements, slated for migration to versioned SQL during MySQL work |
-| Special document map | `ecore/Everything/Page/*.pm`, `ecore/Everything/PureGates.pm` (184 pages that are pure gates with no Page module) + `react/components/DocumentComponent.js` (the live registry) |
+| Special document map | `ecore/Everything/Page/*.pm`, `ecore/Everything/PureGates.pm` (217 pages that are pure gates with no Page module) + `react/components/DocumentComponent.js` (the live registry) |
 | API reference | [docs/API.md](docs/API.md) — every routed endpoint (checked against all API modules 2026-12-19) |
 | Deploy + rollback | [docs/infrastructure-overview.md](docs/infrastructure-overview.md). Deploys are manual (`ops/run-codebuild.rb` → CodeBuild → ECS force-deploy of `e2app-family` with `:latest`). The ECS circuit breaker rolls back failed deploys to the previous image digest and emails `e2-alerts` (#4565) |
 | Active CSS-diff workflow | `tools/computed-style-diff.js --help` |
@@ -87,6 +87,7 @@ The "Kernel Blue" palette is the design system: `#38495e` primary, `#4060b0` lin
 - `browser-debug.js` — auth + screenshot + DOM inspection. The everyday tool.
 - `e2e-demo.sh <spec>` — runs a Playwright spec that uses `tests/e2e/fixtures/demo.js` with recording on, and writes `e2e-demos/<spec>.mp4` plus numbered PNG stills (step banners, scroll-and-outline on results, green/red end state; multiple users stitched side by side; `E2E_DEMO_DEVICE=mobile` for phone resolution). Procedure: the `e2e-demo` skill.
 - `computed-style-diff.js` — capture+compare computed styles across pages × themes × viewports. Used to verify the inline-styles refactor without manual screenshot review. Snapshots live in `screenshots/computed-styles/`.
+- `theme-contrast.js` — text that's hard to read, on real pages, in every theme (~20 seconds; reads this checkout's `www/css`, no rebuild).
 - `mobile-layout-checker.js` — programmatic mobile layout validation (overflow, touch targets, font sizing).
 - `cls-debug.js` — Cumulative Layout Shift analysis.
 - `mobile-audit.js` — static AST audit of React components for mobile issues.
@@ -111,13 +112,13 @@ Test command shortcuts: `./docker/devbuild.sh` (full rebuild + tests), `npm test
 
 Shipped and off the board: PSGI (live), MySQL 8.4 (#4226), opcode→API (#4335), the htmlcode burndown (#4259/#4358), htmlpage retirement (#4361), the render-time mutation audit (#4298), return-based controllers (#4483), guest chrome caching (#4371 + the guest-request diet #4419), the cron sidecar (#4246), and a November security/hardening pass. These are pointers; verify with `git log` and `docs/DEVELOPER-ROADMAP.md` before acting. The destination is still a **faster, lighter, React-routed site**:
 
-1. **Skinny controllers → APIs → pure gates.** Keep moving page logic into `POST /api/…` endpoints driven by React, and URL params + display text into React, until controllers are pure gates (184 already live in `Everything::PureGates`). Pages no longer read their address, except the feeds, the short-link redirect and the three search pages; left are the ~35 Page modules that still load data or settings. As each Document migrates it graduates from a render-only fixture test to the submit→result→error pattern (templates: `TheOldHookedPole.test.js`, `EverythingsMostWanted.test.js`); about 25 Documents that only load data are still render-only (list in `docs/test-coverage-worklist.md`).
+1. **Skinny controllers → APIs → pure gates.** ✅ Page logic lives in `/api/…` endpoints driven by React, URL params and display text in React, and 217 pages are pure gates (`Everything::PureGates`); add new pages that way. 38 Page modules stay on purpose: the feeds, the short-link redirect, the three search pages (the search has already run to choose the page) and the two front pages (they wait for the client router's first-paint work). A Document's test follows the submit→result→error pattern (templates: `TheOldHookedPole.test.js`, `EverythingsMostWanted.test.js`); about 25 Documents that only load data are still render-only (list in `docs/test-coverage-worklist.md`).
 
 2. **React client router** (`epoch:react-routing`) — the SPA flip. The router, `useDocumentMeta` and the parity harness are built and switched off (docs/client-router.md). Server-side primitives are done and tested (pagestate facade #4255, the `e2.meta` producer, the legacy-URL route-recovery helper: `t/101`/`t/103`/`t/120`/`t/142`/`t/143`). The router re-implements the Perl URL-recovery parsing: change `tests/fixtures/addresses.json` first and both languages' tests say what's left. Remaining: the prerequisites listed in that doc, then the progressive flip (SSR first paint, client-route navigation). #4257 (moving `buildNodeInfoStructure` into PageState) is the structural prep.
 
 3. **Permissions + API hygiene alongside:** #4498/#4463 (declarative permission mixins), #4301 (CSRF guard), #3768 (API status recut). The superdoc type encodes access (restricted→admin, oppressor→editor); re-assert it in every API that serves a page.
 
-4. **Object-model epoch — deferred to last.** Finish `Everything::Node::*` on Object::Pad (not DBIC), starting with #4178 (Globals); sqitch is a parallel track that hasn't started. Pull forward only if it becomes a cost bottleneck or blocks a feature; the API layer from steps 1–2 is the seam that de-risks it.
+4. **Object-model epoch — deferred to last.** Finish `Everything::Node::*` on Object::Pad (not DBIC), step 1, #4178 (Globals), is done; next is the API base, after #4463's per-route permissions; sqitch is a parallel track that hasn't started. Pull forward only if it becomes a cost bottleneck or blocks a feature; the API layer from steps 1–2 is the seam that de-risks it.
 
 **ecoretool/nodepack retirement** remains a long-term direction that happens organically as each step above displaces a category (htmlcode/opcode nodes → deleted; templates → React). Not a standalone project.
 

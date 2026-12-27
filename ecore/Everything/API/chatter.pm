@@ -60,7 +60,7 @@ sub create
 
   my $data = $REQUEST->JSON_POSTDATA;
 
-  unless($data->{message})
+  unless(defined $data->{message} && !ref $data->{message} && length $data->{message})
   {
     $self->devLog("Can't send chatter due to blank message text. Sending BAD REQUEST");
     return [$self->HTTP_BAD_REQUEST, {error => "Message text is required"}];

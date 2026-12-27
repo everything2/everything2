@@ -2,7 +2,6 @@ package Everything::Page::short_url_lookup;
 
 use Moose;
 extends 'Everything::Page';
-with 'Everything::HTTP';
 
 =head1 Everything::Page::short_url_lookup
 

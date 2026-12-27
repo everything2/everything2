@@ -1,39 +1,47 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import MessageInbox from './MessageInbox'
+import { Mailbox } from './MessageInbox'
 import { mockApi, openAt } from '../../test-utils'
 
-// MessageInbox seeds its message list + counts from `data` (no mount fetch); network calls
+// The mailbox starts from the page's answer, its message list and counts included; network calls
 // fire only on interaction (tab change -> reload, archive -> POST). Mock MessageList to surface
 // the messages it receives + an archive trigger, so we unit-test MessageInbox's orchestration
 // (seeding, the archive round-trip, tab-driven reload) without MessageList's own rendering.
 jest.mock('../MessageList', () => (props) => (
   <div data-testid="mlist" data-count={String(props.messages.length)}>
     {props.messages[0] && (
-      <button onClick={() => props.onArchive(props.messages[0].message_id)}>archive-first</button>
+      <>
+        <button onClick={() => props.onArchive(props.messages[0].message_id)}>archive-first</button>
+        <button onClick={() => props.onReply(props.messages[0])}>reply-first</button>
+      </>
     )}
   </div>
 ))
 // Heavy sibling children aren't under test here; stub them to inert nodes.
-jest.mock('../MessageModal', () => () => null)
+jest.mock('../MessageModal', () => (props) => (props.isOpen ? (
+  <div data-testid="compose" data-send-as={String(props.sendAsUser)}>
+    <button onClick={() => props.onSendAsChange(77)}>as the bot</button>
+    <button onClick={() => props.onSendAsChange(null)}>as myself</button>
+    <button onClick={() => props.onSend('alice', 'hello')}>send</button>
+  </div>
+) : null))
 jest.mock('../ConfirmActionModal', () => () => null)
 jest.mock('../UserSearchInput', () => () => null)
 
 const inboxData = (overrides = {}) => ({
-  defaultTab: 'inbox',
-  pageSize: 25,
-  inbox: {
-    messages: [
-      { message_id: 101, author: { title: 'alice', node_id: 1 }, msgtext: 'hi there', tstamp: '2020-01-01 00:00:00' },
-      { message_id: 102, author: { title: 'bob', node_id: 2 }, msgtext: 'yo', tstamp: '2020-01-02 00:00:00' },
-    ],
-    count: 2,
-    archivedCount: 1,
-  },
-  outbox: { messages: [], count: 0 },
-  accessibleBots: [],
+  page_size: 25,
+  messages: [
+    { message_id: 101, author: { title: 'alice', node_id: 1 }, msgtext: 'hi there', tstamp: '2020-01-01 00:00:00' },
+    { message_id: 102, author: { title: 'bob', node_id: 2 }, msgtext: 'yo', tstamp: '2020-01-02 00:00:00' },
+  ],
+  inbox_count: 2,
+  archived_count: 1,
+  outbox_count: 0,
+  bots: [],
+  usergroups: [],
   ...overrides,
 })
+const MessageInbox = ({ data, tab = 'inbox' }) => <Mailbox defaultTab={tab} data={data} currentUser={{ node_id: 5, title: 'me' }} />
 
 describe('MessageInbox', () => {
   afterEach(() => {
@@ -64,6 +72,49 @@ describe('MessageInbox', () => {
     // message removed locally and the active-tab count decremented
     await waitFor(() => expect(screen.getByTestId('mlist')).toHaveAttribute('data-count', '1'))
     expect(screen.getByText('(1)')).toBeInTheDocument()
+  })
+
+  describe('with more pages', () => {
+    const page = (from, count) => Array.from({ length: count }, (_, i) => ({ message_id: from + i, author: { title: 'alice', node_id: 1 }, msgtext: 'hi', tstamp: '2020-01-01 00:00:00' }))
+    const lists = () => global.fetch.mock.calls.map(([url]) => String(url)).filter((url) => /^\/api\/messages\/\?/.test(url))
+    const serve = (count, answer) => {
+      global.fetch = jest.fn(async (url) => ({ ok: true, json: async () => (/count/.test(url) ? { count } : /action/.test(url) ? { success: 1 } : answer) }))
+    }
+
+    it('moves the next messages up when one is archived', async () => {
+      serve(59, page(102, 25))
+      render(<MessageInbox data={inboxData({ messages: page(101, 25), inbox_count: 60 })} />)
+      fireEvent.click(screen.getByRole('button', { name: 'archive-first' }))
+      await waitFor(() => expect(lists()).toEqual(['/api/messages/?limit=25']))
+      await waitFor(() => expect(screen.getByTestId('mlist')).toHaveAttribute('data-count', '25'))
+    })
+
+    it('goes back a page when the last one is empty', async () => {
+      serve(26, page(126, 1))
+      render(<MessageInbox data={inboxData({ messages: page(101, 25), inbox_count: 26 })} />)
+      fireEvent.click(screen.getAllByRole('button', { name: /Next/ })[0])
+      await waitFor(() => expect(screen.getByTestId('mlist')).toHaveAttribute('data-count', '1'))
+      serve(25, page(101, 25))
+      fireEvent.click(screen.getByRole('button', { name: 'archive-first' }))
+      await waitFor(() => expect(lists()).toEqual(['/api/messages/?limit=25']))
+      await waitFor(() => expect(screen.getByTestId('mlist')).toHaveAttribute('data-count', '25'))
+      expect(screen.queryByText(/Page \d/)).toBeNull()
+    })
+  })
+
+  it('sends as whoever "Send as" shows', async () => {
+    global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ success: 1 }) }))
+    render(<MessageInbox data={inboxData({ bots: [{ node_id: 77, title: 'Virgil' }] })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'reply-first' }))
+    const sent = async (as) => {
+      global.fetch.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: as }))
+      fireEvent.click(screen.getByRole('button', { name: 'send' }))
+      await waitFor(() => expect(global.fetch).toHaveBeenCalled())
+      return JSON.parse(global.fetch.mock.calls[0][1].body)
+    }
+    expect(await sent('as the bot')).toEqual({ for: 'alice', message: 'hello', send_as: 77 })
+    expect(await sent('as myself')).toEqual({ for: 'alice', message: 'hello' })
   })
 
   it('switching to the Sent tab reloads via /api/messages/ with the outbox flag', async () => {
@@ -101,17 +152,25 @@ describe('MessageInbox opened from a link', () => {
   it('?spy_user= opens the inbox of a bot the viewer may use, never flashing their own', async () => {
     openAt('?spy_user=Webster%201913')
     const fetch = mockApi(answers)
-    render(<MessageInbox data={inboxData({ accessibleBots: [bot] })} />)
+    render(<MessageInbox data={inboxData({ bots: [bot] })} />)
     expect(screen.queryByTestId('mlist')?.getAttribute('data-count')).not.toBe('2')
     await waitFor(() => expect(screen.getByTestId('mlist')).toHaveAttribute('data-count', '1'))
     expect(asked(fetch)).toBe('/api/messages/?limit=25&for_user=77')
     expect(screen.getByText(/Webster 1913's Inbox/)).toBeInTheDocument()
   })
 
+  it("a reply from a bot's inbox starts out as the bot", async () => {
+    openAt('?spy_user=Virgil')
+    mockApi({ '/api/messages/': inboxData().messages, '/api/messages/count': { count: 2 } })
+    render(<MessageInbox data={inboxData({ bots: [{ node_id: 77, title: 'Virgil' }] })} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'reply-first' }))
+    expect(screen.getByTestId('compose')).toHaveAttribute('data-send-as', '77')
+  })
+
   it("?spy_user= with a name that isn't one of theirs shows their own", () => {
     openAt('?spy_user=root')
     const fetch = mockApi(answers)
-    render(<MessageInbox data={inboxData({ accessibleBots: [bot] })} />)
+    render(<MessageInbox data={inboxData({ bots: [bot] })} />)
     expect(screen.getByTestId('mlist')).toHaveAttribute('data-count', '2')
     expect(fetch).not.toHaveBeenCalled()
   })
@@ -125,7 +184,7 @@ describe('MessageInbox opened from a link', () => {
     unmount()
 
     fetch.mockClear()
-    render(<MessageInbox data={inboxData({ defaultTab: 'outbox' })} />)
+    render(<MessageInbox tab="outbox" data={inboxData()} />)
     await waitFor(() => expect(asked(fetch)).toBe('/api/messages/?limit=25&outbox=1&to_user=3'))
   })
 

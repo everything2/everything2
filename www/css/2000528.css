@@ -118,6 +118,10 @@
   --e2-btn-primary-border: #203860;
   --e2-btn-primary-hover-bg: #1a2d4d;
   --e2-btn-secondary-text: #151500;
+
+  /* XP and GP gains on a light bar */
+  --e2-epicenter-xp-gain: #064a1b;
+  --e2-epicenter-gp-gain: #5a3600;
 }
 
 /* ====================================================================

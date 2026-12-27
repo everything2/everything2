@@ -74,7 +74,7 @@ subtest 'titles that are only dots' => sub {
 };
 
 subtest 'one builder at a time' => sub {
-    my $stash = Everything::DataStash::guestchrome->new(APP => $APP, CONF => $APP->{conf}, DB => $DB);
+    my $stash = Everything::DataStash::guestchrome->new;
     my $was   = $DB->stashData('guestchrome');
     $t->at_end(sub { $DB->stashData('guestchrome', $was) if $was });
     my $builds = 0;

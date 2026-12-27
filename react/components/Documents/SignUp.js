@@ -46,29 +46,25 @@ const IconPlaceholder = () => (
   <span className="signup__icon-container"></span>
 )
 
-const SignUp = ({ data, user }) => {
+const SignUp = ({ user, e2 }) => {
   const isMobile = useIsMobile()
-  const {
-    username: initialUsername = '',
-    email: initialEmail = '',
-    use_recaptcha = false,
-    recaptcha_v3_public_key = ''
-  } = data
+  // Every guest's page has the reCAPTCHA settings, for the sign up window in the header
+  const { enabled: use_recaptcha = false, publicKey: recaptcha_v3_public_key = '' } = e2?.recaptcha || {}
 
   // Form state
-  const [username, setUsername] = useState(initialUsername)
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [email, setEmail] = useState(initialEmail)
+  const [email, setEmail] = useState('')
   const [confirmEmail, setConfirmEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [recaptchaReady, setRecaptchaReady] = useState(!use_recaptcha)
   const [recaptchaBlocked, setRecaptchaBlocked] = useState(false) // often an ad blocker
 
   // Result state
-  const [success, setSuccess] = useState(data.success || false)
-  const [createdUsername, setCreatedUsername] = useState(data.username || '')
-  const [linkValid, setLinkValid] = useState(data.linkvalid || 10)
+  const [success, setSuccess] = useState(false)
+  const [createdUsername, setCreatedUsername] = useState('')
+  const [linkValid, setLinkValid] = useState(10)
 
   // Username availability state
   const [usernameStatus, setUsernameStatus] = useState('idle') // idle, checking, available, taken, invalid, unchecked
@@ -171,13 +167,6 @@ const SignUp = ({ data, user }) => {
       }
     }
   }, [usernameCheckTimeout])
-
-  // Check initial username on mount
-  useEffect(() => {
-    if (initialUsername) {
-      checkUsernameAvailability(initialUsername)
-    }
-  }, [initialUsername, checkUsernameAvailability])
 
   // Computed validation states
   const passwordsMatch = password && confirmPassword && password === confirmPassword

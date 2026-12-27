@@ -19,8 +19,7 @@ initEverything("development-docker");
 ok( $APP, 'APP object' );
 ok( $DB,  'DB connection' );
 
-my $gc = Everything::DataStash::guestchrome->new(
-    APP => $APP, CONF => $APP->{conf}, DB => $DB );
+my $gc = Everything::DataStash::guestchrome->new;
 
 my $buildid = $APP->{conf}->last_commit;
 ok( $buildid, "have a build id (last_commit = $buildid)" );

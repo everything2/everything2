@@ -1,7 +1,12 @@
 import React from 'react';
+import { usePageData } from '../../hooks/usePageData';
 
-export default function EdevFAQ({ data }) {
-  const { is_edev, user_title } = data;
+export default function EdevFAQ({ user }) {
+  const { data, error } = usePageData('/api/edev_faq');
+  if (error) return <div className="error-message">{error}</div>;
+  if (!data) return <p>Loading...</p>;
+  const { is_edev } = data;
+  const user_title = user?.title || 'Guest User';
 
   return (
     <div className="edev-faq">

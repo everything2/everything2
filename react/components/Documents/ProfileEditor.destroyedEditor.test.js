@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, showPage } from '../../test-utils'
 
 // TipTap v3's useEditor can hand a component an editor instance it has already destroyed (it
 // re-creates the instance across remounts; the replacement arrives on the next render). Touching
@@ -26,12 +26,12 @@ import UserEdit from './UserEdit'
 const profile = { realname: 'Real Name', email: 'a@b.c', doctext: '<p>my bio</p>', mission: '', specialties: '', employment: '', motto: '' }
 
 describe('profile editors with a destroyed TipTap instance', () => {
-  it('Settings profile tab still renders', () => {
-    render(<Settings data={{
-      defaultTab: 'profile', settingsPreferences: {}, advancedPreferences: {}, nodelets: [], availableNodelets: [],
+  it('Settings profile tab still renders', async () => {
+    await showPage(<Settings data={{ type: 'settings', defaultTab: 'profile' }} user={{ node_id: 1, title: 'tester' }} />, '/api/settings', {
+      success: 1, settingsPreferences: {}, advancedPreferences: {}, nodelets: [], availableNodelets: [],
       notificationPreferences: [], nodeletSettings: {}, editorPreferences: {}, macros: [], blockedUsers: [],
-      favoriteUsers: [], availableStylesheets: [], profileData: profile,
-    }} user={{ node_id: 1, title: 'tester' }} />)
+      favoriteUsers: [], availableStylesheets: [], bookmarks: [], profileData: profile,
+    })
     expect(screen.getByDisplayValue('a@b.c')).toBeInTheDocument()
   })
 

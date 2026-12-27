@@ -1,105 +1,83 @@
 import React from 'react'
-import { render, fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, mockApi, render, showPage } from '../../test-utils'
 import BlindVotingBooth from './BlindVotingBooth'
-import fixture from '../../__fixtures__/pagestate/blind_voting_booth.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('BlindVotingBooth (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<BlindVotingBooth data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<BlindVotingBooth data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
+
+const BOOTH = '/api/blind_voting_booth'
+const writeup = (id, title) => ({
+  success: 1, writeup: { node_id: id, title, doctext: `the text of ${title}` }, parent: { node_id: id + 1, title: 'a node' }, votesLeft: 5,
 })
+const vote = (name = 'Upvote this writeup') => {
+  fireEvent.click(screen.getByTitle(name))
+  fireEvent.click(screen.getByText('Cast Vote'))
+}
 
-// The blind-booth reveal (#4266): the booth is BLIND -- the server never sends
-// the author. The author arrives ONLY in the POST /api/vote response and is
-// unmasked client-side after the vote. Regression-guards the bug where the old
-// op=vote opcode round-trip (removed in #4266) was the only thing that revealed
-// the author, leaving "by ???" stuck forever once React stopped sending op=vote.
-describe('BlindVotingBooth author reveal', () => {
-  const votableData = {
-    type: 'blind_voting_booth',
-    writeup: { node_id: 999, title: 'A Test Writeup', doctext: 'some body text', reputation: null },
-    parent: { node_id: 1000, title: 'a test node' },
-    votesLeft: 5,
-    nodeId: 42,
-  }
+beforeEach(() => { window.scrollTo = jest.fn() })
+afterEach(() => { delete global.fetch })
 
-  afterEach(() => {
-    if (global.fetch && global.fetch.mockRestore) global.fetch.mockRestore()
-  })
+// The booth is blind: who wrote it and how it's doing come back with the vote, not before (#4266)
+describe('BlindVotingBooth', () => {
+  it('says who wrote it, and its reputation, only after the vote', async () => {
+    const post = jest.fn(async () => ({ json: async () => ({ success: true, votes_remaining: 4, reputation: 3, author: { node_id: 12345, title: 'revealeduser' } }) }))
+    await showPage(<BlindVotingBooth />, BOOTH, writeup(999, 'A Test Writeup'), post)
+    expect(screen.getByText('the text of A Test Writeup')).toBeInTheDocument()
+    expect(screen.getByText('5 votes remaining today')).toBeInTheDocument()
+    expect(screen.getByText('by ???')).toBeInTheDocument()
 
-  it('hides the author before voting, reveals it from the API response after', async () => {
-    global.fetch = jest.fn(() =>
-      Promise.resolve({
-        json: () =>
-          Promise.resolve({
-            success: true,
-            votes_remaining: 4,
-            reputation: 3,
-            author: { node_id: 12345, title: 'revealeduser' },
-          }),
-      })
-    )
-
-    render(<BlindVotingBooth data={votableData} e2={{}} user={{}} />)
-
-    // Blind: author hidden, no author payload present pre-vote.
-    expect(screen.getByText('by ???')).toBeTruthy()
-    expect(screen.queryByText('revealeduser')).toBeNull()
-
-    // Cast a vote.
-    fireEvent.click(screen.getByTitle('Upvote this writeup'))
-    fireEvent.click(screen.getByText('Cast Vote'))
-
-    // Reveal: author from the API response replaces "by ???".
-    await waitFor(() => expect(screen.getByText('revealeduser')).toBeTruthy())
+    vote()
+    expect(await screen.findByRole('link', { name: 'revealeduser' })).toHaveAttribute('href', '/user/revealeduser')
     expect(screen.queryByText('by ???')).toBeNull()
-    expect(global.fetch).toHaveBeenCalledWith('/api/vote/writeup/999', expect.any(Object))
+    expect(screen.getByText('+3')).toBeInTheDocument()
+    expect(post.mock.calls.map(([url, { body }]) => [url, JSON.parse(body)])).toEqual([['/api/vote/writeup/999', { weight: 1 }]])
   })
-})
 
-// The sidebar vote count follows a booth vote (#4873)
-describe('BlindVotingBooth vote count', () => {
-  afterEach(() => { if (global.fetch && global.fetch.mockRestore) global.fetch.mockRestore() })
-
-  it('tells the page how many votes are left after a vote', async () => {
-    global.fetch = jest.fn(() => Promise.resolve({ json: () => Promise.resolve({ success: true, votes_remaining: 4, reputation: 1 }) }))
+  it('tells the sidebar how many votes are left (#4873)', async () => {
     const seen = []
     const listener = (e) => seen.push(e.detail)
     window.addEventListener('e2:userUpdate', listener)
-    render(<BlindVotingBooth data={{
-      type: 'blind_voting_booth',
-      writeup: { node_id: 999, title: 'A Test Writeup', doctext: 'body', reputation: null },
-      parent: { node_id: 1000, title: 'a test node' },
-      votesLeft: 5,
-      nodeId: 42,
-    }} e2={{}} user={{}} />)
-    fireEvent.click(screen.getByTitle('Upvote this writeup'))
-    fireEvent.click(screen.getByText('Cast Vote'))
+    await showPage(<BlindVotingBooth />, BOOTH, writeup(999, 'A'), async () => ({ json: async () => ({ success: true, votes_remaining: 4, reputation: 1 }) }))
+    vote('Downvote this writeup')
     await waitFor(() => expect(seen).toEqual([{ votesleft: 4 }]))
     window.removeEventListener('e2:userUpdate', listener)
   })
-})
 
-// The page sends a state, the words live here (#4781)
-describe('BlindVotingBooth states', () => {
+  it("says why a vote didn't count, and leaves it blind", async () => {
+    await showPage(<BlindVotingBooth />, BOOTH, writeup(999, 'A'), async () => ({ json: async () => ({ success: false, error: 'Already voted' }) }))
+    vote()
+    expect(await screen.findByText('Already voted')).toBeInTheDocument()
+    expect(screen.getByText('by ???')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['skipped', async () => fireEvent.click(screen.getByText('Skip this writeup'))],
+    ['voted on', async () => { vote(); fireEvent.click(await screen.findByText('Another writeup, please')) }],
+  ])('brings another once this one is %s, blind again', async (_, next) => {
+    const waiting = [writeup(1, 'First'), writeup(3, 'Second')]
+    mockApi({ [BOOTH]: () => waiting.shift(), '/api/vote/writeup/1': { success: true, votes_remaining: 4, reputation: 9, author: { title: 'someone' } } })
+    render(<BlindVotingBooth />)
+    await screen.findByText('First')
+
+    await next()
+    expect(await screen.findByText('Second')).toBeInTheDocument()
+    expect(screen.queryByText('First')).toBeNull()
+    expect(screen.getByText('by ???')).toBeInTheDocument()
+    expect(screen.getByText('Cast Vote')).toBeDisabled()
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+  })
+
   it.each([
     ['no_votes_left', "You're done for today - no votes remaining."],
     ['no_writeups', 'Could not find a writeup to vote on. Try again later.'],
-  ])('%s', (state, text) => {
-    const { container } = render(<BlindVotingBooth data={{ type: 'blind_voting_booth', state }} />)
+  ])('%s', async (state, text) => {
+    const { container } = await showPage(<BlindVotingBooth />, BOOTH, { success: 1, state })
     expect(container.querySelector('.voting-booth__notice').textContent).toBe(text)
     expect(container.querySelector('.voting-booth__card')).toBeNull()
+  })
+
+  it('looks again when asked to', async () => {
+    const waiting = [{ success: 1, state: 'no_writeups' }, writeup(1, 'Found one')]
+    mockApi({ [BOOTH]: () => waiting.shift() })
+    render(<BlindVotingBooth />)
+    fireEvent.click(await screen.findByText('Try again'))
+    expect(await screen.findByText('Found one')).toBeInTheDocument()
   })
 })

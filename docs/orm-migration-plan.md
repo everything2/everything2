@@ -3,9 +3,8 @@
 > **Status (verified 2026-12-19):** **DBIx::Class is not the plan.** Decided 2026-06-29: keep NodeBase as the
 > storage engine, finish `Everything::Node::*` as the ORM, and move from Moose to Object::Pad. Read the
 > **DECISION** section; everything from "Ground truth" down is the May 2026 evaluation, kept as the record,
-> and its DBIC "recommendations"/"next steps" are superseded. **Nothing started yet:** no Object::Pad in
-> `ecore/` or `cpanfile`; step 1 (#4178 Globals) is open. The gate it waited on, the mutation thread
-> (#4416), is closed.
+> and its DBIC "recommendations"/"next steps" are superseded. **Step 1 (#4178, Globals) is done (2026-12-27).**
+> No Object::Pad in `ecore/` or `cpanfile` yet.
 
 **Created**: 2025-12-06 (original)
 **Rewritten**: 2026-05-24 (this revision)
@@ -41,8 +40,8 @@ And we needn't build a node abstraction, because **we already have one: `Everyth
 
 ### The cutover sequence (all post-mutation-thread #4416 — closed, so this is now unblocked)
 Convert settled surfaces, not moving ones. The mutation thread had to finish first, and it has.
-1. **`Everything::Globals` / Configuration (#4178)** — *first, and load-bearing.* Scope its "done" to the milestone **"the controller bases no longer consume a Moose role."** Moose-roles → Pad is the one genuinely non-mechanical part of this migration; doing Globals first dissolves it before it reaches the API base.
-2. **Controllers (`Everything::API` + `Everything::Page`)** — mechanical once the role's gone (`class … :isa(...)` + `method`), every one `t/`-guarded; the mutation thread is already thinning the Pages.
+1. **`Everything::Globals` / Configuration (#4178)** — *first, and load-bearing.* Scope its "done" to the milestone **"the controller bases no longer consume a Moose role."** Moose-roles → Pad is the one genuinely non-mechanical part of this migration; doing Globals first dissolves it before it reaches the API base. ✅ **Done 2026-12-27.** `use Everything::Globals` and `use Everything::HTTP` give any class (Moose, Object::Pad or plain) the methods directly; the API and Page bases take no role. The services stay one per process: a Starman worker serves one request at a time, so moving them to a per-request object would change every signature and fix nothing. What depends on the request is already on `Everything::Request`. The rule for what goes in Constants, Configuration and Globals is at the top of `Globals.pm`.
+2. **Controllers (`Everything::API` + `Everything::Page`)** — mechanical once the role's gone (`class … :isa(...)` + `method`), every one `t/`-guarded; the mutation thread is already thinning the Pages. *(2026-12-27)* What each API still takes from Moose: 44 use `around` (nearly all for "members only", which #4463's per-route permissions would replace), 10 have a `has`, and 7 take an `Everything::Roles::*` role. A Moose class can't extend an Object::Pad one, so the API base and all its subclasses have to change together; do #4463 first, and that change is a script. Of the 38 Page modules left, 18 are XML tickers on the `Everything::XMLTicker` role.
 3. **`Everything::Node::*`** — last. Object::Pad fields aren't hash-accessible, so converting a Node class breaks every `$obj->{slot}` poker; the earlier phases pull most call sites into clean blessed-method style first, concentrating the remaining pokes into the real long pole — **`Application.pm`** (raw hashref access by design), *not* the mostly-clean subclasses (59 as of Nov 2026).
 4. **PluginFactory teardown** (#4261) — the payoff: once controllers are plain classes, the Moose-flavored factory loses its reason to exist; swap it for a plain dispatch table.
 

@@ -4,7 +4,7 @@ use Moose;
 use namespace::autoclean;
 use Sys::Hostname ();
 
-with 'Everything::Globals';
+use Everything::Globals;
 
 # Everything::Cron::State
 #

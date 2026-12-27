@@ -3,6 +3,7 @@ import { FaSpinner } from 'react-icons/fa'
 import LinkNode from './LinkNode'
 import Modal from './Modal'
 import { useWriteuptypes } from '../hooks/usePublishDraft'
+import { parseDraftTitle } from '../utils/publishDefaults'
 
 /**
  * DraftAdminModal - Modal dialog for draft admin tools
@@ -18,26 +19,6 @@ import { useWriteuptypes } from '../hooks/usePublishDraft'
  *     onClose={() => setIsOpen(false)}
  *   />
  */
-
-/**
- * Parse a draft title to extract e2node title and writeuptype
- * Writeup titles have format: "e2node title (writeuptype)"
- * Returns { e2nodeTitle, writeuptypeName } or just { e2nodeTitle } if no suffix
- */
-const parseDraftTitle = (title) => {
-  if (!title) return { e2nodeTitle: '' }
-
-  // Match pattern: "some title (writeuptype)" where writeuptype is at the end
-  const match = title.match(/^(.+?)\s+\(([^)]+)\)$/)
-  if (match) {
-    return {
-      e2nodeTitle: match[1],
-      writeuptypeName: match[2]
-    }
-  }
-
-  return { e2nodeTitle: title }
-}
 
 const DraftAdminModal = ({ draft, user, isOpen, onClose }) => {
   const [actionStatus, setActionStatus] = useState(null)

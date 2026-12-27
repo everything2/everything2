@@ -486,7 +486,7 @@ my $writeups = $user->writeups->search(
 
 ### Migration Path (current)
 
-1. `Everything::Globals` / Configuration off Moose roles (#4178)
+1. ✅ `Everything::Globals` / Configuration off Moose roles (#4178, 2026-12-27)
 2. Controllers (`Everything::API`, `Everything::Page`) to Object::Pad
 3. `Everything::Node::*` to Object::Pad (long pole: hashref pokes in `Application.pm`)
 4. Retire `PluginFactory` for a plain dispatch table

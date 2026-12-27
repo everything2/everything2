@@ -1,29 +1,35 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
 import { urlParams } from '../../utils/urlParams';
+import usePageData from '../../hooks/usePageData';
 
 /**
  * ListNodesOfType - Node listing by type (GNL)
  * Styles in CSS: .list-nodes-of-type__*
  *
- * Displays nodes of a selected type with filtering and pagination.
+ * Displays nodes of a selected type with filtering and pagination. Also the GNL page.
  */
-const ListNodesOfType = ({ data, user }) => {
-  if (data.access_denied) {
+const ListNodesOfType = ({ user = {} }) => {
+  const { data, error } = usePageData('/api/list_nodes/types');
+
+  // The list is for editors (admins too) and developers
+  if (error === 'Access denied') {
     return (
       <div className="list-nodes-of-type">
         <div className="list-nodes-of-type__access-denied">
-          <p>{data.message}</p>
+          <p>Sorry, cowboy. You must be at least this tall to ride the Node Type Lister!</p>
         </div>
       </div>
     );
   }
+  if (error) return <p className="error-message">{error}</p>;
+  if (!data) return <p>Loading...</p>;
 
   return <NodesOfType data={data} user={user} />;
 };
 
-const NodesOfType = ({ data, user = {} }) => {
-  const { node_types = [], default_type = '' } = data;
+const NodesOfType = ({ data, user }) => {
+  const { node_types, default_type } = data;
   // Viewer's own node_id comes from the e2.user prop (deduped from contentData, #4399).
   const viewerNodeId = user.node_id;
 
@@ -60,8 +66,7 @@ const NodesOfType = ({ data, user = {} }) => {
   };
 
   // Deep-link support: nodetype/htmlcode/etc. pages link here with
-  // ?setvars_ListNodesOfType_Type=<node_id>. The controller no longer reads
-  // that param (#4416) -- the React owns it: on mount, if it names a type in
+  // ?setvars_ListNodesOfType_Type=<node_id>. On mount, if it names a type in
   // our list, pre-select it and persist it through the preferences API.
   useEffect(() => {
     const deepLink = urlParams().text('setvars_ListNodesOfType_Type');

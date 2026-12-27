@@ -524,7 +524,23 @@ describe('InlineWriteupEditor', () => {
     })
   })
 
+  // A draft with no e2node yet: its own title says where it goes
   describe('title parsing for drafts', () => {
+    const draftProps = { ...defaultProps, e2nodeId: undefined }
+
+    it("uses an e2node's own title as it is", async () => {
+      const { rerender } = render(<InlineWriteupEditor {...defaultProps} e2nodeTitle="Mercury (planet)" />)
+      expect(screen.getByText(/to "Mercury \(planet\)"/)).toBeInTheDocument()
+      rerender(<InlineWriteupEditor {...defaultProps} e2nodeTitle="A good (idea)" />)
+      expect(screen.getByText(/to "A good \(idea\)"/)).toBeInTheDocument()
+      await act(async () => {})
+    })
+
+    it('looks for the e2node by its whole title when it only ends in brackets', async () => {
+      render(<InlineWriteupEditor {...draftProps} e2nodeTitle="Mercury (planet)" draftId={456} />)
+      await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/nodes/lookup/e2node/Mercury%20(planet)', expect.anything()))
+    })
+
     it('parses writeuptype from title and displays extracted e2node title', async () => {
       // When e2nodeTitle has format "title (writeuptype)", should extract just the title
       fetch.mockResolvedValueOnce({
@@ -540,7 +556,7 @@ describe('InlineWriteupEditor', () => {
 
       render(
         <InlineWriteupEditor
-          {...defaultProps}
+          {...draftProps}
           e2nodeTitle="Quick brown fox (poetry)"
         />
       )
@@ -565,7 +581,7 @@ describe('InlineWriteupEditor', () => {
 
       render(
         <InlineWriteupEditor
-          {...defaultProps}
+          {...draftProps}
           e2nodeTitle="Quick brown fox (poetry)"
           draftId={456}
         />
@@ -592,7 +608,7 @@ describe('InlineWriteupEditor', () => {
 
       render(
         <InlineWriteupEditor
-          {...defaultProps}
+          {...draftProps}
           e2nodeTitle="Quick brown fox (poetry)"
           draftId={456}
         />
@@ -614,7 +630,7 @@ describe('InlineWriteupEditor', () => {
 
       render(
         <InlineWriteupEditor
-          {...defaultProps}
+          {...draftProps}
           e2nodeTitle="My Simple Title"
         />
       )
@@ -635,7 +651,7 @@ describe('InlineWriteupEditor', () => {
 
       render(
         <InlineWriteupEditor
-          {...defaultProps}
+          {...draftProps}
           e2nodeTitle="Something (with parens) in middle"
         />
       )
@@ -660,7 +676,7 @@ describe('InlineWriteupEditor', () => {
 
       render(
         <InlineWriteupEditor
-          {...defaultProps}
+          {...draftProps}
           e2nodeTitle="My reverted writeup (essay)"
           draftId={789}
         />
@@ -687,7 +703,7 @@ describe('InlineWriteupEditor', () => {
 
       render(
         <InlineWriteupEditor
-          {...defaultProps}
+          {...draftProps}
           e2nodeTitle="My poem (poetry)"  // lowercase in title
           draftId={456}
         />
@@ -713,7 +729,7 @@ describe('InlineWriteupEditor', () => {
 
       render(
         <InlineWriteupEditor
-          {...defaultProps}
+          {...draftProps}
           e2nodeTitle="Old writeup (obsoletetype)"
           draftId={456}
         />

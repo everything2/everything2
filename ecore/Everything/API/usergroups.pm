@@ -271,6 +271,10 @@ sub leave
 {
   my ($self, $REQUEST, $group, $user) = @_;
 
+  if (($self->APP->getParameter($group->NODEDATA, 'usergroup_owner') || 0) == $user->node_id) {
+    return [$self->HTTP_OK, { success => 0, error => 'You own this group. Transfer ownership first.' }];
+  }
+
   # Remove the user from the group
   $self->DB->removeFromNodegroup($group->NODEDATA, $user->NODEDATA, -1);
 
@@ -305,12 +309,17 @@ sub reorder
 {
   my ($self, $user, $group, $new_order) = @_;
 
-  # Validate that all IDs in new_order are currently in the group
-  my %current_members = map { $_ => 1 } @{$group->NODEDATA->{group} || []};
+  # Every member once: a list from before someone joined or left would undo that
+  my %current_members = map { $_ => 1 } @{ $self->DB->{dbh}->selectcol_arrayref(
+    'SELECT node_id FROM nodegroup WHERE nodegroup_id = ?', {}, $group->node_id) };
   foreach my $id (@{$new_order}) {
-    unless ($current_members{$id}) {
+    unless ($self->as_id($id) && $current_members{$id}) {
       return [$self->HTTP_OK, { success => 0, error => "Node $id is not in this group" }];
     }
+  }
+  my %listed = map { $_ => 1 } @{$new_order};
+  if (keys %listed != keys %current_members || @{$new_order} != keys %listed) {
+    return [$self->HTTP_OK, { success => 0, error => 'The members have changed since you opened this list. Reload the page and try again.' }];
   }
 
   $self->DB->replaceNodegroup($group->NODEDATA, $new_order, -1);

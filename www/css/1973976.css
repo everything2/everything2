@@ -7,6 +7,7 @@
   --e2-color-link: #4060b0;             /* Medium blue - links */
   --e2-color-link-visited: #507898;     /* Steel blue - visited links */
   --e2-color-link-active: #3bb5c3;      /* Cyan - active/hover/focus links */
+  --e2-on-primary: #fff;                /* Text on a --e2-color-primary fill */
 
   /* === BACKGROUND COLORS === */
   --e2-bg-body: #fff;                   /* White - main background */
@@ -24,13 +25,13 @@
   --e2-light-bg: #e8f4f8;               /* Light accent background - categories, highlights */
 
   /* === NODELET-SPECIFIC === */
-  --e2-nodelet-header-bg: #38495e;      /* Nodelet title background */
+  --e2-nodelet-header-bg: var(--e2-bg-header); /* Nodelet title background */
   --e2-nodelet-header-text: #c5cdd7;    /* Nodelet title text */
 
   /* === TEXT COLORS === */
   --e2-text-body: #111111;              /* Near-black - primary text */
   --e2-text-header: #f9fafa;            /* Near-white - header/footer text */
-  --e2-text-nodelet-title: #c5cdd7;     /* Medium gray - nodelet titles */
+  --e2-text-nodelet-title: var(--e2-nodelet-header-text); /* Older name for the same thing */
   --e2-text-error: #8b0000;             /* Dark red - nodeshell links */
   --e2-text-error-hover: #ff0000;       /* Bright red - nodeshell hover */
 
@@ -161,7 +162,6 @@ td {
 }
 
 /* Darker detailing/backgrounds */
-.nodelet_title,
 #header,
 #footer,
 #footer a:link,
@@ -183,6 +183,7 @@ td {
 
 /* Medium backgrounds/details */
 .nodelet_title {
+  background-color: var(--e2-nodelet-header-bg);
   color: var(--e2-text-nodelet-title);
 }
 
@@ -220,8 +221,10 @@ td {
 }
 
 /* Miscellaneous */
+/* A cell looks like its row, so a colour set on the row or around the table reaches the text */
 td {
   background-color: transparent;
+  color: inherit;
 }
 
 a:link {
@@ -243,70 +246,70 @@ a:focus {
 
 /* --------------------------------------------------------------------------
    Filled "button-styled" ANCHORS must keep their button text color.
-   The global a:link / a:visited / a:hover|focus|active rules above (all
-   specificity 0,1,1) otherwise override these anchors' white fill text and
-   render them blue-on-blue. Anchor-qualified + placed after the globals so
-   they win the cascade by source order. <button>-rendered variants are
-   unaffected (a.X does not match them). Button-coloring audit, Jun 2026.
+   A theme's own a:link / a:visited / a:hover rules (specificity 0,1,1, and loaded
+   after this sheet) otherwise give these the theme's link color, on a fill no
+   theme changes. This is 0,1,2: over any theme's links, under a button's own :hover.
+   <button>-rendered variants have their own color. Button-coloring audit, Jun 2026.
    -------------------------------------------------------------------------- */
-a.achievement__action-btn,
-a.between-cracks__button,
-a.category-display__edit-button,
-a.catwalk__btn,
-a.catwalk__nav-btn,
-a.chatterlight__back-link,
-a.clientdev-home__submit-button,
-a.create-category__submit-button,
-a.create-node__button,
-a.datastash__toggle-button--active,
-a.dev-display__action-btn,
-a.document-editor__save-button,
-a.e2-pub-directory__submit-button,
-a.e2client-edit__save-button,
-a.ebu__submit-btn,
-a.edev-docs__submit,
-a.editor-endorsements__button,
-a.faq-editor__submit-button,
-a.ip-blacklist__submit-button,
-a.ip-hunter__submit-button,
-a.maintenance__action-btn,
-a.mass-ip-blacklister__submit-button,
-a.mwr__action-button,
-a.news-for-noders__add-button,
-a.nodegroup__edit-button,
-a.nodelet-display__list-btn,
-a.nodes-of-year__submit-button,
-a.nodetype__action-btn,
-a.noding-speedometer__submit-button,
-a.notelet-editor__submit-button,
-a.notification-display__action-btn,
-a.oracle__btn,
-a.penny-jar__btn--give,
-a.podcast-edit__submit-button,
-a.podcast__download-link,
-a.poll-creator__submit-btn,
-a.poll-directory__action-btn,
-a.poll-display__vote-btn,
-a.recording-edit__submit-button,
-a.recording__download-link,
-a.registry__submit-button,
-a.rot13-encoder__button,
-a.schema__action-button,
-a.setting__edit-button,
-a.setting__edit-small-button,
-a.source-formatter__btn--primary,
-a.stylesheet__button--primary,
-a.ug-archive__btn,
-a.user-edit-vars__edit-button,
-a.who-killed__btn,
-a.word-messer-upper__button,
-a.writeups-by-type__btn,
-a.voting-booth__next-btn {
-  color: var(--e2-btn-primary-text, #fff);
+body a:any-link:where(
+  .achievement__action-btn,
+  .between-cracks__button,
+  .category-display__edit-button,
+  .catwalk__btn,
+  .catwalk__nav-btn,
+  .chatterlight__back-link,
+  .clientdev-home__submit-button,
+  .create-category__submit-button,
+  .create-node__button,
+  .datastash__toggle-button--active,
+  .dev-display__action-btn,
+  .document-editor__save-button,
+  .e2-pub-directory__submit-button,
+  .e2client-edit__save-button,
+  .ebu__submit-btn,
+  .edev-docs__submit,
+  .editor-endorsements__button,
+  .faq-editor__submit-button,
+  .ip-blacklist__submit-button,
+  .ip-hunter__submit-button,
+  .maintenance__action-btn,
+  .mass-ip-blacklister__submit-button,
+  .mwr__action-button,
+  .news-for-noders__add-button,
+  .nodegroup__edit-button,
+  .nodelet-display__list-btn,
+  .nodes-of-year__submit-button,
+  .nodetype__action-btn,
+  .noding-speedometer__submit-button,
+  .notelet-editor__submit-button,
+  .notification-display__action-btn,
+  .oracle__btn,
+  .penny-jar__btn--give,
+  .podcast-edit__submit-button,
+  .podcast__download-link,
+  .poll-creator__submit-btn,
+  .poll-directory__action-btn,
+  .poll-display__vote-btn,
+  .recording-edit__submit-button,
+  .recording__download-link,
+  .registry__submit-button,
+  .rot13-encoder__button,
+  .schema__action-button,
+  .setting__edit-button,
+  .setting__edit-small-button,
+  .source-formatter__btn--primary,
+  .stylesheet__button--primary,
+  .ug-archive__btn,
+  .user-edit-vars__edit-button,
+  .who-killed__btn,
+  .word-messer-upper__button,
+  .writeups-by-type__btn
+) {
+  color: #fff;
 }
 
 /* Nodeshell links (red) */
-.nodeshell a {
+body .nodeshell a {
   color: var(--e2-text-error);
 }
 
@@ -1530,8 +1533,9 @@ flex: 1 1 auto;
 min-width: 120px;
 }
 .wu_header .wu_author_lastseen {
-margin-left: 4px;
-color: #888;
+  margin-left: 4px;
+  color: inherit;
+  opacity: 0.75;
 }
 .wu_header .wu_dtcreate {
 margin-left: auto;
@@ -1995,7 +1999,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 .settings-status-success {
-  color: var(--e2-color-accent);
+  color: var(--e2-success-text);
   font-size: 14px;
   font-weight: bold;
 }
@@ -2127,7 +2131,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 .settings-password-match-icon.match {
-  color: var(--e2-color-accent);
+  color: var(--e2-success-text);
 }
 
 .settings-password-match-icon.mismatch {
@@ -2478,7 +2482,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 .email-confirm-result--ok {
-  color: var(--e2-color-accent);
+  color: var(--e2-success-text);
   font-weight: bold;
 }
 
@@ -2607,7 +2611,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 .user-manager__section {
-  background-color: var(--e2-bg-oddrow, #f8f9f9);
+  background-color: var(--e2-nodelet-filter-bg, #f8f9f9);
   border: 1px solid var(--e2-border-primary, #38495e);
   border-radius: 4px;
   padding: 16px;
@@ -2874,7 +2878,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   padding: 8px;
   font-size: 12px;
   font-weight: bold;
-  color: var(--e2-btn-primary-text);
+  color: var(--e2-on-primary);
   background-color: var(--e2-color-primary);
   border: none;
   border-radius: var(--e2-radius-sm);
@@ -3228,7 +3232,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .new-writeups-card-header {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   padding: 10px 14px;
   font-size: 14px;
   font-weight: 600;
@@ -3418,7 +3422,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .welcome-card-header {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   padding: 10px 14px;
   font-size: 14px;
   font-weight: 600;
@@ -4170,7 +4174,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   margin: 0 16px 12px;
   padding: 14px 20px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   border: none;
   border-radius: 8px;
   font-size: 15px;
@@ -4223,7 +4227,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   align-items: center;
   justify-content: center;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   border: none;
   border-radius: 8px;
   font-size: 18px;
@@ -4469,7 +4473,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   margin: 0 16px 12px;
   padding: 14px 20px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   border: none;
   border-radius: 8px;
   font-size: 15px;
@@ -4814,7 +4818,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .findings-header {
   font-size: 16px;
-  color: var(--e2-text-primary, #111111);
+  color: var(--e2-text-body);
   margin-bottom: 20px;
 }
 
@@ -4827,7 +4831,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 .findings-item {
-  color: var(--e2-text-primary, #111111);
+  color: var(--e2-text-body);
 }
 
 .findings-item--nodeshell {
@@ -5403,7 +5407,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 .nodelet-topic-box strong {
-  color: var(--e2-notice-accent, #b8860b);
+  color: var(--e2-notice-text, #8a6508);
 }
 
 /* Generic nodelet section header */
@@ -5662,7 +5666,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   align-items: center;
   padding: 8px 12px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-text-header, #f9fafa);
+  color: var(--e2-on-primary);
 }
 
 .modal-compact__title {
@@ -6076,7 +6080,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 .modal-dialog__btn--secondary {
   background-color: var(--e2-bg-subtle, #f8f9f9);
   border: 1px solid var(--e2-border-light, #ccc);
-  color: var(--e2-text-primary, #333);
+  color: var(--e2-text-body);
 }
 
 .modal-dialog__btn--secondary:hover:not(:disabled) {
@@ -6423,10 +6427,11 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   padding: 10px 20px;
   background-color: var(--e2-btn-primary-bg, #4060b0);
   color: var(--e2-btn-primary-text, #fff);
-  text-decoration: none;
+  border: 0;
   border-radius: 6px;
   font-size: 14px;
   font-weight: 500;
+  cursor: pointer;
 }
 
 .voting-booth__next-btn:hover {
@@ -6503,7 +6508,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 .chatter-topic strong {
-  color: var(--e2-notice-accent, #b8860b);
+  color: var(--e2-notice-text, #8a6508);
 }
 
 /* Mini messages section */
@@ -7641,6 +7646,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .inline-editor-btn--primary:disabled {
   background: var(--e2-nodelet-filter-bg, #ccc);
+  color: var(--e2-color-muted, #666);
   cursor: not-allowed;
 }
 
@@ -8190,7 +8196,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .editor-beta-btn--preview-active {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
 }
 
 .editor-beta-btn--save {
@@ -8690,7 +8696,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   border: none;
   border-radius: 4px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   cursor: pointer;
   font-weight: bold;
 }
@@ -8911,7 +8917,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .message-inbox-archive-btn--active {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   cursor: default;
 }
 
@@ -9035,7 +9041,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   margin-top: 16px;
   padding: 10px 20px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   text-decoration: none;
   border-radius: 4px;
 }
@@ -9913,7 +9919,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .editor-beta-draft-title {
   font-weight: 500;
-  color: var(--e2-color-text, #111);
+  color: var(--e2-text-body);
   margin-bottom: 4px;
   font-size: 14px;
   white-space: nowrap;
@@ -9943,7 +9949,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .editor-beta-delete-btn:hover {
   background-color: var(--e2-color-danger, #c75050);
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
 }
 
 /* Load more / Clear search buttons */
@@ -9961,7 +9967,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .editor-beta-load-more-btn:disabled {
   background-color: var(--e2-color-muted, #999);
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
   cursor: wait;
 }
 
@@ -9970,7 +9976,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   margin-top: 10px;
   padding: 8px 12px;
   background-color: var(--e2-link-color, #4060b0);
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -10203,19 +10209,19 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .editor-beta-preview-btn--active {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-input-bg, #fff);
+  color: var(--e2-on-primary);
 }
 
 .editor-beta-preview-btn--inactive {
   background-color: var(--e2-nodelet-filter-bg, #f8f9f9);
-  color: var(--e2-color-text, #111);
+  color: var(--e2-text-body);
 }
 
 /* Save button */
 .editor-beta-save-btn {
   padding: 6px 16px;
   background-color: var(--e2-link-color, #4060b0);
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -10270,7 +10276,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 .editor-beta-publish-btn {
   padding: 8px 20px;
   background-color: var(--e2-link-color, #4060b0);
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -10386,7 +10392,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 .editor-beta-modal-btn--danger {
   background-color: var(--e2-color-danger, #c75050);
   border: none;
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
 }
 
 .editor-beta-modal-btn--danger:hover:not(:disabled) {
@@ -10396,7 +10402,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 .editor-beta-modal-btn--success {
   background-color: var(--e2-color-success, #4caf50);
   border: none;
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
 }
 
 .editor-beta-modal-btn--success:hover:not(:disabled) {
@@ -10482,12 +10488,12 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .editor-beta-version-badge--manual {
   background-color: var(--e2-link-color, #4060b0);
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
 }
 
 .editor-beta-version-badge--auto {
   background-color: var(--e2-color-muted, #888);
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
 }
 
 .editor-beta-version-size {
@@ -10659,7 +10665,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .poll-delete-vote-btn:hover:not(:disabled) {
   background-color: var(--e2-color-danger, #c00);
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
 }
 
 .poll-delete-vote-btn:disabled {
@@ -10960,7 +10966,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 .publish-modal-submit-btn {
   padding: 8px 16px;
   background-color: var(--e2-link-color, #4060b0);
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -11007,7 +11013,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .firmlink-remove-btn {
   background: var(--e2-color-danger, #dc3545);
-  color: var(--e2-input-bg, white);
+  color: #fff;
   border: none;
   padding: 0.25rem 0.75rem;
   border-radius: 4px;
@@ -11277,7 +11283,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   border: 1px solid var(--e2-link-color, #007bff);
   border-radius: 4px;
   background-color: var(--e2-link-color, #007bff);
-  color: var(--e2-input-bg, #fff);
+  color: #fff;
   cursor: pointer;
   font-weight: 500;
 }
@@ -11475,7 +11481,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 .giftshop-paragraph {
   margin-bottom: 15px;
   line-height: 1.6;
-  color: var(--e2-color-text, #495057);
+  color: var(--e2-text-body);
 }
 
 /* Forms */
@@ -11492,7 +11498,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 .giftshop-label {
-  color: var(--e2-color-text, #495057);
+  color: var(--e2-text-body);
 }
 
 .giftshop-input {
@@ -11527,7 +11533,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 .giftshop-btn {
   padding: 10px 20px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-input-bg, #fff);
+  color: var(--e2-on-primary);
   border: none;
   border-radius: 4px;
   cursor: pointer;
@@ -11725,7 +11731,8 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 }
 
 /* Why the last action failed, shown beside what was clicked */
-.inline-error {
+.inline-error,
+.error-message {
   margin: 8px 0;
   padding: 6px 10px;
   border-radius: 3px;
@@ -12257,7 +12264,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 .category-edit {
   font-size: 13px;
   line-height: 1.6;
-  color: var(--e2-color-text, #111);
+  color: var(--e2-text-body);
   padding: 20px;
   max-width: 900px;
 }
@@ -13092,7 +13099,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   padding: 10px;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--e2-text-color, #111);
+  color: var(--e2-text-body);
 }
 
 .altar__intro {
@@ -13199,7 +13206,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 .altar__btn--small {
   padding: 4px 12px;
   background-color: var(--e2-nodelet-filter-bg, #f0f0f0);
-  color: var(--e2-text-color, #333);
+  color: var(--e2-text-body);
   border: 1px solid var(--e2-border-color, #d3d3d3);
   border-radius: 3px;
   cursor: pointer;
@@ -13391,7 +13398,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   border-radius: 4px;
   font-size: 14px;
   background-color: var(--e2-input-bg, #fff);
-  color: var(--e2-text-color, #111);
+  color: var(--e2-text-body);
   cursor: pointer;
   width: 100%;
   max-width: 400px;
@@ -13436,7 +13443,7 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
 
 .page-of-cool__list-item {
   margin-bottom: 8px;
-  color: var(--e2-text-color, #111);
+  color: var(--e2-text-body);
 }
 
 .page-of-cool__meta {
@@ -14636,7 +14643,7 @@ a.settings-nav__tab:active {
   border: 1px solid var(--e2-border-color, #ced4da);
   border-radius: 4px;
   background-color: var(--e2-input-bg, #fff);
-  color: var(--e2-text-color, #212529);
+  color: var(--e2-text-body);
   line-height: 1.5;
   resize: vertical;
   box-sizing: border-box;
@@ -14771,7 +14778,7 @@ a.settings-nav__tab:active {
   border-radius: 4px;
   font-size: 14px;
   background-color: var(--e2-input-bg, #fff);
-  color: var(--e2-text-color, #111111);
+  color: var(--e2-text-body);
   cursor: pointer;
 }
 
@@ -14810,7 +14817,7 @@ a.settings-nav__tab:active {
 
 .cool-archive__th {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   padding: 12px 15px;
   text-align: left;
   font-size: 14px;
@@ -15179,7 +15186,7 @@ a.settings-nav__tab:active {
   border: 1px solid var(--e2-border-color, #ced4da);
   border-radius: 4px;
   background-color: var(--e2-input-bg, #fff);
-  color: var(--e2-text-color, #212529);
+  color: var(--e2-text-body);
   line-height: 1.5;
   resize: vertical;
   box-sizing: border-box;
@@ -15301,7 +15308,7 @@ a.settings-nav__tab:active {
 }
 
 .login-page__heading {
-  color: var(--e2-text-color, #333333);
+  color: var(--e2-text-body);
   margin-top: 0;
   margin-bottom: 16px;
   font-size: 28px;
@@ -15311,7 +15318,7 @@ a.settings-nav__tab:active {
 .login-page__text {
   font-size: 16px;
   line-height: 1.6;
-  color: var(--e2-text-color, #111111);
+  color: var(--e2-text-body);
   margin-bottom: 20px;
 }
 
@@ -16075,7 +16082,7 @@ a.user-display__edit-link:active {
   display: inline-block;
   padding: 2px 8px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-bg-body, #fff);
+  color: var(--e2-on-primary);
   border-radius: 3px;
   font-size: 10px;
   font-weight: bold;
@@ -17895,6 +17902,7 @@ a.node-toolset__btn {
   border: 1px solid #ccc;
   border-radius: 3px;
   background-color: #f8f9f9;
+  color: #38495e;
   cursor: pointer;
   font-size: 13px;
 }
@@ -18306,7 +18314,7 @@ a.node-toolset__btn {
 .node-crypt__coffin-th,
 .node-crypt__list-th {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   padding: 12px 15px;
   text-align: left;
   border: 1px solid var(--e2-border-color-light, #eee);
@@ -18950,7 +18958,7 @@ a.node-toolset__btn {
 .node-notes-editor__btn {
   padding: 8px 20px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   border: none;
   border-radius: 3px;
   cursor: pointer;
@@ -19000,7 +19008,7 @@ a.node-toolset__btn {
 
 .node-notes-editor__th {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   padding: 12px 15px;
   text-align: left;
   border: 1px solid var(--e2-border-color-light, #eee);
@@ -21663,7 +21671,7 @@ a.node-toolset__btn {
 .node-forbiddance__button {
   padding: 8px 20px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   border: none;
   border-radius: 3px;
   cursor: pointer;
@@ -21705,7 +21713,7 @@ a.node-toolset__btn {
 .node-forbiddance__unforbid-btn {
   padding: 4px 12px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   border: none;
   border-radius: 3px;
   cursor: pointer;
@@ -22053,7 +22061,7 @@ a.node-toolset__btn {
 
 .drafts-for-review__th {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   padding: 12px 15px;
   text-align: left;
   font-weight: bold;
@@ -28050,7 +28058,7 @@ a.node-toolset__btn {
 .node-heaven-search__button {
   padding: 8px 20px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   border: none;
   border-radius: 3px;
   cursor: pointer;
@@ -28071,7 +28079,7 @@ a.node-toolset__btn {
 
 .node-heaven-search__th {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   padding: 12px 15px;
   text-align: left;
   border: 1px solid var(--e2-border-color-light, #eee);
@@ -30408,7 +30416,7 @@ a.node-toolset__btn {
 .e2-finger__th {
   padding: 12px 15px;
   font-weight: bold;
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   background-color: var(--e2-color-primary, #38495e);
   text-align: left;
   font-size: 13px;
@@ -30806,7 +30814,7 @@ a.node-toolset__btn {
 
 .emw__th {
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   padding: 12px 15px;
   text-align: left;
   border: 1px solid var(--e2-border-color-light, #eee);
@@ -34673,7 +34681,7 @@ a.node-toolset__btn {
 }
 
 .node-notes__btn--add {
-  background-color: #5a9fd4;
+  background-color: #3f7fb0;
 }
 
 .node-notes__btn--add:disabled {
@@ -35603,7 +35611,7 @@ a.node-toolset__btn {
 .level-distribution__th {
   padding: 12px 15px;
   font-weight: bold;
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   background-color: var(--e2-color-primary, #38495e);
   text-align: center;
   font-size: 13px;
@@ -38837,7 +38845,7 @@ a.node-toolset__btn {
 .nodetype-changer__submit-btn {
   padding: 8px 20px;
   background-color: var(--e2-color-primary, #38495e);
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   border: none;
   border-radius: 3px;
   cursor: pointer;
@@ -39086,7 +39094,7 @@ a.node-toolset__btn {
 .users-with-infravision__th {
   padding: 12px 15px;
   font-weight: bold;
-  color: var(--e2-btn-primary-text, #fff);
+  color: var(--e2-on-primary);
   background-color: var(--e2-color-primary, #38495e);
   text-align: left;
   font-size: 13px;

@@ -23,8 +23,9 @@ sub get_other_users {
 
   my $USER = $REQUEST->user->NODEDATA;
   my $otherUsersData = $self->APP->buildOtherUsersData($USER);
+  my $room = $self->APP->getRoomData($USER->{in_room} || 0);
 
-  return [$self->HTTP_OK, $otherUsersData];
+  return [$self->HTTP_OK, { %$otherUsersData, room_name => $room->{roomName}, room_topic => $room->{roomTopic} }];
 }
 
 # Every room, by name. Public.

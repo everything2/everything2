@@ -1,22 +1,27 @@
 import React, { useState } from 'react';
+import usePageData from '../../hooks/usePageData';
 
 /**
  * Alphabetizer - Text alphabetizing tool
  * Styles in CSS: .alphabetizer__*
+ *
+ * Opens with the viewer's saved options (GET /api/alphabetizer); the sorting is done here.
  */
-const Alphabetizer = ({ data }) => {
-  const {
-    separator = '0',
-    sort_order = false,
-    ignore_case = true,
-    format_links = false
-  } = data;
+const Alphabetizer = () => {
+  const { data, error } = usePageData('/api/alphabetizer');
+
+  if (error) return <p className="error-message">{error}</p>;
+  if (!data) return <p>Loading...</p>;
+  return <Sorter saved={data} />;
+};
+
+const Sorter = ({ saved }) => {
 
   const [inputText, setInputText] = useState('');
-  const [separatorOption, setSeparatorOption] = useState(separator);
-  const [reverseSort, setReverseSort] = useState(sort_order);
-  const [ignoreCase, setIgnoreCase] = useState(ignore_case);
-  const [makeLinks, setMakeLinks] = useState(format_links);
+  const [separatorOption, setSeparatorOption] = useState(saved.separator);
+  const [reverseSort, setReverseSort] = useState(Boolean(saved.sort_order));
+  const [ignoreCase, setIgnoreCase] = useState(Boolean(saved.ignore_case));
+  const [makeLinks, setMakeLinks] = useState(Boolean(saved.format_links));
   const [output, setOutput] = useState('');
 
   const alphabetize = () => {

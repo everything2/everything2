@@ -19,6 +19,7 @@ sub routes
   ":id/action/delete_outbox" => "delete_outbox(:id)",
   "create" => "create",
   "count" => "get_count",
+  "mailbox" => "mailbox",
   "/" => "get_all",
   "/:id" => "get_single_message(:id)"
   }
@@ -77,6 +78,68 @@ sub get_all
     # Get received messages (inbox) with optional usergroup + sender filters
     return [$self->HTTP_OK, $self->APP->get_messages($target_user, $limit, $offset, $archive, $for_usergroup_id, $from_user_id)];
   }
+}
+
+# GET /api/messages/mailbox -- what the inbox and outbox pages open with: the first page of the viewer's
+# own messages on the tab asked for (?outbox=1 for Sent), how many each tab has, and what they can
+# filter by. A bot's inbox or one sender's messages come from get_all, which checks access itself.
+my $PAGE_SIZE = 25;
+
+sub mailbox
+{
+  my ($self, $REQUEST) = @_;
+  my $APP    = $self->APP;
+  my $viewer = $REQUEST->user->NODEDATA;
+  my $sent   = $REQUEST->param('outbox') ? 1 : 0;
+
+  return [$self->HTTP_OK, {
+    success  => 1,
+    messages => $sent ? $APP->get_sent_messages($viewer, $PAGE_SIZE, 0, 0) : $APP->get_messages($viewer, $PAGE_SIZE, 0, 0),
+    inbox_count    => int($APP->get_message_count($viewer, 'inbox', 0)),
+    archived_count => int($APP->get_message_count($viewer, 'inbox', 1)),
+    outbox_count   => int($APP->get_message_count($viewer, 'outbox', 0)),
+    page_size      => $PAGE_SIZE,
+    bots           => $self->_bot_inboxes($REQUEST),
+    usergroups     => $self->_filter_usergroups($REQUEST),
+  }];
+}
+
+# The bots whose inbox the viewer may open
+sub _bot_inboxes
+{
+  my ($self, $REQUEST) = @_;
+  my $DB = $self->DB;
+  return [] unless $REQUEST->user->is_editor;
+
+  my $setting = $DB->getNode('bot inboxes', 'setting') or return [];
+  my $groups  = Everything::getVars($setting) || {};
+
+  my @bots;
+  foreach my $name (sort { lc($a) cmp lc($b) } keys %$groups)
+  {
+    my $bot = $DB->getNode($name, 'user') or next;
+    next unless $self->_can_access_bot_inbox($REQUEST, $bot->{node_id});
+    push @bots, { node_id => int($bot->{node_id}), title => $bot->{title}, requiredGroup => $groups->{$name} };
+  }
+  return \@bots;
+}
+
+# The usergroups worth filtering by: the ones the viewer has mail from, and the ones they're in now
+sub _filter_usergroups
+{
+  my ($self, $REQUEST) = @_;
+
+  my $user_id = $REQUEST->user->node_id;
+  my $type_id = $self->DB->getType('usergroup')->{node_id};
+  my $rows = $self->DB->{dbh}->selectall_arrayref(q{
+    SELECT node.node_id, node.title FROM message JOIN node ON message.for_usergroup = node.node_id
+      WHERE message.for_user = ? AND message.for_usergroup != 0 AND node.type_nodetype = ?
+    UNION
+    SELECT node.node_id, node.title FROM nodegroup JOIN node ON nodegroup.nodegroup_id = node.node_id
+      WHERE nodegroup.node_id = ? AND node.type_nodetype = ?},
+    {}, $user_id, $type_id, $user_id, $type_id);
+
+  return [ map { +{ node_id => int($_->[0]), title => $_->[1] } } sort { lc($a->[1]) cmp lc($b->[1]) } @$rows ];
 }
 
 sub create
@@ -261,9 +324,10 @@ sub _outbox_operation_okay
     return [$self->HTTP_FORBIDDEN];
   }
 
-  # Verify this outbox message belongs to the user
+  # It's the user's own, or a bot's whose mailbox they may use (as for received messages)
   my $message = $self->DB->sqlSelectHashref("*", "message_outbox", "message_id=" . int($id));
-  unless ($message && $message->{author_user} == $REQUEST->user->node_id) {
+  unless ($message && ($message->{author_user} == $REQUEST->user->node_id
+    || $self->_can_access_bot_inbox($REQUEST, $message->{author_user}))) {
     $self->devLog("Can't access outbox message: not found or not owned by user");
     return [$self->HTTP_FORBIDDEN];
   }
@@ -355,7 +419,7 @@ sub _can_access_bot_inbox
   return $self->DB->isApproved($REQUEST->user->NODEDATA, $group_node);
 }
 
-around ['get_all','create','get_count'] => \&Everything::API::unauthorized_if_guest;
+around ['get_all','create','get_count','mailbox'] => \&Everything::API::unauthorized_if_guest;
 around ['archive','unarchive','delete','get_single_message'] => \&_message_operation_okay;
 around ['delete_outbox'] => \&_outbox_operation_okay;
 

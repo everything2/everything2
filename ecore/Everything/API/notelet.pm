@@ -5,20 +5,25 @@ extends 'Everything::API';
 
 with 'Everything::Roles::Notelet';
 
-# Self-service notelet mutations (#4479, Refs #4298). Replaces the render-time ?makethechange /
-# ?YesReallyCastrate writes that Everything::Page::notelet_editor used to perform in
-# buildReactData off query params. Both endpoints are logged-in-only (a user edits their own
-# notelet); the shared save/castrate/payload logic lives in Everything::Roles::Notelet so the
-# page stays pure-render.
+# A member's own notelet, for the Notelet Editor (#4479). Saving is for signed-in members only; the
+# shared save/castrate/payload logic lives in Everything::Roles::Notelet.
 #
+#   GET  /api/notelet                                             -> what the editor shows
 #   POST /api/notelet/save     { notelet_source, keep_comments } -> save the raw source
 #   POST /api/notelet/castrate                                    -> comment out all JS
 
 sub routes {
     return {
+        '/'        => 'show',
         'save'     => 'save',
         'castrate' => 'castrate',
     };
+}
+
+# A guest gets an empty one: the page is open to them, and only saving asks them to sign in
+sub show {
+    my ($self, $REQUEST) = @_;
+    return [$self->HTTP_OK, { success => 1, %{ $self->notelet_payload($REQUEST->user) } }];
 }
 
 sub save {

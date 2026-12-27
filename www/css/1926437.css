@@ -3,6 +3,8 @@
 /* Layout rules removed for React compatibility - inherits from basesheet */
 
 :root {
+  color-scheme: dark;
+
   /* mikoyan25 color palette - dark theme with blue accent */
   --e2-color-primary: #808080;            /* Gray - main text color */
   --e2-color-link: #808080;               /* Gray links */
@@ -22,7 +24,7 @@
   /* Text colors */
   --e2-text-body: #808080;                /* Gray text */
   --e2-text-header: #ffffff;              /* White header text */
-  --e2-text-muted: #606060;               /* Darker gray muted text */
+  --e2-text-muted: #808080;               /* Darker gray muted text */
 
   /* Borders */
   --e2-border-light: #00007f;
@@ -52,7 +54,7 @@
   /* Nodelet controls/filters */
   --e2-nodelet-filter-bg: #101030;
   --e2-input-bg: #202020;
-  --e2-color-muted: #606060;
+  --e2-color-muted: #808080;
 
   /* Dialog/modal backgrounds */
   --e2-dialog-bg: #101010;
@@ -65,6 +67,32 @@
   /* Logo */
   --e2-logo-text: #ffffff;
   --e2-logo-bg: #00007f;
+
+  /* The rest of the dark palette */
+  --e2-on-primary: #000000;
+  --e2-notice-text: #c0c080;
+  --e2-bg-content: #000000;
+  --e2-bg-writeup-header: #101030;
+  --e2-bg-writeup-content: #000000;
+  --e2-bg-writeup-footer: #101030;
+  --e2-bg-table-header: #101030;
+  --e2-bg-table-cell: #000000;
+  --e2-bg-scratchpad: #101010;
+  --e2-btn-secondary-text: #c0c0c0;
+  --e2-input-text: #c0c0c0;
+  --e2-input-placeholder: #909090;
+  --e2-label-text: #a0a0a0;
+  --e2-card-bg: #101010;
+  --e2-card-border: #303080;
+  --e2-modal-bg: #101010;
+  --e2-modal-header-border: #303080;
+  --e2-error-bg: #300808;
+  --e2-error-text: #ff9090;
+  --e2-error-border: #602020;
+  --e2-success-bg: #082808;
+  --e2-success-text: #80d080;
+  --e2-info-bg: #101030;
+  --e2-info-text: #90b0ff;
 }
 
 /* ====================================================================

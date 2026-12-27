@@ -26,7 +26,7 @@ Everything2's stylesheet system is a sophisticated node-based architecture where
 - **S3 asset pipeline** with compression variants (gzip, brotli)
 - **User preference system** (Settings page + Theme Nirvana)
 
-**Key Challenge**: User-contributed stylesheets drift as markup changes. Programmatic checks now exist (`tools/computed-style-diff.js`, `tools/check-css-references.js`, `tools/css-coverage.js`, `tools/visual-regression.js`, `tools/mobile-layout-checker.js`), but none run in CI.
+**Key Challenge**: User-contributed stylesheets drift as markup changes. Programmatic checks now exist (`tools/computed-style-diff.js`, `tools/check-css-references.js`, `tools/css-coverage.js`, `tools/visual-regression.js`, `tools/theme-contrast.js`, `tools/mobile-layout-checker.js`), but none run in CI.
 
 ---
 
@@ -100,7 +100,7 @@ userstyle=[stylesheet_node_id]
 ```
 
 **Selection Interface**:
-- **Settings** (`ecore/Everything/Page/settings.pm`) - theme dropdown; lists all stylesheet nodes except `basesheet`, `print`, `ResponsiveBase`, `Responsive2`
+- **Settings** (`ecore/Everything/API/settings.pm`) - theme dropdown; lists all stylesheet nodes except `basesheet`, `print`, `ResponsiveBase`, `Responsive2`
 - **Theme Nirvana** (`GET /api/customstyle/popular`, node `nodepack/superdoc/theme_nirvana.xml`) - popularity listing of stylesheets
 - The old **Choose Theme View** (`?displaytype=choosetheme`) no longer exists in the codebase
 
@@ -224,6 +224,7 @@ Most stylesheets follow this structure:
 
 **Status (2026-11)**: dev-only tools now cover most of the original gaps:
 - `tools/computed-style-diff.js` — capture/compare computed styles across pages × themes × viewports (snapshots in `screenshots/computed-styles/`)
+- `tools/theme-contrast.js` — text too close in color to what's behind it, on real pages, for every theme in about 20 seconds. Reads this checkout's `www/css`, so a theme can be edited without a rebuild; `--save` and `--against` show what an edit changed
 - `tools/visual-regression.js` — screenshots of all pages across all themes
 - `tools/css-coverage.js` — which CSS rules are actually used
 - `tools/check-css-references.js` — JS `className` ↔ CSS definition round-trip
@@ -291,6 +292,15 @@ the `--e2-*` custom-property system (the "Kernel Blue" design tokens, ~100 disti
 variables defined and ~2,150 lines referencing them in the basesheet as of 2026-12), and themes override via those
 variables. Per-theme zensheets layer color overrides on top of the basesheet's variable
 defaults.
+
+**Which variable for what** (themes give these very different values, so a wrong choice that looks fine in
+Kernel Blue can vanish elsewhere; check with `tools/theme-contrast.js`):
+- Text on `--e2-color-primary` is `--e2-on-primary`. Text on `--e2-btn-primary-bg` is `--e2-btn-primary-text`, on
+  `--e2-bg-header` it's `--e2-text-header`, and on `--e2-input-bg` it's `--e2-input-text`.
+- Nodelet titles are `--e2-nodelet-header-bg` and `--e2-nodelet-header-text`.
+- Good news is `--e2-success-text`. `--e2-color-accent` is a theme's own header color, not a text color.
+- Text on a fill with a fixed color needs a fixed color too.
+- A table cell takes its text color from its row or table. `th` doesn't: it has the page's.
 
 **Remaining modernization opportunities** (the parts still true):
 - Some legacy themes predate the variable system and don't fully consume the tokens
@@ -474,7 +484,7 @@ Dev does not run the pipeline; it serves `www/css/` locally (`use_local_assets`)
 - **CSS Loading (selection)**: `ecore/Everything/Controller.pm` (~200-230)
 - **Link Generation (`<link>` tags)**: `ecore/Everything/HTMLShell.pm` (~117-125)
 - **User Preference**: `ecore/Everything/Node/user.pm` (`sub style`, ~311)
-- **Theme Selection**: `ecore/Everything/Page/settings.pm` (theme list ~150-170)
+- **Theme Selection**: `ecore/Everything/API/settings.pm` (`_themes`)
 - **Theme Nirvana**: `ecore/Everything/API/customstyle.pm`, `nodepack/superdoc/theme_nirvana.xml`
 - **Asset URI**: `ecore/Everything/Application.pm` (`sub asset_uri`, ~7778)
 - *(Retired: `Everything/Delegation/htmlpage.pm` and the choose-theme htmlpage no longer exist)*

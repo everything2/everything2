@@ -12,8 +12,22 @@ use Everything::S3;
 
 sub routes {
     return {
+        '/'      => 'show',
         'create' => 'create_backup',
     };
+}
+
+# GET /api/nodebackup -- whether backups can be made here
+sub show {
+    my ($self, $REQUEST) = @_;
+
+    return [$self->HTTP_OK, {success => 0, error => 'Login required'}]
+        if $REQUEST->user->is_guest;
+
+    return [$self->HTTP_OK, {
+        success   => 1,
+        available => $Everything::CONF->environment eq 'development' ? 0 : 1,
+    }];
 }
 
 sub create_backup {

@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 # Settings > Nodelets (#4861): Master Control, Neglected Drafts and For Review are offered to
-# editors and admins only. A member who already has one keeps it in their list. Pages are read
-# through the running app.
+# editors and admins only. A member who already has one keeps it in their list. Asked of the
+# running app.
 use strict;
 use warnings;
 use FindBin;
@@ -32,15 +32,13 @@ END { TestSeed::cleanup($DB) if $DB }
     Everything::setVars( $n, $v );
     $DB->updateNode( $n, -1 );
 }
-my $page_id = $DB->getNode( 'Settings', 'superdoc' )->{node_id};
 
 sub settings_as {
     my ($id) = @_;
     my $row = $DB->sqlSelectHashref( 'n.title, u.passwd', 'node n JOIN user u ON u.user_id=n.node_id', "n.node_id=$id" );
-    my $r = $http->get( "$BASE/node/$page_id",
+    my $r = $http->get( "$BASE/api/settings",
         { headers => { Cookie => $Everything::CONF->cookiepass . '=' . uri_escape_utf8("$row->{title}|$row->{passwd}") } } );
-    my ($json) = ( $r->{content} // '' ) =~ m{<script id="nodeinfojson"[^>]*>e2 = (.*?)</script>}s;
-    my $d = ( eval { decode_json($json) } || {} )->{contentData} || {};
+    my $d = eval { decode_json( $r->{content} ) } || {};
     return ( { map { $_->{title} => 1 } @{ $d->{availableNodelets} || [] } }, [ map { $_->{title} } @{ $d->{nodelets} || [] } ] );
 }
 

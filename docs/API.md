@@ -78,7 +78,7 @@ During the rapid development period, we may be changing the APIs, but we will be
 
 This section documents the automated test coverage for each API endpoint. Coverage indicates how many endpoints have dedicated test suites verifying their functionality.
 
-> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **170** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 169 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
+> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **178** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 177 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
 
 **Last verified**: 2026-12-19 (every route in `ecore/Everything/API/*.pm` matched to an entry below; nothing listed that no longer routes)
 
@@ -650,6 +650,7 @@ Allows a logged-in user to leave a usergroup they are a member of. Unlike `remov
 
 **Error responses:**
 * **400 Bad Request** - User is not a member of this group
+* **200 with error** - The group's owner has to transfer ownership first: `You own this group. Transfer ownership first.`
   ```json
   { "success": false, "error": "You are not a member of this group" }
   ```
@@ -670,7 +671,7 @@ Allows a logged-in user to leave a usergroup they are a member of. Unlike `remov
 
 Reorders members within a usergroup. This is useful for changing the leader (first member) or organizing members in a specific order.
 
-**Request:** Array of node IDs in the desired order
+**Request:** Array of node IDs in the desired order: every current member, once
 ```json
 [123, 456, 789]
 ```
@@ -688,6 +689,7 @@ Reorders members within a usergroup. This is useful for changing the leader (fir
   ```json
   { "success": false, "error": "Node 999 is not in this group" }
   ```
+* **200 with error** - Somebody joined or left since the list was loaded, so saving it would undo that: `The members have changed since you opened this list. Reload the page and try again.`
 * **403 Forbidden** - User doesn't have permission to manage this group
 
 **Tests:** [t/004_usergroups.t](../t/004_usergroups.t) (Tests 9-11)
@@ -927,6 +929,7 @@ Returns a paginated list of the current user's drafts, ordered by most recently 
   * **offset** - Starting position in results
   * **total** - Total number of drafts user has
   * **has_more** - Boolean indicating if more drafts are available
+* **prefer_raw_html** - 1 if the member writes in raw HTML rather than the visual editor, else 0
 
 **Draft Object Keys:**
 * **node_id** - Draft's unique identifier
@@ -1770,6 +1773,10 @@ curl https://everything2.com/api/messages?for_user=51&limit=25 \
 * **403 Forbidden** - User doesn't have access to the requested bot inbox (`{"error": "Cannot access this inbox"}`)
 * **400 Bad Request** - `for_user` isn't a valid user
 
+### /api/messages/mailbox
+
+What the Message Inbox and Message Outbox pages open with: `{success: 1, messages, inbox_count, archived_count, outbox_count, page_size, bots, usergroups}`. `messages` is the first page of the caller's own inbox, or of what they sent with `outbox=1`. `bots` are the bot inboxes they may open (editors only), and `usergroups` the ones worth filtering by: those they have mail from, and those they're in.
+
 ### /api/messages/:id
 
 Returns the message at :id, formatted per the */api/messages* construct. Users who do not own the message should expect to receive 403 Forbidden.
@@ -1796,7 +1803,7 @@ Return parameters the same as action/delete
 
 ### /api/messages/:id/action/delete_outbox
 
-Deletes one of your own sent (outbox) messages. Returns `{"id": <message_id>}`; 403 if it isn't yours.
+Deletes one of your own sent (outbox) messages, or one sent by a bot whose inbox you may open. Returns `{"id": <message_id>}`; 403 if it's neither.
 
 ### /api/messages/create
 
@@ -2009,6 +2016,10 @@ curl -X POST https://everything2.com/api/preferences/set \
 ### POST /api/preferences/notifications
 
 Saves the user's notification subscriptions. Body: `{ "notifications": { "<notification node_id>": 1, ... } }`; every key must be the id of a `notification` node. Stored in the user's `settings` var. Returns `{success: 1}`; errors are 200 with `{success: 0, error, message}` (`invalid_data`, `invalid_notifications`, `invalid_notification_id`, `notification_not_found`, `update_failed`).
+
+### GET /api/preferences/macros
+
+The caller's chatterbox macros, by name: `{success: 1, macros: [{name, text}]}`. A guest has none.
 
 ### POST /api/preferences/admin
 
@@ -2337,7 +2348,7 @@ All chatroom methods except `GET /api/chatroom/rooms` require logged-in users an
 
 ### GET /api/chatroom
 
-Returns the current `otherUsersData` structure (see below) for the caller — the Other Users nodelet refresh.
+Returns the current `otherUsersData` structure (see below) for the caller — the Other Users nodelet refresh — plus `room_name` and `room_topic`, so the chatterbox follows a room change made in another tab.
 
 ### POST /api/chatroom/lock_room
 
@@ -3112,9 +3123,12 @@ Gets the user's current gift shop status including GP, inventory, and level.
   "canBuyChing": true,
   "chingCooldownMinutes": 0,
   "topicSuspended": false,
-  "gpOptOut": false
+  "gpOptOut": false,
+  "lastTopicChange": { "time": "2026-12-01 10:00:00", "details": "someone changed room topic to 'tea'" }
 }
 ```
+
+`lastTopicChange` is the last room topic bought here, or `null`.
 
 ### POST /api/giftshop/star
 
@@ -3320,11 +3334,13 @@ Set the room topic using a token.
   "success": 1,
   "message": "The topic has been updated.",
   "tokens": 0,
-  "newTopic": "Welcome to Everything2!"
+  "newTopic": "Welcome to Everything2!",
+  "lastTopicChange": { ... }
 }
 ```
 
 **Notes:**
+- `lastTopicChange` is who changed the topic last and when, as in `GET /api/giftshop/status`
 - The `newTopic` field contains the sanitized topic that was set
 - The frontend dispatches an `e2:roomTopicUpdate` event to immediately update the chatterbox display
 
@@ -4003,6 +4019,10 @@ Category APIs allow users to manage categories and their membership. Categories 
 
 All category endpoints except `create` follow the 200 convention: every error, including "not logged in" and permission denials, is HTTP 200 with `{"success": 0, "error": "..."}`. The error lists below are all returned this way.
 
+### GET /api/category/form
+
+What the Create Category form needs: `{success: 1, usergroups, guest_user_id}`. `usergroups` are the ones the caller could make a category for; `guest_user_id` as the maintainer means anyone. A caller who can't create one gets `{success: 1, state}` instead: `needs_level` or `forbidden`.
+
 ### POST /api/category/create
 
 Creates a category. Body: `{ "title": "...", "maintainer": <user or usergroup node_id>, "doctext": "..." }`. `maintainer` defaults to the caller and may only be yourself, the public (Guest User) owner, or a usergroup you belong to. If a category with that title already exists, returns `{success: 1, node_id, existing: 1}` without changing it; otherwise `{success: 1, node_id, maintainer}`. Every refusal is HTTP 200 `{success: 0, error}` and makes no category (#4663): a guest, a blank title, no permission to create categories, a caller on Node Forbiddance, a caller below Level 2 who isn't a content editor (the same rule as adding to a category, #4872), or a maintainer the caller may not choose.
@@ -4233,6 +4253,10 @@ Or if not found:
 * Only editors can lookup owners
 
 ## Custom Style
+
+### GET /api/customstyle
+
+The caller's custom styles, for the Style Defacer: `{success: 1, customstyle}`. Members only. Save them with `POST /api/preferences/set`.
 
 ### GET /api/customstyle/popular
 
@@ -4532,7 +4556,8 @@ Related editor tools:
 | `POST /api/nodeshells/delete` | editors | `{ nodeshells: ["title", ...] }` — delete empty e2nodes; per-title results |
 | `GET /api/userimages` | admins | The 20 newest homenode images waiting for approval: `{ images: [{userId, userName, imageUrl}] }` |
 | `POST /api/userimages/approve` / `delete` | editors | `{ userId }` — approve or clear a pending homenode image |
-| `GET /api/list_nodes/list?type_id=&sort1=&sort2=&filter_user=&filter_user_not=&offset=` | editors, developers | Paged node listing by type (page size grows with role). Only the types the List Nodes of Type page offers the user (`hidden_types`); for debates, discussion comments and collaborations, only the nodes the user can read, and `total` counts only those |
+| `GET /api/list_nodes/types` | editors, developers | `{ node_types, default_type }`: the types the caller may list, and the one they picked last (0 for none) |
+| `GET /api/list_nodes/list?type_id=&sort1=&sort2=&filter_user=&filter_user_not=&offset=` | editors, developers | Paged node listing by type (page size grows with role). Only the types `/types` offers the caller (`hidden_types`); for debates, discussion comments and collaborations, only the nodes the user can read, and `total` counts only those |
 
 ## Chatter
 
@@ -4578,12 +4603,14 @@ All require login (guests get 401 or `{success: 0, error}`).
 |---|---|
 | `GET /api/nodelets` | `{success: true, nodelets: [{node_id, title}, ...]}` — the caller's nodelet order |
 | `POST /api/nodelets` | `{ nodelet_ids: [...] }` — save a new order; ids that aren't nodelets are left out; 4xx `{success: 0, error}` for bad ids |
+| `GET /api/notelet` | The caller's notelet as the editor shows it: `{ notelet_raw, notelet_screened, char_count, max_length, user_level, notelet_enabled, keep_comments }` (empty for a guest) |
 | `POST /api/notelet/save` | `{ notelet_source, keep_comments? }` — save the Notelet nodelet source |
 | `POST /api/notelet/castrate` | Comment out all JavaScript in the caller's notelet |
 | `GET /api/weblogmenu` | The weblogs the caller may post to: `{ weblogs: [{node_id, staticTitle, dynamicTitle, hidden}], nameifyWeblogs }` |
 | `POST /api/weblogmenu/update` | `{ nameifyWeblogs?, weblogs?: { "<group id>": 0/1 } }` — Usergroup Weblog menu settings |
 | `GET /api/node_tracker` | The caller's writing stats, and what changed since they last updated. Saves nothing |
 | `POST /api/node_tracker/update` | Saves the caller's current writing stats as the new Node Tracker baseline; returns the refreshed tracker payload |
+| `GET /api/nodebackup` | `{ available }`: whether backups can be made here (not in development). Members only |
 | `POST /api/nodebackup/create` | `{ contentType: "writeups"|"drafts"|"both", format: "raw"|"html"|"both" }` — builds a zip of your content and returns `{success: 1, downloadUrl, filename, nodeCount}` (admins may pass `forNoder`). Not available in development |
 | `GET /api/xp/recalculated` | **Editors.** Everyone who has used Recalculate XP: `{ users: [{node_id, title, level, xp}] }` |
 | `GET`/`POST /api/xp/stats` | Caller's XP breakdown, with `ineligibleState` (`joined_later`, `already_done` or empty) beside the reason they can't recalculate (admins may POST `{ username }`; for anyone else it's ignored) |
@@ -4653,6 +4680,10 @@ See also **Gift Shop** and **Wheel of Surprise** above.
 
 ## Achievements
 
+### GET /api/achievements
+
+The signed-in member's achievements, in the shape below without `awarded`. Checks and awards nothing. Guests get `{success: 0, error}`.
+
 ### POST /api/achievements/check
 
 Checks every achievement for the signed-in member and awards any they now qualify for (with the usual achievement notification, if they've turned it on). Returns `{success: 1, awarded: [ids newly earned], achieved: [...], unachieved: [...], achieved_count, total_count}`, where each achievement is `{id, display, type, subtype}`; `achieved` includes retired achievements the member earned, `unachieved` only those still available. The My Achievements page calls this when it opens. Guests get `{success: 0, error}`, and so does any method other than POST.
@@ -4685,6 +4716,7 @@ Unless noted, these follow the 200 convention.
 | `POST /api/nodegroups/:id/action/addnode` / `removenode` | admins | `{ node_ids: [...] }` |
 | `POST /api/nodegroups/:id/action/reorder` | admins | JSON array of member ids |
 | `GET /api/usergroup_message_archive_manager` · `POST /api/usergroup_message_archive_manager/apply` | admins | Every usergroup and whether it archives (`{ usergroups: [{group_id, group_title, is_archiving}], num_archiving, num_not_archiving, archive_node_id }`); `{ changes: [{ group_id, action: "1" (disable) / "2" (enable) }] }` |
+| `GET /api/sqlprompt` | site operators only | `{ formatStyle }`: how they last chose to see results |
 | `POST /api/sqlprompt/query` | site operators only | `{ query, hide_results? }` — the SQL console |
 
 (The Oracle, Node Forbiddance, Node Vars, Feed EDB and Mark Discussions Read tools have their own sections.)
@@ -4699,7 +4731,15 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 |---|---|---|
 | `/api/a_year_ago_today` | anyone | `yearsago` (1), `startat` |
 | `/api/admin/users/gp_optouts`, `/api/admin/users/infravision` | admins | — |
+| `/api/alphabetizer` | anyone | — |
 | `/api/bad_spellings_listing` | anyone | — |
+| `/api/blind_voting_booth` | members | — |
+| `/api/chatterbox_help_topics` | anyone | — |
+| `/api/edev_faq` | anyone | — |
+| `/api/ipfrom` | anyone | — |
+| `/api/server_telemetry` | editors | — |
+| `/api/settings` | members (Admin tab settings: editors) | — |
+| `/api/your_gravatar` | members | — |
 | `/api/betweenthecracks/search` | logged-in | `max_votes` (5), `min_rep` |
 | `/api/cache_dump` | admins | — |
 | `/api/caja_de_arena` | admins | `gonesince`, `showlength`, `published`, `extlinks`, `page` |
@@ -4746,6 +4786,7 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/noding_speedometer` | logged-in | `speedyuser`, `clocknodes` (50) |
 | `/api/obscure_writeups` | logged-in (five at random) | — |
 | `/api/page_of_cool/coolnodes` | anyone | `limit`, `offset` |
+| `/api/page_of_cool/editors` | anyone | — |
 | `/api/page_of_cool/endorsements/:editor_id` | anyone | — |
 | `/api/popular_registries` | anyone | — |
 | `/api/recent_node_notes` | editors | `onlymynotes`, `hidesystemnotes`, `page` |

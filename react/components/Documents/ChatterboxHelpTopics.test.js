@@ -1,22 +1,19 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import ChatterboxHelpTopics from './ChatterboxHelpTopics'
-import fixture from '../../__fixtures__/pagestate/chatterbox_help_topics.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('ChatterboxHelpTopics (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<ChatterboxHelpTopics data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+import { showPage } from '../../test-utils'
+
+afterEach(() => { delete global.fetch })
+
+it('lists the topics by name, leaving out other names for the same thing', async () => {
+  await showPage(<ChatterboxHelpTopics />, '/api/chatterbox_help_topics', {
+    success: 1, helpuser: { node_id: 1080927, title: 'Virgil' }, helptopics: { writeup: 'What you write', article: '/help writeup ', chat: 'Talk' },
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<ChatterboxHelpTopics data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
+  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['/help chat', '/help writeup'])
+  expect(screen.getByRole('link', { name: 'Virgil' })).toBeInTheDocument()
+})
+
+it('says when there are none to list', async () => {
+  await showPage(<ChatterboxHelpTopics />, '/api/chatterbox_help_topics', { success: 0, error: 'The help topics are missing.' })
+  expect(screen.getByText('The help topics are missing.')).toHaveClass('error-message')
 })

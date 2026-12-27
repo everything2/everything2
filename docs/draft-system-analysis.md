@@ -8,7 +8,7 @@
 > - The `publishdraft`/`unpublishwriteup` htmlcodes are gone (`Everything::Delegation::htmlcode` was
 >   emptied, #4358). Publishing is `POST /api/drafts/:id/publish` (and `/republish`); unpublishing is
 >   `Everything::Application::unpublish_writeup` behind the admin API. The old direct writeup-create
->   API was retired (#4802). `Everything::Page::drafts` exists (Recommendation 1) and the unified
+>   API was retired (#4802). The page loads through `GET /api/drafts` (Recommendation 1 went a different way: no Page module) and the unified
 >   publish API (Recommendation 2) is done; the publish API enforces its own permission checks.
 > - Visibility was reworked in Nov–Dec 2026, so the visibility sections below are out of date: read
 >   `canSeeDraft` in `Application.pm` and `API/drafts.pm` for current rules. Findable drafts are

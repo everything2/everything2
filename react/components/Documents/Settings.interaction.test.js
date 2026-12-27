@@ -1,7 +1,9 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import Modal from 'react-modal'
-import Settings from './Settings'
+import { SettingsForm } from './Settings'
+
+const Settings = ({ data: { defaultTab, ...data }, user }) => <SettingsForm data={data} defaultTab={defaultTab} user={user} />
 
 // Settings is the preferences hub: one "Save Changes" button whose handleSave fires a POST
 // per *changed* section (settings/advanced prefs -> /api/preferences/set, nodelet order ->

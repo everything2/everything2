@@ -1,19 +1,44 @@
 package Everything::HTTP;
-use Moose::Role;
 
-has 'HTTP_OK' => (is => "ro", isa => "Int", default => 200);
-has 'HTTP_FOUND' => (is => "ro", isa => "Int", default => 302);
-has 'HTTP_SEE_OTHER' => (is => "ro", isa => "Int", default => 303);
-has 'HTTP_BAD_REQUEST' => (is => "ro", isa => "Int", default => 400);
-has 'HTTP_UNAUTHORIZED' => (is => "ro", isa => "Int", default => 401);
-has 'HTTP_FORBIDDEN' => (is => "ro", isa => "Int", default => 403);
-has 'HTTP_NOT_FOUND' => (is => "ro", isa => "Int", default => 404);
-has 'HTTP_UNIMPLEMENTED' => (is => "ro", isa => "Int", default => 405);
-has 'HTTP_CONFLICT' => (is => "ro", isa => "Int", default => 409);
-has 'HTTP_GONE' => (is => "ro", isa => "Int", default => 410);
-has 'HTTP_OVER_RATE_LIMIT' => (is => "ro", isa => "Int", default => 429);
-has 'HTTP_INTERNAL_SERVER_ERROR' => (is => "ro", isa => "Int", default => 500);
-has 'HTTP_UNAVAILABLE' => (is => "ro", isa => "Int", default => 503);
+use strict;
+use warnings;
+use Sub::Util qw(set_subname);
+
+=head1 NAME
+
+Everything::HTTP - the HTTP status codes, as methods
+
+=head1 DESCRIPTION
+
+C<use Everything::HTTP> gives a class C<< $self->HTTP_OK >> and the rest, whatever kind of class it is.
+An API answers C<HTTP_OK> even to refuse (see CLAUDE.md); the others are for pages and the routers.
+
+=cut
+
+my %STATUS = (
+    HTTP_OK                    => 200,
+    HTTP_FOUND                 => 302,
+    HTTP_SEE_OTHER             => 303,
+    HTTP_BAD_REQUEST           => 400,
+    HTTP_UNAUTHORIZED          => 401,
+    HTTP_FORBIDDEN             => 403,
+    HTTP_NOT_FOUND             => 404,
+    HTTP_UNIMPLEMENTED         => 405,
+    HTTP_CONFLICT              => 409,
+    HTTP_GONE                  => 410,
+    HTTP_OVER_RATE_LIMIT       => 429,
+    HTTP_INTERNAL_SERVER_ERROR => 500,
+    HTTP_UNAVAILABLE           => 503,
+);
+
+sub import {
+    my $class = caller;
+    foreach my $name (keys %STATUS) {
+        my $status = $STATUS{$name};
+        no strict 'refs';    ## no critic (ProhibitNoStrict)
+        *{"${class}::$name"} = set_subname("${class}::$name", sub { return $status; });    # named: see Everything::Globals
+    }
+    return;
+}
 
 1;
-

@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import RoomTopic from '../RoomTopic'
+import usePageData from '../../hooks/usePageData'
 
 // "1 egg", "2 eggs"
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -615,7 +616,7 @@ const GiftOfTopic = ({ data, user, onUpdate }) => {
       if (result.success) {
         setMessage({ type: 'success', text: 'The topic has been updated. Go now and enjoy the fruits of your labor.' })
         setNewTopic('')
-        onUpdate({ tokens: result.tokens })
+        onUpdate({ tokens: result.tokens, lastTopicChange: result.lastTopicChange })
         // Dispatch event to update chatterbox room topic immediately
         if (result.newTopic) {
           window.dispatchEvent(new CustomEvent('e2:roomTopicUpdate', {
@@ -928,9 +929,16 @@ const SelfExamination = ({ data }) => {
 }
 
 // Main component
-const E2GiftShop = ({ data, user }) => {
-  const initialData = data.giftShop || {}
-  const [shopData, setShopData] = useState(initialData)
+const E2GiftShop = ({ user }) => {
+  const { data, error } = usePageData('/api/giftshop/status')
+
+  if (error) return <p className="error-message">{error}</p>
+  if (!data) return <p>Loading...</p>
+  return <Shop data={{ ...data, userLevel: data.level }} user={user} />
+}
+
+const Shop = ({ data, user }) => {
+  const [shopData, setShopData] = useState(data)
   const viewer = user || window.e2?.user || {}
 
   const handleUpdate = useCallback((updates) => {

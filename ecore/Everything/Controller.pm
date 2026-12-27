@@ -1,9 +1,10 @@
 package Everything::Controller;
 
 use Moose;
-with 'Everything::Globals';
-with 'Everything::HTTP';
+use Everything::Globals;
+use Everything::HTTP;
 
+use JSON ();
 use Everything::HTML;
 use Everything::HTMLShell;
 use Everything::PageState;
@@ -262,7 +263,7 @@ sub layout
   my %shell_params = (
     node => $node,
     REQUEST => $REQUEST,
-    e2_json => $self->JSON->encode($e2),
+    e2_json => JSON->new->encode($e2),
     basesheet => $basesheet_url,
     zensheet => $zensheet_url,
     printsheet => $printsheet_url,
@@ -348,6 +349,7 @@ sub build_writeup_viewer_data
     can_vote             => ( !$user->is_guest && $votesleft > 0 ) ? 1 : 0,
     can_cool             => ( !$user->is_guest && $coolsleft > 0 ) ? 1 : 0,
     coolsleft            => $coolsleft,
+    votesleft            => int($votesleft),
     votesafety           => int( $VARS->{votesafety} || 0 ),
     coolsafety           => int( $VARS->{coolsafety} || 0 ),
     info_authorsince_off => int( $VARS->{info_authorsince_off} || 0 ),

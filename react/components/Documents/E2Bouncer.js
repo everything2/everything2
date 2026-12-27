@@ -22,7 +22,7 @@ const E2Bouncer = ({ user }) => {
   const [quip] = useState(() => QUIPS[Math.floor(Math.random() * QUIPS.length)]);
 
   const isChanop = !!user?.chanop;
-  const { data } = usePageData(isChanop ? '/api/bouncer/rooms' : null);
+  const { data, error: roomsError } = usePageData(isChanop ? '/api/bouncer/rooms' : null);
   const rooms = data?.rooms || [];
 
   const [usernames, setUsernames] = useState(() => urlParams().text('borguser'));
@@ -108,6 +108,8 @@ const E2Bouncer = ({ user }) => {
           A gentler way to manage where people are hanging out.
         </p>
       </div>
+
+      {roomsError && <p className="inline-error" role="alert">{roomsError}</p>}
 
       <form onSubmit={handleSubmit} className="e2-bouncer__form">
         <div className="e2-bouncer__form-row">

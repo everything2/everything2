@@ -306,6 +306,47 @@ my %REGISTRY = (
     list_html_tags            => {},   # superdoc            -> public
     nodeshells                => {},   # superdoc            -> public
     theme_nirvana             => {},   # superdoc            -> public
+
+    # A member's own things, and the help pages beside them. Settings and the mailbox open on the tab the
+    # page is named for; Settings shows the Admin tab to editors only.
+    chatterbox_help_topics => {},   # superdoc -> public
+    cool_archive           => {},   # superdoc -> public
+    drafts                 => {},   # superdoc -> NoGuest
+    e2_editor_beta         => {},   # superdoc -> NoGuest
+    edev_faq               => {},   # superdoc -> public
+    macro_faq              => {},   # superdoc -> public
+    message_inbox          => {},   # superdoc -> NoGuest
+    message_outbox         => { type => 'message_inbox', defaultTab => 'outbox' },   # superdoc -> NoGuest
+    my_achievements        => {},   # superdoc -> NoGuest
+    node_backup            => {},   # superdoc -> NoGuest
+    notelet_editor         => {},   # superdoc -> public
+    page_of_cool           => {},   # superdoc -> public
+    settings               => {},   # superdoc -> NoGuest
+    admin_settings         => { type => 'settings', defaultTab => 'admin' },      # superdoc -> NoGuest
+    advanced_settings      => { type => 'settings', defaultTab => 'advanced' },   # superdoc -> NoGuest
+    nodelet_settings       => { type => 'settings', defaultTab => 'nodelets' },   # superdoc -> NoGuest
+    old_writeup_settings   => { type => 'settings', defaultTab => 'advanced' },   # superdoc -> NoGuest
+    sign_up                => {},   # superdoc -> public
+    style_defacer          => {},   # superdoc -> NoGuest
+    your_gravatar          => {},   # superdoc -> NoGuest
+
+    # The last pages that loaded their data on the server. GNL is List Nodes of Type for admins.
+    alphabetizer          => {},   # superdoc            -> public
+    blind_voting_booth    => {},   # superdoc            -> NoGuest
+    create_category       => {},   # superdoc            -> NoGuest
+    e2_gift_shop          => {},   # superdoc            -> NoGuest
+    everything2_elsewhere => {},   # superdoc            -> public
+    gnl                   => {},   # restricted_superdoc -> admin
+    ipfrom                => {},   # superdoc            -> public
+    list_nodes_of_type    => {},   # superdoc            -> public; the list is for editors and developers
+    server_telemetry      => { security => 'StaffOnly' },   # oppressor_superdoc -> editor
+    sql_prompt            => {},   # restricted_superdoc -> admin; the console is for two of them
+
+    # The full-screen chat pages. pagenodelets are the panels across the top: Notifications (1930708, for
+    # those who have it in their sidebar), New Writeups (263) and Messages (2044453).
+    chatterlight         => { standalone => \1, pagenodelets => [ 1930708, 2044453 ] },        # fullpage -> NoGuest
+    chatterlight_classic => { standalone => \1, pagenodelets => [2044453] },                   # fullpage -> NoGuest
+    chatterlighter       => { standalone => \1, pagenodelets => [ 1930708, 263, 2044453 ] },   # fullpage -> NoGuest
 );
 
 # Pure gates that need a signed-in member (#4895): the same as security => 'NoGuest' on the entry. A
@@ -352,6 +393,25 @@ my %NO_GUEST = map { $_ => 1 } qw(
     recalculate_xp
     sanctify_user
     the_costume_shop
+    drafts
+    e2_editor_beta
+    message_inbox
+    message_outbox
+    my_achievements
+    node_backup
+    settings
+    admin_settings
+    advanced_settings
+    nodelet_settings
+    old_writeup_settings
+    style_defacer
+    your_gravatar
+    blind_voting_booth
+    create_category
+    e2_gift_shop
+    chatterlight
+    chatterlight_classic
+    chatterlighter
 );
 
 # The security field comes out of the payloads here, once, so nothing that reads registry() can send

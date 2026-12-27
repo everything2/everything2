@@ -113,7 +113,7 @@ object-model epoch, sqitch and schema changes, social login, and hosting commitm
   app.psgi STDOUT capture is deleted.
 - ✅ **Guest chrome cache** — shipped as `Everything::DataStash::guestchrome` (#4371) plus the guest-request
   diet (#4419). #4257 stays open but is now only the structural `buildNodeInfoStructure` → `PageState` move.
-- ✅ **Pure-gate controllers** (#4513 onward) — 184 pages are now registry entries in `Everything::PureGates`
+- ✅ **Pure-gate controllers** (#4513 onward) — 217 pages are now registry entries in `Everything::PureGates`
   (no Page module); display text and URL params moved into React for those pages. The login page joined
   them in #4895. An entry's `security` field names the `Everything::Security` role that decides who may see
   the page (#4776), and every controller renders through `Everything::Controller::render_react_page` (#4775).
@@ -214,11 +214,13 @@ display-only text moves into React too. Controllers become pure gates.
    the empty `catchall`), and 97 are requested through the real route (`app.psgi`), many of them only to
    check who's allowed in (2026-12-23); see [test-coverage-worklist.md](test-coverage-worklist.md)
    for where to add tests next. CSRF guard **#4301 still open**.
-6. ✅ **Param-free controllers** — 184 pages are pure gates, and no other page reads its address except on
+6. ✅ **Param-free controllers** — 217 pages are pure gates, and no other page reads its address except on
    purpose: the 18 feeds, `short_url_lookup` (a redirect), and the search pages `findings`,
    `duplicates_found` and `nothing_found`, which show the name search the server has already run to choose the
-   page. `t/430_last_param_pages.t` fails if another one starts to. About 35 of the 71 Page modules
-   still load data or settings, which is the next thing to move. *(Counted 2026-12-26; recount with
+   page. `t/430_last_param_pages.t` fails if another one starts to. The 38 Page
+   modules left stay on purpose: those, plus the feeds that take no parameters and the two front pages
+   (`guest_front_page`, `welcome_to_everything`), whose first paint shouldn't wait for a second request.
+   They're the client router's to solve. *(Counted 2026-12-27; recount with
    `grep -lE '\b(int_)?param\(|->cgi\b|validate_username' ecore/Everything/Page/*.pm`.)*
    Tracking: [controller-rationalization-inventory.md](controller-rationalization-inventory.md).
 7. 🟡 **React-based routing** — the client router/resolver, `useDocumentMeta` and the routing-parity harness
@@ -233,10 +235,9 @@ the node system without rebuilding a node layer on top of it anyway. We already 
 (`Everything::Node::*`); the move is to **finish it, not replace it**, and to **ditch Moose for Object::Pad**
 (the on-ramp to core `class` on perl 5.40), buying real field encapsulation (kills the
 blessed-vs-hashref footgun), lower per-object cost, and a non-bespoke future.
-NodeBase stays as the storage engine (its MTI loader is an asset). **Not started as of 2026-12-19** (no
-Object::Pad in `ecore/` or `cpanfile`). Cutover sequence:
-1. **`Everything::Globals` / Configuration (#4178, open)** — scoped to *"the controller bases no longer consume a
-   Moose role"*.
+NodeBase stays as the storage engine (its MTI loader is an asset). **Step 1 is done** (2026-12-27; no
+Object::Pad in `ecore/` or `cpanfile` yet). Cutover sequence:
+1. ✅ **`Everything::Globals` / Configuration (#4178)** — done 2026-12-27: the controller bases take no Moose role.
 2. **Controllers (`Everything::API` + `Everything::Page`)** — mechanical once the role's gone, all test-guarded.
 3. **`Everything::Node::*`** — last, gated on killing hashref access; long pole is `Application.pm` (~10.2K
    lines, raw `$USER->{title}` by design), not the 59 Node subclasses.

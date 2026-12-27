@@ -6,8 +6,9 @@ use namespace::autoclean;
 use Plack::Request;
 use Everything::Request::PlackQuery;
 use Encode qw(decode_utf8);
+use JSON ();
 
-with 'Everything::Globals';
+use Everything::Globals;
 
 # The PSGI environment for the current request. app.psgi threads it in with
 # `local $Everything::Request::PSGI_ENV = $env;` per request so the (new)
@@ -170,7 +171,7 @@ sub _decoded_postdata
     $postdata = decode_utf8($postdata);
   }
 
-  return $self->JSON->decode($postdata);
+  return JSON->new->decode($postdata);
 }
 
 sub _build_user

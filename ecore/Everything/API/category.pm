@@ -10,6 +10,7 @@ extends 'Everything::API';
 
 sub routes {
   return {
+    'form'            => 'create_form',
     'create'          => 'create',
     'update'          => 'update_category',
     'update_meta'     => 'update_category_meta',
@@ -465,6 +466,7 @@ sub list_categories {
   my @public_categories = ();
   while (my $n = $ds->fetchrow_hashref) {
     push @public_categories, {
+      is_public => \1,
       node_id => $n->{node_id},
       title => $n->{title},
       author_user => $n->{author_user},
@@ -755,6 +757,33 @@ sub _get_category_navigation {
     position => $current_idx + 1,  # 1-indexed for display
     total => $total
   };
+}
+
+# GET /api/category/form
+# What the Create Category page's form needs: the usergroups the caller could make a category for, and
+# the id that means Any Noder. A caller who can't create one gets a state instead.
+sub create_form {
+  my ($self, $REQUEST) = @_;
+
+  my $user = $REQUEST->user;
+  my $APP  = $self->APP;
+
+  return [$self->HTTP_OK, { success => 0, error => 'Must be logged in' }] if $user->is_guest;
+  return [$self->HTTP_OK, { success => 1, state => 'forbidden' }] if $APP->is_node_forbidden($user);
+
+  # Level 2 or an editor, the same rule as adding to a category (#4872)
+  return [$self->HTTP_OK, { success => 1, state => 'needs_level' }] unless $APP->can_add_to_categories($user->NODEDATA);
+
+  my $usergroups = $self->DB->{dbh}->selectall_arrayref(
+    'SELECT DISTINCT ug.node_id, ug.title FROM nodegroup ng JOIN node ug ON ug.node_id = ng.nodegroup_id
+      WHERE ng.node_id = ? AND ug.type_nodetype = ? ORDER BY ug.title',
+    { Slice => {} }, $user->node_id, $self->DB->getType('usergroup')->{node_id});
+
+  return [$self->HTTP_OK, {
+    success       => 1,
+    usergroups    => [ map { { node_id => int($_->{node_id}), title => $_->{title} } } @$usergroups ],
+    guest_user_id => int($self->CONF->guest_user),
+  }];
 }
 
 # POST /api/category/create  { title, maintainer, doctext }

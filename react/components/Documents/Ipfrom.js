@@ -1,17 +1,21 @@
 import React from 'react'
+import usePageData from '../../hooks/usePageData'
 
 /**
  * Ipfrom - IP address lookup page
  *
  * Shows the user's IP address as detected by the server
  */
-const Ipfrom = ({ data }) => {
-  const { ip } = data || {}
+const Ipfrom = () => {
+  const { data, error } = usePageData('/api/ipfrom')
+
+  if (error) return <p className="error-message">{error}</p>
+  if (!data) return <p>Loading...</p>
 
   return (
     <div className="document">
       <p>
-        Looks like you're coming from <strong>{ip || 'unknown'}</strong>
+        Looks like you're coming from <strong>{data.ip || 'unknown'}</strong>
       </p>
       <p>Hope that helps.</p>
     </div>

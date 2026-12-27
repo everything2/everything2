@@ -3,11 +3,10 @@ package Everything::Roles::Notelet;
 use Moose::Role;
 use Readonly;
 
-# Shared notelet logic (#4479, Refs #4298). The pure-render Everything::Page::notelet_editor and
-# the mutating Everything::API::notelet both compute the level-based max length + the display
-# payload the same way, and the API's save/castrate writes live here so the page stays render-only.
+# The notelet itself (#4479): how much of it shows, what the editor gets, and the save and castrate
+# writes behind Everything::API::notelet.
 #
-# Consumers must provide APP() (Everything::Page and Everything::API both do, via Globals).
+# Consumers must provide APP() (Everything::API does, via Globals).
 requires qw(APP);
 
 # The Notelet nodelet's node_id -- notelet_enabled checks the user's nodelet list for it.
@@ -16,7 +15,7 @@ Readonly my $NOTELET_NODELET_ID => 1290534;
 Readonly my $NOTELET_RAW_CAP => 32768;
 
 # Level-based cap on how much of the raw text is *displayed* (screened). Extracted verbatim
-# from the old Everything::Page::notelet_editor buildReactData.
+# from the old Notelet Editor page.
 sub notelet_max_length {
     my ($self, $user_nodedata) = @_;
     my $APP = $self->APP;
@@ -33,8 +32,7 @@ sub notelet_max_length {
     return $max;
 }
 
-# Strip <script> tags from raw text (XSS / JSON-injection guard); mirrors the client + the
-# old page's server-side strip.
+# Strip <script> tags from raw text, as the editor does too.
 sub _strip_scripts {
     my ($self, $text) = @_;
     $text //= '';
@@ -44,8 +42,7 @@ sub _strip_scripts {
     return $text;
 }
 
-# The read-only display payload -- used by the pure-render page AND returned by the API after a
-# write so the client always re-renders from one shape.
+# What the editor shows: when it opens, and again after each write.
 sub notelet_payload {
     my ($self, $user) = @_;
     my $VARS = $user->VARS;

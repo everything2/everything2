@@ -1,23 +1,20 @@
 import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import NoteletEditor from './NoteletEditor'
-import fixture from '../../__fixtures__/pagestate/notelet_editor.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('NoteletEditor (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<NoteletEditor data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+import NoteletEditor, { NoteletForm } from './NoteletEditor'
+import { showPage } from '../../test-utils'
+
+describe('NoteletEditor loading', () => {
+  afterEach(() => { delete global.fetch })
+
+  it('opens with the notelet as it is', async () => {
+    await showPage(<NoteletEditor />, '/api/notelet', { success: 1, notelet_raw: 'buy milk', notelet_screened: 'buy milk', char_count: 8, max_length: 500 })
+    expect(screen.getByRole('textbox')).toHaveValue('buy milk')
+    expect(screen.getByText('Your notelet contains 8 characters.')).toBeInTheDocument()
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<NoteletEditor data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+  it('shows why not', async () => {
+    await showPage(<NoteletEditor />, '/api/notelet', { success: 0, error: 'Not today' })
+    expect(screen.getByText('Not today')).toHaveClass('error-message')
   })
 })
 
@@ -47,7 +44,7 @@ describe('NoteletEditor interaction (#4479)', () => {
     global.fetch = jest.fn().mockResolvedValue(
       okPayload({ message: 'Notelet castrated successfully!', notelet_raw: '// hello world', char_count: 14 })
     )
-    render(<NoteletEditor data={baseData} />)
+    render(<NoteletForm data={baseData} />)
     fireEvent.click(screen.getByRole('button', { name: /castrate notelet/i }))
 
     await waitFor(() =>
@@ -59,7 +56,7 @@ describe('NoteletEditor interaction (#4479)', () => {
 
   it('Submit posts the source + keep_comments to /api/notelet/save and shows success', async () => {
     global.fetch = jest.fn().mockResolvedValue(okPayload({ message: 'Notelet saved successfully!' }))
-    render(<NoteletEditor data={baseData} />)
+    render(<NoteletForm data={baseData} />)
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'new note text' } })
     fireEvent.click(screen.getByRole('button', { name: /^submit$/i }))
 
@@ -73,7 +70,7 @@ describe('NoteletEditor interaction (#4479)', () => {
 
   it('surfaces a 200 + {success:0} reject as an error (not a save)', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 0, error: 'nope' }) })
-    render(<NoteletEditor data={baseData} />)
+    render(<NoteletForm data={baseData} />)
     fireEvent.click(screen.getByRole('button', { name: /^submit$/i }))
     await waitFor(() => expect(screen.getByText('nope')).toBeInTheDocument())
   })
@@ -82,7 +79,7 @@ describe('NoteletEditor interaction (#4479)', () => {
 describe('NoteletEditor preview', () => {
   it('shows simple HTML and links the way the nodelet does', () => {
     const text = '<b>To do</b>: [tea]<i>, one tag left open'
-    const { container } = render(<NoteletEditor data={{ notelet_raw: text, notelet_screened: text }} />)
+    const { container } = render(<NoteletForm data={{ notelet_raw: text, notelet_screened: text }} />)
     const preview = container.querySelector('.notelet-editor__preview-box')
     expect(preview).toHaveTextContent('To do: tea, one tag left open')
     expect(screen.getByText('To do').tagName).toBe('B')
@@ -90,14 +87,14 @@ describe('NoteletEditor preview', () => {
   })
 
   it('keeps to the tags a writeup can have', () => {
-    const { container } = render(<NoteletEditor data={{ notelet_screened: '<b>Buy</b> <img src="/milk.png"><font size="7">milk</font>' }} />)
+    const { container } = render(<NoteletForm data={{ notelet_screened: '<b>Buy</b> <img src="/milk.png"><font size="7">milk</font>' }} />)
     expect(container.querySelector('.notelet-editor__preview-box > div').innerHTML).toBe('<p><b>Buy</b> milk</p>')
   })
 })
 
 describe('NoteletEditor script stripping on load', () => {
   const loaded = (notelet_raw) => {
-    const { container } = render(<NoteletEditor data={{ notelet_raw, notelet_screened: '', char_count: 0, max_length: 2000, user_level: 5, notelet_enabled: true }} />)
+    const { container } = render(<NoteletForm data={{ notelet_raw, notelet_screened: '', char_count: 0, max_length: 2000, user_level: 5, notelet_enabled: true }} />)
     return container.querySelector('textarea[name="notelet_source"]').value
   }
 
@@ -123,7 +120,7 @@ describe('NoteletEditor script stripping on load', () => {
   })
 
   it('says so when the text is over the limit, and keeps what was there', () => {
-    render(<NoteletEditor data={{ notelet_raw: 'hello world', notelet_screened: 'hello world' }} />)
+    render(<NoteletForm data={{ notelet_raw: 'hello world', notelet_screened: 'hello world' }} />)
     const box = screen.getByRole('textbox')
     fireEvent.change(box, { target: { value: 'x'.repeat(32769) } })
     expect(screen.getByRole('alert')).toHaveTextContent('You can only have up to 32768 characters in this notelet. You currently have 32769. Anything typed past this point will be irretrievably removed.')
@@ -133,7 +130,7 @@ describe('NoteletEditor script stripping on load', () => {
   })
 
   it('lets one that is already too long be cut down a bit at a time', () => {
-    render(<NoteletEditor data={{ notelet_raw: 'x'.repeat(32800), notelet_screened: 'x' }} />)
+    render(<NoteletForm data={{ notelet_raw: 'x'.repeat(32800), notelet_screened: 'x' }} />)
     const box = screen.getByRole('textbox')
     const change = (length) => fireEvent.change(box, { target: { value: 'x'.repeat(length) } })
     change(32799)

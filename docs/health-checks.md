@@ -223,7 +223,7 @@ The proxy-side bits are in [etc/templates/apache2.conf.erb](../etc/templates/apa
 
 ### CloudWatch Log Group `/aws/fargate/e2-health-check`
 
-`Everything::HealthCheck` does **no logging**; it only returns JSON. The `HealthCheckLogGroup` (`/aws/fargate/e2-health-check`, 3-day retention, write access via `HealthCheckLogWritePolicy` on the task role) is written by `tools/container-health-check.pl`, an older script that checks Apache processes, `/health.pl`, `/server-status`, and the DB, and posts the result to that group when run in prod. The admin Server Telemetry page (`Everything::Page::server_telemetry`) runs it on demand. It is not part of the ECS or ALB health checks.
+`Everything::HealthCheck` does **no logging**; it only returns JSON. The `HealthCheckLogGroup` (`/aws/fargate/e2-health-check`, 3-day retention, write access via `HealthCheckLogWritePolicy` on the task role) is written by `tools/container-health-check.pl`, an older script that checks Apache processes, `/health.pl`, `/server-status`, and the DB, and posts the result to that group when run in prod. The admin Server Telemetry page (`Everything::API::server_telemetry`) runs it on demand. It is not part of the ECS or ALB health checks.
 
 ```bash
 ./tools/tail-health-check-logs.sh --since 1h       # helper (reads /aws/fargate/e2-health-check)

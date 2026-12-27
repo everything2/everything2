@@ -53,7 +53,7 @@ epoch:mysql-8.4   ✅ DONE — migrated 2026-06-07 (#4226). Was the July 2026 ha
          │
          │   ENABLERS for the broader cleanups (early in the post-PSGI batch):
          │   ├─ sqitch adoption ........ versioned schema migrations (not started)
-         │   └─ #4178 Globals/Constants/Configuration detangle (perl-cleanup hub; also
+         │   └─ ✅ #4178 Globals/Constants/Configuration detangle (done 2026-12-27; was
          │         step 1 of the Object::Pad epoch — see orm-migration-plan.md)
          │
          ├─> epoch:perl-cleanup   (UNBLOCKED; schema-touching ones need sqitch)
@@ -70,7 +70,7 @@ epoch:infra-cleanup (security subset, #4182) ── NOT gated on anything; ships
 
 Key non-obvious edges:
 - **sqitch is a hub**: `#4173`, `#4180`, settings→JSON all want versioned migrations (settings→JSON also waits for the object model). Pull it in as PSGI lands, not "phase 9."
-- **`#4178` (Globals) is a hub**: settings→JSON, tombstoning, numwriteups all touch the global/config surface — do #4178 first so they build on clean config.
+- ✅ **`#4178` (Globals) was a hub**: settings→JSON, tombstoning and numwriteups all touch the global/config surface, which is clean now.
 - **`#4129` depends on `#4163`**: mod_rewrite title-hack removal needs LinkNode's URL shape settled first.
 - **`#4182` (security headers) depends on nothing** — ship independent of the spine.
 
@@ -155,7 +155,7 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 
 ## epoch:perl-cleanup
 
-- #4178 — Globals/Constants/Configuration detangle **(hub — do first)**
+- ✅ #4178 — Globals/Constants/Configuration detangle (done 2026-12-27)
 - #4173 — drop denormalized numwriteups, derive live *(needs sqitch)*
 - #4180 — replace tomb/heaven blob-archive with real soft-delete tombstoning *(needs sqitch)*
   - #4204 — retire the vestigial, empty `heaven` table and its readers (Node Heaven title search + XML ticker, `recalculate_xp`, `API::xp`, `API::who_killed_what`; the achievement that counted it was retired in #4866). The Nov 2026 tomb cleanup (#4715–#4718, #4724, #4726) is done: stale-row and credential-strip jobs, refused retired-type resurrections, real deleter recorded.

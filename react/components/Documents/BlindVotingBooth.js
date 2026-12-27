@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { renderE2Content } from '../Editor/E2HtmlSanitizer';
+import usePageData from '../../hooks/usePageData';
 
 /**
  * BlindVotingBooth - Anonymous writeup voting interface
@@ -9,24 +10,37 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer';
  * - Pass to get a different writeup
  * - After voting, see the author and reputation
  *
- * Uses POST /api/vote/writeup/:id for voting.
+ * GET /api/blind_voting_booth picks the writeup; POST /api/vote/writeup/:id votes on it, and its
+ * answer is the first anyone here learns of the author or the reputation.
  */
-const BlindVotingBooth = ({ data }) => {
-  const {
-    writeup,
-    parent,
-    hasVoted: initialHasVoted = false,
-    votesLeft: initialVotesLeft = 0,
-    nodeId,
-    state
-  } = data;
+const BlindVotingBooth = () => {
+  // Each writeup is a fresh start: a new round asks for another and forgets the last vote
+  const [round, setRound] = useState(1);
+  const another = () => {
+    setRound((n) => n + 1);
+    window.scrollTo(0, 0);
+  };
+
+  return <Round key={round} onAnother={another} />;
+};
+
+const Round = ({ onAnother }) => {
+  const { data, error } = usePageData('/api/blind_voting_booth');
+
+  if (error) return <p className="error-message">{error}</p>;
+  if (!data) return <p>Loading...</p>;
+  return <Booth data={data} onAnother={onAnother} />;
+};
+
+const Booth = ({ data, onAnother }) => {
+  const { writeup, parent, votesLeft: initialVotesLeft = 0, state } = data;
 
   const [selectedVote, setSelectedVote] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hoverVote, setHoverVote] = useState(null);
-  const [hasVoted, setHasVoted] = useState(initialHasVoted);
+  const [hasVoted, setHasVoted] = useState(false);
   const [votesLeft, setVotesLeft] = useState(initialVotesLeft);
-  const [reputation, setReputation] = useState(writeup?.reputation || 0);
+  const [reputation, setReputation] = useState(0);
   const [author, setAuthor] = useState(null);
   const [voteError, setVoteError] = useState(null);
 
@@ -65,7 +79,7 @@ const BlindVotingBooth = ({ data }) => {
         <p className="voting-booth__try-again-wrapper">
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={onAnother}
             className="voting-booth__try-again-btn"
           >
             Try again
@@ -82,11 +96,6 @@ const BlindVotingBooth = ({ data }) => {
       </div>
     );
   }
-
-  // Handle skip button
-  const handleSkip = () => {
-    window.location.href = `/node/${nodeId}?garbage=${Date.now()}`;
-  };
 
   // Handle vote submission via API
   const handleSubmit = async (e) => {
@@ -241,7 +250,7 @@ const BlindVotingBooth = ({ data }) => {
 
                   <button
                     type="button"
-                    onClick={handleSkip}
+                    onClick={onAnother}
                     className="voting-booth__skip-btn"
                   >
                     Skip this writeup
@@ -258,12 +267,9 @@ const BlindVotingBooth = ({ data }) => {
                 </div>
 
                 {votesLeft > 0 ? (
-                  <a
-                    href={`/node/${nodeId}?garbage=${Date.now()}`}
-                    className="voting-booth__next-btn"
-                  >
+                  <button type="button" onClick={onAnother} className="voting-booth__next-btn">
                     Another writeup, please
-                  </a>
+                  </button>
                 ) : (
                   <div className="voting-booth__no-votes">
                     No votes remaining for today.

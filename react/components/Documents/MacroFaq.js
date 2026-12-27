@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * MacroFaq - Documentation for the /macro command system
@@ -10,14 +11,9 @@ import React from 'react';
  * - FAQ section
  * - User's currently defined macros
  */
-const MacroFaq = ({ data, user }) => {
-  const {
-    userMacros = [],
-    contentEditorsId = 0,
-    godsId = 0
-  } = data;
-
+const MacroFaq = ({ user }) => {
   const isGuest = !!user?.guest;
+  const { data, error } = usePageData(isGuest ? null : '/api/preferences/macros');
   const isEditor = !!user?.editor;
 
   // Viewer's own username comes from the user prop (e2.user), deduped from
@@ -117,17 +113,9 @@ const MacroFaq = ({ data, user }) => {
         <dt className="macro-faq__faq-question"><strong>Q:</strong> Who can use macros?</dt>
         <dd className="macro-faq__faq-answer">
           <strong>A:</strong> Currently, only{' '}
-          {contentEditorsId > 0 ? (
-            <a href={`/node/${contentEditorsId}`} className="macro-faq__link">Content Editors</a>
-          ) : (
-            'Content Editors'
-          )}{' '}
+          <a href="/node/usergroup/Content%20Editors" className="macro-faq__link">Content Editors</a>{' '}
           and{' '}
-          {godsId > 0 ? (
-            <a href={`/node/${godsId}`} className="macro-faq__link">gods</a>
-          ) : (
-            'gods'
-          )}{' '}
+          <a href="/node/usergroup/gods" className="macro-faq__link">gods</a>{' '}
           may use macros.
         </dd>
 
@@ -146,7 +134,11 @@ const MacroFaq = ({ data, user }) => {
 
       {isGuest ? (
         <p className="macro-faq__notice">Log in to see your macros.</p>
-      ) : userMacros.length === 0 ? (
+      ) : error ? (
+        <p className="macro-faq__notice">{error}</p>
+      ) : !data ? (
+        <p className="macro-faq__notice">Loading...</p>
+      ) : data.macros.length === 0 ? (
         <p className="macro-faq__notice">You have no macros defined.</p>
       ) : (
         <table className="macro-faq__table">
@@ -157,7 +149,7 @@ const MacroFaq = ({ data, user }) => {
             </tr>
           </thead>
           <tbody>
-            {userMacros.map((macro, index) => (
+            {data.macros.map((macro, index) => (
               <tr key={index}>
                 <td className="macro-faq__td-name">
                   <code>{macro.name}</code>

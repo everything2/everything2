@@ -331,9 +331,9 @@ const Chatterbox = (props) => {
         // Show success message for /msg, /help, and /macro commands (unless there's a warning)
         // since there's no visible feedback in the chatter feed for these
         if (!data.warning) {
-          const isPrivateMessage = /^\/(msg|message|whisper|small)\s/.test(message.trim())
-          const isHelpCommand = /^\/help\s/.test(message.trim())
-          const isMacroCommand = /^\/macro\s/.test(message.trim())
+          const isPrivateMessage = /^\/(msg|tell)\??\s/i.test(message.trim())
+          const isHelpCommand = /^\/help\b/i.test(message.trim())
+          const isMacroCommand = /^\/macro\s/i.test(message.trim())
           if (isPrivateMessage || isHelpCommand || isMacroCommand) {
             // Use info from server if available (e.g., macro results), otherwise default message
             const successMsg = data.info || (isHelpCommand ? 'Help sent to your messages' : 'Message sent')
