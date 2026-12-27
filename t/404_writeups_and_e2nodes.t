@@ -41,7 +41,7 @@ subtest 'the order of writeups' => sub {
     my $stranger = $t->writeup($t->node('elsewhere', 'e2node'), $author);
     my $reorder = "/api/e2node/$e2node/reorder";
 
-    $t->refused(\@below_editor, "/api/e2node/$e2node/$_->[0]", $_->[1]) for [ reorder => { writeup_ids => [ $old, $new, $lede ] } ], [ repair => {} ], [ orderlock => {} ];
+    $t->refused(\@below_editor, "/api/e2node/$e2node/$_->[0]", $_->[1], { status => 401 }) for [ reorder => { writeup_ids => [ $old, $new, $lede ] } ], [ repair => {} ], [ orderlock => {} ];
     ok(!$as_editor->($reorder, { writeup_ids => $_->[1] })->{success}, "$_->[0] is refused") for
         [ 'no list', undef ], [ 'an empty one', [] ], [ 'one with some left out', [ $old, $new ] ], [ 'one with a writeup from elsewhere', [ $old, $new, $stranger ] ];
     is_deeply($order->($e2node), [ $new, $lede, $old ], 'the order is as it was');
@@ -79,24 +79,25 @@ subtest 'locking an e2node, and unlinking one' => sub {
     my $locked = sub { return $DB->sqlSelectHashref('nodelock_user, nodelock_reason', 'nodelock', "nodelock_node=$e2node") };
     $t->at_end(sub { $DB->sqlDelete('nodelock', "nodelock_node=$e2node"); $DB->sqlDelete('firmlink_note', "from_node=$e2node") });
     my $path = "/api/e2node/$e2node/lock";
-    $t->refused(\@below_editor, $path, { action => 'lock', reason => 'no' });
+    $t->refused(\@below_editor, $path, { action => 'lock', reason => 'no' }, { status => 401 });
     ok(!$as_editor->($path, { action => 'lock' })->{success}, 'a lock needs a reason');
     ok(!$as_editor->($path, { action => 'weld' })->{success}, '... and is on or off');
     ok(!$locked->(), 'it is not locked');
     is($as_editor->($path, { action => 'lock', reason => 'enough' })->{success}, 1, 'an editor locks it');
     ok(!$as_editor->($path, { action => 'lock', reason => 'more' })->{success}, '... once');
     is_deeply($locked->(), { nodelock_user => $t->editor, nodelock_reason => 'enough' }, '... which is saved, with who and why');
-    $t->refused(\@below_editor, $path, { action => 'unlock' });
+    $t->refused(\@below_editor, $path, { action => 'unlock' }, { status => 401 });
     is($as_editor->($path, { action => 'unlock' })->{success}, 1, 'an editor unlocks it');
     ok(!$locked->(), '... for good');
 
     my $firmlinks = sub { return $t->count('links', "from_node=$e2node AND to_node=$linked AND linktype=" . $id_of->('firmlink', 'linktype')) };
     $as_editor->("/api/e2node/$e2node/firmlink", { to_node => $t->title($linked), note_text => 'see' });
-    $t->refused(\@below_editor, "/api/e2node/$e2node/firmlink/$linked", {});
-    is($firmlinks->(), 1, 'a firmlink stays until');
-    is($as_editor->("/api/e2node/$e2node/firmlink/$linked", {})->{success}, 1, 'an editor removes it');
+    $t->refused(\@below_editor, "/api/e2node/$e2node/firmlink/$linked", {}, { status => 401 });
+    ok(!$as_editor->("/api/e2node/$e2node/firmlink/$linked", {})->{success}, 'a POST does nothing to a firmlink');
+    is($firmlinks->(), 1, '... which stays until');
+    is($t->delete($t->editor, "/api/e2node/$e2node/firmlink/$linked")->{success}, 1, 'an editor removes it');
     is($firmlinks->() + $t->count('firmlink_note', "from_node=$e2node"), 0, '... with its note');
-    ok(!$as_editor->("/api/e2node/$e2node/firmlink/$linked", {})->{success}, '... once');
+    ok(!$t->delete($t->editor, "/api/e2node/$e2node/firmlink/$linked")->{success}, '... once');
 };
 
 subtest 'New Writeups' => sub {

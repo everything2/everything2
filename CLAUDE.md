@@ -1,6 +1,6 @@
 # Everything2 — AI Assistant Context
 
-**Last Updated**: 2026-12-23
+**Last Updated**: 2026-12-27
 **Maintainer**: Jay Bonci (jay@bonci.net)
 
 This file is a thin layer of non-discoverable context. For anything you can derive by reading code or running `git log`, do that instead. Treat `docs/` as the deeper reference and this file as a finger pointing at it.
@@ -67,9 +67,9 @@ The "Kernel Blue" palette is the design system: `#38495e` primary, `#4060b0` lin
 | Need | Place |
 |---|---|
 | Docs index | [docs/README.md](docs/README.md) — every doc with a one-line description. All of `docs/` was re-verified against code 2026-12-19 (each has a "Last verified" line); finished plans carry a status banner |
-| Project roadmap | [docs/DEVELOPER-ROADMAP.md](docs/DEVELOPER-ROADMAP.md) (starts with the current plan, "Next up"; "Where we are" verified 2026-12-23, still cross-check with `git log`) |
+| Project roadmap | [docs/DEVELOPER-ROADMAP.md](docs/DEVELOPER-ROADMAP.md) (starts with the current plan, "Next up"; "Where we are" verified 2026-12-27, still cross-check with `git log`) |
 | MySQL 8.4 migration | ✅ **done 2026-06-07** (#4226); [docs/mysql-migration-plan.md](docs/mysql-migration-plan.md) is now a tombstone, forward work in the dependency tree + #4225 |
-| Object-model plan | [docs/orm-migration-plan.md](docs/orm-migration-plan.md) — DBIx::Class was **rejected** (Jun 2026); the plan is to finish `Everything::Node::*` on Object::Pad. Globals (#4178) and every class are done; moving logic out of `Application.pm` into them is next |
+| Object-model plan | [docs/orm-migration-plan.md](docs/orm-migration-plan.md) — DBIx::Class was **rejected** (Jun 2026); the plan is to finish `Everything::Node::*` on Object::Pad. Globals (#4178) and every class are done, and no class of ours uses Moose; moving logic out of `Application.pm` into them is next |
 | CSS architecture + theme backlog | [docs/stylesheet-system.md](docs/stylesheet-system.md), [docs/css-consistency-audit.md](docs/css-consistency-audit.md) (inline-styles refactor is resolved) |
 | Mobile audit | [docs/mobile-audit.md](docs/mobile-audit.md), `tools/mobile-layout-checker.js` |
 | Schema (current) | `nodepack/dbtable/*.xml` — CREATE TABLE statements, slated for migration to versioned SQL during MySQL work |
@@ -116,9 +116,9 @@ Shipped and off the board: PSGI (live), MySQL 8.4 (#4226), opcode→API (#4335),
 
 2. **React client router** (`epoch:react-routing`) — the SPA flip. The router, `useDocumentMeta` and the parity harness are built and switched off (docs/client-router.md). Server-side primitives are done and tested (pagestate facade #4255, the `e2.meta` producer, the legacy-URL route-recovery helper: `t/101`/`t/103`/`t/120`/`t/142`/`t/143`). The router re-implements the Perl URL-recovery parsing: change `tests/fixtures/addresses.json` first and both languages' tests say what's left. Remaining: the prerequisites listed in that doc, then the progressive flip (SSR first paint, client-route navigation). #4257 (moving `buildNodeInfoStructure` into PageState) is the structural prep.
 
-3. **Permissions + API hygiene alongside:** #4463 (who each permission lets in is in `Everything::Security`; an API names it with `guard StaffOnly => qw(handler)`, from `Everything::Guard`), #4301 (CSRF guard), #3768 (API status recut). The superdoc type encodes access (restricted→admin, oppressor→editor); re-assert it in every API that serves a page.
+3. **Permissions + API hygiene alongside:** #4463 (who each permission lets in is in `Everything::Security`; an API names it with `guard StaffOnly => qw(handler)`, from `Everything::Guard`; the checks still inside handlers move as each file is next opened), #3768 (API status recut). The superdoc type encodes access (restricted→admin, oppressor→editor); re-assert it in every API that serves a page.
 
-4. **Object-model epoch — deferred to last.** Finish `Everything::Node::*` on Object::Pad (not DBIC), #4178 (Globals) and every class are done; next is moving each type's logic out of `Application.pm` into its class; sqitch is a parallel track that hasn't started. Pull forward only if it becomes a cost bottleneck or blocks a feature; the API layer from steps 1–2 is the seam that de-risks it.
+4. **Object-model epoch — under way.** Finish `Everything::Node::*` on Object::Pad (not DBIC), #4178 (Globals) and every class are done; next is moving each type's logic out of `Application.pm` into its class; sqitch is a parallel track that hasn't started. One type per branch, with no visible change. A node object isn't a hash: storing a value with `$node->{foo}` loses it, and logs where.
 
 **ecoretool/nodepack retirement** remains a long-term direction that happens organically as each step above displaces a category (htmlcode/opcode nodes → deleted; templates → React). Not a standalone project.
 

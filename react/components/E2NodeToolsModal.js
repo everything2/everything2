@@ -31,7 +31,7 @@ import { fetchAllWriteups, inOrder } from '../utils/e2nodeWriteups'
  * - Operations apply to parent e2node
  *
  * Tools:
- * - Firmlink: Create firmlinks from this node to other nodes
+ * - Firmlink: Create firmlinks from this node to other nodes, edit their notes, remove them
  * - Order & Repair: Manage writeup ordering and repair e2node
  * - Title Change: Rename the e2node
  * - Node Lock: Lock/unlock the node to prevent writeup creation
@@ -41,6 +41,8 @@ const E2NodeToolsModal = ({ e2node, isOpen, onClose, user, onReorder }) => {
   const [selectedTool, setSelectedTool] = useState('firmlink')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState(null)
+  // Kept here because each panel starts afresh when it's opened again
+  const [firmlinks, setFirmlinks] = useState(e2node.firmlinks || [])
 
   // Only show for editors
   if (!(user?.editor || user?.is_editor)) {
@@ -112,6 +114,8 @@ const E2NodeToolsModal = ({ e2node, isOpen, onClose, user, onReorder }) => {
             {selectedTool === 'firmlink' && (
               <FirmlinkPanel
                 e2node={e2node}
+                firmlinks={firmlinks}
+                setFirmlinks={setFirmlinks}
                 setMessage={setMessage}
                 isSubmitting={isSubmitting}
                 setIsSubmitting={setIsSubmitting}
@@ -162,14 +166,17 @@ const E2NodeToolsModal = ({ e2node, isOpen, onClose, user, onReorder }) => {
   )
 }
 
+// As the API has it
+const MAX_NOTE_LENGTH = 1024
+
 /**
  * FirmlinkPanel - Create and manage firmlinks from this node to other nodes
  */
-const FirmlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) => {
+const FirmlinkPanel = ({ e2node, firmlinks, setFirmlinks, setMessage, isSubmitting, setIsSubmitting }) => {
   const [toNode, setToNode] = useState('')
   const [noteText, setNoteText] = useState('')
-  const [firmlinks, setFirmlinks] = useState(e2node.firmlinks || [])
   const [linkToRemove, setLinkToRemove] = useState(null)
+  const [editing, setEditing] = useState(null) // { node_id, note_text } while a note is being edited
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -234,6 +241,34 @@ const FirmlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
     }
   }
 
+  const handleSaveNote = async (e) => {
+    e.preventDefault()
+    setIsSubmitting(true)
+    setMessage(null)
+
+    try {
+      const response = await fetch(`/api/e2node/${e2node.node_id}/firmlink/${editing.node_id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note_text: editing.note_text })
+      })
+
+      const data = await response.json()
+
+      if (data.success) {
+        setMessage({ type: 'success', text: data.message || 'Note saved' })
+        setFirmlinks(data.firmlinks)
+        setEditing(null)
+      } else {
+        setMessage({ type: 'error', text: data.error || 'Failed to save the note' })
+      }
+    } catch (error) {
+      setMessage({ type: 'error', text: 'Network error while saving the note' })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
   return (
     <div className="firmlink-panel">
       <h3>Create Firmlink</h3>
@@ -261,6 +296,7 @@ const FirmlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
             placeholder="Optional note"
+            maxLength={MAX_NOTE_LENGTH}
             disabled={isSubmitting}
           />
         </div>
@@ -277,17 +313,53 @@ const FirmlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
           <ul className="firmlink-list">
             {firmlinks.map((link) => (
               <li key={link.node_id} className="firmlink-item">
-                <span>
-                  {link.title}
-                  {link.note_text && <span className="firmlink-note"> {link.note_text}</span>}
-                </span>
-                <button
-                  onClick={() => setLinkToRemove(link)}
-                  disabled={isSubmitting}
-                  className="firmlink-remove-btn"
-                >
-                  Remove
-                </button>
+                {editing?.node_id === link.node_id ? (
+                  <form className="firmlink-edit" onSubmit={handleSaveNote}>
+                    <label htmlFor="firmlink-edit-note">Note for {link.title}:</label>
+                    <input
+                      id="firmlink-edit-note"
+                      type="text"
+                      value={editing.note_text}
+                      onChange={(e) => setEditing({ ...editing, note_text: e.target.value })}
+                      placeholder="No note"
+                      maxLength={MAX_NOTE_LENGTH}
+                      disabled={isSubmitting}
+                      autoFocus
+                    />
+                    <div className="firmlink-actions">
+                      <button type="submit" disabled={isSubmitting} className="firmlink-edit-btn">
+                        {isSubmitting ? 'Saving...' : 'Save'}
+                      </button>
+                      <button type="button" onClick={() => setEditing(null)} disabled={isSubmitting} className="firmlink-edit-btn">
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <span>
+                      {link.title}
+                      {link.note_text && <span className="firmlink-note"> {link.note_text}</span>}
+                    </span>
+                    <div className="firmlink-actions">
+                      <button
+                        onClick={() => setEditing({ node_id: link.node_id, note_text: link.note_text || '' })}
+                        disabled={isSubmitting}
+                        className="firmlink-edit-btn"
+                        aria-label={`Edit the note for ${link.title}`}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => setLinkToRemove(link)}
+                        disabled={isSubmitting}
+                        className="firmlink-remove-btn"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </>
+                )}
               </li>
             ))}
           </ul>

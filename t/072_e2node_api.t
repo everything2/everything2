@@ -93,7 +93,7 @@ ok($target_id, "Created target e2node for firmlink tests");
 my $routes = $api->routes();
 ok($routes, "Routes defined");
 is($routes->{":id/firmlink"}, 'create_firmlink(:id)', "create_firmlink route exists");
-is($routes->{":id/firmlink/:target"}, 'remove_firmlink(:id,:target)', "remove_firmlink route exists");
+is($routes->{":id/firmlink/:target"}, 'change_firmlink(:id,:target)', "change_firmlink route exists");
 is($routes->{":id/repair"}, 'repair_node(:id)', "repair_node route exists");
 is($routes->{":id/orderlock"}, 'toggle_orderlock(:id)', "toggle_orderlock route exists");
 is($routes->{":id/title"}, 'change_title(:id)', "change_title route exists");
@@ -115,9 +115,7 @@ my $normal_request = MockRequest->new(
 );
 
 my $result = $api->create_firmlink($normal_request, $e2node_id);
-is($result->[0], $api->HTTP_OK, "Non-editor create_firmlink returns HTTP 200");
-is($result->[1]{success}, 0, "Non-editor create_firmlink fails");
-like($result->[1]{error}, qr/editor/i, "Error mentions editor required");
+is($result->[0], $api->HTTP_UNAUTHORIZED, "Non-editor create_firmlink is refused");
 
 #############################################################################
 # Test: create_firmlink - invalid e2node
@@ -252,8 +250,7 @@ $normal_request = MockRequest->new(
 );
 
 $result = $api->repair_node($normal_request, $e2node_id);
-is($result->[0], $api->HTTP_OK, "Non-editor repair returns HTTP 200");
-is($result->[1]{success}, 0, "Non-editor repair fails");
+is($result->[0], $api->HTTP_UNAUTHORIZED, "Non-editor repair is refused");
 
 #############################################################################
 # Test: repair_node - success
@@ -322,8 +319,7 @@ $normal_request = MockRequest->new(
 );
 
 $result = $api->change_title($normal_request, $e2node_id);
-is($result->[0], $api->HTTP_OK, "Non-editor change_title returns HTTP 200");
-is($result->[1]{success}, 0, "Non-editor change_title fails");
+is($result->[0], $api->HTTP_UNAUTHORIZED, "Non-editor change_title is refused");
 
 #############################################################################
 # Test: change_title - missing new_title
@@ -484,8 +480,7 @@ $normal_request = MockRequest->new(
 );
 
 $result = $api->reorder_writeups($normal_request, $e2node_id);
-is($result->[0], $api->HTTP_OK, "Non-editor reorder returns HTTP 200");
-is($result->[1]{success}, 0, "Non-editor reorder fails");
+is($result->[0], $api->HTTP_UNAUTHORIZED, "Non-editor reorder is refused");
 
 #############################################################################
 # Test: reorder_writeups - success

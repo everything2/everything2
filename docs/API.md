@@ -4511,11 +4511,12 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 
 ## E2node Editor Tools
 
-`/api/e2node/:id/...` — **editors only** (except `GET :id/writeups`); all errors are 200 with `{success: 0, error}` (`Editor access required`, `E2node not found`, …).
+`/api/e2node/:id/...` — **editors only** (except `GET :id/writeups`): anyone else gets a 401. Other errors are 200 with `{success: 0, error}` (`E2node not found`, …).
 
 | Endpoint | Body / notes |
 |---|---|
-| `POST /api/e2node/:id/firmlink` | `{ to_node: "<title>", note_text? }` — firmlink this e2node to another node |
+| `POST /api/e2node/:id/firmlink` | `{ to_node: "<title>", note_text? }` — firmlink this e2node to another node. `note_text` (at most 1024 characters) is shown after the link under "See also" |
+| `PUT /api/e2node/:id/firmlink/:target` | `{ note_text }` — change the note on the firmlink to node `:target`; an empty one removes the note and keeps the link. Answers with `firmlinks`, as the other two do |
 | `DELETE /api/e2node/:id/firmlink/:target` | Remove the firmlink to node `:target` |
 | `POST /api/e2node/:id/repair` | `{ no_reorder? }` — repair the node (and re-sort its writeups unless `no_reorder`) |
 | `POST /api/e2node/:id/orderlock` | `{ unlock? }` — lock or unlock writeup order |

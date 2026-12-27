@@ -27,7 +27,9 @@ sub new {
     return unless ref $app eq 'CODE';
     require Plack::Test;
     require HTTP::Request::Common;
-    return bless { DB => $DB, test => Plack::Test->create($app), status => 0 }, $class;
+    # As Starman does: the body can be read again, which a PUT needs
+    my $as_served = sub { my ($env) = @_; return $app->({ %$env, 'psgix.input.buffered' => 1 }) };
+    return bless { DB => $DB, test => Plack::Test->create($as_served), status => 0 }, $class;
 }
 
 sub status { my ($self) = @_; return $self->{status}; }
@@ -40,6 +42,12 @@ sub get { my ($self, $user, $path) = @_; return $self->_send($user, HTTP::Reques
 sub post {
     my ($self, $user, $path, $body) = @_;
     return $self->_send($user, HTTP::Request::Common::POST($path,
+        'Content-Type' => 'application/json', Content => encode_json($body || {})));
+}
+
+sub put {
+    my ($self, $user, $path, $body) = @_;
+    return $self->_send($user, HTTP::Request::Common::PUT($path,
         'Content-Type' => 'application/json', Content => encode_json($body || {})));
 }
 

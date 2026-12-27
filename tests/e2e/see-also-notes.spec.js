@@ -4,7 +4,7 @@ const demo = require('./fixtures/demo')
 
 /**
  * An editor adds a firm link with a note, and the "See also" line at the top of the page shows the
- * note after the link (#5048), for visitors too, as does the tool when it's opened again.
+ * note after the link (#5048), for visitors too, as does the tool when it's opened again. Then they correct the note (#5049), which visitors see too.
  *
  * Users: e2e_editor, and a visitor who isn't signed in. The two e2nodes are made through the API as the editor; the harness removes them.
  * Watch: `./tools/e2e-demo.sh see-also-notes`.
@@ -64,5 +64,20 @@ test('"See also" shows the note beside a firm link', async ({ browser }) => {
     const listed = page.locator('.firmlink-item')
     await expect(listed, 'the tool shows the note').toContainText('for where the coffee grew', wait)
     await demo.show(listed)
+
+    await demo.step(page, 'edits the note')
+    await demo.click(listed.getByRole('button', { name: `Edit the note for ${island}` }))
+    const note = page.getByLabel(`Note for ${island}:`)
+    await expect(note, 'the note is there to edit').toHaveValue('for where the coffee grew', wait)
+    await note.fill('for the place the coffee is named after')
+    await demo.show(note)
+    await demo.click(listed.getByRole('button', { name: 'Save' }))
+    await expect(listed, 'the tool shows the new note').toContainText(`${island} for the place the coffee is named after`, wait)
+    await demo.show(listed)
+
+    await visitor.page.reload()
+    await expect(visitorSees, 'visitors see the new note').toHaveText(`See also: ${island} for the place the coffee is named after`, wait)
+    await demo.step(visitor.page, 'reloads: a visitor sees the new note')
+    await demo.show(visitorSees)
   }, { cleanup })
 })

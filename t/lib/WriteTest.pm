@@ -102,6 +102,7 @@ sub adopt { my ($self, @ids) = @_; push @{ $self->{nodes} }, grep { $_ } @ids; r
 
 sub post { my ($self, $as, @request) = @_; $self->_acts($as); return $self->{route}->post($as, @request); }
 sub get  { my ($self, $as, @request) = @_; $self->_acts($as); return $self->{route}->get($as, @request); }
+sub delete { my ($self, $as, @request) = @_; $self->_acts($as); return $self->{route}->delete($as, @request); }    ## no critic (ProhibitBuiltinHomonyms)
 sub _acts { my ($self, $as) = @_; $self->{acted}{$as} = 1 if $as; return; }
 
 # Nobody in the list may do this: [ guest => undef, member => $id ]. A refusal is HTTP 200 unless
