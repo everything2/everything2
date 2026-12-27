@@ -1,18 +1,21 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { showPage } from '../../test-utils'
 import ListHtmlTags from './ListHtmlTags'
 
+const show = (answer) => showPage(<ListHtmlTags />, '/api/list_html_tags', { success: 1, ...answer })
+
 describe('ListHtmlTags', () => {
-  it('renders the introduction message', () => {
+  it('renders the introduction message', async () => {
     const data = { approvedTags: {} }
-    render(<ListHtmlTags data={data} />)
+    await show(data)
 
     expect(
       screen.getByText(/The following HTML tags are approved for use in writeups/)
     ).toBeInTheDocument()
   })
 
-  it('renders tags in alphabetical order', () => {
+  it('renders tags in alphabetical order', async () => {
     const data = {
       approvedTags: {
         p: '1',
@@ -21,7 +24,7 @@ describe('ListHtmlTags', () => {
         b: '1'
       }
     }
-    render(<ListHtmlTags data={data} />)
+    await show(data)
 
     // Tags are rendered in <code> elements
     expect(screen.getByText('<a>')).toBeInTheDocument()
@@ -30,14 +33,14 @@ describe('ListHtmlTags', () => {
     expect(screen.getByText('<p>')).toBeInTheDocument()
   })
 
-  it('shows attributes for tags that have them', () => {
+  it('shows attributes for tags that have them', async () => {
     const data = {
       approvedTags: {
         a: 'href, title, name',
         img: 'src, alt, width, height'
       }
     }
-    render(<ListHtmlTags data={data} />)
+    await show(data)
 
     expect(screen.getByText('href')).toBeInTheDocument()
     expect(screen.getByText('title')).toBeInTheDocument()
@@ -48,7 +51,7 @@ describe('ListHtmlTags', () => {
     expect(screen.getByText('height')).toBeInTheDocument()
   })
 
-  it('does not show attributes for tags with value "1"', () => {
+  it('does not show attributes for tags with value "1"', async () => {
     const data = {
       approvedTags: {
         p: '1',
@@ -56,7 +59,7 @@ describe('ListHtmlTags', () => {
         a: 'href'
       }
     }
-    render(<ListHtmlTags data={data} />)
+    await show(data)
 
     // a tag has attributes shown
     expect(screen.getByText('href')).toBeInTheDocument()
@@ -66,17 +69,9 @@ describe('ListHtmlTags', () => {
     expect(screen.queryByText('1')).not.toBeInTheDocument()
   })
 
-  it('handles empty approved tags', () => {
+  it('handles empty approved tags', async () => {
     const data = { approvedTags: {} }
-    render(<ListHtmlTags data={data} />)
-
-    // No tags should be rendered
-    expect(screen.queryByText(/<[a-z]+>/)).not.toBeInTheDocument()
-  })
-
-  it('handles missing approved tags', () => {
-    const data = {}
-    render(<ListHtmlTags data={data} />)
+    await show(data)
 
     // No tags should be rendered
     expect(screen.queryByText(/<[a-z]+>/)).not.toBeInTheDocument()

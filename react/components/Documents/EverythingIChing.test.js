@@ -1,32 +1,23 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { showPage } from '../../test-utils'
 import EverythingIChing from './EverythingIChing'
-import fixture from '../../__fixtures__/pagestate/everything_i_ching.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('EverythingIChing (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<EverythingIChing data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<EverythingIChing data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// The page sends a state, the words live here (#4781)
-describe('EverythingIChing states', () => {
-  it.each([
-    ['no_writeups', 'The I-Ching hexagram writeups are not available in this database. This page requires the 64 hexagram writeup nodes to function.'],
-  ])('%s', (state, text) => {
-    const { container } = render(<EverythingIChing data={{ state }} user={{}} />)
-    expect(container.textContent).toBe(text)
+const show = (answer) => showPage(<EverythingIChing />, '/api/everything_i_ching', { success: 1, ...answer })
+
+describe('EverythingIChing', () => {
+  it('draws both hexagrams from the bottom up, over their texts', async () => {
+    const { container } = await show({
+      primary: { node_id: 5, title: 'Lin, approach', pattern: 'BBBBFF', text: '<p>Before the first [change]</p><script>bad()</script>' },
+      secondary: { node_id: 6, title: 'Fu, return, the turning point', pattern: 'BBBBBF', text: 'after' },
+    })
+    const drawn = [...container.querySelectorAll('.e2-iching__hex-table')].map((t) => [...t.querySelectorAll('img')].map((i) => i.alt[0]).join(''))
+    expect(drawn).toEqual(['FFBBBB', 'FBBBBB'])
+    expect([...container.querySelectorAll('.e2-iching__text-td')].map((td) => td.textContent)).toEqual(['Before the first change', 'after'])
+    expect(container.querySelector('script')).toBeNull()
+    expect(container.querySelector('.e2-iching__text-td a')).toHaveTextContent('change')
+  })
+  it("says why it can't", async () => {
+    const { container } = await show({ success: 0, error: 'Not available' })
+    expect(container.textContent).toBe('Not available')
   })
 })

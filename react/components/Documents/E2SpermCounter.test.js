@@ -1,22 +1,10 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { showPage } from '../../test-utils'
 import E2SpermCounter from './E2SpermCounter'
-import fixture from '../../__fixtures__/pagestate/e2_sperm_counter.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('E2SpermCounter (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<E2SpermCounter data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<E2SpermCounter data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+describe('E2SpermCounter', () => {
+  it('shows both numbers with commas', async () => {
+    const { container } = await showPage(<E2SpermCounter />, '/api/e2_sperm_counter', { success: 1, total_sperm: 1700000000000123, online_sperm: 0 })
+    expect([...container.querySelectorAll('.sperm-counter__number')].map((p) => p.textContent)).toEqual(['1,700,000,000,000,123', '0'])
   })
 })

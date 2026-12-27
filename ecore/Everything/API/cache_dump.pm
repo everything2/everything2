@@ -1,33 +1,31 @@
-package Everything::Page::cache_dump;
+package Everything::API::cache_dump;
 
 use Moose;
-extends 'Everything::Page';
+use namespace::autoclean;
+extends 'Everything::API';
 
 =head1 NAME
 
-Everything::Page::cache_dump - Display node cache contents
+Everything::API::cache_dump - what this process's node cache holds
 
 =head1 DESCRIPTION
 
-Admin tool showing the current state of the node cache for this httpd process.
-Displays cached nodes, their types, permanent status, and group memberships.
+  GET /api/cache_dump
+
+Admins only. The nodes cached by the process that answers, hit and miss counts by type, and the group
+memberships it remembers.
 
 =cut
 
-sub buildReactData {
+sub routes { return { '/' => 'show' }; }
+
+sub show {
     my ($self, $REQUEST) = @_;
 
     my $DB   = $self->DB;
-    my $APP  = $self->APP;
-    my $USER = $REQUEST->user;
 
-    # Admin only
-    unless ($APP->isAdmin($USER->NODEDATA)) {
-        return {
-            type => 'cache_dump',
-            state => 'admin_only'
-        };
-    }
+    return [$self->HTTP_OK, { success => 0, error => 'This page is restricted to administrators.' }]
+        unless $REQUEST->user->is_admin;
 
     my $cache = $DB->getCache();
     my $cache_entries = $cache->dumpCache();
@@ -135,13 +133,13 @@ sub buildReactData {
             group_id    => int($group_id),
             group_title => $group_node->{title},
             group_type  => $group_node->{type}{title} || 'unknown',
-            member_count => scalar(@members),
+            member_count => 0 + @members,
             members     => \@members
         };
     }
 
-    return {
-        type => 'cache_dump',
+    return [$self->HTTP_OK, {
+        success => 1,
         process_id => $$,
         cache_size => $cache_size,
         max_size => $max_size,
@@ -152,15 +150,16 @@ sub buildReactData {
         stash_cache => $DB->cached_stash_stats(),
         memoize_cache => $DB->memoized_build_stats(),
         group_cache => \@group_cache_entries,
-        group_cache_size => scalar(@group_cache_entries)
-    };
+        group_cache_size => 0 + @group_cache_entries
+    }];
 }
 
-__PACKAGE__->meta->make_immutable;
+__PACKAGE__->meta->make_immutable(inline_constructor => 0);
+
 1;
 
 =head1 SEE ALSO
 
-L<Everything::Page>, L<Everything::NodeCache>
+L<Everything::API>, L<Everything::PureGates>
 
 =cut

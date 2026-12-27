@@ -17,6 +17,7 @@ sub route {
         '' => 'list',
         'filled' => 'filled',
         'random' => 'random',
+        'recent' => 'recent',
         'delete' => 'delete_nodeshells',
     );
 
@@ -67,6 +68,32 @@ Request body:
 Returns results for each nodeshell processed.
 
 =cut
+
+=head2 recent
+
+GET /api/nodeshells/recent
+
+The newest 50 nodeshells made in the last week, up to yesterday. Public.
+
+=cut
+
+sub recent {
+    my ($self, $REQUEST) = @_;
+
+    my $rows = $self->DB->{dbh}->selectall_arrayref(q{
+        SELECT node.node_id, node.title, node.createtime
+        FROM node JOIN e2node ON node_id = e2node_id
+        LEFT JOIN nodegroup ON nodegroup_id = node.node_id
+        WHERE node.createtime > DATE_SUB(CURDATE(), INTERVAL 1 WEEK)
+          AND node.createtime < DATE_SUB(CURDATE(), INTERVAL 30 MINUTE)
+          AND node.type_nodetype = ? AND nodegroup_id IS NULL
+        ORDER BY node_id DESC LIMIT 50}, { Slice => {} }, $self->DB->getType('e2node')->{node_id});
+
+    return [$self->HTTP_OK, {
+        success => 1,
+        nodeshells => [ map { { node_id => int($_->{node_id}), title => $_->{title}, createtime => $_->{createtime} } } @$rows ],
+    }];
+}
 
 =head2 filled
 

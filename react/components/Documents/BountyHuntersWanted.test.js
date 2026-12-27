@@ -1,22 +1,21 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { showPage } from '../../test-utils'
 import BountyHuntersWanted from './BountyHuntersWanted'
-import fixture from '../../__fixtures__/pagestate/bounty_hunters_wanted.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('BountyHuntersWanted (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<BountyHuntersWanted data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
+
+const show = (bounties) => showPage(<BountyHuntersWanted />, '/api/bounties', { success: 1, bounties })
+const rows = ({ container }) => [...container.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((td) => td.textContent))
+
+describe('BountyHuntersWanted', () => {
+  it('shows the five newest bounties, newest first', async () => {
+    const bounties = [1, 2, 3, 4, 5, 6].map((n) => ({ number: n, requester: `sheriff ${n}`, outlaw: `[outlaw ${n}]`, reward: n === 6 ? 'N/A' : n * 10 }))
+    const view = await show(bounties)
+    expect(rows(view)).toEqual([
+      ['sheriff 6', 'outlaw 6', 'N/A'], ['sheriff 5', 'outlaw 5', '50'], ['sheriff 4', 'outlaw 4', '40'],
+      ['sheriff 3', 'outlaw 3', '30'], ['sheriff 2', 'outlaw 2', '20'],
+    ])
+    expect(view.container.querySelector('.bounty-hunters-wanted__footer a').getAttribute('href')).toContain("Everything")
   })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<BountyHuntersWanted data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+  it('says when there are none', async () => {
+    expect(rows(await show([]))).toEqual([['No active bounties at this time.']])
   })
 })

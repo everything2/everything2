@@ -5,13 +5,11 @@ import E2client from './E2client'
 import Debatecomment from './Debatecomment'
 import CollaborationEdit from './CollaborationEdit'
 import UserEdit from './UserEdit'
-import EverythingsMostWanted from './EverythingsMostWanted'
 import poll from '../../__fixtures__/pagestate/e2poll.json'
 import client from '../../__fixtures__/pagestate/e2client.json'
 import comment from '../../__fixtures__/pagestate/debatecomment.json'
 import collaboration from '../../__fixtures__/pagestate/collaborationEdit.json'
 import userEdit from '../../__fixtures__/pagestate/user_edit.json'
-import wanted from '../../__fixtures__/pagestate/everything_s_most_wanted.json'
 
 // The server sends yes/no flags as 1/0, and React prints a 0 left by `{flag && <x/>}` (#4846).
 // A page must read the same whether a flag is off as 0 or as false.
@@ -33,9 +31,6 @@ const pages = {
     ...userEdit.contentData,
     can_have_image: off,
     user: { ...userEdit.contentData.user, imgsrc: 'someone.png' },
-  })],
-  "Everything's Most Wanted": [EverythingsMostWanted, (off) => ({
-    ...wanted.contentData, can_post: off, is_sheriff: off, is_admin: off,
   })],
 }
 

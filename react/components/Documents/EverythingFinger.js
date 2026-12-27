@@ -1,5 +1,6 @@
 import React from 'react';
 import LinkNode from '../LinkNode';
+import { usePageData } from '../../hooks/usePageData';
 
 // Accounts this many days old or less stand out
 const NEWBIE_HIGHLIGHT_DAYS = 3;
@@ -13,8 +14,13 @@ const NEWBIE_HIGHLIGHT_DAYS = 3;
  * - Status flags (admin @, editor $, developer %, invisible, newbie days)
  * - Current room/location
  */
-const EverythingFinger = ({ data }) => {
-  const { users = [], total = 0 } = data;
+const EverythingFinger = () => {
+  const { data, error } = usePageData('/api/everything_finger');
+  if (error) return <div className="e2-finger"><p>{error}</p></div>;
+  if (!data) return <div className="e2-finger"><p>Loading...</p></div>;
+
+  const { users } = data;
+  const total = users.length;
 
   if (total === 0) {
     return (

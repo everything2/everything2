@@ -1,22 +1,14 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { showPage } from '../../test-utils'
 import DatabaseLagOMeter from './DatabaseLagOMeter'
-import fixture from '../../__fixtures__/pagestate/database_lag_o_meter.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('DatabaseLagOMeter (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<DatabaseLagOMeter data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<DatabaseLagOMeter data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
+
+describe('DatabaseLagOMeter', () => {
+  it('shows the uptime and the counts, with commas', async () => {
+    const { container } = await showPage(<DatabaseLagOMeter />, '/api/database_lag_o_meter', {
+      success: 1, uptime: '12+03:04:05', queries: 123456789, slow_queries: 4321, slow_query_threshold: '2.000000', slow_per_million: 35,
+    })
+    expect([...container.querySelectorAll('.database-lag-meter__stat-line')].map((p) => p.textContent)).toEqual([
+      'Uptime: 12+03:04:05', 'Queries: 123,456,789', 'Slow (>2.000000 sec): 4,321', 'Slow/Million: 35',
+    ])
   })
 })

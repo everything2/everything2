@@ -1,9 +1,6 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
-
-const STATE_COPY = {
-  admin_only: 'This page is restricted to administrators.'
-}
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * CacheDump - Display node cache contents for this httpd process
@@ -12,7 +9,15 @@ const STATE_COPY = {
  * and group membership information.
  * Styles are in CSS classes (cache-dump__*)
  */
-const CacheDump = ({ data = {} }) => {
+const CacheDump = () => {
+  const [filterType, setFilterType] = useState('')
+  const [showPermanentOnly, setShowPermanentOnly] = useState(false)
+  const [expandedGroups, setExpandedGroups] = useState({})
+
+  const { data, error } = usePageData('/api/cache_dump')
+  if (error) return <div className="error-message">{error}</div>
+  if (!data) return <div className="cache-dump"><p>Loading...</p></div>
+
   const {
     process_id,
     cache_size = 0,
@@ -24,17 +29,8 @@ const CacheDump = ({ data = {} }) => {
     stash_cache = { stashes: [], totals: {} },
     memoize_cache = [],
     group_cache = [],
-    group_cache_size = 0,
-    state
+    group_cache_size = 0
   } = data
-
-  const [filterType, setFilterType] = useState('')
-  const [showPermanentOnly, setShowPermanentOnly] = useState(false)
-  const [expandedGroups, setExpandedGroups] = useState({})
-
-  if (state) {
-    return <div className="error-message">{STATE_COPY[state]}</div>
-  }
 
   // Filter nodes based on user selections
   const filteredNodes = nodes.filter(node => {

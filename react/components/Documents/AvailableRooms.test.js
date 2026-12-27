@@ -1,58 +1,45 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { showPage } from '../../test-utils'
 import AvailableRooms from './AvailableRooms'
-import fixture from '../../__fixtures__/pagestate/available_rooms.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('AvailableRooms (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<AvailableRooms data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<AvailableRooms data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// The page sends a state, the words live here (#4781)
-describe('AvailableRooms states', () => {
-  it.each([
-    ['no_room_type', 'Room nodetype not found'],
-  ])('%s', (state, text) => {
-    const { container } = render(<AvailableRooms data={{ state }} user={{}} />)
-    expect(container.textContent).toBe(text)
+const show = (answer) => showPage(<AvailableRooms />, '/api/chatroom/rooms', { success: 1, rooms: [], ...answer })
+
+describe('AvailableRooms', () => {
+  it('links each room', async () => {
+    const { container } = await show({ rooms: [{ node_id: 11, title: 'Political Asylum' }, { node_id: 12, title: 'Tea & Biscuits' }] })
+    const links = [...container.querySelectorAll('.available-rooms__list a')].map((a) => [a.getAttribute('href'), a.textContent])
+    expect(links).toEqual([['/?node_id=11', 'Political Asylum'], ['/?node_id=12', 'Tea & Biscuits']])
+  })
+  it("says why it can't", async () => {
+    const { container } = await show({ success: 0, error: 'Room nodetype not found' })
+    expect(container.textContent).toBe('Room nodetype not found')
   })
 })
 
 describe('AvailableRooms quip', () => {
-  const text = (roll) => {
+  const quip = async (roll) => {
     const spy = jest.spyOn(Math, 'random').mockReturnValue(roll)
-    const { container } = render(<AvailableRooms data={{ rooms: [] }} />)
+    const { container } = await show()
     spy.mockRestore()
     return container.querySelector('.available-rooms__quip')
   }
-  it('is one of six, picked at random', () => {
-    expect(text(0).textContent).toBe('Yeah, yeah, get a room...')
-    expect(text(0.2).textContent).toBe("I'll take door number three...")
-    expect(text(0.4).textContent).toBe("Hey, that's a llama back there!")
-    expect(text(0.5).textContent).toBe('Three doors, down, on your right, just past Political Asylum')
-    expect(text(0.7).textContent).toBe("They can't ALL be locked!?")
-    expect(text(0.99).textContent).toBe('Why be so stuffed up in a room? Go outside!')
+  it.each([
+    [0, 'Yeah, yeah, get a room...'],
+    [0.2, "I'll take door number three..."],
+    [0.4, "Hey, that's a llama back there!"],
+    [0.5, 'Three doors, down, on your right, just past Political Asylum'],
+    [0.7, "They can't ALL be locked!?"],
+    [0.99, 'Why be so stuffed up in a room? Go outside!'],
+  ])('is one of six, picked at random: %s', async (roll, text) => {
+    expect((await quip(roll)).textContent).toBe(text)
   })
-  it('links the places it names', () => {
-    expect(text(0.99).querySelector('a')).toHaveTextContent('Go outside')
+  it('links the places it names', async () => {
+    expect((await quip(0.99)).querySelector('a')).toHaveTextContent('Go outside')
   })
-  it('stays put when the page redraws', () => {
-    const { container, rerender } = render(<AvailableRooms data={{ rooms: [] }} />)
+  it('stays put when the page redraws', async () => {
+    const { container, rerender } = await show()
     const first = container.querySelector('.available-rooms__quip').textContent
-    for (let i = 0; i < 10; i++) rerender(<AvailableRooms data={{ rooms: [] }} />)
+    for (let i = 0; i < 10; i++) rerender(<AvailableRooms />)
     expect(container.querySelector('.available-rooms__quip').textContent).toBe(first)
   })
 })

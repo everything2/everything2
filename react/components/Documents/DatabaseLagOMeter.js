@@ -1,10 +1,15 @@
 import React from 'react';
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * DatabaseLagOMeter - Database performance statistics
  * Styles in CSS: .database-lag-meter__*
  */
-const DatabaseLagOMeter = ({ data }) => {
+const DatabaseLagOMeter = () => {
+  const { data, error } = usePageData('/api/database_lag_o_meter');
+  if (error) return <div className="database-lag-meter"><p>{error}</p></div>;
+  if (!data) return <div className="database-lag-meter"><p>Loading...</p></div>;
+
   const { uptime, queries, slow_queries, slow_query_threshold, slow_per_million } = data;
 
   // Format numbers with commas

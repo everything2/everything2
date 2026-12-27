@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import ParseLinks from '../ParseLinks';
+import { usePageData } from '../../hooks/usePageData';
 
 // One of these, at random, heads the list
 const QUIPS = [
@@ -11,25 +12,16 @@ const QUIPS = [
   'Why be so stuffed up in a room? [Go outside]!',
 ];
 
-const STATE_COPY = {
-  no_room_type: 'Room nodetype not found',
-};
-
 /**
  * AvailableRooms - List of available chat rooms
  * Styles in CSS: .available-rooms__*
  */
-const AvailableRooms = ({ data }) => {
-  const { state, rooms = [] } = data;
+const AvailableRooms = () => {
+  const { data, error } = usePageData('/api/chatroom/rooms');
   const [quip] = useState(() => QUIPS[Math.floor(Math.random() * QUIPS.length)]);
 
-  if (state) {
-    return (
-      <div className="available-rooms">
-        <p className="available-rooms__error">{STATE_COPY[state]}</p>
-      </div>
-    );
-  }
+  if (error) return <div className="available-rooms"><p className="available-rooms__error">{error}</p></div>;
+  if (!data) return <div className="available-rooms"><p>Loading...</p></div>;
 
   return (
     <div className="available-rooms">
@@ -40,7 +32,7 @@ const AvailableRooms = ({ data }) => {
         ..or you could <a href="/?node=go%20outside">go outside</a>
       </p>
       <ul className="available-rooms__list">
-        {rooms.map((room) => (
+        {data.rooms.map((room) => (
           <li key={room.node_id}>
             <a href={`/?node_id=${room.node_id}`}>{room.title}</a>
           </li>

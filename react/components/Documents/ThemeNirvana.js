@@ -1,4 +1,5 @@
 import React from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * ThemeNirvana - Popular stylesheets browser
@@ -9,13 +10,8 @@ import React from 'react'
  *
  * Styles in CSS: .theme-nirvana__*
  */
-const ThemeNirvana = ({ data, user }) => {
-  const {
-    stylesheets = [],
-    current_style,
-    has_custom_style
-  } = data || {}
-
+const ThemeNirvana = ({ user }) => {
+  const { data, error } = usePageData('/api/customstyle/popular')
   const isGuest = !!user?.guest
 
   const handleClearStyle = async (e) => {
@@ -34,6 +30,11 @@ const ThemeNirvana = ({ data, user }) => {
       // leave the page as-is on failure
     }
   }
+
+  if (error) return <div className="theme-nirvana"><p>{error}</p></div>
+  if (!data) return <div className="theme-nirvana"><p>Loading...</p></div>
+
+  const { stylesheets, current_style, has_custom_style } = data
 
   return (
     <div className="theme-nirvana">

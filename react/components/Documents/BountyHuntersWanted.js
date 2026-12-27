@@ -1,21 +1,26 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * BountyHuntersWanted - Displays the 5 most recently requested bounties
  * from Everything's Most Wanted.
  * Styles in CSS: .bounty-hunters-wanted__*
  */
-const BountyHuntersWanted = ({ data }) => {
-  const { bounties, emw_node_id } = data
+const BountyHuntersWanted = () => {
+  const { data, error } = usePageData('/api/bounties')
+  if (error) return <div className="bounty-hunters-wanted"><p>{error}</p></div>
+  if (!data) return <div className="bounty-hunters-wanted"><p>Loading...</p></div>
+
+  const bounties = data.bounties.slice(-5).reverse()
 
   return (
     <div className="bounty-hunters-wanted">
       <p>
         These are the five most recent bounties. If you fill one of these, please message the
         requesting noder to claim your prize. See{' '}
-        <LinkNode id={emw_node_id} display="Everything's Most Wanted" /> for full details on
+        <LinkNode type="superdoc" title="Everything's Most Wanted" /> for full details on
         conditions and rewards.
       </p>
 
@@ -51,7 +56,7 @@ const BountyHuntersWanted = ({ data }) => {
       </table>
 
       <p className="bounty-hunters-wanted__footer">
-        (<LinkNode id={emw_node_id} display="see full list" />)
+        (<LinkNode type="superdoc" title="Everything's Most Wanted" display="see full list" />)
       </p>
     </div>
   )

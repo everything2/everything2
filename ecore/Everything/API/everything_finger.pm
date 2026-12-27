@@ -1,25 +1,25 @@
-package Everything::Page::everything_finger;
+package Everything::API::everything_finger;
 
 use Moose;
-extends 'Everything::Page';
+use namespace::autoclean;
+extends 'Everything::API';
 
 =head1 NAME
 
-Everything::Page::everything_finger - Who's online on Everything2
+Everything::API::everything_finger - who's online
 
 =head1 DESCRIPTION
 
-Displays list of currently logged-in users with their location and status flags.
+  GET /api/everything_finger
 
-=head1 METHODS
-
-=head2 buildReactData($REQUEST)
-
-Returns React data structure with list of online users and their metadata.
+Public. Everyone in the chatterbox's rooms, by experience, with their flags and where they are. Hidden
+members are listed only for viewers with infravision, and how new an account is only for editors.
 
 =cut
 
-sub buildReactData {
+sub routes { return { '/' => 'show' }; }
+
+sub show {
     my ($self, $REQUEST) = @_;
 
     my $DB = $self->DB;
@@ -27,10 +27,7 @@ sub buildReactData {
     my $USER = $REQUEST->user;
 
     # Build WHERE clause based on infravision setting
-    my $wherestr = '';
-    unless ($USER->infravision) {
-        $wherestr = 'visible=0';
-    }
+    my $wherestr = $USER->infravision ? '' : 'visible=0';
 
     # Get all users in rooms, ordered by experience
     my $csr = $DB->sqlSelectMany('*', 'room', $wherestr, 'order by experience DESC');
@@ -71,13 +68,13 @@ sub buildReactData {
         if ($row->{room_id}) {
             my $room_node = $DB->getNodeById($row->{room_id});
             $room = {
-                node_id => $row->{room_id},
+                node_id => int($row->{room_id}),
                 title => $room_node->{title}
             } if $room_node;
         }
 
         push @users, {
-            user_id => $uid,
+            user_id => int($uid),
             username => $user_node->{title},
             nick => $row->{nick},
             flags => \@flags,
@@ -88,18 +85,15 @@ sub buildReactData {
 
     $csr->finish;
 
-    return {
-        type => 'everything_finger',
-        users => \@users,
-        total => scalar(@users)
-    };
+    return [$self->HTTP_OK, { success => 1, users => \@users }];
 }
 
-__PACKAGE__->meta->make_immutable;
+__PACKAGE__->meta->make_immutable(inline_constructor => 0);
+
 1;
 
 =head1 SEE ALSO
 
-L<Everything::Page>
+L<Everything::API>, L<Everything::PureGates>
 
 =cut

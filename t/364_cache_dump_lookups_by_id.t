@@ -37,14 +37,14 @@ $cache->{version}{$id} = -1;    # as if another worker had changed it
 delete $cache->{verified}{$id};
 is(counted('_by_id', sub { $DB->getNodeById($id) })->[2], 1, 'cached but changed elsewhere: stale');
 
-require Everything::Page::cache_dump;
+require Everything::API::cache_dump;
 {
     package CacheDumpRequest;
     sub new  { return bless { user => $_[1] }, $_[0] }
     sub user { return $_[0]{user} }
 }
 $DB->getNodeById($id) for 1 .. 5;
-my $data = Everything::Page::cache_dump->new->buildReactData(CacheDumpRequest->new($APP->node_by_name('root', 'user')));
+my $data = Everything::API::cache_dump->new->show(CacheDumpRequest->new($APP->node_by_name('root', 'user')))->[1];
 my ($row) = grep { $_->{type} eq '_by_id' } @{ $data->{perf_stats} };
 ok($row, 'the page has a _by_id row');
 cmp_ok($row->{hit_rate}, '>', 0, "with a hit rate ($row->{hit_rate}%)");

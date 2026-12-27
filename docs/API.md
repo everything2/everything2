@@ -78,7 +78,7 @@ During the rapid development period, we may be changing the APIs, but we will be
 
 This section documents the automated test coverage for each API endpoint. Coverage indicates how many endpoints have dedicated test suites verifying their functionality.
 
-> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **162** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 161 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
+> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **170** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 169 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
 
 **Last verified**: 2026-12-19 (every route in `ecore/Everything/API/*.pm` matched to an entry below; nothing listed that no longer routes)
 
@@ -2333,7 +2333,7 @@ Current version: *1 (beta)*
 
 Manages chatroom operations including room changes, visibility (cloak) status, and room creation. The room-change/cloak/create endpoints return the full `otherUsersData` structure to enable real-time UI updates without page reloads. Errors here still use 4xx/5xx statuses with a JSON `{error}` body unless noted.
 
-All chatroom methods require logged-in users and return 401 Unauthorized for Guest User (`go_outside` answers 200).
+All chatroom methods except `GET /api/chatroom/rooms` require logged-in users and return 401 Unauthorized for Guest User (`go_outside` answers 200).
 
 ### GET /api/chatroom
 
@@ -2499,6 +2499,10 @@ curl -X POST https://everything2.com/api/chatroom/set_cloaked \
 - Updates the user's `visible` field in the room table
 - Returns full `otherUsersData` to enable UI refresh without page reload
 - Cloaked users are hidden from normal users but visible to editors/chanops/infravision users
+
+### GET /api/chatroom/rooms
+
+Every room, by name: `{ rooms: [{node_id, title}] }`. Open to guests.
 
 ### GET /api/chatroom/may_create_room
 
@@ -4230,6 +4234,12 @@ Or if not found:
 
 ## Custom Style
 
+### GET /api/customstyle/popular
+
+**Test Coverage: ✅** (t/482_data_pages_three.t)
+
+The default stylesheet, then the ones chosen by members seen in the last six months, most used first, and the caller's own: `{ stylesheets: [{node_id, title, author, user_count | is_default}], current_style, has_custom_style }`. Open to guests.
+
 ### POST /api/customstyle/clear
 
 **Test Coverage: ✅** (t/173_customstyle_api.t)
@@ -4518,6 +4528,7 @@ Related editor tools:
 | `GET /api/nodeshells?username=` | logged-in | The nodeshells a member created, your own unless named: `{ for_user, nodeshells, state }`. With `state: "no_such_user"` the list is your own |
 | `GET /api/nodeshells/filled` | logged-in | The nodeshells you created that others have written in and you haven't: `{ nodeshells: [{node_id, title}] }` |
 | `GET /api/nodeshells/random` | logged-in | 1200 (`num_searched`) node ids picked at random, and those that are nodeshells with no firmlinks: `{ num_searched, nodeshells }` |
+| `GET /api/nodeshells/recent` | anyone | The newest 50 nodeshells made in the last week, up to yesterday: `{ nodeshells: [{node_id, title, createtime}] }` |
 | `POST /api/nodeshells/delete` | editors | `{ nodeshells: ["title", ...] }` — delete empty e2nodes; per-title results |
 | `GET /api/userimages` | admins | The 20 newest homenode images waiting for approval: `{ images: [{userId, userName, imageUrl}] }` |
 | `POST /api/userimages/approve` / `delete` | editors | `{ userId }` — approve or clear a pending homenode image |
@@ -4688,17 +4699,24 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 |---|---|---|
 | `/api/a_year_ago_today` | anyone | `yearsago` (1), `startat` |
 | `/api/admin/users/gp_optouts`, `/api/admin/users/infravision` | admins | — |
+| `/api/bad_spellings_listing` | anyone | — |
 | `/api/betweenthecracks/search` | logged-in | `max_votes` (5), `min_rep` |
+| `/api/cache_dump` | admins | — |
 | `/api/caja_de_arena` | admins | `gonesince`, `showlength`, `published`, `extlinks`, `page` |
 | `/api/clientdev_home` | clientdev members, admins | `nextweblog` |
+| `/api/clientdev_home/clients` | anyone | — |
 | `/api/content_reports`, `/api/content_reports/:driver` | editors | — |
 | `/api/cool_archive` | anyone | `orderby`, `useraction`, `cooluser`, `limit`, `offset` |
+| `/api/database_lag_o_meter` | anyone | — |
 | `/api/display_categories` | anyone | `p` (page, from 0), `m` (maintainer), `o` (`m`: by maintainer) |
 | `/api/drafts_for_review` | logged-in (note counts: editors) | — |
+| `/api/e2_sperm_counter`, `/api/e2_staff` | anyone | — |
 | `/api/edev_documentation_index` | anyone (`is_developer` flag) | — |
 | `/api/editor_endorsements` | anyone | `editor` (user id) |
 | `/api/everything_data_pages` | anyone | — |
 | `/api/everything_document_directory` | logged-in (types shown depend on role) | `filter_nodetype`, `filter_user`, `edd_limit` |
+| `/api/everything_finger` | anyone (hidden members: infravision; how new: editors) | — |
+| `/api/everything_i_ching` | anyone (a new cast each time) | — |
 | `/api/everything_publication_directory` | thepub members, admins | — |
 | `/api/everything_s_best_users` | anyone | `ebu_showdevotion`, `ebu_showaddiction`, `ebu_newusers`, `ebu_showrecent` |
 | `/api/everything_s_best_writeups` | editors | — |
@@ -4710,7 +4728,9 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/level_distribution` | anyone | — |
 | `/api/levels/get_levels` | anyone | `first_level` (0), `second_level` (12): whole numbers within ±9999, second ≥ first; at most 100 levels. Also gives `vote_gp_chance` |
 | `/api/historical_iron_noder_stats` | anyone | `year` (2013) |
+| `/api/historical_iron_noder_stats/current` | anyone | — |
 | `/api/ip2name` | admins | `ipaddy` |
+| `/api/list_html_tags` | anyone | — |
 | `/api/log_archive` | anyone | `m`, `y` (this month) |
 | `/api/manna_from_heaven` | editors | `days` (30, up to 365) |
 | `/api/my_big_writeup_list` | logged-in | `usersearch`, `orderby`, `raw`, `delimiter` |

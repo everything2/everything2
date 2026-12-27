@@ -1,4 +1,5 @@
 import React from 'react'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * List HTML Tags - Reference list of approved HTML tags for writeups
@@ -6,8 +7,12 @@ import React from 'react'
  * Phase 4a migration from Mason template list_html_tags.mc
  * Shows: Approved HTML tags and their allowed attributes
  */
-const ListHtmlTags = ({ data }) => {
-  const approvedTags = data.approvedTags || {}
+const ListHtmlTags = () => {
+  const { data, error } = usePageData('/api/list_html_tags')
+  if (error) return <div className="list-html-tags"><p>{error}</p></div>
+  if (!data) return <div className="list-html-tags"><p>Loading...</p></div>
+
+  const approvedTags = data.approvedTags
 
   // Sort tags alphabetically
   const sortedTags = Object.keys(approvedTags).sort((a, b) => a.localeCompare(b))

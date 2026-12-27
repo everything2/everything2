@@ -1,48 +1,19 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { showPage } from '../../test-utils'
 import EverythingsMostWanted from './EverythingsMostWanted'
-import fixture from '../../__fixtures__/pagestate/everything_s_most_wanted.json'
 
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate
-// payload, pinning the int-typed contract (#4152/#4108).
-describe('EverythingsMostWanted (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<EverythingsMostWanted data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<EverythingsMostWanted data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
+const show = (board, post) => showPage(<EverythingsMostWanted />, '/api/bounties',
+  { success: 1, bounties: [], justice_served: [], can_post: 1, has_bounty: 0, bounty_limit: 100, ...board }, post)
+const posts = () => global.fetch.mock.calls.filter(([, o]) => o?.method === 'POST')
 
 // API-backed behaviour: actions POST to /api/bounties/* and the read model is
 // refreshed from GET /api/bounties (#4198).
 describe('EverythingsMostWanted (API-backed)', () => {
-  // POST -> {success, message}; GET -> a refreshed read model.
-  const mockFetch = () =>
-    (global.fetch = jest.fn((url, opts) => {
-      if (opts && opts.method === 'POST') {
-        return Promise.resolve({ json: async () => ({ success: 1, message: 'Bounty office acknowledges.' }) })
-      }
-      return Promise.resolve({
-        json: async () => ({ success: 1, bounties: [], justice_served: [], can_post: 1, has_bounty: 0 })
-      })
-    }))
-
-  afterEach(() => jest.restoreAllMocks())
-
-  const base = { bounties: [], justice_served: [], can_post: 1, has_bounty: 0, bounty_limit: 100 }
+  const accepted = () => jest.fn(async () => ({ json: async () => ({ success: 1, message: 'Bounty office acknowledges.' }) }))
 
   it('posts a new bounty with the entered fields', async () => {
-    const f = mockFetch()
-    render(<EverythingsMostWanted data={{ ...base }} />)
+    await show({}, accepted())
 
     fireEvent.click(screen.getByRole('button', { name: /Add a Bounty/ }))
     fireEvent.change(screen.getByPlaceholderText(/Enter nodeshell title/), { target: { value: 'Some Nodeshell' } })
@@ -51,37 +22,50 @@ describe('EverythingsMostWanted (API-backed)', () => {
 
     await waitFor(() => expect(screen.getByText(/Bounty office acknowledges/)).toBeInTheDocument())
 
-    const post = f.mock.calls.find(([, o]) => o && o.method === 'POST')
-    expect(post[0]).toBe('/api/bounties')
-    expect(JSON.parse(post[1].body)).toEqual({ outlaw: 'Some Nodeshell', reward: '7', comment: '' })
+    const [[url, options]] = posts()
+    expect(url).toBe('/api/bounties')
+    expect(JSON.parse(options.body)).toEqual({ outlaw: 'Some Nodeshell', reward: '7', comment: '' })
+    // the board is asked for again
+    await waitFor(() => expect(global.fetch.mock.calls.filter(([url, o]) => url === '/api/bounties' && !o?.method)).toHaveLength(2))
   })
 
   it('removes your own bounty', async () => {
-    const f = mockFetch()
-    render(<EverythingsMostWanted data={{ ...base, has_bounty: 1, current_bounty: { outlaw: '[x]', reward: 0 } }} />)
+    await show({ has_bounty: 1, current_bounty: { outlaw: '[x]', reward: 0 } }, accepted())
 
     fireEvent.click(screen.getByRole('button', { name: /Just remove it/ }))
 
-    await waitFor(() => expect(f.mock.calls.some(([u, o]) => u === '/api/bounties/remove' && o.method === 'POST')).toBe(true))
+    await waitFor(() => expect(posts()[0]?.[0]).toBe('/api/bounties/remove'))
   })
 
   it('sheriff yanks another user bounty by name', async () => {
-    const f = mockFetch()
-    render(<EverythingsMostWanted data={{ ...base, is_sheriff: 1 }} />)
+    await show({ is_sheriff: 1 }, accepted())
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'baddie' } })
     fireEvent.click(screen.getByRole('button', { name: /Remove Bounty/ }))
 
     await waitFor(() => {
-      const yank = f.mock.calls.find(([u, o]) => u === '/api/bounties/yank' && o.method === 'POST')
+      const yank = posts().find(([url]) => url === '/api/bounties/yank')
       expect(yank).toBeTruthy()
       expect(JSON.parse(yank[1].body)).toEqual({ removee: 'baddie' })
     })
   })
 
+  it('keeps the outcome on screen if the board then fails to load', async () => {
+    let asked = 0
+    await show({ has_bounty: 1, current_bounty: { outlaw: '[x]', reward: 0 } }, accepted())
+    const answer = global.fetch
+    global.fetch = jest.fn((url, options) => {
+      if (!options?.method && ++asked) return Promise.reject(new Error('offline'))
+      return answer(url, options)
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Just remove it/ }))
+    expect(await screen.findByText(/Could not load this page/)).toBeInTheDocument()
+    expect(asked).toBe(1)
+    expect(screen.getByText(/Bounty office acknowledges/)).toBeInTheDocument()
+  })
+
   it('surfaces an API error', async () => {
-    global.fetch = jest.fn(() => Promise.resolve({ json: async () => ({ success: 0, error: 'You are not yet eligible to post bounties.' }) }))
-    render(<EverythingsMostWanted data={{ ...base }} />)
+    await show({}, jest.fn(async () => ({ json: async () => ({ success: 0, error: 'You are not yet eligible to post bounties.' }) })))
     fireEvent.click(screen.getByRole('button', { name: /Add a Bounty/ }))
     fireEvent.change(screen.getByPlaceholderText(/Enter nodeshell title/), { target: { value: 'X' } })
     fireEvent.click(screen.getByRole('button', { name: /Post Bounty/ }))
@@ -91,10 +75,11 @@ describe('EverythingsMostWanted (API-backed)', () => {
 
 // A member who is neither sheriff nor admin saw a stray "0" above the board (#4873)
 describe('EverythingsMostWanted for an ordinary member', () => {
-  it('shows no stray 0 and no sheriff tools', () => {
-    const { container } = render(<EverythingsMostWanted data={{
-      bounties: [], justice_served: [], can_post: 0, has_bounty: 0, is_sheriff: 0, is_admin: 0,
-    }} />)
+  it('shows no stray 0 and no sheriff tools', async () => {
+    const { container } = await show({ can_post: 0, is_sheriff: 0, is_admin: 0 })
+    const off = await show({ can_post: false, is_sheriff: false, is_admin: false })
+    expect(container.textContent).toBe(off.container.textContent)
+    off.unmount()
     expect(screen.queryByText(/authority to delete/)).toBeNull()
     const strays = [...container.querySelector('.emw').childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim() === '0')
     expect(strays).toEqual([])

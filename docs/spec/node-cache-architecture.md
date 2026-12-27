@@ -452,7 +452,7 @@ sub cleanupVersionTable {
 ### 4. Cache Hit Rate Monitoring (BUILT, differently)
 
 `NodeCache` now tracks per-type `hits`/`misses`/`evictions`/`stale` in `$this->{stats}`
-(`getStats`/`resetStats`), and the `cache_dump` page (`Everything::Page::cache_dump`) shows them along
+(`getStats`/`resetStats`), and the `cache_dump` page (`Everything::API::cache_dump`) shows them along
 with `NodeBase::cached_stash_stats`. The original proposal was:
 
 ```perl
@@ -490,7 +490,7 @@ sub getCacheStats {
 | `ecore/Everything/NodeBase.pm` | Database layer, calls cache methods |
 | `ecore/Everything/Configuration.pm` | Cache configuration |
 | `app.psgi` | Loads the hydration bundle once per worker |
-| `ecore/Everything/Page/cache_dump.pm` | Cache stats display |
+| `ecore/Everything/API/cache_dump.pm` | Cache stats display |
 | `jobs/job_nodepack_builder.pl` | Builds + uploads the hydration bundle |
 
 ## See Also

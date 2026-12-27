@@ -101,7 +101,7 @@ userstyle=[stylesheet_node_id]
 
 **Selection Interface**:
 - **Settings** (`ecore/Everything/Page/settings.pm`) - theme dropdown; lists all stylesheet nodes except `basesheet`, `print`, `ResponsiveBase`, `Responsive2`
-- **Theme Nirvana** (`ecore/Everything/Page/theme_nirvana.pm`, node `nodepack/superdoc/theme_nirvana.xml`) - popularity listing of stylesheets
+- **Theme Nirvana** (`GET /api/customstyle/popular`, node `nodepack/superdoc/theme_nirvana.xml`) - popularity listing of stylesheets
 - The old **Choose Theme View** (`?displaytype=choosetheme`) no longer exists in the codebase
 
 **Validation Logic** (`ecore/Everything/Node/user.pm`, `sub style`, ~line 311):
@@ -475,7 +475,7 @@ Dev does not run the pipeline; it serves `www/css/` locally (`use_local_assets`)
 - **Link Generation (`<link>` tags)**: `ecore/Everything/HTMLShell.pm` (~117-125)
 - **User Preference**: `ecore/Everything/Node/user.pm` (`sub style`, ~311)
 - **Theme Selection**: `ecore/Everything/Page/settings.pm` (theme list ~150-170)
-- **Theme Nirvana**: `ecore/Everything/Page/theme_nirvana.pm`, `nodepack/superdoc/theme_nirvana.xml`
+- **Theme Nirvana**: `ecore/Everything/API/customstyle.pm`, `nodepack/superdoc/theme_nirvana.xml`
 - **Asset URI**: `ecore/Everything/Application.pm` (`sub asset_uri`, ~7778)
 - *(Retired: `Everything/Delegation/htmlpage.pm` and the choose-theme htmlpage no longer exist)*
 
