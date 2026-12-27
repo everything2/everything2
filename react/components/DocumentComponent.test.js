@@ -4,7 +4,7 @@ import DocumentComponent from './DocumentComponent'
 
 // Mock the eager-loaded components
 jest.mock('./Documents/Writeup', () => {
-  return function MockWriteup({ data, user, e2 }) {
+  return function MockWriteup({ data }) {
     return (
       <div data-testid="writeup-component">
         Writeup: {data.title || 'Untitled'}
@@ -14,7 +14,7 @@ jest.mock('./Documents/Writeup', () => {
 })
 
 jest.mock('./Documents/E2Node', () => {
-  return function MockE2Node({ data, user, e2 }) {
+  return function MockE2Node({ data }) {
     return (
       <div data-testid="e2node-component">
         E2Node: {data.title || 'Untitled'}
@@ -25,19 +25,19 @@ jest.mock('./Documents/E2Node', () => {
 
 // Mock lazy-loaded components - we'll test a few key ones
 jest.mock('./Documents/Settings', () => {
-  return function MockSettings({ data, user, e2 }) {
+  return function MockSettings() {
     return <div data-testid="settings-component">Settings</div>
   }
 })
 
 jest.mock('./Documents/Login', () => {
-  return function MockLogin({ data, user, e2 }) {
+  return function MockLogin() {
     return <div data-testid="login-component">Login</div>
   }
 })
 
 jest.mock('./Documents/WheelOfSurprise', () => {
-  return function MockWheelOfSurprise({ data, user, e2 }) {
+  return function MockWheelOfSurprise() {
     return <div data-testid="wheel-component">Wheel of Surprise</div>
   }
 })

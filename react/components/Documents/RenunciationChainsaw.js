@@ -13,8 +13,7 @@ import { urlParams } from '../../utils/urlParams'
  * The result buckets are held in client state. ?wu_id= (the writeup admin modal's link)
  * fills in that writeup's author and e2node, from GET /api/renunciation.
  */
-const RenunciationChainsaw = ({ user, e2 }) => {
-  const node_id = e2?.node?.node_id ?? window.e2?.node?.node_id
+const RenunciationChainsaw = ({ user }) => {
 
   const [userFrom, setUserFrom] = useState('')
   const [userTo, setUserTo] = useState('')

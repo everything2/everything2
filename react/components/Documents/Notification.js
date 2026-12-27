@@ -20,7 +20,6 @@ const Notification = ({ data, user }) => {
   const { notification, sourceMap } = data
   const isDeveloper = user?.developer || user?.editor
   const {
-    node_id,
     title,
     description,
     hourLimit,

@@ -549,7 +549,7 @@ describe('WriteupDisplay Component', () => {
         parent: { title: 'My Test Node Title' }
       }
 
-      const { container } = render(<WriteupDisplay writeup={writeupWithParent} user={mockUser} />)
+      render(<WriteupDisplay writeup={writeupWithParent} user={mockUser} />)
 
       // Find and click the message button (envelope icon)
       // Title is dynamic: "Message ${author.title}"
@@ -569,7 +569,7 @@ describe('WriteupDisplay Component', () => {
         parent: null
       }
 
-      const { container } = render(<WriteupDisplay writeup={writeupWithoutParent} user={mockUser} />)
+      render(<WriteupDisplay writeup={writeupWithoutParent} user={mockUser} />)
 
       // Find and click the message button
       const messageButton = screen.getByTitle(`Message ${writeupWithoutParent.author.title}`)

@@ -87,33 +87,6 @@ const MessageInbox = ({ data }) => {
   const [messageToDelete, setMessageToDelete] = React.useState(null)
   const [isOutboxDelete, setIsOutboxDelete] = React.useState(false)
 
-  // Build API params based on current filters.
-  // The same `fromUser` state powers both tabs: it's the "other party" in
-  // the message, so it maps to `from_user` on inbox (sender) and `to_user`
-  // on outbox (recipient). `viewingBot` maps to `for_user` on BOTH tabs:
-  // on inbox it's "show that bot's inbox", on outbox it's "show that
-  // bot's sent items" (server uses target_user for both paths).
-  const buildApiParams = React.useCallback((tab, archived, pageNum) => {
-    const params = new URLSearchParams()
-    params.set('limit', pageSize.toString())
-
-    if (tab === 'outbox') {
-      params.set('outbox', '1')
-      if (viewingBot) params.set('for_user', viewingBot.node_id.toString())
-      if (fromUser) params.set('to_user', fromUser.node_id.toString())
-      if (filterUsergroup) params.set('for_usergroup', filterUsergroup.node_id.toString())
-    } else {
-      if (archived) params.set('archive', '1')
-      if (viewingBot) params.set('for_user', viewingBot.node_id.toString())
-      if (filterUsergroup) params.set('for_usergroup', filterUsergroup.node_id.toString())
-      if (fromUser) params.set('from_user', fromUser.node_id.toString())
-    }
-
-    if (pageNum > 0) params.set('offset', (pageNum * pageSize).toString())
-
-    return params.toString()
-  }, [pageSize, viewingBot, filterUsergroup, fromUser])
-
   // Load messages when tab, archive filter, or page changes
   const loadMessages = React.useCallback(async (tab, archived, pageNum, botUser = viewingBot, ugFilter = filterUsergroup, senderFilter = fromUser) => {
     setLoading(true)
@@ -125,9 +98,8 @@ const MessageInbox = ({ data }) => {
 
       if (tab === 'outbox') {
         params.set('outbox', '1')
-        // botUser surfaces the bot's outbox (mirrors the inbox path);
-        // senderFilter doubles as the recipient filter on Sent —
-        // see buildApiParams comment for the rationale.
+        // The same filters serve both tabs: botUser is whose inbox or sent items to show, and
+        // senderFilter is the other party, so here it's the recipient.
         if (botUser) params.set('for_user', botUser.node_id.toString())
         if (senderFilter) params.set('to_user', senderFilter.node_id.toString())
         if (ugFilter) params.set('for_usergroup', ugFilter.node_id.toString())
@@ -220,7 +192,8 @@ const MessageInbox = ({ data }) => {
       loadMessages(defaultTab, false, 0, asked.bot, null, sender)
     }
     open()
-  }, []) // once, for the address the page was opened with
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the address the page was opened with
+  }, [])
 
   // Handle tab change. All three filters persist across tabs now:
   // - fromUser doubles as recipient filter on Sent
@@ -381,18 +354,6 @@ const MessageInbox = ({ data }) => {
     setReplyingTo(message)
     setIsReplyAll(replyAll)
     // If viewing bot inbox, default to replying as that bot
-    if (viewingBot) {
-      setSendAsUser(viewingBot)
-    } else {
-      setSendAsUser(null)
-    }
-    setModalOpen(true)
-  }
-
-  const handleNewMessage = () => {
-    setReplyingTo(null)
-    setIsReplyAll(false)
-    // If viewing bot inbox, default to sending as that bot
     if (viewingBot) {
       setSendAsUser(viewingBot)
     } else {

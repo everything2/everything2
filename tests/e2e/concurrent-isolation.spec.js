@@ -85,7 +85,6 @@ test.describe('Concurrent cross-user isolation', () => {
     // Two e2nodes; by-id + lastnode_id each 303s to its OWN canonical /title/.
     // Fire them concurrently and assert no Location swap (the redirect is built
     // from a per-request CGI clone -- this proves that clone isn't shared state).
-    const ids = { 'good+poetry': null, 'Sense': null }
     // discover ids via title pages
     const poetry = await request.get('/title/good%20poetry')
     const sense = await request.get('/title/Sense%20%26%20Sensibility')

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import PollDisplay from '../Poll/PollDisplay'
 
 /**
@@ -10,7 +10,7 @@ import PollDisplay from '../Poll/PollDisplay'
  * - Pagination
  * - Simple display-only (no voting or admin actions)
  */
-const EverythingPollArchive = ({ data, user }) => {
+const EverythingPollArchive = () => {
   const [polls, setPolls] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -19,11 +19,7 @@ const EverythingPollArchive = ({ data, user }) => {
 
   const limit = 10
 
-  useEffect(() => {
-    fetchPolls()
-  }, [startat])
-
-  const fetchPolls = async () => {
+  const fetchPolls = useCallback(async () => {
     setLoading(true)
     setError(null)
 
@@ -42,7 +38,11 @@ const EverythingPollArchive = ({ data, user }) => {
     }
 
     setLoading(false)
-  }
+  }, [startat])
+
+  useEffect(() => {
+    fetchPolls()
+  }, [fetchPolls])
 
   const handlePrevious = () => {
     if (startat >= limit) {

@@ -16,7 +16,6 @@ import { formatMessageTimestamp } from '../../utils/dateFormat'
 const MobileChatModal = ({
   isOpen,
   onClose,
-  user,
   initialChatter = [],
   otherUsersData = null,
   currentRoom = 0,
@@ -123,7 +122,8 @@ const MobileChatModal = ({
       loadChatter(true)
       loadUsers()
     }
-  }, [isOpen]) // Intentionally minimal deps to avoid re-triggering
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening: both loaders change as they load
+  }, [isOpen])
 
   // New messages every 30 seconds; after a failed load, not until Retry works
   usePolling(() => loadChatter(false), 30000, { enabled: isOpen && !chatterError })

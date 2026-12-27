@@ -48,7 +48,6 @@ const Draft = ({ data }) => {
   // Use currentDoctext if set (after editing), otherwise use original
   const displayDoctext = currentDoctext !== null ? currentDoctext : draft.doctext
 
-  const isGuest = !user || user.is_guest
   const isAuthor = draft.is_author
   const canEdit = draft.can_edit
   // The API sends these as 0/1; a bare 0 would be printed by `{flag && ...}`

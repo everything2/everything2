@@ -69,6 +69,7 @@ export const useOtherUsersPolling = (pollIntervalMs = 120000, initialData = null
     if (!initialData) {
       fetchOtherUsers()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once; usePolling does the rest
   }, [])
 
   usePolling(fetchOtherUsers, pollIntervalMs, { isOpen })

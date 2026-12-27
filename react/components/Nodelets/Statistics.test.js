@@ -4,7 +4,7 @@ import Statistics from './Statistics'
 
 // Mock child components
 jest.mock('../NodeletContainer', () => {
-  return function MockNodeletContainer({ title, children, showNodelet, nodeletIsOpen }) {
+  return function MockNodeletContainer({ title, children, nodeletIsOpen }) {
     return (
       <div data-testid="nodelet-container" data-title={title} data-open={nodeletIsOpen}>
         {children}
@@ -14,7 +14,7 @@ jest.mock('../NodeletContainer', () => {
 })
 
 jest.mock('../NodeletSection', () => {
-  return function MockNodeletSection({ nodelet, section, title, display, toggleSection, children }) {
+  return function MockNodeletSection({ nodelet, section, title, display, children }) {
     return (
       <div data-testid="nodelet-section" data-nodelet={nodelet} data-section={section} data-title={title} data-display={display}>
         {children}

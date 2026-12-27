@@ -83,7 +83,7 @@ const RecommendationEngine = ({ data }) => {
   }
 
   const {
-    state, recommendations = [], target_user, pronoun = 'You', maxcools = 10,
+    state, recommendations = [], pronoun = 'You', maxcools = 10,
     num_signal_sampled = 0, num_friends = 0, target_username
   } = result || {}
 

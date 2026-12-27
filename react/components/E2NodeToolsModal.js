@@ -752,7 +752,7 @@ const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting, o
 /**
  * TitleChangePanel - Rename the e2node
  */
-const TitleChangePanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting, onClose }) => {
+const TitleChangePanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) => {
   const [newTitle, setNewTitle] = useState(e2node.title)
 
   const handleSubmit = async (e) => {

@@ -1,5 +1,4 @@
 import React from 'react'
-import LinkNode from '../LinkNode'
 
 /**
  * ShortUrlLookup - Error page for invalid short URLs
@@ -10,7 +9,7 @@ import LinkNode from '../LinkNode'
 const ShortUrlLookup = ({ data }) => {
   if (!data || !data.shortUrlLookup) return null
 
-  const { message, shortString } = data.shortUrlLookup
+  const { message } = data.shortUrlLookup
 
   return (
     <div className="short-url-error">

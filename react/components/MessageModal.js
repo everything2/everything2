@@ -107,7 +107,7 @@ const MessageModal = ({
         }
       }, 100)
     }
-  }, [isOpen, replyTo, initialReplyAll, initialMessage])
+  }, [isOpen, replyTo, initialReplyAll, initialMessage, clearSuggestions])
 
   // Handle recipient input change — defers debounce + fetch to the hook.
   const handleRecipientChange = useCallback((e) => {

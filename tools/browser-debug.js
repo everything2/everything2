@@ -132,13 +132,7 @@ async function screenshot(url = BASE_URL, viewport = 'desktop') {
   return filename;
 }
 
-async function screenshotMobile(url = BASE_URL) {
-  return screenshot(url, 'mobile');
-}
 
-async function screenshotTablet(url = BASE_URL) {
-  return screenshot(url, 'tablet');
-}
 
 async function monitorConsole(url = BASE_URL) {
   const browser = await puppeteer.launch({ headless: true });
@@ -404,7 +398,7 @@ async function extractPageInfo(page) {
 }
 
 async function loginAndScreenshot(username) {
-  const { browser, page, userInfo } = await createAuthenticatedSession(username);
+  const { browser, page } = await createAuthenticatedSession(username);
 
   const filename = `/tmp/e2-logged-in-${username.replace(/\s+/g, '_')}-${Date.now()}.png`;
   await page.screenshot({ path: filename, fullPage: true });
@@ -421,7 +415,7 @@ async function loginAndScreenshot(username) {
 async function fetchAsUser(username, url = BASE_URL) {
   // Normalize URL to use development.everything2.com for cookie compatibility
   const normalizedUrl = normalizeUrlForAuth(url);
-  const { browser, page, userInfo } = await createAuthenticatedSession(username, normalizedUrl);
+  const { browser, page } = await createAuthenticatedSession(username, normalizedUrl);
 
   console.log(`Navigating to ${normalizedUrl}...`);
   await page.goto(normalizedUrl, { waitUntil: 'networkidle0', timeout: 15000 });
@@ -448,7 +442,7 @@ async function screenshotAsUser(username, url = BASE_URL, viewport = 'desktop') 
   // Normalize URL to use development.everything2.com for cookie compatibility
   const normalizedUrl = normalizeUrlForAuth(url);
   // Pass viewport to createAuthenticatedSession so it handles mobile login correctly
-  const { browser, page, userInfo } = await createAuthenticatedSession(username, normalizedUrl, viewport);
+  const { browser, page } = await createAuthenticatedSession(username, normalizedUrl, viewport);
 
   console.log(`Navigating to ${normalizedUrl} (viewport: ${viewport})...`);
   await page.goto(normalizedUrl, { waitUntil: 'networkidle0', timeout: 15000 });
@@ -563,7 +557,7 @@ async function deleteAsUser(username, url) {
 async function httpRequestAsUser(username, url, jsonData, method) {
   // Normalize URL to use development.everything2.com for cookie compatibility
   const normalizedUrl = normalizeUrlForAuth(url);
-  const { browser, page, userInfo } = await createAuthenticatedSession(username, normalizedUrl);
+  const { browser, page } = await createAuthenticatedSession(username, normalizedUrl);
 
   console.log(`${method} request to ${normalizedUrl}...`);
 

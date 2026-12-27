@@ -37,7 +37,6 @@ const CreateCategory = ({ data, user = {} }) => {
   const {
     state,
     usergroups = [],
-    category_type_id,
     guest_user_id
   } = data
 

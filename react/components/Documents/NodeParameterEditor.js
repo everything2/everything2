@@ -9,20 +9,17 @@ import React, { useState } from 'react'
  */
 const NodeParameterEditor = ({ data }) => {
   const {
-    error: initialError,
-    node_id,
+    error,
     no_node,
     message,
-    target_node: initialTargetNode,
+    target_node: targetNode,
     available_params: initialAvailableParams = [],
     current_params: initialCurrentParams = []
   } = data
 
-  const [targetNode, setTargetNode] = useState(initialTargetNode)
   const [availableParams, setAvailableParams] = useState(initialAvailableParams)
   const [currentParams, setCurrentParams] = useState(initialCurrentParams)
   const [newValues, setNewValues] = useState({})
-  const [error, setError] = useState(initialError)
   const [loading, setLoading] = useState({})
   const [statusMessage, setStatusMessage] = useState(null)
 

@@ -1,6 +1,6 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { mockApi, openAt } from '../../test-utils'
+import { render } from '@testing-library/react'
+import { openAt } from '../../test-utils'
 import BuffaloGenerator from './BuffaloGenerator'
 
 afterEach(() => { delete global.fetch; openAt() })

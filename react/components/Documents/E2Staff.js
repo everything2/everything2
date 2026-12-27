@@ -76,7 +76,7 @@ const E2Staff = ({ data }) => {
 
       <p><b>The Content Editor group is currently:</b></p>
       <ol>
-        {editors.map((user, idx) => (
+        {editors.map((user) => (
           <li key={user.node_id}>
             <LinkNode type="user" title={user.title} node_id={user.node_id} />
           </li>
@@ -119,7 +119,7 @@ const E2Staff = ({ data }) => {
 
       <strong>Active:</strong>
       <ol>
-        {gods.map((user, idx) => (
+        {gods.map((user) => (
           <li key={user.node_id}>
             <LinkNode type="user" title={user.title} node_id={user.node_id} />
           </li>
@@ -128,7 +128,7 @@ const E2Staff = ({ data }) => {
 
       <strong>Inactive:</strong>
       <ol>
-        {inactive.map((user, idx) => (
+        {inactive.map((user) => (
           <li key={user.node_id}>
             <LinkNode type="user" title={user.title} node_id={user.node_id} />
           </li>
@@ -176,7 +176,7 @@ const E2Staff = ({ data }) => {
 
       <p><ParseLinks text="[SIGTITLE]" /> user group: <ParseLinks text="[Edit These E2 Titles|Node Titles]" /></p>
       <ul>
-        {sigtitle.map((user, idx) => (
+        {sigtitle.map((user) => (
           <li key={user.node_id}>
             <LinkNode type="user" title={user.title} node_id={user.node_id} />
           </li>
@@ -188,7 +188,7 @@ const E2Staff = ({ data }) => {
       <h2>Chanops</h2>
       <p>People in this group are responsible for maintaining good order in the <ParseLinks text="[Chatterbox]" />. Think of them as the moderators.</p>
       <ul>
-        {chanops.map((user, idx) => (
+        {chanops.map((user) => (
           <li key={user.node_id}>
             <LinkNode type="user" title={user.title} node_id={user.node_id} />
           </li>

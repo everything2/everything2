@@ -4,7 +4,7 @@ import React, { useState } from 'react';
  * SpamCannon - Editor tool for bulk messaging
  * Styles in CSS: .spam-cannon__*
  */
-const SpamCannon = ({ data, e2, user }) => {
+const SpamCannon = ({ data, user }) => {
   const {
     max_recipients = 20
   } = data;

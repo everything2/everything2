@@ -8,7 +8,7 @@ import PollDisplay from '../Poll/PollDisplay'
  * - Shows the current poll with voting or results
  * - Links to Archive, Directory, Creator, and About polls
  */
-const EverythingUserPoll = ({ data, user }) => {
+const EverythingUserPoll = () => {
   const [poll, setPoll] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)

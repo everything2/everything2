@@ -91,7 +91,7 @@ The "Kernel Blue" palette is the design system: `#38495e` primary, `#4060b0` lin
 - `cls-debug.js` — Cumulative Layout Shift analysis.
 - `mobile-audit.js` — static AST audit of React components for mobile issues.
 - `critic.pl` — Perl::Critic wrapper. `CRITIC_FULL=1` for full ruleset, default is bugs-only.
-- `npm run lint` — ESLint (`eslint.config.mjs`), bugs only: React hook order, missing keys, undefined names.
+- `npm run lint` — ESLint (`eslint.config.mjs`), bugs only: React hook order and effect dependencies, missing keys, undefined or unused names.
 
 **Production DB queries (read-only)**: `tools/aws/readonly-query-lambda/` is an AWS Lambda you can invoke for ad-hoc SELECT/SHOW/EXPLAIN against the prod database. Single-statement only, auto-LIMITed, banned-construct-rejected, 25s server-side cap. Invoke pattern:
 ```bash

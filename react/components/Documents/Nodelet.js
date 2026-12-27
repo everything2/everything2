@@ -16,7 +16,6 @@ const Nodelet = ({ data, user }) => {
   const { nodelet, sourceMap } = data
   const isDeveloper = user?.developer || user?.editor
   const {
-    node_id,
     title,
     updateinterval = 0,
     parent_container,

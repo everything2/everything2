@@ -95,7 +95,7 @@ const readInitialFromUrl = () => {
  * A modern, clean interface for discovering content by author.
  * Supports sorting, pagination, and filtering.
  */
-const UserSearch = ({ data, user }) => {
+const UserSearch = ({ user }) => {
   const isMobile = useIsMobile()
   // Seed initial search state from the URL (the Page no longer ships initial* -- #4506).
   const initial = useMemo(() => readInitialFromUrl(), [])

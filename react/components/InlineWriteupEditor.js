@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import EditorModeToggle from './Editor/EditorModeToggle';
 import Modal from './Modal';
@@ -59,8 +59,7 @@ const InlineWriteupEditor = ({
   isEditor = false,
   isMaintenanceNode = false,
   onPublish = () => {},
-  onSave = () => {},
-  onCancel = () => {}
+  onSave = () => {}
 }) => {
   // Parse the e2nodeTitle to extract actual e2node title and writeuptype (if present)
   const parsedTitle = parseDraftTitle(e2nodeTitleProp)
@@ -546,7 +545,6 @@ const InlineWriteupEditor = ({
 
             // Handle both fresh publish and already-published (idempotent) responses
             const writeupId = result.writeup_id;
-            const e2nodeId = result.e2node_id || targetE2nodeId;
 
             onPublish(writeupId);
             // Redirect to the e2node page

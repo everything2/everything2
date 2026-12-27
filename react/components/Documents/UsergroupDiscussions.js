@@ -28,7 +28,7 @@ const paramsFromUrl = () => {
   return { show_ug: params.text('show_ug'), offset: params.text('offset') }
 }
 
-const UsergroupDiscussions = ({ user }) => {
+const UsergroupDiscussions = () => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
 

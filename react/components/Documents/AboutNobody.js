@@ -1,6 +1,38 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 
+const verbs = [
+  'talks about',
+  'broke',
+  'walked',
+  'saw you do',
+  'cares about',
+  'drew on',
+  'can breathe under',
+  'remembers',
+  'cleaned up',
+  'does',
+  'fell on',
+  'thinks badly of',
+  'picks up',
+  'eats'
+]
+
+const dirobjects = [
+  'questions',
+  'you',
+  'the vase',
+  'the dog',
+  'the walls',
+  'water',
+  'last year',
+  'the yard',
+  'Algebra',
+  'the sidewalk',
+  'you',
+  'the slack'
+]
+
 /**
  * AboutNobody - "About Nobody" poem generator
  *
@@ -11,38 +43,6 @@ import LinkNode from '../LinkNode'
  * All data is generated client-side - no server state needed
  */
 const AboutNobody = () => {
-  const verbs = [
-    'talks about',
-    'broke',
-    'walked',
-    'saw you do',
-    'cares about',
-    'drew on',
-    'can breathe under',
-    'remembers',
-    'cleaned up',
-    'does',
-    'fell on',
-    'thinks badly of',
-    'picks up',
-    'eats'
-  ]
-
-  const dirobjects = [
-    'questions',
-    'you',
-    'the vase',
-    'the dog',
-    'the walls',
-    'water',
-    'last year',
-    'the yard',
-    'Algebra',
-    'the sidewalk',
-    'you',
-    'the slack'
-  ]
-
   // Generate 21 random sentences (matching original Mason template)
   const sentences = React.useMemo(() => {
     const result = []

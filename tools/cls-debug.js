@@ -86,7 +86,7 @@ async function analyzeCLS(url, viewport = 'mobile') {
     console.log('Loading page...')
 
     // Navigate and capture at stages
-    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 })
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 })
 
     // Screenshot after DOM ready
     await page.screenshot({ path: path.join(outputDir, '1-dom-ready.png'), fullPage: false })
@@ -131,7 +131,6 @@ async function analyzeCLS(url, viewport = 'mobile') {
       const footer = document.querySelector('footer, .footer, #footer, [class*="footer"]')
 
       // Get elements that might cause shifts
-      const asyncElements = document.querySelectorAll('[data-loading], .loading, [class*="async"]')
       const images = document.querySelectorAll('img:not([width]):not([height])')
       const iframes = document.querySelectorAll('iframe')
       const ads = document.querySelectorAll('[class*="ad"], [id*="ad"], ins.adsbygoogle')

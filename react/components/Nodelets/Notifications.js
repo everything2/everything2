@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react'
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import NodeletContainer from '../NodeletContainer'
 import ParseLinks from '../ParseLinks'
 import { usePolling } from '../../hooks/usePolling'
@@ -51,7 +51,7 @@ const Notifications = (props) => {
   const { notifications, showSettings } = notificationsData || {}
 
   // Ensure notifications is always an array and never display empty array as "0"
-  const notificationList = Array.isArray(notifications) ? notifications : []
+  const notificationList = useMemo(() => (Array.isArray(notifications) ? notifications : []), [notifications])
   const hasNotifications = notificationList.length > 0
   // Convert showSettings to proper boolean to prevent rendering "0"
   const shouldShowSettings = Boolean(showSettings)
@@ -65,7 +65,8 @@ const Notifications = (props) => {
 
   // Handle dismiss button clicks
   useEffect(() => {
-    if (!listRef.current) return
+    const list = listRef.current
+    if (!list) return
 
     const handleDismiss = async (event) => {
       const target = event.target
@@ -105,12 +106,8 @@ const Notifications = (props) => {
       }
     }
 
-    listRef.current.addEventListener('click', handleDismiss)
-    return () => {
-      if (listRef.current) {
-        listRef.current.removeEventListener('click', handleDismiss)
-      }
-    }
+    list.addEventListener('click', handleDismiss)
+    return () => list.removeEventListener('click', handleDismiss)
   }, [notificationList, begin])
 
   if (!notificationsData) {

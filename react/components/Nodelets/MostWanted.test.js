@@ -67,7 +67,7 @@ describe('MostWanted', () => {
     })
 
     test('renders table with correct headers', () => {
-      const { container } = render(<MostWanted bounties={mockBounties} />)
+      render(<MostWanted bounties={mockBounties} />)
       expect(screen.getByText('Requesting Sheriff')).toBeInTheDocument()
       expect(screen.getByText('Outlaw Nodeshell')).toBeInTheDocument()
       expect(screen.getByText('GP Reward (if any)')).toBeInTheDocument()
@@ -96,7 +96,7 @@ describe('MostWanted', () => {
     })
 
     test('renders rewards', () => {
-      const { container } = render(<MostWanted bounties={mockBounties} />)
+      render(<MostWanted bounties={mockBounties} />)
       expect(screen.getByText('50 GP')).toBeInTheDocument()
       expect(screen.getByText('100 GP')).toBeInTheDocument()
     })

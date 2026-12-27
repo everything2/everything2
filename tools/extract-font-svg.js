@@ -29,7 +29,6 @@ async function extractPaths() {
     // Get the path data
     // Render at a reasonable size for mobile (target ~32px height)
     const targetHeight = 32
-    const scale = targetHeight / font.unitsPerEm
 
     // Get path at origin
     const path = glyph.getPath(0, 0, font.unitsPerEm)

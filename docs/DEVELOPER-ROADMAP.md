@@ -76,7 +76,7 @@ These rarely touch the same files as each other or as the queue above.
 ### Wave 3: broad React changes, one at a time
 
 1. ✅ **ESLint with the React hooks rules** (#4611). First, because it guards the rest. `npm run lint` fails
-   devbuild's test phase on errors; 274 warnings (unused names, effect dependencies) are left to work down.
+   devbuild's test phase, now on unused names and effect dependencies too (#5022).
 2. ✅ **One Modal base** (#4584), and no `confirm()`/`alert()` (#4585). Lint rejects new ones of either.
    Also done: all polling goes through `usePolling` (#4587).
 3. **No full reload after an action** (#4586). Mostly done: left are removing a writeup from its admin

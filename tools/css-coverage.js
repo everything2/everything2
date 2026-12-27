@@ -12,7 +12,6 @@
 
 const puppeteer = require('puppeteer')
 const fs = require('fs')
-const path = require('path')
 
 const BASE_URL = process.env.E2_BASE_URL || 'http://localhost:9080'
 
@@ -72,7 +71,6 @@ async function getCSSCoverage(page, url) {
 }
 
 function analyzeCoverage(allCoverage) {
-  const ruleUsage = new Map()
   const fileStats = new Map()
 
   for (const entry of allCoverage) {
@@ -86,7 +84,6 @@ function analyzeCoverage(allCoverage) {
       usedBytes += range.end - range.start
     }
     const totalBytes = text.length
-    const usedPercent = totalBytes > 0 ? (usedBytes / totalBytes * 100).toFixed(1) : 0
 
     // Track per-file stats
     const filename = url.split('/').pop()

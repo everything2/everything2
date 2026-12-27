@@ -18,7 +18,7 @@ test.describe('E2E Test Users', () => {
     { username: 'e2e user space', role: 'User with space', gp: 75 }
   ]
 
-  e2eUsers.forEach(({ username, role, gp }) => {
+  e2eUsers.forEach(({ username, role }) => {
     test(`${username} (${role}) can login`, async ({ page }) => {
       await page.goto('/')
 
@@ -46,8 +46,6 @@ test.describe('E2E Test Users', () => {
       await expect(page.locator('#epicenter')).toContainText('Log Out')
 
       // User's homenode link should be visible in Epicenter
-      // Handle spaces in username for URL encoding
-      const usernameEncoded = username.replace(/ /g, '+')
       await expect(page.locator('#epicenter')).toContainText(username)
     })
   })

@@ -192,8 +192,9 @@ my $count = 0;  # Initialize count to zero
 
 **Linting:** `npm run lint` runs ESLint over `react/`, `tests/`, `tools/` and the config files (`eslint.config.mjs`, #4611). It looks for bugs, not style:
 
-- **Errors** fail devbuild's test phase: a hook called after an early `return`, a list without keys, an undefined name, a duplicate object key, unreachable code.
-- **Warnings** (`exhaustive-deps`, `no-unused-vars`) are a to-do list. Read an `exhaustive-deps` warning before adding what it asks for: an effect that fetches will then fetch again whenever that value changes.
+- Every rule is an error and fails devbuild's test phase: a hook called after an early `return`, a list without keys, an undefined or unused name, a duplicate object key, unreachable code, an effect that leaves out something it uses.
+- Read an `exhaustive-deps` error before adding what it asks for: an effect that fetches will then fetch again whenever that value changes. Move constants out of the component, and wrap a function the effect calls in `useCallback`. When an effect is meant to run at one moment only, say why: `// eslint-disable-next-line react-hooks/exhaustive-deps -- once; usePolling does the rest`. A disable that's no longer needed is an error too.
+- Start a parameter's name with `_` when it has to be there but isn't used.
 
 When a component needs its data before it can call its hooks, don't return early above them. Split it, so the outer component decides and the inner one has the hooks (`Usergroup.js`, `WriteupDisplay.js`).
 

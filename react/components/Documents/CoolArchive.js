@@ -165,7 +165,7 @@ const UserSearchField = ({ id, name, value, onChange, onSubmit, placeholder }) =
  * - Paginated results with infinite scroll support
  * - Modern Kernel Blue UI with responsive design
  */
-const CoolArchive = ({ data, user }) => {
+const CoolArchive = () => {
   const isMobile = useIsMobile()
 
   // Pre-fill with foruser parameter from URL (e.g., from homenode links)
@@ -203,7 +203,7 @@ const CoolArchive = ({ data, user }) => {
 
   // Fetch writeups
   // newOffset parameter is used for pagination to avoid stale closure issues
-  const fetchWriteups = useCallback(async (reset = false, newOffset = null) => {
+  const fetchWriteups = useCallback(async (reset, newOffset = 0) => {
     // Don't fetch if sort requires user but none provided
     if (sortNeedsUser(sortBy) && !searchUsername) {
       if (reset) {
@@ -217,7 +217,7 @@ const CoolArchive = ({ data, user }) => {
     setError(null)
 
     try {
-      const currentOffset = reset ? 0 : (newOffset !== null ? newOffset : offset)
+      const currentOffset = reset ? 0 : newOffset
       const params = new URLSearchParams({
         orderby: sortBy,
         useraction: userAction,
@@ -248,12 +248,12 @@ const CoolArchive = ({ data, user }) => {
     }
 
     setLoading(false)
-  }, [sortBy, userAction, searchUsername, offset])
+  }, [sortBy, userAction, searchUsername])
 
   // Initial load and reset on filter change
   useEffect(() => {
     fetchWriteups(true)
-  }, [sortBy, userAction, searchUsername])
+  }, [fetchWriteups])
 
   // Handle search submit
   const handleSearch = (e) => {

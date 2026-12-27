@@ -154,7 +154,6 @@ function printResults(results) {
 
   console.log('\n--- Issues by Type ---')
   for (const [type, count] of Object.entries(results.issuesByType)) {
-    const issue = ISSUES[type]
     console.log(`  ${type}: ${count} files`)
   }
 
@@ -212,21 +211,6 @@ function printJson(results) {
 }
 
 // Extract component type to URL mapping (for screenshot capability)
-function getTestUrls() {
-  // Map of component types to test URLs
-  return {
-    'cool_archive': '/title/Cool%20Archive',
-    'page_of_cool': '/title/Page%20of%20Cool',
-    'guest_front_page': '/',
-    'editor_endorsements': '/title/Editor%20Endorsements',
-    'everything_statistics': '/title/Everything%20Statistics',
-    'voting_experience_system': '/title/voting%2Fexperience%20system',
-    'e2_sperm_counter': '/title/E2%20Sperm%20Counter',
-    'new_writeups': '/title/New%20Writeups',
-    'settings': '/title/User%20Settings',
-    'message_inbox': '/title/Message%20Inbox'
-  }
-}
 
 // Print list of files that need H1 removal (most actionable)
 function printH1List(results) {

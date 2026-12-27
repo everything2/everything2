@@ -40,6 +40,7 @@ const Categories = (props) => {
     if (isModalOpen && availableCategories === null && !isLoading) {
       loadAvailableCategories()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening: after a failed load it would try again forever
   }, [isModalOpen])
 
   const loadAvailableCategories = async () => {
@@ -73,7 +74,7 @@ const Categories = (props) => {
     }
   }
 
-  const handleAddToCategory = async (categoryId, categoryTitle) => {
+  const handleAddToCategory = async (categoryId) => {
     if (!currentNodeId) return
 
     setAddingTo(categoryId)

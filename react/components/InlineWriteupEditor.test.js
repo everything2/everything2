@@ -13,7 +13,7 @@ const mockEditor = {
 
 jest.mock('@tiptap/react', () => ({
   useEditor: jest.fn(() => mockEditor),
-  EditorContent: ({ editor }) => (
+  EditorContent: () => (
     <div data-testid="editor-content">Editor Content</div>
   )
 }))
@@ -46,7 +46,7 @@ jest.mock('./Editor/RawBracketExtension', () => ({
 
 // Mock MenuBar
 jest.mock('./Editor/MenuBar', () => {
-  return function MockMenuBar({ editor }) {
+  return function MockMenuBar() {
     return <div data-testid="menu-bar">Menu Bar</div>
   }
 })

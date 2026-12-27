@@ -118,9 +118,9 @@ export const E2Link = Node.create({
             return true;
           },
 
-          handleClick(view, pos, event) {
+          handleClick(view, pos) {
             // Handle clicks on E2 links in editor (could open edit dialog)
-            const { schema, doc } = view.state;
+            const { doc } = view.state;
             const node = doc.nodeAt(pos);
 
             if (node?.type.name === 'e2link') {

@@ -11,7 +11,7 @@ jest.mock('@tiptap/react', () => ({
     },
     getHTML: jest.fn(() => '<p>Test content</p>'),
   })),
-  EditorContent: ({ editor }) => (
+  EditorContent: () => (
     <div className="e2-editor-content" data-testid="editor-content">
       Mock Editor Content
     </div>
@@ -20,7 +20,7 @@ jest.mock('@tiptap/react', () => ({
 
 // Mock the MenuBar component
 jest.mock('../Editor/MenuBar', () => {
-  return function MockMenuBar({ editor }) {
+  return function MockMenuBar() {
     return <div data-testid="menu-bar">Mock Menu Bar</div>
   }
 })

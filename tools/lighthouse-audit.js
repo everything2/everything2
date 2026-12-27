@@ -15,8 +15,7 @@
  * Requires: npm install lighthouse puppeteer (if not already installed)
  */
 
-const { execSync, spawn } = require('child_process')
-const path = require('path')
+const { execSync } = require('child_process')
 const fs = require('fs')
 
 // Top pages from Search Console data

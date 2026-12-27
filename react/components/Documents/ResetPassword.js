@@ -4,7 +4,7 @@ import React, { useState, useCallback } from 'react'
  * ResetPassword - Password reset form
  * Styles in CSS: .reset-password__*
  */
-const ResetPassword = ({ data }) => {
+const ResetPassword = () => {
   const [who, setWho] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirm, setPasswordConfirm] = useState('')

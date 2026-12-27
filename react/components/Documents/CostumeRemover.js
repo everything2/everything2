@@ -4,7 +4,7 @@ import React, { useState, useCallback } from 'react'
  * CostumeRemover - Admin tool to remove user costumes
  * Styles in CSS: .costume-remover__*
  */
-const CostumeRemover = ({ data }) => {
+const CostumeRemover = () => {
   const [usernames, setUsernames] = useState(['', '', '', '', ''])
   const [processing, setProcessing] = useState(false)
   const [results, setResults] = useState([])

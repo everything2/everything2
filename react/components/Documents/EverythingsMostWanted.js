@@ -61,7 +61,6 @@ const EverythingsMostWanted = ({ data }) => {
   const [removee, setRemovee] = useState('')
 
   const {
-    min_level,
     is_sheriff,
     is_admin,
     bounty_limit,

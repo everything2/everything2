@@ -23,7 +23,6 @@ const IronNoderProgress = ({ data }) => {
     group_title,
     participants = [],
     stats = {},
-    is_participant,
     is_historical,
     writeup_goal = 30,
     max_daylogs = 5,

@@ -23,7 +23,7 @@ import Modal from './Modal'
  *   <AddToWeblogButton nodeId={123} nodeTitle="Some Title" nodeType="writeup" user={userData} />
  */
 
-const AddToWeblogModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose }) => {
+const AddToWeblogModal = ({ nodeId, nodeTitle, user, isOpen, onClose }) => {
   const [selectedGroup, setSelectedGroup] = useState('')
   const [isPosting, setIsPosting] = useState(false)
   // null until the first fetch answers, so "no usergroups" only shows when that's the answer (#4690)

@@ -72,7 +72,6 @@ describe('E2 editor paste handling (real schema)', () => {
     editor = makeEditor()
     const probed = []
     let landed = 0
-    let rejected = 0
     for (const [name, type] of Object.entries(editor.schema.nodes)) {
       const attrNames = Object.keys(type.spec.attrs || {})
       if (!attrNames.length || type.hasRequiredAttrs() || name === 'doc' || name === 'text') continue
@@ -86,7 +85,6 @@ describe('E2 editor paste handling (real schema)', () => {
           // ProseMirror rejecting an invalid context by throwing is an acceptable outcome, but a
           // harness error (missing DOM API etc.) must not be mistaken for that.
           if (e instanceof ReferenceError) throw e
-          rejected += 1
         }
         if (/pasted/.test(editor.getHTML())) landed += 1
         expect({ node: name, payload, dom: executableBits(editor.view.dom) }).toEqual({ node: name, payload, dom: [] })

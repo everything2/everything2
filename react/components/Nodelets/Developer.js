@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import React from 'react'
 import Modal from 'react-modal'
 import NodeletSection from '../NodeletSection'
-import { FaGithubSquare,FaUsers,FaCodeBranch,FaRegFile,FaRegFileCode,FaCubes,FaMicrochip,FaInfoCircle,FaCode } from "react-icons/fa"
+import { FaGithubSquare,FaUsers,FaCodeBranch,FaRegFile,FaCubes,FaMicrochip,FaInfoCircle,FaCode } from "react-icons/fa"
 import LinkNode from '../LinkNode'
 import TimeDistance from '../TimeDistance'
 import NodeletContainer from '../NodeletContainer'
@@ -25,9 +25,8 @@ const Developer = (props) => {
     setIsOpen(false)
   }
 
-  const getDevVars = async () => {
+  const getDevVars = () => {
     let apiEndpoint = location.protocol + '//' + location.host + '/api/developervars'
-    let currentVars = {}
     fetch (apiEndpoint, {method: "get", credentials: "same-origin", mode: "same-origin"})
       .then(resp => {
         if(resp.status === 200) {
@@ -38,7 +37,6 @@ const Developer = (props) => {
       })
       .then(dataReceived => {
         setDevVars(dataReceived)
-        currentVars = dataReceived
       })
       .catch(err => {
         if(err === "e2error") return
@@ -47,13 +45,9 @@ const Developer = (props) => {
           request_url: '/api/developervars'
         }, err.stack)
       })
-    return currentVars
   }
 
-  const afterOpenModal = async () => {
-    const currentVars = await getDevVars()
-  }
-
+  const afterOpenModal = getDevVars
 
   return <NodeletContainer id={props.id}
       title="Everything Developer" nodeletIsOpen={props.nodeletIsOpen} showNodelet={props.showNodelet} >

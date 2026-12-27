@@ -28,9 +28,7 @@
  */
 
 const puppeteer = require('puppeteer')
-const path = require('path')
 
-const BASE_URL = process.env.E2_URL || 'http://development.everything2.com:9080'
 const DEV_URL = 'http://development.everything2.com:9080'
 
 const MOBILE_VIEWPORT = { width: 375, height: 812, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
@@ -150,7 +148,7 @@ async function loginUser(browser, username) {
 
 // ─── Core Analysis ─────────────────────────────────────────────────────────
 
-async function analyzePage(page, url, options = {}) {
+async function analyzePage(page, url) {
   const fullUrl = url.startsWith('http') ? normalizeUrl(url) : `${DEV_URL}${url}`
 
   await page.goto(fullUrl, { waitUntil: 'networkidle0', timeout: 30000 })

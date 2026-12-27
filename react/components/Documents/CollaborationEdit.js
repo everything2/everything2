@@ -42,7 +42,6 @@ const CollaborationEditForm = ({ data }) => {
   const {
     collaboration,
     members: initialMembers,
-    lockedby,
     can_manage_members,
     user
   } = data

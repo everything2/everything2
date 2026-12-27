@@ -68,9 +68,8 @@ describe('RandomText', () => {
     // Get new quote text
     const newText = container.querySelector('[data-parsed]').textContent
 
-    // Text should have changed (assuming different quotes at indices 0 and last)
-    // Since we control Math.random, first render gets index 0, second gets last index
-    expect(Math.random).toHaveBeenCalled()
+    // Math.random gave the first items, then the last ones
+    expect(newText).not.toBe(initialText)
 
     // Restore original Math.random
     Math.random = originalRandom

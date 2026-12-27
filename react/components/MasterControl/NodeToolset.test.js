@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import NodeToolset from './NodeToolset'
 
 // NodeToolset is the admin node action panel. It drives four fetch paths, all

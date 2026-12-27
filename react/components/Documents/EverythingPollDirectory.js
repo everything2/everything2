@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import Modal from 'react-modal'
 import { FaExclamationTriangle, FaTrashAlt } from 'react-icons/fa'
 import PollDisplay from '../Poll/PollDisplay'
@@ -26,18 +26,13 @@ const EverythingPollDirectory = ({ user }) => {
   const [settingCurrent, setSettingCurrent] = useState(null)
   const [pollToMakeCurrent, setPollToMakeCurrent] = useState(null)
   const [setCurrentError, setSetCurrentError] = useState(null) // { pollId, text }
-  const [deletingVote, setDeletingVote] = useState(null)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
   const [pollToDelete, setPollToDelete] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
   const limit = 8
 
-  useEffect(() => {
-    fetchPolls()
-  }, [startat, showOldPolls])
-
-  const fetchPolls = async () => {
+  const fetchPolls = useCallback(async () => {
     setLoading(true)
     setError(null)
 
@@ -57,7 +52,11 @@ const EverythingPollDirectory = ({ user }) => {
     }
 
     setLoading(false)
-  }
+  }, [startat, showOldPolls])
+
+  useEffect(() => {
+    fetchPolls()
+  }, [fetchPolls])
 
   const handleSetCurrent = async (pollId) => {
     setSettingCurrent(pollId)
@@ -122,7 +121,6 @@ const EverythingPollDirectory = ({ user }) => {
   }
 
   const handleDeleteVote = async (pollId, userId) => {
-    setDeletingVote(pollId)
     setError(null)
 
     try {
@@ -158,8 +156,6 @@ const EverythingPollDirectory = ({ user }) => {
     } catch (err) {
       setError('Network error: ' + err.message)
     }
-
-    setDeletingVote(null)
   }
 
   const openDeleteModal = (poll) => {

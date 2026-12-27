@@ -36,7 +36,7 @@ jest.mock('@dnd-kit/core', () => ({
 }))
 
 jest.mock('@dnd-kit/sortable', () => ({
-  arrayMove: jest.fn((arr, from, to) => arr),
+  arrayMove: jest.fn((arr) => arr),
   SortableContext: ({ children }) => <div data-testid="sortable-context">{children}</div>,
   sortableKeyboardCoordinates: jest.fn(),
   useSortable: jest.fn(() => ({

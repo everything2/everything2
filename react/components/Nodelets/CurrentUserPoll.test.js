@@ -16,7 +16,7 @@ jest.mock('../NodeletContainer', () => {
 })
 
 jest.mock('../LinkNode', () => {
-  return function LinkNode({ id, title, type, display }) {
+  return function LinkNode({ id, title, display }) {
     const displayText = display || title || `Node ${id}`
     return <a data-testid="link-node">{displayText}</a>
   }

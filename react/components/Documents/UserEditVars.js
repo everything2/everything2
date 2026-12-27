@@ -11,7 +11,7 @@ import ConfirmActionModal from '../ConfirmActionModal'
  * stored in a user's vars field.
  */
 export default function UserEditVars({ data }) {
-  const { target_user, vars: initialVars, viewer } = data
+  const { target_user, vars: initialVars } = data
   const [vars, setVars] = useState(initialVars || [])
   const [newKey, setNewKey] = useState('')
   const [newValue, setNewValue] = useState('')

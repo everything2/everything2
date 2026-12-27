@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import UsergroupEditor from './UsergroupEditor'
 import { answerDialog } from '../test-utils'
 
@@ -204,7 +204,7 @@ describe('UsergroupEditor', () => {
 
   describe('add member', () => {
     it('calls adduser API when clicking search result', async () => {
-      fetch.mockImplementation((url, options) => {
+      fetch.mockImplementation((url) => {
         if (url.includes('/api/node_search')) {
           return Promise.resolve({
             json: () => Promise.resolve({

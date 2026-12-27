@@ -1,7 +1,6 @@
 import React from 'react'
 import LinkNode from './LinkNode'
 import EditorHideWriteup from './EditorHideWriteup'
-import { FaEye, FaEyeSlash } from 'react-icons/fa'
 import { IconContext } from 'react-icons'
 
 /**

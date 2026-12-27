@@ -46,7 +46,7 @@ const IconPlaceholder = () => (
   <span className="signup__icon-container"></span>
 )
 
-const SignUp = ({ data, user, e2 }) => {
+const SignUp = ({ data, user }) => {
   const isMobile = useIsMobile()
   const {
     username: initialUsername = '',

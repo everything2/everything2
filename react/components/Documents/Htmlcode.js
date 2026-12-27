@@ -14,7 +14,6 @@ const Htmlcode = ({ data, user }) => {
   const { htmlcode, sourceMap } = data
   const isDeveloper = user?.developer || user?.editor
   const {
-    node_id,
     title,
     code_preview
   } = htmlcode

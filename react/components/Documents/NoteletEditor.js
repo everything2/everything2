@@ -22,7 +22,7 @@ const stripScriptTags = (text) => {
  * Castrator comments out all JS; the editor saves the raw source (per-level display cap).
  * Both actions POST to /api/notelet (#4479, Refs #4298) — the page itself is pure-render.
  */
-const NoteletEditor = ({ data, e2 }) => {
+const NoteletEditor = ({ data }) => {
   const {
     notelet_raw: initialNoteletRaw = '',
     notelet_screened: initialScreened = '',

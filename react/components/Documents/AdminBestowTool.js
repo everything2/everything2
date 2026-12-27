@@ -121,7 +121,6 @@ const AdminBestowTool = ({ data, user }) => {
   const config = toolConfig || data
 
   const {
-    title,
     description,
     permission_error,
     resource_name,

@@ -31,6 +31,7 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
     if (initialChatter && initialChatter.length > 0) {
       lastTimestamp.current = initialChatter[0].timestamp
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only what the page came with
   }, [])
 
   const fetchChatter = async (isInitial = false) => {
@@ -115,6 +116,7 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
     if (!initialChatter) {
       fetchChatter(true)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once; usePolling does the rest
   }, [])
 
   usePolling(() => fetchChatter(false), activeIntervalMs, { idleEveryMs: idleIntervalMs, isOpen: nodeletIsOpen })
@@ -131,6 +133,7 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
       fetchChatter(true)
     }
     previousRoom.current = currentRoom
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a room change; fetchChatter reads refs, so any render's copy will do
   }, [currentRoom])
 
   return { chatter, loading, error, refresh }

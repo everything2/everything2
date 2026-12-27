@@ -32,7 +32,6 @@ describe('Draft - Mark Reviewed button', () => {
 
   const editorUser = { node_id: 200, is_editor: true, is_admin: false }
   const plainUser  = { node_id: 200, is_editor: false, is_admin: false }
-  const authorViewer = { node_id: 100, is_editor: false, is_admin: false }
 
   beforeEach(() => {
     jest.clearAllMocks()

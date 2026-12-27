@@ -7,7 +7,7 @@ import { InContentAd } from '../Layout/GoogleAds';
 const AD_INTERVAL = 4;
 
 const Findings = ({ data, user }) => {
-  const { no_search_term, message, search_term, search_was_node_id, findings = [], lastnode_id, has_excerpts } = data;
+  const { no_search_term, message, search_term, search_was_node_id, findings = [], lastnode_id } = data;
   const isGuest = !!user?.guest;
 
   const [searchValue, setSearchValue] = useState(search_term || '');

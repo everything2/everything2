@@ -1,5 +1,6 @@
 // Lint for bugs, not style (#4611). Run it with `npm run lint`; devbuild's test phase runs it too.
-// Errors fail the build. Warnings are a to-do list: fix one when you're in the file anyway.
+// Every rule is an error, and errors fail the build. An effect that leaves out a dependency on
+// purpose says why: // eslint-disable-next-line react-hooks/exhaustive-deps -- <reason>
 import babelParser from '@babel/eslint-parser'
 import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
@@ -9,7 +10,7 @@ const rules = {
   'no-undef': 'error',
   'no-dupe-keys': 'error',
   'no-unreachable': 'error',
-  'no-unused-vars': ['warn', { argsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true }],
+  'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true }],
 }
 
 // An overlay or dialog role on a plain element
@@ -21,6 +22,7 @@ const handMadeDialogs = [
 ]
 
 export default [
+  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   {
     files: ['react/**/*.js'],
     languageOptions: {
@@ -46,7 +48,7 @@ export default [
       // Only the two classic hooks rules: the plugin's newer ones are for the React compiler,
       // which the site doesn't use
       'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/exhaustive-deps': 'error',
       'react/jsx-key': 'error',
       // The site's build needs React in scope for JSX; Jest's doesn't, so its tests can't tell
       'react/react-in-jsx-scope': 'error',

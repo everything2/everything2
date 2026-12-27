@@ -7,7 +7,7 @@ import { MAX_EMAIL_LENGTH } from '../utils/emailRules'
  *
  * Features:
  * - Username availability checking via API
- * - Real-time password/email confirmation matching with checkmarks
+ * - Real-time password confirmation matching with checkmarks
  * - reCAPTCHA v3 integration (production only)
  * - API-based form submission (no page reload)
  * - Inline error display with specific messages
@@ -17,7 +17,6 @@ import { MAX_EMAIL_LENGTH } from '../utils/emailRules'
  * @param {string} recaptchaKey - reCAPTCHA v3 public key
  * @param {function} onSuccess - Called with { username, linkValid } on successful signup
  * @param {boolean} compact - Use compact layout for modal embedding
- * @param {boolean} showConfirmEmail - Whether to show email confirmation field (default: false for compact)
  */
 
 // Validation status icons
@@ -50,7 +49,6 @@ const SignUpForm = ({
   recaptchaKey = '',
   onSuccess,
   compact = false,
-  showConfirmEmail = true,
   initialUsername = '',
   initialEmail = ''
 }) => {
@@ -59,7 +57,6 @@ const SignUpForm = ({
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [email, setEmail] = useState(initialEmail)
-  const [confirmEmail, setConfirmEmail] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [recaptchaReady, setRecaptchaReady] = useState(!useRecaptcha)
   const [recaptchaBlocked, setRecaptchaBlocked] = useState(false) // often an ad blocker
@@ -176,8 +173,6 @@ const SignUpForm = ({
   // Computed validation states
   const passwordsMatch = password && confirmPassword && password === confirmPassword
   const passwordsMismatch = password && confirmPassword && password !== confirmPassword
-  const emailsMatch = showConfirmEmail ? (email && confirmEmail && email === confirmEmail) : !!email
-  const emailsMismatch = showConfirmEmail && email && confirmEmail && email !== confirmEmail
 
   // Check if form is valid
   const isFormValid = () => {
@@ -185,7 +180,6 @@ const SignUpForm = ({
     if (!username || !['available', 'unchecked'].includes(usernameStatus)) return false
     if (!password || !passwordsMatch) return false
     if (!email) return false
-    if (showConfirmEmail && !emailsMatch) return false
     return true
   }
 
@@ -216,14 +210,6 @@ const SignUpForm = ({
       newErrors.email = 'Email is required'
     } else if (!emailPattern.test(email)) {
       newErrors.email = 'Email does not appear to be valid'
-    }
-
-    if (showConfirmEmail) {
-      if (!confirmEmail) {
-        newErrors.confirmEmail = 'Please confirm your email'
-      } else if (email !== confirmEmail) {
-        newErrors.confirmEmail = 'Email addresses do not match'
-      }
     }
 
     setErrors(newErrors)
