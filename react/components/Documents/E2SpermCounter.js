@@ -1,19 +1,22 @@
 import React from 'react';
+import { usePageData } from '../../hooks/usePageData';
 
-export default function E2SpermCounter({ data }) {
-  const { total_sperm, online_sperm } = data;
+export default function E2SpermCounter() {
+  const { data, error } = usePageData('/api/e2_sperm_counter');
+  if (error) return <div className="sperm-counter"><p>{error}</p></div>;
+  if (!data) return <div className="sperm-counter"><p>Loading...</p></div>;
 
   return (
     <div className="sperm-counter">
       <p>E2 Users world wide have</p>
       <p className="sperm-counter__number">
-        {total_sperm}
+        {data.total_sperm.toLocaleString('en-US')}
       </p>
       <p>sperm swimming around.</p>
 
       <p className="sperm-counter__online-intro">Currently online there are</p>
       <p className="sperm-counter__number">
-        {online_sperm}
+        {data.online_sperm.toLocaleString('en-US')}
       </p>
       <p>being wasted now, as you node.</p>
     </div>

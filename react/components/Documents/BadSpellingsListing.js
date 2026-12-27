@@ -1,34 +1,18 @@
 import React from 'react';
-
-const STATE_COPY = {
-  no_setting: 'Error: unable to get spelling setting.',
-  no_spellings: 'Error: unable to get spelling information.'
-};
+import { usePageData } from '../../hooks/usePageData';
 
 /**
  * BadSpellingsListing - Common bad spellings reference
  * Styles in CSS: .bad-spellings-listing__*
  */
-const BadSpellingsListing = ({ data, user }) => {
-  const {
-    spellings = [],
-    shown_count,
-    total_count,
-    user_has_disabled = false,
-    setting_node_id,
-    state
-  } = data;
+const BadSpellingsListing = ({ user }) => {
+  const { data, error } = usePageData('/api/bad_spellings_listing');
+  if (error) return <div className="bad-spellings-listing"><p className="bad-spellings-listing__error">{error}</p></div>;
+  if (!data) return <div className="bad-spellings-listing"><p>Loading...</p></div>;
 
+  const { spellings, shown_count, total_count, user_has_disabled, setting_node_id } = data;
   const isAdmin = !!user?.admin;
   const isEditor = !!user?.editor;
-
-  if (state) {
-    return (
-      <div className="bad-spellings-listing">
-        <p className="bad-spellings-listing__error">{STATE_COPY[state]}</p>
-      </div>
-    );
-  }
 
   return (
     <div className="bad-spellings-listing">

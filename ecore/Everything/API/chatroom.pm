@@ -13,6 +13,7 @@ sub routes
     'create_room' => 'create_room',
     'may_create_room' => 'may_create_room',
     'lock_room' => 'lock_room',
+    'rooms' => 'list_rooms',
     '/' => 'get_other_users',
   }
 }
@@ -24,6 +25,25 @@ sub get_other_users {
   my $otherUsersData = $self->APP->buildOtherUsersData($USER);
 
   return [$self->HTTP_OK, $otherUsersData];
+}
+
+# Every room, by name. Public.
+sub list_rooms {
+  my ($self, $REQUEST) = @_;
+
+  my $room_type = $self->DB->getNode('room', 'nodetype')
+    or return [$self->HTTP_OK, { success => 0, error => 'Room nodetype not found' }];
+
+  my $rooms = $self->DB->{dbh}->selectall_arrayref(
+    'SELECT node_id, title FROM node WHERE type_nodetype = ?', { Slice => {} }, $room_type->{node_id});
+
+  return [$self->HTTP_OK, {
+    success => 1,
+    rooms => [
+      map { { node_id => int($_->{node_id}), title => $_->{title} } }
+      sort { lc($a->{title}) cmp lc($b->{title}) } @$rooms
+    ],
+  }];
 }
 
 sub change_room {

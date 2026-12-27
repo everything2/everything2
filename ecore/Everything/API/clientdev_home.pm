@@ -7,7 +7,7 @@ extends 'Everything::API';
 
 =head1 NAME
 
-Everything::API::clientdev_home - the clientdev group's weblog
+Everything::API::clientdev_home - the registered clients and the clientdev group's weblog
 
 =head1 DESCRIPTION
 
@@ -16,11 +16,28 @@ Everything::API::clientdev_home - the clientdev group's weblog
 For members of the clientdev usergroup, and admins. Five entries at a time, newest first, ending at
 the C<nextweblog>th. Everyone else is refused; their page shows no weblog.
 
+  GET /api/clientdev_home/clients
+
+Public. The registered clients by title, and the N-Wing group (C<nwing>, null when there isn't one).
+
 =cut
 
 my $INTERVAL = 5;
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { "/" => "list", "clients" => "clients" }; }
+
+sub clients {
+    my ($self, $REQUEST) = @_;
+    my $DB = $self->DB;
+
+    my $nwing = $DB->getNode('N-Wing', 'usergroup');
+    return [$self->HTTP_OK, {
+        success => 1,
+        clients => [ map { { node_id => int($_->{node_id}), title => $_->{title}, version => $_->{version} || '' } }
+            $DB->getNodeWhere({}, 'e2client', 'title') ],
+        nwing   => $nwing ? { node_id => int($nwing->{node_id}), title => $nwing->{title} } : undef,
+    }];
+}
 
 sub list {
     my ($self, $REQUEST) = @_;

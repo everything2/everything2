@@ -71,14 +71,8 @@ SKIP: {
 
 # --- pages with data: these keys and no others ---------------------------------------
 for my $row (
-    ['available_rooms',              'guest',  'rooms'],
-    ['bad_spellings_listing',        'guest',  'setting_node_id shown_count spellings total_count user_has_disabled'],
-    ['cache_dump',                   'admin',  'cache_size group_cache group_cache_size max_size memoize_cache nodes num_permanent perf_stats process_id stash_cache type_stats'],
     ['e2_gift_shop',                 'member', 'giftShop'],
-    ['everything_finger',            'member', 'total users'],
-    ['iron_noder_progress',          'member', 'is_historical is_iron_leader is_participant max_daylogs participants stats writeup_goal year'],
     ['sql_prompt',                   'admin',  'formatStyle node_id'],
-    ['theme_nirvana',                'guest',  'current_style has_custom_style stylesheets'],
 ) {
     my ($page, $role, $keys) = @$row;
     my $data = page($page, $role);
@@ -100,41 +94,9 @@ sub says {
     is_deeply(page($page, $role), { type => $page, %$state }, "$page: " . join(', ', map { "$_ $state->{$_}" } sort keys %$state));
     return;
 }
-says('cache_dump',         'editor', { state => 'admin_only' });
 says('sql_prompt',         'editor', { state => 'unauthorized' });
 says('create_category',    'member', { state => 'needs_level' });
 says('blind_voting_booth', 'member', { state => 'no_votes_left' });
-
-# ...including what only a broken database brings out: hide what the page depends on
-sub page_without {
-    my ($hidden, @page) = @_;
-    no warnings 'redefine';
-    my $getNode = \&Everything::NodeBase::getNode;
-    local *Everything::NodeBase::getNode = sub { return if $hidden->(@_[1, 2]); goto &$getNode; };
-    return page(@page);
-}
-for my $row (
-    ['available_rooms',       'guest',  'room',                'no_room_type'],
-    ['bad_spellings_listing', 'guest',  'bad spellings en-US', 'no_setting'],
-) {
-    my ($page, $role, $title, $state) = @$row;
-    is_deeply(page_without(sub { ($_[0] // '') eq $title }, $page, $role), { type => $page, state => $state }, "$page without '$title': $state");
-}
-is_deeply(page_without(sub { ($_[1] // '') eq 'e2node' }, 'everything_i_ching', 'guest'), { type => 'everything_i_ching', state => 'no_writeups' },
-    'everything_i_ching without its hexagrams: no_writeups');
-{
-    my $data = page_without(sub { ($_[0] // '') eq 'ironnoders' }, 'iron_noder_progress', 'member');
-    is(keys_of($data), 'is_historical state year', 'iron_noder_progress without its usergroup');
-    is($data->{state}, 'no_group', '  says no_group');
-}
-
-# --- the flags and counts that used to arrive as symbols -------------------------------
-{
-    my @flags = map { @{ $_->{flags} } } @{ page('everything_finger', 'editor')->{users} };
-    is(scalar(grep { exists $_->{label} } @flags), 0, "everything_finger names the flags, it doesn't draw them");
-    my ($default) = @{ page('theme_nirvana', 'guest')->{stylesheets} };
-    ok($default->{is_default} && !exists $default->{user_count}, 'theme_nirvana marks the default stylesheet');
-}
 
 # --- the username form answers in codes ------------------------------------------------
 {

@@ -1,33 +1,20 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { showPage } from '../../test-utils'
 import IronNoderProgress from './IronNoderProgress'
-import fixture from '../../__fixtures__/pagestate/iron_noder_progress.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('IronNoderProgress (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<IronNoderProgress data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<IronNoderProgress data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-})
 
-// This year's page sends a state (#4781); the past-years page still sends its own words
-describe('IronNoderProgress without a list', () => {
-  const box = (data) => render(<IronNoderProgress data={data} />).container.querySelector('.iron-noder__error').textContent
-  it('explains this year', () => {
-    expect(box({ year: 2026, is_historical: 0, state: 'no_group' })).toBe('Unable to find a list of iron noders.')
+const show = (answer) => showPage(<IronNoderProgress />, '/api/historical_iron_noder_stats/current', answer)
+
+describe('IronNoderProgress', () => {
+  it("shows this year's iron noders", async () => {
+    const { container } = await show({
+      success: 1, year: 2026, writeup_goal: 30, max_daylogs: 5, is_participant: 0, stats: { total_noders: 1, total_writeups: 1 },
+      participants: [{ user: { node_id: 7, title: 'alice' }, writeup_count: 1, excess_daylogs: 0, is_iron: 0, writeups: [] }],
+    })
+    expect(container.querySelector('.iron-noder__header')).toHaveTextContent('Iron Noder Progress for 2026')
+    expect(container.textContent).toContain('alice')
   })
-  it('shows what the past-years page says', () => {
-    expect(box({ year: 2012, is_historical: 1, error: 'No list for 2012.' })).toBe('No list for 2012.')
+  it('says when there is no list', async () => {
+    const { container } = await show({ success: 0, year: 2026, error: 'Unable to find a list of iron noders.' })
+    expect(container.querySelector('.iron-noder__error').textContent).toBe('Unable to find a list of iron noders.')
   })
 })

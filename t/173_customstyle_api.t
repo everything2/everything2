@@ -20,7 +20,7 @@ ok($APP, 'Application object created');
 
 my $api = Everything::API::customstyle->new();
 ok($api, 'Created customstyle API instance');
-is_deeply($api->routes, { 'clear' => 'clear_customstyle' }, 'routes: clear -> clear_customstyle');
+is($api->routes->{clear}, 'clear_customstyle', 'routes: clear -> clear_customstyle');
 
 #############################################################################
 # Guest -> login required

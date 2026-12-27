@@ -1,4 +1,4 @@
-import { render, screen, within, fireEvent, act } from '@testing-library/react';
+import { render, screen, within, fireEvent, act, waitFor } from '@testing-library/react';
 
 /**
  * Custom render function that wraps components with common providers
@@ -168,6 +168,17 @@ export function mockPage(path, answer, post) {
       : { ok: false, status: 404, json: async () => ({}) };
   });
   return global.fetch;
+}
+
+/**
+ * Show a page once it has loaded: showPage(<Nodeshells />, '/api/nodeshells/recent', { success: 1, ... }).
+ * Returns what render() does. post is mockPage's.
+ */
+export async function showPage(ui, path, answer, post) {
+  mockPage(path, answer, post);
+  const view = render(ui);
+  await waitFor(() => expect(view.container.textContent).not.toMatch(/Loading/));
+  return view;
 }
 
 /**

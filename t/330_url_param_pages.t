@@ -49,7 +49,7 @@ $PARAMS .= '&other_user=root&spy_user=Webster%201913&fromuser=root';
 my @PAGES = (
     [ 'Buffalo Generator'          => 'buffalo_generator' ],
     [ 'Buffalo Haiku Generator'    => 'buffalo_haiku_generator' ],
-    [ 'Clientdev Home'             => 'clientdev_home', qw(can_create clients nwing) ],
+    [ 'Clientdev Home'             => 'clientdev_home' ],
     [ 'Create Node'                => 'create_node' ],
     [ 'Display Categories'         => 'display_categories' ],
     [ "Dr. Nate's Secret Lab"      => 'dr_nate_s_secret_lab' ],

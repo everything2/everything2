@@ -16,16 +16,18 @@ Everything::API::historical_iron_noder_stats - a past year's Iron Noder challeng
 Public. Each iron noder's November writeups for the year (2013 unless given) and the totals.
 C<has_voted> and the vote figures are the viewer's own.
 
+  GET /api/historical_iron_noder_stats/current
+
+Public. The same for this year.
+
 =cut
 
-sub routes { return { "/" => "show" }; }
+sub routes { return { "/" => "show", "current" => "current" }; }
 
 sub show {
     my ($self, $REQUEST) = @_;
 
-    my $APP = $self->APP;
     my $DB = $self->DB;
-    my $USER = $REQUEST->user;
 
     # Default to 2013 (the original hardcoded year)
     my ($year) = ($REQUEST->param('year') || '') =~ /\A\s*([0-9]{1,6})/;
@@ -35,14 +37,6 @@ sub show {
     if ($year < 2008 || $year > 2030) {
         $year = 2013;
     }
-
-    my $date_min = $year . '-11-01';
-    my $date_max = $year . '-12-01';
-
-    # Constants
-    my $user_id = $USER->node_id;
-    my $WRITEUP_COUNT_FOR_IRON = 30;
-    my $MAX_DAYLOG_COUNT = 5;
 
     # Get the ironnoders usergroup for the specific year
     # Try year-specific group first, fall back to generic
@@ -64,9 +58,41 @@ sub show {
         }];
     }
 
+    return [$self->HTTP_OK, {
+        success => 1,
+        group_title => $group_title,
+        available_years => [$self->_get_available_years],
+        %{ $self->_progress($group, $year, $REQUEST->user) },
+    }];
+}
+
+# GET /api/historical_iron_noder_stats/current
+sub current {
+    my ($self, $REQUEST) = @_;
+
+    my $year  = (localtime)[5] + 1900;
+    my $group = $self->DB->getNode('ironnoders', 'usergroup')
+        or return [$self->HTTP_OK, { success => 0, year => $year, error => 'Unable to find a list of iron noders.' }];
+
+    my $progress = $self->_progress($group, $year, $REQUEST->user);
+    delete $progress->{stats}{min_writeups_positive};
+    return [$self->HTTP_OK, { success => 1, %$progress }];
+}
+
+# How each member of the group did that November, and the totals.
+sub _progress {
+    my ($self, $group, $year, $user) = @_;
+
+    my $APP = $self->APP;
+    my $DB = $self->DB;
+    my $date_min = $year . '-11-01';
+    my $date_max = $year . '-12-01';
+    my $user_id = $user->node_id;
+    my $WRITEUP_COUNT_FOR_IRON = 30;
+    my $MAX_DAYLOG_COUNT = 5;
+
     # Get group members
     my $group_members = $group->{group} || [];
-    my $iron_leader_id = @$group_members ? $group_members->[0] : undef;
 
     # Get writeup type ID
     my $writeup_type = $DB->getType('writeup');
@@ -121,7 +147,7 @@ sub show {
 
         push @participants, {
             user => {
-                node_id => $member->{node_id},
+                node_id => int($member->{node_id}),
                 title => $member->{title}
             },
             writeup_count => $writeup_count,
@@ -168,20 +194,14 @@ sub show {
         $stats->{vote_percentage} = int(100 * $stats->{voted_writeups} / $other_writeups);
     }
 
-    # List of available historical years (years that have ironnoders groups)
-    my @available_years = $self->_get_available_years;
-
-    return [$self->HTTP_OK, {
-        success => 1,
+    return {
         year => 0 + $year,
-        group_title => $group_title,
         participants => \@participants,
         stats => $stats,
         is_participant => (grep { $_->{user}{node_id} == $user_id } @participants) ? 1 : 0,
         writeup_goal => $WRITEUP_COUNT_FOR_IRON,
         max_daylogs => $MAX_DAYLOG_COUNT,
-        available_years => \@available_years
-    }];
+    };
 }
 
 sub _get_member_writeups {
@@ -211,10 +231,10 @@ sub _get_member_writeups {
     my @writeups = ();
     while (my $row = $sth->fetchrow_hashref()) {
         push @writeups, {
-            node_id => $row->{node_id},
+            node_id => int($row->{node_id}),
             title => $row->{title},
             parenttitle => $row->{parenttitle},
-            parent_id => $row->{parent_e2node},
+            parent_id => int($row->{parent_e2node} || 0),
             publishtime => $row->{publishtime},
             has_voted => $row->{has_voted} ? 1 : 0
         };

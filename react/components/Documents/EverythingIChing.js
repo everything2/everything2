@@ -1,10 +1,7 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
-import ParseLinks from '../ParseLinks'
-
-const STATE_COPY = {
-  no_writeups: 'The I-Ching hexagram writeups are not available in this database. This page requires the 64 hexagram writeup nodes to function.'
-}
+import { renderE2Content } from '../Editor/E2HtmlSanitizer'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * EverythingIChing - I-Ching hexagram divination tool
@@ -13,25 +10,12 @@ const STATE_COPY = {
  * Generates primary and secondary hexagrams using the coin method.
  * Displays hexagrams side-by-side with their corresponding writeup text.
  */
-const EverythingIChing = ({ data }) => {
-  const { state, primary, secondary } = data
+const EverythingIChing = () => {
+  const { data, error } = usePageData('/api/everything_i_ching')
+  if (error) return <div className="e2-iching"><div className="e2-iching__error">{error}</div></div>
+  if (!data) return <div className="e2-iching"><p>Loading divination...</p></div>
 
-  if (state) {
-    return (
-      <div className="e2-iching">
-        <div className="e2-iching__error">{STATE_COPY[state]}</div>
-      </div>
-    )
-  }
-
-  if (!primary || !secondary) {
-    return (
-      <div className="e2-iching">
-        <p>Loading divination...</p>
-      </div>
-    )
-  }
-
+  const { primary, secondary } = data
   return (
     <div className="e2-iching">
       <table className="e2-iching__table">
@@ -71,12 +55,8 @@ const EverythingIChing = ({ data }) => {
             </td>
           </tr>
           <tr>
-            <td className="e2-iching__text-td">
-              <ParseLinks content={primary.text} />
-            </td>
-            <td className="e2-iching__text-td">
-              <ParseLinks content={secondary.text} />
-            </td>
+            <td className="e2-iching__text-td" dangerouslySetInnerHTML={{ __html: renderE2Content(primary.text || '').html }} />
+            <td className="e2-iching__text-td" dangerouslySetInnerHTML={{ __html: renderE2Content(secondary.text || '').html }} />
           </tr>
         </tbody>
       </table>

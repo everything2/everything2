@@ -10,15 +10,11 @@ import { usePageData } from '../../hooks/usePageData'
  * Clientdev Home - E2 Client Development homepage
  * Styles in CSS: .clientdev-home__*
  *
- * Shows registered E2 clients, registration form, and, for members of the clientdev group, its
- * weblog (GET /api/clientdev_home; ?nextweblog= pages back).
+ * Shows registered E2 clients (GET /api/clientdev_home/clients), registration form, and, for
+ * members of the clientdev group, its weblog (GET /api/clientdev_home; ?nextweblog= pages back).
  */
-const ClientdevHome = ({ data, user }) => {
-  const {
-    clients = [],
-    can_create = false,
-    nwing = {}
-  } = data
+const ClientdevHome = ({ user }) => {
+  const { data, error } = usePageData('/api/clientdev_home/clients')
 
   // Everyone else is refused, and simply sees no weblog
   const { data: weblog } = usePageData(
@@ -103,6 +99,11 @@ const ClientdevHome = ({ data, user }) => {
     setRemoveError(null)
   }
 
+  if (error) return <div className="clientdev-home"><p>{error}</p></div>
+  if (!data) return <div className="clientdev-home"><p>Loading...</p></div>
+
+  const { clients, nwing } = data
+
   return (
     <div className="clientdev-home">
       <h2 className="clientdev-home__heading">Registered Clients</h2>
@@ -145,7 +146,7 @@ const ClientdevHome = ({ data, user }) => {
         </tbody>
       </table>
 
-      {Boolean(can_create) && (
+      {Boolean(user?.admin) && (
         <div className="clientdev-home__create-form">
           <h2 className="clientdev-home__subheading">Register your client:</h2>
           <form onSubmit={handleSubmit} method="post">
@@ -180,7 +181,7 @@ const ClientdevHome = ({ data, user }) => {
         </ol>
       </div>
 
-      {Boolean(nwing.node_id) && (
+      {Boolean(nwing) && (
         <p>
           <LinkNode
             nodeId={nwing.node_id}

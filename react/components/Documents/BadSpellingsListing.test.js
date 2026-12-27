@@ -1,46 +1,38 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { showPage } from '../../test-utils'
 import BadSpellingsListing from './BadSpellingsListing'
-import fixture from '../../__fixtures__/pagestate/bad_spellings_listing.json'
-// Fixture-backed coverage (PageState 2a, #4255): real normalized /api/pagestate payload,
-// pinning the int-typed contract (#4152/#4108).
-describe('BadSpellingsListing (real pagestate fixture)', () => {
-  it('mounts against the captured payload', () => {
-    const { container } = render(<BadSpellingsListing data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    expect(container).toBeTruthy()
-  })
-  it('fixture has integer node_ids, never strings (#4152)', () => {
-    expect(JSON.stringify(fixture).match(/"node_id":"\d/g)).toBeNull()
-  })
-  it('no React key warnings', () => {
-    const errs = []
-    const spy = jest.spyOn(console, 'error').mockImplementation((...a) => errs.push(a.join(' ')))
-    render(<BadSpellingsListing data={fixture.contentData} e2={fixture} user={fixture.user || {}} />)
-    spy.mockRestore()
-    expect(errs.filter((x) => /unique "key"|each child in a list/i.test(x))).toEqual([])
-  })
-  it('reads role flags from the user prop (admin/editor gating)', () => {
-    const yes = render(<BadSpellingsListing data={fixture.contentData} user={{ admin: true, editor: true }} />)
-    expect(yes.container.textContent).toContain('Site administrators can edit this setting')
-    expect(yes.container.textContent).toContain('total')
 
-    const no = render(<BadSpellingsListing data={fixture.contentData} user={{ admin: false, editor: false }} />)
-    expect(no.container.textContent).not.toContain('Site administrators can edit this setting')
-    expect(no.container.textContent).not.toContain('total')
-  })
-  it('does not crash when the user prop is undefined', () => {
-    const { container } = render(<BadSpellingsListing data={fixture.contentData} user={undefined} />)
-    expect(container.textContent).not.toContain('Site administrators can edit this setting')
-  })
-})
+const ANSWER = {
+  success: 1, shown_count: 2, total_count: 5, user_has_disabled: false, setting_node_id: 33,
+  spellings: [{ invalid: 'alot', correction: 'a lot' }, { invalid: 'should of', correction: 'should <em>have</em>' }],
+}
+const show = (user, answer) => showPage(<BadSpellingsListing user={user} />, '/api/bad_spellings_listing', { ...ANSWER, ...answer })
 
-// The page sends a state, the words live here (#4781)
-describe('BadSpellingsListing states', () => {
+describe('BadSpellingsListing', () => {
+  it('lists each misspelling with its correction', async () => {
+    const { container } = await show({})
+    const cells = [...container.querySelectorAll('td')].map((td) => td.textContent)
+    expect(cells).toEqual(['alot', 'a lot', 'should of', 'should have'])
+    expect(container.querySelector('td em')).toHaveTextContent('have')
+  })
+  it('tells editors the total, and administrators where the setting is', async () => {
+    const staff = await show({ admin: true, editor: true })
+    expect(staff.container.textContent).toContain('(2 entries shown, 5 total)')
+    expect(staff.container.querySelector('a[href="/?node_id=33"]')).not.toBeNull()
+  })
+  it.each([[{ admin: false, editor: false }], [undefined]])('tells %j neither', async (user) => {
+    const { container } = await show(user)
+    expect(container.textContent).toContain('(2 entries)')
+    expect(container.textContent).not.toContain('Site administrators')
+  })
   it.each([
-    ['no_setting', 'Error: unable to get spelling setting.'],
-    ['no_spellings', 'Error: unable to get spelling information.'],
-  ])('%s', (state, text) => {
-    const { container } = render(<BadSpellingsListing data={{ state }} user={{}} />)
-    expect(container.textContent).toBe(text)
+    [false, 'enabled, the recommended setting'],
+    [true, 'disabled, which is not recommended'],
+  ])('says how the viewer has it: off is %s', async (user_has_disabled, text) => {
+    expect((await show({}, { user_has_disabled })).container.textContent).toContain(`You currently have it ${text}.`)
+  })
+  it("says why it can't", async () => {
+    const { container } = await show({}, { success: 0, error: 'Error: unable to get spelling setting.' })
+    expect(container.textContent).toBe('Error: unable to get spelling setting.')
   })
 })

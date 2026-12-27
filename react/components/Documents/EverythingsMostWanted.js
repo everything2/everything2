@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import Modal from '../Modal'
 import ParseLinks from '../ParseLinks'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
+import { usePageData } from '../../hooks/usePageData'
 
 /**
  * Render a message that may contain [username] bracket notation as React elements.
@@ -43,8 +44,8 @@ const renderMessageWithLinks = (message) => {
  * GET /api/bounties after each action. Replaces the old server-side form POST +
  * verifyRequest form-CSRF. #4198
  */
-const EverythingsMostWanted = ({ data }) => {
-  const [state, setState] = useState(data)
+const EverythingsMostWanted = () => {
+  const { data, error: loadError, reload } = usePageData('/api/bounties')
   const [message, setMessage] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -59,28 +60,6 @@ const EverythingsMostWanted = ({ data }) => {
   const [awardee, setAwardee] = useState('')
   const [awarded, setAwarded] = useState('')
   const [removee, setRemovee] = useState('')
-
-  const {
-    is_sheriff,
-    is_admin,
-    bounty_limit,
-    has_bounty,
-    current_bounty,
-    gp_optout,
-    bounties,
-    justice_served,
-    can_post
-  } = state
-
-  const refresh = async () => {
-    try {
-      const res = await fetch('/api/bounties', { credentials: 'same-origin' })
-      const d = await res.json()
-      if (d.success) setState(d)
-    } catch (e) {
-      /* leave stale state; the message/error already told the user the outcome */
-    }
-  }
 
   // POST an action, surface its message/error, refresh the read model.
   const doAction = async (path, body, onDone) => {
@@ -98,7 +77,7 @@ const EverythingsMostWanted = ({ data }) => {
       if (r.success) {
         setMessage(r.message)
         if (onDone) onDone()
-        await refresh()
+        reload()
       } else {
         setError(r.error || r.message || 'Request failed')
       }
@@ -140,8 +119,8 @@ const EverythingsMostWanted = ({ data }) => {
   const yankBounty = () =>
     doAction('/yank', { removee }, () => setRemovee(''))
 
-  return (
-    <div className="emw">
+  const outcome = (
+    <>
       {message && (
         <div className="emw__message">
           <p>{renderMessageWithLinks(message)}</p>
@@ -152,6 +131,26 @@ const EverythingsMostWanted = ({ data }) => {
           <p>{error}</p>
         </div>
       )}
+    </>
+  )
+
+  if (!data) return <div className="emw">{outcome}<p>{loadError || 'Loading...'}</p></div>
+
+  const {
+    is_sheriff,
+    is_admin,
+    bounty_limit,
+    has_bounty,
+    current_bounty,
+    gp_optout,
+    bounties,
+    justice_served,
+    can_post
+  } = data
+
+  return (
+    <div className="emw">
+      {outcome}
 
       <div className="emw__intro">
         <p>

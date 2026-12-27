@@ -1,7 +1,9 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { showPage } from '../../test-utils'
 import '@testing-library/jest-dom'
 import E2Staff from './E2Staff'
+
+const show = (answer) => showPage(<E2Staff />, '/api/e2_staff', { success: 1, ...answer })
 
 // Mock ParseLinks component
 jest.mock('../ParseLinks', () => {
@@ -20,27 +22,27 @@ jest.mock('../LinkNode', () => {
 describe('E2Staff Component', () => {
   const mockData = {
     editors: [
-      { title: 'editor1', node_id: 1001, type: 'user' },
-      { title: 'editor2', node_id: 1002, type: 'user' },
+      { title: 'editor1', node_id: 1001 },
+      { title: 'editor2', node_id: 1002 },
     ],
     gods: [
-      { title: 'god1', node_id: 2001, type: 'user' },
-      { title: 'god2', node_id: 2002, type: 'user' },
+      { title: 'god1', node_id: 2001 },
+      { title: 'god2', node_id: 2002 },
     ],
     inactive: [
-      { title: 'inactive_god', node_id: 2003, type: 'user' },
+      { title: 'inactive_god', node_id: 2003 },
     ],
     sigtitle: [
-      { title: 'sigtitle_user', node_id: 3001, type: 'user' },
+      { title: 'sigtitle_user', node_id: 3001 },
     ],
     chanops: [
-      { title: 'chanop1', node_id: 4001, type: 'user' },
-      { title: 'chanop2', node_id: 4002, type: 'user' },
+      { title: 'chanop1', node_id: 4001 },
+      { title: 'chanop2', node_id: 4002 },
     ],
   }
 
-  test('renders all main sections', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('renders all main sections', async () => {
+    const { container } = await show(mockData)
 
     expect(container.textContent).toMatch(/Content Editor.*Usergroup/)
     expect(container.textContent).toMatch(/gods.*usergroup/)
@@ -48,15 +50,15 @@ describe('E2Staff Component', () => {
     expect(container.textContent).toMatch(/Chanops/)
   })
 
-  test('displays editor list', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('displays editor list', async () => {
+    const { container } = await show(mockData)
 
     expect(container.textContent).toMatch(/editor1/)
     expect(container.textContent).toMatch(/editor2/)
   })
 
-  test('displays gods list with active and inactive sections', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('displays gods list with active and inactive sections', async () => {
+    const { container } = await show(mockData)
 
     // Active gods
     expect(container.textContent).toMatch(/god1/)
@@ -66,44 +68,44 @@ describe('E2Staff Component', () => {
     expect(container.textContent).toMatch(/inactive_god/)
   })
 
-  test('displays chanops list', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('displays chanops list', async () => {
+    const { container } = await show(mockData)
 
     expect(container.textContent).toMatch(/chanop1/)
     expect(container.textContent).toMatch(/chanop2/)
   })
 
-  test('displays sigtitle users', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('displays sigtitle users', async () => {
+    const { container } = await show(mockData)
 
     expect(container.textContent).toMatch(/sigtitle_user/)
   })
 
-  test('explains staff symbols correctly', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('explains staff symbols correctly', async () => {
+    const { container } = await show(mockData)
 
     expect(container.textContent).toMatch(/\$/) // Content Editor symbol
     expect(container.textContent).toMatch(/@/) // Gods symbol
     expect(container.textContent).toMatch(/\+/) // Chanops symbol
   })
 
-  test('lists site leadership', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('lists site leadership', async () => {
+    const { container } = await show(mockData)
 
     expect(container.textContent).toMatch(/jaybonci/)
     expect(container.textContent).toMatch(/Tem42/)
     expect(container.textContent).toMatch(/mauler/)
   })
 
-  test('displays correct number of editor list items', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('displays correct number of editor list items', async () => {
+    const { container } = await show(mockData)
 
     // Find all list items that contain editor links
     const editorLinks = container.querySelectorAll('a[href*="/node/user/1001"], a[href*="/node/user/1002"]')
     expect(editorLinks.length).toBe(2)
   })
 
-  test('renders with empty lists gracefully', () => {
+  test('renders with empty lists gracefully', async () => {
     const emptyData = {
       editors: [],
       gods: [],
@@ -112,38 +114,38 @@ describe('E2Staff Component', () => {
       chanops: [],
     }
 
-    const { container } = render(<E2Staff data={emptyData} />)
+    const { container } = await show(emptyData)
 
     // Should still render main headings
     expect(container.textContent).toMatch(/Content Editor.*Usergroup/)
     expect(container.textContent).toMatch(/gods.*usergroup/)
   })
 
-  test('uses LinkNode for all user links', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('uses LinkNode for all user links', async () => {
+    const { container } = await show(mockData)
 
     // Check that all users are rendered as links with correct format
     const userLinks = container.querySelectorAll('a[href^="/node/user/"]')
     expect(userLinks.length).toBeGreaterThan(0)
   })
 
-  test('includes explanation of editor powers', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('includes explanation of editor powers', async () => {
+    const { container } = await show(mockData)
 
     expect(container.textContent).toMatch(/power to remove things from New Writeups/)
     expect(container.textContent).toMatch(/can actually edit the text of any writeup/)
   })
 
-  test('includes explanation of god powers', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('includes explanation of god powers', async () => {
+    const { container } = await show(mockData)
 
     expect(container.textContent).toMatch(/Gods have all the powers/)
     expect(container.textContent).toMatch(/power to bless a user/)
     expect(container.textContent).toMatch(/can delete an entire node/)
   })
 
-  test('clarifies what gods cannot do', () => {
-    const { container } = render(<E2Staff data={mockData} />)
+  test('clarifies what gods cannot do', async () => {
+    const { container } = await show(mockData)
 
     expect(container.textContent).toMatch(/members of the gods group/)
     expect(container.textContent).toMatch(/cannot/)

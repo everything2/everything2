@@ -1,8 +1,13 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import { formatShortDate } from '../../utils/dateFormat'
+import { usePageData } from '../../hooks/usePageData'
 
-const Nodeshells = ({ data }) => {
+const Nodeshells = () => {
+  const { data, error } = usePageData('/api/nodeshells/recent')
+  if (error) return <div className="nodeshells"><p>{error}</p></div>
+  if (!data) return <div className="nodeshells"><p>Loading...</p></div>
+
   const { nodeshells } = data
 
   return (

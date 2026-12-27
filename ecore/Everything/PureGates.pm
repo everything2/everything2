@@ -289,6 +289,23 @@ my %REGISTRY = (
     the_costume_shop  => {},   # superdoc            -> NoGuest
     websterbless      => {},   # oppressor_superdoc  -> editor
     everything2_user_relations_e2contact_and_chanops => { type => 'user_relations' },   # oppressor_superdoc -> editor
+
+    # Lists and numbers that only loaded data.
+    available_rooms           => {},   # superdoc            -> public
+    bad_spellings_listing     => {},   # superdoc            -> public
+    bounty_hunters_wanted     => {},   # superdoc            -> public
+    cache_dump                => {},   # restricted_superdoc -> admin
+    clientdev_home            => {},   # superdoc            -> public; the weblog is for clientdev
+    database_lag_o_meter      => {},   # superdoc            -> public
+    e2_sperm_counter          => {},   # superdoc            -> public
+    e2_staff                  => {},   # superdoc            -> public
+    everything_finger         => {},   # superdoc            -> public
+    everything_i_ching        => {},   # superdoc            -> public
+    everything_s_most_wanted  => {},   # superdoc            -> public; posting is by level
+    iron_noder_progress       => {},   # superdoc            -> public
+    list_html_tags            => {},   # superdoc            -> public
+    nodeshells                => {},   # superdoc            -> public
+    theme_nirvana             => {},   # superdoc            -> public
 );
 
 # Pure gates that need a signed-in member (#4895): the same as security => 'NoGuest' on the entry. A
