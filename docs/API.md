@@ -4832,7 +4832,7 @@ Creates a node by type and title (replaces the legacy `op=new`). Members make e2
 
 ### POST /api/client_errors
 
-Browser-side error telemetry. Body: `{ "error_type", "message" (required), "context"?, "stack"?, "user_agent"? }`. Open to guests. Rate-limited per client (a throttled report returns `{success: 1, rate_limited: 1}`). Returns `{success: 1}`; non-POST is 405, and an empty/invalid body or missing message is 400. Browsers also post script policy reports here (`application/csp-report`), logged as `policy_violation`; ones from browser extensions are dropped, and so are crawlers' policy reports and failed script loads (other errors from crawlers are kept).
+Browser-side error telemetry. Body: `{ "error_type", "message" (required), "context"?, "stack"?, "user_agent"?, "page_build_id"? }`. `page_build_id` is the commit the page came from; it is logged beside `build_id`, the server's, and is older when the page was open during a deployment. Open to guests. Rate-limited per client (a throttled report returns `{success: 1, rate_limited: 1}`). Returns `{success: 1}`; non-POST is 405, and an empty/invalid body or missing message is 400. Browsers also post script policy reports here (`application/csp-report`), logged as `policy_violation`; ones from browser extensions and from blank frames in a page (`about:` addresses, mostly ads) are dropped, and so are crawlers' policy reports and failed script loads (other errors from crawlers are kept).
 
 ## Tests
 

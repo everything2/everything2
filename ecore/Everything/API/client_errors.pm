@@ -162,6 +162,10 @@ sub report_error {
     # Truncate client_ip for storage
     $client_ip = substr($client_ip, 0, 45);
 
+    # The build the page came from: older than build_id if it was open during a deployment
+    my $page_build = $data->{page_build_id};
+    $page_build = defined $page_build && $page_build =~ /\A([0-9a-f]{7})[0-9a-f]*\z/ ? $1 : 'unknown';
+
     # Build log entry
     my $log_entry = {
         timestamp => time() * 1000, # milliseconds for CloudWatch
@@ -173,7 +177,8 @@ sub report_error {
         username => $username,
         user_agent => $user_agent,
         client_ip => $client_ip,
-        build_id => $self->CONF->last_commit_short || 'unknown'
+        build_id => $self->CONF->last_commit_short || 'unknown',
+        page_build_id => $page_build
     };
 
     # Log based on environment
@@ -189,7 +194,7 @@ sub report_error {
     ];
 }
 
-# A browser's policy report as an error report, or undef if an extension caused it. Addresses
+# A browser's policy report as an error report, or undef if an extension or a blank frame caused it. Addresses
 # are logged without their query strings, which can carry sign-in links.
 sub _from_policy_report {
     my ($self, $report) = @_;
@@ -201,6 +206,8 @@ sub _from_policy_report {
     }
     s/[?#].*//s for @r{qw(blocked-uri document-uri source-file)};
     return if grep { /\A[a-z-]+-extension\b/i } @r{qw(blocked-uri source-file)};
+    # A blank frame in the page, such as an ad's: it takes on the page's policy, but isn't ours
+    return if $r{'document-uri'} =~ /\Aabout\b/i;
 
     my ($directive) = split(' ', $r{'effective-directive'} || $r{'violated-directive'});
     return {

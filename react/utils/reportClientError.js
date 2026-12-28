@@ -122,7 +122,10 @@ export const reportClientError = async (errorType, message, context = {}, stack 
         // Include e2 page state for debugging
         page_state: pageState
       },
-      user_agent: navigator.userAgent
+      user_agent: navigator.userAgent,
+      // The build this page came from. The server adds its own, which is newer when the page
+      // has been open since before a deployment.
+      page_build_id: window.e2?.lastCommit
     };
 
     // Use provided stack, or capture current stack if none provided

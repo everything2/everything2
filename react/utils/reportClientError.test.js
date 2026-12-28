@@ -65,6 +65,12 @@ describe('reportClientError', () => {
     expect(body.message).toBe('API failed');
   });
 
+  it('says which build the page came from', async () => {
+    window.e2 = { lastCommit: '41e8d0f1616f2fb4f943091e63474b4fa3e0622f' };
+    await reportClientError('js_error', 'From an older page');
+    expect(JSON.parse(fetch.mock.calls[0][1].body).page_build_id).toBe('41e8d0f1616f2fb4f943091e63474b4fa3e0622f');
+  });
+
   it('includes page state from window.e2', async () => {
     await reportClientError('js_error', 'Test error');
 
