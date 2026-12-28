@@ -33,7 +33,7 @@ my $tag    = $$ . time();
 my $fresh = sub { return $DB->getNodeById($member->{node_id}, 'force') };
 my $check = sub {
     my ($user, $expiry) = @_;
-    return $APP->checkToken($user, 'reset', $expiry, 'second-pass', $APP->getToken($user, 'second-pass', 'reset', $expiry // ''));
+    return $APP->get_blessed_node($user)->use_password_link('reset', $expiry, 'second-pass', Everything::Password::link_token($user->{salt}, 'second-pass', 'reset', $expiry // ''));
 };
 is($check->($fresh->(), $_ // ''), 0, 'a link needs an expiry: ' . ($_ // 'none')) for undef, 0, 'never', '99999999999';
 is($check->($fresh->(), time() - 5), 0, 'a link that has expired is refused');

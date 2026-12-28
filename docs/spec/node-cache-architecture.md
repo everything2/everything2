@@ -269,8 +269,8 @@ updateNode(NODE)
            └─ Otherwise another process changed the node too → drop it; the next read reloads
 ```
 
-The targeted user writers (`Everything::Request` recording `lasttime`, `Application::updatePassword`,
-the password-reset migration) use `bumpVersionAndRecache` the same way. Re-stamping with whatever
+The targeted user writers (`Everything::Request` recording `lasttime` and `Everything::Node::user::_store_password`)
+use `bumpVersionAndRecache` the same way. Re-stamping with whatever
 version is current after the bump would mark a copy missing the other change as current (#4735).
 Hydration-bundle residents are version-exempt and keep the plain bump + re-cache.
 

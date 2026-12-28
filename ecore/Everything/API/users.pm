@@ -24,10 +24,10 @@ sub _link_problem
 
   return 'invalid_action' unless $action eq 'activate' || $action eq 'reset';
 
-  my $user = $self->DB->getNode($username, 'user');
+  my $user = $self->APP->node_by_name($username, 'user');
   return 'expired' if $expiry && time() > $expiry;
   return 'no_user' unless $user;
-  return 'locked' if $action eq 'activate' && $user->{acctlock};
+  return 'locked' if $action eq 'activate' && $user->locked;
 
   return (undef, $user);
 }
@@ -92,7 +92,7 @@ sub confirm
   return [$self->HTTP_OK, { success => 0, state => $problem }] if $problem;
 
   # Validate the token + finalize (sets the password, security-logs the action).
-  unless ($APP->checkToken($user, $action, $expiry, $passwd, $token)) {
+  unless ($user->use_password_link($action, $expiry, $passwd, $token)) {
     return [$self->HTTP_OK, { success => 0, state => 'login_required' }];
   }
 

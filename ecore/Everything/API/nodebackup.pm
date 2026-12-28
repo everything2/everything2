@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::nodebackup :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Random qw(random_hex);
 
 # IO::Compress::Zip is required lazily in create_backup (below), not here: it is
 # only needed when a user actually backs up a node, and it transitively pulls in
@@ -198,7 +199,7 @@ sub create_backup {
 # <user>.<format>.<random>.<date>.zip. The random part keeps the download link private.
 sub backup_filename {
     my ($APP, $clean_user, $format_label, $date) = @_;
-    return join('.', $clean_user, $format_label, $APP->random_hex(16), $date, 'zip');
+    return join('.', $clean_user, $format_label, random_hex(16), $date, 'zip');
 }
 
 

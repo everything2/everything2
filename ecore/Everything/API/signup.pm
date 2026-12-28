@@ -66,7 +66,6 @@ Error codes:
 # Who the security log says did it
 sub seclog_user { my ($self) = @_; return $self->APP->node_by_name('Virgil', 'user') }
 
-sub valid_for_days { return 10 }
 
 sub route {
   my ($self, $REQUEST, $extra) = @_;
@@ -243,7 +242,7 @@ sub create_account {
   }
 
   # All checks passed - create the account
-  my $new_user = $APP->create_user($username, $password, $email);
+  my $new_user = Everything::Node::user->sign_up($username, $password, $email);
 
   unless ($new_user) {
     $self->security_log("Failed to create user: $username");
@@ -254,19 +253,14 @@ sub create_account {
     }];
   }
 
-  $self->security_log("Created user " . $APP->linkNode($new_user)
+  $self->security_log("Created user " . $APP->linkNode($new_user->NODEDATA)
     . ($recaptcha_response ? ' (reCAPTCHA ' . $self->_recaptcha_summary($recaptcha_response) . ')' : ''),
-    $new_user);
+    $new_user->NODEDATA);
 
   # Send the activation email. In development node2mail keeps it in the dev mail spool
   # (tools/test-password-reset.pl --sent shows it); other environments send nothing.
   if ($CONF->is_production || $APP->inDevEnvironment) {
-    my $params = $APP->getTokenLinkParameters(
-      $new_user,
-      $password,
-      'activate',
-      time() + $self->valid_for_days * 86400
-    );
+    my $params = $new_user->password_link($password, 'activate', time() + $new_user->days_to_activate * 86400);
     my $link = $APP->urlGen(
       $params,
       'no quotes',
@@ -281,13 +275,13 @@ sub create_account {
 
   # Set spam threshold if we have recaptcha score
   if ($recaptcha_response && $recaptcha_response->{score}) {
-    $APP->set_spam_threshold($new_user, $recaptcha_response->{score});
+    $new_user->remember_recaptcha_score($recaptcha_response->{score});
   }
 
   return [$self->HTTP_OK, {
     success => 1,
     username => $username,
-    linkvalid => $self->valid_for_days
+    linkvalid => $new_user->days_to_activate
   }];
 }
 

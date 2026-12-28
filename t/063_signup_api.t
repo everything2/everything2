@@ -348,7 +348,7 @@ subtest 'the verdict decides the signup and is recorded' => sub {
   my $root = $DB->getNode('root', 'user');
   local *Everything::API::signup::verify_recaptcha_token = sub { return $verdict };
   # Accounts aren't the subject here: count the request and stop short of making one.
-  local *Everything::Application::create_user = sub { $created++; return };
+  local *Everything::Node::user::sign_up = sub { $created++; return };
 
   my $n = 0;
   my $signup = sub {
@@ -405,10 +405,10 @@ subtest 'the verdict decides the signup and is recorded' => sub {
   like($details, qr/; IP:/, '... and short enough to keep the rest of the line');
 
   # An accepted signup records its verdict too.
-  local *Everything::Application::create_user = sub { return $root };
-  local *Everything::Application::set_spam_threshold = sub { return };
+  local *Everything::Node::user::sign_up = sub { return $APP->get_blessed_node($root) };
+  local *Everything::Node::user::remember_recaptcha_score = sub { return };
   local *Everything::Application::mail_from_template = sub { return };
-  local *Everything::Application::getTokenLinkParameters = sub { return {} };
+  local *Everything::Node::user::password_link = sub { return {} };
   $verdict = { %good, reasons => ["R$$"] };
   my ($before) = $DB->sqlSelect('MAX(seclog_id)', 'seclog');
   my $ok = $api->create_account(MockRequest->new(
@@ -459,7 +459,7 @@ subtest 'username length' => sub {
   is($r->{success}, 0, '21 characters: refused');
   is($r->{error}, 'invalid_username', '... as an invalid username');
   ok(!$DB->getNode($long, 'user'), '... and no account is created');
-  ok(!defined($APP->create_user($long, 'lengthpass123', 'x@test.example.com')), 'create_user refuses it too');
+  ok(!defined(Everything::Node::user->sign_up($long, 'lengthpass123', 'x@test.example.com')), 'sign_up refuses it too');
   my $avail = Everything::API::user->new->check_available(MockRequest->new(), $long)->[1];
   is($avail->{available}, 0, 'the availability check calls it unavailable');
   is($avail->{reason}, 'invalid_format', '... as an invalid name');

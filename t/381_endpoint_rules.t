@@ -137,8 +137,8 @@ my $link = sub {
     $DB->getCache->removeNode($DB->getNodeById($new->{node_id}, 'force'));
     my $expiry;
     no warnings 'redefine';
-    my $real = \&Everything::Application::getTokenLinkParameters;
-    local *Everything::Application::getTokenLinkParameters = sub { $expiry = $_[4]; return $real->(@_) };
+    my $real = \&Everything::Node::user::password_link;
+    local *Everything::Node::user::password_link = sub { $expiry = $_[3]; return $real->(@_) };
     local *Everything::Application::node2mail = sub { return 1 };
     my $sent = $route->post(undef, '/api/password/reset-request',
         { who => $new->{title}, password => 'abcdef1', passwordConfirm => 'abcdef1' });

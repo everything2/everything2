@@ -141,7 +141,7 @@ sub login {
     my $user = $username ne '' ? $Everything::DB->getNode($username, 'user') : undef;
 
     if ($user && $user->{salt}
-        && $Everything::APP->hashString($pass, $user->{salt}) eq $user->{passwd}) {
+        && Everything::Password::hash($pass, $user->{salt}) eq $user->{passwd}) {
         $self->{user} = MockUser->new(
             node_id       => $user->{node_id},
             title         => $user->{title},

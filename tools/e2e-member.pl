@@ -63,7 +63,7 @@ sub create {
   my $id   = $DB->insertNode( $name, 'user', $root, {}, 1 );
   $DB->sqlDelete( 'user', "user_id=$id" );
   my %row = ( user_id => $id, experience => $o{xp} // 0, GP => $o{gp} // 0, karma => $o{karma} // 0, votesleft => 0 );
-  @row{qw(passwd salt)} = $APP->saltNewPassword('blah');
+  @row{qw(passwd salt)} = Everything::Password::create('blah');
   $DB->sqlInsert( 'user', \%row );
   $DB->sqlUpdate( 'node', { author_user => $id }, "node_id=$id" );
   my $user = $DB->getNodeById( $id, 'force' );

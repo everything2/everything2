@@ -44,11 +44,11 @@ print "SIGN UP TEST TOOL\n";
 print "=" x 60 . "\n\n";
 
 # Check if user already exists
-my $existing_user = $DB->getNode($username, 'user');
+my $existing_user = $APP->node_by_name($username, 'user');
 my $user;
 
 if ($existing_user) {
-    print "User '$username' already exists (node_id: $existing_user->{node_id})\n";
+    print "User '$username' already exists (node_id: " . $existing_user->node_id . ")\n";
     print "Using existing user for activation link generation\n\n";
     $user = $existing_user;
 } else {
@@ -57,13 +57,13 @@ if ($existing_user) {
     print "Email: $email\n\n";
 
     # Create the user
-    $user = $APP->create_user($username, $password, $email);
+    $user = Everything::Node::user->sign_up($username, $password, $email);
 
     unless ($user) {
         die "ERROR: Failed to create user '$username'\n";
     }
 
-    print "SUCCESS: User created (node_id: $user->{node_id})\n\n";
+    print "SUCCESS: User created (node_id: " . $user->node_id . ")\n\n";
 }
 
 # Generate activation link parameters
@@ -72,7 +72,7 @@ print "ACTIVATION LINK\n";
 print "-" x 60 . "\n\n";
 
 my $expiry_time = time() + ($valid_for_days * 86400);
-my $params = $APP->getTokenLinkParameters($user, $password, 'activate', $expiry_time);
+my $params = $user->password_link($password, 'activate', $expiry_time);
 
 my $confirm_password_node = $DB->getNode('Confirm password', 'superdoc');
 unless ($confirm_password_node) {
@@ -135,7 +135,7 @@ print "\n";
 if (!$existing_user) {
     print "To delete this test user when done:\n";
     print "  docker exec e2devdb mysql -u root -pblah everything \\\n";
-    print "    -e \"DELETE FROM node WHERE node_id=$user->{node_id}\"\n";
+    print "    -e \"DELETE FROM node WHERE node_id=" . $user->node_id . "\"\n";
     print "\n";
 }
 
