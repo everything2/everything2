@@ -10,6 +10,7 @@ import Modal from '../Modal'
 import MessageModal from '../MessageModal'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
+import { chatCommandResult } from '../../utils/chatCommandResult'
 
 const Chatterbox = (props) => {
   const [message, setMessage] = React.useState('')
@@ -328,15 +329,10 @@ const Chatterbox = (props) => {
           setMessageWarning(null)
         }
 
-        // Show success message for /msg, /help, and /macro commands (unless there's a warning)
-        // since there's no visible feedback in the chatter feed for these
+        // Say that /msg, /help and /macro worked (unless there's a warning)
         if (!data.warning) {
-          const isPrivateMessage = /^\/(msg|tell)\??\s/i.test(message.trim())
-          const isHelpCommand = /^\/help\b/i.test(message.trim())
-          const isMacroCommand = /^\/macro\s/i.test(message.trim())
-          if (isPrivateMessage || isHelpCommand || isMacroCommand) {
-            // Use info from server if available (e.g., macro results), otherwise default message
-            const successMsg = data.info || (isHelpCommand ? 'Help sent to your messages' : 'Message sent')
+          const successMsg = chatCommandResult(message, data)
+          if (successMsg) {
             setMessageSuccess(successMsg)
             setMessageFading(false)
             setMessageEntering(true)
@@ -362,10 +358,9 @@ const Chatterbox = (props) => {
         // Refresh chatter display to show new message
         refresh()
       } else {
-        // Message was not posted - show error to user and clear input
+        // Message was not posted - say why, and leave it in the input to put right
         setMessageError(data.error || 'Message not posted')
         setMessageWarning(null)
-        setMessage('')
         setMessageFading(false)
         setMessageEntering(true)
         // Fade in quickly
@@ -382,7 +377,6 @@ const Chatterbox = (props) => {
     } catch (err) {
       console.error('Failed to send message:', err)
       setMessageError('Failed to send message')
-      setMessage('')
       setMessageFading(false)
       setMessageEntering(true)
       // Fade in quickly

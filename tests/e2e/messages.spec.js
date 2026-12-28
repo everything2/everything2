@@ -93,6 +93,9 @@ test.describe('Mini Messages', () => {
     const miniMessages = page.locator('#chatterbox_messages')
     const messagesNodelet = page.locator('#messages') // Messages nodelet ID (React component)
 
+    // isVisible() doesn't wait, so wait here for whichever this user has
+    await miniMessages.or(messagesNodelet).first().waitFor({ timeout: 10000 })
+
     // Either mini messages show OR Messages nodelet shows, never both
     const miniVisible = await miniMessages.isVisible({ timeout: 1000 }).catch(() => false)
     const nodeletVisible = await messagesNodelet.isVisible({ timeout: 1000 }).catch(() => false)

@@ -5,6 +5,7 @@ import Modal from '../Modal'
 import parseMessageText from '../ChatterText'
 import { usePolling } from '../../hooks/usePolling'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
+import { chatCommandResult } from '../../utils/chatCommandResult'
 
 /**
  * MobileChatModal - Full-screen mobile chat drawer
@@ -32,6 +33,7 @@ const MobileChatModal = ({
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(null)
+  const [notice, setNotice] = useState(null) // { kind: 'success' | 'warning', text }
   const [chatterError, setChatterError] = useState(null)
   const [usersError, setUsersError] = useState(null)
   const [usersData, setUsersData] = useState(otherUsersData)
@@ -147,6 +149,7 @@ const MobileChatModal = ({
 
     setSending(true)
     setError(null)
+    setNotice(null)
 
     try {
       const response = await fetch('/api/chatter/create', {
@@ -168,6 +171,9 @@ const MobileChatModal = ({
       if (data.success) {
         if (data.public_chatter_off !== undefined) setPublicChatterOff(Boolean(data.public_chatter_off))
         setMessage('')
+        const result = chatCommandResult(message, data)
+        if (data.warning) setNotice({ kind: 'warning', text: data.warning })
+        else if (result) setNotice({ kind: 'success', text: result })
         // Refresh chatter to show new message
         await loadChatter(false)
         scrollToBottom()
@@ -259,6 +265,9 @@ const MobileChatModal = ({
       {/* Error display */}
       {error && (
         <div className="mobile-modal-error">{error}</div>
+      )}
+      {notice && (
+        <div className={`mobile-chat-notice mobile-chat-notice--${notice.kind}`} role="status">{notice.text}</div>
       )}
 
       {/* Content area */}

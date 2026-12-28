@@ -40,6 +40,34 @@ describe('MobileChatModal input', () => {
   })
 })
 
+describe('MobileChatModal answers', () => {
+  const send = async (text, answer) => {
+    global.fetch = jest.fn((url) => Promise.resolve({
+      ok: true, json: () => Promise.resolve(url === '/api/chatter/create' ? answer : [])
+    }))
+    open()
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: text } })
+    await act(async () => { fireEvent.submit(screen.getByRole('textbox').closest('form')) })
+  }
+
+  it.each([
+    ['/msg bob hi', { success: 1 }, 'Message sent', ''],
+    ['/help', { success: 1 }, 'Help sent to your messages', ''],
+    ['/macro hi', { success: 1, info: "Macro 'hi' executed (1 message(s) sent)" }, "Macro 'hi' executed (1 message(s) sent)", ''],
+    ['/msg gods hi', { success: 1, warning: 'Message sent, but 1 user is blocking you' }, 'Message sent, but 1 user is blocking you', ''],
+    ['/roll', { success: 0, error: 'Nothing was posted. Usage: /roll 3d6' }, 'Nothing was posted. Usage: /roll 3d6', '/roll']
+  ])('says what %s did', async (text, answer, shown, left) => {
+    await send(text, answer)
+    expect(screen.getByText(shown)).toBeInTheDocument()
+    expect(screen.getByRole('textbox')).toHaveValue(left)
+  })
+
+  it('says nothing extra about what shows in the room', async () => {
+    await send('hello', { success: 1 })
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+})
+
 describe('MobileChatModal as a dialog', () => {
   const escape = () => fireEvent.keyDown(document.activeElement, { key: 'Escape', code: 'Escape' })
 

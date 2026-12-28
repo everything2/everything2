@@ -2806,20 +2806,24 @@ sub insertIntoNodegroup
 		}
 
 		# The next free rank. Another process adding to this group can take it first, and then the
-		# insert is refused as a duplicate, so look again.
+		# insert is refused as a duplicate, so look again. Also after a deadlock, unless this is part
+		# of a transaction: that's gone then, and whoever began it has to start again.
 		for my $tries_left (reverse 0 .. 19)
 		{
-			$nodegroup_rank = $this->sqlSelect("MAX($nodegroup_rank_column)", $groupTable, $groupTable . "_id=$$NODE{node_id}", 'FOR UPDATE');
-
-			# If rank exists, increment it.  Otherwise, start it off at zero.
-			$nodegroup_rank = ((defined $nodegroup_rank) ? $nodegroup_rank+1 : 0);
-
 			local $this->{dbh}->{PrintError} = 0;
-			last if eval { $this->sqlInsert($groupTable, { $groupTable . '_id' => $$NODE{node_id},
-				$nodegroup_rank_column => $nodegroup_rank, node_id => $$INSERT{node_id},
-				orderby => $orderby}) };
-			my $error = $this->{dbh}->errstr;
-			next if $tries_left && ($this->{dbh}->err // 0) == 1062;    # duplicate key
+			last if eval {
+				$nodegroup_rank = $this->sqlSelect("MAX($nodegroup_rank_column)", $groupTable, $groupTable . "_id=$$NODE{node_id}", 'FOR UPDATE');
+
+				# If rank exists, increment it.  Otherwise, start it off at zero.
+				$nodegroup_rank = ((defined $nodegroup_rank) ? $nodegroup_rank+1 : 0);
+
+				$this->sqlInsert($groupTable, { $groupTable . '_id' => $$NODE{node_id},
+					$nodegroup_rank_column => $nodegroup_rank, node_id => $$INSERT{node_id},
+					orderby => $orderby});
+			};
+			my ($error, $number) = ($this->{dbh}->errstr // $@, $this->{dbh}->err // 0);
+			next if $tries_left && $number == 1062;    # duplicate key
+			next if $tries_left && $number == 1213 && $this->{dbh}->{AutoCommit};    # deadlock
 			die "$error\n" if $this->{dbh}->{RaiseError};
 			Everything::printErr("insertIntoNodegroup: node $$INSERT{node_id} isn't in group $$NODE{node_id}: $error");
 			last;
@@ -2886,7 +2890,8 @@ sub removeFromNodegroup
 #		replaceNodegroup
 #
 #	Purpose
-#		This removes all nodes from the group and inserts new nodes.
+#		This removes all nodes from the group and inserts new nodes, or
+#		changes nothing if one of them can't be written.
 #
 #	Parameters
 #		$GROUP - the group to clean out and insert new nodes
@@ -2894,7 +2899,8 @@ sub removeFromNodegroup
 #		$USER - the user trying to do this (used for authorization).
 #
 #	Returns
-#		The group NODE hash that has been refreshed after the insert
+#		The group NODE hash that has been refreshed after the insert, or
+#		undef if nothing was changed
 #
 sub replaceNodegroup
 {
@@ -2905,9 +2911,22 @@ sub replaceNodegroup
 	$this->canUpdateNode($USER, $GROUP) or return; 
 	($groupTable = $this->isGroup($$GROUP{type})) or return; 
 	
-	$this->sqlDelete ($groupTable, $groupTable . "_id=$$GROUP{node_id}");
+	my $replace = sub {
+		$this->sqlDelete ($groupTable, $groupTable . "_id=$$GROUP{node_id}");
+		return $this->insertIntoNodegroup ($GROUP, $USER, $REPLACE);
+	};
 
-	return $this->insertIntoNodegroup ($_[1], $USER, $REPLACE);  
+	# In a transaction that's already begun, it's part of that one
+	return $_[1] = $replace->() unless $this->{dbh}->{AutoCommit};
+
+	my $error;
+	my $done = $this->transactionWrap(sub { eval { $replace->(); 1 } or do { $error = $@; die $error } });
+	Everything::printErr("replaceNodegroup: group $$GROUP{node_id} is as it was: $error") unless $done;
+
+	# Another worker can have read the old rows with the new version, before this was all saved
+	$this->{cache}->incrementGlobalVersion($GROUP);
+	$_[1] = $this->getNodeById($$GROUP{node_id}, 'force');
+	return $done ? $_[1] : undef;
 }
 
 

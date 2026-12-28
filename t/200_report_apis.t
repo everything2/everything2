@@ -40,6 +40,8 @@ is($wbt->list(MockRequest->new(query_params => { count => 99999 }))->[1]{current
 
 # page by page, every writeup once, newest first, and each as the database has it
 {
+    # In a transaction, so that every read sees the same writeups while other tests add theirs
+    $DB->{dbh}->begin_work;
     my $page = sub { $wbt->list(MockRequest->new(query_params => { count => 10, @_ }))->[1]{writeups} };
     my $type = $DB->sqlSelect('wrtype_writeuptype', 'writeup', '', 'GROUP BY wrtype_writeuptype ORDER BY COUNT(*) DESC LIMIT 1');
     for my $wanted ([ 'all of them', '1=1' ], [ 'one type', "wrtype_writeuptype=$type", wutype => $type ]) {
@@ -51,6 +53,7 @@ is($wbt->list(MockRequest->new(query_params => { count => 99999 }))->[1]{current
         is_deeply(\@listed, \@newest, "writeups_by_type: three pages of $name");
     }
     is_deeply($page->(page => 1_000_000), [], 'writeups_by_type: nothing past the end');
+    $DB->{dbh}->rollback;
 }
 
 #############################################################################

@@ -3,7 +3,10 @@ const demo = require('./fixtures/demo')
 const { loginAs } = require('./fixtures/auth')
 
 /**
- * The chatterbox shows a member's chat state (#4868).
+ * The chatterbox shows a member's chat state (#4868), and says why a line wasn't posted (#5107).
+ *
+ * A member says hello twice, and the second is refused as a repeat. A bare /roll answers with how
+ * it's used. Both stay in the input. /help says that it was sent.
  *
  * A member types /chatteroff: the chatterbox says chatter is off (without a reload), and plain
  * chatter is refused with a reason that names /chatteron. After a reload it still says so. Then
@@ -38,6 +41,8 @@ function chat(actor) {
       await demo.click(page.locator(mobile ? '.mobile-chat-send-btn' : '#chatterbox_input_form button[type="submit"]').first())
       return (await reply).json()
     },
+    input: page.locator(mobile ? '.mobile-chat-input' : '#message'),
+    sent: page.locator(mobile ? '.mobile-chat-notice--success' : '.chatter-status-message--success'),
     chatterOff: page.locator(mobile ? '.mobile-chat-off' : '.chatter-off-warning'),
     quiet: page.locator(mobile ? '.mobile-modal-empty' : '#chatterbox_chatter .chatter-empty'),
     error: page.locator(mobile ? '.mobile-modal-error' : '.chatter-status-message--error'),
@@ -52,7 +57,7 @@ test('the chatterbox shows chatter off, a chat suspension and a borg', async ({ 
 
   const cleanup = async () => {
     await demo.shell(member, perl(`my $v = Everything::getVars($u); delete @$v{qw(publicchatteroff borged numborged)}; Everything::setVars($u, $v); ` +
-      `$DB->sqlDelete("suspension", "suspension_user=$u->{node_id}"); $DB->sqlDelete("message", "msgtext LIKE \\"%${token}%\\""); print "put back"`),
+      `$DB->sqlDelete("suspension", "suspension_user=$u->{node_id}"); $DB->sqlDelete("message", "for_user=$u->{node_id}"); $DB->sqlDelete("message", "msgtext LIKE \\"%${token}%\\""); print "put back"`),
       'turns chatter back on and removes the suspension and borg', { result: (o) => o.trim() })
   }
 
@@ -61,6 +66,24 @@ test('the chatterbox shows chatter off, a chat suspension and a borg', async ({ 
     await member.page.goto('/')
     let ui = chat(member)
     await ui.open()
+
+    await demo.step(member.page, 'says hello')
+    expect((await ui.say(`hello again ${token}`)).success).toBe(1)
+    await demo.step(member.page, 'says the same thing again')
+    expect((await ui.say(`hello again ${token}`)).success).toBe(0)
+    await expect(ui.error, 'it says that was a repeat').toContainText('You just said that', { timeout: 10000 })
+    await expect(ui.input, 'what was typed is still there').toHaveValue(`hello again ${token}`)
+    await demo.show(ui.error)
+
+    await demo.step(member.page, 'types /roll with no dice')
+    expect((await ui.say('/roll')).success).toBe(0)
+    await expect(ui.error, 'it shows how to roll').toContainText('Usage: /roll 3d6', { timeout: 10000 })
+    await demo.show(ui.error)
+
+    await demo.step(member.page, 'types /help')
+    expect((await ui.say('/help')).success).toBe(1)
+    await expect(ui.sent, 'it says where the help went').toContainText('Help sent to your messages', { timeout: 2500 })
+    await expect(ui.input).toHaveValue('')
 
     await demo.step(member.page, 'types /chatteroff')
     expect((await ui.say('/chatteroff')).public_chatter_off).toBe(1)

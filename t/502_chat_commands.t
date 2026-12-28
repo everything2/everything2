@@ -57,6 +57,40 @@ for my $case (
 
 my $r = $type->('/aria la la');
 is($r->{success}, 0, 'saying the same again soon is refused');
+is($r->{error}, q|You just said that, so it wasn't posted again.|, '...and says why');
+$type->('/roll 1d1');
+like($type->('/roll 1d1')->{error}, qr/^That came up the same as last time/, 'dice that come up the same say so');
+
+# A command with nothing after it says how it's used, and doesn't reach the room
+my $last_said = $said->();
+for my $case (
+    [ '/roll',             '/roll 3d6' ],
+    [ '/rolls',            '/roll 3d6' ],
+    [ '/fireball',         '/fireball <user>' ],
+    [ '/explode',          '/fireball <user>' ],
+    [ '/sanctify',         '/sanctify <user>' ],
+    [ '/msg',              '/msg <user> <text>' ],
+    [ '/msg?',             '/msg <user> <text>' ],
+    [ '/tell',             '/msg <user> <text>' ],
+    [ '/MSG somebody',     '/msg <user> <text>' ],
+    [ '/invite',           '/invite <user>' ],
+    [ '/ignore',           '/ignore <user>' ],
+    [ '/unignore',         '/unignore <user>' ],
+    [ '/macro',            '/macro <name>' ],
+    [ '/borg',             '/borg <user>' ],
+    [ '/fakeborg',         '/fakeborg <name>' ],
+    [ '/drag',             '/drag <user>' ],
+    [ '/topic',            '/topic <text>' ],
+    [ '/sayas',            '/sayas <user> <text>' ],
+    [ '/sayas edb',        '/sayas <user> <text>' ],
+) {
+    my ($text, $usage) = @$case;
+    my $answer = $type->($text);
+    is($answer->{success}, 0, "$text: refused");
+    like($answer->{error}, qr/^Nothing was posted\. Usage: \Q$usage\E/, '...with how to use it');
+}
+is($said->(), $last_said, 'none of them was said in the room');
+is($type->('/sing')->{success}, 1, 'a song needs no words');
 
 is($type->("/invite $friend->{title}")->{success}, 1, 'an invitation is sent');
 is($told->($them), 'come join me outside', 'it says where to come');
@@ -83,7 +117,7 @@ SKIP: {
     my $fresh = $DB->getNodeById($me, 'force');
     is($APP->getVars($fresh)->{easter_eggs}, 2, 'it cost one egg, and the repeat none');
     is($DB->getNodeById($them, 'force')->{GP}, 13, 'and gave them 3 GP');
-    like($type->("/$word")->{error}, qr/isn't a chat command/, 'with nobody named it is no command');
+    is($type->("/$word")->{error}, "Nothing was posted. Usage: /$word <user>", 'with nobody named it says how to throw it');
 }
 
 done_testing();
