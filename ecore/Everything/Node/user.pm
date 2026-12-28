@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Node::user :isa(Everything::Node::document) :does(Everything::Node::helper::setting);
 
 use Everything::SecurityLog qw(:events);
+use Carp ();
 use Digest::MD5;
 use Scalar::Util qw(blessed);
 
@@ -204,35 +205,54 @@ sub is_guest
   return $self->APP->isGuest($self->NODEDATA) || 0;
 }
 
-sub is_editor
+# The usergroup whose members have each role
+my %ROLES = (
+  admin     => 'gods',
+  editor    => 'Content Editors',
+  chanop    => 'chanops',
+  developer => 'edev',
+  clientdev => 'clientdev',
+  sheriff   => 'sheriffs',
+  publisher => 'thepub',
+);
+
+# May they act as one of these? Takes a role's name, or a group (its node or its row) for whatever its
+# members may do. Admins may act as anything; the guest account as nothing.
+sub has_role
 {
-  my ($self) = @_;
-  return $self->APP->isEditor($self->NODEDATA) || 0;
+  my ($self, $role) = @_;
+  return $self->_is_approved($role) if !defined $role || ref $role;
+
+  my $title = $ROLES{$role} or Carp::croak("there's no role called '$role'");
+  return 0 if $self->is_guest;
+  return 1 if $self->DB->isGod($self->NODEDATA);
+  return $role eq 'admin' ? 0 : $self->in_group($title);
 }
 
-sub is_admin
+# Are they a member? Being an admin doesn't count, so this is the one for badges and lists of who is what.
+# Takes the group's title, its node or its row.
+sub in_group
 {
-  my ($self) = @_;
-  return $self->APP->isAdmin($self->NODEDATA) || 0;
+  my ($self, $group) = @_;
+  $group = $self->DB->getNode($group, 'usergroup') if defined $group && !ref $group;
+  return $self->_is_approved($group, 'nogods');
 }
 
-sub is_chanop
+sub _is_approved
 {
-  my ($self) = @_;
-  return $self->APP->isChanop($self->NODEDATA) || 0;
+  my ($self, $group, @nogods) = @_;
+  return 0 if !$group || $self->is_guest;
+  $group = $group->NODEDATA if blessed($group);
+  return $self->DB->isApproved($self->NODEDATA, $group, @nogods) ? 1 : 0;
 }
 
-sub is_clientdev
-{
-  my ($self) = @_;
-  return $self->APP->isClientDeveloper($self->NODEDATA, "nogods") || 0;
-}
+sub is_admin  { my ($self) = @_; return $self->has_role('admin') }
+sub is_editor { my ($self) = @_; return $self->has_role('editor') }
+sub is_chanop { my ($self) = @_; return $self->has_role('chanop') }
 
-sub is_developer
-{
-  my ($self) = @_;
-  return $self->APP->isDeveloper($self->NODEDATA, "nogods") || 0;
-}
+# These two are about membership: has_role('developer') is the one that lets admins in as well
+sub is_developer { my ($self) = @_; return $self->in_group('edev') }
+sub is_clientdev { my ($self) = @_; return $self->in_group('clientdev') }
 
 sub votesleft
 {

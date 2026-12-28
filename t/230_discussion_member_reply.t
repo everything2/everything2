@@ -31,7 +31,7 @@ sub cookie_for {
   return 'userpass=' . uri_escape("$name|$u->{passwd}");
 }
 my %as = map { $_ => cookie_for($_) } qw(genericeditor e2e_editor e2e_admin normaluser26);
-ok(!$APP->isAdmin($DB->getNode($_, 'user')), "$_ is not an admin") for qw(genericeditor e2e_editor);
+ok(!$APP->get_blessed_node($DB->getNode($_, 'user'))->is_admin, "$_ is not an admin") for qw(genericeditor e2e_editor);
 
 sub api {
   my ($who, $path, $data) = @_;

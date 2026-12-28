@@ -42,7 +42,7 @@ END {
         TestSeed::cleanup($DB);
     }
 }
-ok( $APP->isAdmin( $DB->getNodeById( $admin->{node_id}, 'force' ) ), 'the admin is in gods' );
+ok( $APP->get_blessed_node($DB->getNodeById( $admin->{node_id}, 'force' ))->is_admin, 'the admin is in gods' );
 
 $DB->sqlInsert( 'message', {
     for_user    => $member->{node_id},

@@ -40,7 +40,9 @@ E2 is a 1999-vintage Perl/MySQL community writing site mid-modernization: PSGI/S
 
 **API responses must be HTTP 200.** Return errors as `[$self->HTTP_OK, {success => 0, error => '...'}]`; the React clients read the body only on a 200 (`res.ok`), so a 4xx turns a real error message into a generic failure. (It started as a mod_perl workaround; the client contract is why it still holds.) Some older controllers still return 4xx; #3768 tracks the recut and `docs/API.md` lists the exceptions. Never add new ones.
 
-**Blessed vs hashref node access.** Controllers (`Everything::Page`, `Everything::API`) get blessed objects: `$user->title`. `Everything::Application.pm` gets raw hashrefs: `$USER->{title}`. A node object isn't a hash: `$node->{title}` finds nothing and logs `A node object was used as a hash`. Cross-conversion: `$user->NODEDATA` → hashref, `$APP->node_by_id($USER->{node_id})` → blessed. The `$APP->is*` role checks (`isGuest`/`isAdmin`/`isEditor`), `getVars` and `canSeeDraft` accept either form, so pass `$REQUEST->user` straight in.
+**Blessed vs hashref node access.** Controllers (`Everything::Page`, `Everything::API`) get blessed objects: `$user->title`. `Everything::Application.pm` gets raw hashrefs: `$USER->{title}`. A node object isn't a hash: `$node->{title}` finds nothing and logs `A node object was used as a hash`. Cross-conversion: `$user->NODEDATA` → hashref, `$APP->node_by_id($USER->{node_id})` → blessed. `$APP->isGuest`, `getVars` and `canSeeDraft` accept either form, so pass `$REQUEST->user` straight in.
+
+**Roles are asked of the user object.** `$user->has_role('chanop')` is "may act as one", and admins have every role (`is_admin`/`is_editor`/`is_chanop` are short for it). `$user->in_group('chanops')` is "is a member", where being an admin doesn't count: use it for badges and lists. `is_developer` and `is_clientdev` are membership. From a row: `$APP->get_blessed_node($USER)`.
 
 **Don't ship circular hashrefs in JSON.** `$node->{type}` is itself a node hashref with circular references and will explode the JSON encoder. Extract: `$node->{type}{title}`.
 

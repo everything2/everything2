@@ -46,7 +46,7 @@ sub list {
 
     my $clientdev = $DB->getNode('clientdev', 'usergroup');
     return [$self->HTTP_OK, { success => 0, error => 'You are not a member of clientdev.' }]
-        unless $clientdev && !$user->is_guest && $DB->isApproved($user->NODEDATA, $clientdev);
+        unless $clientdev && $user->has_role('clientdev');
 
     my $log_id = int($clientdev->{node_id});
 

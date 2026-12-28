@@ -72,8 +72,7 @@ my $api = Everything::API::collaborations->new();
 
     my $admin = sub {
         MockRequest->new(
-            node_id => $root->{node_id}, title => 'root', nodedata => $root,
-            is_admin_flag => 1, is_editor_flag => 1, is_guest_flag => 0,
+            user => $APP->get_blessed_node($root),
             request_method => 'POST', postdata => shift,
         );
     };
@@ -103,8 +102,7 @@ my $api = Everything::API::collaborations->new();
     my $as = sub {
         my ($user, $postdata) = @_;
         MockRequest->new(
-            node_id => $user->{node_id}, title => $user->{title}, nodedata => $user,
-            is_admin_flag => 0, is_editor_flag => 0, is_guest_flag => 0,
+            user => $APP->get_blessed_node($user),
             request_method => 'POST', postdata => $postdata,
         );
     };

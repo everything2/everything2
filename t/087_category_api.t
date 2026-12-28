@@ -66,12 +66,11 @@ ok($category_linktype, "Got category linktype");
 my @created_categories = ();
 my @created_e2nodes = ();
 
-# A request whose user carries the real node, so permission helpers that read the
-# user's node (level, editor membership) see the real thing.
+# A request from the real user, given their node_id
 sub req {
   my %a = @_;
-  $a{nodedata} //= $DB->getNodeById($a{node_id}, 'force') if $a{node_id};
-  return MockRequest->new(%a);
+  my $row = $DB->getNodeById(delete $a{node_id}, 'force');
+  return MockRequest->new(%a, user => $APP->get_blessed_node($row));
 }
 
 sub create_test_category {
@@ -144,8 +143,7 @@ END {
 
 subtest 'list_categories - guest denied' => sub {
   my $req = req(
-    node_id => $guest_user_id,
-    is_guest_flag => 1
+    node_id => $guest_user_id
   );
   my $result = $category_api->list_categories($req);
 
@@ -157,8 +155,7 @@ subtest 'list_categories - guest denied' => sub {
 
 subtest 'list_categories - logged in user' => sub {
   my $req = req(
-    node_id => $normal_user->{node_id},
-    title => $normal_user->{title}
+    node_id => $normal_user->{node_id}
   );
   my $result = $category_api->list_categories($req);
 
@@ -184,9 +181,7 @@ SKIP: {
     my $other_cat_id = create_test_category("Test Other User Category " . time(), $admin_user->{node_id});
 
     my $req = req(
-      node_id => $editor_user->{node_id},
-      title => $editor_user->{title},
-      is_editor_flag => 1
+      node_id => $editor_user->{node_id}
     );
     my $result = $category_api->list_categories($req);
 
@@ -223,7 +218,6 @@ subtest 'list_categories - excludes already-added categories' => sub {
   # List categories for this e2node - should exclude the category
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     query_params => { node_id => $e2node_id }
   );
   my $result = $category_api->list_categories($req);
@@ -248,7 +242,6 @@ subtest 'list_categories - excludes already-added categories' => sub {
 subtest 'add_member - guest denied' => sub {
   my $req = req(
     node_id => $guest_user_id,
-    is_guest_flag => 1,
     request_method => 'POST',
     postdata => { category_id => 1, node_id => 1 }
   );
@@ -260,7 +253,6 @@ subtest 'add_member - guest denied' => sub {
 subtest 'add_member - missing parameters' => sub {
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     request_method => 'POST',
     postdata => { category_id => 1 }
   );
@@ -276,7 +268,6 @@ subtest 'add_member - successful add to own category' => sub {
 
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     request_method => 'POST',
     postdata => { category_id => $cat_id, node_id => $e2node_id }
   );
@@ -308,7 +299,6 @@ subtest 'add_member - prevent duplicate add' => sub {
   # Try to add again
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     request_method => 'POST',
     postdata => { category_id => $cat_id, node_id => $e2node_id }
   );
@@ -325,7 +315,6 @@ subtest 'add_member - public category accessible to any logged-in user' => sub {
 
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     request_method => 'POST',
     postdata => { category_id => $cat_id, node_id => $e2node_id }
   );
@@ -352,7 +341,6 @@ subtest 'remove_member - successful removal by owner' => sub {
 
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     request_method => 'POST',
     postdata => { node_id => $cat_id, member_id => $e2node_id }
   );
@@ -395,7 +383,6 @@ subtest 'reorder_members - successful reorder by owner' => sub {
   # Reorder (swap)
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     request_method => 'POST',
     postdata => {
       node_id => $cat_id,
@@ -431,7 +418,6 @@ subtest 'update - update description by owner' => sub {
   my $new_description = "Updated description " . time();
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     request_method => 'POST',
     postdata => {
       node_id => $cat_id,
@@ -454,7 +440,6 @@ subtest 'update - update description by owner' => sub {
 subtest 'lookup_owner - editors only' => sub {
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     query_params => { name => 'root' }
   );
   my $result = $category_api->lookup_owner($req);
@@ -470,8 +455,6 @@ SKIP: {
   subtest 'lookup_owner - find user' => sub {
     my $req = req(
       node_id => $editor_user->{node_id},
-      title => $editor_user->{title},
-      is_editor_flag => 1,
       query_params => { name => 'root' }
     );
     my $result = $category_api->lookup_owner($req);
@@ -485,8 +468,6 @@ SKIP: {
   subtest 'lookup_owner - not found' => sub {
     my $req = req(
       node_id => $editor_user->{node_id},
-      title => $editor_user->{title},
-      is_editor_flag => 1,
       query_params => { name => 'nonexistent_user_xyz_' . time() }
     );
     my $result = $category_api->lookup_owner($req);
@@ -514,7 +495,6 @@ subtest 'node_categories - returns categories containing a node' => sub {
 
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     query_params => { node_id => $e2node_id }
   );
   my $result = $category_api->node_categories($req);
@@ -567,7 +547,6 @@ subtest 'node_categories - includes prev/next navigation' => sub {
   # Test middle node (should have both prev and next)
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     query_params => { node_id => $e2node_id2 }
   );
   my $result = $category_api->node_categories($req);
@@ -625,7 +604,6 @@ subtest 'node_categories - first node has no prev' => sub {
   # Test first node
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     query_params => { node_id => $e2node_id1 }
   );
   my $result = $category_api->node_categories($req);
@@ -666,7 +644,6 @@ subtest 'node_categories - last node has no next' => sub {
   # Test last node
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     query_params => { node_id => $e2node_id2 }
   );
   my $result = $category_api->node_categories($req);
@@ -699,7 +676,6 @@ subtest 'node_categories - single item category has no prev/next' => sub {
 
   my $req = req(
     node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
     query_params => { node_id => $e2node_id }
   );
   my $result = $category_api->node_categories($req);
@@ -774,19 +750,19 @@ subtest 'create category with maintainer + doctext' => sub {
   };
 
   $refused->($category_api->create(req(
-        node_id => $guest_user_id, is_guest_flag => 1,
+        node_id => $guest_user_id,
         postdata => { title => 'Cat Create Guest ' . time() })),
       qr/Must be logged in/, 'guest');
 
   $refused->($category_api->create(req(
-        node_id => $admin_user->{node_id}, nodedata => $admin_user, is_guest_flag => 0,
+        node_id => $admin_user->{node_id},
         postdata => { title => '   ', maintainer => $admin_user->{node_id} })),
       qr/title is required/, 'blank title');
 
   # Maintainer = self -> author_user = creator, doctext applied
   {
     my ($s, $r) = @{ $category_api->create(req(
-      node_id => $admin_user->{node_id}, nodedata => $admin_user, is_guest_flag => 0,
+      node_id => $admin_user->{node_id},
       postdata => { title => 'Cat Create Self ' . time(),
                     maintainer => $admin_user->{node_id}, doctext => '<p>hello</p>' })) };
     is($s, $category_api->HTTP_OK, 'self-maintained create returns HTTP_OK');
@@ -800,7 +776,7 @@ subtest 'create category with maintainer + doctext' => sub {
   # Maintainer = guest ("Any Noder") -> allowed, author_user = guest (public)
   {
     my ($s, $r) = @{ $category_api->create(req(
-      node_id => $admin_user->{node_id}, nodedata => $admin_user, is_guest_flag => 0,
+      node_id => $admin_user->{node_id},
       postdata => { title => 'Cat Create Public ' . time(), maintainer => $guest_user_id })) };
     ok($r->{success}, 'Any Noder (guest) maintainer is allowed');
     push @made, $r->{node_id} if $r->{node_id};
@@ -811,7 +787,7 @@ subtest 'create category with maintainer + doctext' => sub {
   # Maintainer = another user -> refused (the key security rule)
   my $other_title = 'Cat Create Other ' . time();
   $refused->($category_api->create(req(
-        node_id => $admin_user->{node_id}, nodedata => $admin_user, is_guest_flag => 0,
+        node_id => $admin_user->{node_id},
         postdata => { title => $other_title, maintainer => $normal_user->{node_id} })),
       qr/maintained by yourself or Any Noder/, 'another user as maintainer');
   ok(!$DB->getNode($other_title, 'category'), 'another user as maintainer: nothing created');
@@ -822,7 +798,7 @@ subtest 'create category with maintainer + doctext' => sub {
     SKIP: {
       skip 'no gods usergroup', 4 unless $gods;
       $refused->($category_api->create(req(
-            node_id => $normal_user->{node_id}, nodedata => $normal_user, is_guest_flag => 0,
+            node_id => $normal_user->{node_id},
             postdata => { title => 'Cat Create BadUG ' . time(),
                           maintainer => $gods->{node_id} })),
           qr/belong to that usergroup/, 'usergroup you are not in');

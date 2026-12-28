@@ -42,7 +42,7 @@ sub list {
     my $selected = { node_id => int($UG->{node_id}), title => $UG->{title} };
 
     return [$self->HTTP_OK, { success => 0, state => 'not_member', archive_groups => \@archive_groups, selected_group => $selected }]
-        unless Everything::isApproved($USER, $UG);
+        unless $REQUEST->user->has_role($UG);
 
     return [$self->HTTP_OK, { success => 0, state => 'no_archive', archive_groups => \@archive_groups, selected_group => $selected }]
         unless $APP->getParameter($UG, 'allow_message_archive');
@@ -122,7 +122,7 @@ sub copy_messages {
 
     return [$self->HTTP_OK,
         {success => 0, error => "You aren't a member of this group, so you can't view the group's messages."}]
-        unless Everything::isApproved($USER, $UG);
+        unless $REQUEST->user->has_role($UG);
 
     return [$self->HTTP_OK, {success => 0, error => "This group doesn't archive messages."}]
         unless $self->APP->getParameter($UG, 'allow_message_archive');

@@ -25,32 +25,6 @@ sub routes {
     };
 }
 
-# Check if user can access the collaboration
-sub _check_access {
-    my ($self, $user, $node) = @_;
-
-    my $APP = $self->APP;
-
-    # Admins always have access
-    return 1 if $user->is_admin;
-
-    # Content Editors have access
-    return 1 if $user->is_editor;
-
-    # crtleads members have access
-    my $crtleads = $self->DB->getNode('crtleads', 'usergroup');
-    if ($crtleads && Everything::isApproved($user->NODEDATA, $crtleads)) {
-        return 1;
-    }
-
-    # Check if user is in the collaboration's approved list
-    if (Everything::isApproved($user->NODEDATA, $node->NODEDATA)) {
-        return 1;
-    }
-
-    return 0;
-}
-
 # Check if lock has expired
 sub _is_lock_expired {
     my ($self, $locktime) = @_;
@@ -104,7 +78,7 @@ sub save {
     }
 
     # Check access
-    unless ($self->_check_access($user, $node)) {
+    unless ($node->can_access($user)) {
         return [$self->HTTP_OK, {success => 0, error => 'Permission denied'}];
     }
 
@@ -171,7 +145,7 @@ sub unlock {
     }
 
     # Check access
-    unless ($self->_check_access($user, $node)) {
+    unless ($node->can_access($user)) {
         return [$self->HTTP_OK, {success => 0, error => 'Permission denied'}];
     }
 

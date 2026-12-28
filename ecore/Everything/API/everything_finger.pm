@@ -37,7 +37,7 @@ sub show {
 
     while (my $row = $csr->fetchrow_hashref) {
         my $uid = $row->{member_user};
-        my $user_node = $DB->getNodeById($uid);
+        my $user_node = $APP->node_by_id($uid);
 
         next unless $user_node;
 
@@ -48,11 +48,11 @@ sub show {
         push @flags, {type => 'invisible'} if $row->{visible};
 
         # Role flags
-        push @flags, {type => 'admin'} if $APP->isAdmin($uid);
+        push @flags, {type => 'admin'} if $user_node->is_admin;
         push @flags, {type => 'editor'}
-            if $APP->isEditor($uid, "nogods") && !$APP->isAdmin($uid);
+            if $user_node->in_group('Content Editors') && !$user_node->is_admin;
         push @flags, {type => 'developer'}
-            if $APP->isDeveloper($uid, "nogods");
+            if $user_node->is_developer;
 
         # Newbie days (only shown to editors)
         if ($is_editor && $row->{unixcreatetime}) {
@@ -75,7 +75,7 @@ sub show {
 
         push @users, {
             user_id => int($uid),
-            username => $user_node->{title},
+            username => $user_node->title,
             nick => $row->{nick},
             flags => \@flags,
             room => $room,

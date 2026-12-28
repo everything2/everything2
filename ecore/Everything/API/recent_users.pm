@@ -32,14 +32,14 @@ sub list {
 
     my @users;
     foreach my $id (@$ids) {
-        my $user = $DB->getNodeById($id) or next;
-        my $hidden = $APP->getParameter($user, 'hide_chatterbox_staff_symbol');
+        my $user = $APP->node_by_id($id) or next;
+        my $hidden = $APP->getParameter($user->NODEDATA, 'hide_chatterbox_staff_symbol');
         push @users, {
             user_id   => int($id),
-            username  => $user->{title},
-            is_admin  => !$hidden && $APP->isAdmin($user) ? 1 : 0,
-            is_editor => !$hidden && $APP->isEditor($user, 'nogods') ? 1 : 0,
-            is_chanop => $APP->isChanop($user, 'nogods') ? 1 : 0,
+            username  => $user->title,
+            is_admin  => !$hidden && $user->is_admin ? 1 : 0,
+            is_editor => !$hidden && $user->in_group('Content Editors') ? 1 : 0,
+            is_chanop => $user->in_group('chanops'),
         };
     }
 

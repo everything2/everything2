@@ -42,7 +42,7 @@ is($r->[0], $api->HTTP_UNAUTHORIZED, 'guest is unauthorized (401)');
 
 my $normal_user = $DB->getNode('normaluser1', 'user');
 ok($normal_user, 'got normaluser1');
-ok(!$APP->isAdmin($normal_user), 'normaluser1 is not an admin (precondition)');
+ok(!$APP->get_blessed_node($normal_user)->is_admin, 'normaluser1 is not an admin (precondition)');
 
 my $normal = MockRequest->new(
     node_id       => $normal_user->{node_id},

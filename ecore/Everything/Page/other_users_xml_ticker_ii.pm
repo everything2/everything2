@@ -61,16 +61,17 @@ sub generate_xml {
         my $member = $$row{member_user};
         my $u = $self->DB->getNodeById($$row{member_user});
         next unless ref $u && $$u{user_id};    # deleted, or being deleted, since they entered the room
+        my $person = $self->APP->get_blessed_node($u);
 
-        my $e2god = ( $self->APP->isAdmin($member)
+        my $e2god = ( $person->is_admin
                 && !$self->APP->getParameter($member,"hide_chatterbox_staff_symbol") )?(1):(0);
 
-        my $committer = $self->APP->inUsergroup($member, '%%', 'nogods');
-        my $chanop = $self->APP->isChanop($member, 'nogods');
+        my $committer = $person->in_group('%%') || '';    # readers of this feed know "no" as an empty value
+        my $chanop = $person->in_group('chanops') || '';
 
-        my $ce = ($self->APP->isEditor($member,"nogods") && !$REQUEST->user->is_admin && !$self->APP->getParameter($member,"hide_chatterbox_staff_symbol") )?(1):(0);
+        my $ce = ($person->in_group('Content Editors') && !$REQUEST->user->is_admin && !$self->APP->getParameter($member,"hide_chatterbox_staff_symbol") )?(1):(0);
 
-        my $edev = ($self->APP->isDeveloper($member,"nogods")?(1):(0));
+        my $edev = $person->is_developer;
         my $xp = $$u{experience};
 
         my $borged = $$row{borgd};

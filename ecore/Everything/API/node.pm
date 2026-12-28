@@ -79,7 +79,7 @@ sub _may_create_here
   return 1 if $TYPE->{writers_user} || $user->is_admin;
   return 1 if $TYPE->{title} eq 'e2node' || $TYPE->{title} eq 'draft';
   # The publication directory's form
-  return 1 if $TYPE->{title} eq 'debate' && $self->APP->inUsergroup($user->NODEDATA, 'thepub');
+  return 1 if $TYPE->{title} eq 'debate' && $user->has_role('publisher');
   return 0;
 }
 

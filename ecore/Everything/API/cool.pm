@@ -256,7 +256,8 @@ sub _may_uncool
   my ($self, $NODE, $link, $user) = @_;
   return 1 if $link->{to_node} == $user->node_id;
   return 1 if $NODE->{type}{title} eq 'e2node' && !@{ $NODE->{group} || [] };
-  return $self->APP->isEditor($link->{to_node}) ? 0 : 1;
+  my $cooler = $self->APP->node_by_id($link->{to_node});
+  return $cooler && $cooler->is_editor ? 0 : 1;
 }
 
 # Cool Man Eddie tells everyone with a writeup in an editor-cooled e2node,

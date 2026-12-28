@@ -47,7 +47,7 @@ my %status  = map { my $n = $DB->getNode($_, 'publication_status'); ($_ => $n ? 
     qw(private public findable shared review removed);
 my $writer  = TestSeed::make_user($DB, $APP, label => 'pub-w', experience => 100, password => 'blah');
 my $reader  = TestSeed::make_user($DB, $APP, label => 'pub-r', experience => 100, password => 'blah');
-ok($writer && $reader && $APP->isEditor($editor), 'a writer, a reader and an editor');
+ok($writer && $reader && $APP->get_blessed_node($editor)->is_editor, 'a writer, a reader and an editor');
 
 my $stamp = "Publish rules $$ " . time();
 my (@e2nodes, @drafts);

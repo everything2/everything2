@@ -24,15 +24,11 @@ use MockRequest;
 initEverything('development-docker');
 ok($DB, 'DB connection established');
 
-my $root = $DB->getNode('root', 'user');
-
-my $guest = sub { MockRequest->new(is_guest_flag => 1, query_params => { %{$_[0] || {}} }) };
-# A plain logged-in member: no roles, no NODEDATA-derived privileges.
-my $member = sub { MockRequest->new(is_guest_flag => 0, node_id => 1, title => 'mockmember',
-                                    query_params => { %{$_[0] || {}} }) };
-my $admin = sub { MockRequest->new(is_guest_flag => 0, node_id => $root->{node_id}, nodedata => $root,
-                                   is_admin_flag => 1, is_editor_flag => 1,
-                                   query_params => { %{$_[0] || {}} }) };
+my %person = (guest => 'Guest User', member => 'normaluser1', admin => 'root');
+my ($guest, $member, $admin) = map {
+    my $user = $APP->node_by_name($person{$_}, 'user');
+    sub { MockRequest->new(user => $user, query_params => { %{$_[0] || {}} }) };
+} qw(guest member admin);
 
 my $J = JSON->new;
 
@@ -68,8 +64,7 @@ my $J = JSON->new;
     is(ref($r->[1]{is_developer}), 'SCALAR', 'edev_index: is_developer is a JSON boolean (#4108)');
     is(${ $r->[1]{is_developer} }, 0, 'edev_index: guest is never a developer');
 
-    # Deliberately the gods-counting form the Page used ($APP->isDeveloper, no "nogods"), not
-    # $user->is_developer -- an admin can create edevdocs, so the create box stays visible.
+    # has_role('developer'), not membership: an admin can create edevdocs, so they see the create box.
     is(${ $api->list($admin->())->[1]{is_developer} }, 1,
        'edev_index: an admin counts as a developer (matches the Page it replaced)');
 }

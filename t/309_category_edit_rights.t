@@ -41,7 +41,7 @@ my $guest  = $DB->getNodeById($Everything::CONF->guest_user);
 my $owner  = TestSeed::make_user($DB, $APP, label => 'cat-o', experience => 5000, numwriteups => 50, password => 'blah');
 my $member = TestSeed::make_user($DB, $APP, label => 'cat-m', experience => 5000, numwriteups => 50, password => 'blah');
 my $other  = TestSeed::make_user($DB, $APP, label => 'cat-x', experience => 5000, numwriteups => 50, password => 'blah');
-ok($owner && $member && $other && $APP->isEditor($editor) && !$APP->isAdmin($editor), 'an editor and three members');
+ok($owner && $member && $other && $APP->get_blessed_node($editor)->is_editor && !$APP->get_blessed_node($editor)->is_admin, 'an editor and three members');
 
 my $stamp = "Category rights $$ " . time();
 my %who = (editor => $editor, owner => $owner, member => $member, other => $other);

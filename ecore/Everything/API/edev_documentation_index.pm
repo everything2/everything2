@@ -29,10 +29,8 @@ sub list {
     my @docs = map { { node_id => int($_->{node_id}), title => $_->{title} } }
         $DB->getNodeWhere({}, 'edevdoc', 'title');
 
-    # is_developer drives an affordance, not access; guests are never developers. Deliberately the
-    # gods-count form ($APP->isDeveloper without "nogods"), matching the Page this replaced -- admins
-    # can create edevdocs, so they get the create box. ($user->is_developer passes "nogods".)
-    my $is_developer = (!$user->is_guest && $self->APP->isDeveloper($user->NODEDATA)) ? \1 : \0;
+    # Whether to show the create box. Admins can create edevdocs too, so it's the role, not membership.
+    my $is_developer = $user->has_role('developer') ? \1 : \0;
 
     return [$self->HTTP_OK, {
         success      => 1,

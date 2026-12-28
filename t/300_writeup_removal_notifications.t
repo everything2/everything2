@@ -44,7 +44,7 @@ my $APP = $Everything::APP;
 
 my $author = TestSeed::make_user($DB, $APP, label => 'rm-a', password => 'pw', experience => 100);
 my $editor = $DB->getNode('genericeditor', 'user');
-ok($author && $editor && $APP->isEditor($editor), 'an author and an editor');
+ok($author && $editor && $APP->get_blessed_node($editor)->is_editor, 'an author and an editor');
 my $aid = $author->{node_id};
 
 my $thing = $DB->getNode('thing', 'writeuptype');

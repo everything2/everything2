@@ -171,7 +171,7 @@ subtest 'the usergroup achievements' => sub {
 
 subtest 'userNate' => sub {
     my $check = $rules{userNate}{check};
-    ok( $check->( $APP, 220 ), 'user 220 qualifies' );
+    ok( $check->( $APP->get_blessed_node({ %{ $DB->getNode( 'root', 'user' ) }, node_id => 220 }) ), 'user 220 qualifies' );
     my $uid = $user->('ar-nate');
     $APP->check_achievements( $uid, 'user' );
     is( $earned->( $uid, 'userNate' ), 0, 'nobody else does' );

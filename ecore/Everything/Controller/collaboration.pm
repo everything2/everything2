@@ -8,7 +8,7 @@ use Readonly;
 
 # Controller for collaboration nodes
 # Collaborations are private group documents with:
-# - Access control (admins, CEs, crtleads, and approved users/groups)
+# - Access control (admins, CEs, and approved users/groups)
 # - Edit locking (15-minute auto-expire)
 # - Public/private toggle
 # - Member management (who can access)

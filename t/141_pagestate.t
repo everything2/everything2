@@ -8,11 +8,15 @@ use lib "$FindBin::Bin/../ecore";
 use lib "/var/libraries/lib/perl5";
 
 use Test::More;
+use Everything;
 use Everything::PageState;
 
 # Everything::PageState -- SPIKE (docs/pagestate-design.md). Pins the chrome/content
-# partition contract and the migration safety net (unclassified_keys). Pure: PageState
-# carries no DB/CONF dependency, so no framework init is needed.
+# partition contract and the migration safety net (unclassified_keys). PageState carries no
+# DB/CONF dependency of its own; the database is only for real people with real roles.
+
+initEverything('development-docker');
+my %person = map { $_ => $APP->node_by_name($_, 'user') } qw(root genericdev genericeditor normaluser1), 'Guest User';
 
 #############################################################################
 # The manifest classifies the full e2 blob (44 keys, no overlaps, no gaps)
@@ -370,31 +374,24 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
 
 #############################################################################
 # Phase 2b builder: _build_masterControl (#4367). Editor/admin tooling. Mock $app
-# (role checks + getNodeNotes/getParameter/db) + $query; stub CONF + canDeleteNode.
+# (getNodeNotes/getParameter/db) + $query; stub canDeleteNode.
 #############################################################################
 {
     package T141::MCDb;  sub new { bless {}, $_[0] } sub sqlSelectHashref { return undef } sub canDeleteNode { return 1 }
     package T141::MCApp;
-    sub new { bless { db => T141::MCDb->new, _ed => $_[1], _ad => $_[2] }, $_[0] }
-    sub isEditor     { return $_[0]->{_ed} }
-    sub isAdmin      { return $_[0]->{_ad} }
+    sub new { bless { db => T141::MCDb->new }, $_[0] }
     sub getNodeNotes { return [ { t => 1 }, { t => 2 } ] }
     sub getParameter { return 0 }
     package T141::MCQuery; sub new { bless {}, $_[0] } sub script_name { return '/node' } sub param { return undef }
-    package T141::MCConf;  sub server_hostname { return 'test.example.com' }
 }
 {
-    no warnings 'redefine', 'once';
-    local $Everything::CONF = bless {}, 'T141::MCConf';
-
     my $NODE  = { node_id => 555, title => 'SomeNode', type => { title => 'writeup' } };
     my $query = T141::MCQuery->new;
-    my $USER  = { node_id => 42 };
 
     # Editor (not admin)
-    my $mc = Everything::PageState->_build_masterControl( T141::MCApp->new( 1, 0 ), $NODE, {}, $query, $USER );
+    my $mc = Everything::PageState->_build_masterControl( T141::MCApp->new, $NODE, {}, $query, $person{genericeditor} );
     is($mc->{adminSearchForm}{nodeId},     555,                'masterControl editor: adminSearchForm nodeId');
-    is($mc->{adminSearchForm}{serverName}, 'test.example.com', 'masterControl editor: serverName from CONF');
+    is($mc->{adminSearchForm}{serverName}, $Everything::CONF->server_hostname, 'masterControl editor: serverName from CONF');
     is($mc->{adminSearchForm}{scriptName}, '/node',            'masterControl editor: scriptName from query');
     ok(exists $mc->{ceSection},           'masterControl editor: ceSection present');
     is($mc->{nodeNotesData}{count}, 2,    'masterControl editor: nodeNotesData count');
@@ -402,14 +399,14 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
     ok(!exists $mc->{adminSection},       'masterControl editor(non-admin): no adminSection');
 
     # Admin (also editor)
-    my $mca = Everything::PageState->_build_masterControl( T141::MCApp->new( 1, 1 ), $NODE, {}, $query, $USER );
+    my $mca = Everything::PageState->_build_masterControl( T141::MCApp->new, $NODE, {}, $query, $person{root} );
     ok(exists $mca->{nodeToolsetData},        'masterControl admin: nodeToolsetData present');
     is(${ $mca->{nodeToolsetData}{isWriteup} }, 1, 'masterControl admin: isWriteup for writeup node');
     is(${ $mca->{nodeToolsetData}{canDelete} }, 1, 'masterControl admin: canDelete (writeup + canDeleteNode)');
     ok(exists $mca->{adminSection},           'masterControl admin: adminSection present');
 
     # Non-editor -> empty (degenerate; the gate normally prevents the call)
-    is_deeply(Everything::PageState->_build_masterControl( T141::MCApp->new( 0, 0 ), $NODE, {}, $query, $USER ),
+    is_deeply(Everything::PageState->_build_masterControl( T141::MCApp->new, $NODE, {}, $query, $person{normaluser1} ),
         {}, 'masterControl non-editor: empty hash');
 }
 
@@ -419,29 +416,25 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
 #############################################################################
 {
     package T141::UserApp;
-    sub new { bless { ad=>$_[1], ed=>$_[2], ch=>$_[3], dv=>$_[4], gu=>$_[5], lv=>$_[6], un=>$_[7] }, $_[0] }
-    sub isAdmin{$_[0]{ad}} sub isEditor{$_[0]{ed}} sub isChanop{$_[0]{ch}}
-    sub isDeveloper{$_[0]{dv}} sub isGuest{$_[0]{gu}}
+    sub new { bless { lv=>$_[1], un=>$_[2] }, $_[0] }
     sub getLevel{$_[0]{lv}} sub get_unread_message_count{$_[0]{un}}
 }
 {
-    my $app  = T141::UserApp->new( 0, 1, 0, 0, 0, 5, 3 );   # editor, non-dev, level 5, 3 unread
-    my $USER = { node_id=>42, title=>'alice', in_room=>0, GP=>100, experience=>2000, votesleft=>20 };
-    my $u = Everything::PageState->_build_user( $app, $USER, { GPoptout=>0, cools=>4, coolsafety=>1, votesafety=>0 } );
-    is($u->{node_id}, 42, '_build_user node_id');
+    my $app    = T141::UserApp->new( 5, 3 );   # level 5, 3 unread
+    my $row    = { %{ $person{genericeditor}->NODEDATA }, in_room=>0, GP=>100, experience=>2000, votesleft=>20 };
+    my $u = Everything::PageState->_build_user( $app, $APP->get_blessed_node($row), { GPoptout=>0, cools=>4, coolsafety=>1, votesafety=>0 } );
+    is($u->{node_id}, $row->{node_id}, '_build_user node_id');
     is(${ $u->{editor} },    1, 'user editor flag');
     is(${ $u->{admin} },     0, 'user admin flag');
     is(${ $u->{developer} }, 0, 'user developer flag = false for a non-developer (#4390: was always \1)');
-    # #4390: the true branch -- an actual developer (isDeveloper=1) now gets \1, not the old always-\1
-    my $du = Everything::PageState->_build_user( T141::UserApp->new(0,0,0,1,0,1,0), { node_id=>43, title=>'dev' }, {} );
-    is(${ $du->{developer} }, 1, 'user developer flag = true for an actual developer (#4390)');
+    is(${ Everything::PageState->_build_user( $app, $person{$_}, {} )->{developer} }, 1, "user developer flag = true for $_ (#4390)")
+        foreach qw(genericdev root);
     is($u->{gp},        100, 'user gp (logged-in)');
     is($u->{level},     5,   'user level = getLevel');
     is($u->{coolsleft}, 4,   'user coolsleft = int(VARS cools)');
     is($u->{unreadMessages}, 3, 'user unreadMessages');
 
-    my $gu = Everything::PageState->_build_user( T141::UserApp->new(0,0,0,0,1,0,0),
-        { node_id=>1, title=>'Guest User', in_room=>0 }, {} );
+    my $gu = Everything::PageState->_build_user( $app, $person{'Guest User'}, {} );
     is(${ $gu->{guest} }, 1, '_build_user guest flag');
     ok(!exists $gu->{gp},    'guest: no gp (logged-in-only block skipped)');
     ok(!exists $gu->{level}, 'guest: no level');

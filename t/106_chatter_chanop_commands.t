@@ -44,8 +44,8 @@ my $TNAME = $target->{title};
 unless ($admin && $plain && $target && $edb) {
     plan skip_all => 'required seed users (root/normaluser1/EDB) not present';
 }
-ok($APP->isAdmin($admin), 'root is admin (authorized actor)');
-ok(!$APP->isChanop($plain, "nogods") && !$APP->isAdmin($plain),
+ok($APP->get_blessed_node($admin)->is_admin, 'root is admin (authorized actor)');
+ok(!$APP->get_blessed_node($plain)->has_role('chanop'),
     'normaluser1 is unprivileged (denied actor)');
 
 # Act "outside" deterministically; remember the target's room to restore.

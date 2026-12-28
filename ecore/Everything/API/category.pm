@@ -845,7 +845,7 @@ sub create {
       error => 'You can only create a category maintained by yourself or Any Noder' }];
   }
   if ($maint_type eq 'usergroup'
-      && !$APP->inUsergroup($user->NODEDATA, $MAINT->NODEDATA)) {
+      && !$user->has_role($MAINT)) {
     return [$self->HTTP_OK, { success => 0,
       error => 'You must belong to that usergroup to make it the maintainer' }];
   }

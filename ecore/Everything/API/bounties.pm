@@ -54,16 +54,17 @@ sub routes {
 
 # ---------------------------------------------------------------------------
 # Read model -- shared by GET /api/bounties and the page's buildReactData.
-# $USER is a user NODEDATA hashref.
+# $user is the user object.
 # ---------------------------------------------------------------------------
 sub build_state {
-    my ($DB, $APP, $USER) = @_;
+    my ($DB, $APP, $user) = @_;
 
+    my $USER = $user->NODEDATA;
     my $vars = $APP->getVars($USER);
 
-    my $user_level = $APP->getLevel($USER);
-    my $is_sheriff = $APP->inUsergroup($USER, 'sheriffs') ? 1 : 0;
-    my $is_admin   = $APP->isAdmin($USER) ? 1 : 0;
+    my $user_level = $user->level;
+    my $is_sheriff = $user->has_role('sheriff');
+    my $is_admin   = $user->is_admin;
     my $user_gp    = $USER->{GP} || 0;
 
     my $has_bounty = $vars->{Bounty} ? 1 : 0;
@@ -139,7 +140,7 @@ sub list_or_create {
     my $user = $REQUEST->user;
     return [$self->HTTP_OK, {
         success => 1,
-        %{ build_state($self->DB, $self->APP, $user->NODEDATA) },
+        %{ build_state($self->DB, $self->APP, $user) },
     }];
 }
 
@@ -326,7 +327,7 @@ sub yank_bounty {
     my $user = $REQUEST->user;
 
     my $USER = $user->NODEDATA;
-    unless ($APP->inUsergroup($USER, 'sheriffs') || $user->is_admin) {
+    unless ($user->has_role('sheriff')) {
         return $self->_fail('Only sheriffs or admins can remove another user\'s bounty.');
     }
 
@@ -460,8 +461,7 @@ sub _require_poster {
     return $self->_fail('You must be logged in.') if $user->is_guest;
 
     my $can = ($user->level >= $MIN_LEVEL)
-        || $APP->inUsergroup($user->NODEDATA, 'sheriffs')
-        || $user->is_admin;
+        || $user->has_role('sheriff');
     return $self->_fail('You are not yet eligible to post bounties.') unless $can;
     return;
 }

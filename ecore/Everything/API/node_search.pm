@@ -534,7 +534,6 @@ sub _search_site_wide {
     my ($self, $REQUEST, $search_term, $limit) = @_;
 
     my $DB = $self->DB;
-    my $APP = $self->APP;
     my $dbh = $DB->{dbh};
     my $USER = $REQUEST->user->NODEDATA;
 
@@ -551,7 +550,7 @@ sub _search_site_wide {
     }
 
     my $is_admin = $REQUEST->user->is_admin;
-    my $is_dev = $APP->isDeveloper($USER);
+    my $is_dev = $REQUEST->user->has_role('developer');
 
     # Escape LIKE special characters for prefix matching
     my $escaped_term = $search_term;

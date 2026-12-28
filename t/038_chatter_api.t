@@ -465,7 +465,7 @@ subtest 'flushChatter scopes + permission matrix' => sub {
     my $chanop = $DB->getNode('genericchanop', 'user');  # chanop, not admin
     my $plain  = $DB->getNode('normaluser1', 'user');    # neither
     ok($admin && $chanop && $plain, 'got admin/chanop/plain test users');
-    ok($APP->isChanop($chanop), 'genericchanop is a chanop');
+    ok($APP->get_blessed_node($chanop)->is_chanop, 'genericchanop is a chanop');
 
     # permission matrix
     is($APP->flushChatter($plain,  'all')->{forbidden},  1, 'plain user cannot flush all');

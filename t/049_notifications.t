@@ -55,43 +55,6 @@ package MockRequest {
   sub JSON_POSTDATA { return $_[0]->{_postdata} }
 }
 
-# Helper: Create mock user object (from chatroom test)
-package MockUser {
-  sub new {
-    my ($class, %args) = @_;
-    if ($args{real_node}) {
-      my $self = $args{real_node};
-      bless $self, $class;
-      $self->{_is_admin_override} = $args{is_admin_flag} if exists $args{is_admin_flag};
-      $self->{_is_editor_override} = $args{is_editor_flag} if exists $args{is_editor_flag};
-      return $self;
-    }
-    my $self = {
-      node_id => $args{node_id},
-      title => $args{title},
-      is_admin_flag => $args{is_admin_flag} // 0,
-      is_editor_flag => $args{is_editor_flag} // 0,
-    };
-    return bless $self, $class;
-  }
-  sub node_id { return $_[0]->{node_id} }
-  sub title { return $_[0]->{title} }
-  sub is_guest { return 0 }
-  sub is_admin { return exists $_[0]->{_is_admin_override} ? $_[0]->{_is_admin_override} : ($_[0]->{is_admin_flag} // 0) }
-  sub is_editor { return exists $_[0]->{_is_editor_override} ? $_[0]->{_is_editor_override} : ($_[0]->{is_editor_flag} // 0) }
-  sub NODEDATA { return $_[0] }
-  # VARS method: Return cached VARS if available, otherwise get from DB
-  sub VARS {
-    my $self = shift;
-    unless ($self->{_cached_VARS}) {
-      # Use global $DB and $APP from test
-      require Everything;
-      $self->{_cached_VARS} = Everything::getVars($self);
-    }
-    return $self->{_cached_VARS};
-  }
-}
-
 package main;
 
 subtest 'Subscribe root to node note notifications' => sub {
@@ -145,7 +108,7 @@ subtest 'Create node note via API and verify notification' => sub {
   ok($writeup_node, 'Got writeup node');
   is($writeup_node->{author_user}, $root->{user_id}, 'Writeup belongs to root');
 
-  my $editor_user = MockUser->new(real_node => $genericeditor, is_editor_flag => 1);
+  my $editor_user = $APP->get_blessed_node($genericeditor);
   my $note_text = "API test note - " . time();
   my $request = MockRequest->new(user => $editor_user, _postdata => { notetext => $note_text });
 
@@ -168,7 +131,7 @@ subtest 'Create node note via API and verify notification' => sub {
   is($args->{node_id}, $test_writeup_id, 'Notification args contains correct node_id');
 
   my $notifications_api = Everything::API::notifications->new;
-  my $root_user = MockUser->new(real_node => $root);
+  my $root_user = $APP->get_blessed_node($root);
   my $root_request = MockRequest->new(user => $root_user);
   my ($notif_status, $notif_response) = @{$notifications_api->get_all($root_request)};
 

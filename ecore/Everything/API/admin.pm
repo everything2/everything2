@@ -1473,11 +1473,10 @@ $input_table
 sub _cleanup_leaves_alone
 {
   my ($self, $user_id) = @_;
-  my $APP = $self->APP;
-  my $TARGET = $self->DB->getNodeById($user_id);
-  return '' unless $TARGET;
-  return 'The guest account is left alone.' if $APP->isGuest($TARGET);
-  return 'Staff accounts are left alone.' if $APP->isEditor($TARGET) || $APP->isAdmin($TARGET);
+  my $target = $self->APP->node_by_id($user_id);
+  return '' unless $target && $target->isa('Everything::Node::user');
+  return 'The guest account is left alone.' if $target->is_guest;
+  return 'Staff accounts are left alone.' if $target->is_editor;
   return '';
 }
 

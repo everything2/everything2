@@ -197,10 +197,7 @@ sub add_entry {
     }
 
     # Check permissions: user must be approved for this usergroup
-    # isApproved returns true if: user is god, user is the node, or user is in the group
-    my $is_approved = Everything::isApproved($user->NODEDATA, $usergroup);
-
-    unless ($is_approved) {
+    unless ($user->has_role($usergroup)) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'You do not have permission to post to this usergroup'

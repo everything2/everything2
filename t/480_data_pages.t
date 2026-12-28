@@ -271,9 +271,9 @@ subtest 'staff lists of members' => sub {
 
     my ($shown_op, $hidden_op, $away) = (person('dpseen', online => 1), person('dphide', online => 1), person('dpaway', lasttime => '2001-01-01 00:00:00'));
     no warnings 'redefine';
-    my ($isEditor, $getParameter) = (\&Everything::Application::isEditor, \&Everything::Application::getParameter);
+    my ($in_group, $getParameter) = (\&Everything::Node::user::in_group, \&Everything::Application::getParameter);
     my %op = map { $_->{node_id} => 1 } $shown_op, $hidden_op;
-    local *Everything::Application::isEditor     = sub { return 1 if ref $_[1] && $op{ $_[1]{node_id} // 0 }; goto &$isEditor; };
+    local *Everything::Node::user::in_group      = sub { return 1 if $_[1] eq 'Content Editors' && $op{ $_[0]->node_id }; goto &$in_group; };
     local *Everything::Application::getParameter = sub { return 1 if ref $_[1] && $_[2] eq 'hide_chatterbox_staff_symbol' && $_[1]{node_id} == $hidden_op->{node_id}; goto &$getParameter; };
     my $recent = ask(editor => '/api/recent_users')->{users};
     my %flags  = (is_admin => 0, is_chanop => 0);

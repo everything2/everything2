@@ -26,7 +26,7 @@ method notelet_max_length {
     # Power users get more (order matters: admins first, since is_editor includes admins).
     if    ($user->is_admin)  { $max = 32768; }
     elsif ($user->is_editor) { $max += 100; }
-    elsif ($self->APP->isDeveloper($user->NODEDATA)) { $max = 16384; }
+    elsif ($user->has_role('developer')) { $max = 16384; }
 
     return $max;
 }

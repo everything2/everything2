@@ -104,7 +104,7 @@ sub buildReactData {
 
         # Skip debates if not admin and not in restricted group
         if ($cur_type eq 'debate' && !$is_admin) {
-            next unless $APP->inUsergroup($USER, $DB->getNodeById($ND->{restricted}));
+            next unless $REQUEST->user->has_role($DB->getNodeById($ND->{restricted}));
         }
 
         # Check if this e2node is a nodeshell
@@ -170,7 +170,7 @@ sub buildReactData {
             next if $cur_type eq 'debatecomment';
             next if $cur_type eq 'draft' && !$APP->canSeeDraft($USER, $ND, 'find');
             if ($cur_type eq 'debate' && !$is_admin) {
-                next unless $APP->inUsergroup($USER, $DB->getNodeById($ND->{restricted}));
+                next unless $REQUEST->user->has_role($DB->getNodeById($ND->{restricted}));
             }
 
             my $is_nodeshell = 0;

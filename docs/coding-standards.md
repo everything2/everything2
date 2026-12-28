@@ -79,7 +79,7 @@ New Page/controller code should not read request params at all — URL params ar
 ### Nodes by name: the exact title
 
 `$DB->getNode('Content Editors', 'usergroup')`, not `'content editors'`. MySQL ignores case, so the other
-spelling finds the node, but the node cache doesn't, so it goes to the database every time (`isEditor` did,
+spelling finds the node, but the node cache doesn't, so it goes to the database every time (the editor check did,
 some 60 queries a page). `t/492` checks the names written in the code.
 
 ### Classes: Object::Pad

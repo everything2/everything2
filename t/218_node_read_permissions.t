@@ -53,7 +53,7 @@ my $secret = "private text $stamp";
 my $private_collab = make_node( "perm test private collab $stamp", 'collaboration', $root, { doctext => $secret, public => 0 } );
 my $public_collab  = make_node( "perm test public collab $stamp",  'collaboration', $root, { doctext => "public $stamp", public => 1 } );
 # (Collaboration membership can't be tested: the collaboration nodetype has no grouptable,
-# so insertIntoNodegroup adds nothing. Access comes from admin, editor and crtleads.)
+# so insertIntoNodegroup adds nothing. Access comes from admin and editor.)
 
 SKIP: {
     skip 'could not create collaborations', 1 unless $private_collab && $public_collab;

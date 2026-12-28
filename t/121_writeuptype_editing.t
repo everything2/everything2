@@ -108,8 +108,8 @@ ok($author && $other && $editor, "Got test users");
 
 # Faithfulness: the seeded users must actually match the roles we assert with
 # (isEditor takes the raw user hashref, which getNode returns)
-ok( !$APP->isEditor($author), "normaluser1 is not a Content Editor" );
-ok(  $APP->isEditor($editor), "genericeditor is a real Content Editor" );
+ok( !$APP->get_blessed_node($author)->is_editor, "normaluser1 is not a Content Editor" );
+ok(  $APP->get_blessed_node($editor)->is_editor, "genericeditor is a real Content Editor" );
 
 my $writeup_type     = $DB->getType('writeup');
 my $thing_wt         = $DB->getNode('thing', 'writeuptype');

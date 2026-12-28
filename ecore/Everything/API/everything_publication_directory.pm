@@ -30,13 +30,11 @@ sub routes { return { "/" => "list" }; }
 sub list {
     my ($self, $REQUEST) = @_;
     my $DB   = $self->DB;
-    my $APP  = $self->APP;
     my $user = $REQUEST->user;
 
     return [$self->HTTP_OK, { success => 0, state => 'guest' }] if $user->is_guest;
 
-    # Both predicates take the NODEDATA hashref (codebase convention for Application predicates).
-    unless ($APP->inUsergroup($user->NODEDATA, 'thepub') || $user->is_admin) {
+    unless ($user->has_role('publisher')) {
         return [$self->HTTP_OK, { success => 0, state => 'permission' }];
     }
 
@@ -69,8 +67,7 @@ sub list {
         $restricted_id = 114 if $restricted_id == 1;   # backwards compatibility
         my $restricted_group = $DB->getNodeById($restricted_id, 'light');
 
-        # isApproved takes the NODEDATA hashref, not the blessed user.
-        next unless $DB->isApproved($user->NODEDATA, $restricted_group);
+        next unless $user->has_role($restricted_group);
 
         my $author = $DB->getNodeById($debate->{author_user}, 'light');
 

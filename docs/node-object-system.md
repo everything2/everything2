@@ -38,7 +38,6 @@ my $id = $node->{node_id};
 
 # Pass to $APP methods
 my $level = $APP->getLevel($node);
-my $is_admin = $APP->isAdmin($node);
 ```
 
 **Characteristics**:
@@ -142,19 +141,19 @@ bless $node, 'Everything::Node::user';
 
 ### Checking User Permissions
 
-| Permission | Legacy Pattern | Modern Pattern | API Context |
-|------------|----------------|----------------|-------------|
-| Is Admin | `$APP->isAdmin($user_hashref)` | `$user->is_admin` | `$USER->is_admin` |
-| Is Guest | `$APP->isGuest($user_hashref)` | `$user->is_guest` | `$USER->is_guest` |
-| Is Chanop | `$APP->isChanop($user_hashref)` | `$user->is_chanop` | `$USER->is_chanop` |
-| Is Editor | `$APP->isEditor($user_hashref)` | `$user->is_editor` | `$USER->is_editor` |
-| Is Developer | `$APP->isDeveloper($user_hashref)` | `$user->is_developer` | `$USER->is_developer` |
-| User Level | `$APP->getLevel($user_hashref)` | `$user->level` | `$USER->level` |
+| Question | Ask |
+|----------|-----|
+| May they act as an admin, editor or chanop? | `$user->is_admin`, `is_editor`, `is_chanop` |
+| ...as a developer, client developer, sheriff or publisher? | `$user->has_role('developer')` and so on |
+| ...as a member of this group? | `$user->has_role($group)` (its node or its row) |
+| Are they a member? | `$user->in_group('chanops')` (a title, node or row) |
+| Are they in edev, or in clientdev? | `$user->is_developer`, `is_clientdev` |
+| Is it the guest account? | `$user->is_guest`, or `$APP->isGuest($row)` |
+| What level are they? | `$user->level`, or `$APP->getLevel($row)` |
 
-The `$APP->is*` role helpers accept a hashref, an id, or a blessed `Everything::Node` (they resolve
-through `isGuest`/`NodeBase::getId`, both blessed-aware since Nov 2026), as do `getVars` and
-`canSeeDraft` (#4765). `getLevel` still reads hash fields directly, so pass it `$user->NODEDATA`.
-Prefer the blessed method (`$user->is_admin`, `$user->level`) in new code.
+Admins have every role, but aren't "in" a group they haven't joined, so use `in_group` for badges and lists.
+With only a row, make the object first: `$APP->get_blessed_node($USER)`; with an id, `$APP->node_by_id($id)`.
+`getVars` and `canSeeDraft` accept a row or the object (#4765). `getLevel` reads hash fields directly.
 
 ### Converting Between Representations
 
@@ -258,7 +257,7 @@ sub some_legacy_function {
 
   # ✅ CORRECT: Use $APP/$DB methods
   my $level = $APP->getLevel($USER);
-  my $is_admin = $APP->isAdmin($USER);
+  my $is_admin = $APP->get_blessed_node($USER)->is_admin;
 
   # ❌ WRONG: Don't call methods on hashrefs
   # my $level = $USER->level;  # Dies: "Can't call method on unblessed reference"
@@ -283,7 +282,7 @@ sub create_room {
   }
 
   my $level = $APP->getLevel($USER);
-  if ($level < 5 && !$APP->isAdmin($USER)) {
+  if ($level < 5 && !$APP->get_blessed_node($USER)->is_admin) {
     return "Too young, level 5 required";
   }
 
@@ -580,12 +579,8 @@ if (blessed($node)) {
 # In API context ($REQUEST->user is blessed):
 if ($USER->is_admin) { ... }
 
-# In legacy context ($USER is hashref):
-if ($APP->isAdmin($USER)) { ... }
-
-# Universal (works for both):
-my $user_data = blessed($USER) && $USER->can('NODEDATA') ? $USER->NODEDATA : $USER;
-if ($APP->isAdmin($user_data)) { ... }
+# With only a row ($USER is a hashref):
+if ($APP->get_blessed_node($USER)->is_admin) { ... }
 ```
 
 ### "I'm getting 'Can't call method on unblessed reference'"

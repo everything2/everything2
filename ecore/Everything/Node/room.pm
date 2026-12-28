@@ -11,7 +11,7 @@ my %RULES = (
 
   'debriefing room' => sub {
     my ($user) = @_;
-    return $user->APP->inUsergroup($user->node_id, 'chanops') ? 1 : 0;
+    return $user->has_role('chanop');
   },
 
   # 1000 or more writeups

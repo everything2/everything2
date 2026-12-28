@@ -56,7 +56,7 @@ my $ug = $DB->getNodeById($ug_id, 'force');
 $DB->insertIntoNodegroup($ug, $root, $m1);
 $DB->insertIntoNodegroup($ug, $root, $m2);
 
-ok(!$APP->inUsergroup($author, $ug), 'system author is NOT a member of the group');
+ok(!$APP->get_blessed_node($author)->has_role($ug), 'system author is NOT a member of the group');
 
 #############################################################################
 # 1. Membership is still enforced: a non-member author with no bypass is refused

@@ -35,7 +35,7 @@ sub show {
     my $APP      = $self->APP;
     my $user     = $REQUEST->user;
     my $is_admin = $user->is_admin;
-    my $is_edev  = $APP->isDeveloper($user->NODEDATA);
+    my $is_edev  = $user->has_role('developer');
 
     return [$self->HTTP_OK, { success => 0, error => 'Ummmm... no.' }] unless $is_admin || $is_edev;
 

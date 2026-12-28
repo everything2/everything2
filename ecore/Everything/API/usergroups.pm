@@ -77,21 +77,21 @@ sub _build_enhanced_group
     # Build flags string
     my $flags = '';
     if ($show_admin_flag) {
-      if ($self->APP->isAdmin($member_id)
+      if ($member->is_admin
           && !$self->APP->getParameter($member_id, "hide_chatterbox_staff_symbol")) {
         $flags .= '@';
       }
     }
 
     if ($show_ce_flag) {
-      if ($self->APP->isEditor($member_id, "nogods")
-          && !$self->APP->isAdmin($member_id)
+      if ($member->in_group('Content Editors')
+          && !$member->is_admin
           && !$self->APP->getParameter($member_id, "hide_chatterbox_staff_symbol")) {
         $flags .= '$';
       }
     }
 
-    if ($show_admin_flag && $self->APP->isChanop($member_id, "nogods")) {
+    if ($show_admin_flag && $member->in_group('chanops')) {
       $flags .= '+';
     }
 
