@@ -39,7 +39,7 @@ This overrides the date check and enables all Halloween features regardless of t
 
 ### What Costumes Change
 
-All of these follow `inHalloweenPeriod()` through `Application::costume_name()`:
+All of these follow `inHalloweenPeriod()` through the user's `costume` method:
 
 1. **Other Users Nodelet** (and the phone's Users tab): your costume name appears instead of your username
 2. **Chatterbox** (desktop nodelet and the phone's Chat drawer): your chatter shows your costume as the sender (#4673). The chatter API adds `costume` to the message's `author_user`; `ChatAuthor.js` shows it.
@@ -137,10 +137,10 @@ Remove a user's costume (editors only).
 
 ### Display Logic
 
-`Application::costume_name($user, $vars)` returns the costume to show, or `''` outside the Halloween period or when the user has none. It is used by:
+`$user->costume` returns the costume to show, or `''` outside the Halloween period or when the user has none. It is used by:
 
 - `buildOtherUsersData()`: the Other Users entry's display name
-- `getRecentChatter()`: `author_user.costume` on each room message (the chatterbox; `react/components/ChatAuthor.js` renders it, linking to the real user)
+- `Everything::Chat->recent`: `author_user.costume` on each room message (the chatterbox; `react/components/ChatAuthor.js` renders it, linking to the real user)
 - `Everything::Page::universal_message_xml_ticker`: the sender name on room messages
 
 ## Configuration

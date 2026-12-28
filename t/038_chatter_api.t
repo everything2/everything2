@@ -53,18 +53,6 @@ ok($test_user, "Got test user");
 # Helper Functions
 #############################################################################
 
-# Mock User object for testing
-package MockUser {
-    use Moose;
-    has 'NODEDATA' => (is => 'rw', default => sub { {} });
-    has 'node_id' => (is => 'rw');
-    has 'title' => (is => 'rw');
-    has 'is_guest_flag' => (is => 'rw', default => 0);
-    has 'is_admin_flag' => (is => 'rw', default => 0);
-    sub is_guest { return shift->is_guest_flag; }
-    sub is_admin { return shift->is_admin_flag; }
-}
-
 # Mock CGI object for testing query parameters
 package MockCGI {
     use Moose;
@@ -78,7 +66,7 @@ package MockCGI {
 # Mock REQUEST object for testing
 package MockRequest {
     use Moose;
-    has 'user' => (is => 'rw', isa => 'MockUser');
+    has 'user' => (is => 'rw');
     has '_postdata' => (is => 'rw', default => sub { {} });
     has '_cgi' => (is => 'rw', isa => 'MockCGI', default => sub { MockCGI->new() });
     sub JSON_POSTDATA { return shift->_postdata; }
@@ -99,7 +87,7 @@ my $test_user_vars = Everything::getVars($test_user);
 delete $test_user_vars->{publicchatteroff};
 Everything::setVars($test_user, $test_user_vars);
 
-# Put the poster in the default room (0). getRecentChatter is room-scoped, so a
+# Put the poster in the default room (0). Everything::Chat::recent is room-scoped, so a
 # stale non-zero in_room (left by other dev activity) would post under one room
 # and read back another, making the create/get assertions see 0 messages. Patch
 # both the DB and the already-cached $test_user hashref the subtests pass as
@@ -118,11 +106,7 @@ ok($api, "Created chatter API instance");
 subtest 'GET /api/chatter/ - empty chatter' => sub {
     plan tests => 3;
 
-    my $user = MockUser->new(
-        NODEDATA => $test_user,
-        node_id => $test_user->{node_id},
-        title => $test_user->{title}
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     my $request = MockRequest->new(user => $user);
 
@@ -140,11 +124,7 @@ subtest 'GET /api/chatter/ - empty chatter' => sub {
 subtest 'POST /api/chatter/create - successful' => sub {
     plan tests => 4;
 
-    my $user = MockUser->new(
-        NODEDATA => $test_user,
-        node_id => $test_user->{node_id},
-        title => $test_user->{title}
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     my $request = MockRequest->new(
         user => $user,
@@ -166,11 +146,7 @@ subtest 'POST /api/chatter/create - successful' => sub {
 subtest 'GET /api/chatter/ - with chatter' => sub {
     plan tests => 5;
 
-    my $user = MockUser->new(
-        NODEDATA => $test_user,
-        node_id => $test_user->{node_id},
-        title => $test_user->{title}
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     my $request = MockRequest->new(user => $user);
 
@@ -190,11 +166,7 @@ subtest 'GET /api/chatter/ - with chatter' => sub {
 subtest 'POST /api/chatter/create - duplicate prevention' => sub {
     plan tests => 2;
 
-    my $user = MockUser->new(
-        NODEDATA => $test_user,
-        node_id => $test_user->{node_id},
-        title => $test_user->{title}
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     my $request = MockRequest->new(
         user => $user,
@@ -214,11 +186,7 @@ subtest 'POST /api/chatter/create - duplicate prevention' => sub {
 subtest 'POST /api/chatter/create - empty message' => sub {
     plan tests => 2;
 
-    my $user = MockUser->new(
-        NODEDATA => $test_user,
-        node_id => $test_user->{node_id},
-        title => $test_user->{title}
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     my $request = MockRequest->new(
         user => $user,
@@ -250,11 +218,7 @@ subtest 'GET /api/chatter/ - pagination' => sub {
         for_user => 0
     });
 
-    my $user = MockUser->new(
-        NODEDATA => $test_user,
-        node_id => $test_user->{node_id},
-        title => $test_user->{title}
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     my $cgi = MockCGI->new(_params => { limit => 2 });
     my $request = MockRequest->new(user => $user, _cgi => $cgi);
@@ -281,10 +245,7 @@ subtest 'GET /api/chatter/ - pagination' => sub {
 subtest 'Authorization - guest users blocked' => sub {
     plan tests => 2;
 
-    my $guest = MockUser->new(
-        NODEDATA => {},
-        is_guest_flag => 1
-    );
+    my $guest = $APP->node_by_id($Everything::CONF->guest_user);
 
     my $request = MockRequest->new(user => $guest);
 
@@ -320,12 +281,7 @@ subtest 'POST /api/chatter/clear_all - admin access' => sub {
     });
 
     # Root user is admin
-    my $admin_user = MockUser->new(
-        NODEDATA => $test_user,
-        node_id => $test_user->{node_id},
-        title => $test_user->{title},
-        is_admin_flag => 1
-    );
+    my $admin_user = $APP->get_blessed_node($test_user);
 
     my $request = MockRequest->new(user => $admin_user);
 
@@ -351,15 +307,10 @@ subtest 'POST /api/chatter/clear_all - non-admin blocked' => sub {
     });
 
     # Regular user without admin privileges. Must be a REAL non-god account:
-    # clear_all now authorizes via Application::flushChatter (real isAdmin/isGod),
+    # clear_all now authorizes via Everything::Chat::clear (real isAdmin/isGod),
     # not the mock is_admin flag, so root-with-a-fake-flag would wrongly pass.
     my $non_admin = $DB->getNode('normaluser1', 'user');
-    my $regular_user = MockUser->new(
-        NODEDATA => $non_admin,
-        node_id => $non_admin->{node_id},
-        title => $non_admin->{title},
-        is_admin_flag => 0
-    );
+    my $regular_user = $APP->get_blessed_node($non_admin);
 
     my $request = MockRequest->new(user => $regular_user);
 
@@ -376,11 +327,7 @@ subtest 'POST /api/chatter/clear_all - non-admin blocked' => sub {
 subtest 'UTF-8 emoji storage in chatter' => sub {
     plan tests => 6;
 
-    my $user = MockUser->new(
-        NODEDATA => $test_user,
-        node_id => $test_user->{node_id},
-        title => $test_user->{title}
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     # Test message with various UTF-8 characters: emojis, ellipsis, etc.
     my $emoji_message = "Test emoji ❤️ and ellipsis … and party 🎉";
@@ -414,10 +361,10 @@ subtest 'UTF-8 emoji storage in chatter' => sub {
 };
 
 # message.tstamp is a 1-second-granularity TIMESTAMP, so chatter sent within the same second used to
-# come back in an arbitrary order -- getRecentChatter ordered on tstamp alone. That made this file
+# come back in an arbitrary order -- Everything::Chat::recent ordered on tstamp alone. That made this file
 # fail intermittently (the emoji subtest above asserts its own message is chatter->[0], which loses
 # the coin flip whenever a neighbouring test posts in the same second) and, in production, let two
-# simultaneous chatter lines render out of order. getRecentChatter now tie-breaks on the
+# simultaneous chatter lines render out of order. Everything::Chat::recent now tie-breaks on the
 # message_id PK. Force the collision explicitly so this is deterministic rather than a race. #4554
 subtest 'same-second chatter is ordered deterministically by message_id' => sub {
     plan tests => 3;
@@ -441,7 +388,7 @@ subtest 'same-second chatter is ordered deterministically by message_id' => sub 
     is($distinct, 1, 'the three probe messages share one tstamp (collision forced)');
 
     # All three share that tstamp, so their relative order is decided purely by message_id.
-    my $rows = $APP->getRecentChatter({ limit => 100 });
+    my $rows = Everything::Chat->recent(limit => 100);
     my %pos;
     $pos{ $rows->[$_]{message_id} } = $_ for 0 .. $#$rows;
 
@@ -456,11 +403,11 @@ subtest 'same-second chatter is ordered deterministically by message_id' => sub 
 };
 
 #############################################################################
-# flushChatter - backs the unified /api/chatter/clear endpoint.
+# Everything::Chat::clear - backs the unified /api/chatter/clear endpoint.
 #   room scope: a chanop clears ONLY their current room
 #   all  scope: an admin clears every room
 #############################################################################
-subtest 'flushChatter scopes + permission matrix' => sub {
+subtest 'clearing: scopes + permission matrix' => sub {
     my $admin  = $DB->getNode('root', 'user');           # god => admin + chanop
     my $chanop = $DB->getNode('genericchanop', 'user');  # chanop, not admin
     my $plain  = $DB->getNode('normaluser1', 'user');    # neither
@@ -468,9 +415,9 @@ subtest 'flushChatter scopes + permission matrix' => sub {
     ok($APP->get_blessed_node($chanop)->is_chanop, 'genericchanop is a chanop');
 
     # permission matrix
-    is($APP->flushChatter($plain,  'all')->{forbidden},  1, 'plain user cannot flush all');
-    is($APP->flushChatter($plain,  'room')->{forbidden}, 1, 'plain user cannot flush room');
-    is($APP->flushChatter($chanop, 'all')->{forbidden},  1, 'chanop cannot flush all (admin only)');
+    is(Everything::Chat->clear($APP->get_blessed_node($plain), 'all')->{forbidden},  1, 'plain user cannot flush all');
+    is(Everything::Chat->clear($APP->get_blessed_node($plain), 'room')->{forbidden}, 1, 'plain user cannot flush room');
+    is(Everything::Chat->clear($APP->get_blessed_node($chanop), 'all')->{forbidden},  1, 'chanop cannot flush all (admin only)');
 
     # room scope clears only the caller's current room
     my ($roomA, $roomB) = (9999991, 9999992);
@@ -478,15 +425,15 @@ subtest 'flushChatter scopes + permission matrix' => sub {
     $DB->sqlInsert('message', { author_user => $admin->{node_id}, for_user => 0, room => $roomA, msgtext => 'flush A' });
     $DB->sqlInsert('message', { author_user => $admin->{node_id}, for_user => 0, room => $roomB, msgtext => 'flush B' });
 
-    my %chanop_in_a = (%$chanop, in_room => $roomA);   # flushChatter reads in_room
-    my $r = $APP->flushChatter(\%chanop_in_a, 'room');
+    my %chanop_in_a = (%$chanop, in_room => $roomA);   # clear reads in_room
+    my $r = Everything::Chat->clear($APP->get_blessed_node(\%chanop_in_a), 'room');
     is($r->{success}, 1, 'chanop room flush succeeds');
     is($r->{scope}, 'room', 'scope is room');
     is($DB->sqlSelect('count(*)', 'message', "for_user=0 AND room=$roomA"), 0, 'current room cleared');
     is($DB->sqlSelect('count(*)', 'message', "for_user=0 AND room=$roomB"), 1, 'other room preserved');
 
     # all scope clears everything (admin)
-    my $ra = $APP->flushChatter($admin, 'all');
+    my $ra = Everything::Chat->clear($APP->get_blessed_node($admin), 'all');
     is($ra->{success}, 1, 'admin all flush succeeds');
     is($DB->sqlSelect('count(*)', 'message', 'for_user=0'), 0, 'all public chatter cleared');
 
@@ -502,7 +449,7 @@ subtest 'POST /api/chatter/clear endpoint' => sub {
     $DB->sqlInsert('message', { author_user => $admin->{node_id}, for_user => 0, room => 0, msgtext => 'endpoint test' });
 
     my $req = MockRequest->new(
-        user => MockUser->new(NODEDATA => $admin, node_id => $admin->{node_id}, title => $admin->{title}, is_admin_flag => 1),
+        user => $APP->get_blessed_node($admin),
         _postdata => { scope => 'all' }
     );
     my $res = $api->clear($req);
@@ -513,7 +460,7 @@ subtest 'POST /api/chatter/clear endpoint' => sub {
 
     # guest is blocked by the NoGuest guard before any delete
     my $greq = MockRequest->new(
-        user => MockUser->new(NODEDATA => {}, is_guest_flag => 1),
+        user => $APP->node_by_id($Everything::CONF->guest_user),
         _postdata => { scope => 'all' }
     );
     my $gres = $api->clear($greq);

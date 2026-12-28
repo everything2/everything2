@@ -4671,7 +4671,7 @@ All require login and follow the 200 convention.
 | Endpoint | Notes |
 |---|---|
 | `GET /api/sanctify/status` | Eligibility to sanctify (level 11+, or editors) |
-| `POST /api/sanctify/give` | `{ recipient, anonymous? }` — gift 10 GP and a point of sanctity; notifies via Cool Man Eddie. Neither member may have opted out of GP. Same rules as the chatterbox `/sanctify` (both use `Application::sanctify_user`) |
+| `POST /api/sanctify/give` | `{ recipient, anonymous? }` — gift 10 GP and a point of sanctity; notifies via Cool Man Eddie. Neither member may have opted out of GP. Same rules as the chatterbox `/sanctify` (both use the user class's `sanctify`) |
 | `GET /api/e2_penny_jar` | How many pennies are in the jar: `{ pennies_in_jar }` |
 | `POST /api/e2_penny_jar/give` / `take` | Add a penny to, or take one from, the community GP jar |
 | `GET /api/costumes/shop` | Whether the shop is open, what a costume costs the caller, and what they wear: `{ isHalloween, costumeCost, currentCostume, hasCostume, canAfford }` |

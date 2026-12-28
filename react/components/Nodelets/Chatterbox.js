@@ -282,7 +282,7 @@ const Chatterbox = (props) => {
         return
       }
 
-      // Use chatter API for all messages (now handles commands via processMessageCommand)
+      // Use chatter API for all messages (Everything::Chat handles the commands)
       const response = await fetch('/api/chatter/create', {
         method: 'POST',
         headers: {

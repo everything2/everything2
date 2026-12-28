@@ -67,6 +67,20 @@ sub name_and_topic
   return \%about;
 }
 
+# Give a room (0 is outside) a topic. Returns it as it'll be shown, or nothing if it can't be one.
+sub set_topic
+{
+  my ($class, $room_id, $topic) = @_;
+  $topic = $class->APP->htmlScreen($topic);
+  return if $topic eq '' || $topic =~ /^No information/i;
+
+  my $settings = $class->DB->getNode('Room Topics', 'setting');
+  my $topics = $class->APP->getVars($settings);
+  $topics->{$room_id} = $topic;
+  Everything::setVars($settings, $topics);
+  return $topic;
+}
+
 # The list of who's in which room (the room table) follows who has been on the site lately. Returns who
 # came and went: [ { action => 'entrance' or 'departure', room, user } ]
 sub refresh_members

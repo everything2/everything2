@@ -543,7 +543,6 @@ sub set_topic {
 
   my $user = $REQUEST->user;
   my $APP = $self->APP;
-  my $DB = $self->DB;
 
   if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
@@ -569,20 +568,9 @@ sub set_topic {
     return [$self->HTTP_OK, { success => 0, error => 'You must specify a topic.' }];
   }
 
-  # Sanitize topic
-  $new_topic = $APP->htmlScreen($new_topic);
-
-  # Don't allow empty or "No information" topics
-  if ($new_topic eq '' || $new_topic =~ /^No information/i) {
-    return [$self->HTTP_OK, { success => 0, error => 'Invalid topic.' }];
-  }
-
-  # Update room topic
-  my $settingsnode = $DB->getNode('Room Topics', 'setting');
-  my $topics = $APP->getVars($settingsnode);
-  my $room = 0;  # Outside room
-  $topics->{$room} = $new_topic;
-  Everything::setVars($settingsnode, $topics);
+  # Outside's
+  $new_topic = Everything::Node::room->set_topic(0, $new_topic);
+  return [$self->HTTP_OK, { success => 0, error => 'Invalid topic.' }] unless defined $new_topic;
 
   # Deduct token (unless editor)
   unless ($is_editor) {

@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::chatter :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Chat;
 use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
@@ -43,15 +44,15 @@ sub get_all
     }
   }
 
-  my $params = {
+  my %want = (
     limit => $limit,
     offset => $offset,
     room => $room,
     since => $since,
-    user => $REQUEST->user ? $REQUEST->user->NODEDATA : undef
-  };
+    viewer => $REQUEST->user
+  );
 
-  return [$self->HTTP_OK, $self->APP->getRecentChatter($params)];
+  return [$self->HTTP_OK, Everything::Chat->recent(%want)];
 }
 
 sub create
@@ -66,61 +67,25 @@ sub create
     return [$self->HTTP_BAD_REQUEST, {error => "Message text is required"}];
   }
 
-  # Get user variables
-  my $vars = $self->APP->getVars($REQUEST->user->NODEDATA);
-
-  # Process message command (handles /flip, /roll, /me, /msg, etc.)
-  # Now returns: { success => 1 } or { success => 0, error => "specific message" }
-  my $result = $self->APP->processMessageCommand($REQUEST->user->NODEDATA, $data->{message}, $vars);
-
-  # Check if result is a hashref with error details
-  if (ref($result) eq 'HASH')
+  my $result = Everything::Chat->new(user => $REQUEST->user)->run($data->{message}) || { success => 0 };
+  unless ($result->{success})
   {
-    if ($result->{success})
-    {
-      # Success - return the recent chatter to update the client
-      my $chatter = $self->APP->getRecentChatter({
-        limit => 1,
-        user => $REQUEST->user ? $REQUEST->user->NODEDATA : undef
-      });
-      my $response = {success => 1, chatter => $chatter};
-
-      # If command needs immediate message poll (e.g., /help), signal to client
-      $response->{poll_messages} = 1 if $result->{poll_messages};
-
-      # Pass through warnings (e.g., partial usergroup blocks)
-      $response->{warning} = $result->{warning} if $result->{warning};
-
-      # Pass through info messages (e.g., macro execution results)
-      $response->{info} = $result->{info} if $result->{info};
-
-      # /chatteroff and /chatteron: the new state, so the chatterbox updates without a reload
-      $response->{public_chatter_off} = $result->{public_chatter_off} ? 1 : 0
-        if exists $result->{public_chatter_off};
-
-      return [$self->HTTP_OK, $response];
-    }
-    else
-    {
-      # Failed with specific error message
-      $self->devLog("Message not posted: " . ($result->{error} || "unknown error"));
-      return [$self->HTTP_OK, {success => 0, error => $result->{error} || "Message not posted"}];
-    }
+    my $error = $result->{error} || 'Message not posted';
+    $self->devLog("Message not posted: $error");
+    return [$self->HTTP_OK, {success => 0, error => $error}];
   }
 
-  # Legacy behavior: truthy/falsy result (for backward compatibility)
-  if ($result)
-  {
-    my $chatter = $self->APP->getRecentChatter({
-      limit => 1,
-      user => $REQUEST->user ? $REQUEST->user->NODEDATA : undef
-    });
-    return [$self->HTTP_OK, {success => 1, chatter => $chatter}];
-  }
-  else
-  {
-    return [$self->HTTP_OK, {success => 0, error => "Message not posted"}];
-  }
+  my $response = {success => 1, chatter => Everything::Chat->recent(limit => 1, viewer => $REQUEST->user)};
+
+  # They have a new private message (/help, say); part of a usergroup is ignoring them; what a macro did
+  $response->{poll_messages} = 1 if $result->{poll_messages};
+  $response->{$_} = $result->{$_} foreach grep { $result->{$_} } qw(warning info);
+
+  # /chatteroff and /chatteron: the new state, so the chatterbox updates without a reload
+  $response->{public_chatter_off} = $result->{public_chatter_off} ? 1 : 0
+    if exists $result->{public_chatter_off};
+
+  return [$self->HTTP_OK, $response];
 }
 
 # Flush public chatter. Body: { scope => 'room' | 'all' } (defaults to 'room').
@@ -134,7 +99,7 @@ sub clear
   my $data  = $REQUEST->JSON_POSTDATA || {};
   my $scope = (defined $data->{scope} && $data->{scope} eq 'all') ? 'all' : 'room';
 
-  my $result = $self->APP->flushChatter($REQUEST->user->NODEDATA, $scope);
+  my $result = Everything::Chat->clear($REQUEST->user, $scope);
   unless($result->{success})
   {
     $self->devLog("chatter clear ($scope) denied: $result->{error}");
@@ -150,7 +115,7 @@ sub clear_all
 {
   my ($self, $REQUEST) = @_;
 
-  my $result = $self->APP->flushChatter($REQUEST->user->NODEDATA, 'all');
+  my $result = Everything::Chat->clear($REQUEST->user, 'all');
   unless($result->{success})
   {
     return [$self->HTTP_FORBIDDEN, {error => $result->{error}}];

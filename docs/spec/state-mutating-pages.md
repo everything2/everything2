@@ -26,7 +26,7 @@ No `Everything::Page::*` module calls a DB write helper directly any more. Remai
 
 | Page | Write | Notes |
 |---|---|---|
-| `personal_session_xml_ticker` | via `Application::expire_borg_if_due` | Ends a borg whose countdown has run out (shared with the chatter path since #4834/#4924; the inline `sqlUpdate` is gone). |
+| `personal_session_xml_ticker` | via `Everything::Node::user::end_borg_if_over` | Ends a borg whose countdown has run out (shared with the chatter path since #4834/#4924; the inline `sqlUpdate` is gone). |
 | `guest_front_page` | in-memory `$VARS->{nodelets}` | Seeds guest nodelet list for chrome generation; not a user mutation. |
 
 Param readers: 61 of 174 `Everything::Page::*` modules still read request params (`->param(` / `$query`; 13 are XML/JSON tickers);

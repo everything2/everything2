@@ -150,7 +150,7 @@ sub display {
             # Room messages show a sender in costume by their costume (#4673).
             if ($room && $frm)
             {
-                $costume = $self->APP->costume_name($frm);
+                $costume = $self->APP->get_blessed_node($frm)->costume;
                 $username = $costume if length $costume;
             }
 

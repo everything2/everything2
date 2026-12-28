@@ -46,7 +46,7 @@ sub generate_xml {
     }
 
     # End a borg that has run out
-    $self->APP->expire_borg_if_due($USER, $VARS);
+    $REQUEST->user->end_borg_if_over($VARS);
 
     push @content, "\n", $XG->borgstatus(
         {value => ($$VARS{borged} ? "1" : "0")},

@@ -160,16 +160,9 @@ subtest '/msg command via chatter API creates outbox' => sub {
     $DB->sqlDelete('message', "for_user=$sender->{user_id} OR for_user=$recipient->{user_id}");
     $DB->sqlDelete('message_outbox', "author_user=$sender->{user_id}");
 
-    # Get sender VARS
-    my $vars = $APP->getVars($sender);
-
     # The dedicated title is hyphenated (no underscores), so /msg addresses it
     # directly as a single token without the _->space mangling.
-    my $result = $APP->processMessageCommand(
-        $sender,
-        "/msg $recipient->{title} Test via chatter API",
-        $vars
-    );
+    my $result = Everything::Chat->new(user => $APP->get_blessed_node($sender))->run("/msg $recipient->{title} Test via chatter API");
 
     ok($result, '/msg command processed successfully');
 

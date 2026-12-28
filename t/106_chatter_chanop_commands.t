@@ -3,7 +3,7 @@
 # 106_chatter_chanop_commands.t
 #
 # Coverage for the chatter commands restored into
-# Everything::Application::processMessageCommand from the retired `message`
+# Everything::Chat from the retired `message`
 # opcode: /drag, /fakeborg, /topic (chanop/admin), /sayas (admin only), and
 # /ignore + /unignore (any logged-in user). Each is exercised for the
 # authorized path (side effect + success), the permission gate, and (where
@@ -54,10 +54,11 @@ my $target_room_before = $target->{in_room};
 my $tid = $target->{node_id};
 
 my $vars = {};
+sub typed { my ($user, $text) = @_; return Everything::Chat->new(user => $APP->get_blessed_node($user), settings => $vars)->run($text) }
 
 #############################################################################
 subtest '/drag moves a user and pins them, chanop/admin only' => sub {
-    my $r = $APP->processMessageCommand($admin, "/drag $TNAME", $vars);
+    my $r = typed($admin, "/drag $TNAME");
     ok($r && $r->{success}, '/drag succeeds for admin');
     ok($DB->sqlSelect('count(*)', 'message',
         "for_user=$tid AND author_user=$edb->{node_id} AND msgtext LIKE '%dragged%'") >= 1,
@@ -65,20 +66,20 @@ subtest '/drag moves a user and pins them, chanop/admin only' => sub {
     ok($DB->sqlSelect('count(*)', 'suspension', "suspension_user=$tid") >= 1,
         'target is suspended (changeroom)');
 
-    my $denied = $APP->processMessageCommand($plain, "/drag $TNAME", $vars);
+    my $denied = typed($plain, "/drag $TNAME");
     is($denied->{success}, 0, '/drag denied for non-chanop');
     like($denied->{error}, qr/chanop or admin/i, 'permission error message');
 };
 
 #############################################################################
 subtest '/fakeborg announces a fake borging, chanop/admin only' => sub {
-    my $r = $APP->processMessageCommand($admin, "/fakeborg somenoder", $vars);
+    my $r = typed($admin, "/fakeborg somenoder");
     ok($r && $r->{success}, '/fakeborg succeeds for admin');
     ok($DB->sqlSelect('count(*)', 'message',
         "author_user=$edb->{node_id} AND for_user=0 AND msgtext LIKE '%swallowed [somenoder]%'") >= 1,
         'EDB posts a public swallow message');
 
-    my $denied = $APP->processMessageCommand($plain, "/fakeborg x", $vars);
+    my $denied = typed($plain, "/fakeborg x");
     is($denied->{success}, 0, '/fakeborg denied for non-chanop');
 };
 
@@ -89,12 +90,12 @@ subtest '/topic sets the room topic, chanop/admin only' => sub {
         skip "'Room topics' setting not present", 3 unless $settingsnode;
         my %restore = %{ $APP->getVars($settingsnode) };
 
-        my $r = $APP->processMessageCommand($admin, "/topic Test Topic 106", $vars);
+        my $r = typed($admin, "/topic Test Topic 106");
         ok($r && $r->{success}, '/topic succeeds for admin');
         is($APP->getVars($DB->getNode('Room Topics', 'setting'))->{0},
             'Test Topic 106', "outside-room topic written to 'Room topics' setting");
 
-        my $denied = $APP->processMessageCommand($plain, "/topic nope", $vars);
+        my $denied = typed($plain, "/topic nope");
         is($denied->{success}, 0, '/topic denied for non-chanop');
 
         Everything::setVars($DB->getNode('Room Topics', 'setting'), \%restore);
@@ -105,14 +106,14 @@ subtest '/topic sets the room topic, chanop/admin only' => sub {
 subtest '/sayas speaks as a persona, admin only' => sub {
   SKIP: {
         skip 'Webster 1913 persona not present', 2 unless $webster;
-        my $r = $APP->processMessageCommand($admin, "/sayas webster hello from the dictionary", $vars);
+        my $r = typed($admin, "/sayas webster hello from the dictionary");
         ok($r && $r->{success}, '/sayas succeeds for admin');
         ok($DB->sqlSelect('count(*)', 'message',
             "author_user=$webster->{node_id} AND for_user=0 AND msgtext LIKE '%from the dictionary%'") >= 1,
             'public message authored by the persona');
     }
 
-    my $denied = $APP->processMessageCommand($plain, "/sayas webster hi", $vars);
+    my $denied = typed($plain, "/sayas webster hi");
     is($denied->{success}, 0, '/sayas denied for non-admin');
     like($denied->{error}, qr/administrator/i, 'admin-only error message');
 };
@@ -126,20 +127,20 @@ subtest '/ignore and /unignore toggle messageignore' => sub {
     $DB->sqlDelete('messageignore', "messageignore_id=$plain->{node_id} AND ignore_node=$tid");
     is($ic->(), 0, 'not ignoring before');
 
-    my $r1 = $APP->processMessageCommand($plain, "/ignore $TNAME", $vars);
+    my $r1 = typed($plain, "/ignore $TNAME");
     ok($r1 && $r1->{success}, '/ignore succeeds for a normal user');
     is($ic->(), 1, 'messageignore row created');
 
-    my $r2 = $APP->processMessageCommand($plain, "/unignore $TNAME", $vars);
+    my $r2 = typed($plain, "/unignore $TNAME");
     ok($r2 && $r2->{success}, '/unignore succeeds');
     is($ic->(), 0, 'messageignore row removed');
 
-    is($APP->processMessageCommand($plain, "/ignore nonexistent_user_zzz_106", $vars)->{success},
+    is(typed($plain, "/ignore nonexistent_user_zzz_106")->{success},
         0, '/ignore unknown user is rejected');
 };
 
 #############################################################################
-# /borg stores a TIMESTAMP (not a 1 flag) + expire_borg_if_due lifecycle
+# /borg stores a TIMESTAMP (not a 1 flag) + end_borg_if_over lifecycle
 # (drives the chatterbox countdown + the one-time "spit you out" notice)
 #############################################################################
 subtest 'borg stores a timestamp and expires on schedule' => sub {
@@ -154,7 +155,7 @@ subtest 'borg stores a timestamp and expires on schedule' => sub {
 
     # /borg (admin) sets the target's `borged` to a RECENT unix timestamp
     my $newest = int($DB->sqlSelect('MAX(message_id)', 'message') || 0);
-    my $r = $APP->processMessageCommand($admin, "/borg $TNAME", $vars);
+    my $r = typed($admin, "/borg $TNAME");
     ok($r, '/borg ran');
     is($DB->sqlSelect('COUNT(*)', 'message', "message_id > $newest AND for_user=0 AND msgtext LIKE " . $DB->quote("%$TNAME%")), 0,
         'nothing is said in the room (#4949)');
@@ -164,19 +165,19 @@ subtest 'borg stores a timestamp and expires on schedule' => sub {
     is(($tvars->{numborged} || 0), $nb_before + 1, 'numborged incremented (borg escalation)');
 
     # A fresh borg is NOT due to expire
-    is($APP->expire_borg_if_due($tnode, $tvars), 0, 'fresh borg is not expired');
+    is($APP->get_blessed_node($tnode)->end_borg_if_over($tvars), 0, 'fresh borg is not expired');
     ok($tvars->{borged}, 'borged still set');
 
     # An old borg (past the 300 + 60*2*numborged cooldown) expires + heals
     $tvars->{numborged} = 1;
     $tvars->{borged}    = time - 99999;
-    is($APP->expire_borg_if_due($tnode, $tvars), 1, 'old borg expires');
+    is($APP->get_blessed_node($tnode)->end_borg_if_over($tvars), 1, 'old borg expires');
     ok(!$tvars->{borged}, 'borged cleared on expiry');
     ok($tvars->{lastborg}, 'lastborg recorded');
 
     # A legacy `borged = 1` flag reads as long-expired -> self-heals
     $tvars->{borged} = 1;
-    is($APP->expire_borg_if_due($tnode, $tvars), 1, 'legacy borged=1 flag heals');
+    is($APP->get_blessed_node($tnode)->end_borg_if_over($tvars), 1, 'legacy borged=1 flag heals');
     ok(!$tvars->{borged}, 'stale flag cleared');
 
     # restore

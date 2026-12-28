@@ -488,7 +488,7 @@ sub email_change_problem
   return;
 }
 
-# These three change the account as the database has it now, not this copy of it
+# The account as the database has it now, not this copy of it: the next three change that one
 sub _account_now
 {
   my ($self) = @_;
@@ -1407,6 +1407,98 @@ sub gp_optout
 {
   my ($self) = @_;
   return $self->VARS->{GPoptout} || 0;
+}
+
+# What they're wearing for Halloween, to show in place of their name ('' the rest of the year, or if nothing). Links
+# still go to them. Takes their settings if the caller has read them.
+sub costume
+{
+  my ($self, $settings) = @_;
+  return '' unless $self->APP->inHalloweenPeriod;
+
+  my $costume = ($settings || $self->VARS)->{costume} // '';
+  $costume =~ s/\t//g;
+  return $costume =~ /\S/ ? $costume : '';
+}
+
+# Borged: kept out of public chat for a while. The setting `borged` is when it started, and it lasts 300 + 60 * (2 *
+# numborged) seconds: longer each time. The chatterbox's countdown uses the same formula. A numborged that's
+# unset, or not a number (a setting of 0 is stored as " "), counts as 1, and a `borged` of 1, from before it was a
+# time, reads as long over. Takes their settings if the caller has read them.
+sub is_borged
+{
+  my ($self, $settings) = @_;
+  $settings ||= $self->VARS;
+  return 0 unless $settings->{borged};
+  my ($count) = ($settings->{numborged} // '') =~ /^\s*(-?\d+)\s*$/;
+  $count ||= 1;
+  return (time - $settings->{borged} < 300 + 60 * 2 * $count) ? 1 : 0;
+}
+
+sub borg
+{
+  my ($self) = @_;
+  my $settings = $self->VARS;
+  $settings->{numborged} = ($settings->{numborged} || 0) + 1;
+  $settings->{borged} = time;
+  return $self->set_vars($settings);
+}
+
+# Let them out. These two only change the settings they're given, and the caller saves them.
+sub unborg
+{
+  my ($self, $settings) = @_;
+  $settings->{lastborg} = $settings->{borged} if $settings->{borged};
+  delete $settings->{borged};
+  $self->DB->sqlUpdate('room', { borgd => '0' }, 'member_user=' . int($self->node_id));
+  return 1;
+}
+
+# The same if their time is up. True if it was.
+sub end_borg_if_over
+{
+  my ($self, $settings) = @_;
+  return 0 if $self->is_guest || !$settings->{borged} || $self->is_borged($settings);
+  return $self->unborg($settings);
+}
+
+# Give somebody 10 GP of theirs and a point of sanctity. It takes level 11, or an editor; neither of them may have
+# opted out of GP, and only admins may sanctify themselves. Cool Man Eddie tells them, and it's logged. For the
+# Sanctify page and the chatterbox's /sanctify: anonymous leaves the giver out of the message, and in_catbox says
+# that it happened in the chatterbox. Returns { success => 1, amount, recipient } or { success => 0, error }.
+sub SANCTIFY_LEVEL { return 11 }
+sub SANCTIFY_GP    { return 10 }
+
+sub sanctify
+{
+  my ($self, $member, %how) = @_;
+  my ($level, $gp) = ($self->SANCTIFY_LEVEL, $self->SANCTIFY_GP);
+  my $refuse = sub { return { success => 0, error => $_[0] } };
+
+  my $giver = $self->_account_now;
+  return $refuse->('You must be logged in.') if !$giver || $giver->is_guest;
+  return $refuse->('You have opted out of the GP system.') if $giver->gp_optout;
+  return $refuse->("You must be at least Level $level to sanctify users.") if $giver->level < $level && !$giver->is_editor;
+  return $refuse->("You need at least $gp GP to sanctify a user.") if ($giver->GP || 0) < $gp;
+
+  $member = $member->_account_now;
+  return $refuse->('User not found.') if !$member || $member->is_guest;
+  return $refuse->('You cannot sanctify yourself.') if $member->node_id == $giver->node_id && !$giver->is_admin;
+  return $refuse->($member->title . ' has opted out of the GP system.') if $member->gp_optout;
+
+  $member->add_sanctity(1);
+  $member->add_gp($gp);
+  $giver->add_gp(-$gp);
+
+  my $where = $how{in_catbox} ? ' in the chatterbox.' : '.';
+  $self->APP->securityLog(SECLOG_SANCTIFY, $giver->NODEDATA,
+    $giver->title . ' sanctified ' . $member->title . " with $gp GP$where", $member->NODEDATA);
+
+  if (my $eddie = $self->DB->getNode('Cool Man Eddie', 'user')) {
+    $self->APP->sendPrivateMessage($eddie, $member->node_id, q{Whoa! You've been [Sanctify|sanctified]}
+      . ($how{in_catbox} ? ' in the catbox' : '') . ($how{anonymous} ? '' : ' by [' . $giver->title . ']') . '!');
+  }
+  return { success => 1, amount => $gp, recipient => $member };
 }
 
 # Is $cleartext, as typed to sign in, its password? How one is stored is in Everything::Password.
