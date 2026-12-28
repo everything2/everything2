@@ -1444,6 +1444,9 @@ sub nukeNode
 	my $app = Everything::Application->new($this, $Everything::CONF);
 	$app->removeSearchWord($NODE);
 
+	# Again, now that it's gone: a worker that reloaded it before the rows were deleted has the latest version
+	$this->{cache}->incrementGlobalVersion($NODE);
+
 	# This will be zero if nothing was deleted from the tables.
 	return $result;
 }
