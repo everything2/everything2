@@ -1048,6 +1048,19 @@ describe('InlineWriteupEditor', () => {
       expect(hideBox()).toBeDisabled()
     })
 
+    it('waits for the writeup types before it can publish', async () => {
+      let load
+      answer()
+      const others = fetch.getMockImplementation()
+      fetch.mockImplementation((url) => (url.includes('/api/writeuptypes') ? new Promise((resolve) => { load = resolve }) : others(url)))
+      render(<InlineWriteupEditor {...defaultProps} draftId={456} />)
+      await act(async () => {})
+      const publish = screen.getByRole('button', { name: 'Publish' })
+      expect(publish).toBeDisabled()
+      await act(async () => load({ ok: true, status: 200, json: () => Promise.resolve({ success: true, writeuptypes: TYPES }) }))
+      await waitFor(() => expect(publish).toBeEnabled())
+    })
+
     it('shows a refusal once, in words, without retrying', async () => {
       answer({ '/456/publish': { success: 0, error: 'already_have_writeup', message: 'You already have a writeup in "Test Node".' },
         '/api/drafts/456': { success: 1, doctext: '<p>Test content</p>' } })

@@ -40,7 +40,8 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
     writeuptypes,
     selectedWriteuptypeId,
     setSelectedWriteuptypeId,
-    hideByDefault
+    hideByDefault,
+    loading: typesLoading
   } = useWriteuptypes({ draftId: draft?.node_id })
 
   // Daylogs and other logs start out as type "log", hidden from New Writeups. So does anything
@@ -138,7 +139,7 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
 
   // Publish the draft
   const handlePublish = async () => {
-    if (loading) return // Enter in the title field gets here too
+    if (loading || typesLoading) return // Enter in the title field gets here too
 
     if (!e2nodeTitle.trim()) {
       setPublishError('Please enter an e2node title')
@@ -328,8 +329,8 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
         </button>
         <button
           onClick={handlePublish}
-          disabled={loading || !e2nodeTitle.trim()}
-          className={`publish-modal-submit-btn${loading || !e2nodeTitle.trim() ? ' publish-modal-submit-btn--disabled' : ''}`}
+          disabled={loading || typesLoading || !e2nodeTitle.trim()}
+          className={`publish-modal-submit-btn${loading || typesLoading || !e2nodeTitle.trim() ? ' publish-modal-submit-btn--disabled' : ''}`}
         >
           {loading ? <><FaSpinner className="fa-spin" /> Publishing...</> : 'Publish'}
         </button>

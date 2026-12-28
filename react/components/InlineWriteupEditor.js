@@ -112,7 +112,8 @@ const InlineWriteupEditor = ({
     writeuptypes,
     selectedWriteuptypeId,
     setSelectedWriteuptypeId,
-    hideByDefault
+    hideByDefault,
+    loading: typesLoading
   } = useWriteuptypes({ draftId: writeupId ? null : initialDraftId });
 
   // Logs, the member's own setting, and drafts that were writeups before start out hidden;
@@ -938,7 +939,7 @@ const InlineWriteupEditor = ({
             </label>
             <button
               onClick={handlePublish}
-              disabled={!draftId || !e2nodeTitle || e2nodeStatus === 'checking' || publishing || saveStatus === 'saving'}
+              disabled={!draftId || !e2nodeTitle || typesLoading || e2nodeStatus === 'checking' || publishing || saveStatus === 'saving'}
               title={e2nodeStatus === 'not_found' ? `Will create new e2node "${e2nodeTitle}"` : ''}
               className="inline-editor-btn inline-editor-btn--primary"
             >
