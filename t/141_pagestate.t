@@ -359,13 +359,14 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
 
 #############################################################################
 # Phase 2b builder: _build_masterControl (#4367). Editor/admin tooling. Mock $app
-# (getNodeNotes/getParameter/db) + $query; stub canDeleteNode.
+# (get_blessed_node/getParameter/db) + $query; stub canDeleteNode.
 #############################################################################
 {
     package T141::MCDb;  sub new { bless {}, $_[0] } sub sqlSelectHashref { return undef } sub canDeleteNode { return 1 }
     package T141::MCApp;
     sub new { bless { db => T141::MCDb->new }, $_[0] }
-    sub getNodeNotes { return [ { t => 1 }, { t => 2 } ] }
+    sub get_blessed_node { return $_[0] }
+    sub editor_notes { return [ { t => 1 }, { t => 2 } ] }
     sub getParameter { return 0 }
     package T141::MCQuery; sub new { bless {}, $_[0] } sub script_name { return '/node' } sub param { return undef }
 }

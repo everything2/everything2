@@ -41,7 +41,7 @@ sub nodelet_writeups
     return [$self->HTTP_NOT_FOUND, { success => 0, error => 'Usergroup not found' }];
   }
 
-  my $data = $self->APP->buildUsergroupWriteupsData($user->NODEDATA, $user->VARS, $group->title);
+  my $data = $user->usergroup_writeups($group);
   unless ($data) {
     return [$self->HTTP_NOT_FOUND, { success => 0, error => 'Usergroup not found' }];
   }
@@ -135,7 +135,7 @@ sub _can_manage_usergroup
   }
 
   # Staff groups are managed by admins only, whoever the editor or owner is.
-  if ($self->APP->is_admin_managed_usergroup($group->title)) {
+  if ($group->is_staff) {
     return [0, $self->HTTP_FORBIDDEN];
   }
 

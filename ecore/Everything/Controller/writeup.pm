@@ -84,12 +84,12 @@ sub _render_writeup {
     }
 
     # Get categories containing this writeup (with prev/next navigation)
-    my $writeup_categories = $self->APP->get_node_categories($node->node_id);
+    my $writeup_categories = $node->categories;
 
     # Get categories containing the parent e2node (if available)
     my $parent_categories = [];
     if ($parent_node && !UNIVERSAL::isa($parent_node, "Everything::Node::null")) {
-        $parent_categories = $self->APP->get_node_categories($parent_node->node_id);
+        $parent_categories = $parent_node->categories;
     }
 
     # Build contentData for React

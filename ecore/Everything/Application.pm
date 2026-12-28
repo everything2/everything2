@@ -998,37 +998,6 @@ sub _user
 	return $object && $object->isa('Everything::Node::user') ? $object : $this->node_by_id($this->{conf}->guest_user);
 }
 
-# Who may add things to categories (#4872). The one rule, used by the category API,
-# Display Categories and the page data the Add to Category button and Categories
-# nodelet read. It is the historical rule (opcode/category, htmlcode/categoryform):
-# signed in, and Level 2 or a content editor.
-sub can_add_to_categories
-{
-	my ($this, $user) = @_;
-	return 0 if !$user || $this->isGuest($user);
-	return 1 if $this->_user($user)->is_editor;
-	return $this->_user($user)->level >= 2 ? 1 : 0;
-}
-
-# ...and to this category: editors anywhere; otherwise a public ("Any Noder")
-# category, your own, or one run by a usergroup you are in. $user and $category are
-# node hashrefs.
-sub can_add_to_category
-{
-	my ($this, $user, $category) = @_;
-	return 0 unless $category && $this->can_add_to_categories($user);
-	my $asker = $this->_user($user);
-	return 1 if $asker->is_editor;
-
-	my $maintainer_id = $category->{author_user} || 0;
-	return 1 if $maintainer_id == $Everything::CONF->guest_user;
-	return 1 if $maintainer_id == $user->{node_id};
-
-	my $maintainer = $this->{db}->getNodeById($maintainer_id);
-	return 0 unless $maintainer && ($maintainer->{type}{title} // '') eq 'usergroup';
-	return $asker->in_group($maintainer);
-}
-
 # True if this viewer may see when the member was last here: always for the member themselves
 # and for editors; for anyone else, unless the member has "Don't tell anyone when I was last here"
 # (hidelastseen) set. Both arguments are node hashrefs or blessed nodes.
@@ -1044,17 +1013,6 @@ sub lasttime_visible_to
   }
   my $vars = $this->getVars($member) || {};
   return $vars->{hidelastseen} ? 0 : 1;
-}
-
-# Usergroups whose membership carries site-wide staff powers. Only admins change their
-# membership or settings; editors and group owners manage every other usergroup. Shared
-# by the usergroups API and the Simple Usergroup Editor page so the two can't drift.
-my %ADMIN_MANAGED_USERGROUPS = map { $_ => 1 } ('gods', 'e2gods', 'content editors');
-
-sub is_admin_managed_usergroup
-{
-	my ($this, $title) = @_;
-	return $ADMIN_MANAGED_USERGROUPS{ lc( $title // '' ) } ? 1 : 0;
 }
 
 # Flush public chatter (the "clear the catbox" chanop/admin action). $user is a
@@ -1338,50 +1296,6 @@ sub seclog_entries
     $csr->finish;
   }
   return { entries => \@entries, total => int($total) };
-}
-
-# -------------------------------------------------------------------------
-# nodenote_is_lifecycle($notetext) -- true when a node note is an
-# auto-generated lifecycle breadcrumb (publish / unpublish / remove / insure /
-# create / review-request) rather than a human-written editorial note. These
-# are attributed to the acting user, so the "noter_user != 0" system filter
-# does not catch them. Keep @NODENOTE_LIFECYCLE_RE in sync with the
-# add_note calls in Everything::Node::* (draft, writeup, node_forward). nodenote_editorial_sql() is the
-# SQL companion for paged queries where count()/LIMIT must agree.
-# -------------------------------------------------------------------------
-our @NODENOTE_LIFECYCLE_RE = (
-  qr/^Published from draft$/,
-  qr/^Republished writeup by /,
-  qr/^Returned to drafts\b/,
-  qr/^Removed(?::| by)/,
-  qr/^(?:Un)?[Ii]nsured$/,
-  qr/^Created by /,
-  qr/requested review\b/,
-);
-
-sub nodenote_is_lifecycle
-{
-  my ($this, $notetext) = @_;
-  return 0 unless defined $notetext;
-  for my $re (@NODENOTE_LIFECYCLE_RE) {
-    return 1 if $notetext =~ $re;
-  }
-  return 0;
-}
-
-# SQL WHERE fragment keeping ONLY editorial notes (excludes the lifecycle
-# breadcrumbs above). Mirror @NODENOTE_LIFECYCLE_RE when either changes.
-sub nodenote_editorial_sql
-{
-  my ($this) = @_;
-  my $re = '^Published from draft$'
-    . '|^Republished writeup by '
-    . '|^Returned to drafts'
-    . '|^Removed(:| by)'
-    . '|^(Un)?[Ii]nsured$'
-    . '|^Created by '
-    . '|requested review';
-  return "notetext NOT REGEXP " . $this->{db}->quote($re);
 }
 
 sub isGuest
@@ -1672,62 +1586,6 @@ sub userIgnoresMessagesFrom
 
 	my $result = $this->{db}->sqlSelect("messageignore_id","messageignore","messageignore_id=".$this->{db}->quote($user_id)." and ignore_node=".$this->{db}->quote($nodefrom_id));
 	return $result;
-}
-
-sub isMaintenanceNode
-{
-	my ($this, $node) = @_;
-
-	if(ref $node eq "")
-	{
-		$node = $this->{db}->getNodeById($node);
-	}
-
-	return unless $node and $node->{node_id};
-	return unless defined $node->{type}->{title}
-		and ($node->{type}->{title} eq "e2node" or $node->{type}->{title} eq "writeup");
-
-	my $maintenance_nodes = [@{$this->{conf}->maintenance_nodes}];
-
-	if($node->{type}->{title} eq "writeup")
-	{
-		if(grep {$_ == $node->{node_id}} @$maintenance_nodes)
-		{
-			return 1;
-		}else{
-			return $this->isMaintenanceNode($node->{parent_e2node});
-		}
-	}else{
-		return (grep {$_ == $node->{node_id}} @$maintenance_nodes);
-	}
-}
-
-sub getMaintenanceNodesForUser
-{
-	my ($this, $user) = @_;
-
-	my $uid = $user;
-	if(ref $user ne "")
-	{
-		$uid = $user->{node_id};
-	}
-
-	my $maint_nodes = undef;
-	foreach my $val (@{$this->{conf}->maintenance_nodes})
-	{
-		my $node = $this->{db}->getNodeById($val);
-		next unless $$node{'group'};
-
-		my $wu_ids = $$node{'group'};
-
-		my $numwus = scalar @$wu_ids;
-		foreach my $wu_id (@$wu_ids) {
-			my $wu = $this->{db}->getNodeById($wu_id);
-			$maint_nodes->{$wu_id} = 1 if defined($wu->{author_user}) and $uid == $$wu{'author_user'};
-		}
-	}
-
-	return [keys %$maint_nodes];
 }
 
 #############################################################################
@@ -2129,71 +1987,6 @@ sub escapeAngleBrackets{
   return $text;
 }
 
-sub getNodeNotes
-{
-  my ($this, $node) = @_;
-  my $DB = $this->{db};
-
-  return [] unless $node;
-
-  my $notelist = undef;
-  my $node_type = $$node{type}{title};
-
-  if ($node_type eq 'writeup')
-  {
-    # Include e2node & other writeups
-    # Handle case where parent_e2node might be missing (data integrity issue)
-    my $where_clause = "nodenote_nodeid = $$node{node_id}";
-    if ($$node{parent_e2node}) {
-      $where_clause = "(nodenote_nodeid = $$node{node_id}"
-        . " OR nodenote_nodeid = $$node{parent_e2node})";
-    }
-    $notelist = $DB->sqlSelectMany(
-      'nodenote.notetext, nodenote.nodenote_id, nodenote.nodenote_nodeid, nodenote.noter_user, nodenote.timestamp'
-      , 'nodenote'
-      , "$where_clause ORDER BY nodenote_nodeid, timestamp, nodenote_id");
-  }
-  elsif ($node_type eq 'e2node')
-  {
-    # Include writeups
-    $notelist = $DB->sqlSelectMany(
-      'nodenote.notetext, nodenote.nodenote_id, nodenote.nodenote_nodeid, nodenote.noter_user, nodenote.timestamp, node.author_user'
-      , 'nodenote'
-      . " LEFT OUTER JOIN writeup ON writeup.writeup_id = nodenote_nodeid"
-      . " LEFT OUTER JOIN node ON node.node_id = writeup.writeup_id"
-      , "(nodenote_nodeid = $$node{node_id}"
-      . " OR writeup.parent_e2node = $$node{node_id})"
-      . " ORDER BY nodenote_nodeid, timestamp, nodenote_id");
-  }
-  else
-  {
-    $notelist = $DB->sqlSelectMany(
-      'nodenote.notetext, nodenote.nodenote_id, nodenote.nodenote_nodeid, nodenote.noter_user, nodenote.timestamp'
-      , 'nodenote'
-      , "nodenote_nodeid = $$node{node_id}"
-      . " ORDER BY timestamp, nodenote_id");
-  }
-
-  my @notes = ();
-  return \@notes unless $notelist;
-
-  while (my $note = $notelist->fetchrow_hashref)
-  {
-    # Legacy format check: noter_user = 1 means author was encoded in notetext
-    if ($note->{noter_user} && $note->{noter_user} == 1) {
-      # Legacy format: author is embedded in notetext, mark as version 1
-      $note->{legacy_format} = 1;
-    } elsif ($note->{noter_user}) {
-      # Modern format: look up noter username (0 = system note, no username)
-      my $noter = $DB->getNodeById($note->{noter_user});
-      $note->{noter_username} = $noter->{title} if $noter;
-    }
-    push @notes, $note;
-  }
-
-  return \@notes;
-}
-
 sub urlDecode
 {
   my $this = shift;
@@ -2458,57 +2251,6 @@ sub screenTable {
     my ($valid, $error) = $this->tableWellFormed($text);
     $text = $this->debugTable ($error, $text) if ! $valid;
     return $text;
-}
-
-sub repairE2Node
-{
-  my ($this, $syncnode, $no_order) = @_;
-
-  $this->{db}->getRef($syncnode);
-  return "" unless($syncnode && $$syncnode{type}{title} eq "e2node");
-
-  # Set noorder if node's order is locked
-  $no_order = 1 if ($syncnode->{orderlock_user});
-
-  my $grp = $$syncnode{group};
-  my @wus = ();
-  my $linktype = $this->{db}->getId($this->{db}->getNode('parent_node', 'linktype'));
-  my $update_group = undef; $update_group = 1 unless $no_order;
-
-  foreach(@$grp)
-  {
-    my $wu = $this->{db}->getNodeById($_);
-    my $reject = undef; $reject = 1 unless $wu && $$wu{type}{title} eq "writeup" && !grep {$$_{node_id} == $$wu{node_id}} @wus;
-    $update_group ||= $reject;
-    next if $reject;
-
-    my $nt = $this->{db}->getNodeById($$wu{wrtype_writeuptype});
-    $$wu{title} = $$syncnode{title}.' ('.$$nt{title}.')';
-    $$wu{parent_e2node} = $$syncnode{node_id};
-
-    $this->{db}->updateNode($wu, -1);
-
-    push @wus, $wu;
-  
-    # make sure there is no left-over draft attachment
-    $this->{db}->sqlDelete('links', "from_node=$$wu{node_id} AND linktype=$linktype");
-  }
-
-  unless ($no_order)
-  {
-    my $place = 0;
-    my %place = map { $_ => $place++ } @{$this->get_blessed_node($syncnode)->usual_order};
-    @wus = sort { $place{$$a{node_id}} <=> $place{$$b{node_id}} } @wus;
-  }
-
-  if ($update_group)
-  {
-    # condition avoids infinite recursion through updateNode ...
-    $this->{db}->replaceNodegroup($syncnode, \@wus, -1);
-    $this->{db}->updateNode($syncnode, -1); # ... but is this necessary?
-  }
-
-  return 1;
 }
 
 #############################################################################
@@ -3012,24 +2754,6 @@ sub getRandomNodesMany {
   return $response;
 }
 
-sub fetch_weblog {
-  my ($this, $weblog, $number, $offset) = @_;
-
-    $weblog = $this->{db}->getNodeById($weblog);
-    return unless $weblog;
-
-    $number ||= 5;
-    $offset ||= 0;
-
-    my $csr = $this->{db}->sqlSelectMany(
-    'weblog_id, to_node, linkedby_user, linkedtime' ,
-    'weblog' ,
-    "weblog_id=$weblog->{node_id} AND removedby_user=0" ,
-    "ORDER BY linkedtime DESC LIMIT $number OFFSET $offset" ) ;
-
-    return $csr->fetchall_arrayref({});
-}
-
 sub add_notification {
   my ($this, $notification_id, $user_id, $args) = @_;
 
@@ -3050,68 +2774,6 @@ sub add_notification {
     });
 
   return 1;
-}
-
-# Notify usergroup members of a new discussion (the per-member "newdiscussion"
-# notification). Called from Everything::API::debatecomments.
-# Skips the creator and anyone who hasn't opted in. Returns the count sent.
-sub notify_new_discussion {
-  my ($this, $creator_id, $ug_id, $debate_id) = @_;
-  my $db = $this->{db};
-  my $notif = $db->getNode('newdiscussion', 'notification') or return 0;
-
-  my $notify_ug = $ug_id;
-  $notify_ug = 829913 if $notify_ug == 114;   # notify e2gods, not gods
-
-  my $sent = 0;
-  for my $uid (split ',', ($this->usergroupToUserIds($notify_ug) // '')) {
-    next if $uid == $creator_id;
-    my $member = $db->getNodeById($uid) or next;
-    my $mvars  = $this->getVars($member) or next;
-    next unless $mvars->{settings};
-    my $parsed = eval { from_json($mvars->{settings}) };
-    next unless ref($parsed) eq 'HASH' && ref($parsed->{notifications}) eq 'HASH';
-    next unless $parsed->{notifications}{ $notif->{node_id} };
-    # The newdiscussion notification delegation (render + _is_valid) reads
-    # $args->{node_id}; the legacy hook wrote 'debate_id', so the notification was
-    # always judged invalid and never displayed. Write node_id.
-    $this->add_notification($notif->{node_id}, $uid, {
-      node_id => $debate_id, uid => $creator_id, gid => $ug_id,
-    });
-    $sent++;
-  }
-  return $sent;
-}
-
-# Notify usergroup members of a new reply in one of their discussions (the per-member
-# "newcomment" notification, #4661). Called from Everything::API::debatecomments after the
-# reply is created. Skips the replier and anyone who hasn't opted in. Returns the count sent.
-sub notify_new_comment {
-  my ($this, $replier_id, $comment_id) = @_;
-  my $db = $this->{db};
-  my $notif   = $db->getNode('newcomment', 'notification') or return 0;
-  my $comment = $db->getNodeById($comment_id) or return 0;
-  my $ug_id   = $comment->{restricted} or return 0;
-
-  my $sent = 0;
-  for my $uid (split ',', ($this->usergroupToUserIds($ug_id) // '')) {
-    next if $uid == $replier_id;
-    my $member = $db->getNodeById($uid) or next;
-    my $mvars  = $this->getVars($member) or next;
-    next unless $mvars->{settings};
-    my $parsed = eval { from_json($mvars->{settings}) };
-    next unless ref($parsed) eq 'HASH' && ref($parsed->{notifications}) eq 'HASH';
-    next unless $parsed->{notifications}{ $notif->{node_id} };
-    # node_id (the reply) is what the newcomment validity check reads; uid + root are
-    # what the renderer shows.
-    $this->add_notification($notif->{node_id}, $uid, {
-      node_id => int($comment_id),
-      uid     => int($replier_id),
-      root    => int($comment->{root_debatecomment} || 0),
-    });
-    $sent++;
-  }
-  return $sent;
 }
 
 # Screen a user's notelet (the legacy screenNotelet htmlcode; #4358). Reads
@@ -3300,16 +2962,6 @@ sub check_achievements {
   my ($this, $user_id, @types) = @_;
   my %opts = (@types && ref($types[-1]) eq 'HASH') ? %{ pop @types } : ();
   return Everything::Achievements->check($this, $user_id, %opts, (@types ? (types => \@types) : ()));
-}
-
-# True if the member has turned on this notification type in their settings.
-sub wants_notification {
-  my ($this, $user, $notification_id) = @_;
-  my $vars = $this->getVars($user) or return 0;
-  return 0 unless $vars->{settings};
-  my $settings = eval { from_json($vars->{settings}) };
-  return 0 unless ref($settings) eq 'HASH' && ref($settings->{notifications}) eq 'HASH';
-  return $settings->{notifications}{$notification_id} ? 1 : 0;
 }
 
 sub send_message {
@@ -5271,26 +4923,6 @@ sub node_new
   return;
 }
 
-# Used by debatecomment_atom_page
-sub getCommentChildren
-{
-  my ($this, @gr) = @_;
-  my @comments = ();
-  foreach (@gr)
-  {
-    my $item = $_;
-    my $child = $this->{db}->getNodeById($item);
-    push (@comments, $item);
-    my $group = $$child{'group'};
-    my @children = $this->getCommentChildren(@$group);
-    foreach (@children)
-    {
-      push (@comments, $_);
-    }
-  }
-  return @comments;
-}
-
 sub plugin_table
 {
   my ($this, $plugin_type) = @_;
@@ -5301,29 +4933,6 @@ sub plugin_table
     $plugins->{$plugin} = $Everything::FACTORY->{lc($plugin_type)}->available($plugin)->new();
   }
   return $plugins;
-}
-
-sub newnodes
-{
-  my ($this, $count, $include_hidden) = @_;
-
-  # int() the count -- it interpolates straight into LIMIT below. Callers (the
-  # /api/newnodes endpoint) already clamp, but this is the last line of defense
-  # against a non-numeric count reaching the query (#4537).
-  $count = int($count || 0);
-
-  my $notnew = "";
-  $notnew = "notnew=0" unless $include_hidden;
-  my $csr = $this->{db}->sqlSelectMany("writeup_id","writeup",$notnew,"ORDER BY publishtime DESC LIMIT $count");
-
-  my $nodes = [];
-  while(my $row = $csr->fetchrow_arrayref)
-  {
-    my $id = $row->[0];
-    push @$nodes, $this->node_by_id($id);
-  }
-
-  return $nodes;
 }
 
 sub can_action
@@ -6075,28 +5684,6 @@ sub global_iqm_recalculate
   return $this->level_factor_recalculate;
 }
 
-sub get_user_nodeshells
-{
-  my ($this, $for_user) = @_;
-
-  my $csr = $this->{db}->sqlSelectMany('node_id, title,
-    (select count(*) from nodegroup where nodegroup_id = e2node_id limit 1) AS groupcount'
-    , 'e2node JOIN node ON e2node_id=node.node_id'
-    , 'createdby_user='.$for_user->node_id
-    , 'HAVING groupcount = 0',
-      'ORDER BY node.title');
-
-  my $nodeshells = [];
-  while(my $row = $csr->fetchrow_hashref) {
-    push @$nodeshells, {
-      node_id => $row->{node_id},
-      title => $row->{title}
-    };
-  }
-
-  return $nodeshells;
-}
-
 sub best_compression_type
 {
   my ($this) = @_;
@@ -6178,44 +5765,6 @@ sub display_preferences
   return $prefs;
 }
 
-# A weblog shows a linked node only to a viewer who may read that node. $user may be a
-# blessed user or a user hashref.
-sub weblog_entry_readable
-{
-  my ($this, $user, $node_id) = @_;
-
-  my $node = $this->node_by_id($node_id) or return 0;
-  my $viewer = blessed($user) ? $user : $this->node_by_id(ref $user ? $user->{node_id} : $user);
-  return 0 unless $viewer;
-  return $node->can_read_node($viewer) ? 1 : 0;
-}
-
-sub weblogs_structure
-{
-  my ($this, $weblogid, $user) = @_;
-
-  my $csr = $this->{db}->sqlSelectMany("*", "weblog","weblog_id=".int($weblogid)." and removedby_user=0 order by linkedtime DESC limit 10");
-  my $structure = [];
-
-  while(my $row = $csr->fetchrow_hashref)
-  {
-    my $linker_user = $this->{db}->getNode($row->{linkedby_user});
-    my $linker_user_struct = {"node_id" => 0, "title" => "Deleted user", "type" => "deleteduser"};
-    if($linker_user)
-    {
-      $linker_user_struct = {"node_id" => $linker_user->{node_id}, "title" => $linker_user->{title}, "type" => $linker_user->{type}->{title}};
-    }
-
-    my $weblogged_node = $this->{db}->getNode($row->{to_node});
-    next unless $weblogged_node;
-    next unless $this->weblog_entry_readable($user, $row->{to_node});
-
-    push @$structure, {node_id => $row->{to_node}, linkedtime => $row->{linkedtime}, linkedby_user => $linker_user_struct, title => $weblogged_node->{title}, type => $weblogged_node->{type}->{title}};
-  }
-
-  return $structure;
-}
-
 =head2 buildOtherUsersData
 
 Build the data structure for the Other Users nodelet / chatroom user list.
@@ -6230,105 +5779,6 @@ Returns:
     canCloak, isCloaked, suspension, canCreateRoom, createRoomSuspended
 
 =cut
-
-# Builds the Usergroup Writeups nodelet payload: the selected group, its 14
-# most-recent (non-removed) weblog writeups, the user's available groups, and
-# restricted/editor flags. $override_title (optional) selects a group directly
-# (used by the API refresh endpoint, GET /api/usergroups/:id/writeups, so the
-# nodelet can repaint in place); otherwise the user's nodeletusergroup pref (or
-# the default group) is used. Returns undef when the resolved group does not
-# exist, so the caller can leave usergroupData unset (parity with the original
-# nodelet builder).
-sub buildUsergroupWriteupsData
-{
-  my ($this, $USER, $VARS, $override_title) = @_;
-
-  my $isEd = $this->_user($USER)->is_editor;
-
-  # Get user's available weblog groups first
-  my $can_weblog = $VARS->{can_weblog} || '';
-  my @groupids = split(',', $can_weblog);
-
-  # If can_weblog is empty, get all usergroups the user is a member of
-  unless (@groupids && $groupids[0]) {
-    my $membership_csr = $this->{db}->sqlSelectMany(
-      'DISTINCT nodegroup_id',
-      'nodegroup',
-      "node_id=$$USER{node_id}"
-    );
-    while (my $row = $membership_csr->fetchrow_hashref()) {
-      push @groupids, $row->{nodegroup_id};
-    }
-  }
-
-  # Default to first available group, or fallback if none
-  my $default_group_title = 'edev';  # Fallback for dev environment
-  if(@groupids && $groupids[0]) {
-    my $first_group = $this->{db}->getNodeById($groupids[0], 'light');
-    $default_group_title = $first_group->{title} if $first_group;
-  }
-
-  my $ug_title = $override_title || $VARS->{nodeletusergroup} || $default_group_title;
-  my $ug = $this->{db}->getNode($ug_title, 'usergroup');
-
-  return unless $ug;
-
-  my $view_weblog = $ug->{node_id};
-  my $isRestricted = ($view_weblog == 114 || $view_weblog == 923653);
-
-  # Get writeups from this usergroup's weblog
-  my @writeups = ();
-  my $wclause = "weblog_id='$view_weblog' AND removedby_user=''";
-  my $csr = $this->{db}->sqlSelectMany('*','weblog',$wclause,'order by tstamp desc');
-  my $counter = 0;
-  my $limit = 14;
-  while(($counter <= $limit) && (my $ref = $csr->fetchrow_hashref()))
-  {
-    my $N = $this->{db}->getNodeById($ref->{to_node});
-    next unless $N;
-    next unless $this->weblog_entry_readable($USER, $N->{node_id});
-    push @writeups, {
-      node_id => $N->{node_id},
-      title => $N->{title}
-    };
-    $counter++;
-  }
-
-  # Build available usergroups for dropdown (reuse groupids from above)
-  my @availableGroups = ();
-  my %seen = ();  # Track which groups we've already added
-
-  foreach my $gid (@groupids)
-  {
-    my $g = $this->{db}->getNodeById($gid, 'light');
-    if ($g) {
-      push @availableGroups, {
-        node_id => $g->{node_id},
-        title => $g->{title}
-      };
-      $seen{$g->{node_id}} = 1;
-    }
-  }
-
-  # Ensure current group is always in the list (even if not in can_weblog)
-  unless ($seen{$ug->{node_id}}) {
-    unshift @availableGroups, {
-      node_id => $ug->{node_id},
-      title => $ug->{title}
-    };
-  }
-
-  return {
-    currentGroup => {
-      node_id => $ug->{node_id},
-      title => $ug->{title}
-    },
-    writeups => \@writeups,
-    availableGroups => \@availableGroups,
-    isRestricted => $isRestricted,
-    isEditor => $isEd
-  };
-}
 
 sub buildOtherUsersData
 {
@@ -7136,7 +6586,7 @@ sub buildNodeInfoStructure
   # Usergroup Writeups
   if($nodelets =~ /1924754/)
   {
-    my $ugdata = $this->buildUsergroupWriteupsData($USER, $VARS);
+    my $ugdata = $this->_user($USER)->usergroup_writeups;
     $e2->{usergroupData} = $ugdata if $ugdata;
   }
 
@@ -7996,115 +7446,6 @@ sub create_short_url
   return $short_url;
 }
 
-# Get categories containing a node with prev/next navigation
-# Returns arrayref of category hashes, each with:
-#   node_id, title, author_user, author_username, is_public
-#   prev_node (hashref with node_id, title, type or undef)
-#   next_node (hashref with node_id, title, type or undef)
-#   position (1-indexed position in category)
-#   total (total items in category)
-sub get_node_categories
-{
-  my ($this, $node_id) = @_;
-
-  return [] unless $node_id;
-
-  my $db = $this->{db};
-  my $guest_user_id = $Everything::CONF->guest_user;
-
-  # Get the category linktype
-  my $category_linktype = $db->getNode('category', 'linktype');
-  return [] unless $category_linktype;
-  my $linktype_id = $category_linktype->{node_id};
-
-  # Get all categories containing this node
-  my $sql = "SELECT c.node_id, c.title, c.author_user, u.title AS author_username
-    FROM links l
-    JOIN node c ON l.from_node = c.node_id
-    LEFT JOIN node u ON c.author_user = u.node_id
-    WHERE l.to_node = ? AND l.linktype = ?
-    ORDER BY c.title";
-
-  my $dbh = $db->getDatabaseHandle();
-  my $ds = $dbh->prepare($sql);
-  $ds->execute($node_id, $linktype_id);
-
-  my @categories = ();
-  while (my $row = $ds->fetchrow_hashref) {
-    my $is_public = $row->{author_user} == $guest_user_id ? 1 : 0;
-
-    # Get prev/next navigation within this category
-    my $nav = $this->_get_category_navigation($row->{node_id}, $node_id, $linktype_id);
-
-    push @categories, {
-      node_id => $row->{node_id},
-      title => $row->{title},
-      author_user => $row->{author_user},
-      author_username => $row->{author_username},
-      is_public => $is_public,
-      prev_node => $nav->{prev},
-      next_node => $nav->{next},
-      position => $nav->{position},
-      total => $nav->{total}
-    };
-  }
-
-  return \@categories;
-}
-
-# Internal helper: Get prev/next navigation for a node within a category
-sub _get_category_navigation
-{
-  my ($this, $category_id, $node_id, $linktype_id) = @_;
-
-  my $dbh = $this->{db}->getDatabaseHandle();
-
-  # Get all members of this category ordered by food value
-  my $sql = "SELECT l.to_node, n.title, nt.title AS node_type
-    FROM links l
-    JOIN node n ON l.to_node = n.node_id
-    JOIN node nt ON n.type_nodetype = nt.node_id
-    WHERE l.from_node = ? AND l.linktype = ?
-    ORDER BY l.food ASC, n.title ASC";
-
-  my $ds = $dbh->prepare($sql);
-  $ds->execute($category_id, $linktype_id);
-
-  my @members = ();
-  my $current_idx = -1;
-  my $idx = 0;
-
-  while (my $row = $ds->fetchrow_hashref) {
-    push @members, {
-      node_id => $row->{to_node},
-      title => $row->{title},
-      type => $row->{node_type}
-    };
-    if ($row->{to_node} == $node_id) {
-      $current_idx = $idx;
-    }
-    $idx++;
-  }
-
-  my $total = scalar @members;
-  my $prev = undef;
-  my $next = undef;
-
-  if ($current_idx > 0) {
-    $prev = $members[$current_idx - 1];
-  }
-  if ($current_idx >= 0 && $current_idx < $total - 1) {
-    $next = $members[$current_idx + 1];
-  }
-
-  return {
-    prev => $prev,
-    next => $next,
-    position => $current_idx + 1,  # 1-indexed for display
-    total => $total
-  };
-}
-
 #############################################################################
 # These were htmlcode("name", ...) snippets; they are now real, unit-tested methods.
 #############################################################################
@@ -8163,41 +7504,6 @@ sub DateTimeLocal
   $result .= $show_ampm if length($show_ampm);
 
   return $result;
-}
-
-# Recursively flatten a usergroup (id or hashref) to its member user node_ids --
-# sub-usergroups are expanded, not included. (was htmlcode 'explode_ug')
-sub explode_ug
-{
-  my ($self, $ug) = @_;
-  $ug = $self->{db}->getNodeById($ug) if !ref($ug) && $ug =~ /\A\d+\z/;
-  return () unless ref $ug;
-
-  my @result;
-  foreach my $id ( @{ $ug->{group} || [] } )
-  {
-    my $node = $self->{db}->getNodeById($id) or next;
-    if ( ( $node->{type}{title} || '' ) eq 'user' )
-    {
-      push @result, $id;
-    }
-    else
-    {
-      push @result, $self->explode_ug($id);
-    }
-  }
-  return @result;
-}
-
-# A usergroup (id or hashref) -> comma-separated string of its member user_ids,
-# recursively flattened. (was htmlcode 'usergroupToUserIds')
-sub usergroupToUserIds
-{
-  my ($self, $ug) = @_;
-  my @uids = $self->explode_ug($ug);
-  my $out = "@uids";
-  $out =~ s/ /,/g;
-  return $out;
 }
 
 1;

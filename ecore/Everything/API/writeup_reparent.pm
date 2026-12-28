@@ -183,7 +183,7 @@ sub handle_post
     # Put the moved writeups in their place (lede first, Webster 1913 last, otherwise by publish
     # time, unless an editor locked the order) and drop any leftover draft attachments
     if ($moved_count) {
-        $APP->repairE2Node( $DB->getNodeById( $new_e2node->{node_id}, 'force' ) );
+        $APP->get_blessed_node( $DB->getNodeById( $new_e2node->{node_id}, 'force' ) )->repair;
         $e2node->log_reorder( $USER, $before, 'Put in the default order when a writeup was moved in' );
     }
 

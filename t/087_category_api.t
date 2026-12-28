@@ -696,10 +696,10 @@ subtest 'node_categories - single item category has no prev/next' => sub {
 };
 
 #############################################################################
-# Test Application.pm get_node_categories helper
+# The categories an e2node is in, as its page has them
 #############################################################################
 
-subtest 'Application get_node_categories helper' => sub {
+subtest 'the categories an e2node is in' => sub {
   my $cat_id = create_test_category("Test Category App " . time());
   my $e2node_id = create_test_e2node("Test E2Node App " . time());
 
@@ -710,10 +710,9 @@ subtest 'Application get_node_categories helper' => sub {
     food => 10
   });
 
-  # Test the Application helper function
-  my $categories = $APP->get_node_categories($e2node_id);
+  my $categories = $APP->node_by_id($e2node_id)->categories;
 
-  ok($categories, "Got categories from Application helper");
+  ok($categories, "Got categories");
   ok(ref($categories) eq 'ARRAY', "Returns an arrayref");
 
   my $found_cat;

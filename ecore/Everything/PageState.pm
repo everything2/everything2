@@ -383,7 +383,7 @@ sub _build_epicenter {
 # masterControl: the Master Control nodelet -- editor/admin tooling. Built only for editors
 # (and the admin sub-section only for admins). Per-user. The caller gates on isEditor||isAdmin
 # and separately sets $e2->{currentUserId} (a distinct key, kept in the orchestrator). Takes
-# $app for getNodeNotes/getParameter/db, plus $NODE/$VARS/$query and the user object.
+# $app for getParameter/db, plus $NODE/$VARS/$query and the user object.
 sub _build_masterControl {
     my ( $class, $app, $NODE, $VARS, $query, $user ) = @_;
 
@@ -413,7 +413,7 @@ sub _build_masterControl {
 
         # NodeNote data, unless the hidenodenotes preference is set
         unless ( $VARS->{hidenodenotes} ) {
-            my $notes = $app->getNodeNotes($NODE);
+            my $notes = $app->get_blessed_node($NODE)->editor_notes;
             $mc->{nodeNotesData} = {
                 node_id    => $NODE->{node_id},
                 node_title => $NODE->{title},

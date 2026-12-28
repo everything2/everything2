@@ -127,7 +127,8 @@ sub writeup_is_hidden
 sub is_maintenance
 {
   my ($self) = @_;
-  return $self->APP->isMaintenanceNode($self->NODEDATA) ? 1 : 0;
+  my $id = $self->node_id;
+  return (grep { $_ == $id } @{$self->CONF->maintenance_nodes}) ? 1 : 0;
 }
 
 # The lock that stops new writeups being added, if it has one (a nodelock row: reason and who)
@@ -149,6 +150,48 @@ sub place_for
   my ($place) = $self->DB->sqlSelect('ng.orderby', 'nodegroup ng JOIN node n ON ng.node_id=n.node_id',
     'ng.nodegroup_id=' . $self->node_id . " AND n.author_user=$webster->{node_id}");
   return $place;
+}
+
+# Put its group right: only writeups, each of them once, titled after it, pointing back to it, and with no
+# link left over from when they were drafts. They go in the usual order too, unless $keep_order is given or an
+# editor has locked the order.
+sub repair
+{
+  my ($self, $keep_order) = @_;
+  my ($DB, $row) = ($self->DB, $self->NODEDATA);
+  $keep_order = 1 if $row->{orderlock_user};
+  my $parent_node = $DB->getId($DB->getNode('parent_node', 'linktype'));
+
+  my (%seen, @writeups);
+  my $changed = !$keep_order;
+  foreach my $id (@{$row->{group} || []})
+  {
+    my $writeup = $DB->getNodeById($id);
+    unless ($writeup && $writeup->{type}{title} eq 'writeup' && !$seen{$id}++)
+    {
+      $changed = 1;
+      next;
+    }
+    my $writeuptype = $DB->getNodeById($writeup->{wrtype_writeuptype});
+    $writeup->{title} = "$row->{title} (" . ($writeuptype ? $writeuptype->{title} : '') . ')';
+    $writeup->{parent_e2node} = $self->node_id;
+    $DB->updateNode($writeup, -1);
+    $DB->sqlDelete('links', "from_node=$writeup->{node_id} AND linktype=$parent_node");
+    push @writeups, $writeup;
+  }
+
+  unless ($keep_order)
+  {
+    my $place = 0;
+    my %place = map { $_ => $place++ } @{$self->usual_order};
+    @writeups = sort { $place{$a->{node_id}} <=> $place{$b->{node_id}} } @writeups;
+  }
+
+  # Only then, or saving it (which repairs it) would never end
+  return unless $changed;
+  $DB->replaceNodegroup($row, \@writeups, -1);
+  $DB->updateNode($row, -1);
+  return;
 }
 
 # The order its writeups are in now, as ids, whatever copy of it this is
@@ -206,6 +249,17 @@ sub log_reorder
   $self->APP->securityLog(SECLOG_WRITEUP_REORDER, $user->NODEDATA,
     "$how. Was: " . $names->(@from) . '. Now: ' . $names->(@to), $self->NODEDATA);
   return 1;
+}
+
+# Its writeups' notes are shown with its own. Those say whose writeup it is.
+sub _editor_notes_sql
+{
+  my ($self) = @_;
+  my $id = int $self->node_id;
+  return "SELECT notetext, nodenote_id, nodenote_nodeid, noter_user, timestamp, node.author_user
+    FROM nodenote LEFT JOIN writeup ON writeup_id = nodenote_nodeid LEFT JOIN node ON node_id = writeup_id
+    WHERE nodenote_nodeid = $id OR parent_e2node = $id
+    ORDER BY nodenote_nodeid, timestamp, nodenote_id";
 }
 
 # The drafts attached to this e2node (parent_node links) that the viewer may read: their own,

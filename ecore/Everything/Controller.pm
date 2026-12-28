@@ -250,7 +250,7 @@ sub layout
     my $sourceMap = $self->APP->buildSourceMap($node->NODEDATA, undef);
     $e2->{developerNodelet} = {
       page => {},
-      news => {weblog_id => $edev->node_id, weblogs => $self->APP->weblogs_structure($edev->node_id, $REQUEST->user)},
+      news => {weblog_id => $edev->node_id, weblogs => [ map { $self->_news_item($_) } @{$edev->weblog($REQUEST->user, 10)} ]},
       sourceMap => $sourceMap
     };
   }
@@ -322,6 +322,19 @@ sub layout
   }
 
   return $output;
+}
+
+# One of edev's latest, for the Developer nodelet
+sub _news_item
+{
+  my ($self, $post) = @_;
+  my ($node, $linker) = @$post{qw(node linkedby)};
+  my $reference = sub { return { node_id => $_[0]->node_id, title => $_[0]->title, type => $_[0]->type->title } };
+  return {
+    %{$reference->($node)},
+    linkedtime    => $post->{linkedtime},
+    linkedby_user => $linker ? $reference->($linker) : { node_id => 0, title => 'Deleted user', type => 'deleteduser' },
+  };
 }
 
 =head2 build_writeup_viewer_data($user)

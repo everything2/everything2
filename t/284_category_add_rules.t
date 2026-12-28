@@ -152,17 +152,17 @@ for my $who ( [ 'a Level 2 member', $member ], [ 'an editor below Level 2', $edi
     ok( !$page->{needs_level} && $page->{usergroups}, '  and Create Category shows them the form' );
 }
 
-# The shared helpers Display Categories and Create Category read
-my $n = $DB->getNodeById( $newbie->{node_id}, 'force' );
-my $m = $DB->getNodeById( $member->{node_id}, 'force' );
-my $e = $DB->getNodeById( $editor->{node_id}, 'force' );
-ok( !$APP->can_add_to_categories($n), 'can_add_to_categories: no below Level 2' );
-ok( $APP->can_add_to_categories($m),  '  yes at Level 2' );
-ok( $APP->can_add_to_categories($e),  '  yes for an editor' );
-ok( !$APP->can_add_to_categories($guest), '  no for Guest User' );
-ok( $APP->can_add_to_category( $m, $public ) && $APP->can_add_to_category( $m, $groups ), 'can_add_to_category: public and your usergroup' );
-ok( !$APP->can_add_to_category( $m, $newbies ), "  not someone else's" );
-ok( !$APP->can_add_to_category( $n, $newbies ), '  not even your own, below Level 2' );
+# What Display Categories, Create Category and the API all ask
+my ( $n, $m, $e ) = map { $APP->get_blessed_node( $DB->getNodeById( $_->{node_id}, 'force' ) ) } $newbie, $member, $editor;
+my ( $for_all, $for_group, $for_newbie ) = map { $APP->get_blessed_node($_) } $public, $groups, $newbies;
+ok( !$n->can_add_to_categories, 'adding to categories: not below Level 2' );
+ok( $m->can_add_to_categories, '  at Level 2' );
+ok( $e->can_add_to_categories, '  an editor' );
+ok( !$APP->get_blessed_node($guest)->can_add_to_categories, '  not Guest User' );
+ok( $for_all->can_add_to($m) && $for_group->can_add_to($m), 'to which: a public one and your usergroup\'s' );
+ok( !$for_newbie->can_add_to($m), "  not someone else's" );
+ok( !$for_newbie->can_add_to($n), '  not even your own, below Level 2' );
+ok( $for_newbie->can_add_to($e), '  any, for an editor' );
 
 # A title made only of characters titles can't have is no title (#840)
 for my $title ( '[]', '?', ' <|> ', '' ) {

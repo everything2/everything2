@@ -592,6 +592,13 @@ sub _try
   return;
 }
 
+# Its e2node's notes are shown with its own
+sub _editor_notes_sql
+{
+  my ($self) = @_;
+  return $self->SUPER::_editor_notes_sql($self->NODEDATA->{parent_e2node} || ());
+}
+
 # Is it their first writeup (those in maintenance nodes aside), or did they join in the last two weeks?
 sub _author_is_new
 {
@@ -599,7 +606,8 @@ sub _author_is_new
   my $author_id = int($self->author_user);
 
   my $where = "author_user=$author_id AND type_nodetype=" . $self->DB->getType('writeup')->{node_id};
-  my $maintenance = $self->APP->getMaintenanceNodesForUser($author_id) || [];
+  my $author = $self->APP->node_by_id($author_id);
+  my $maintenance = $author ? $author->maintenance_writeups : [];
   $where .= ' AND node_id NOT IN (' . join(', ', @$maintenance) . ')' if @$maintenance;
   return 1 if $self->DB->sqlSelect('count(*)', 'node', $where) == 1;
 

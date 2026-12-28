@@ -168,7 +168,7 @@ sub repair_node {
     my $no_reorder = $data->{no_reorder}     || 0;
 
     my $before = $e2node->writeup_order;
-    $self->APP->repairE2Node( $e2node->NODEDATA, $no_reorder );
+    $e2node->repair($no_reorder);
     $e2node->log_reorder( $REQUEST->user, $before, 'Repaired' );
 
     my $message =
@@ -298,7 +298,7 @@ sub change_title {
     }
 
     # Repair the node to update all contained writeups
-    $self->APP->repairE2Node( $node_data, 'no-reorder' );
+    $e2node->repair('keep the order');
 
     return [
         $self->HTTP_OK,

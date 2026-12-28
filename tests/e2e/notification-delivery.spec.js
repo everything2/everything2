@@ -7,7 +7,7 @@ const { loginAsRoot, loginAsE2EAdmin } = require('./fixtures/auth')
  * The full pipeline: a recipient opts into a notification type, a DIFFERENT user
  * performs the triggering action, and the recipient then sees the notification.
  *
- * Covers 'newdiscussion' (Everything::Application::notify_new_discussion, called
+ * Covers 'newdiscussion' (tell_members in Everything::Node::debatecomment, called
  * from the debatecomments create API). This is the type that regressed -- the old
  * debate_create maintenance hook detected API-vs-form via !$query, unreliable
  * under PSGI, so nobody was notified.

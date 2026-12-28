@@ -283,13 +283,16 @@ One type per branch, with nothing changing for members. How the first one, rooms
 
 | Type | State |
 |---|---|
-| any node | putting a note on it (`add_note`): ✅ #5072 |
+| any node | putting a note on it (`add_note`): ✅ #5072. The notes editors see with it, and the categories it's in: ✅ #5074 |
 | room | ✅ #5058. `Everything::RoomAccess` went into the class too |
 | draft | who may read and edit one, and the e2node it's attached to: ✅ #5067. Publishing and republishing: ✅ #5069. Deleting one is still in the API |
 | writeuptype | who may choose it: ✅ #5069 |
 | writeup | who hears that it's published: ✅ #5069. Going back to drafts, insuring, whether it takes votes, New Writeups: ✅ #5072. Casting, removing and recounting votes and C!s: ✅ #5073 |
-| e2node, category | |
-| user | whether they may publish, and as whom: ✅ #5069. What New Writeups lists for them: ✅ #5072. Their level, the day's votes and C!s, and giving or taking XP, GP, votes, C!s, sanctity and karma: ✅ #5073. Left: passwords, suspensions, email |
+| e2node | its order, and what's recorded when that changes: ✅ #5071. Putting its group right (`repair`), being a maintenance e2node: ✅ #5074 |
+| category | who may add to it, and the place of each entry: ✅ #5074 |
+| usergroup | all its members, what's posted to it, whether only admins manage it: ✅ #5074 |
+| discussion (debate, debatecomment) | all its replies, and telling members about new ones: ✅ #5074 |
+| user | whether they may publish, and as whom: ✅ #5069. What New Writeups lists for them: ✅ #5072. Their level, the day's votes and C!s, and giving or taking XP, GP, votes, C!s, sanctity and karma: ✅ #5073. Nodeshells, the Usergroup Writeups nodelet, whether they want a notification: ✅ #5074. Left: passwords, suspensions, email |
 | chat commands (`/msg`, `/borg`) | not a node type: a module of their own |
 
 **The shortcuts `use Everything` exports.** `Everything.pm` used to export about 45 functions that only passed

@@ -2,6 +2,41 @@ use Object::Pad;
 
 class Everything::Node::usergroup :isa(Everything::Node::document) :does(Everything::Node::helper::group);
 
+# Membership of these brings powers over the whole site, so only admins change who's in them or their settings.
+# Editors and a group's owner manage the others.
+my %STAFF = map { $_ => 1 } ('gods', 'e2gods', 'content editors');
+
+sub is_staff
+{
+  my ($self) = @_;
+  return $STAFF{lc $self->title} ? 1 : 0;
+}
+
+# Every user in it, with those in the groups that are in it
+sub member_ids
+{
+  my ($self) = @_;
+  return map { $_->node_id } grep { $_->type->title eq 'user' } @{$self->flatgroup};
+}
+
+# What has been posted to it that $viewer may read, newest first: { node, linkedtime, linkedby }
+sub weblog
+{
+  my ($self, $viewer, $limit) = @_;
+  my $csr = $self->DB->sqlSelectMany('to_node, linkedtime, linkedby_user', 'weblog',
+    'removedby_user=0 AND weblog_id=' . $self->node_id, 'ORDER BY linkedtime DESC');
+
+  my @posts;
+  while (@posts < $limit and my $row = $csr->fetchrow_hashref)
+  {
+    my $node = $self->APP->node_by_id($row->{to_node});
+    next unless $node && $node->can_read_node($viewer);
+    push @posts, { node => $node, linkedtime => $row->{linkedtime}, linkedby => scalar $self->APP->node_by_id($row->{linkedby_user}) };
+  }
+  $csr->finish;
+  return \@posts;
+}
+
 sub json_display
 {
   my ($self) = @_;

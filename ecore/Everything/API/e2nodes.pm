@@ -125,7 +125,7 @@ sub bulk_rename {
         $DB->updateNode($from_node, -1);
 
         # Its writeups are titled after it. They stay in the order they're in.
-        $self->APP->repairE2Node($from_node, 'no reorder');
+        $self->APP->get_blessed_node($from_node)->repair('keep the order');
 
         $result->{status} = 'renamed';
         $result->{message} = 'Renamed and repaired';

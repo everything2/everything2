@@ -8,7 +8,7 @@ use warnings;
 #############################################################################
 # 164_notify_new_discussion.t
 #
-# Everything::Application::notify_new_discussion -- the per-member "newdiscussion"
+# tell_members on a discussion (Everything::Node::debatecomment) -- the per-member "newdiscussion"
 # notification, moved out of the unreliable debate_create maintenance hook (which
 # detected API-vs-form via !$query, broken under PSGI) into the API create path.
 #
@@ -64,27 +64,30 @@ set_notif_pref($optin,  1);            # opted in
 set_notif_pref($optout, 0);            # explicitly opted out
 set_notif_pref($nopref, undef);        # has settings, but no newdiscussion pref
 
-# sanity: usergroupToUserIds expands the membership
-my %members = map { $_ => 1 } split ',', $APP->usergroupToUserIds($ug_id);
+# sanity: they're all in it
+my %members = map { $_ => 1 } $APP->node_by_id($ug_id)->member_ids;
 ok($members{ $optin->{node_id} },  'opt-in member is in the usergroup set');
 ok($members{ $creator->{node_id} },'creator is in the usergroup set');
 
 # --- the call ------------------------------------------------------------------
-my $sent = $APP->notify_new_discussion($creator->{node_id}, $ug_id, 999_999);
+my $debate_id = $DB->insertNode('ND discussion ' . time(), 'debate', $DB->getNodeById($creator->{node_id}),
+    { doctext => 'topic', parent_debatecomment => 0, restricted => $ug_id }, 1);
+my $sent = $APP->node_by_id($debate_id)->tell_members;
 
 ok(notified_count($optin),    'opted-in member WAS notified');
 is(notified_count($optout), 0,'opted-out member (pref=0) was NOT notified');
 is(notified_count($nopref), 0,'member without the newdiscussion pref was NOT notified');
 is(notified_count($creator),0,'the creator was NOT notified');
-is($sent, 1, 'notify_new_discussion reports exactly one notification sent');
+is($sent, 1, 'tell_members reports exactly one notification sent');
 
 # the notification carries the discussion node_id in its args (the key the
 # newdiscussion render/_is_valid delegation reads), so it renders + validates
 my $args = $DB->sqlSelect('args', 'notified', "notification_id=$ND AND user_id=$optin->{node_id}");
-like($args, qr/"node_id"\s*:\s*999999/, 'notification args carry node_id (what the delegation reads)');
+is_deeply(from_json($args), { node_id => $debate_id, uid => $creator->{node_id}, gid => $ug_id }, 'notification args carry node_id (what the delegation reads)');
 
 # --- cleanup -------------------------------------------------------------------
 $DB->sqlDelete('notified', "notification_id=$ND AND user_id=$optin->{node_id}");
+$DB->nukeNode($DB->getNodeById($debate_id, 'force'), -1, 1, 1);
 $DB->nukeNode($DB->getNodeById($ug_id, 'force'), -1, 1) if $DB->getNodeById($ug_id, 'force');
 TestSeed::cleanup($DB);
 

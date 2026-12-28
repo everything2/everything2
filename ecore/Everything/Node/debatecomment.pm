@@ -8,6 +8,7 @@ class Everything::Node::debatecomment :isa(Everything::Node::document);
 # rows use 0 (or empty) for Content Editors and 1 for gods. Admins can read every discussion.
 my $CONTENT_EDITORS = 923653;
 my $GODS            = 114;
+my $E2GODS          = 829913;
 
 sub can_access
 {
@@ -30,6 +31,48 @@ sub can_read_node
 {
   my ($self, $user) = @_;
   return $self->can_access($user);
+}
+
+# The ids of the replies to it, and of the replies to those
+sub reply_ids
+{
+  my ($self) = @_;
+  my @ids;
+  foreach my $id (@{$self->NODEDATA->{group} || []})
+  {
+    my $reply = $self->APP->node_by_id($id);
+    push @ids, $id, $reply ? $reply->reply_ids : ();
+  }
+  return @ids;
+}
+
+# Notify those in its usergroup who want to hear of a new discussion, or of a new reply in one. Whoever
+# wrote it isn't told. Returns how many were.
+sub tell_members
+{
+  my ($self) = @_;
+  my $row = $self->NODEDATA;
+  my $is_reply = $row->{parent_debatecomment};
+  my $notification = $self->APP->node_by_name($is_reply ? 'newcomment' : 'newdiscussion', 'notification') or return 0;
+
+  # A discussion for gods is for all of e2gods
+  my $group_id = $row->{restricted} or return 0;
+  my $group = $self->APP->node_by_id($group_id == $GODS && !$is_reply ? $E2GODS : $group_id) or return 0;
+  return 0 unless $group->isa('Everything::Node::usergroup');
+
+  # What the notification is drawn from (Everything::Notifications)
+  my $about = { node_id => int $self->node_id, uid => int $self->author_user,
+    $is_reply ? (root => int($row->{root_debatecomment} || 0)) : (gid => int $group_id) };
+
+  my $told = 0;
+  foreach my $id (grep { $_ != $self->author_user } $group->member_ids)
+  {
+    my $member = $self->APP->node_by_id($id);
+    next unless $member && $member->wants_notification($notification->node_id);
+    $self->APP->add_notification($notification->node_id, $id, $about);
+    $told++;
+  }
+  return $told;
 }
 
 # Deletes the replies too, and returns how many comments that was in all

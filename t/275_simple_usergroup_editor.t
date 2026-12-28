@@ -88,7 +88,7 @@ subtest 'everyone else' => sub {
 # The usergroups API leaves staff groups to admins, whoever owns them; the page offers the same.
 subtest 'a staff group' => sub {
     no warnings qw(redefine once);
-    local *Everything::Application::is_admin_managed_usergroup = sub { return $_[1] eq "sue owned $stamp" ? 1 : 0 };
+    local *Everything::Node::usergroup::is_staff = sub { return $_[0]->title eq "sue owned $stamp" ? 1 : 0 };
     my $req = MockRequest->new( node_id => $owner->{node_id}, title => $owner->{title},
         nodedata => $DB->getNodeById( $owner->{node_id}, 'force' ), query_params => { for_usergroup => $owned } );
     ok( Everything::API::simple_usergroup_editor->new->show($req)->[1]{no_access}, 'is not offered to its owner' );

@@ -423,8 +423,7 @@ sub atom {
     my $usergroup_title = $usergroup ? $usergroup->{title} : 'Discussion';
 
     # Get all children recursively and flatten
-    my $group = $root->NODEDATA->{group} || [];
-    my @all_comments = $self->APP->getCommentChildren(@$group);
+    my @all_comments = $root->reply_ids;
 
     # Sort by createtime descending (newest first)
     my @sorted = sort { $b <=> $a } @all_comments;

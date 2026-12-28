@@ -66,7 +66,7 @@ sub newcomment
 {
     my ($DB, $APP, $args) = @_;
 
-    # Producer: Application::notify_new_comment (#4661).
+    # Producer: tell_members in Everything::Node::debatecomment (#4661).
     my $who   = $APP->bracketLink($args->{uid});
     my $where = $APP->bracketLink($args->{root} || $args->{node_id});
 

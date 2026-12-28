@@ -5,6 +5,7 @@ class Everything::Node::user :isa(Everything::Node::document) :does(Everything::
 use Everything::SecurityLog qw(:events);
 use Carp ();
 use Digest::MD5;
+use JSON ();
 use Scalar::Util qw(blessed);
 
 
@@ -76,7 +77,7 @@ sub json_display
   # Last noded writeup - use database query for accuracy (not cached VARS)
   unless ($settings->{hidelastnoded}) {
     # Build exclusion clause for maintenance nodes
-    my $maint_nodes = $self->APP->getMaintenanceNodesForUser($self->NODEDATA);
+    my $maint_nodes = $self->maintenance_writeups;
     my $maint_str = '';
     if ($maint_nodes && @$maint_nodes) {
       $maint_str = ' AND node_id NOT IN (' . join(', ', @$maint_nodes) . ')';
@@ -892,6 +893,66 @@ sub email
 {
   my ($self) = @_;
   return $self->NODEDATA->{email};
+}
+
+# Their writeups in the site's housekeeping e2nodes, as ids: those aren't counted, or shown as their latest
+sub maintenance_writeups
+{
+  my ($self) = @_;
+  my $e2nodes = join ',', map { int } @{$self->CONF->maintenance_nodes} or return [];
+  return $self->DB->{dbh}->selectcol_arrayref("SELECT DISTINCT nodegroup.node_id FROM nodegroup
+    JOIN node ON node.node_id = nodegroup.node_id WHERE nodegroup_id IN ($e2nodes) AND author_user = ?", undef, $self->node_id) || [];
+}
+
+# The e2nodes they created that have no writeups, by title
+sub nodeshells
+{
+  my ($self) = @_;
+  return $self->DB->{dbh}->selectall_arrayref('SELECT node_id, title FROM e2node JOIN node ON node_id = e2node_id
+    WHERE createdby_user = ? AND NOT EXISTS (SELECT 1 FROM nodegroup WHERE nodegroup_id = e2node_id) ORDER BY title',
+    { Slice => {} }, $self->node_id) || [];
+}
+
+# Whether they've turned on this notification in their settings
+sub wants_notification
+{
+  my ($self, $notification_id) = @_;
+  my $settings = eval { JSON::from_json($self->VARS->{settings} || '{}') };
+  my $wanted = ref $settings eq 'HASH' ? $settings->{notifications} : undef;
+  return ref $wanted eq 'HASH' && $wanted->{$notification_id} ? 1 : 0;
+}
+
+# Members of Level 2 and above add things to categories, and create them, and so do editors (#4872). Which
+# categories is for each one to say: its can_add_to.
+sub can_add_to_categories
+{
+  my ($self) = @_;
+  return 0 if $self->is_guest;
+  return $self->is_editor || $self->level >= 2 ? 1 : 0;
+}
+
+# What the Usergroup Writeups nodelet shows them: the latest 15 posted to a usergroup, and the groups they can
+# choose from. It's the one they last chose unless $group is given. Undef if there's no such group.
+sub usergroup_writeups
+{
+  my ($self, $group) = @_;
+  my $settings = $self->VARS;
+  my @ids = grep { $_ } split /,/, $settings->{can_weblog} // '';
+  my @groups = @ids ? (map { $self->APP->node_by_id($_) } @ids) : @{$self->usergroup_memberships};
+
+  # edev for somebody in none
+  $group ||= $self->APP->node_by_name($settings->{nodeletusergroup} || (@groups ? $groups[0]->title : 'edev'), 'usergroup');
+  return unless $group;
+  unshift @groups, $group unless grep { $_->node_id == $group->node_id } @groups;
+
+  my $reference = sub { return { node_id => $_[0]->node_id, title => $_[0]->title } };
+  return {
+    currentGroup    => $reference->($group),
+    writeups        => [ map { $reference->($_->{node}) } @{$group->weblog($self, 15)} ],
+    availableGroups => [ map { $reference->($_) } @groups ],
+    isRestricted    => $group->title eq 'gods' || $group->title eq 'Content Editors',
+    isEditor        => $self->is_editor,
+  };
 }
 
 sub usergroup_memberships

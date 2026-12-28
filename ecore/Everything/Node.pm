@@ -38,6 +38,55 @@ method add_note
   return $self->DB->{dbh}->last_insert_id(undef, undef, 'nodenote', 'nodenote_id') || 0;
 }
 
+# The notes an editor sees with it, by node and then from the oldest: its own, those on a writeup's e2node, and
+# those on an e2node's writeups. Each says who it's from as noter_username. The oldest ones, from user 1, say
+# so in their text instead: those are marked legacy_format. One from user 0 is the site's own.
+sub editor_notes
+{
+  my ($self) = @_;
+  my $notes = $self->DB->{dbh}->selectall_arrayref($self->_editor_notes_sql, { Slice => {} }) || [];
+  foreach my $note (@$notes)
+  {
+    my $from = $note->{noter_user} or next;
+    if ($from == 1) { $note->{legacy_format} = 1; next }
+    my $noter = $self->APP->node_by_id($from) or next;
+    $note->{noter_username} = $noter->title;
+  }
+  return $notes;
+}
+
+sub _editor_notes_sql
+{
+  my ($self, @other_nodes) = @_;
+  return 'SELECT notetext, nodenote_id, nodenote_nodeid, noter_user, timestamp FROM nodenote WHERE nodenote_nodeid IN ('
+    . join(',', map { int } $self->node_id, @other_nodes) . ') ORDER BY nodenote_nodeid, timestamp, nodenote_id';
+}
+
+# The categories it's in, by title, each with what comes before and after it there
+sub categories
+{
+  my ($self) = @_;
+  my $linktype = $self->APP->node_by_name('category', 'linktype') or return [];
+  my $ids = $self->DB->{dbh}->selectcol_arrayref('SELECT from_node FROM links JOIN node ON node_id = from_node
+    WHERE to_node = ? AND linktype = ? ORDER BY title', undef, $self->node_id, $linktype->node_id) || [];
+
+  my @categories;
+  foreach my $category (map { $self->APP->node_by_id($_) } @$ids)
+  {
+    next unless $category->isa('Everything::Node::category');
+    my $maintainer = $self->APP->node_by_id($category->author_user);
+    push @categories, {
+      node_id         => $category->node_id,
+      title           => $category->title,
+      author_user     => $category->author_user,
+      author_username => $maintainer ? $maintainer->title : undef,
+      is_public       => $category->is_public,
+      %{$category->place_of($self)},
+    };
+  }
+  return \@categories;
+}
+
 # The row as somebody just saved or read it
 method _set_row { ($NODEDATA) = @_; return $self }
 
