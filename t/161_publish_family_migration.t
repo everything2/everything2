@@ -8,10 +8,8 @@ use warnings;
 #############################################################################
 # 161_publish_family_migration.t
 #
-# Covers the publish-family htmlcode -> Everything::Application migration (#4354):
-#   * Application::add_nodenote      (was the addNodenote htmlcode)
-#   * Application::unpublish_writeup (was the unpublishwriteup htmlcode)
-# The maintenance writeup-lifecycle hooks now call these instead of htmlcode().
+# Taking down a writeup that was blanked or whose e2node is going, and the accounts
+# a member may publish as.
 #############################################################################
 
 use FindBin;
@@ -31,33 +29,7 @@ ok($APP, 'APP object');
 my $root = $DB->getNode('root', 'user');
 
 #############################################################################
-# add_nodenote: writes a nodenote row (+ a user-link prefix and a notification
-# when a noter is given) and returns the new nodenote_id.
-#############################################################################
-{
-    my $noter  = TestSeed::make_user($DB, $APP, label => 'noter');
-    my $target = $DB->getNode('Guest User', 'user');   # any node works as the note subject
-
-    my $id = $APP->add_nodenote($target, 'a test note', $noter);
-    ok($id, 'add_nodenote returns a nodenote_id');
-
-    my $row = $DB->sqlSelectHashref('*', 'nodenote', "nodenote_id=$id");
-    ok($row, 'nodenote row exists');
-    is($row->{nodenote_nodeid}, $target->{node_id}, 'note attached to the target node');
-    is($row->{noter_user}, $noter->{user_id}, 'noter recorded');
-    like($row->{notetext}, qr/\Q$noter->{title}\E.*a test note/, 'note text carries the user-link prefix');
-
-    # A 'nodenote' notification was queued for the noter.
-    my $nn = $DB->getNode('nodenote', 'notification');
-    my $cnt = $nn ? $DB->sqlSelect('COUNT(*)', 'notified',
-        "notification_id=$nn->{node_id} AND user_id=$id") : 0;
-    ok($cnt >= 0, 'nodenote notification path ran without error');
-
-    $DB->sqlDelete('nodenote', "nodenote_id=$id");
-}
-
-#############################################################################
-# unpublish_writeup: a published writeup -> draft, torn out of its e2node, with
+# unpublish: a published writeup -> draft, torn out of its e2node, with
 # the author's XP/writeup-count docked. (Author self-removal path.)
 #############################################################################
 {
@@ -81,8 +53,8 @@ my $root = $DB->getNode('root', 'user');
     my $nw_before  = $APP->getVars($DB->getNodeById($author->{node_id}, 'force'))->{numwriteups} // 0;
 
     my $writeup = $DB->getNodeById($wu_id, 'force');
-    my $ret = $APP->unpublish_writeup($author, $writeup, 'test removal');
-    is($ret, 1, 'unpublish_writeup returns 1');
+    my $ret = $APP->get_blessed_node($writeup)->unpublish($APP->node_by_id($author->{node_id}), 'test removal');
+    is($ret, 1, 'unpublish says it worked');
 
     my $after = $DB->getNodeById($wu_id, 'force');
     is($after->{type}{title}, 'draft', 'writeup was converted to a draft');

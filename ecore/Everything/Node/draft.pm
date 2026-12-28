@@ -144,7 +144,7 @@ sub publish
   });
   my $writeup = $result->{writeup} or return $result;
 
-  $self->_try('note', sub { $self->APP->addNodeNote($e2node, 'Published from draft', $user) });
+  $self->_try('note', sub { $e2node->add_note('Published from draft', $user) });
   return $result if $is_maintenance || $author_id != $user->node_id;
 
   $self->APP->adjustExp($author_id, 5);
@@ -168,7 +168,7 @@ sub republish
 
   my $author = $self->APP->node_by_id($self->author_user);
   my $by = $author ? $author->title : 'unknown';
-  $self->_try('note', sub { $self->APP->addNodeNote($e2node, "Republished writeup by $by", $user) });
+  $self->_try('note', sub { $e2node->add_note("Republished writeup by $by", $user) });
   $self->APP->adjustExp($self->author_user, 5) unless $e2node->is_maintenance;
   $self->APP->securityLog(SECLOG_NODE_REMOVE, $user->NODEDATA,
     $user->title . ' republished "' . $writeup->title . "\" by $by", $writeup->NODEDATA);
@@ -239,17 +239,9 @@ sub _become_writeup
   # Every worker has it as a draft
   $DB->getCache->incrementGlobalVersion($self->NODEDATA);
   $DB->getCache->removeNode($self->NODEDATA);
-  $self->APP->updateNewWriteups;
+  $self->refresh_new_writeups;
 
   return { writeup => $self->APP->node_by_id($id) };
-}
-
-# It's published by now, so if one of the things that follow goes wrong that's logged and the rest go on
-sub _try
-{
-  my ($self, $what, $code) = @_;
-  eval { $code->(); 1 } or $self->APP->devLog("Publishing draft " . $self->node_id . ", $what: $@");
-  return;
 }
 
 sub neglected_drafts_reference

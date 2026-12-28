@@ -130,7 +130,7 @@ This section documents the automated test coverage for each API endpoint. Covera
 | Developer Vars | 1 | 1 | ✅ 100% | [t/024_developervars_api.t](../t/024_developervars_api.t) (23 tests) OR [t/058_developervars_api.t](../t/058_developervars_api.t) (11 tests, MockRequest) **DUPLICATE** |
 | Nodelets | 2 | 2 | ✅ 100% | [t/082_nodelets_api.t](../t/082_nodelets_api.t) (19 tests, MockRequest) - get/update nodelet order |
 | **Discovery & Search** |
-| New Writeups | 1 | 1 | ✅ 100% | [t/030_newwriteups_api.t](../t/030_newwriteups_api.t) (33 tests) |
+| New Writeups | 1 | 1 | ✅ 100% | [t/313_new_writeups_lists.t](../t/313_new_writeups_lists.t) |
 | Between the Cracks | 1 | 1 | ✅ 100% | [t/075_betweenthecracks_api.t](../t/075_betweenthecracks_api.t) (MockRequest) - neglected writeups search |
 | Trajectory | 1 | 1 | ✅ 100% | [t/085_trajectory_api.t](../t/085_trajectory_api.t) (12 tests, MockRequest) - site statistics by month |
 | **Admin & Moderation** |
@@ -2725,7 +2725,7 @@ The guest "I like it!" button. **Guests only** (logged-in users are told to vote
 
 ## New Writeups
 
-**Test Coverage: ✅ 100%** (1/1 endpoints tested - t/030_newwriteups_api.t)
+**Test Coverage: ✅ 100%** (1/1 endpoints tested - t/313_new_writeups_lists.t)
 
 ### /api/newwriteups/logs
 

@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 # Publishing a draft (#5069): who may, as whom and as which type, where the writeup goes in its e2node,
-# and what happens around it. t/065 covers the API that asks for it.
+# and what happens around it. Then taking one down again (#5072). t/065 and t/051 cover the APIs that ask for it.
 use strict;
 use warnings;
 use FindBin;
@@ -24,7 +24,7 @@ END {
             $DB->nukeNode($node, -1);
         }
         TestSeed::cleanup($DB);
-        $APP->updateNewWriteups;
+        Everything::Node::writeup->refresh_new_writeups;
     }
 }
 
@@ -197,6 +197,74 @@ subtest "if it can't be finished, nothing changes" => sub {
     is_deeply($APP->node_by_id($e2node->node_id)->group // [], [], "nor in this worker's copy of it");
     is(xp($writer), $before, 'and earns nothing');
     ok($DB->{dbh}->{AutoCommit}, 'and later changes are saved as usual');
+};
+
+sub status { my ($id) = @_; my $s = row('publication_status', 'draft', $id)->{publication_status}; return $s ? $DB->getNodeById($s)->{title} : '' }
+sub published { my ($user, $e2node) = @_; return draft($user)->publish($user, $e2node, $type{thing}, {})->{writeup} }
+
+subtest 'back to drafts' => sub {
+    my ($writer, $e2node) = (member('regret'), e2node());
+    my $writeup = published($writer, $e2node);
+    my ($id, $title, $before) = ($writeup->node_id, $writeup->title, xp($writer));
+    $DB->sqlInsert('coolwriteups', { coolwriteups_id => $id, cooledby_user => $editor->node_id });
+
+    ok($writeup->remove($writer), 'its author takes it back');
+    my $draft = $APP->node_by_id($id);
+    is($draft->type->title, 'draft', "it's a draft");
+    is_deeply([$draft->title, status($id), $draft->attached_to || 0], [$title, 'private', 0], '... of their own, with the title it had, for nowhere in particular');
+    is_deeply(order($e2node), [], '... and out of the e2node');
+    is(xp($writer), $before - 5, 'they lose the XP');
+    is($DB->sqlSelect('COUNT(*)', 'coolwriteups', "coolwriteups_id=$id"), 1, 'it keeps its C!s');
+    is($APP->node_by_id($e2node->node_id)->notes->[0]{notetext}, 'Returned to drafts by author', 'the e2node has a note of it');
+    $DB->sqlDelete('coolwriteups', "coolwriteups_id=$id");
+
+    my $again = published($writer, $e2node);
+    ok($again->remove($editor, 'to see'), 'an editor takes one down');
+    is_deeply([status($again->node_id), $APP->node_by_id($again->node_id)->attached_to], ['removed', $e2node->node_id], "it's marked as removed, and attached to the e2node");
+    is($APP->node_by_id($e2node->node_id)->notes->[0]{notetext}, 'Removed: to see', '... whose note says why');
+};
+
+subtest 'losing its e2node, or its text' => sub {
+    my ($writer, $other, $e2node) = (member('gone'), member('passerby'), e2node());
+    my $writeup = published($writer, $e2node);
+    my $id = $writeup->node_id;
+    is($writeup->unpublish($other, 'no'), 0, "it isn't anyone's to unpublish");
+    is($APP->node_by_id($id)->type->title, 'writeup', '... and is still up');
+    ok($writeup->unpublish($writer, 'blanked'), 'its author may');
+    my $draft = $APP->node_by_id($id);
+    is_deeply([$draft->type->title, $draft->title, status($id)], ['draft', $e2node->title, 'removed'], "it's a removed draft, with the e2node's title");
+    is($draft->notes->[0]{notetext}, 'Removed by author: blanked', '... and its own note says why');
+    is($draft->unpublish($writer, 'again'), 0, 'a draft has nothing to unpublish');
+};
+
+subtest 'if taking one down fails partway' => sub {
+    my ($writer, $e2node) = (member('stuck'), e2node());
+    my $writeup = published($writer, $e2node);
+    my $before = xp($writer);
+    my $id = $writeup->node_id;
+
+    my $delete = \&Everything::NodeBase::sqlDelete;
+    no warnings 'redefine';
+    local *Everything::NodeBase::sqlDelete = sub { die "stuck\n" if $_[1] eq 'nodegroup'; goto &$delete };
+
+    is($writeup->remove($writer), 0, 'says so');
+    is($APP->node_by_id($id)->type->title, 'writeup', "it's a writeup still");
+    is_deeply([row('parent_e2node', 'writeup', $id)->{parent_e2node}, status($id)], [$e2node->node_id, ''], '... where it was, with no status');
+    is_deeply(order($e2node), [$id], '... and in the e2node');
+    is(xp($writer), $before, 'its author loses nothing');
+};
+
+subtest 'which take votes' => sub {
+    my ($writer, $e2node) = (member('voted'), e2node());
+    my $writeup = published($writer, $e2node);
+    ok($writeup->takes_votes, 'a writeup does');
+    $APP->setParameter($writeup->NODEDATA, $root, 'prevent_vote', 1);
+    ok(!$writeup->takes_votes, 'one marked prevent_vote does not');
+    $APP->delParameter($writeup->NODEDATA, $root, 'prevent_vote');
+    $APP->setParameter($e2node->NODEDATA, $root, 'prevent_vote', 1);
+    ok(!$writeup->takes_votes, 'nor one in an e2node that is');
+    $APP->delParameter($e2node->NODEDATA, $root, 'prevent_vote');
+    ok($writeup->takes_votes, 'and with neither it does again');
 };
 
 subtest 'who hears about it' => sub {

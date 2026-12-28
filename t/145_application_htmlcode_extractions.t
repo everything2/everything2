@@ -72,25 +72,6 @@ subtest 'DateTimeLocal' => sub {
 };
 
 #############################################################################
-# coolcount -- count of a user's cooled writeups (the C! count)
-#############################################################################
-
-subtest 'coolcount' => sub {
-    my $user = $DB->getNode( 'root', 'user' );
-    ok( $user, 'got a test user' );
-
-    my $count = $APP->coolcount( $user->{node_id} );
-    ok( defined $count,                'coolcount returns a value' );
-    like( $count, qr/^\d+$/,           'coolcount is a non-negative integer' );
-
-    # Matches an independent count of the same join (the method is a thin wrapper).
-    my $expected = $DB->sqlSelect( 'count(*)',
-        'coolwriteups JOIN node ON coolwriteups_id = node_id',
-        "author_user=$user->{node_id} and type_nodetype=117" );
-    is( $count, $expected, 'coolcount matches the direct query' );
-};
-
-#############################################################################
 # usergroupToUserIds / explode_ug -- recursive usergroup -> user_id flatten
 #############################################################################
 

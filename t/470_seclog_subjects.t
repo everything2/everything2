@@ -65,7 +65,7 @@ subtest 'what staff do to a writeup' => sub {
     about('republished', $writeup, SECLOG_NODE_REMOVE, $t->editor, "/api/drafts/$writeup/republish",
         { e2node_id => $e2node, e2node_title => $t->title($e2node), wrtype_writeuptype => $thing });
 
-    $APP->unpublish_writeup($DB->getNodeById($t->root), $t->fresh($writeup), 'parent node deleted');
+    $APP->node_by_id($writeup)->unpublish($APP->node_by_id($t->root), 'parent node deleted');
     is($t->field('seclog_subject', 'seclog', "seclog_event=@{[SECLOG_MASSACRE]} AND seclog_details LIKE '[" . $t->stamp . "%'"),
         $writeup, 'taken down with its e2node: the kill reason is about the writeup');
 

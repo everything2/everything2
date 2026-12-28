@@ -107,7 +107,8 @@ sub search {
 
     while (my $wu = $sth->fetchrow_hashref) {
         # Skip unvotable writeups
-        next if $APP->isUnvotable($wu->{writeup_id});
+        my $writeup = $APP->node_by_id($wu->{writeup_id});
+        next unless $writeup && $writeup->takes_votes;
 
         # Get author info
         my $author = $DB->getNodeById($wu->{author_user});

@@ -145,7 +145,7 @@ subtest 'locking an e2node, and unlinking one' => sub {
 
 subtest 'New Writeups' => sub {
     my $writeup = $t->writeup($t->node('new', 'e2node'), $author);
-    $APP->updateNewWriteups;
+    Everything::Node::writeup->refresh_new_writeups;
     my $listed = sub { my ($as) = @_; my $list = $t->get($as, '/api/newwriteups'); return scalar grep { $_->{node_id} == $writeup } ref $list eq 'ARRAY' ? @$list : () };
     my @readers = (undef, $member, $t->editor);
     my $seen = sub { return [ map { $listed->($_) } @readers ] };
@@ -163,7 +163,7 @@ subtest 'New Writeups' => sub {
 
     $DB->sqlUpdate('node', { reputation => $Everything::CONF->writeuplowrepthreshold - 1 }, "node_id=$writeup");
     $DB->getCache->incrementGlobalVersion($t->fresh($writeup));
-    $APP->updateNewWriteups;
+    Everything::Node::writeup->refresh_new_writeups;
     is_deeply($seen->(), [ 0, 0, 1 ], 'one with a very low reputation is for editors only, too');
 };
 

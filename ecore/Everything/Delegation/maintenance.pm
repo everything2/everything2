@@ -73,8 +73,10 @@ sub e2node_delete
 
   return unless $group;
 
-  foreach(@$group) {
-    $APP->unpublish_writeup($USER, getId($_), 'parent node deleted');
+  my $user = $APP->get_blessed_node($USER) or return;
+  foreach my $id (@$group) {
+    my $writeup = $APP->node_by_id(getId($id)) or next;
+    $writeup->unpublish($user, 'parent node deleted') if $writeup->type->title eq 'writeup';
   }
   return;
 }
@@ -85,7 +87,8 @@ sub writeup_delete
 
   # Writeups shouldn't be nuked, but gods can. It's turned into a draft first; then the draft
   # gets nuked.
-  $APP->unpublish_writeup($USER, $WRITEUP, '(nuked)');
+  my $user = $APP->get_blessed_node($USER) or return;
+  $APP->get_blessed_node($WRITEUP)->unpublish($user, '(nuked)');
 
   return;
 }

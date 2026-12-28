@@ -276,28 +276,29 @@ if ($ordered_doc) {
 }
 
 #############################################################################
-# Test 7: addNodeNote creates notes correctly
+# Test 7: add_note creates notes correctly
 #
-# Note: addNodeNote stores the raw notetext and sets noter_user.
+# Note: add_note stores the raw notetext and sets noter_user.
 # The display layer (getNodeNotes) looks up noter_username for display.
 # User attribution is NOT added to notetext - that's handled by the UI.
 #############################################################################
 
 my $addnote_doc = create_test_node("Test AddNodeNote " . $test_id, "document", {
-    doctext => "Test document for addNodeNote",
+    doctext => "Test document for add_note",
 });
 
-ok($addnote_doc, "Created test document for addNodeNote tests");
+ok($addnote_doc, "Created test document for add_note tests");
 
 if ($addnote_doc) {
     my $addnote_id = $addnote_doc->{node_id};
+    my $addnote_node = $APP->node_by_id($addnote_id);
     my $user_node = $APP->node_by_id($test_user->{node_id});
 
-    # Test 7a: addNodeNote stores the message as-is (no user prefix in notetext)
-    $APP->addNodeNote($addnote_doc, "Test note message", $user_node);
+    # Test 7a: add_note stores the message as-is (no user prefix in notetext)
+    $addnote_node->add_note("Test note message", $user_node);
 
     $notes = $APP->getNodeNotes($addnote_doc);
-    is(scalar(@$notes), 1, "addNodeNote created one note");
+    is(scalar(@$notes), 1, "add_note created one note");
 
     my $note_text = $notes->[0]{notetext};
     is($note_text, "Test note message", "Note text is stored as-is without user prefix");
@@ -305,17 +306,17 @@ if ($addnote_doc) {
     # Verify noter_username is set by getNodeNotes (for display by UI)
     is($notes->[0]{noter_username}, $user_node->title, "noter_username is set for display");
 
-    # Test 7b: addNodeNote with hashref user
-    $APP->addNodeNote($addnote_doc, "Hashref user note", $test_user);
+    # Test 7b: a second one, by somebody else
+    $addnote_node->add_note("Second note", $APP->node_by_name('root', 'user'));
 
     $notes = $APP->getNodeNotes($addnote_doc);
     is(scalar(@$notes), 2, "Second note created");
 
     my $second_note = $notes->[1]{notetext};
-    is($second_note, "Hashref user note", "Hashref user note stored as-is");
+    is($second_note, "Second note", "... as it was given");
 
-    # Test 7c: addNodeNote without user (no noter_user set)
-    $APP->addNodeNote($addnote_doc, "No user note", undef);
+    # Test 7c: add_note without user (no noter_user set)
+    $addnote_node->add_note("No user note");
 
     $notes = $APP->getNodeNotes($addnote_doc);
     is(scalar(@$notes), 3, "Third note created");
@@ -324,11 +325,13 @@ if ($addnote_doc) {
     is($third_note, "No user note", "Note without user stored correctly");
     is($notes->[2]{noter_user}, 0, "noter_user is 0 when no user provided");
 
-    # Test 7d: addNodeNote with node_id integer
-    $APP->addNodeNote($addnote_id, "Node ID note", $user_node);
+    # Test 7d: the node's own list has a note as soon as it's added, and add_note returns its id
+    is(scalar @{$addnote_node->notes}, 3, "the node lists its notes");
+    my $new_id = $addnote_node->add_note("Fourth note", $user_node);
+    is($addnote_node->notes->[0]{nodenote_id}, $new_id, "... and the new one straight away");
 
     $notes = $APP->getNodeNotes($addnote_doc);
-    is(scalar(@$notes), 4, "Fourth note created using node_id integer");
+    is(scalar(@$notes), 4, "Fourth note created");
 
     # Test 7e: Verify noter_user is set correctly
     is($notes->[0]{noter_user}, $test_user->{node_id}, "noter_user field set correctly");
@@ -339,7 +342,7 @@ if ($addnote_doc) {
 #############################################################################
 # Test 8: User attribution is handled by display layer, not notetext
 #
-# This verifies that addNodeNote stores only the message, and the display
+# This verifies that add_note stores only the message, and the display
 # layer (getNodeNotes + React UI) handles showing the username.
 #############################################################################
 
@@ -350,8 +353,8 @@ if ($display_test_doc) {
     my $user_node = $APP->node_by_id($test_user->{node_id});
     my $user_title = $user_node->title;
 
-    # addNodeNote stores just the message
-    $APP->addNodeNote($display_test_doc, "Published from draft", $user_node);
+    # add_note stores just the message
+    $APP->node_by_id($display_id)->add_note("Published from draft", $user_node);
 
     $notes = $APP->getNodeNotes($display_test_doc);
     my $note = $notes->[0];

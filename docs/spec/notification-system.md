@@ -58,7 +58,7 @@ The **Producer** column is the code that currently calls `add_notification` for 
 | Notification | Pattern | Target Audience | Description | Producer |
 |--------------|---------|-----------------|-------------|----------|
 | achievement | Direct | Achiever | User earned an achievement (shown for two weeks: `hourLimit` 336) | `Everything::Achievements::check` (opt-in), via `Application::check_achievements` |
-| author_removed_writeup | Broadcast | Editors | Author returned their own writeup to drafts | `API::admin` `remove_writeup` (Admin tools, Altar of Sacrifice) and `Application::unpublish_writeup` (nuke/blank/parent delete); `user_id` 0 → broadcast |
+| author_removed_writeup | Broadcast | Editors | Author returned their own writeup to drafts | `Node::writeup` `remove` (Admin tools, Altar of Sacrifice) and `unpublish` (nuke/blank/parent delete); `user_id` 0 → broadcast |
 | blankedwriteup | Broadcast | Editors | A writeup was blanked | `API::writeups` |
 | bookmark | — | — | *(retired, #4292; CME private message sent instead by `API::cool::_notify_bookmark`)* | none |
 | chanop_borged_user | Broadcast | Chanops | A user was borged | **none** |
@@ -66,7 +66,7 @@ The **Producer** column is the code that currently calls `add_notification` for 
 | cooled | Direct | Node author | Writeup was C!'d | **none** (`API::cool` sends a Cool Man Eddie private message instead) |
 | draft_for_review | Broadcast | Editors | Draft submitted for review | `API::drafts`; `DataStash::neglecteddrafts` (re-notify on neglect) |
 | e2poll | Broadcast | All users | New poll created | `API::polls` |
-| editor_removed_writeup | Broadcast | Editors | Editor removed a writeup | `API::admin` `remove_writeup` (Admin tools, Altar of Sacrifice) and `Application::unpublish_writeup` (nuke/blank/parent delete); `user_id` 0 → broadcast |
+| editor_removed_writeup | Broadcast | Editors | Editor removed a writeup | `Node::writeup` `remove` (Admin tools, Altar of Sacrifice) and `unpublish` (nuke/blank/parent delete); `user_id` 0 → broadcast |
 | experience | Direct | Target user | XP gained or lost | **none** |
 | favorite | Direct | Followers | Favorited author published | `Node::writeup->announce` (opt-in) |
 | frontpage | Direct | Node author | Content hit front page | **none** |
@@ -75,7 +75,7 @@ The **Producer** column is the code that currently calls `add_notification` for 
 | newbiewriteup | Broadcast | Editors | New user published first writeup | `Node::writeup->announce` |
 | newcomment | Direct | Usergroup members | Reply posted in a usergroup discussion | `Application::notify_new_comment`, called from `API::debatecomments` (#4661) |
 | newdiscussion | Direct | Usergroup members | New discussion started | `Application::notify_new_discussion` (opt-in) |
-| nodenote | Broadcast | Editors | Node note posted | `API::nodenotes`, `Application::add_nodenote` |
+| nodenote | Broadcast | Editors | Node note posted | `API::nodenotes` |
 | voting | Direct | Node author | Writeup voted on | **none** |
 | weblog | Broadcast | Usergroup members | Weblog entry posted | **none** |
 | writeupedit | Direct | Node author | Editor edited writeup | **none** |
