@@ -2,8 +2,8 @@ use Object::Pad;
 
 class Everything::Node::writeup :isa(Everything::Node::document);
 
-use JSON ();
 use Everything::DataStash::newwriteups;
+use Everything::Node::notification ();
 use Everything::SecurityLog qw(:events);
 
 sub json_display
@@ -437,14 +437,12 @@ sub announce
     foreach my $follower_id (@{$followers || []})
     {
       my $follower = $APP->node_by_id($follower_id) or next;
-      my $settings = eval { JSON::from_json($follower->VARS->{settings} || '{}') };
-      next unless ref $settings eq 'HASH' && ref $settings->{notifications} eq 'HASH'
-        && $settings->{notifications}{$followed->node_id};
-      $APP->add_notification($followed->node_id, $follower_id, { node_id => $id, favorite_author => $author_id });
+      next unless $follower->wants_notification($followed->node_id);
+      $followed->send_to($follower_id, { node_id => $id, favorite_author => $author_id });
     }
   }
 
-  $APP->add_notification('newbiewriteup', undef, {
+  Everything::Node::notification->announce('newbiewriteup', {
     node_id      => $id,
     author       => $author->title,
     writeup_id   => $id,
@@ -560,7 +558,7 @@ sub _tell_of_removal
 {
   my ($self, $user, $title, $reason) = @_;
   my $is_author = $self->author_user == $user->node_id;
-  $self->APP->add_notification(($is_author ? 'author' : 'editor') . ' removed writeup', 0, {
+  Everything::Node::notification->announce(($is_author ? 'author' : 'editor') . ' removed writeup', {
     writeup_id => int($self->node_id),
     title      => $title,
     author_id  => int($self->author_user),

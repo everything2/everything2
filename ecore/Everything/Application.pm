@@ -5,7 +5,6 @@ use warnings;
 use Everything;
 use Everything::S3;
 use Everything::SecurityLog qw(:events);
-use Everything::Notifications;
 use Everything::Achievements;
 use Everything::Chat;
 use Everything::Messages;
@@ -38,7 +37,7 @@ sub _uri_escape_e2 {
 # For getCallStack
 use Devel::Caller qw(caller_args);
 
-# For add_notification
+# For node2mail and the event log
 use JSON;
 use Time::HiRes ();
 
@@ -2170,28 +2169,6 @@ sub getRandomNodesMany {
   return $response;
 }
 
-sub add_notification {
-  my ($this, $notification_id, $user_id, $args) = @_;
-
-  # get notification id if we were passed a name:
-  $notification_id = $this->{db}->getNode($notification_id, 'notification')->{node_id} if $notification_id =~ /\D/;
-
-  $user_id ||= $notification_id;
-
-  # turn args to string if we were passed a hashref:
-  $args = to_json($args) if(UNIVERSAL::isa($args,'HASH'));
-
-  $this->{db}->sqlInsert(
-    'notified', {
-      notification_id => $notification_id,
-      user_id => $user_id,
-      args => $args,
-      -notified_time => 'now()'
-    });
-
-  return 1;
-}
-
 # Screen a user's notelet (the legacy screenNotelet htmlcode; #4358). Reads
 # $vars->{noteletRaw}/{personalRaw}, length-limits by user level, strips comments
 # (unless noteletKeepComments) and <script> tags, then writes the result to
@@ -3977,7 +3954,10 @@ sub buildNodeInfoStructure
   # Notifications - User notification system
   if($nodelets =~ /1930708/)
   {
-    $e2->{notificationsData} = $this->buildNotificationsData($NODE, $USER, $VARS, $query);
+    $e2->{notificationsData} = {
+      notifications => $user_node->notifications,
+      showSettings  => $VARS->{settings} || ($NODE->{title} eq 'Nodelet Settings' && $NODE->{type}{title} eq 'superdoc') ? 0 : 1,
+    };
   }
 
   # ForReview - Editor draft review queue. nodelet node_id 2068913
@@ -4580,159 +4560,6 @@ sub fisher_yates_shuffle
 
 1;
 
-
-sub buildNotificationsData
-{
-  my ($this, $NODE, $USER, $VARS, $query) = @_;
-
-  my $showSettings = !$$VARS{settings} && !($$NODE{title} eq 'Nodelet Settings' && $$NODE{type}{title} eq 'superdoc');
-
-  # Get rendered notifications (pure data, no HTML)
-  my $notifications = $this->getRenderedNotifications($USER, $VARS);
-
-  return {
-    notifications => $notifications,
-    showSettings => $showSettings ? 1 : 0
-  };
-}
-
-#############################################################################
-# Helper method: Check if user can see a notification type
-# Takes explicit $USER parameter instead of relying on global $USER
-# This is used by getRenderedNotifications to avoid global state dependency
-#############################################################################
-sub _canseeNotification
-{
-  my ($this, $notification_id, $USER) = @_;
-
-  my $notification = $this->{db}->getNodeById($notification_id);
-  return 0 unless $notification;
-
-  my $viewer = $this->_user($USER);
-  my $isCE = $viewer->is_editor;
-  my $isChanop = $viewer->in_group('chanops');
-
-  return 0 if (!$isCE && ($$notification{description} =~ /node note/));
-  return 0 if (!$isCE && ($$notification{description} =~ /new user/));
-  return 0 if (!$isCE && ($$notification{description} =~ /(?:blanks|removes) a writeup/));
-  return 0 if (!$isCE && ($$notification{description} =~ /review of a draft/));
-  return 0 if (!$isChanop && ($$notification{description} =~ /chanop/));
-
-  return 1;
-}
-
-sub getRenderedNotifications
-{
-  my ($this, $USER, $VARS) = @_;
-
-  # Get user's notification subscriptions
-  my $otherNotifications = "0";
-  my $notificationList;
-
-  if ($$VARS{settings})
-  {
-    my $settings = JSON::from_json($$VARS{settings});
-    $notificationList = $settings->{notifications} if $settings;
-    my @notify = ( );
-
-    if ($notificationList && ref($notificationList) eq 'HASH')
-    {
-      for (keys %{$notificationList})
-      {
-        # Check if user can see this notification type
-        # Use local method instead of htmlcode to avoid global $USER dependency
-        next if !$this->_canseeNotification($_, $USER);
-        push @notify, $_;
-      }
-
-      $otherNotifications = join(",",@notify) if scalar @notify;
-    }
-  }
-
-  # Query notifications from database
-  my $limit = 10;
-  my $currentTime = time;
-  my $sqlString = qq|
-    SELECT notified.notification_id, notified.args, notified.notified_id
-    , UNIX_TIMESTAMP(notified.notified_time) 'notified_time'
-    , (hourLimit * 3600 - $currentTime + UNIX_TIMESTAMP(notified.notified_time)) AS timeLimit
-    FROM notified
-    INNER JOIN notification
-    ON notification.notification_id = notified.notification_id
-    LEFT OUTER JOIN notified AS reference
-    ON reference.user_id = $$USER{user_id}
-    AND reference.reference_notified_id = notified.notified_id
-    AND reference.is_seen = 1
-    WHERE
-    (
-      notified.user_id = $$USER{user_id}
-      AND notified.is_seen = 0
-    ) OR (
-      notified.user_id IN ($otherNotifications)
-      AND reference.is_seen IS NULL
-    )
-    HAVING (timeLimit > 0)
-    ORDER BY notified_id DESC
-    LIMIT $limit|;
-
-  my $dbh = $this->{db}->getDatabaseHandle();
-  my $db_notifieds = $dbh->selectall_arrayref($sqlString, {Slice => {}} );
-
-  # Render each notification
-  my @notifications = ();
-
-  foreach my $notify (@$db_notifieds)
-  {
-    my $notification = $this->{db}->getNodeById($$notify{notification_id});
-    my $argJSON = $$notify{args};
-    $argJSON =~ s/'/\'/g;
-
-    # Parse JSON args
-    my $args = {};
-    local $SIG{__DIE__} = sub { };
-    my $eval_ok = eval { $args = JSON::from_json($argJSON); 1; };
-    $args = {} unless $eval_ok;
-
-    # The function that writes this notification is named after its title
-    my $notificationTitle = $notification->{title};
-    $notificationTitle =~ s/[\s\-]/_/g;  # Replace spaces and hyphens with underscores
-    $notificationTitle = lc($notificationTitle);
-
-    my $renderNotification = Everything::Notifications->can($notificationTitle);
-
-    if (!$renderNotification)
-    {
-      # Nothing writes this one - log error and skip
-      $this->devLog("ERROR: Notification '$notification->{title}' (expected: $notificationTitle) has no function in Everything::Notifications");
-      next;
-    }
-
-    # Check if notification is still valid (e.g., referenced content still exists)
-    my $validityCheck = Everything::Notifications->can($notificationTitle . "_is_valid");
-    if ($validityCheck)
-    {
-      my $is_valid = $validityCheck->($this->{db}, $this, $args);
-      if (!$is_valid)
-      {
-        # Notification is no longer valid - skip it
-        # Optionally could auto-dismiss here, but for now just skip display
-        next;
-      }
-    }
-
-    # Plain text
-    my $displayText = $renderNotification->($this->{db}, $this, $args);
-
-    # Return structured data (no HTML rendering - pure React)
-    push @notifications, {
-      notified_id => $$notify{notified_id},
-      text => $displayText,  # Plain text with [bracket] links
-      timestamp => $$notify{notified_time}
-    };
-  }
-
-  return \@notifications;
-}
 
 #############################################################################
 # Helper method to generate bracket link from node_id

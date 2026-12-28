@@ -106,7 +106,8 @@ my $notified = sub {
 # What a member who follows both removal notifications sees
 my $follower_sees = sub {
     my $vars = { settings => encode_json({ notifications => { $editor_notif->{node_id} => 1, $author_notif->{node_id} => 1 } }) };
-    return join "\n", map { $_->{text} } @{ $APP->getRenderedNotifications($DB->getNode('root', 'user'), $vars) || [] };
+    my $root = $APP->get_blessed_node({ %{ $DB->getNode('root', 'user') }, vars => $APP->getVarStringFromHash($vars) });
+    return join "\n", map { $_->{text} } @{ $root->notifications };
 };
 my $xp = sub { $DB->sqlSelect('experience', 'user', "user_id=$aid") };
 my $type_of = sub { $DB->getNodeById($_[0], 'force')->{type}{title} };

@@ -1279,9 +1279,70 @@ sub nodeshells
 sub wants_notification
 {
   my ($self, $notification_id) = @_;
+  return $self->_notification_choices->{$notification_id} ? 1 : 0;
+}
+
+sub _notification_choices
+{
+  my ($self) = @_;
   my $settings = eval { JSON::from_json($self->VARS->{settings} || '{}') };
   my $wanted = ref $settings eq 'HASH' ? $settings->{notifications} : undef;
-  return ref $wanted eq 'HASH' && $wanted->{$notification_id} ? 1 : 0;
+  return ref $wanted eq 'HASH' ? $wanted : {};
+}
+
+# The latest 10 they haven't dismissed, sent to them or to everybody with that kind turned on, newest first:
+# { notified_id, text (with [bracket links]), timestamp }. A kind is only shown for so many hours. One that's no
+# longer so is left out, so there can be fewer than 10.
+sub notifications
+{
+  my ($self) = @_;
+  my @kinds = grep {
+    my $kind = $self->APP->node_by_id($_);
+    $kind && $kind->isa('Everything::Node::notification') && $kind->may_be_seen_by($self);
+  } keys %{$self->_notification_choices};
+
+  my $id = $self->node_id;
+  my $sent = $self->DB->{dbh}->selectall_arrayref('SELECT notified.notification_id, notified.args, notified.notified_id,
+      UNIX_TIMESTAMP(notified.notified_time) AS notified_time,
+      (hourLimit * 3600 - ? + UNIX_TIMESTAMP(notified.notified_time)) AS time_left
+    FROM notified
+    JOIN notification ON notification.notification_id = notified.notification_id
+    LEFT JOIN notified AS dismissed ON dismissed.user_id = ? AND dismissed.reference_notified_id = notified.notified_id
+      AND dismissed.is_seen = 1
+    WHERE (notified.user_id = ? AND notified.is_seen = 0)
+      OR (notified.user_id IN (' . (join(',', @kinds) || 0) . ') AND dismissed.is_seen IS NULL)
+    HAVING time_left > 0 ORDER BY notified_id DESC LIMIT 10', { Slice => {} }, time, $id, $id) || [];
+
+  my @notifications;
+  foreach my $row (@$sent)
+  {
+    my $kind = $self->APP->node_by_id($row->{notification_id}) or next;
+    local $SIG{__DIE__} = sub { };
+    my $about = eval { JSON::from_json($row->{args}) } || {};
+    my $text = $kind->text($about) // next;
+    push @notifications, { notified_id => $row->{notified_id}, text => $text, timestamp => $row->{notified_time} };
+  }
+  return \@notifications;
+}
+
+# Take one off their list. Returns undef if there isn't one with that id, and 0 if it's not theirs to dismiss.
+sub dismiss_notification
+{
+  my ($self, $notified_id) = @_;
+  $notified_id = int($notified_id);
+  my $sent = $self->DB->sqlSelectHashref('user_id, notification_id', 'notified', "notified_id = $notified_id");
+  return unless $sent && $sent->{notification_id};
+
+  if ($sent->{user_id} == $self->node_id) {
+    $self->DB->sqlUpdate('notified', { is_seen => 1 }, "notified_id = $notified_id");
+    return 1;
+  }
+
+  # Sent to everybody with that kind turned on: a row of their own says they've seen it
+  return 0 unless exists $self->_notification_choices->{$sent->{user_id}};
+  $self->DB->sqlInsert('notified', { user_id => $self->node_id, reference_notified_id => $notified_id, is_seen => 1,
+    notification_id => $sent->{notification_id}, -notified_time => 'now()', args => '{}' });
+  return 1;
 }
 
 # Members of Level 2 and above add things to categories, and create them, and so do editors (#4872). Which

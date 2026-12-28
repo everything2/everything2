@@ -6,136 +6,89 @@ use warnings;
 ## no critic (RegularExpressions RequireExtendedFormatting RequireLineBoundaryMatching RequireDotMatchAnything)
 ## no critic (ValuesAndExpressions ProhibitInterpolationOfLiterals ProhibitMagicNumbers)
 
+# /api/notifications: the list, and dismissing one
+
 use FindBin;
 use lib "$FindBin::Bin/../ecore";
 use lib "/var/libraries/lib/perl5";
+use lib "$FindBin::Bin/lib";
 
 use Test::More;
 use Everything;
 use Everything::Application;
 use Everything::API::notifications;
+use MockRequest;
+use TestSeed;
 
-# Suppress expected warnings throughout the test
 $SIG{__WARN__} = sub {
 	my $warning = shift;
 	warn $warning unless $warning =~ /Could not open log/
 	                  || $warning =~ /Use of uninitialized value/;
 };
 
-# Initialize Everything
 initEverything('development-docker');
 
-ok($DB, "Database connection established");
+my $APP = $Everything::APP;
+my $api = Everything::API::notifications->new();
+ok($DB && $api, 'the database and the API');
 
-#############################################################################
-# Mock classes
-#############################################################################
-
-# Helper: Create a mock request object
-package MockRequest {
-    sub new {
-        my ($class, %args) = @_;
-        return bless \%args, $class;
-    }
-    sub user { return $_[0]->{user} }
-    sub JSON_POSTDATA { return $_[0]->{_postdata} }
-    sub is_guest { return $_[0]->user->is_guest }
+my @made;
+END {
+  if ($DB) {
+    $DB->sqlDelete('notified', 'notified_id=' . int($_)) foreach @made;
+    TestSeed::cleanup($DB);
+  }
 }
 
-# Helper: Create a mock user object
-package MockUser {
-    sub new {
-        my ($class, %args) = @_;
-        my $self = {
-            node_id => $args{node_id},
-            title => $args{title},
-            NODEDATA => $args{NODEDATA},
-            VARS => $args{VARS} // {},
-            is_guest_flag => $args{is_guest_flag} // 0,
-        };
-        return bless $self, $class;
-    }
-    sub NODEDATA { return $_[0]->{NODEDATA} }
-    sub VARS { return $_[0]->{VARS} }
-    sub is_guest { return $_[0]->{is_guest_flag} }
-}
-
-package main;
-
-#############################################################################
-# Helper functions
-#############################################################################
+my $member = $APP->node_by_id(TestSeed::make_user($DB, $APP, label => 'notified')->{node_id});
+my $other  = $APP->node_by_id(TestSeed::make_user($DB, $APP, label => 'other')->{node_id});
+my $guest  = $APP->node_by_id($Everything::CONF->guest_user);
 
 sub create_test_notification {
-  my ($user_id) = @_;
-
-  my $notification_id = 1;  # Assuming a notification type exists
-
+  my ($user) = @_;
   $DB->sqlInsert('notified', {
-    user_id => $user_id,
-    notification_id => $notification_id,
+    user_id => $user->node_id,
+    notification_id => 1,
     -notified_time => 'now()',   # dash-prefix = literal SQL now(); a quoted epoch/string fails 8.4 strict mode
     is_seen => 0,
     args => '{}'
   });
-
-  return $DB->sqlSelect('LAST_INSERT_ID()');
+  push @made, scalar $DB->sqlSelect('LAST_INSERT_ID()');
+  return $made[-1];
 }
 
-# Create API instance
-my $api = Everything::API::notifications->new();
-ok($api, "Created notifications API instance");
+sub dismiss {
+  my ($user, $postdata) = @_;
+  return @{$api->dismiss(MockRequest->new(user => $user, postdata => $postdata))};
+}
 
-#############################################################################
-# Test Cases
-#############################################################################
+sub is_seen { return $DB->sqlSelect('is_seen', 'notified', 'notified_id=' . int($_[0])) }
 
 subtest 'Dismiss notification - success' => sub {
-  plan tests => 8;
+  my $kept = create_test_notification($member);
+  my $notified_id = create_test_notification($member);
 
-  my $root = $DB->getNodeById(1);
-  my $notified_id = create_test_notification(1);  # root's notification
-
-  my $mock_user = MockUser->new(
-    node_id => 1,
-    title => 'root',
-    NODEDATA => { user_id => 1 },
-    is_guest_flag => 0
-  );
-
-  my $mock_request = MockRequest->new(
-    user => $mock_user,
-    _postdata => { notified_id => $notified_id }
-  );
-
-  my ($status, $data) = @{$api->dismiss($mock_request)};
+  my ($status, $data) = dismiss($member, { notified_id => $notified_id });
 
   is($status, 200, 'Returns HTTP 200 OK');
   is($data->{success}, 1, 'Returns success flag');
   is($data->{notified_id}, $notified_id, 'Returns notified_id');
-  ok(exists $data->{notifications}, 'Returns notifications array');
-  ok(ref($data->{notifications}) eq 'ARRAY', 'Notifications is an array');
-
-  # Verify notification structure matches React component expectations
-  if (scalar @{$data->{notifications}} > 0) {
-    my $first_notif = $data->{notifications}->[0];
-    ok(exists $first_notif->{notified_id}, 'Notification has notified_id field');
-    ok(exists $first_notif->{html}, 'Notification has html field');
-  } else {
-    pass('No notifications remaining (expected after dismiss)');
-    pass('Skipping html field check');
+  is(ref $data->{notifications}, 'ARRAY', 'and the ones that are left');
+  foreach my $left (@{$data->{notifications}}) {
+    isnt($left->{notified_id}, $notified_id, '...which that one is not among');
+    ok(exists $left->{html}, '...as the page shows them');
   }
 
-  # Verify notification was marked as seen
-  my $is_seen = $DB->sqlSelect('is_seen', 'notified', "notified_id = $notified_id");
-  is($is_seen, 1, 'Notification marked as seen in database');
+  is(is_seen($notified_id), 1, 'Notification marked as seen in database');
+  is(is_seen($kept), 0, 'and no other');
 };
 
 subtest 'The list says whether they have chosen their notifications yet' => sub {
   my $ask = sub {
     my ($vars) = @_;
-    my $user = MockUser->new(node_id => 1, title => 'root', NODEDATA => { user_id => 1 }, VARS => $vars);
-    my ($status, $data) = @{$api->get_all(MockRequest->new(user => $user))};
+    my $row = $DB->getNodeById($member->node_id, 'force');
+    Everything::setVars($row, $vars);
+    my ($status, $data) = @{$api->get_all(MockRequest->new(user => $APP->node_by_id($member->node_id)))};
     is($status, 200, 'answers');
     return $data->{showSettings};
   };
@@ -144,118 +97,29 @@ subtest 'The list says whether they have chosen their notifications yet' => sub 
   is($ask->({ settings => '{"notifications":{}}' }), 0, 'already');
 };
 
-subtest 'Dismiss notification - invalid notified_id' => sub {
-  plan tests => 2;
+subtest 'Dismiss notification - what it needs' => sub {
+  foreach my $postdata ({ notified_id => 'invalid' }, {}) {
+    my ($status, $data) = dismiss($member, $postdata);
+    is($status, 400, 'Returns HTTP 400 Bad Request');
+    like($data->{error}, qr/notified_id/, 'Error message mentions notified_id');
+  }
 
-  my $mock_user = MockUser->new(
-    node_id => 1,
-    title => 'root',
-    NODEDATA => { user_id => 1 },
-    is_guest_flag => 0
-  );
-
-  my $mock_request = MockRequest->new(
-    user => $mock_user,
-    _postdata => { notified_id => 'invalid' }
-  );
-
-  my ($status, $data) = @{$api->dismiss($mock_request)};
-
-  is($status, 400, 'Returns HTTP 400 Bad Request');
-  like($data->{error}, qr/notified_id/, 'Error message mentions notified_id');
-};
-
-subtest 'Dismiss notification - missing notified_id' => sub {
-  plan tests => 2;
-
-  my $mock_user = MockUser->new(
-    node_id => 1,
-    title => 'root',
-    NODEDATA => { user_id => 1 },
-    is_guest_flag => 0
-  );
-
-  my $mock_request = MockRequest->new(
-    user => $mock_user,
-    _postdata => {}
-  );
-
-  my ($status, $data) = @{$api->dismiss($mock_request)};
-
-  is($status, 400, 'Returns HTTP 400 Bad Request');
-  like($data->{error}, qr/notified_id/, 'Error message mentions notified_id');
-};
-
-subtest 'Dismiss notification - not found' => sub {
-  plan tests => 2;
-
-  my $mock_user = MockUser->new(
-    node_id => 1,
-    title => 'root',
-    NODEDATA => { user_id => 1 },
-    is_guest_flag => 0
-  );
-
-  my $mock_request = MockRequest->new(
-    user => $mock_user,
-    _postdata => { notified_id => 99999999 }
-  );
-
-  my ($status, $data) = @{$api->dismiss($mock_request)};
-
+  my ($status, $data) = dismiss($member, { notified_id => 99999999 });
   is($status, 404, 'Returns HTTP 404 Not Found');
   like($data->{error}, qr/not found/i, 'Error message indicates not found');
 };
 
 subtest "Dismiss notification - can't dismiss another user's notification" => sub {
-  plan tests => 3;
+  my $notified_id = create_test_notification($other);
 
-  # Create notification for guest user
-  my $notified_id = create_test_notification(-1);  # guest's notification
-
-  # Try to dismiss as root user
-  my $mock_user = MockUser->new(
-    node_id => 1,
-    title => 'root',
-    NODEDATA => { user_id => 1 },
-    is_guest_flag => 0
-  );
-
-  my $mock_request = MockRequest->new(
-    user => $mock_user,
-    _postdata => { notified_id => $notified_id }
-  );
-
-  my ($status, $data) = @{$api->dismiss($mock_request)};
-
+  my ($status, $data) = dismiss($member, { notified_id => $notified_id });
   is($status, 403, 'Returns HTTP 403 Forbidden');
   like($data->{error}, qr/cannot dismiss/i, 'Error message indicates permission denied');
 
-  # Verify notification was NOT marked as seen
-  my $is_seen = $DB->sqlSelect('is_seen', 'notified', "notified_id = $notified_id");
-  is($is_seen, 0, 'Notification still not seen in database');
-};
-
-subtest 'Dismiss notification - guest user blocked' => sub {
-  plan tests => 1;
-
-  my $notified_id = create_test_notification(-1);
-
-  my $mock_user = MockUser->new(
-    node_id => -1,
-    title => 'Guest User',
-    NODEDATA => { user_id => -1 },
-    is_guest_flag => 1
-  );
-
-  my $mock_request = MockRequest->new(
-    user => $mock_user,
-    _postdata => { notified_id => $notified_id }
-  );
-
-  my ($status, $data) = @{$api->dismiss($mock_request)};
-
+  ($status) = dismiss($guest, { notified_id => $notified_id });
   is($status, 401, 'Guest users return HTTP 401 Unauthorized');
+
+  is(is_seen($notified_id), 0, 'Notification still not seen in database');
 };
 
 done_testing();

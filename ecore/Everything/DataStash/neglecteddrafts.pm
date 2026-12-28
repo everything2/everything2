@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::DataStash::neglecteddrafts :isa(Everything::DataStash);
 
 use namespace::autoclean;
+use Everything::Node::notification ();
 
 sub interval { return 60 }
 
@@ -15,7 +16,6 @@ sub generate
   my $aBoot = 25; # still up for review this long after last note = revert status
   my $reminderBot = 'Virgil';
   my $last_nudge = $this->current_data->{last_nudge} || time();
-  my $notification = $this->DB->getId($this->DB->getNode('draft for review', 'notification'));
   my $review = $this->DB->getId($this->DB->getNode('review', 'publication_status'));
 
   my $do_nudge = 0;
@@ -31,7 +31,7 @@ sub generate
     if ($$N{days} >= $eLimit && $do_nudge)
     {
       print STDERR "Sending notification for editor neglect\n";
-      $this->APP->add_notification($notification, $notification, {draft_id => $$N{node_id}, nodenote_id => $$N{nodenote_id}, neglected => 1});
+      Everything::Node::notification->announce('draft for review', {draft_id => $$N{node_id}, nodenote_id => $$N{nodenote_id}, neglected => 1});
     }
   };
 

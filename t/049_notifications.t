@@ -142,7 +142,7 @@ subtest 'Create node note via API and verify notification' => sub {
   $DB->sqlDelete('nodenote', "nodenote_nodeid=$test_writeup_id AND noter_user=$genericeditor->{user_id}");
 };
 
-# NOTE: getRenderedNotifications() HTML rendering is tested elsewhere
+# NOTE: HTML rendering is tested elsewhere
 # This test suite focuses on the broadcast notification database pattern
 
 #############################################################################
@@ -183,7 +183,7 @@ subtest 'Direct notification isolation - User A cannot see User B notifications'
     $genericdev_VARS->{settings} = encode_json($gd_settings);
     Everything::setVars($genericdev, $genericdev_VARS);
 
-    my $genericdev_notifications = $APP->getRenderedNotifications($genericdev, $APP->getVars($genericdev));
+    my $genericdev_notifications = $APP->get_blessed_node($genericdev)->notifications;
     my $gd_has_notification = grep { $_->{notified_id} == $inserted_id } @$genericdev_notifications;
     ok($gd_has_notification, "genericdev CAN see their own direct notification");
 
@@ -196,7 +196,7 @@ subtest 'Direct notification isolation - User A cannot see User B notifications'
     $e2e_VARS->{settings} = encode_json($e2e_settings);
     Everything::setVars($e2e_user, $e2e_VARS);
 
-    my $e2e_notifications = $APP->getRenderedNotifications($e2e_user, $APP->getVars($e2e_user));
+    my $e2e_notifications = $APP->get_blessed_node($e2e_user)->notifications;
     my $e2e_has_notification = grep { $_->{notified_id} == $inserted_id } @$e2e_notifications;
     ok(!$e2e_has_notification, "e2e_user CANNOT see genericdev's direct notification");
 
@@ -248,7 +248,7 @@ subtest 'Broadcast notification - only subscribers see it' => sub {
     Everything::setVars($root, $root_VARS);
 
     # Root should see the broadcast notification
-    my $root_notifications = $APP->getRenderedNotifications($root, $APP->getVars($root));
+    my $root_notifications = $APP->get_blessed_node($root)->notifications;
     my $root_has_notification = grep { $_->{notified_id} == $inserted_id } @$root_notifications;
     ok($root_has_notification, "Subscribed user (root) CAN see broadcast notification");
 
@@ -258,7 +258,7 @@ subtest 'Broadcast notification - only subscribers see it' => sub {
     Everything::setVars($root, $root_VARS);
 
     # Root should NOT see the broadcast notification when unsubscribed
-    my $root_notifications_after = $APP->getRenderedNotifications($root, $APP->getVars($root));
+    my $root_notifications_after = $APP->get_blessed_node($root)->notifications;
     my $root_has_notification_after = grep { $_->{notified_id} == $inserted_id } @$root_notifications_after;
     ok(!$root_has_notification_after, "Unsubscribed user (root) CANNOT see broadcast notification");
 
@@ -302,7 +302,7 @@ subtest 'Broadcast notification - non-editor cannot see editor-only notification
     Everything::setVars($e2e_user, $e2e_VARS);
 
     # e2e_user should NOT see the notification (not an editor)
-    my $e2e_notifications = $APP->getRenderedNotifications($e2e_user, $APP->getVars($e2e_user));
+    my $e2e_notifications = $APP->get_blessed_node($e2e_user)->notifications;
     my $e2e_has_notification = grep { $_->{notified_id} == $inserted_id } @$e2e_notifications;
     ok(!$e2e_has_notification, "Non-editor CANNOT see editor-only broadcast notification even when subscribed");
 
@@ -356,11 +356,11 @@ subtest 'Multiple users with same subscription - each sees broadcast independent
     Everything::setVars($genericdev, $gd_VARS);
 
     # Both users should see the same notification
-    my $root_notifications = $APP->getRenderedNotifications($root, $APP->getVars($root));
+    my $root_notifications = $APP->get_blessed_node($root)->notifications;
     my $root_has_notification = grep { $_->{notified_id} == $inserted_id } @$root_notifications;
     ok($root_has_notification, "Root CAN see shared broadcast notification");
 
-    my $gd_notifications = $APP->getRenderedNotifications($genericdev, $APP->getVars($genericdev));
+    my $gd_notifications = $APP->get_blessed_node($genericdev)->notifications;
     my $gd_has_notification = grep { $_->{notified_id} == $inserted_id } @$gd_notifications;
     ok($gd_has_notification, "genericdev CAN see same shared broadcast notification");
 
@@ -377,12 +377,12 @@ subtest 'Multiple users with same subscription - each sees broadcast independent
     my $reference_id = $DB->sqlSelect('LAST_INSERT_ID()');
 
     # Root should NOT see it now (dismissed)
-    my $root_notifications_after = $APP->getRenderedNotifications($root, $APP->getVars($root));
+    my $root_notifications_after = $APP->get_blessed_node($root)->notifications;
     my $root_has_notification_after = grep { $_->{notified_id} == $inserted_id } @$root_notifications_after;
     ok(!$root_has_notification_after, "Root CANNOT see broadcast after dismissing");
 
     # genericdev should STILL see it (didn't dismiss)
-    my $gd_notifications_after = $APP->getRenderedNotifications($genericdev, $APP->getVars($genericdev));
+    my $gd_notifications_after = $APP->get_blessed_node($genericdev)->notifications;
     my $gd_has_notification_after = grep { $_->{notified_id} == $inserted_id } @$gd_notifications_after;
     ok($gd_has_notification_after, "genericdev CAN still see broadcast (didn't dismiss)");
 
@@ -442,14 +442,14 @@ subtest 'Direct notification - dismiss only affects owner' => sub {
     Everything::setVars($genericdev, $gd_VARS);
 
     # Root should see ONLY their notification
-    my $root_notifications = $APP->getRenderedNotifications($root, $APP->getVars($root));
+    my $root_notifications = $APP->get_blessed_node($root)->notifications;
     my $root_sees_own = grep { $_->{notified_id} == $root_inserted_id } @$root_notifications;
     my $root_sees_gd = grep { $_->{notified_id} == $gd_inserted_id } @$root_notifications;
     ok($root_sees_own, "Root sees their own direct notification");
     ok(!$root_sees_gd, "Root does NOT see genericdev's direct notification");
 
     # genericdev should see ONLY their notification
-    my $gd_notifications = $APP->getRenderedNotifications($genericdev, $APP->getVars($genericdev));
+    my $gd_notifications = $APP->get_blessed_node($genericdev)->notifications;
     my $gd_sees_own = grep { $_->{notified_id} == $gd_inserted_id } @$gd_notifications;
     my $gd_sees_root = grep { $_->{notified_id} == $root_inserted_id } @$gd_notifications;
     ok($gd_sees_own, "genericdev sees their own direct notification");
@@ -500,7 +500,7 @@ subtest 'Validity check - voting notification for deleted node is filtered' => s
     Everything::setVars($root, $root_VARS);
 
     # Get notifications - the invalid one should be filtered out
-    my $notifications = $APP->getRenderedNotifications($root, $APP->getVars($root));
+    my $notifications = $APP->get_blessed_node($root)->notifications;
     my $has_invalid = grep { $_->{notified_id} == $inserted_id } @$notifications;
     ok(!$has_invalid, "Voting notification for deleted node is NOT shown");
 
@@ -538,7 +538,7 @@ subtest 'Validity check - nodenote notification for deleted note is filtered' =>
     Everything::setVars($root, $root_VARS);
 
     # Get notifications - the invalid one should be filtered out
-    my $notifications = $APP->getRenderedNotifications($root, $APP->getVars($root));
+    my $notifications = $APP->get_blessed_node($root)->notifications;
     my $has_invalid = grep { $_->{notified_id} == $inserted_id } @$notifications;
     ok(!$has_invalid, "Nodenote notification for deleted note is NOT shown");
 
@@ -575,7 +575,7 @@ subtest 'Validity check - valid notification IS shown' => sub {
     Everything::setVars($root, $root_VARS);
 
     # Get notifications - the valid one SHOULD be shown
-    my $notifications = $APP->getRenderedNotifications($root, $APP->getVars($root));
+    my $notifications = $APP->get_blessed_node($root)->notifications;
     my $has_valid = grep { $_->{notified_id} == $inserted_id } @$notifications;
     ok($has_valid, "Voting notification for existing node IS shown");
 
