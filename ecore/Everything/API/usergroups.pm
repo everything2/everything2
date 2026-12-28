@@ -71,19 +71,20 @@ sub _build_enhanced_group
   foreach my $member_id (@$members) {
     my $member = $self->APP->node_by_id($member_id);
     next unless $member;
+    my $is_user = $member->isa('Everything::Node::user'); # or another usergroup
 
     my $member_ref = $member->json_reference;
 
     # Build flags string
     my $flags = '';
-    if ($show_admin_flag) {
+    if ($is_user && $show_admin_flag) {
       if ($member->is_admin
           && !$self->APP->getParameter($member_id, "hide_chatterbox_staff_symbol")) {
         $flags .= '@';
       }
     }
 
-    if ($show_ce_flag) {
+    if ($is_user && $show_ce_flag) {
       if ($member->in_group('Content Editors')
           && !$member->is_admin
           && !$self->APP->getParameter($member_id, "hide_chatterbox_staff_symbol")) {
@@ -91,7 +92,7 @@ sub _build_enhanced_group
       }
     }
 
-    if ($show_admin_flag && $member->in_group('chanops')) {
+    if ($is_user && $show_admin_flag && $member->in_group('chanops')) {
       $flags .= '+';
     }
 

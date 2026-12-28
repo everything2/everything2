@@ -133,10 +133,11 @@ sub display {
             my $member_id = $member_ref->{node_id};
             my $member    = $self->APP->node_by_id($member_id);
             next unless $member;
+            my $is_user = $member->isa('Everything::Node::user');    # or another usergroup
 
             # Build flags string
             my $flags = '';
-            if ($show_admin_flag) {
+            if ( $is_user && $show_admin_flag ) {
                 if (   $member->is_admin
                     && !$self->APP->getParameter( $member_id, "hide_chatterbox_staff_symbol" ) )
                 {
@@ -144,7 +145,7 @@ sub display {
                 }
             }
 
-            if ($show_ce_flag) {
+            if ( $is_user && $show_ce_flag ) {
                 if (   $member->in_group('Content Editors')
                     && !$member->is_admin
                     && !$self->APP->getParameter( $member_id, "hide_chatterbox_staff_symbol" ) )
@@ -153,7 +154,7 @@ sub display {
                 }
             }
 
-            if ( $show_admin_flag && $member->in_group('chanops') ) {
+            if ( $is_user && $show_admin_flag && $member->in_group('chanops') ) {
                 $flags .= '+';
             }
 
