@@ -37,6 +37,7 @@ POST data.
 Creates a new MockRequest instance. Accepts all MockUser arguments plus:
 
 Additional Arguments:
+    user - a real user object, which is better than a MockUser wherever the test can use one
     postdata - Hashref or string of POST data (default: {})
     request_method - HTTP method (default: 'GET')
     cookie - Hashref of cookies (default: undef)
@@ -66,7 +67,7 @@ sub new {
     my $vars = $args{vars} // {};  # Don't delete - pass to MockUser as well
 
     return bless {
-        user => MockUser->new(%args),
+        user => $args{user} // MockUser->new(%args),
         postdata => $postdata,
         request_method => $request_method,
         cookie => $cookie,

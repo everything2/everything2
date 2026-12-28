@@ -18,9 +18,6 @@ use Everything::API::giftshop;
 use Everything::SecurityLog qw(:events);
 use TestSeed;
 
-# Declare globals so MockUser can access them
-our ($APP, $DB);
-
 # Suppress expected warnings throughout the test
 $SIG{__WARN__} = sub {
   my $warning = shift;
@@ -53,56 +50,6 @@ package MockRequest {
   sub user { return $_[0]->{user} }
   sub request_method { return $_[0]->{method} // 'GET' }
   sub JSON_POSTDATA { return $_[0]->{postdata} // {} }
-}
-
-# Helper: Create a mock user object with VARS support
-package MockUser {
-  sub new {
-    my ($class, %args) = @_;
-    my $self = {
-      node_id => $args{node_id} // 12345,
-      user_id => $args{user_id} // $args{node_id} // 12345,
-      title => $args{title} // 'TestUser',
-      GP => $args{GP} // 100,
-      votesleft => $args{votesleft} // 10,
-      stars => $args{stars} // 0,
-      sanctity => $args{sanctity} // 0,
-      is_guest_flag => $args{is_guest_flag} // 0,
-      real_user => $args{real_user},
-      _vars => $args{vars} // {},
-    };
-    return bless $self, $class;
-  }
-
-  sub NODEDATA {
-    my ($self) = @_;
-    if ($self->{real_user}) {
-      return $self->{real_user};
-    }
-    return $self;
-  }
-
-  sub VARS {
-    my ($self) = @_;
-    if ($self->{real_user}) {
-      return $main::APP->getVars($self->{real_user});
-    }
-    return $self->{_vars};
-  }
-
-  sub set_vars {
-    my ($self, $vars) = @_;
-    # Delegate to Everything::setVars so the blob is URL-encoded and
-    # joined with '&' — hand-rolling the format (e.g. join("\n", @pairs))
-    # produced corrupt vars on the real user because the parser
-    # (getVarHashFromStringFast) splits on [=&], not newlines.
-    if ($self->{real_user}) {
-      Everything::setVars($self->{real_user}, $vars);
-      $main::DB->updateNode($self->{real_user}, -1);
-    } else {
-      $self->{_vars} = $vars;
-    }
-  }
 }
 
 # Create API instance
@@ -202,14 +149,7 @@ subtest "Status endpoint - guest user" => sub {
 
   my $guest = $DB->getNode('Guest User', 'user');
 
-  my $guest_user = MockUser->new(
-    node_id => $guest->{node_id},
-    user_id => $guest->{user_id},
-    title => $guest->{title},
-    is_guest_flag => 1,
-    GP => 0,
-    real_user => $guest
-  );
+  my $guest_user = $APP->get_blessed_node($guest);
 
   my $request = MockRequest->new(user => $guest_user);
   my $result = $api->status($request);
@@ -232,14 +172,7 @@ subtest "Status endpoint - logged in user" => sub {
   $test_user->{GP} = 150;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 150,
-    votesleft => 10,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(user => $user);
   my $result = $api->status($request);
@@ -265,13 +198,7 @@ subtest "Give star - missing recipient" => sub {
   $test_user->{GP} = 100;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -297,13 +224,7 @@ subtest "Give star - missing reason" => sub {
   $test_user->{GP} = 100;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -329,13 +250,7 @@ subtest "Buy votes - invalid amount" => sub {
   $test_user->{GP} = 100;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -358,13 +273,7 @@ subtest "Give votes - amount over limit" => sub {
   $test_user->{votesleft} = 50;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    votesleft => 50,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -390,13 +299,7 @@ subtest "Buy eggs - amount over limit" => sub {
   $test_user->{GP} = 500;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 500,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -422,12 +325,7 @@ subtest "Set topic - empty topic" => sub {
   Everything::setVars($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -463,12 +361,7 @@ subtest "Set topic - success returns newTopic" => sub {
   Everything::setVars($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $test_topic = 'Test topic from gift shop test';
 
@@ -505,12 +398,7 @@ subtest "Set topic - success returns newTopic" => sub {
 subtest "Route dispatch" => sub {
   plan tests => 2;
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -541,13 +429,7 @@ subtest "GPoptout blocks purchases" => sub {
   Everything::setVars($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -593,13 +475,7 @@ subtest "Eddie message - give votes" => sub {
   $test_user->{votesleft} = 30;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    votesleft => 30,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -654,12 +530,7 @@ subtest "Eddie message - give ching" => sub {
   Everything::setVars($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -727,13 +598,7 @@ subtest "Eddie message - give star" => sub {
   Everything::setVars($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -795,12 +660,7 @@ subtest "Eddie message - give egg" => sub {
   Everything::setVars($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -850,13 +710,7 @@ subtest "Eddie message - anonymous flag" => sub {
   $test_user->{votesleft} = 30;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    votesleft => 30,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,

@@ -167,7 +167,6 @@ sub set_current_poll {
 
     # Check admin permission
     my $APP  = $self->APP;
-    my $USER = $REQUEST->user->NODEDATA;
 
     return [
         $self->HTTP_OK,
@@ -176,7 +175,7 @@ sub set_current_poll {
             error   => 'Admin access required'
         }
       ]
-      unless $APP->isAdmin($USER);
+      unless $REQUEST->user->is_admin;
 
     my $postdata = $REQUEST->POSTDATA();
     my $data;
@@ -246,7 +245,6 @@ sub delete_poll {
     my ( $self, $REQUEST ) = @_;
 
     # Check admin permission
-    my $APP  = $self->APP;
     my $USER = $REQUEST->user->NODEDATA;
 
     return [
@@ -256,7 +254,7 @@ sub delete_poll {
             error   => 'Admin access required'
         }
       ]
-      unless $APP->isAdmin($USER);
+      unless $REQUEST->user->is_admin;
 
     my $postdata = $REQUEST->POSTDATA();
     my $data;

@@ -49,7 +49,7 @@ sub search {
     my $USER = $REQUEST->user;
 
     # Guest check
-    if ($APP->isGuest($USER->NODEDATA)) {
+    if ($USER->is_guest) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'You must be logged in to use this feature'

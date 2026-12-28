@@ -25,10 +25,9 @@ sub get_vars {
     my ($self, $REQUEST, $node_id) = @_;
 
     my $user = $REQUEST->user;
-    my $APP = $self->APP;
 
     # Only admins can access this API
-    unless ($APP->isAdmin($user->NODEDATA)) {
+    unless ($user->is_admin) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'Access denied. Node vars editing is restricted to administrators.'
@@ -87,10 +86,9 @@ sub set_var {
     my ($self, $REQUEST, $node_id) = @_;
 
     my $user = $REQUEST->user;
-    my $APP = $self->APP;
 
     # Only admins can access this API
-    unless ($APP->isAdmin($user->NODEDATA)) {
+    unless ($user->is_admin) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'Access denied. Node vars editing is restricted to administrators.'
@@ -166,10 +164,9 @@ sub delete_var {
     my ($self, $REQUEST, $node_id) = @_;
 
     my $user = $REQUEST->user;
-    my $APP = $self->APP;
 
     # Only admins can access this API
-    unless ($APP->isAdmin($user->NODEDATA)) {
+    unless ($user->is_admin) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'Access denied. Node vars editing is restricted to administrators.'
@@ -240,10 +237,9 @@ sub bulk_update {
     my ($self, $REQUEST, $node_id) = @_;
 
     my $user = $REQUEST->user;
-    my $APP = $self->APP;
 
     # Only admins can access this API
-    unless ($APP->isAdmin($user->NODEDATA)) {
+    unless ($user->is_admin) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'Access denied. Node vars editing is restricted to administrators.'

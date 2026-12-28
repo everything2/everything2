@@ -32,7 +32,7 @@ sub display {
     my $query = $REQUEST->cgi;
     my $USER = $REQUEST->user->NODEDATA;
 
-    return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n<PRIVATE_MESSAGES></PRIVATE_MESSAGES>}, {type => $self->mimetype}] if $self->APP->isGuest($USER);
+    return [$self->HTTP_OK, qq{<?xml version="1.0"?>\n<PRIVATE_MESSAGES></PRIVATE_MESSAGES>}, {type => $self->mimetype}] if $REQUEST->user->is_guest;
 
     my @parts;
     my $nl = "\n";

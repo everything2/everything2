@@ -38,7 +38,7 @@ sub generate_xml {
     my @angels;
     my $UID = $self->DB->getId($USER) || 0;
 
-    if( !$self->APP->isGuest($USER) ) {
+    if( !$REQUEST->user->is_guest ) {
         my $writeup_type = $self->DB->getType('writeup');
         my $wherestr = 'author_user='.$UID.' and type_nodetype='.$self->DB->getId($writeup_type);
         my $visitid = $query->param('visitnode_id');

@@ -33,7 +33,7 @@ sub show {
     my $csr = $DB->sqlSelectMany('*', 'room', $wherestr, 'order by experience DESC');
 
     my @users;
-    my $is_editor = $APP->isEditor($USER);
+    my $is_editor = $USER->is_editor;
 
     while (my $row = $csr->fetchrow_hashref) {
         my $uid = $row->{member_user};

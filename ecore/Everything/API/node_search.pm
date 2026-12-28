@@ -14,7 +14,6 @@ sub search {
     my ($self, $REQUEST) = @_;
 
     my $query = $REQUEST->cgi;
-    my $USER = $REQUEST->user->NODEDATA;
 
     # Get search parameters
     my $search_term = $query->param('q') || '';
@@ -173,12 +172,11 @@ sub _search_message_recipients {
     my ($self, $REQUEST, $search_term, $limit) = @_;
 
     my $DB = $self->DB;
-    my $APP = $self->APP;
     my $dbh = $DB->{dbh};
     my $user = $REQUEST->user;
     my $USER = $user->NODEDATA;
     my $user_id = $USER->{node_id};
-    my $is_admin = $APP->isAdmin($USER);
+    my $is_admin = $user->is_admin;
 
     my @results;
     my %seen_ids;
@@ -552,7 +550,7 @@ sub _search_site_wide {
         }];
     }
 
-    my $is_admin = $APP->isAdmin($USER);
+    my $is_admin = $REQUEST->user->is_admin;
     my $is_dev = $APP->isDeveloper($USER);
 
     # Escape LIKE special characters for prefix matching

@@ -41,7 +41,7 @@ sub generate_xml {
     my @content = ($XG->currentuser({user_id => $$USER{user_id}}, $$USER{title}), "\n",
                   $XG->servertime({time => $currenttime}, asctime(localtime($currenttime))));
 
-    if ($self->APP->isGuest($USER)) {
+    if ($REQUEST->user->is_guest) {
         return $self->xml_header() . $XG->e2session("\n", @content, "\n");
     }
 
@@ -72,7 +72,7 @@ sub generate_xml {
     my $newexp = $self->APP->remembered_change($VARS, 'oldexp', $$USER{experience}, 'keep');
     if ($newexp) {
 
-        my $lvl = $self->APP->getLevel($USER) + 1;
+        my $lvl = $REQUEST->user->level + 1;
         my $level_exp_node = $self->DB->getNode('level experience', 'setting');
         my $level_wrp_node = $self->DB->getNode('level writeups', 'setting');
         my $LVLS = $self->APP->getVars($level_exp_node);

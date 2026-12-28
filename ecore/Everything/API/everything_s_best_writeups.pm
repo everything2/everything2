@@ -24,12 +24,11 @@ sub routes { return { "/" => "list" }; }
 sub list {
     my ($self, $REQUEST) = @_;
     my $DB   = $self->DB;
-    my $APP  = $self->APP;
     my $user = $REQUEST->user;
 
     return [$self->HTTP_OK, { success => 0, state => 'guest' }] if $user->is_guest;
     return [$self->HTTP_OK, { success => 0, state => 'permission' }]
-        unless $APP->isEditor($user->NODEDATA);
+        unless $user->is_editor;
 
     my $dbh = $DB->getDatabaseHandle();
     my $sth = $dbh->prepare(q{

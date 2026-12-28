@@ -72,12 +72,7 @@ is($routes->{"unsuspend"}, 'unsuspend_user', "unsuspend_user route exists");
 # Test: get_user_suspensions - guest denied
 #############################################################################
 
-my $guest_request = MockRequest->new(
-    node_id => 0,
-    title => 'Guest User',
-    is_guest_flag => 1,
-    nodedata => $guest_user
-);
+my $guest_request = MockRequest->new(user => $APP->get_blessed_node($guest_user));
 
 my $result = $api->get_user_suspensions($guest_request, $target_user->{title});
 is($result->[0], $api->HTTP_FORBIDDEN, "Guest access returns 403");
@@ -87,12 +82,7 @@ like($result->[1]{error}, qr/access denied/i, "Guest gets access denied");
 # Test: get_user_suspensions - normal user denied
 #############################################################################
 
-my $normal_request = MockRequest->new(
-    node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
-    is_guest_flag => 0,
-    nodedata => $normal_user
-);
+my $normal_request = MockRequest->new(user => $APP->get_blessed_node($normal_user));
 
 $result = $api->get_user_suspensions($normal_request, $target_user->{title});
 is($result->[0], $api->HTTP_FORBIDDEN, "Normal user returns 403");
@@ -102,13 +92,7 @@ like($result->[1]{error}, qr/access denied/i, "Normal user gets access denied");
 # Test: get_user_suspensions - missing username
 #############################################################################
 
-my $admin_request = MockRequest->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_guest_flag => 0,
-    is_admin_flag => 1,
-    nodedata => $admin_user
-);
+my $admin_request = MockRequest->new(user => $APP->get_blessed_node($admin_user));
 
 $result = $api->get_user_suspensions($admin_request, undef);
 is($result->[0], $api->HTTP_BAD_REQUEST, "Missing username returns 400");

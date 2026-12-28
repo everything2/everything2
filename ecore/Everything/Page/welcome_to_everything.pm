@@ -14,11 +14,9 @@ sub buildReactData {
     my ($self, $REQUEST) = @_;
 
     my $DB = $self->DB;
-    my $APP = $self->APP;
-    my $USER = $REQUEST->user->NODEDATA;
     my $VARS = $REQUEST->user->VARS;
 
-    my $is_guest = $APP->isGuest($USER);
+    my $is_guest = $REQUEST->user->is_guest;
 
     my $data = {
         type => 'welcome_to_everything',

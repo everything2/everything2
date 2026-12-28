@@ -23,8 +23,8 @@ ok($DB, 'DB connection established');
 
 my $root = $DB->getNode('root', 'user');
 
-my $guest  = sub { MockRequest->new(is_guest_flag => 1) };
-my $member = sub { MockRequest->new(is_guest_flag => 0, node_id => $root->{node_id}, nodedata => $root) };
+my $guest  = sub { MockRequest->new(user => $APP->node_by_name('Guest User', 'user')) };
+my $member = sub { MockRequest->new(user => $APP->get_blessed_node($root)) };
 
 my $J = JSON->new;
 
@@ -71,11 +71,10 @@ my $J = JSON->new;
     is($api->routes->{'/create'}, 'create_registry', 'create_a_registry: /create route');
 
     my $post = sub {
-        MockRequest->new(is_guest_flag => 0, node_id => $root->{node_id}, nodedata => $root,
-                         postdata => $_[0]);
+        MockRequest->new(user => $APP->get_blessed_node($root), postdata => $_[0]);
     };
 
-    is($api->create_registry(MockRequest->new(is_guest_flag => 1))->[1]{state}, 'guest',
+    is($api->create_registry(MockRequest->new(user => $APP->node_by_name('Guest User', 'user')))->[1]{state}, 'guest',
         'create: guest -> guest state');
 
     # A yes/no registry must come back yes/no -- the actual reported bug.

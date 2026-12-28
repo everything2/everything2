@@ -24,7 +24,7 @@ sub show {
 
     return [$self->HTTP_OK, {
         success => 1,
-        is_edev => $self->APP->isDeveloper($REQUEST->user->NODEDATA, 'nogods') ? 1 : 0,
+        is_edev => $REQUEST->user->is_developer ? 1 : 0,
     }];
 }
 

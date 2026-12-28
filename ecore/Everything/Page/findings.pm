@@ -47,7 +47,7 @@ sub buildReactData {
     # (routing-epoch param sweep, tranche T1 -- docs/controller-rationalization-inventory.md.)
     my $title = $REQUEST->param('node') || '';
     my $lastnode_id = $REQUEST->param('lastnode_id') || 0;
-    my $is_admin = $APP->isAdmin($USER);
+    my $is_admin = $REQUEST->user->is_admin;
     my $is_guest = $REQUEST->user->is_guest;
 
     # If no title, return random node suggestion

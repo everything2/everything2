@@ -16,9 +16,6 @@ use Everything::SecurityLog qw(:events);
 use Everything::Application;
 use Everything::API::sanctify;
 
-# Declare globals so MockUser can access them
-our ($APP, $DB);
-
 # Suppress expected warnings throughout the test
 $SIG{__WARN__} = sub {
   my $warning = shift;
@@ -52,54 +49,6 @@ package MockRequest {
   sub user { return $_[0]->{user} }
   sub request_method { return $_[0]->{method} // 'GET' }
   sub JSON_POSTDATA { return $_[0]->{postdata} // {} }
-}
-
-# Helper: Create a mock user object with VARS support
-package MockUser {
-  sub new {
-    my ($class, %args) = @_;
-    my $self = {
-      node_id => $args{node_id} // 12345,
-      user_id => $args{user_id} // $args{node_id} // 12345,
-      title => $args{title} // 'TestUser',
-      GP => $args{GP} // 100,
-      sanctity => $args{sanctity} // 0,
-      is_guest_flag => $args{is_guest_flag} // 0,
-      real_user => $args{real_user},
-      _vars => $args{vars} // {},
-    };
-    return bless $self, $class;
-  }
-
-  sub NODEDATA {
-    my ($self) = @_;
-    if ($self->{real_user}) {
-      return $self->{real_user};
-    }
-    return $self;
-  }
-
-  sub VARS {
-    my ($self) = @_;
-    if ($self->{real_user}) {
-      return $main::APP->getVars($self->{real_user});
-    }
-    return $self->{_vars};
-  }
-
-  sub set_vars {
-    my ($self, $vars) = @_;
-    # Delegate to Everything::setVars so the blob is URL-encoded and
-    # joined with '&' — hand-rolling the format (e.g. join("\n", @pairs))
-    # produced corrupt vars on the real user because the parser
-    # (getVarHashFromStringFast) splits on [=&], not newlines.
-    if ($self->{real_user}) {
-      Everything::setVars($self->{real_user}, $vars);
-      $main::DB->updateNode($self->{real_user}, -1);
-    } else {
-      $self->{_vars} = $vars;
-    }
-  }
 }
 
 # Create API instance
@@ -174,14 +123,7 @@ subtest "Status endpoint - guest user" => sub {
 
   my $guest = $DB->getNode('Guest User', 'user');
 
-  my $guest_user = MockUser->new(
-    node_id => $guest->{node_id},
-    user_id => $guest->{user_id},
-    title => $guest->{title},
-    is_guest_flag => 1,
-    GP => 0,
-    real_user => $guest
-  );
+  my $guest_user = $APP->get_blessed_node($guest);
 
   my $request = MockRequest->new(user => $guest_user);
   my $result = $api->status($request);
@@ -205,13 +147,7 @@ subtest "Status endpoint - eligible user" => sub {
   $test_user->{GP} = 100;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(user => $user);
   my $result = $api->status($request);
@@ -236,13 +172,7 @@ subtest "Give - missing recipient" => sub {
   $test_user->{GP} = 100;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -269,13 +199,7 @@ subtest "Give - recipient not found" => sub {
   $test_user->{GP} = 100;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -302,13 +226,7 @@ subtest "Give - cannot sanctify yourself" => sub {
   $test_user->{GP} = 100;
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -335,13 +253,7 @@ subtest "Give - insufficient GP" => sub {
   $test_user->{GP} = 5;  # Less than 10
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 5,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -374,13 +286,7 @@ subtest "GPoptout blocks sanctification" => sub {
   Everything::setVars($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -419,7 +325,7 @@ subtest "An opted-out member can't be sanctified" => sub {
   my $before = $balances->();
 
   my $result = $api->give(MockRequest->new(
-    user => MockUser->new(node_id => $test_user->{node_id}, title => $test_user->{title}, real_user => $test_user),
+    user => $APP->get_blessed_node($test_user),
     method => 'POST',
     postdata => { recipient => $recipient_title }
   ));
@@ -454,13 +360,7 @@ subtest "Successful sanctification" => sub {
   # Record the highest message_id before our action for filtering
   my $max_msg_before = $DB->sqlSelect('MAX(message_id)', 'message') || 0;
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -535,13 +435,7 @@ subtest "Anonymous sanctification" => sub {
   # Record the highest message_id before our action for filtering
   my $max_msg_before = $DB->sqlSelect('MAX(message_id)', 'message') || 0;
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    GP => 100,
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,
@@ -576,12 +470,7 @@ subtest "Anonymous sanctification" => sub {
 subtest "Route dispatch" => sub {
   plan tests => 2;
 
-  my $user = MockUser->new(
-    node_id => $test_user->{node_id},
-    user_id => $test_user->{user_id},
-    title => $test_user->{title},
-    real_user => $test_user
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $request = MockRequest->new(
     user => $user,

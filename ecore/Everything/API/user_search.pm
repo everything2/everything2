@@ -70,8 +70,8 @@ sub search {
     my $search_user_id  = $search_user->{node_id};
     my $viewing_user_id = $USER->{node_id};
     my $is_self         = ( $search_user_id == $viewing_user_id ) && ( $viewing_user_id != 0 );
-    my $is_editor       = $self->APP->isEditor($USER);
-    my $is_guest        = $self->APP->isGuest($USER);
+    my $is_editor       = $REQUEST->user->is_editor;
+    my $is_guest        = $REQUEST->user->is_guest;
     my $can_see_rep     = $is_self || $is_editor;
     my $can_see_hidden  = $can_see_rep;
 

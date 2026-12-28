@@ -15,7 +15,6 @@ sub display {
     my $DB = $self->DB;
     my $CONF = $self->CONF;
     my $query = $REQUEST->cgi;
-    my $USER = $REQUEST->user->NODEDATA;
 
     my $origTitle = $query->param("originalTitle") // '';
     my $circularLink = ($origTitle eq $node->title);
@@ -32,7 +31,7 @@ sub display {
 
     my $urlParams = {};
 
-    unless ($APP->isAdmin($USER) && $badLink) {
+    unless ($REQUEST->user->is_admin && $badLink) {
         if (!$badLink) {
             # For good links, forward all users
             $urlParams = { 'originalTitle' => $origTitle };

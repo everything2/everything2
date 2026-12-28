@@ -39,12 +39,11 @@ sub _rows {
 sub list {
     my ($self, $REQUEST) = @_;
     my $DB   = $self->DB;
-    my $APP  = $self->APP;
     my $user = $REQUEST->user;
 
     return [$self->HTTP_OK, { success => 0, state => 'guest' }] if $user->is_guest;
     return [$self->HTTP_OK, { success => 0, state => 'permission' }]
-        unless $APP->isAdmin($user->NODEDATA);
+        unless $user->is_admin;
 
     my $limit_all = 1500;
     my $limit_top = 10;

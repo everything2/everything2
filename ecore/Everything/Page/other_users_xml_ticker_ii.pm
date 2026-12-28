@@ -31,7 +31,6 @@ Generates XML listing users in rooms with metadata.
 sub generate_xml {
     my ($self, $REQUEST, $node) = @_;
     my $query = $REQUEST->cgi;
-    my $USER = $REQUEST->user->NODEDATA;
     my $XG = $self->xml_generator;
 
     my $sortstr = '';
@@ -69,7 +68,7 @@ sub generate_xml {
         my $committer = $self->APP->inUsergroup($member, '%%', 'nogods');
         my $chanop = $self->APP->isChanop($member, 'nogods');
 
-        my $ce = ($self->APP->isEditor($member,"nogods") && !$self->APP->isAdmin($USER) && !$self->APP->getParameter($member,"hide_chatterbox_staff_symbol") )?(1):(0);
+        my $ce = ($self->APP->isEditor($member,"nogods") && !$REQUEST->user->is_admin && !$self->APP->getParameter($member,"hide_chatterbox_staff_symbol") )?(1):(0);
 
         my $edev = ($self->APP->isDeveloper($member,"nogods")?(1):(0));
         my $xp = $$u{experience};

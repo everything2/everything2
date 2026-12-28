@@ -32,7 +32,7 @@ sub show {
     return [$self->HTTP_OK, {
         success       => 1,
         no_votes      => 1,
-        is_level_zero => $self->APP->getLevel($user->NODEDATA) == 0 ? 1 : 0,
+        is_level_zero => $user->level == 0 ? 1 : 0,
     }] unless $votes;
 
     my $all_votes = $DB->sqlSelect('COUNT(*)', 'vote') || 1;

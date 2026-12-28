@@ -32,11 +32,9 @@ sub get_data
 {
     my ($self, $REQUEST) = @_;
 
-    my $USER = $REQUEST->user->NODEDATA;
-    my $APP = $self->APP;
 
     # Block guest users
-    if ($APP->isGuest($USER)) {
+    if ($REQUEST->user->is_guest) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'You must be logged in to view site trajectory data.'

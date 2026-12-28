@@ -21,7 +21,7 @@ sub resurrect_node {
     my $DB   = $self->DB;
 
     # Admin-only operation
-    unless ($APP->isAdmin($user->NODEDATA)) {
+    unless ($user->is_admin) {
         return [$self->HTTP_OK, {
             success => 0,
             error   => 'Permission denied. This operation requires admin privileges.',

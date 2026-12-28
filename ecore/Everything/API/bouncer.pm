@@ -40,7 +40,7 @@ sub rooms {
     my ($self, $REQUEST) = @_;
 
     return [$self->HTTP_OK, { success => 0, error => 'Permission denied. Chanop access required.' }]
-        unless $self->APP->isChanop($REQUEST->user->NODEDATA);
+        unless $REQUEST->user->is_chanop;
 
     my $rows = $self->DB->{dbh}->selectall_arrayref('SELECT node_id, title FROM node WHERE type_nodetype = ?',
         { Slice => {} }, $self->DB->getType('room')->{node_id});
@@ -74,12 +74,11 @@ Returns:
 sub move_users {
     my ($self, $REQUEST) = @_;
 
-    my $USER = $REQUEST->user->NODEDATA;
     my $APP = $self->APP;
     my $DB = $self->DB;
 
     # Check chanop permission
-    unless ($APP->isChanop($USER)) {
+    unless ($REQUEST->user->is_chanop) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'Permission denied. Chanop access required.'

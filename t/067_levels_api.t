@@ -45,12 +45,7 @@ is($routes->{get_levels}, 'get_levels', "get_levels route exists");
 # Test: Default level range (0-12)
 #############################################################################
 
-my $request = MockRequest->new(
-    node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
-    is_guest_flag => 0,
-    nodedata => $normal_user
-);
+my $request = MockRequest->new(user => $APP->get_blessed_node($normal_user));
 
 # Mock the param method for CGI params
 {
@@ -208,12 +203,7 @@ like($result->[1]{error}, qr/more than 100 levels/i, "Error message mentions 100
 # Test: Guest user can also fetch levels
 #############################################################################
 
-my $guest_request = MockRequest->new(
-    node_id => 0,
-    title => 'Guest User',
-    is_guest_flag => 1,
-    nodedata => $guest_user
-);
+my $guest_request = MockRequest->new(user => $APP->get_blessed_node($guest_user));
 
 {
     my %params = (first_level => 0, second_level => 5);

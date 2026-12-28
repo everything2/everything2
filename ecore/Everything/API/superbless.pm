@@ -48,7 +48,7 @@ sub grant_gp
     my $DB = $self->DB;
 
     # Editors and above can superbless GP
-    unless ($APP->isEditor($USER)) {
+    unless ($REQUEST->user->is_editor) {
         return [$self->HTTP_FORBIDDEN, {
             error => 'You have not yet learned that spell.'
         }];
@@ -151,7 +151,7 @@ sub grant_xp
     my $DB = $self->DB;
 
     # Admin only for XP grants
-    unless ($APP->isAdmin($USER)) {
+    unless ($REQUEST->user->is_admin) {
         return [$self->HTTP_FORBIDDEN, {
             error => 'Only administrators can grant XP.'
         }];
@@ -244,7 +244,7 @@ sub grant_cools
     my $DB = $self->DB;
 
     # Admin only
-    unless ($APP->isAdmin($USER)) {
+    unless ($REQUEST->user->is_admin) {
         return [$self->HTTP_FORBIDDEN, {
             error => 'Only administrators can bestow cools.'
         }];
@@ -380,7 +380,7 @@ sub fiery_hug
     my $DB = $self->DB;
 
     # Admin only
-    unless ($APP->isAdmin($USER)) {
+    unless ($REQUEST->user->is_admin) {
         return [$self->HTTP_FORBIDDEN, {
             error => 'Hands off the bear, bobo.'
         }];

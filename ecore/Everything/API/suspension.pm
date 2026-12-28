@@ -55,12 +55,10 @@ sub get_user_suspensions
 {
   my ($self, $REQUEST, $username) = @_;
 
-  my $USER = $REQUEST->user->NODEDATA;
-  my $APP = $self->APP;
   my $DB = $self->DB;
 
   # Check permission - must be Chanop, Editor, or Admin
-  unless ($self->_has_suspension_access($USER)) {
+  unless ($self->_has_suspension_access($REQUEST->user)) {
     return [$self->HTTP_FORBIDDEN, {
       error => 'Access denied',
       message => 'You do not have permission to view suspension information'
@@ -83,7 +81,7 @@ sub get_user_suspensions
   }
 
   # Get available suspension types based on user permissions
-  my $available_types = $self->_get_available_suspension_types($USER);
+  my $available_types = $self->_get_available_suspension_types($REQUEST->user);
 
   # Get current suspensions for this user
   my @suspensions;
@@ -139,7 +137,7 @@ sub suspend_user
   my $DB = $self->DB;
 
   # Check permission
-  unless ($self->_has_suspension_access($USER)) {
+  unless ($self->_has_suspension_access($REQUEST->user)) {
     return [$self->HTTP_FORBIDDEN, {
       error => 'Access denied',
       message => 'You do not have permission to suspend users'
@@ -174,7 +172,7 @@ sub suspend_user
   }
 
   # Verify user has access to this suspension type
-  unless ($self->_can_manage_suspension_type($USER, $sustype)) {
+  unless ($self->_can_manage_suspension_type($REQUEST->user, $sustype)) {
     return [$self->HTTP_FORBIDDEN, {
       error => 'Permission denied',
       message => "You do not have permission to manage '$sustype->{title}' suspensions"
@@ -236,7 +234,7 @@ sub unsuspend_user
   my $DB = $self->DB;
 
   # Check permission
-  unless ($self->_has_suspension_access($USER)) {
+  unless ($self->_has_suspension_access($REQUEST->user)) {
     return [$self->HTTP_FORBIDDEN, {
       error => 'Access denied',
       message => 'You do not have permission to unsuspend users'
@@ -271,7 +269,7 @@ sub unsuspend_user
   }
 
   # Verify user has access to this suspension type
-  unless ($self->_can_manage_suspension_type($USER, $sustype)) {
+  unless ($self->_can_manage_suspension_type($REQUEST->user, $sustype)) {
     return [$self->HTTP_FORBIDDEN, {
       error => 'Permission denied',
       message => "You do not have permission to manage '$sustype->{title}' suspensions"
@@ -312,23 +310,20 @@ sub unsuspend_user
 
 sub _has_suspension_access
 {
-  my ($self, $USER) = @_;
-  my $APP = $self->APP;
+  my ($self, $user) = @_;
 
-  return $APP->isChanop($USER) || $APP->isEditor($USER) || $APP->isAdmin($USER);
+  return $user->is_chanop || $user->is_editor || $user->is_admin;
 }
 
 sub _can_manage_suspension_type
 {
-  my ($self, $USER, $sustype) = @_;
-  my $APP = $self->APP;
+  my ($self, $user, $sustype) = @_;
 
   # Chanops can only manage chat/room/topic suspensions
   my %chanop_types = ('room' => 1, 'topic' => 1, 'chat' => 1);
 
-  my $is_editor = $APP->isEditor($USER);
-  my $is_admin = $APP->isAdmin($USER);
-  my $is_chanop = $APP->isChanop($USER);
+  my $is_editor = $user->is_editor;
+  my $is_admin = $user->is_admin;
 
   # Editors and admins can manage all types
   return 1 if $is_editor || $is_admin;
@@ -339,13 +334,12 @@ sub _can_manage_suspension_type
 
 sub _get_available_suspension_types
 {
-  my ($self, $USER) = @_;
-  my $APP = $self->APP;
+  my ($self, $user) = @_;
   my $DB = $self->DB;
 
-  my $is_editor = $APP->isEditor($USER);
-  my $is_admin = $APP->isAdmin($USER);
-  my $is_chanop = $APP->isChanop($USER);
+  my $is_editor = $user->is_editor;
+  my $is_admin = $user->is_admin;
+  my $is_chanop = $user->is_chanop;
 
   my $sustype_type_id = $DB->getId($DB->getType('sustype'));
 

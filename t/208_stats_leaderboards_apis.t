@@ -28,9 +28,9 @@ ok($DB, 'DB connection established');
 
 my $root = $DB->getNode('root', 'user');
 
-my $guest  = sub { MockRequest->new(is_guest_flag => 1) };
+my $guest  = sub { MockRequest->new(user => $APP->node_by_name('Guest User', 'user')) };
 my $member = sub { MockRequest->new(is_guest_flag => 0, node_id => 1, title => 'mockmember') };
-my $admin  = sub { MockRequest->new(is_guest_flag => 0, node_id => $root->{node_id}, nodedata => $root) };
+my $admin  = sub { MockRequest->new(user => $APP->get_blessed_node($root)) };
 
 my $J = JSON->new;
 

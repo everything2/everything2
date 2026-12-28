@@ -57,13 +57,7 @@ is($routes->{'/'}, 'move_users', "move_users route exists");
 # Test: move_users - guest user denied
 #############################################################################
 
-my $guest_request = MockRequest->new(
-    node_id => 0,
-    title => 'Guest User',
-    is_guest_flag => 1,
-    nodedata => $guest_user,
-    request_method => 'POST'
-);
+my $guest_request = MockRequest->new(user => $APP->get_blessed_node($guest_user), request_method => 'POST');
 
 {
     no warnings 'redefine';
@@ -80,13 +74,7 @@ is($result->[0], $api->HTTP_UNAUTHORIZED, "Guest move_users returns 401");
 # Test: move_users - non-chanop denied
 #############################################################################
 
-my $normal_request = MockRequest->new(
-    node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
-    is_guest_flag => 0,
-    nodedata => $normal_user,
-    request_method => 'POST'
-);
+my $normal_request = MockRequest->new(user => $APP->get_blessed_node($normal_user), request_method => 'POST');
 
 $result = $api->move_users($normal_request);
 is($result->[0], $api->HTTP_OK, "Non-chanop returns HTTP 200");
@@ -112,14 +100,7 @@ SKIP: {
         });
     }
 
-    my $chanop_request = MockRequest->new(
-        node_id => $admin_user->{node_id},
-        title => $admin_user->{title},
-        is_guest_flag => 0,
-        is_admin_flag => 1,
-        nodedata => $admin_user,
-        request_method => 'POST'
-    );
+    my $chanop_request = MockRequest->new(user => $APP->get_blessed_node($admin_user), request_method => 'POST');
 
     # Test invalid JSON
     {

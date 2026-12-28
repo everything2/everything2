@@ -30,7 +30,7 @@ sub spin {
   my $DB = $self->DB;
 
   # Check if user is logged in
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_FORBIDDEN, {
       success => 0,
       error => 'You must be logged in to spin the wheel.'

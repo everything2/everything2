@@ -68,13 +68,7 @@ is($routes->{'fiery_hug'}, 'fiery_hug', "fiery_hug route exists");
 # Test: grant_gp - guest denied
 #############################################################################
 
-my $guest_request = MockRequest->new(
-    node_id => 0,
-    title => 'Guest User',
-    is_guest_flag => 1,
-    nodedata => $guest_user,
-    postdata => { users => [{ username => $bless_target->{title}, amount => 10 }] }
-);
+my $guest_request = MockRequest->new(user => $APP->get_blessed_node($guest_user), postdata => { users => [{ username => $bless_target->{title}, amount => 10 }] });
 
 my $result = $api->grant_gp($guest_request);
 is($result->[0], $api->HTTP_FORBIDDEN, "Guest gets HTTP 403");
@@ -84,13 +78,7 @@ like($result->[1]{error}, qr/spell/i, "Guest gets permission denied");
 # Test: grant_gp - normal user denied
 #############################################################################
 
-my $normal_request = MockRequest->new(
-    node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
-    is_guest_flag => 0,
-    nodedata => $normal_user,
-    postdata => { users => [{ username => $bless_target->{title}, amount => 10 }] }
-);
+my $normal_request = MockRequest->new(user => $APP->get_blessed_node($normal_user), postdata => { users => [{ username => $bless_target->{title}, amount => 10 }] });
 
 $result = $api->grant_gp($normal_request);
 is($result->[0], $api->HTTP_FORBIDDEN, "Normal user gets HTTP 403");
@@ -102,14 +90,7 @@ like($result->[1]{error}, qr/spell/i, "Normal user gets permission denied");
 
 # Note: using stored original_gp from setup
 
-my $editor_request = MockRequest->new(
-    node_id => $editor_user->{node_id},
-    title => $editor_user->{title},
-    is_guest_flag => 0,
-    is_editor_flag => 1,
-    nodedata => $editor_user,
-    postdata => { users => [{ username => $bless_target->{title}, amount => 5 }] }
-);
+my $editor_request = MockRequest->new(user => $APP->get_blessed_node($editor_user), postdata => { users => [{ username => $bless_target->{title}, amount => 5 }] });
 
 $result = $api->grant_gp($editor_request);
 is($result->[0], $api->HTTP_OK, "Editor gets HTTP 200");
@@ -128,14 +109,7 @@ try {
 # Test: grant_gp - no users provided
 #############################################################################
 
-$editor_request = MockRequest->new(
-    node_id => $editor_user->{node_id},
-    title => $editor_user->{title},
-    is_guest_flag => 0,
-    is_editor_flag => 1,
-    nodedata => $editor_user,
-    postdata => { users => [] }
-);
+$editor_request = MockRequest->new(user => $APP->get_blessed_node($editor_user), postdata => { users => [] });
 
 $result = $api->grant_gp($editor_request);
 is($result->[0], $api->HTTP_BAD_REQUEST, "Empty users returns 400");
@@ -145,14 +119,7 @@ like($result->[1]{error}, qr/users/i, "Error mentions users");
 # Test: grant_gp - invalid amount
 #############################################################################
 
-$editor_request = MockRequest->new(
-    node_id => $editor_user->{node_id},
-    title => $editor_user->{title},
-    is_guest_flag => 0,
-    is_editor_flag => 1,
-    nodedata => $editor_user,
-    postdata => { users => [{ username => $bless_target->{title}, amount => 'abc' }] }
-);
+$editor_request = MockRequest->new(user => $APP->get_blessed_node($editor_user), postdata => { users => [{ username => $bless_target->{title}, amount => 'abc' }] });
 
 $result = $api->grant_gp($editor_request);
 is($result->[0], $api->HTTP_OK, "Invalid amount still returns 200 (partial)");
@@ -163,14 +130,7 @@ like($result->[1]{results}[0]{error}, qr/Invalid/i, "Error mentions invalid");
 # Test: grant_gp - user not found
 #############################################################################
 
-$editor_request = MockRequest->new(
-    node_id => $editor_user->{node_id},
-    title => $editor_user->{title},
-    is_guest_flag => 0,
-    is_editor_flag => 1,
-    nodedata => $editor_user,
-    postdata => { users => [{ username => 'nonexistent_user_xyz123', amount => 10 }] }
-);
+$editor_request = MockRequest->new(user => $APP->get_blessed_node($editor_user), postdata => { users => [{ username => 'nonexistent_user_xyz123', amount => 10 }] });
 
 $result = $api->grant_gp($editor_request);
 is($result->[0], $api->HTTP_OK, "User not found still returns 200 (partial)");
@@ -181,14 +141,7 @@ like($result->[1]{results}[0]{error}, qr/not found/i, "Error mentions not found"
 # Test: grant_xp - editor denied (admin only)
 #############################################################################
 
-$editor_request = MockRequest->new(
-    node_id => $editor_user->{node_id},
-    title => $editor_user->{title},
-    is_guest_flag => 0,
-    is_editor_flag => 1,
-    nodedata => $editor_user,
-    postdata => { users => [{ username => $bless_target->{title}, amount => 100 }] }
-);
+$editor_request = MockRequest->new(user => $APP->get_blessed_node($editor_user), postdata => { users => [{ username => $bless_target->{title}, amount => 100 }] });
 
 $result = $api->grant_xp($editor_request);
 is($result->[0], $api->HTTP_FORBIDDEN, "Editor gets 403 for XP grant");
@@ -198,14 +151,7 @@ like($result->[1]{error}, qr/administrator/i, "XP grant needs admin");
 # Test: grant_xp - admin allowed
 #############################################################################
 
-my $admin_request = MockRequest->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_guest_flag => 0,
-    is_admin_flag => 1,
-    nodedata => $admin_user,
-    postdata => { users => [{ username => $bless_target->{title}, amount => 10 }] }
-);
+my $admin_request = MockRequest->new(user => $APP->get_blessed_node($admin_user), postdata => { users => [{ username => $bless_target->{title}, amount => 10 }] });
 
 # Note: using stored original_xp from setup
 $normal_user = $DB->getNodeById($bless_target->{node_id}, 'force');
@@ -226,14 +172,7 @@ try {
 # Test: grant_cools - editor denied (admin only)
 #############################################################################
 
-$editor_request = MockRequest->new(
-    node_id => $editor_user->{node_id},
-    title => $editor_user->{title},
-    is_guest_flag => 0,
-    is_editor_flag => 1,
-    nodedata => $editor_user,
-    postdata => { users => [{ username => $bless_target->{title}, amount => 5 }] }
-);
+$editor_request = MockRequest->new(user => $APP->get_blessed_node($editor_user), postdata => { users => [{ username => $bless_target->{title}, amount => 5 }] });
 
 $result = $api->grant_cools($editor_request);
 is($result->[0], $api->HTTP_FORBIDDEN, "Editor gets 403 for cools grant");
@@ -243,14 +182,7 @@ like($result->[1]{error}, qr/administrator/i, "Cools grant needs admin");
 # Test: grant_cools - invalid amount (must be positive)
 #############################################################################
 
-$admin_request = MockRequest->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_guest_flag => 0,
-    is_admin_flag => 1,
-    nodedata => $admin_user,
-    postdata => { users => [{ username => $bless_target->{title}, amount => -5 }] }
-);
+$admin_request = MockRequest->new(user => $APP->get_blessed_node($admin_user), postdata => { users => [{ username => $bless_target->{title}, amount => -5 }] });
 
 $result = $api->grant_cools($admin_request);
 is($result->[0], $api->HTTP_OK, "Negative cools returns 200 (partial)");
@@ -261,14 +193,7 @@ like($result->[1]{results}[0]{error}, qr/positive/i, "Error mentions positive");
 # Test: fiery_hug - editor denied (admin only)
 #############################################################################
 
-$editor_request = MockRequest->new(
-    node_id => $editor_user->{node_id},
-    title => $editor_user->{title},
-    is_guest_flag => 0,
-    is_editor_flag => 1,
-    nodedata => $editor_user,
-    postdata => { users => [{ username => $bless_target->{title} }] }
-);
+$editor_request = MockRequest->new(user => $APP->get_blessed_node($editor_user), postdata => { users => [{ username => $bless_target->{title} }] });
 
 $result = $api->fiery_hug($editor_request);
 is($result->[0], $api->HTTP_FORBIDDEN, "Editor gets 403 for fiery hug");
@@ -281,14 +206,7 @@ like($result->[1]{error}, qr/bear|bobo/i, "Fiery hug denied with bear message");
 # Note: using stored original_gp from setup
 $normal_user = $DB->getNodeById($bless_target->{node_id}, 'force');
 
-$admin_request = MockRequest->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_guest_flag => 0,
-    is_admin_flag => 1,
-    nodedata => $admin_user,
-    postdata => { users => [{ username => $bless_target->{title} }] }
-);
+$admin_request = MockRequest->new(user => $APP->get_blessed_node($admin_user), postdata => { users => [{ username => $bless_target->{title} }] });
 
 $result = $api->fiery_hug($admin_request);
 is($result->[0], $api->HTTP_OK, "Admin gets HTTP 200 for fiery hug");
@@ -306,14 +224,7 @@ try {
 # Test: fiery_hug - user not found
 #############################################################################
 
-$admin_request = MockRequest->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_guest_flag => 0,
-    is_admin_flag => 1,
-    nodedata => $admin_user,
-    postdata => { users => [{ username => 'nonexistent_user_xyz123' }] }
-);
+$admin_request = MockRequest->new(user => $APP->get_blessed_node($admin_user), postdata => { users => [{ username => 'nonexistent_user_xyz123' }] });
 
 $result = $api->fiery_hug($admin_request);
 is($result->[0], $api->HTTP_OK, "User not found returns 200 (partial)");
@@ -325,17 +236,12 @@ like($result->[1]{results}[0]{error}, qr/not found/i, "Error mentions not found"
 #############################################################################
 
 $admin_request = MockRequest->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_guest_flag => 0,
-    is_admin_flag => 1,
-    nodedata => $admin_user,
+    user => $APP->get_blessed_node($admin_user),
     postdata => { users => [
         { username => $bless_target->{title}, amount => 1 },
         { username => 'nonexistent_xyz', amount => 1 },
         { username => 'root', amount => 1 }
-    ]}
-);
+    ]});
 
 $result = $api->grant_gp($admin_request);
 is($result->[0], $api->HTTP_OK, "Multiple users returns 200");
@@ -382,14 +288,7 @@ subtest 'grant_cools self-bestow preserves vars and saves cools' => sub {
 
     # Now self-bestow cools
     # We need a real request that properly connects user to the admin node
-    my $self_bestow_request = MockRequest->new(
-        node_id => $admin->{node_id},
-        title => $admin->{title},
-        is_guest_flag => 0,
-        is_admin_flag => 1,
-        nodedata => $admin,
-        postdata => { users => [{ username => 'root', amount => 3 }] }
-    );
+    my $self_bestow_request = MockRequest->new(user => $APP->get_blessed_node($admin), postdata => { users => [{ username => 'root', amount => 3 }] });
 
     my $result = $api->grant_cools($self_bestow_request);
     is($result->[0], $api->HTTP_OK, "Self-bestow returns HTTP 200");
@@ -437,14 +336,7 @@ subtest 'grant_cools to other user preserves their vars' => sub {
 
     # Admin bestows cools to target
     my $admin = $DB->getNode("root", "user", 'force');
-    my $bestow_request = MockRequest->new(
-        node_id => $admin->{node_id},
-        title => $admin->{title},
-        is_guest_flag => 0,
-        is_admin_flag => 1,
-        nodedata => $admin,
-        postdata => { users => [{ username => $bless_target->{title}, amount => 2 }] }
-    );
+    my $bestow_request = MockRequest->new(user => $APP->get_blessed_node($admin), postdata => { users => [{ username => $bless_target->{title}, amount => 2 }] });
 
     my $result = $api->grant_cools($bestow_request);
     is($result->[0], $api->HTTP_OK, "Bestow to other returns HTTP 200");

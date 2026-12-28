@@ -47,10 +47,9 @@ my $req = sub {
     $DB->{cache}->flushCache() if $DB->{cache};
     my (%o) = @_;
     return MockRequest->new(
-        node_id => $o{user}->{node_id}, title => $o{user}->{title},
-        nodedata => $o{user}, is_guest_flag => ($o{guest} ? 1 : 0),
-        request_method => 'POST', postdata => $o{post} || {},
-    );
+        user => $APP->get_blessed_node($o{user}),
+        request_method => 'POST',
+        postdata => $o{post} || {});
 };
 my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
 
@@ -223,8 +222,7 @@ my $opt_out = sub {
 {
     my $before = $gp->($sheriff->{node_id});
     $opt_out->($sheriff, 1);
-    my $state = $api->list_or_create(MockRequest->new(node_id => $sheriff->{node_id}, title => $sheriff_title,
-        nodedata => $DB->getNodeById($sheriff->{node_id}, 'force'), request_method => 'GET'));
+    my $state = $api->list_or_create(MockRequest->new(user => $APP->get_blessed_node($DB->getNodeById($sheriff->{node_id}, 'force')), request_method => 'GET'));
     is($state->[1]{bounty_limit}, 0, 'an opted-out sheriff is offered a 0 GP limit');
     my $r = $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 10 }));
     is($r->[1]{success}, 0, 'an opted-out sheriff cannot post a GP bounty');

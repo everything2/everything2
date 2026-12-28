@@ -30,7 +30,7 @@ sub list {
     my $user = $REQUEST->user;
 
     return [$self->HTTP_OK, { success => 0, state => 'guest' }] if $user->is_guest;
-    my $is_editor = $APP->isEditor($user->NODEDATA);
+    my $is_editor = $user->is_editor;
 
     my $webloggables_node = $DB->getNode('webloggables', 'setting');
     return [$self->HTTP_OK, { success => 0, state => 'no_config' }] unless $webloggables_node;

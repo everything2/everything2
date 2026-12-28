@@ -189,7 +189,7 @@ sub edit_profile {
   my $DB = $self->DB;
 
   # Must be logged in
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'You must be logged in to edit your profile'
@@ -520,7 +520,7 @@ sub upload_image {
   my $query = $REQUEST->cgi;
 
   # Must be logged in
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'You must be logged in to upload an image'
@@ -568,7 +568,7 @@ sub upload_image {
     my $users_with_image = $DB->getNode('users with image', 'nodegroup');
     if ($users_with_image && Everything::isApproved($nodedata, $users_with_image)) {
       $can_have_image = 1;
-    } elsif ($APP->getLevel($nodedata) >= 1) {
+    } elsif ($target_user->level >= 1) {
       $can_have_image = 1;
     }
 
@@ -616,8 +616,8 @@ sub upload_image {
 
   # Identify, decode, orient, strip, resize and re-encode (Everything::HomenodeImage). The
   # browser's file name and claimed type are ignored; the format comes from the bytes.
-  my $is_god = $is_admin_action || $APP->isAdmin($nodedata);
-  my $user_level = $APP->getLevel($nodedata);
+  my $is_god = $is_admin_action || $target_user->is_admin;
+  my $user_level = $target_user->level;
   require Everything::HomenodeImage;
   my $processed = Everything::HomenodeImage->process($buf,
     max_width  => ($user_level > 4 || $is_god) ? 400 : 200,
@@ -755,7 +755,7 @@ sub cure_infection {
   my $DB = $self->DB;
 
   # Must be logged in
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'You must be logged in'

@@ -38,13 +38,12 @@ sub routes { return { "/" => "list", "/create" => "create_registry" }; }
 
 sub list {
     my ($self, $REQUEST) = @_;
-    my $APP  = $self->APP;
     my $user = $REQUEST->user;
 
     return [$self->HTTP_OK, { success => 0, state => 'guest' }] if $user->is_guest;
 
     my $level_required = 8;
-    my $level = $APP->getLevel($user->NODEDATA);
+    my $level = $user->level;
 
     return [$self->HTTP_OK, {
         success        => 1,
@@ -64,7 +63,7 @@ sub create_registry {
 
     my $level_required = 8;
     return [$self->HTTP_OK, { success => 0, state => 'permission', level_required => $level_required }]
-        if $APP->getLevel($user->NODEDATA) < $level_required;
+        if $user->level < $level_required;
     return [$self->HTTP_OK, { success => 0, error => 'You are forbidden from creating registries.' }]
         if $APP->is_node_forbidden($user);
 

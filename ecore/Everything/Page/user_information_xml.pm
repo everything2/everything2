@@ -48,9 +48,7 @@ sub generate_xml {
 
     my $TYPE_USER = 15;
     my $UID = $self->DB->getId($USER);
-    my $isRoot = $self->APP->isAdmin($USER);
-    my $isCE = $self->APP->isEditor($USER);
-    my $isEDev = $self->APP->isDeveloper($USER);
+    my $isRoot = $REQUEST->user->is_admin;
     my $fingerID = 0;
     my $fingerTitle = '';
     my $fingerUser=undef;

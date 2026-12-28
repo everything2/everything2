@@ -114,7 +114,7 @@ sub remove_costume {
 
     # Only editors can remove costumes
     return [$self->HTTP_OK, {success => 0, error => 'Permission denied'}]
-        unless $APP->isEditor($user->NODEDATA);
+        unless $user->is_editor;
 
     my $data = $REQUEST->JSON_POSTDATA;
     my $username = $data->{username} // '';

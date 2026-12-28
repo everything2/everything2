@@ -327,7 +327,7 @@ sub list_entries {
     # Determine removal permissions
     my $can_remove = 0;
     unless ($user->is_guest) {
-        $can_remove = 1 if $APP->isAdmin($user->NODEDATA);
+        $can_remove = 1 if $user->is_admin;
 
         # Check if user is the usergroup owner (if this is a usergroup weblog)
         if (!$can_remove && $weblog_node->{type}{title} eq 'usergroup') {
@@ -397,7 +397,7 @@ sub remove_entry {
     }
 
     # Check permissions: admin, usergroup owner, or original linker
-    my $is_admin = $APP->isAdmin($user->NODEDATA);
+    my $is_admin = $user->is_admin;
     my $is_owner = 0;
 
     # Check if user is the usergroup owner (if this is a usergroup weblog)
