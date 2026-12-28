@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import DraftAdminModal from './DraftAdminModal'
 
 jest.mock('./LinkNode', () => function MockLinkNode({ title }) { return <span>{title}</span> })
@@ -34,5 +34,16 @@ describe('DraftAdminModal', () => {
     answer({ ok: true, json: async () => ({ success: 0, error: 'not today' }) })
     expect(await screen.findByText('not today')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Republish writeup' })).toBeEnabled()
+  })
+
+  it('waits for the writeup types before it can republish', async () => {
+    let load
+    global.fetch = jest.fn(() => new Promise((resolve) => { load = resolve }))
+    render(<DraftAdminModal draft={draft} user={editor} isOpen onClose={() => {}} />)
+    const republish = screen.getByRole('button', { name: 'Republish writeup' })
+    expect(republish).toBeDisabled()
+
+    load({ ok: true, json: async () => ({ success: true, writeuptypes: [{ node_id: 5, title: 'idea' }] }) })
+    await waitFor(() => expect(republish).toBeEnabled())
   })
 })

@@ -36,7 +36,8 @@ const DraftAdminModal = ({ draft, user, isOpen, onClose }) => {
   const {
     writeuptypes,
     selectedWriteuptypeId,
-    setSelectedWriteuptypeId
+    setSelectedWriteuptypeId,
+    loading: typesLoading
   } = useWriteuptypes()
 
   // When writeuptypes load, pre-select the one from the title (if any)
@@ -206,7 +207,7 @@ const DraftAdminModal = ({ draft, user, isOpen, onClose }) => {
 
             <button
               onClick={handleRepublish}
-              disabled={loading || !e2nodeTitle.trim()}
+              disabled={loading || typesLoading || !e2nodeTitle.trim()}
               className="modal-compact__action-btn"
             >
               {loading ? <><FaSpinner className="fa-spin" /> Republishing...</> : 'Republish writeup'}

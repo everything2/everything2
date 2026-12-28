@@ -8,7 +8,8 @@ const demo = require('./fixtures/demo')
  * On an e2node called "... (planet)" a member writes a writeup with a link made by the [link]
  * button, and publishes it: they land back on that e2node, and the link is a link. Then, on the
  * Drafts page, they open a draft, rename it, add a sentence and go straight to "Publish...": the
- * form has the new title, and the writeup has the new sentence.
+ * form has the new title, Publish waits until the writeup types have loaded, and the writeup has the
+ * new sentence.
  *
  * User: normaluser24 (pw "blah"). The nodeshell and the draft are made through the API as the
  * member; the harness removes everything after.
@@ -79,12 +80,17 @@ test('a member publishes what they see', async ({ browser }) => {
     await page.keyboard.type(' And one more, just now.')
     await demo.show(text)
 
-    await demo.step(page, 'goes straight to Publish...')
+    await demo.step(page, 'goes straight to Publish..., on a slow connection')
+    let typesArrive
+    const slow = new Promise((resolve) => { typesArrive = resolve })
+    await page.route(/\/api\/writeuptypes/, async (route) => { await slow; await route.continue() })
     await demo.click(page.getByRole('button', { name: 'Publish...' }))
     const form = page.getByRole('dialog', { name: 'Publish Draft' })
     await expect(form.getByPlaceholder(/e2node title/i), 'the form has the new title').toHaveValue(moon, { timeout: 10000 })
     await demo.show(form)
     const go = form.getByRole('button', { name: /^Publish/ })
+    await expect(go, 'Publish waits for the writeup types').toBeDisabled()
+    typesArrive()
     await expect(go).toBeEnabled({ timeout: 10000 })
     const second = await publishedAt(moon, () => demo.click(go))
     await expect(second, 'the writeup has the new sentence').toContainText('The first sentence. And one more, just now.', { timeout: 10000 })
