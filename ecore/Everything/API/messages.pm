@@ -416,7 +416,7 @@ sub _can_access_bot_inbox
   my $group_node = $self->DB->getNode($required_group, 'usergroup');
   return 0 unless $group_node;
 
-  return $self->DB->isApproved($REQUEST->user->NODEDATA, $group_node);
+  return $REQUEST->user->has_role($group_node);
 }
 
 guard NoGuest => qw(get_all create get_count mailbox);

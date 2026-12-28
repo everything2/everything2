@@ -136,7 +136,7 @@ my $as = sub {
     my $staff_uid  = $mk_user->(title => $staff_name, lasttime => '2020-03-03 03:03:03', doctext => 'my homenode');
     $DB->insertIntoNodegroup($ce, -1, $staff_uid);
     $DB->getNodeById($staff_uid, 'force');
-    ok($APP->isEditor($DB->getNodeById($staff_uid)), 'a throwaway member of Content Editors');
+    ok($APP->get_blessed_node($DB->getNodeById($staff_uid))->is_editor, 'a throwaway member of Content Editors');
 
     my @names = ($staff_name);
     push @names, 'Guest User' if Everything::API::admin->can('_cleanup_leaves_alone');   # never touch it on old code

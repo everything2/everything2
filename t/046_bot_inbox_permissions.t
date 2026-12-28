@@ -9,6 +9,7 @@ use warnings;
 use FindBin;
 use lib "$FindBin::Bin/../ecore";
 use lib "/var/libraries/lib/perl5";
+use lib "$FindBin::Bin/lib";
 
 use Test::More;
 use Everything;
@@ -16,6 +17,7 @@ use Everything::Application;
 use Everything::API::messages;
 use JSON;
 use Data::Dumper;
+use TestSeed;
 
 # Suppress expected warnings
 $SIG{__WARN__} = sub {
@@ -40,20 +42,7 @@ ok($APP, "Application object created");
 # 4. Permission checks for bot inbox access
 #############################################################################
 
-# Mock User objects
-package MockUser {
-    use Moose;
-    has 'NODEDATA' => (is => 'rw', default => sub { {} });
-    has 'node_id' => (is => 'rw');
-    has 'title' => (is => 'rw');
-    has 'is_guest_flag' => (is => 'rw', default => 0);
-    has 'is_admin_flag' => (is => 'rw', default => 0);
-    has 'is_editor_flag' => (is => 'rw', default => 0);
-    sub is_guest { return shift->is_guest_flag; }
-    sub is_admin { return shift->is_admin_flag; }
-    sub is_editor { return shift->is_editor_flag; }
-}
-
+# A request from a real user
 package MockRequest {
     use Moose;
     has 'user' => (is => 'rw');
@@ -78,29 +67,24 @@ package main;
 my $bot_user = $DB->getNode("Virgil", "user");
 ok($bot_user, "Got Virgil bot user");
 
-# Create mock admin user based on real root user
+# root, an admin
 my $root_node_data = $DB->getNodeById(113);
-my $admin_user = MockUser->new(
-    node_id => $root_node_data->{node_id},
-    title => $root_node_data->{title},
-    is_guest_flag => 0,
-    is_admin_flag => 1,
-    is_editor_flag => 1,
-    NODEDATA => $root_node_data
-);
-ok($admin_user->is_admin, "Admin user has is_admin flag");
+my $admin_user = $APP->get_blessed_node($root_node_data);
+ok($admin_user->is_admin, "root is an admin");
 
-# Create mock editor user based on genericdocs (in e2docs group, can access Virgil inbox)
-my $genericdocs_node_data = $DB->getNode("genericdocs", "user");
-my $editor_user = MockUser->new(
-    node_id => $genericdocs_node_data->{node_id},
-    title => $genericdocs_node_data->{title},
-    is_guest_flag => 0,
-    is_admin_flag => 0,
-    is_editor_flag => 1,
-    NODEDATA => $genericdocs_node_data
-);
-ok($editor_user->is_editor, "Editor user has is_editor flag");
+# An editor who is in the e2docs group too, so can use the Virgil inbox
+my $e2docs = $DB->getNode("E2Docs", "usergroup");
+my $editors = $DB->getNode("Content Editors", "usergroup");
+my $editor_row = TestSeed::make_user($DB, $APP, label => 'botinbox');
+$DB->insertIntoNodegroup($_, -1, $editor_row) for $e2docs, $editors;
+END {
+    if ($DB && $editor_row) {
+        $DB->removeFromNodegroup($_, $editor_row, -1) for $e2docs, $editors;
+        TestSeed::cleanup($DB);
+    }
+}
+my $editor_user = $APP->get_blessed_node($editor_row);
+ok($editor_user->is_editor && !$editor_user->is_admin && $editor_user->has_role($e2docs), "an editor in e2docs");
 
 # Create test message for bot
 my $insert_ok = $DB->sqlInsert("message", {
@@ -167,7 +151,7 @@ my $api = Everything::API::messages->new;
 
     # Archive the message
     my ($status, $response) = @{$api->archive($request, $message_id)};
-    is($status, 200, "Editor can archive bot inbox message (has Content Editors permission)");
+    is($status, 200, "Editor can archive bot inbox message (in the inbox's group)");
     is($response->{id}, $message_id, "Archive returns correct message ID");
 }
 
@@ -204,15 +188,8 @@ my $api = Everything::API::messages->new;
     my ($test_msg_id) = $DB->sqlSelect('LAST_INSERT_ID()');
 
     # Create regular user (not editor, not admin)
-    my $regular_user_node_data = $DB->getNodeById(2212896);  # e2e_user
-    my $regular_user = MockUser->new(
-        node_id => $regular_user_node_data->{node_id},
-        title => $regular_user_node_data->{title},
-        is_guest_flag => 0,
-        is_admin_flag => 0,
-        is_editor_flag => 0,
-        NODEDATA => $regular_user_node_data
-    );
+    my $regular_user_node_data = $DB->getNode("e2e_user", "user");
+    my $regular_user = $APP->get_blessed_node($regular_user_node_data);
     ok($regular_user, "Got regular user");
     ok(!$regular_user->is_admin, "Regular user is not admin");
     ok(!$regular_user->is_editor, "Regular user is not editor");

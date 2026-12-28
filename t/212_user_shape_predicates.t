@@ -54,25 +54,11 @@ ok(!$APP->isGuest($root_h), 'isGuest(hashref) is false for root');
 ok(!$APP->isGuest($root_b), 'isGuest(blessed) is false for root');
 
 #############################################################################
-# The role predicates agree across shapes
-#############################################################################
-for my $pred (qw(isAdmin isEditor isDeveloper isChanop)) {
-    my $h = $APP->$pred($root_h) ? 1 : 0;
-    my $b = $APP->$pred($root_b) ? 1 : 0;
-    is($b, $h, "$pred(blessed) matches $pred(hashref) for root");
-}
-ok($APP->isAdmin($root_b), 'isAdmin(blessed) is true for root');
-
-#############################################################################
-# isApproved / inUsergroup: the group check that emptied the publications list
+# isApproved: the group check that emptied the publications list
 #############################################################################
 my $gods = $DB->getNode('gods', 'usergroup');
 ok($gods, 'gods usergroup exists');
 ok($DB->isApproved($root_h, $gods), 'isApproved(hashref root, gods)');
 ok($DB->isApproved($root_b, $gods), 'isApproved(blessed root, gods)');
-
-is($APP->inUsergroup($root_b, 'gods') ? 1 : 0,
-   $APP->inUsergroup($root_h, 'gods') ? 1 : 0,
-   'inUsergroup(blessed) matches inUsergroup(hashref)');
 
 done_testing();

@@ -271,7 +271,7 @@ $PARAMVALIDATE =
         {
 		my ($this, $node, $user, $val) = @_;
 		return 1 if defined($user) and $user eq '-1';
-                return 1 if defined($user) and $this->isEditor($user);
+                return 1 if defined($user) and $this->_user($user)->is_editor;
         	return 0;
 	},
 	"self" => sub
@@ -991,11 +991,15 @@ sub removeSearchWord {
 
 
 
-sub isEditor
+# The user object, for asking has_role and the like, from what the older methods here are handed: a row,
+# an id or the object itself. The guest account when it isn't anyone.
+sub _user
 {
-	my ($this, $user, $nogods) = @_;
-	return 0 if $this->isGuest($user);
-	return $this->{db}->isApproved($user,$this->{db}->getNode('Content Editors','usergroup'), $nogods);
+	my ($this, $user) = @_;
+	return $user if blessed($user) && $user->isa('Everything::Node::user');
+	my $object = ref $user eq 'HASH' && $user->{type} ? $this->get_blessed_node($user)
+		: $this->node_by_id((ref $user eq 'HASH' ? $user->{node_id} : $user) // 0);
+	return $object && $object->isa('Everything::Node::user') ? $object : $this->node_by_id($this->{conf}->guest_user);
 }
 
 # Who may add things to categories (#4872). The one rule, used by the category API,
@@ -1006,7 +1010,7 @@ sub can_add_to_categories
 {
 	my ($this, $user) = @_;
 	return 0 if !$user || $this->isGuest($user);
-	return 1 if $this->isEditor($user);
+	return 1 if $this->_user($user)->is_editor;
 	return $this->getLevel($user) >= 2 ? 1 : 0;
 }
 
@@ -1017,7 +1021,8 @@ sub can_add_to_category
 {
 	my ($this, $user, $category) = @_;
 	return 0 unless $category && $this->can_add_to_categories($user);
-	return 1 if $this->isEditor($user);
+	my $asker = $this->_user($user);
+	return 1 if $asker->is_editor;
 
 	my $maintainer_id = $category->{author_user} || 0;
 	return 1 if $maintainer_id == $Everything::CONF->guest_user;
@@ -1025,28 +1030,7 @@ sub can_add_to_category
 
 	my $maintainer = $this->{db}->getNodeById($maintainer_id);
 	return 0 unless $maintainer && ($maintainer->{type}{title} // '') eq 'usergroup';
-	return $this->inUsergroup($user, $maintainer, 'nogods') ? 1 : 0;
-}
-
-sub isDeveloper
-{
-	my ($this, $user, $nogods) = @_;
-	return 0 if $this->isGuest($user);
-	return $this->{db}->isApproved($user,$this->{db}->getNode('edev','usergroup'), $nogods);
-}
-
-sub isClientDeveloper
-{
-	my ($this, $user, $nogods) = @_;
-	return 0 if $this->isGuest($user);
-	return $this->{db}->isApproved($user,$this->{db}->getNode('clientdev','usergroup'), $nogods);
-}
-
-sub isAdmin
-{
-	my ($this, $user) = @_;
-	return 0 if $this->isGuest($user);
-	return $this->{db}->isGod($user);
+	return $asker->in_group($maintainer);
 }
 
 # True if this viewer may see when the member was last here: always for the member themselves
@@ -1060,7 +1044,7 @@ sub lasttime_visible_to
   return 0 unless ref($member) eq 'HASH' && $member->{node_id};
   if (ref($viewer) eq 'HASH' && $viewer->{node_id} && !$this->isGuest($viewer)) {
     return 1 if $viewer->{node_id} == $member->{node_id};
-    return 1 if $this->isEditor($viewer);
+    return 1 if $this->_user($viewer)->is_editor;
   }
   my $vars = $this->getVars($member) || {};
   return $vars->{hidelastseen} ? 0 : 1;
@@ -1075,13 +1059,6 @@ sub is_admin_managed_usergroup
 {
 	my ($this, $title) = @_;
 	return $ADMIN_MANAGED_USERGROUPS{ lc( $title // '' ) } ? 1 : 0;
-}
-
-sub isChanop
-{
-	my ($this, $user, $nogods) = @_;
-	return 0 if $this->isGuest($user);
-	return $this->{db}->isApproved($user, $this->{db}->getNode('chanops','usergroup'),$nogods);
 }
 
 # Flush public chatter (the "clear the catbox" chanop/admin action). $user is a
@@ -1100,7 +1077,7 @@ sub flushChatter
 	if($scope eq 'all')
 	{
 		return { success => 0, forbidden => 1, error => 'Administrator access required' }
-			unless $this->isAdmin($user);
+			unless $this->_user($user)->is_admin;
 		my $deleted = $this->{db}->sqlDelete('message', 'for_user=0');
 		$this->securityLog(SECLOG_CATBOX_FLUSH, $user, 'All public chat flushed.');
 		return { success => 1, deleted => int($deleted), scope => 'all' };
@@ -1108,7 +1085,7 @@ sub flushChatter
 
 	# room scope -- chanops (and gods, since isChanop includes them) only
 	return { success => 0, forbidden => 1, error => 'Chanop access required' }
-		unless $this->isChanop($user);
+		unless $this->_user($user)->is_chanop;
 
 	my $room = int($user->{in_room});
 	my $room_node = $room ? $this->{db}->getNodeById($room) : undef;
@@ -1212,7 +1189,7 @@ sub userCanCloak
 {
   my ($this, $user) = @_;
   $this->{db}->getRef($user);
-  return ($this->getLevel($user) >= 10 or $this->isEditor($user) or $this->{db}->getNodeParam($user, "cancloak")) || "0";
+  return ($this->getLevel($user) >= 10 or $this->_user($user)->is_editor or $this->{db}->getNodeParam($user, "cancloak")) || "0";
 }
 
 sub setParameter
@@ -1831,17 +1808,6 @@ sub messageCleanWhitespace
 	return $message;
 }
 
-sub inUsergroup
-{
-	my ($this, $user, $usergroup, $nogods) = @_;
-	if(ref $usergroup eq "")
-	{
-		$usergroup = $this->{db}->getNode($usergroup, "usergroup");
-	}
-  return 0 unless $usergroup;
-	return $this->{db}->isApproved($user,$usergroup,$nogods);
-}
-
 sub userIgnoresMessagesFrom
 {
 	my ($this, $user, $nodefrom) = @_;
@@ -1993,12 +1959,12 @@ sub canSeeDraft
 	my $STATUS = $this->{db}->getNodeById($$draft{publication_status});
 	return 0 if !$STATUS || $$STATUS{type}{title} ne 'publication_status';
 
+	my $isEditor = $this->_user($user)->is_editor;
+
 	# editors may read nuked and removed drafts (2014); editing them is still only for collaborators
 	return 1 if ($STATUS->{title} eq "nuked" or $STATUS->{title} eq "removed") && $disposition ne "edit"
-		&& ($this->isAdmin($user) || $this->isEditor($user));
+		&& $isEditor;
 
-
-	my $isEditor = $this->isEditor($user);
 
 	my %equivalents = (
 		nuked => 'private',
@@ -3778,11 +3744,12 @@ sub screen_notelet {
   $maxLen = 500  if $maxLen < 500;
 
   # power has its privileges
-  if ($this->isAdmin($user)) {
+  my $who = $this->_user($user);
+  if ($who->is_admin) {
     $maxLen = 32768;
-  } elsif ($this->isEditor($user)) {
+  } elsif ($who->is_editor) {
     $maxLen += 100;
-  } elsif ($this->isDeveloper($user)) {
+  } elsif ($who->has_role('developer')) {
     $maxLen = 16384;   # 16k ought to be enough for everyone --[Swap]
   }
 
@@ -4011,7 +3978,7 @@ sub publishas_accounts {
   # user must be approved in. The bot entries are only present for editors.
   my %accounts = (everyone => 1, Virgil => 'e2docs');
   @accounts{ ('Webster 1913', 'EDB', 'Klaproth', 'Cool Man Eddie') } = (1) x 4
-    if $this->isEditor($user);
+    if $this->_user($user)->is_editor;
 
   my @out;
   for my $name (sort { $a eq 'everyone' ? -1 : $b eq 'everyone' ? 1 : lc($a) cmp lc($b) }
@@ -4019,7 +3986,7 @@ sub publishas_accounts {
     my $ok = ($accounts{$name} eq '1');
     unless ($ok) {
       my $grp = $db->getNode($accounts{$name}, 'usergroup');
-      $ok = $grp && $db->isApproved($user, $grp);
+      $ok = $this->_user($user)->has_role($grp);
     }
     next unless $ok;
     my $acct = $db->getNode($name, 'user') or next;
@@ -4116,7 +4083,7 @@ sub unpublish_writeup {
 
   $db->getRef($wu);
   return unless $wu and $wu->{type}{title} eq 'writeup';
-  return unless $user->{node_id} == $wu->{author_user} or $this->isEditor($user);
+  return unless $user->{node_id} == $wu->{author_user} or $this->_user($user)->is_editor;
 
   my $id = $wu->{node_id};
   my ($title, $noexp) = ($wu->{title}, 0);
@@ -4947,7 +4914,7 @@ sub handleFireballCommand
 
   # Level 15 (admins skip the level, not the egg)
   my $minLvl = 15;
-  unless ($this->getLevel($user) >= $minLvl || $this->isAdmin($user)) {
+  unless ($this->getLevel($user) >= $minLvl || $this->_user($user)->is_admin) {
     return { success => 0, error => "You must be level $minLvl or higher to use /fireball" };
   }
 
@@ -5038,7 +5005,7 @@ sub sanctify_user
 
   return { success => 0, error => 'You have opted out of the GP system.' } if $vars->{GPoptout};
   return { success => 0, error => "You must be at least Level $min_level to sanctify users." }
-    if $this->getLevel($giver) < $min_level && !$this->isEditor($giver);
+    if $this->getLevel($giver) < $min_level && !$this->_user($giver)->is_editor;
   return { success => 0, error => "You need at least $amount GP to sanctify a user." }
     if ($giver->{GP} || 0) < $amount;
 
@@ -5046,7 +5013,7 @@ sub sanctify_user
   return { success => 0, error => 'User not found.' }
     unless $recipient && $recipient->{type}{title} eq 'user' && !$this->isGuest($recipient);
   return { success => 0, error => 'You cannot sanctify yourself.' }
-    if $recipient->{node_id} == $giver->{node_id} && !$this->isAdmin($giver);
+    if $recipient->{node_id} == $giver->{node_id} && !$this->_user($giver)->is_admin;
   return { success => 0, error => "$recipient->{title} has opted out of the GP system." }
     if ($this->getVars($recipient) || {})->{GPoptout};
 
@@ -5120,10 +5087,7 @@ sub handleBorgCommand
   my ($this, $user, $message, $vars) = @_;
 
   # Only chanops and admins can borg
-  my $is_chanop = $this->isChanop($user, "nogods");
-  my $is_admin = $this->isAdmin($user);
-
-  unless ($is_chanop || $is_admin) {
+  unless ($this->_user($user)->has_role('chanop')) {
     return { success => 0, error => "You must be a chanop or administrator to use /borg" };
   }
 
@@ -5247,7 +5211,7 @@ sub handleDragCommand
 {
   my ($this, $user, $target_name, $vars) = @_;
 
-  unless ($this->isChanop($user, "nogods") || $this->isAdmin($user)) {
+  unless ($this->_user($user)->has_role('chanop')) {
     return { success => 0, error => "You must be a chanop or administrator to use /drag" };
   }
 
@@ -5292,7 +5256,7 @@ sub handleFakeborgCommand
 {
   my ($this, $user, $target, $vars) = @_;
 
-  unless ($this->isChanop($user, "nogods") || $this->isAdmin($user)) {
+  unless ($this->_user($user)->has_role('chanop')) {
     return { success => 0, error => "You must be a chanop or administrator to use /fakeborg" };
   }
   $target =~ s/^\s+|\s+$//g;
@@ -5323,7 +5287,7 @@ sub handleTopicCommand
 {
   my ($this, $user, $topic, $vars) = @_;
 
-  unless ($this->isChanop($user, "nogods") || $this->isAdmin($user)) {
+  unless ($this->_user($user)->has_role('chanop')) {
     return { success => 0, error => "You must be a chanop or administrator to use /topic" };
   }
 
@@ -5356,7 +5320,7 @@ sub handleSayasCommand
 {
   my ($this, $user, $as_name, $text, $vars) = @_;
 
-  unless ($this->isAdmin($user)) {
+  unless ($this->_user($user)->is_admin) {
     return { success => 0, error => "You must be an administrator to use /sayas" };
   }
 
@@ -5523,7 +5487,7 @@ sub handleMacroCommand
   my ($this, $user, $args, $vars) = @_;
 
   # Macros are editor-only
-  unless ($this->isEditor($user)) {
+  unless ($this->_user($user)->is_editor) {
     return { success => 0, error => "Sorry, you aren't allowed to use macros yet." };
   }
 
@@ -5872,7 +5836,7 @@ sub sendUsergroupMessage
   # group. The legacy htmlcode path gated this on the *acting* user, who was
   # always a member in those call paths, so this preserves that behavior without
   # threading the acting user through the system-message callers.
-  unless ($options->{bypass_membership} || $this->inUsergroup($author, $usergroup)) {
+  unless ($options->{bypass_membership} || $this->_user($author)->has_role($usergroup)) {
     return {success => 0, error => "You are not a member of $usergroup->{title}"};
   }
 
@@ -7149,7 +7113,7 @@ sub filtered_newwriteups
 {
   my ($this, $USER, $limit) = @_;
 
-  my $iseditor = $this->isEditor($USER);
+  my $iseditor = $this->_user($USER)->is_editor;
   return $this->_newwriteups_for($USER, $limit || 40,
     sub { my ($wu) = @_; return $iseditor || (!$wu->{notnew} && !$wu->{is_junk}) });
 }
@@ -7160,7 +7124,7 @@ sub filtered_newlogs
 {
   my ($this, $USER, $limit) = @_;
 
-  my $iseditor = $this->isEditor($USER);
+  my $iseditor = $this->_user($USER)->is_editor;
   return $this->_newwriteups_for($USER, $limit || 20,
     sub { my ($wu) = @_; return $wu->{is_log} && ($iseditor || !$wu->{is_junk}) });
 }
@@ -7241,7 +7205,7 @@ sub buildUsergroupWriteupsData
 {
   my ($this, $USER, $VARS, $override_title) = @_;
 
-  my $isEd = $this->isEditor($USER);
+  my $isEd = $this->_user($USER)->is_editor;
 
   # Get user's available weblog groups first
   my $can_weblog = $VARS->{can_weblog} || '';
@@ -7333,8 +7297,9 @@ sub buildOtherUsersData
   my ($this, $USER) = @_;
 
   my $current_room_id = $USER->{in_room} || 0;
-  my $user_is_editor = $this->isEditor($USER);
-  my $user_is_chanop = $this->isChanop($USER);
+  my $viewer = $this->_user($USER);
+  my $user_is_editor = $viewer->is_editor;
+  my $user_is_chanop = $viewer->is_chanop;
   my $uservars = $this->getVars($USER);
   my $infravision = $uservars->{infravision} || 0;
 
@@ -7360,7 +7325,7 @@ sub buildOtherUsersData
                 'Butterfinger McFlurry');
 
   # Get ignore list for current user
-  my $user_is_admin = $this->isAdmin($USER);
+  my $user_is_admin = $viewer->is_admin;
   my %ignoring = ();
   my $ignore_csr = $this->{db}->sqlSelectMany(
     'ignore_node',
@@ -7490,14 +7455,14 @@ sub buildOtherUsersData
 
     # Staff indicators (only if user is not hiding their own symbols)
     my $hideSymbols = $this->getParameter($user, 'hide_chatterbox_staff_symbol');
-    if($this->isAdmin($user) && !$hideSymbols) {
+    my $person = $this->_user($user);
+    if($person->is_admin && !$hideSymbols) {
       push @flags, { type => 'god' };
     }
-    if($this->isEditor($user, 'nogods') && !$this->isAdmin($user) && !$hideSymbols) {
+    if($person->in_group('Content Editors') && !$person->is_admin && !$hideSymbols) {
       push @flags, { type => 'editor' };
     }
-    my $thisChanop = $this->isChanop($user, 'nogods');
-    if($thisChanop) {
+    if($person->in_group('chanops')) {
       push @flags, { type => 'chanop' };
     }
 
@@ -7593,7 +7558,6 @@ sub buildOtherUsersData
   my $currentRoom = $room_node ? $room_node->{title} : '';
 
   # Get available rooms for dropdown
-  my $viewer = $this->get_blessed_node($USER);
   my @available_rooms = ();
 
   # First, get system rooms from 'e2 rooms' nodegroup
@@ -7660,10 +7624,9 @@ sub buildOtherUsersData
   }
 
   # Check room creation permissions
-  my $is_chanop = $this->isChanop($USER);
   my $user_level = $this->getLevel($USER);
   my $required_level = $Everything::CONF->create_room_level || 0;
-  my $can_create_room = ($user_level >= $required_level || $this->isAdmin($USER) || $is_chanop) ? 1 : 0;
+  my $can_create_room = ($user_level >= $required_level || $user_is_admin || $user_is_chanop) ? 1 : 0;
   my $create_room_suspended = $this->isSuspended($USER, 'room') ? 1 : 0;
 
   # Count users in current room only
@@ -7736,7 +7699,7 @@ sub buildNodeInfoStructure
   }
 
   # Convert USER hashref to blessed object for use throughout this function
-  my $user_node = $this->node_by_id($USER->{node_id});
+  my $user_node = $this->_user($USER);
 
   my $e2 = {};
   $e2->{node_id} = $$NODE{node_id};
@@ -7779,7 +7742,7 @@ sub buildNodeInfoStructure
 
   # User identity object. Assembly moved to Everything::PageState::_build_user (#4367,
   # #4257 Phase 2b). Always present; logged-in users also get gp/xp/level/votes/cools/etc.
-  $e2->{user} = Everything::PageState->_build_user($this, $USER, $VARS);
+  $e2->{user} = Everything::PageState->_build_user($this, $user_node, $VARS);
 
   # Borg lifecycle: `borged` is the unix timestamp of the borging; a borg lasts
   # 300 + 60*(2*numborged) seconds. Expire it here, once, so chat re-enables and
@@ -7952,10 +7915,10 @@ sub buildNodeInfoStructure
   # Master Control nodelet - editor/admin tooling. Assembly moved to
   # Everything::PageState::_build_masterControl (#4367, #4257 Phase 2b). The currentUserId key
   # (set for editors) stays here -- it's a separate key. Gate stays here.
-  if($this->isEditor($USER) || $this->isAdmin($USER))
+  if($user_node->is_editor)
   {
-    $e2->{masterControl} = Everything::PageState->_build_masterControl($this, $NODE, $VARS, $query, $USER);
-    $e2->{currentUserId} = $USER->{node_id} if $this->isEditor($USER);
+    $e2->{masterControl} = Everything::PageState->_build_masterControl($this, $NODE, $VARS, $query, $user_node);
+    $e2->{currentUserId} = $USER->{node_id};
   }
 
   # Random Nodes - datastash passthrough via the shared _build_stash builder (#4257 2b)
@@ -7966,7 +7929,7 @@ sub buildNodeInfoStructure
 
   # Neglected Drafts - datastash passthrough via the shared _build_stash builder (#4257 2b).
   # Drafts up for review are an editor queue (as with For Review below).
-  if($nodelets =~ /2051342/ && $this->isEditor($USER))
+  if($nodelets =~ /2051342/ && $user_node->is_editor)
   {
     $e2->{neglectedDrafts} = Everything::PageState->_build_stash($this->{db}, "neglecteddrafts");
   }
@@ -8026,7 +7989,7 @@ sub buildNodeInfoStructure
     my $linktype_id = $category_linktype->{node_id};
     my $guest_user_id = $this->{conf}->guest_user;
     my $uid = $this->isGuest($USER) ? 0 : $USER->{node_id};
-    my $is_editor = $this->isEditor($USER) ? 1 : 0;
+    my $is_editor = $user_node->is_editor;
 
     # Get usergroups the user is in (for permission checking)
     my @user_group_ids = ($uid);
@@ -8787,10 +8750,9 @@ sub _canseeNotification
   my $notification = $this->{db}->getNodeById($notification_id);
   return 0 unless $notification;
 
-  my $uid = $$USER{node_id} || $$USER{user_id};
-  my $isCE = $this->isEditor($USER);
-  my $isCoder = $this->inUsergroup($uid, "edev", "nogods") || $this->inUsergroup($uid, 'e2coders', "nogods");
-  my $isChanop = $this->isChanop($uid, "nogods");
+  my $viewer = $this->_user($USER);
+  my $isCE = $viewer->is_editor;
+  my $isChanop = $viewer->in_group('chanops');
 
   return 0 if (!$isCE && ($$notification{description} =~ /node note/));
   return 0 if (!$isCE && ($$notification{description} =~ /new user/));
@@ -8948,7 +8910,7 @@ sub buildForReviewData
   my ($this, $USER) = @_;
 
   # Only show to editors
-  my $isEditor = $this->isEditor($USER);
+  my $isEditor = $this->_user($USER)->is_editor;
   return { isEditor => 0 } unless $isEditor;
 
   # Get drafts from DataStash (already JSON-safe)

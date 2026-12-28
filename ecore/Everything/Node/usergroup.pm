@@ -39,8 +39,8 @@ sub deliver_message
   # as an embedded/nested usergroup from a parent group, and the parent already
   # verified membership
   unless ($messagedata->{for_usergroup}) {
-    my $sender_hash = ref($messagedata->{from}) ? $messagedata->{from}->NODEDATA : $messagedata->{from};
-    unless ($self->APP->inUsergroup($sender_hash, $self->NODEDATA)) {
+    my $sender = ref($messagedata->{from}) ? $messagedata->{from} : $self->APP->node_by_id($messagedata->{from});
+    unless ($sender && $sender->has_role($self)) {
       return {"errors" => 1, "errortext" => ["You are not a member of ".$self->title]};
     }
   }

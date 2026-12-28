@@ -58,7 +58,7 @@ sub create_debate {
     }
 
     # Check if user is a member of the usergroup (or admin)
-    unless ($user->is_admin || $self->APP->inUsergroup($user->NODEDATA, $usergroup)) {
+    unless ($user->has_role($usergroup)) {
         return [$self->HTTP_OK, {success => 0, error => 'You must be a member of this usergroup'}];
     }
 

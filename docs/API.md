@@ -2971,7 +2971,7 @@ curl -X POST https://everything2.com/api/poll/delete_vote \
 
 **Implementation Notes:**
 
-- Requires admin permissions via `isAdmin()` check
+- Requires admin permissions (`is_admin`)
 - Automatically recalculates vote counts after deletion
 - Uses `updateNode()` to properly invalidate cache
 - Can delete a single user's vote or all votes for a poll
@@ -4005,7 +4005,7 @@ curl -X POST https://everything2.com/api/nodevars/123456/bulk \
 
 **Implementation Notes:**
 
-- All endpoints require admin permissions (checked via `isAdmin()`)
+- All endpoints require admin permissions (`is_admin`)
 - Key validation allows letters, digits, underscores and hyphens (a hyphen can't be the first character)
 - Uses `Everything::getVars()` and `Everything::setVars()` for persistence
 - Bulk operations validate each key individually; invalid keys are skipped and reported in errors

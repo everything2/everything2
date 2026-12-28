@@ -23,9 +23,7 @@ sub can_access
   $restricted_id = $GODS if $restricted_id == 1;
 
   my $group = $self->DB->getNodeById($restricted_id);
-  return 0 unless $group;
-
-  return $self->APP->inUsergroup($user->NODEDATA, $group) ? 1 : 0;
+  return $user->has_role($group);
 }
 
 sub can_read_node

@@ -90,7 +90,7 @@ SKIP: {
     skip "Chanops group not available", 30 unless $can_test_chanop;
 
     # Add admin to chanops for testing
-    my $was_chanop = $APP->isChanop($admin_user);
+    my $was_chanop = $APP->get_blessed_node($admin_user)->is_chanop;
     unless ($was_chanop) {
         $DB->sqlInsert('nodegroup', {
             nodegroup_id => $chanops_group->{node_id},

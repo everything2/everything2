@@ -229,7 +229,7 @@ subtest 'Non-god editor can send to nested e2gods members' => sub {
   ok($e2gods, 'Got e2gods usergroup');
 
   # Verify genericeditor is NOT in e2gods (the nested group)
-  my $in_e2gods = $APP->inUsergroup($genericeditor, $e2gods);
+  my $in_e2gods = $APP->get_blessed_node($genericeditor)->in_group($e2gods);
   ok(!$in_e2gods, 'genericeditor is NOT a member of e2gods');
 
   # Clear previous messages

@@ -47,7 +47,7 @@ my $other   = $DB->getNode('e2e_editor', 'user');
 my $writer  = TestSeed::make_user($DB, $APP, label => 'ec-w');
 my $quiet   = TestSeed::make_user($DB, $APP, label => 'ec-q');
 my $member  = TestSeed::make_user($DB, $APP, label => 'ec-m');
-ok($APP->isEditor($cooler) && $APP->isEditor($other) && !$APP->isEditor($member), 'two editors and a member');
+ok($APP->get_blessed_node($cooler)->is_editor && $APP->get_blessed_node($other)->is_editor && !$APP->get_blessed_node($member)->is_editor, 'two editors and a member');
 {
     my $vars = $APP->getVars($quiet);
     $vars->{no_coolnotification} = 1;

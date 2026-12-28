@@ -39,7 +39,7 @@ END {
         TestSeed::cleanup($DB);
     }
 }
-ok( $APP->isEditor( $DB->getNodeById( $editor->{node_id}, 'force' ) ), 'the editor is in Content Editors' );
+ok( $APP->get_blessed_node($DB->getNodeById( $editor->{node_id}, 'force' ))->is_editor, 'the editor is in Content Editors' );
 
 my $nodelets = join ',', 262, Everything::Constants::NODELET_NEGLECTEDDRAFTS;
 Everything::setVars( $_, { nodelets => $nodelets } ) for $member, $editor;

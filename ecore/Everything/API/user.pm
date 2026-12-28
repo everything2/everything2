@@ -566,7 +566,7 @@ sub upload_image {
   unless ($is_admin_action) {
     my $can_have_image = 0;
     my $users_with_image = $DB->getNode('users with image', 'nodegroup');
-    if ($users_with_image && Everything::isApproved($nodedata, $users_with_image)) {
+    if ($target_user->has_role($users_with_image)) {
       $can_have_image = 1;
     } elsif ($target_user->level >= 1) {
       $can_have_image = 1;

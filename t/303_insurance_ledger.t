@@ -55,7 +55,7 @@ my $insured = $DB->getNode('insured', 'publication_status');
 plan skip_all => 'missing seed nodes' unless $editor && $insurer && $thing && $private && $removed && $insured;
 
 my $writer = TestSeed::make_user($DB, $APP, label => 'ledger-w', password => 'blah');
-ok($APP->isEditor($editor) && $APP->isEditor($insurer) && !$APP->isEditor($writer), 'two editors and a member');
+ok($APP->get_blessed_node($editor)->is_editor && $APP->get_blessed_node($insurer)->is_editor && !$APP->get_blessed_node($writer)->is_editor, 'two editors and a member');
 
 my $stamp = "Ledger $$ " . time();
 my $max_seclog = int($DB->sqlSelect('MAX(seclog_id)', 'seclog') || 0);

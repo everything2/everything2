@@ -35,14 +35,14 @@ SKIP: {
     my $root = $DB->getNode('root', 'user');
     my $ug   = $DB->getNode('edev', 'usergroup');
     skip 'root/edev not present or not archive-enabled', 8
-        unless ($root && $ug && Everything::isApproved($root, $ug)
+        unless ($root && $ug && $DB->isApproved($root, $ug)
             && $APP->getParameter($ug, 'allow_message_archive'));
 
     my $rootid = $root->{node_id};
     my $ugID   = $ug->{node_id};
 
     my $admin = sub {
-        MockRequest->new(is_guest_flag => 0, node_id => $rootid, nodedata => $root, postdata => $_[0]);
+        MockRequest->new(user => $APP->get_blessed_node($root), postdata => $_[0]);
     };
 
     # capture + later restore root's reset-time pref (the copy persists it)

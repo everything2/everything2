@@ -150,13 +150,13 @@ my $leave_request = MockRequest->new(
   is_admin_flag => 0
 );
 
-ok($APP->inUsergroup($nm1->{node_id}, $DB->getNodeById($usergroup_id)), "normaluser1 is a member before leaving");
+ok($APP->node_by_id($nm1->{node_id})->in_group($DB->getNodeById($usergroup_id)), "normaluser1 is a member before leaving");
 
 $result = $api->leave($leave_request, $usergroup_id);
 is($result->[0], 200, "Return code on leave is 200");
 ok($result->[1]{success}, "Leave returned success");
 like($result->[1]{message}, qr/You have left/, "Leave message is correct");
-ok(!$APP->inUsergroup($nm1->{node_id}, $DB->getNodeById($usergroup_id)), "normaluser1 is no longer a member");
+ok(!$APP->node_by_id($nm1->{node_id})->in_group($DB->getNodeById($usergroup_id)), "normaluser1 is no longer a member");
 
 #############################################################################
 # Test 6: Leave Usergroup - Cannot leave if not a member
@@ -987,7 +987,7 @@ like($result->[1]{error}, qr/cannot remove.*owner/i, "Error indicates cannot rem
 
 # Verify owner is still in group
 $transfer_group = $DB->getNodeById($transfer_group_id, 'force');
-my $owner_in_group = $APP->inUsergroup($nm1->{node_id}, $transfer_group);
+my $owner_in_group = $APP->node_by_id($nm1->{node_id})->in_group($transfer_group);
 ok($owner_in_group, "Owner still in group after removal attempt");
 
 #############################################################################

@@ -291,14 +291,23 @@ One type per branch, with nothing changing for members. How the first one, rooms
 
 **The shortcuts `use Everything` exports.** `Everything.pm` used to export about 45 functions that only passed
 their arguments to `$DB` or `$APP`. What's left (#5061) is `getNode`, `getNodeById`, `getId`, `getType`,
-`getVars`, `setVars` and `printLog`, plus `isApproved` and `printErr` by their full names. New code calls
+`getVars`, `setVars` and `printLog`, plus `printErr` by its full name. New code calls
 `$DB`/`$APP` or, better, the node object; the callers change as each file is next opened, and a shortcut goes
 with its last one.
 
-**Who the user is.** APIs, controllers and pages ask the object (#5063): `$user->is_admin`, `is_editor`,
-`is_guest`, `is_chanop`, `level`. `$APP->isAdmin($row)` and the like are for code that only has a row or an id.
-Two pairs don't mean the same: `$user->is_developer` and `is_clientdev` leave out admins who aren't in the
-group, while `$APP->isDeveloper($row)` and `isClientDeveloper($row)` count them unless told `'nogods'`.
+**Who the user is.** Everything asks the object (#5063, #5065). `$APP->isAdmin`, `isEditor`, `isChanop`,
+`isDeveloper`, `isClientDeveloper` and `inUsergroup` are gone, with their `'nogods'` argument, which was two
+questions in one function:
+
+- `$user->has_role('chanop')`: may they act as one? Admins have every role; the guest account has none. It takes
+  `admin`, `editor`, `chanop`, `developer`, `clientdev`, `sheriff` or `publisher` (any other name is an
+  error), or a group's node or row, for whatever that group's members may do.
+- `$user->in_group('chanops')`: are they a member? Being an admin doesn't count. For badges and lists of who is what.
+
+`is_admin`, `is_editor` and `is_chanop` are short for `has_role`; `is_developer` and `is_clientdev` for `in_group`.
+What's still in `Application.pm` gets a row, so it asks through `$this->_user($row)`, which goes when the last of
+those methods moves. `$APP->isGuest` is still there and is next. Under it all are `NodeBase`'s `isGod` and
+`isApproved`, which the storage layer needs for who may read and write a node.
 
 ### Node deletion: the same split
 

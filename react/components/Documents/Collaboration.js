@@ -8,7 +8,7 @@ import ConfirmActionModal from '../ConfirmActionModal'
  * Collaboration - Display page for collaboration nodes
  *
  * Collaborations are private group documents with:
- * - Access control (admins, CEs, crtleads, and approved users/groups)
+ * - Access control (admins, CEs, and approved users/groups)
  * - Edit locking (15-minute auto-expire)
  * - Public/private toggle
  * Styles are in CSS classes (collab__*)
@@ -86,7 +86,7 @@ const Collaboration = ({ data }) => {
           <h3>Permission Denied</h3>
           <p>You do not have access to view this collaboration.</p>
           <p className="collab__permission-denied-help">
-            Only administrators, content editors, crtleads members, and approved users can view this document.
+            Only administrators, content editors, and approved users can view this document.
           </p>
         </div>
       </div>

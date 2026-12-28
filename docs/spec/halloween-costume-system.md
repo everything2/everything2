@@ -60,7 +60,7 @@ The Universal Message JSON Ticker shows real names.
 
 ### Costume Remover (`/title/Costume Remover`)
 
-Editors can remove abusive costumes from users. The node is an `oppressor_superdoc` (editor-gated by type, #4874), the API re-checks `isEditor`, and The Costume Shop links editors and admins to it:
+Editors can remove abusive costumes from users. The node is an `oppressor_superdoc` (editor-gated by type, #4874), the API re-checks `is_editor`, and The Costume Shop links editors and admins to it:
 - Sends an automatic Klaproth message warning the user
 - (No moderation log entry is written — earlier docs claimed one; `remove_costume` does not log)
 

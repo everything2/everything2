@@ -83,7 +83,7 @@ sub display {
     }
 
     # Check if current user is in the group
-    my $is_in_group = $self->APP->inUsergroup( $user_id, $node->NODEDATA );
+    my $is_in_group = $user->has_role($node);
 
     # Get usergroup discussions link node ID (hardcoded in delegation)
     my $discussions_node_id = 1977025;
@@ -137,7 +137,7 @@ sub display {
             # Build flags string
             my $flags = '';
             if ($show_admin_flag) {
-                if (   $self->APP->isAdmin($member_id)
+                if (   $member->is_admin
                     && !$self->APP->getParameter( $member_id, "hide_chatterbox_staff_symbol" ) )
                 {
                     $flags .= '@';
@@ -145,15 +145,15 @@ sub display {
             }
 
             if ($show_ce_flag) {
-                if (   $self->APP->isEditor( $member_id, "nogods" )
-                    && !$self->APP->isAdmin($member_id)
+                if (   $member->in_group('Content Editors')
+                    && !$member->is_admin
                     && !$self->APP->getParameter( $member_id, "hide_chatterbox_staff_symbol" ) )
                 {
                     $flags .= '$';
                 }
             }
 
-            if ( $show_admin_flag && $self->APP->isChanop( $member_id, "nogods" ) ) {
+            if ( $show_admin_flag && $member->in_group('chanops') ) {
                 $flags .= '+';
             }
 
@@ -208,10 +208,7 @@ sub display {
 
     # Determine weblog posting permissions
     # User can post if they're approved (admin, or member of the group)
-    my $can_post_weblog = 0;
-    unless ($user->is_guest) {
-        $can_post_weblog = Everything::isApproved($user->NODEDATA, $node->NODEDATA) ? 1 : 0;
-    }
+    my $can_post_weblog = $user->has_role($node);
 
     # Determine if user can edit group members (admin or owner)
     my $can_edit_members = 0;

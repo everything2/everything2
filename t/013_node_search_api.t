@@ -39,11 +39,7 @@ my $root_user = $DB->getNode("root", "user");
 ok($root_user, "Got root user for tests");
 
 my $missing_q_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => {}
 );
 
@@ -57,11 +53,7 @@ like($result->[1]{error}, qr/required/i, "Error mentions required");
 #############################################################################
 
 my $empty_q_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => '' }
 );
 
@@ -74,11 +66,7 @@ is($result->[1]{success}, 0, "Empty search term has success=0");
 #############################################################################
 
 my $invalid_scope_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root', scope => 'invalid_scope' }
 );
 
@@ -92,11 +80,7 @@ like($result->[1]{error}, qr/invalid scope/i, "Error mentions invalid scope");
 #############################################################################
 
 my $search_users_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root', scope => 'users' }
 );
 
@@ -120,11 +104,7 @@ my $gods_group = $DB->getNode("gods", "usergroup");
 ok($gods_group, "gods usergroup exists for testing");
 
 my $search_groups_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'god', scope => 'usergroups' }
 );
 
@@ -146,11 +126,7 @@ is(scalar(@user_results), 0, "No users in usergroups scope results");
 #############################################################################
 
 my $search_both_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'e', scope => 'users_and_groups' }
 );
 
@@ -167,11 +143,7 @@ ok(ref($result->[1]{results}) eq 'ARRAY', "Results is an array");
 #############################################################################
 
 my $group_addable_no_id_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root', scope => 'group_addable' }
 );
 
@@ -185,11 +157,7 @@ like($result->[1]{error}, qr/group_id.*required/i, "Error mentions group_id requ
 #############################################################################
 
 my $group_addable_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root', scope => 'group_addable', group_id => $gods_group->{node_id} }
 );
 
@@ -217,11 +185,7 @@ SKIP: {
     skip "root is unexpectedly in edev - test invalid", 4 if $edev_members{$root_user->{node_id}};
 
     my $edev_addable_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => 'roo', scope => 'group_addable', group_id => $edev_group->{node_id} }
     );
 
@@ -240,11 +204,7 @@ SKIP: {
 #############################################################################
 
 my $default_scope_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root' }  # No scope specified
 );
 
@@ -258,11 +218,7 @@ is($result->[1]{scope}, 'users', "Default scope is 'users'");
 #############################################################################
 
 my $limit_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'e', scope => 'users', limit => '3' }
 );
 
@@ -276,11 +232,7 @@ ok($result->[1]{count} <= 3, "Results limited to 3 or fewer");
 #############################################################################
 
 my $whitespace_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => '  root  ', scope => 'users' }
 );
 
@@ -297,11 +249,7 @@ ok(scalar(@trimmed_results) > 0, "Found root with whitespace-padded search");
 #############################################################################
 
 my $case_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'ROOT', scope => 'users' }
 );
 
@@ -323,11 +271,7 @@ if (scalar(@case_results) > 0) {
 #############################################################################
 
 my $no_results_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'xyznonexistent_' . time(), scope => 'users' }
 );
 
@@ -342,11 +286,7 @@ is(scalar(@{$result->[1]{results}}), 0, "Results array is empty");
 #############################################################################
 
 my $structure_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root', scope => 'users' }
 );
 
@@ -370,11 +310,7 @@ if ($result->[1]{count} > 0) {
 
 # Test with % character in search term - should be escaped and not match wildcard
 my $percent_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => '%root', scope => 'users' }
 );
 
@@ -392,11 +328,7 @@ is(scalar(@percent_results), 0, "% is escaped - does not act as wildcard");
 
 # Test with _ character in search term - should be escaped and not match single char
 my $underscore_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'r_ot', scope => 'users' }
 );
 
@@ -413,11 +345,7 @@ is(scalar(@underscore_results), 0, "_ is escaped - does not act as single-char w
 #############################################################################
 
 my $backslash_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root\\', scope => 'users' }
 );
 
@@ -431,11 +359,7 @@ is($result->[1]{success}, 1, "Search with backslash was successful");
 #############################################################################
 
 my $quote_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => "root'; DROP TABLE node; --", scope => 'users' }
 );
 
@@ -449,11 +373,7 @@ is($result->[1]{success}, 1, "Search with SQL injection was handled safely");
 #############################################################################
 
 my $msg_recipients_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root', scope => 'message_recipients' }
 );
 
@@ -468,11 +388,7 @@ ok(ref($result->[1]{results}) eq 'ARRAY', "Results is an array");
 #############################################################################
 
 my $msg_groups_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'god', scope => 'message_recipients' }
 );
 
@@ -512,11 +428,7 @@ SKIP: {
     my $forward_title = $forward_user->{title};
     # Search for this user by exact prefix
     my $forward_search_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => $forward_title, scope => 'message_recipients' }
     );
 
@@ -545,11 +457,7 @@ SKIP: {
 
     # Search for the forwarding user by its title - should get target with alias
     my $alias_search_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => $forward_title, scope => 'message_recipients' }
     );
 
@@ -595,11 +503,7 @@ SKIP: {
     my $search_prefix = substr($test_e2node->{title}, 0, 3);
 
     my $e2nodes_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => $search_prefix, scope => 'e2nodes' }
     );
 
@@ -626,11 +530,7 @@ SKIP: {
     skip "e2node nodetype not found", 4 unless $e2node_type;
 
     my $e2nodes_structure_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => 'a', scope => 'e2nodes', limit => '5' }
     );
 
@@ -656,11 +556,7 @@ SKIP: {
 
     # Search for 'root' which exists as a user but should NOT appear in e2nodes results
     my $e2nodes_no_users_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => 'root', scope => 'e2nodes' }
     );
 
@@ -680,11 +576,7 @@ SKIP: {
     skip "e2node nodetype not found", 2 unless $e2node_type;
 
     my $e2nodes_limit_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => 'a', scope => 'e2nodes', limit => '2' }
     );
 
@@ -701,11 +593,7 @@ SKIP: {
     skip "e2node nodetype not found", 2 unless $e2node_type;
 
     my $e2nodes_injection_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => "test'; DROP TABLE node; --", scope => 'e2nodes' }
     );
 
@@ -736,11 +624,7 @@ SKIP: {
     skip "No users with writeups found for author filter test", 4 unless $test_author;
 
     my $e2nodes_author_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => 'a', scope => 'e2nodes', author => $test_author->{title} }
     );
 
@@ -759,11 +643,7 @@ SKIP: {
     skip "e2node nodetype not found", 3 unless $e2node_type;
 
     my $e2nodes_nonexistent_author_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => 'test', scope => 'e2nodes', author => 'nonexistent_user_xyz_12345' }
     );
 
@@ -799,11 +679,7 @@ SKIP: {
     my $search_prefix = substr($writeup_data->{e2node_title}, 0, 3);
 
     my $e2nodes_verify_request = MockRequest->new(
-        node_id => $root_user->{node_id},
-        title => $root_user->{title},
-        nodedata => $root_user,
-        is_guest_flag => 0,
-        is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => $search_prefix, scope => 'e2nodes', author => $writeup_data->{author_name} }
     );
 
@@ -821,11 +697,7 @@ SKIP: {
 #############################################################################
 
 my $nodegroup_addable_no_id_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root', scope => 'nodegroup_addable' }
 );
 
@@ -840,11 +712,7 @@ like($result->[1]{error}, qr/group_id.*required/i, "Error mentions group_id requ
 
 # Use gods group for testing - search for 'room' which are system nodes not in gods
 my $nodegroup_addable_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'room', scope => 'nodegroup_addable', group_id => $gods_group->{node_id} }
 );
 
@@ -876,11 +744,7 @@ if ($result->[1]{count} > 0) {
 
 # root is in gods, so it should NOT appear in results when searching gods group for 'root' exactly
 my $nodegroup_addable_root_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root', scope => 'nodegroup_addable', group_id => $gods_group->{node_id} }
 );
 
@@ -894,11 +758,7 @@ is(scalar(@root_user_in_results), 0, "root user is excluded from nodegroup_addab
 #############################################################################
 
 my $all_nodes_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => 'root', scope => 'all_nodes' }
 );
 
@@ -931,11 +791,7 @@ if ($result->[1]{count} > 0) {
 #############################################################################
 
 my $nodegroup_addable_injection_request = MockRequest->new(
-    node_id => $root_user->{node_id},
-    title => $root_user->{title},
-    nodedata => $root_user,
-    is_guest_flag => 0,
-    is_admin_flag => 1,
+    user => $APP->get_blessed_node($root_user),
     query_params => { q => "test'; DROP TABLE node; --", scope => 'nodegroup_addable', group_id => $gods_group->{node_id} }
 );
 
@@ -947,7 +803,7 @@ is($result->[1]{success}, 1, "nodegroup_addable search with SQL injection was ha
 # Pre-fix these threw DBD "syntax error ... expecting FTS_TERM" -> a 500.
 for my $bad ('@', '+', '"', '>', '*', '~()', '   +  ') {
     my $req = MockRequest->new(
-        node_id => 1, title => 'root', is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => $bad, scope => 'all' });
     my $r = $api->search($req);
     is($r->[0], 200, "site-wide search for operator-only q=" . (length($bad) ? "'$bad'" : 'blank') . " returns 200 (no FTS crash)");
@@ -958,7 +814,7 @@ for my $bad ('@', '+', '"', '>', '*', '~()', '   +  ') {
 # A real term with trailing operators still searches (operators stripped -> 'root*').
 {
     my $req = MockRequest->new(
-        node_id => 1, title => 'root', is_admin_flag => 1,
+        user => $APP->get_blessed_node($root_user),
         query_params => { q => 'root+', scope => 'all' });
     my $r = $api->search($req);
     is($r->[0], 200, "site-wide search 'root+' returns 200 (operator stripped, still searches)");

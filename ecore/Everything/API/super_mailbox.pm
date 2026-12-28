@@ -22,7 +22,6 @@ sub routes { return { "/" => "list" }; }
 sub list {
     my ($self, $REQUEST) = @_;
     my $DB   = $self->DB;
-    my $USER = $REQUEST->user->NODEDATA;
 
     my $setting = $DB->getNode('bot inboxes', 'setting')
         or return [$self->HTTP_OK, { success => 0, error => 'Configuration error: bot inboxes setting not found' }];
@@ -30,7 +29,7 @@ sub list {
 
     my @bots;
     foreach my $name (sort { lc($a) cmp lc($b) } keys %$group_for) {
-        next unless $REQUEST->user->is_editor || $DB->isApproved($USER, $DB->getNode($group_for->{$name}, 'usergroup'));
+        next unless $REQUEST->user->is_editor || $REQUEST->user->has_role($DB->getNode($group_for->{$name}, 'usergroup'));
         my $bot = $DB->getNode($name, 'user') or next;
         push @bots, {
             username      => $name,

@@ -221,7 +221,7 @@ sub edit {
     }
     else {
         my $users_with_image = $self->DB->getNode( 'users with image', 'nodegroup' );
-        if ( $users_with_image && Everything::isApproved( $node->NODEDATA, $users_with_image ) ) {
+        if ( $node->has_role($users_with_image) ) {
             $can_have_image = 1;
         }
         elsif ( $node->level >= 1 ) {
@@ -311,7 +311,7 @@ sub _setup_user_vars {
             foreach my $wl_id ( keys %{ $wls || {} } ) {
                 my $wl_node = $self->APP->node_by_id($wl_id);
                 next unless $wl_node;
-                if ( $user->is_admin || $self->DB->isApproved( $user->NODEDATA, $wl_node->NODEDATA ) ) {
+                if ( $user->has_role($wl_node) ) {
                     push @canwl, $wl_id;
                 }
             }

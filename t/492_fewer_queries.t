@@ -51,8 +51,8 @@ subtest 'whether someone is an editor' => sub {
     my %is = (genericeditor => 1, root => 1, normaluser1 => 0, 'Guest User' => 0);
     foreach my $name (sort keys %is) {
         my $user = $DB->getNode($name, 'user');
-        is($APP->isEditor($user) ? 1 : 0, $is{$name}, $name);
-        is(selects(sub { $APP->isEditor($user) for 1 .. 20 }), 0, '... and asking again costs nothing');
+        is($APP->get_blessed_node($user)->is_editor ? 1 : 0, $is{$name}, $name);
+        is(selects(sub { $APP->get_blessed_node($user)->is_editor for 1 .. 20 }), 0, '... and asking again costs nothing');
     }
 };
 

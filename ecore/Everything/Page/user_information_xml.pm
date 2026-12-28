@@ -103,9 +103,10 @@ sub generate_xml {
     push @parts, $XG->imgsrc($fingerUser->{imgsrc}), $nl if (exists $fingerUser->{imgsrc}) and length($fingerUser->{imgsrc});
 
     my @ug;
-    if ($self->APP->isAdmin($fingerID) ) { push @ug, $XG->group({node_id=>114,title=>'gods'}), $nl; }
-    if ($self->APP->isEditor($fingerID) ) { push @ug, $XG->group({node_id=>923653,title=>'Content Editors'}), $nl; }
-    if ($self->APP->isDeveloper($fingerID) ) { push @ug, $XG->group({node_id=>838015,title=>'edev'}), $nl; }
+    my $person = $self->APP->get_blessed_node($fingerUser);
+    if ($person->is_admin) { push @ug, $XG->group({node_id=>114,title=>'gods'}), $nl; }
+    if ($person->is_editor) { push @ug, $XG->group({node_id=>923653,title=>'Content Editors'}), $nl; }
+    if ($person->has_role('developer')) { push @ug, $XG->group({node_id=>838015,title=>'edev'}), $nl; }
     my $N=$self->DB->getNode('clientdev','usergroup');
     if (defined $N) {
         foreach(@{$N->{group}}) {

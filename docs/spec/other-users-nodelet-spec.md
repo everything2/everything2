@@ -105,9 +105,9 @@ Flags appear in brackets after the username: `[@ $ + Ø i ~]`
 
 | Flag | Type | Display | Visibility | Condition |
 |------|------|---------|------------|-----------|
-| Gods | `god` | `@` | All | `isAdmin(user)` AND not hiding symbol |
-| Editors | `editor` | `$` | All | `isEditor(user, "nogods")` AND not god AND not hiding |
-| Chanops | `chanop` | `+` | All | `isChanop(user, "nogods")` |
+| Gods | `god` | `@` | All | `is_admin` AND not hiding symbol |
+| Editors | `editor` | `$` | All | `in_group('Content Editors')` AND not god AND not hiding |
+| Chanops | `chanop` | `+` | All | `in_group('chanops')` |
 | Borged | `borged` | `Ø` | Editors/Chanops | `borgd` flag in room table |
 | Invisible | `invisible` | red `i` | Editors/Chanops/Infravision | `visible=1` in room table |
 | New User | `newuser` | days count | Editors/Admins | Account age ≤ 30 days |
@@ -181,8 +181,8 @@ During Halloween period (`inHalloweenPeriod()`, Oct 25 – Nov 2):
 - `1` = invisible (cloaked)
 
 ### Who Can See Invisible Users
-- Editors (`isEditor`)
-- Chanops (`isChanop`)
+- Editors (`is_editor`)
+- Chanops (`is_chanop`)
 - Users with `infravision` VARS preference
 
 ### Query Filter

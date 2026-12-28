@@ -62,7 +62,6 @@ my $VERSION = 0.8;
 sub getNode		{ return $DB->getNode(@_); }
 sub getNodeById		{ return $DB->getNodeById(@_); }
 sub getType 		{ return $DB->getType(@_); }
-sub isApproved		{ return $DB->isApproved(@_); }
 
 #############################################################################
 

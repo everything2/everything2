@@ -382,13 +382,13 @@ sub _build_epicenter {
 # masterControl: the Master Control nodelet -- editor/admin tooling. Built only for editors
 # (and the admin sub-section only for admins). Per-user. The caller gates on isEditor||isAdmin
 # and separately sets $e2->{currentUserId} (a distinct key, kept in the orchestrator). Takes
-# $app for the role checks + getNodeNotes/getParameter/db, plus $NODE/$VARS/$query.
+# $app for getNodeNotes/getParameter/db, plus $NODE/$VARS/$query and the user object.
 sub _build_masterControl {
-    my ( $class, $app, $NODE, $VARS, $query, $USER ) = @_;
+    my ( $class, $app, $NODE, $VARS, $query, $user ) = @_;
 
     my $mc = {};
 
-    if ( $app->isEditor($USER) ) {
+    if ( $user->is_editor ) {
         # Admin search form data
         $mc->{adminSearchForm} = {
             nodeId     => $$NODE{node_id} || '',
@@ -422,11 +422,11 @@ sub _build_masterControl {
             };
         }
 
-        if ( $app->isAdmin($USER) ) {
+        if ( $user->is_admin ) {
             # Node Toolset data (React nuke-confirmation modal)
             my $currentDisplay = $query->param("displaytype") || "display";
             my $nodeType       = $NODE->{type}{title};
-            my $canDelete = $app->{db}->canDeleteNode( $USER, $NODE )
+            my $canDelete = $app->{db}->canDeleteNode( $user->NODEDATA, $NODE )
                 && $nodeType ne 'draft' && $nodeType ne 'user';
             my $hasHelp = $app->{db}->sqlSelectHashref( "*", "nodehelp", "nodehelp_id=$$NODE{node_id}" ) ? \1 : \0;
             my $preventNuke = $app->getParameter( $NODE->{node_id}, "prevent_nuke" ) ? \1 : \0;
@@ -455,23 +455,23 @@ sub _build_masterControl {
 
 # user: the global user-identity object -- node_id/title, role flags, and (for logged-in
 # users) gp/xp/level/votes/cools/safety prefs/unread-message count. CHROME, always present.
-# Takes $app for the role checks + getLevel + get_unread_message_count. The `developer`
-# flag's ?(\1):(\1) is a pre-existing quirk (both branches true) -- preserved byte-identical.
+# Takes $app for get_unread_message_count, and the user object. `developer` counts admins.
 sub _build_user {
-    my ( $class, $app, $USER, $VARS ) = @_;
+    my ( $class, $app, $viewer, $VARS ) = @_;
 
+    my $USER = $viewer->NODEDATA;
     my $user = {};
     $user->{node_id}   = $USER->{node_id};
     $user->{title}     = $USER->{title};
-    $user->{admin}     = $app->isAdmin($USER)     ? \1 : \0;
-    $user->{editor}    = $app->isEditor($USER)    ? \1 : \0;
-    $user->{chanop}    = $app->isChanop($USER)    ? \1 : \0;
-    $user->{developer} = $app->isDeveloper($USER) ? \1 : \0;   # #4390: was `? \1 : \1` (always true)
-    $user->{guest}     = $app->isGuest($USER)     ? \1 : \0;
+    $user->{admin}     = $viewer->is_admin  ? \1 : \0;
+    $user->{editor}    = $viewer->is_editor ? \1 : \0;
+    $user->{chanop}    = $viewer->is_chanop ? \1 : \0;
+    $user->{developer} = $viewer->has_role('developer') ? \1 : \0;
+    $user->{guest}     = $viewer->is_guest  ? \1 : \0;
     $user->{in_room}   = $USER->{in_room};
 
     # Core user properties (logged-in only)
-    unless ( $app->isGuest($USER) ) {
+    unless ( $viewer->is_guest ) {
         $user->{gp}            = $USER->{GP} || 0;
         $user->{gpOptOut}      = $VARS->{GPoptout} ? \1 : \0;
         $user->{experience}    = $USER->{experience} || 0;

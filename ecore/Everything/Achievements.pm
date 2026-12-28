@@ -97,7 +97,7 @@ my %COUNTS = (
 # Achievement node title => rule. A rule is one of:
 #   { count => NAME, at_least => N }   the count is N or more
 #   { count => NAME, at_most  => N }   the count is N or less
-#   { check => sub { ($APP, $uid) } }   anything else
+#   { check => sub { ($user) } }        anything else, asked of the user object
 #   { never => 1 }                      can't be earned (retired)
 my %RULES = (
   cooled050  => { count => 'cools_given', at_least => 50 },
@@ -132,13 +132,13 @@ my %RULES = (
   totalreputation05000 => { count => 'total_reputation',  at_least => 5000 },
   totalreputation10000 => { count => 'total_reputation',  at_least => 10000 },
 
-  userNate => { check => sub { return $_[1] == 220 } },
+  userNate => { check => sub { return $_[0]->node_id == 220 } },
 
-  usergroupBritnoders => { check => sub { return $_[0]->inUsergroup( $_[1], 'britnoders', 'nogods' ) } },
-  usergroupEdev       => { check => sub { return $_[0]->isDeveloper( $_[1], 'nogods' ) } },
-  usergroupGods       => { check => sub { return $_[0]->isAdmin( $_[1] ) } },
-  usergroupNinjagirls => { check => sub { return $_[0]->inUsergroup( $_[1], 'ninjagirls', 'nogods' ) } },
-  usergroupValhalla   => { check => sub { return $_[0]->inUsergroup( $_[1], 'valhalla', 'nogods' ) } },
+  usergroupBritnoders => { check => sub { return $_[0]->in_group('britnoders') } },
+  usergroupEdev       => { check => sub { return $_[0]->is_developer } },
+  usergroupGods       => { check => sub { return $_[0]->is_admin } },
+  usergroupNinjagirls => { check => sub { return $_[0]->in_group('ninjagirls') } },
+  usergroupValhalla   => { check => sub { return $_[0]->in_group('valhalla') } },
 
   votes01000 => { count => 'votes_cast', at_least => 1000 },
   votes05000 => { count => 'votes_cast', at_least => 5000 },
@@ -230,7 +230,8 @@ sub check {
   return [] unless defined $user_id && $user_id =~ /^\d+$/;
   my $user = $DB->getNodeById($user_id);
   return [] unless $user && $user->{type}{title} eq 'user';
-  return [] if $APP->isGuest($user);
+  my $member = $APP->get_blessed_node($user);
+  return [] if $member->is_guest;
 
   my %want = map { $_ => 1 } @{ $opts{types} || [] };
   my @achievements = grep {
@@ -247,7 +248,7 @@ sub check {
   foreach my $achievement (@achievements) {
     next if $have{ $achievement->{node_id} };
     my $rule = $RULES{ $achievement->{title} } or next;
-    next unless _passes( $APP, $user_id, $rule, \%count );
+    next unless _passes( $APP, $member, $rule, \%count );
 
     if ( $opts{dry_run} ) {
       push @awarded, $achievement->{node_id};
@@ -270,12 +271,12 @@ sub check {
 }
 
 sub _passes {
-  my ( $APP, $uid, $rule, $count ) = @_;
+  my ( $APP, $member, $rule, $count ) = @_;
   return 0 if $rule->{never};
-  return $rule->{check}->( $APP, $uid ) ? 1 : 0 if $rule->{check};
+  return $rule->{check}->($member) ? 1 : 0 if $rule->{check};
 
   my $name = $rule->{count};
-  $count->{$name} = ( $COUNTS{$name}->( $APP, $uid ) // 0 ) unless exists $count->{$name};
+  $count->{$name} = ( $COUNTS{$name}->( $APP, $member->node_id ) // 0 ) unless exists $count->{$name};
   my $value = $count->{$name};
   return $value >= $rule->{at_least} ? 1 : 0 if defined $rule->{at_least};
   return $value <= $rule->{at_most}  ? 1 : 0 if defined $rule->{at_most};
