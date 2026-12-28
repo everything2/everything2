@@ -44,7 +44,7 @@ sub display {
         if ( $is_dev && $node->title eq 'root' ) {
             $profile->{imgsrc_url} = '/static/homenode-stub.png';
         } else {
-            $profile->{imgsrc_url} = $self->APP->homenode_image_url( $node->NODEDATA->{imgsrc} );
+            $profile->{imgsrc_url} = $node->image_url;
         }
     }
 
@@ -205,13 +205,13 @@ sub edit {
 
     # Add editable fields
     $profile->{imgsrc}   = $node->NODEDATA->{imgsrc} || '';
-    $profile->{imgsrc_url} = $self->APP->homenode_image_url( $profile->{imgsrc} );
+    $profile->{imgsrc_url} = $node->image_url;
     $profile->{realname} = $node->NODEDATA->{realname} || '';
     $profile->{email}    = $node->NODEDATA->{email} || '';
     $profile->{doctext}  = $node->NODEDATA->{doctext} || '';
     # A new address waiting for confirmation, only on the member's own profile (#4908)
     $profile->{pending_email} = $user_id == $node->node_id
-      ? ( ( $self->APP->pending_email_change( $node->NODEDATA ) || {} )->{email} // '' ) : '';
+      ? ( ( $node->pending_email || {} )->{email} // '' ) : '';
 
     # Check if user can have an image
     # Admins can upload for any user, so always allow for admins

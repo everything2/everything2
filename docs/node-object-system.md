@@ -332,13 +332,6 @@ my $USER = $REQUEST->user;  # Blessed
 # Need to call legacy function that expects hashref
 my $user_hashref = $USER->NODEDATA;
 $APP->legacy_suspension_check($user_hashref);
-
-# Or wrap it
-sub check_suspension {
-  my ($self, $USER) = @_;
-  my $hashref = ref($USER) && $USER->can('NODEDATA') ? $USER->NODEDATA : $USER;
-  return $self->APP->isSuspended($hashref, 'room');
-}
 ```
 
 ---

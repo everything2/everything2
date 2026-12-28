@@ -5,6 +5,7 @@ class Everything::Node::user :isa(Everything::Node::document) :does(Everything::
 use Everything::SecurityLog qw(:events);
 use Carp ();
 use Digest::MD5;
+use Digest::SHA ();
 use JSON ();
 use Scalar::Util qw(blessed);
 
@@ -32,7 +33,7 @@ sub json_display
     $values->{acctlock} = $locker ? $locker->json_reference : { node_id => $self->NODEDATA->{acctlock} };
   }
 
-  my $bookmarks = $self->APP->get_bookmarks($self->NODEDATA) || [];
+  my $bookmarks = $self->bookmarks;
   if(scalar @$bookmarks)
   {
     $values->{bookmarks} = $bookmarks;
@@ -40,7 +41,7 @@ sub json_display
 
   if(my $t = $self->lasttime)
   {
-    $values->{lasttime} = $self->APP->iso_date_format($t) if $self->APP->lasttime_visible_to($self, $viewer);
+    $values->{lasttime} = $self->APP->iso_date_format($t) if $self->shows_lasttime_to($viewer);
   }
 
   # `numcools` was dropped from this list (#3957) — it duplicated the
@@ -311,12 +312,292 @@ sub is_chanop { my ($self) = @_; return $self->has_role('chanop') }
 sub is_developer { my ($self) = @_; return $self->in_group('edev') }
 sub is_clientdev { my ($self) = @_; return $self->in_group('clientdev') }
 
+# What they're suspended from, if it's $kind (the title of a sustype: chat, vote, writeup ...): the row, whose
+# `ends` isn't set if it's for good. One that's over is forgotten here.
+sub is_suspended
+{
+  my ($self, $kind) = @_;
+  my $row = $self->DB->sqlSelectHashref('*', 'suspension', $self->_suspension($kind) // return);
+  return unless $row && $row->{suspension_id};
+
+  my $ends = defined $row->{ends} ? $self->APP->convertDateToEpoch($row->{ends}) : 0;
+  return $row if !$ends || $ends > time;
+  $self->unsuspend($kind);
+  return;
+}
+
+# For good, unless $seconds is given. $by is a user's id.
+sub suspend
+{
+  my ($self, $kind, $by, $seconds) = @_;
+  my $sustype = $self->APP->node_by_name($kind, 'sustype') or return;
+  $self->unsuspend($kind);
+  return $self->DB->sqlInsert('suspension', { suspension_user => $self->node_id, suspension_sustype => $sustype->node_id,
+    suspendedby_user => $by, $seconds ? (ends => $self->APP->convertEpochToDate(time + $seconds)) : () });
+}
+
+sub unsuspend
+{
+  my ($self, $kind) = @_;
+  return $self->DB->sqlDelete('suspension', $self->_suspension($kind) // return);
+}
+
+sub _suspension
+{
+  my ($self, $kind) = @_;
+  my $sustype = $self->APP->node_by_name($kind, 'sustype') or return;
+  return 'suspension_user=' . int($self->node_id) . ' AND suspension_sustype=' . int($sustype->node_id);
+}
+
+# On the Node Forbiddance page: they may not publish, or create categories and registries
+sub is_forbidden
+{
+  my ($self) = @_;
+  my $id = int($self->node_id || 0) or return 0;
+  return $self->DB->sqlSelect('nodelock_node', 'nodelock', "nodelock_node=$id") ? 1 : 0;
+}
+
+# The accounts with the SQL console (Everything::API::sqlprompt checks the same two names itself). Only they
+# change each other's password, email address or name. $title is for asking about a name nobody has yet.
+sub has_sql_console
+{
+  my ($self, $title) = @_;
+  return ($title // $self->title // '') =~ /\A(?:jaybonci|root)\z/i ? 1 : 0;
+}
+
+# Whether $viewer may see when they were last here. They and editors always may, and everybody else unless
+# they've chosen "Don't tell anyone when I was last here" (hidelastseen).
+sub shows_lasttime_to
+{
+  my ($self, $viewer) = @_;
+  return 1 if $viewer && !$viewer->is_guest && ($viewer->node_id == $self->node_id || $viewer->is_editor);
+  return $self->VARS->{hidelastseen} ? 0 : 1;
+}
+
+# Cloaked members aren't shown in Other Users, except to those who can see through it
+sub can_cloak
+{
+  my ($self) = @_;
+  return $self->level >= 10 || $self->is_editor || $self->DB->getNodeParam($self->NODEDATA, 'cancloak') ? 1 : 0;
+}
+
+sub set_cloaked
+{
+  my ($self, $cloaked) = @_;
+  my $settings = $self->VARS;
+  $settings->{visible} = $cloaked ? 1 : 0;
+  $self->set_vars($settings);
+  return $self->DB->sqlUpdate('room', { visible => $settings->{visible} }, 'member_user=' . $self->node_id);
+}
+
+# Whether they've asked not to get messages from this member or usergroup
+sub ignores_messages_from
+{
+  my ($self, $id) = @_;
+  return $self->DB->sqlSelect('messageignore_id', 'messageignore',
+    'messageignore_id=' . int($self->node_id) . ' AND ignore_node=' . int($id)) ? 1 : 0;
+}
+
+# What they've bookmarked, in the order they've put it, or else by title
+sub bookmarks
+{
+  my ($self) = @_;
+  my $linktype = $self->APP->node_by_name('bookmark', 'linktype') or return [];
+  my $ids = $self->DB->{dbh}->selectcol_arrayref('SELECT to_node FROM links JOIN node ON node_id = to_node
+    WHERE from_node = ? AND linktype = ? ORDER BY food, title', undef, $self->node_id, $linktype->node_id) || [];
+  return [ map { $self->APP->node_json_reference($_) } @$ids ];
+}
+
+# Where their homenode picture is, or an empty string. imgsrc is "/name", or "/name?v=<upload time>" since
+# #4643: the version changes the address on each upload, so browsers don't keep the old one. The oldest hold
+# the path it was uploaded to, "images/userincoming/name.jpg", but the picture is stored under the name alone.
+sub image_url
+{
+  my ($self) = @_;
+  my $imgsrc = $self->NODEDATA->{imgsrc} // '';
+  return '' unless length $imgsrc;
+  $imgsrc =~ s{\Aimages/(?:.*/)?([^/]+)\.\w+\z}{$1};
+  $imgsrc = "/$imgsrc" unless $imgsrc =~ m{^/};
+  return 'https://s3-us-west-2.amazonaws.com/' . $self->CONF->homenode_image_host . $imgsrc;
+}
+
+# What Gravatar knows them by: the MD5 of an address made from their name
+sub gravatar_md5
+{
+  my ($self) = @_;
+  return Digest::MD5::md5_hex(lc $self->title . '@chat.everything2.com');
+}
+
+# Note the addresses of this request, once a day each, when they aren't the ones they had last time
+sub log_ips
+{
+  my ($self) = @_;
+  return if $self->is_guest;
+  my @addresses = $self->APP->getIp;
+  my $settings = $self->VARS;
+  my $now = join ',', @addresses;
+  return if !$now || ($settings->{ipaddy} // '') eq $now;
+  $settings->{ipaddy} = $now;
+
+  my $id = int $self->node_id;
+  my %had = map { $_ => 1 } @{$self->DB->{dbh}->selectcol_arrayref("SELECT DISTINCT iplog_ipaddy FROM iplog
+    WHERE iplog_user = $id AND iplog_time > DATE_SUB(NOW(), INTERVAL 24 HOUR)") || []};
+  $self->DB->sqlInsert('iplog', { iplog_user => $id, iplog_ipaddy => $_ }) foreach grep { !$had{$_} } @addresses;
+  $settings->{infected} = 1 if grep { $self->APP->isInfectedIp($_) } @addresses;
+  return;
+}
+
+# Changing their email address. The new one gets a link, and they keep the old one until it's followed. The link
+# has a random token: only its SHA-256 is kept (in user.validationkey, which the tomb and the XML exports treat as
+# a credential), with the new address and when the link stops working in their settings. One change waits at a
+# time, and asking again replaces it.
+my $EMAIL_LINK_HOURS = 48;
+
+# The one waiting: { email, expiry }, or undef if there isn't one or it's too late for it
+sub pending_email
+{
+  my ($self) = @_;
+  my $settings = $self->VARS;
+  return unless length($settings->{pending_email} // '') && ($settings->{pending_email_expiry} // 0) > time;
+  return { email => $settings->{pending_email}, expiry => int $settings->{pending_email_expiry} };
+}
+
+# Why they can't move to an address, or undef if they can: { code, message, reason }. These are the checks sign up
+# makes: format and length, the spam domain setting, a locked account's address. The message is for them, and
+# the reason (for the security log) says which check it was.
+sub email_change_problem
+{
+  my ($self, $email) = @_;
+  my $APP = $self->APP;
+  if (my $problem = $APP->email_problem($email))
+  {
+    return { code => 'invalid_email', message => $problem, reason => 'invalid address' };
+  }
+  my $refused = q{That email address can't be used. Please contact support if you need help.};
+  if (my $domain = $APP->spam_email_domain($email))
+  {
+    return { code => 'email_spam', message => $refused, reason => "spam domain $domain" };
+  }
+  my $locked = $APP->is_email_in_locked_account($email);
+  if ($locked && $locked->{node_id} != $self->node_id)
+  {
+    return { code => 'email_locked', message => $refused, reason => "address of locked user [$locked->{title}\[user]]" };
+  }
+  return;
+}
+
+# These three change the account as the database has it now, not this copy of it
+sub _account_now
+{
+  my ($self) = @_;
+  return $self->APP->get_blessed_node($self->DB->getNodeById($self->node_id, 'force'));
+}
+
+# Send the link. Returns the change now waiting.
+sub request_email_change
+{
+  my ($self, $email) = @_;
+  my $account = $self->_account_now;
+  my $token = $self->APP->random_hex(32);
+
+  $account->NODEDATA->{validationkey} = Digest::SHA::sha256_hex($token);
+  $self->DB->updateNode($account->NODEDATA, -1);
+  my $settings = $account->VARS;
+  $settings->{pending_email} = $email;
+  $settings->{pending_email_expiry} = time + $EMAIL_LINK_HOURS * 3600;
+  $account->set_vars($settings);
+
+  my $server = $self->CONF->canonical_web_server;
+  my $link = "https://$server/title/Settings?confirm_email=$token#profile";
+  my $name = $self->APP->escapeAngleBrackets($account->title);
+  $self->APP->node2mail($email, {
+    title => 'Confirm your new Everything2 email address',
+    doctext => qq{<p>$name,</p>\n}
+      . qq{<p>Someone, hopefully you, asked to change the email address of the account $name at $server to this address. }
+      . qq{To confirm it, follow this link and sign in if asked:</p>\n}
+      . qq{<p><a href="$link">$link</a></p>\n}
+      . qq{<p>The link works for $EMAIL_LINK_HOURS hours. Until it's followed, the account keeps its current address. }
+      . qq{If you didn't ask for this, you can ignore this message.</p>\n}
+      . qq{<p>The Everything2 Staff<br>$server</p>},
+  }, 1);
+
+  return { email => $email, expiry => $settings->{pending_email_expiry} };
+}
+
+# Forget the one waiting. Returns whether there was one.
+sub cancel_email_change
+{
+  my ($self) = @_;
+  my $account = $self->_account_now;
+  my $settings = $account->VARS;
+  my $had = exists $settings->{pending_email};
+  delete @$settings{qw(pending_email pending_email_expiry)};
+  $account->set_vars($settings) if $had;
+  if (length($account->NODEDATA->{validationkey} // ''))
+  {
+    $account->NODEDATA->{validationkey} = '';
+    $self->DB->updateNode($account->NODEDATA, -1);
+  }
+  return $had;
+}
+
+# They've followed the link: move to the new address if $token is the one sent for it. The address is checked
+# again, as the spam setting or a lock may have changed since. The old address is told, and the link stops
+# working. Returns { state => 'confirmed', old, email }, or { state => 'none', 'expired', 'invalid' or
+# 'refused', ... }.
+sub confirm_email_change
+{
+  my ($self, $token) = @_;
+  my $account = $self->_account_now;
+  my ($row, $settings) = ($account->NODEDATA, $account->VARS);
+
+  return { state => 'none' } unless length($settings->{pending_email} // '');
+  my $stored = $row->{validationkey} // '';
+  return { state => 'invalid' }
+    unless length($token // '') && $token =~ /\A[0-9a-f]{64}\z/
+      && length($stored) && Digest::SHA::sha256_hex($token) eq $stored;
+  if (($settings->{pending_email_expiry} // 0) <= time)
+  {
+    $self->cancel_email_change;
+    return { state => 'expired' };
+  }
+
+  my $email = $settings->{pending_email};
+  if (my $problem = $self->email_change_problem($email))
+  {
+    $self->cancel_email_change;
+    return { state => 'refused', %$problem };
+  }
+
+  my $old = $row->{email} // '';
+  $row->{email} = $email;
+  $row->{validationkey} = '';
+  $self->DB->updateNode($row, -1);
+  delete @$settings{qw(pending_email pending_email_expiry)};
+  $account->set_vars($settings);
+
+  if (length $old && lc($old) ne lc($email))
+  {
+    my $server = $self->CONF->canonical_web_server;
+    my $name = $self->APP->escapeAngleBrackets($account->title);
+    $self->APP->node2mail($old, {
+      title => 'Your Everything2 email address was changed',
+      doctext => qq{<p>$name,</p>\n}
+        . qq{<p>The email address of the account $name at $server was just changed, and this address will no longer get its mail. }
+        . qq{If you didn't make this change, please write to accounthelp\@everything2.com.</p>\n}
+        . qq{<p>The Everything2 Staff<br>$server</p>},
+    }, 1);
+  }
+
+  return { state => 'confirmed', old => $old, email => $email };
+}
+
 # May they publish writeups? Not while they're on Node Forbiddance or suspended from writing.
 sub can_publish
 {
   my ($self) = @_;
-  return 0 if $self->is_guest || $self->APP->is_node_forbidden($self);
-  return $self->APP->isSuspended($self->NODEDATA, 'writeup') ? 0 : 1;
+  return 0 if $self->is_guest || $self->is_forbidden;
+  return $self->is_suspended('writeup') ? 0 : 1;
 }
 
 # The accounts they may publish as, giving up the credit: [{title, node_id}], everyone first, then by name.
@@ -563,8 +844,8 @@ sub refill_votes_and_cools
     $self->set_vars($settings);
   }
 
-  $row->{votesleft} = 0 if $self->APP->isSuspended($row, 'vote');
-  $settings->{cools} = 0 if $self->APP->isSuspended($row, 'cool');
+  $row->{votesleft} = 0 if $self->is_suspended('vote');
+  $settings->{cools} = 0 if $self->is_suspended('cool');
 
   # Saved here: the settings save at the end of the page leaves the member's balances alone
   return if ($row->{votesleft} // 0) == $had;
@@ -863,7 +1144,7 @@ sub change_room
 {
   my ($self, $room_id, $force) = @_;
 
-  return if $self->APP->isSuspended($self->NODEDATA, 'changeroom') and not $force;
+  return if $self->is_suspended('changeroom') and not $force;
 
   unless ($self->in_room == $room_id) {
     $self->NODEDATA->{in_room} = $room_id;

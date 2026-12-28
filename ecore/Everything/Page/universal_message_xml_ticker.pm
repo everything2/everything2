@@ -163,7 +163,7 @@ sub display {
                 #<from> tags without any attributes, and XML::Simple will only
                 #allow this for grouping tags.
                 my $frmdata = [];
-                my $md5 = $self->APP->getGravatarMD5($frm);
+                my $md5 = $self->APP->get_blessed_node($frm)->gravatar_md5;
                 push @$frmdata, {node_id => $frm->{node_id},
                             content => $username,
                             md5 => $md5

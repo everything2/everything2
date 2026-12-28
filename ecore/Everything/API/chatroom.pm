@@ -123,7 +123,7 @@ sub change_room {
 sub _locked_here {
   my ($self, $USER) = @_;
 
-  my $suspension = $self->APP->isSuspended($USER, 'changeroom') or return;
+  my $suspension = $self->APP->_user($USER)->is_suspended('changeroom') or return;
   return 'You are locked here indefinitely' unless $suspension->{ends} && $self->APP->convertDateToEpoch($suspension->{ends});
   my $seconds = $self->APP->convertDateToEpoch($suspension->{ends}) - time();
   return "You are locked here for $seconds seconds";
@@ -188,19 +188,12 @@ sub set_cloaked {
 
   # Cloaking takes permission; uncloaking doesn't, so a member who has lost the
   # ability to cloak can still become visible again (guests never get here).
-  if ($cloaked && !$APP->userCanCloak($USER)) {
+  if ($cloaked && !$REQUEST->user->can_cloak) {
     return [$self->HTTP_FORBIDDEN, { error => 'You do not have permission to cloak' }];
   }
 
   # Set cloak status
-  my $VARS = $APP->getVars($USER);
-  if ($cloaked) {
-    $APP->cloak($USER, $VARS);
-  } else {
-    $APP->uncloak($USER, $VARS);
-  }
-  # Save vars to persist cloak status across page loads
-  Everything::setVars($USER, $VARS);
+  $REQUEST->user->set_cloaked($cloaked);
 
   # Get updated otherUsersData after cloak status change
   my $otherUsersData = $APP->buildOtherUsersData($USER);
@@ -216,7 +209,6 @@ sub set_cloaked {
 # GET /api/chatroom/may_create_room -- whether the member asking could, for the Create Room page.
 sub may_create_room {
   my ($self, $REQUEST) = @_;
-  my $APP = $self->APP;
 
   my $user = $REQUEST->user;
   return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $user->is_guest;
@@ -226,7 +218,7 @@ sub may_create_room {
   return [$self->HTTP_OK, {
     success => 1,
     can_create => ($level >= $required || $user->is_admin || $user->is_chanop) ? 1 : 0,
-    is_suspended => $APP->isSuspended($user->NODEDATA, 'room') ? 1 : 0,
+    is_suspended => $user->is_suspended('room') ? 1 : 0,
     required_level => int($required),
     user_level => int($level),
   }];
@@ -255,7 +247,7 @@ sub create_room {
   }
 
   # Check if suspended from creating rooms
-  if ($APP->isSuspended($USER, 'room')) {
+  if ($USER_BLESSED->is_suspended('room')) {
     return [$self->HTTP_FORBIDDEN, { error => 'You have been suspended from creating new rooms' }];
   }
 

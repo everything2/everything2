@@ -2507,7 +2507,7 @@ curl -X POST https://everything2.com/api/chatroom/set_cloaked \
 
 **Implementation Notes:**
 
-- Only users with cloak permission can use this endpoint (checked via `userCanCloak()`)
+- Only users with cloak permission can use this endpoint (checked via `can_cloak`)
 - Updates the user's `visible` field in the room table
 - Returns full `otherUsersData` to enable UI refresh without page reload
 - Cloaked users are hidden from normal users but visible to editors/chanops/infravision users
@@ -2613,7 +2613,7 @@ curl -X POST https://everything2.com/api/chatroom/create_room \
 
 - Checks user level against `create_room_level` configuration (default 0)
 - Admins and chanops can always create rooms regardless of level
-- Checks for room creation suspension via `isSuspended($USER, 'room')`
+- Checks for room creation suspension via `$user->is_suspended('room')`
 - Creates room node with type "room"
 - Sets `roomlocked` to 0 (unlocked) by default
 - Automatically moves creating user into the new room 

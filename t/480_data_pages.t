@@ -312,7 +312,7 @@ subtest 'admin tools' => sub {
     row(newuserimage => newuserimage_id => newuserimage_id => $target->{node_id});
     my ($image) = mine($target, userId => ask(admin => '/api/userimages')->{images});
     is($image->{userName}, $target->{title}, 'a new picture');
-    is($image->{imageUrl}, $APP->homenode_image_url("/$target->{title}.jpg"), '  and where it is');
+    is($image->{imageUrl}, $APP->node_by_id($target->{node_id})->image_url, '  and where it is');
 
     my %type = map { $_->{title} => $_ } @{ ask(admin => '/api/nodetypes')->{nodetypes} };
     is($type{e2node}{node_id}, $DB->getType('e2node')->{node_id}, 'every nodetype');

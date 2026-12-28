@@ -158,13 +158,14 @@ is( $HI->detect_format('short'),                   undef,  'too short to tell: r
 # --- image URLs ----------------------------------------------------------------------------------
 {
     my $host = $Everything::CONF->homenode_image_host;
-    is( $APP->homenode_image_url('/jaybonci?v=123'), "https://s3-us-west-2.amazonaws.com/$host/jaybonci?v=123", 'a versioned imgsrc keeps its version' );
-    is( $APP->homenode_image_url('/old_user'), "https://s3-us-west-2.amazonaws.com/$host/old_user", 'an unversioned one still works' );
-    is( $APP->homenode_image_url('no_slash'), "https://s3-us-west-2.amazonaws.com/$host/no_slash", 'a missing slash is added' );
-    is( $APP->homenode_image_url(''), '', 'no image, no URL' );
-    is( $APP->homenode_image_url('images/userincoming/Some_One.jpg'), "https://s3-us-west-2.amazonaws.com/$host/Some_One", 'an upload path leads to the name' );
-    is( $APP->homenode_image_url('images/userincoming/20110512_0408/a_b.jpeg'), "https://s3-us-west-2.amazonaws.com/$host/a_b", '... from a dated folder too' );
-    is( $APP->homenode_image_url('/a.b'), "https://s3-us-west-2.amazonaws.com/$host/a.b", 'a name with a dot is left alone' );
+    my $image_url = sub { return $APP->get_blessed_node({ %{$DB->getNode('root', 'user')}, imgsrc => $_[0] })->image_url };
+    is( $image_url->('/jaybonci?v=123'), "https://s3-us-west-2.amazonaws.com/$host/jaybonci?v=123", 'a versioned imgsrc keeps its version' );
+    is( $image_url->('/old_user'), "https://s3-us-west-2.amazonaws.com/$host/old_user", 'an unversioned one still works' );
+    is( $image_url->('no_slash'), "https://s3-us-west-2.amazonaws.com/$host/no_slash", 'a missing slash is added' );
+    is( $image_url->(''), '', 'no image, no URL' );
+    is( $image_url->('images/userincoming/Some_One.jpg'), "https://s3-us-west-2.amazonaws.com/$host/Some_One", 'an upload path leads to the name' );
+    is( $image_url->('images/userincoming/20110512_0408/a_b.jpeg'), "https://s3-us-west-2.amazonaws.com/$host/a_b", '... from a dated folder too' );
+    is( $image_url->('/a.b'), "https://s3-us-west-2.amazonaws.com/$host/a.b", 'a name with a dot is left alone' );
 }
 
 # --- S3 write failures are reported, not just written to a file in the container ---------------

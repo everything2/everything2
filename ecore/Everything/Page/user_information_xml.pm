@@ -92,7 +92,7 @@ sub generate_xml {
     push @parts, $XG->title($fingerTitle), $nl;
     push @parts, $XG->node_id($fingerID), $nl;
     push @parts, $XG->createtime($fingerUser->{createtime}), $nl;
-    push @parts, $XG->lasttime($fingerUser->{lasttime}), $nl if $self->APP->lasttime_visible_to($fingerUser, $USER);
+    push @parts, $XG->lasttime($fingerUser->{lasttime}), $nl if $self->APP->get_blessed_node($fingerUser)->shows_lasttime_to($REQUEST->user);
     push @parts, $XG->experience($fingerUser->{experience}), $nl;
 
     push @parts, $XG->votes($fingerUser->{votes}), $nl if $isMe;

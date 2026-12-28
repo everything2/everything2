@@ -535,15 +535,6 @@ sub getToken
 	return $token;
 }
 
-# The accounts with the SQL console (Everything::API::sqlprompt checks the same two names itself).
-# Only they change each other's password, email address or name. Takes a user (blessed or hashref).
-sub has_sql_console
-{
-	my ($this, $user) = @_;
-	my $title = (blessed($user) ? $user->title : $user->{title}) // '';
-	return $title =~ /\A(?:jaybonci|root)\z/i ? 1 : 0;
-}
-
 #############################################################################
 #	Sub
 #		getTokenLinkParameters
@@ -998,23 +989,6 @@ sub _user
 	return $object && $object->isa('Everything::Node::user') ? $object : $this->node_by_id($this->{conf}->guest_user);
 }
 
-# True if this viewer may see when the member was last here: always for the member themselves
-# and for editors; for anyone else, unless the member has "Don't tell anyone when I was last here"
-# (hidelastseen) set. Both arguments are node hashrefs or blessed nodes.
-sub lasttime_visible_to
-{
-  my ($this, $member, $viewer) = @_;
-  $member = $member->NODEDATA if blessed($member) && $member->can('NODEDATA');
-  $viewer = $viewer->NODEDATA if blessed($viewer) && $viewer->can('NODEDATA');
-  return 0 unless ref($member) eq 'HASH' && $member->{node_id};
-  if (ref($viewer) eq 'HASH' && $viewer->{node_id} && !$this->isGuest($viewer)) {
-    return 1 if $viewer->{node_id} == $member->{node_id};
-    return 1 if $this->_user($viewer)->is_editor;
-  }
-  my $vars = $this->getVars($member) || {};
-  return $vars->{hidelastseen} ? 0 : 1;
-}
-
 # Flush public chatter (the "clear the catbox" chanop/admin action). $user is a
 # hashref. $scope:
 #   'room' -> a chanop may clear ONLY their current room's public chatter
@@ -1052,13 +1026,6 @@ sub flushChatter
 
 ########################################################################
 #
-
-sub userCanCloak
-{
-  my ($this, $user) = @_;
-  $this->{db}->getRef($user);
-  return ($this->_user($user)->level >= 10 or $this->_user($user)->is_editor or $this->{db}->getNodeParam($user, "cancloak")) || "0";
-}
 
 sub setParameter
 {
@@ -1569,25 +1536,6 @@ sub messageCleanWhitespace
 	return $message;
 }
 
-sub userIgnoresMessagesFrom
-{
-	my ($this, $user, $nodefrom) = @_;
-	my $user_id = $user;
-	if(ref $user ne "")
-	{
-		$user_id = $user->{node_id};
-	}
-	
-	my $nodefrom_id = $nodefrom;
-	if(ref $nodefrom ne "")
-	{
-		$nodefrom_id = $nodefrom->{node_id};
-	}
-
-	my $result = $this->{db}->sqlSelect("messageignore_id","messageignore","messageignore_id=".$this->{db}->quote($user_id)." and ignore_node=".$this->{db}->quote($nodefrom_id));
-	return $result;
-}
-
 #############################################################################
 #	Sub
 #		cleanNodeName
@@ -1791,60 +1739,6 @@ sub getVarStringFromHash
 	return $varStr
 }
 
-sub cloak {
-  my ($this, $user, $vars) = @_;
-  my $setvarflag = undef;
-  $setvarflag = 1 unless $vars; 
-  $vars ||= getVars $user;
-  
-  $$vars{visible}=1;
-  Everything::setVars($user, $vars) if $setvarflag;
-  return $this->{db}->sqlUpdate('room', {visible => 1}, "member_user=".$this->{db}->getId($user));
-}
-
-sub uncloak {
-  my ($this, $user, $vars) = @_;
-  my $setvarflag = undef;
-  $setvarflag = 1 unless $vars; 
-  $vars ||= getVars $user;
-  
-  $$vars{visible}=0;
-  Everything::setVars($user, $vars) if $setvarflag;
-  return $this->{db}->sqlUpdate('room', {visible => 0}, "member_user=".$this->{db}->getId($user));
-}
-
-sub logUserIp {
-  my ($this, $user, $vars) = @_;
-  return if $this->isGuest($user);
-
-  my @addrs = $this->getIp();
-  my $addr = join ',', @addrs;
-  return unless $addr;
-
-  return if (defined($vars->{ipaddy}) and $vars->{ipaddy} eq $addr);
-  $vars->{ipaddy} = $addr;
-
-  my $hour_limit = 24;
-  my $ipquery = qq|SELECT DISTINCT iplog_ipaddy FROM iplog WHERE iplog_user = $$user{user_id} AND iplog_time > DATE_SUB(NOW(), INTERVAL $hour_limit HOUR)|;
-
-  my $previous_addrs = $this->{db}->getDatabaseHandle()->selectall_arrayref($ipquery);
-  my %ignore_addrs = ( );
-
-  map { $ignore_addrs{$$_[0]} = 1; } @$previous_addrs if ($previous_addrs);
-
-  map {
-    $this->{db}->sqlInsert("iplog", {iplog_user => $$user{user_id}, iplog_ipaddy => $_}) if !$ignore_addrs{$_};
-    } @addrs;
-
-  my $infected = grep { $this->isInfectedIp($_) } @addrs;
-
-  if ($infected) {
-    $$vars{infected} = 1;
-  }
-
-  return;
-}
-
 # Whether a user may read a node: the node type's readers plus any per-node rule the node's
 # Everything::Node class adds in can_read_node (drafts, discussions, collaborations). Takes the node
 # and user as blessed nodes, hashrefs or ids.
@@ -1856,108 +1750,6 @@ sub can_read_node_as
   return 0 unless $N && $U;
   return $N->can_read_node($U) ? 1 : 0;
 }
-
-# Node Forbiddance: an admin-set nodelock row keyed on the user's id (see the Node Forbiddance
-# page). Takes a user node (blessed or hashref) or id; returns true if the user is forbidden.
-sub is_node_forbidden
-{
-  my ($this, $user) = @_;
-  my $user_id = blessed($user) ? $user->node_id : ref($user) ? $user->{node_id} : $user;
-  $user_id = int($user_id || 0);
-  return 0 unless $user_id;
-  return $this->{db}->sqlSelect('nodelock_node', 'nodelock', "nodelock_node=$user_id") ? 1 : 0;
-}
-
-#############################################################################
-#	Sub
-#               isSuspended
-#
-#       Purpose
-#               Checks the suspension table for access to a certain feature.
-#
-#       Parameters        
-#               $usr - The user to check if they are suspended
-#               $sustype - The type of suspension to check
-#                        
-#       Returns       
-#               the suspension_id if suspended for the type
-#               undef otherwise
-#
-
-sub isSuspended              
-{
-  my ($this, $usr, $sustype) = @_;
-
-  return unless $usr and $sustype;
-
-  if(!UNIVERSAL::isa($sustype, "HASH"))
-  {
-    $sustype = $this->{db}->getNode($sustype, "sustype");
-    return unless $sustype;
-  }
-
-  my $suspension_info = $this->{db}->sqlSelectHashref("*", "suspension", "suspension_user=$$usr{node_id} and suspension_sustype=$$sustype{node_id}");
- 
-  return unless $suspension_info->{suspension_id};
- 
-  # Because the "ends" behavior was added well after the other suspension code was in place, we're going to assume that
-  # the old behavior of '0' means never ends
-  if(not defined($suspension_info->{ends}) or $this->convertDateToEpoch($suspension_info->{ends}) == 0 )
-  {
-    # Indefinite suspension
-    return $suspension_info;
-  }
-
-  if($this->convertDateToEpoch($suspension_info->{ends}) <= time())
-  {
-    # Time has been served
-    $this->unsuspendUser($usr, $sustype);
-    return;
-  }else{
-    # Suspension still valid
-    return $suspension_info;
-  }
-}
-
-sub suspendUser
-{
-  my ($this, $usr, $sustype, $suspendedby, $duration) = @_;
-  return unless $usr and $sustype;
-
-  if(!UNIVERSAL::isa($sustype, "HASH"))
-  {
-    $sustype = $this->{db}->getNode($sustype, "sustype");
-    return unless $sustype;
-  }
-  
-  $this->{db}->getRef($suspendedby);
-
-  if($this->isSuspended($usr, $sustype))
-  {
-     $this->unsuspendUser($usr, $sustype);
-  }
-
-  my $suspension_info = { suspension_user => $usr->{node_id}, suspendedby_user => $suspendedby->{node_id}, suspension_sustype => $sustype->{node_id}};
-  $suspension_info->{ends} = $this->convertEpochToDate(time()+$duration) if $duration;
-
-  return $this->{db}->sqlInsert("suspension", $suspension_info );
-}
-
-sub unsuspendUser
-{
-  my ($this, $usr, $sustype) = @_;
-  return unless $usr and $sustype;
-
-  if(!UNIVERSAL::isa($sustype, "HASH"))
-  {
-    $sustype = $this->{db}->getNode($sustype, "sustype");
-    return unless $sustype;
-  }
-  
-  return $this->{db}->sqlDelete("suspension", "suspension_user=$$usr{node_id} and suspension_sustype=$$sustype{node_id}");
-}
-
-
 
 #############################################################################
 # Sub
@@ -3400,7 +3192,7 @@ sub sendPublicChatter
   }
 
   # Check if user is suspended from chat
-  return if ($this->isSuspended($user,"chat"));
+  return if ($this->_user($user)->is_suspended("chat"));
 
   # Check if user is infected (borged)
   return if (defined($vars->{infected}) and $vars->{infected} == 1);
@@ -3434,7 +3226,7 @@ sub processMessageCommand
   Everything::setVars($user, $vars) if $this->expire_borg_if_due($user, $vars);
   my $kept_out =
       $this->borg_active($vars) ? q|You are borged, so you can't chat until the countdown ends. You can still /msg.|
-    : $this->isSuspended($user, 'chat') ? 'You are suspended from public chat. You can still /msg.'
+    : $this->_user($user)->is_suspended('chat') ? 'You are suspended from public chat. You can still /msg.'
     : undef;
 
   # Normalize command synonyms
@@ -4018,8 +3810,9 @@ sub handleDragCommand
     $room_title = $room_node ? "into $room_node->{title}" : "into the room";
   }
 
-  $this->get_blessed_node($target)->change_room($room, "force");
-  $this->suspendUser($target, "changeroom", $user, 60 * 5);  # 5 minutes
+  my $dragged = $this->get_blessed_node($target);
+  $dragged->change_room($room, "force");
+  $dragged->suspend("changeroom", $user->{node_id}, 60 * 5);  # 5 minutes
 
   $this->{db}->sqlInsert('message', {
     msgtext => "You have been dragged $room_title for five minutes",
@@ -4544,7 +4337,7 @@ sub sendPrivateMessage
     }
 
     # Check if recipient is ignoring sender
-    if ($this->userIgnoresMessagesFrom($recipient_node->{user_id}, $author->{user_id})) {
+    if ($this->_user($recipient_node)->ignores_messages_from($author->{user_id})) {
       push @errors, "$recipient_node->{title} is ignoring you";
       next;
     }
@@ -4639,7 +4432,7 @@ sub sendUsergroupMessage
   my @blocked_by_members = ();
   my @unblocked_members = ();
   foreach my $member (@members) {
-    if ($this->userIgnoresMessagesFrom($member->{user_id}, $author->{user_id})) {
+    if ($this->_user($member)->ignores_messages_from($author->{user_id})) {
       push @blocked_by_members, $member;
     } else {
       push @unblocked_members, $member;
@@ -4811,31 +4604,6 @@ sub is_tls
   }
 
   return $ENV{HTTPS};
-}
-
-sub get_bookmarks
-{
-  my ($this, $user) = @_;
-
-  my $user_id = $user->{node_id};
-  return [] unless $user_id;
-
-  my $linktype=$this->{db}->getId($this->{db}->getNode('bookmark', 'linktype'));
-  # Order by food (custom ordering) first, then by title for bookmarks without custom order
-  my $sqlstring = "from_node=$user_id and linktype=$linktype ORDER BY food ASC, title ASC";
-
-  my $csr = $this->{db}->sqlSelectMany('to_node, title, food,
-    UNIX_TIMESTAMP(createtime) AS tstamp',
-    'links JOIN node ON to_node=node_id',
-    $sqlstring);
-
-  my $bookmarks;
-  while(my $row = $csr->fetchrow_hashref)
-  {
-    push @$bookmarks, $this->node_json_reference($row->{to_node});
-  }
-
-  return $bookmarks;
 }
 
 # These two are wrapper functions to get us to a state where eventually NodeBase will return an object. Once that is the case these
@@ -5091,148 +4859,6 @@ sub spam_email_domain
   return (exists $spam_vars->{$domain} && !exists $good_vars->{$domain}) ? $domain : '';
 }
 
-# Confirming a new email address (#4908). A member's own change isn't stored straight away: the
-# new address gets a link, and the account keeps its address until the link is followed. The
-# link carries a random token; the account keeps only its SHA-256 (in user.validationkey, which
-# the tomb and XML exports already treat as a credential), and the new address and the link's
-# expiry in its vars. One change waits at a time; asking again replaces it.
-sub email_change_valid_hours { return 48 }
-
-# Why an account can't move to an address, or undef if it can: { code, message, reason }. The
-# checks sign up makes: format and length, the spam domain setting, a locked account's address.
-# The message is what the member sees; reason (for the security log) says which check refused.
-sub email_change_problem
-{
-  my ($this, $email, $user) = @_;
-  if (my $problem = $this->email_problem($email)) {
-    return { code => 'invalid_email', message => $problem, reason => 'invalid address' };
-  }
-  my $refused = q{That email address can't be used. Please contact support if you need help.};
-  if (my $domain = $this->spam_email_domain($email)) {
-    return { code => 'email_spam', message => $refused, reason => "spam domain $domain" };
-  }
-  my $locked = $this->is_email_in_locked_account($email);
-  if ($locked && (!$user || $locked->{node_id} != $user->{node_id})) {
-    return { code => 'email_locked', message => $refused, reason => "address of locked user [$locked->{title}\[user]]" };
-  }
-  return;
-}
-
-# The change waiting for confirmation, as { email, expiry }, or undef (none, or it has expired).
-sub pending_email_change
-{
-  my ($this, $user) = @_;
-  $user = $user->NODEDATA if blessed($user) && $user->can('NODEDATA');
-  my $vars = Everything::getVars($user) || {};
-  return unless length($vars->{pending_email} // '') && ($vars->{pending_email_expiry} // 0) > time();
-  return { email => $vars->{pending_email}, expiry => int($vars->{pending_email_expiry}) };
-}
-
-# Start a change of $user's address to $email: store the pending change and send the link to the
-# new address. Returns the pending change ({ email, expiry }).
-sub request_email_change
-{
-  my ($this, $user, $email) = @_;
-  $user = $user->NODEDATA if blessed($user) && $user->can('NODEDATA');
-  my $DB = $this->{db};
-
-  my $token  = $this->random_hex(32);
-  my $expiry = time() + $this->email_change_valid_hours * 3600;
-
-  my $account = $DB->getNodeById($user->{node_id}, 'force');
-  $account->{validationkey} = Digest::SHA::sha256_hex($token);
-  $DB->updateNode($account, -1);
-  my $vars = Everything::getVars($account) || {};
-  $vars->{pending_email} = $email;
-  $vars->{pending_email_expiry} = $expiry;
-  Everything::setVars($account, $vars);
-
-  my $server = $this->{conf}->canonical_web_server;
-  my $link = "https://$server/title/Settings?confirm_email=$token#profile";
-  my $name = $this->escapeAngleBrackets($account->{title});
-  my $hours = $this->email_change_valid_hours;
-  $this->node2mail($email, {
-    title => 'Confirm your new Everything2 email address',
-    doctext => qq{<p>$name,</p>\n}
-      . qq{<p>Someone, hopefully you, asked to change the email address of the account $name at $server to this address. }
-      . qq{To confirm it, follow this link and sign in if asked:</p>\n}
-      . qq{<p><a href="$link">$link</a></p>\n}
-      . qq{<p>The link works for $hours hours. Until it's followed, the account keeps its current address. }
-      . qq{If you didn't ask for this, you can ignore this message.</p>\n}
-      . qq{<p>The Everything2 Staff<br>$server</p>},
-  }, 1);
-
-  return { email => $email, expiry => $expiry };
-}
-
-# Drop a waiting change, if any.
-sub cancel_email_change
-{
-  my ($this, $user) = @_;
-  $user = $user->NODEDATA if blessed($user) && $user->can('NODEDATA');
-  my $DB = $this->{db};
-  my $account = $DB->getNodeById($user->{node_id}, 'force');
-  my $vars = Everything::getVars($account) || {};
-  my $had = exists $vars->{pending_email};
-  delete @$vars{qw(pending_email pending_email_expiry)};
-  Everything::setVars($account, $vars) if $had;
-  if (length($account->{validationkey} // '')) {
-    $account->{validationkey} = '';
-    $DB->updateNode($account, -1);
-  }
-  return $had;
-}
-
-# Follow a confirmation link as $user: move the account to the waiting address when $token is
-# the one sent for it. The address is checked again (the spam setting or a lock may have changed
-# since), the old address gets a notice, and the link stops working. Returns
-# { state => 'confirmed', old, email } or { state => 'none'|'expired'|'invalid'|'refused', ... }.
-sub confirm_email_change
-{
-  my ($this, $user, $token) = @_;
-  $user = $user->NODEDATA if blessed($user) && $user->can('NODEDATA');
-  my $DB = $this->{db};
-  my $account = $DB->getNodeById($user->{node_id}, 'force');
-  my $vars = Everything::getVars($account) || {};
-
-  return { state => 'none' } unless length($vars->{pending_email} // '');
-  my $stored = $account->{validationkey} // '';
-  return { state => 'invalid' }
-    unless length($token // '') && $token =~ /\A[0-9a-f]{64}\z/
-      && length($stored) && Digest::SHA::sha256_hex($token) eq $stored;
-  if (($vars->{pending_email_expiry} // 0) <= time()) {
-    $this->cancel_email_change($account);
-    return { state => 'expired' };
-  }
-
-  my $email = $vars->{pending_email};
-  if (my $problem = $this->email_change_problem($email, $account)) {
-    $this->cancel_email_change($account);
-    return { state => 'refused', code => $problem->{code}, message => $problem->{message}, reason => $problem->{reason} };
-  }
-
-  my $old = $account->{email} // '';
-  $account->{email} = $email;
-  $account->{validationkey} = '';
-  $DB->updateNode($account, -1);
-  delete @$vars{qw(pending_email pending_email_expiry)};
-  Everything::setVars($account, $vars);
-
-  if (length $old && lc($old) ne lc($email)) {
-    my $server = $this->{conf}->canonical_web_server;
-    my $name = $this->escapeAngleBrackets($account->{title});
-    $this->node2mail($old, {
-      title => 'Your Everything2 email address was changed',
-      doctext => qq{<p>$name,</p>\n}
-        . qq{<p>The email address of the account $name at $server was just changed, and this address will no longer get its mail. }
-        . qq{If you didn't make this change, please write to accounthelp\@everything2.com.</p>\n}
-        . qq{<p>The Everything2 Staff<br>$server</p>},
-    }, 1);
-  }
-
-  return { state => 'confirmed', old => $old, email => $email };
-}
-
 sub create_user
 {
   my ($this, $username, $pass, $email) = @_;
@@ -5455,19 +5081,6 @@ sub writeup_edittime
     $edittime = $N->{createtime};
   }
   return $edittime;
-}
-
-# Public URL of a homenode image from the user's imgsrc ("/name", or "/name?v=<upload time>"
-# since #4643: the version changes the URL on each upload so browsers don't keep the old one).
-# The oldest hold the path it was uploaded to, "images/userincoming/name.jpg", but the picture is
-# stored under the name alone.
-sub homenode_image_url
-{
-  my ($this, $imgsrc) = @_;
-  return '' unless defined $imgsrc && length $imgsrc;
-  $imgsrc =~ s{\Aimages/(?:.*/)?([^/]+)\.\w+\z}{$1};
-  $imgsrc = "/$imgsrc" unless $imgsrc =~ m{^/};
-  return 'https://s3-us-west-2.amazonaws.com/' . $this->{conf}->homenode_image_host . $imgsrc;
 }
 
 # One JSON line on stderr for an operational event worth seeing later (not an error):
@@ -6091,11 +5704,11 @@ sub buildOtherUsersData
   };
 
   # Check cloak permissions
-  my $can_cloak = $this->userCanCloak($USER) ? 1 : 0;
+  my $can_cloak = $viewer->can_cloak;
   my $is_cloaked = $uservars->{visible} ? 1 : 0;
 
   # Check room change suspension
-  my $suspension_info = $this->isSuspended($USER, 'changeroom');
+  my $suspension_info = $viewer->is_suspended('changeroom');
   my $suspension = undef;
   if ($suspension_info) {
     if (defined($suspension_info->{ends}) && $suspension_info->{ends} != 0) {
@@ -6115,7 +5728,7 @@ sub buildOtherUsersData
   my $user_level = $this->_user($USER)->level;
   my $required_level = $Everything::CONF->create_room_level || 0;
   my $can_create_room = ($user_level >= $required_level || $user_is_admin || $user_is_chanop) ? 1 : 0;
-  my $create_room_suspended = $this->isSuspended($USER, 'room') ? 1 : 0;
+  my $create_room_suspended = $viewer->is_suspended('room') ? 1 : 0;
 
   # Count users in current room only
   my $currentRoomUserCount = 0;
@@ -6254,7 +5867,7 @@ sub buildNodeInfoStructure
     # The member's chat state, for the notices above the chatter (#4868): public chatter
     # turned off with /chatteroff, a chat suspension, and easter eggs (the /egg commands).
     $e2->{chatterbox}->{publicChatterOff} = $VARS->{publicchatteroff} ? \1 : \0;
-    $e2->{chatterbox}->{chatSuspended}    = $this->isSuspended($USER, 'chat') ? \1 : \0;
+    $e2->{chatterbox}->{chatSuspended}    = $this->_user($USER)->is_suspended('chat') ? \1 : \0;
     $e2->{chatterbox}->{easterEggs}       = int($VARS->{easter_eggs} || 0);
 
     # Get room name
@@ -7449,26 +7062,6 @@ sub create_short_url
 #############################################################################
 # These were htmlcode("name", ...) snippets; they are now real, unit-tested methods.
 #############################################################################
-
-# Gravatar hash for a user: the MD5 of their lowercased, trimmed email -- their
-# gravatar_email uservar if set, else the <title>@chat.everything2.com default.
-# Accepts a user id or hashref. (was htmlcode 'getGravatarMD5')
-sub getGravatarMD5
-{
-  my ($self, $user) = @_;
-  $user = $self->{db}->getNodeById($user) unless ref $user;
-  return unless ref $user;
-
-  my $default_email = "$$user{title}\@chat.everything2.com";
-  my $email = $self->{db}->sqlSelect("setting_value", "uservars",
-    "user_id = " . int($$user{node_id}) . " AND setting_name = 'gravatar_email'");
-
-  $email = $default_email unless defined $email;
-  $email = lc $email;
-  $email =~ s/^\s+|\s+$//g;
-
-  return md5_hex($email);
-}
 
 # Format an epoch as a human-readable datetime string ("Monday, January 1, 2026 at
 # 13:05:00"). $show_server forces server (UTC) time; otherwise the user's localTime*

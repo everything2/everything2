@@ -35,7 +35,7 @@ The Other Users nodelet shows who is currently online in the chatterbox, their s
 |----------|--------|---------|
 | `/api/chatroom/` | GET | Fetch current other users data (route `/` → `get_other_users`) |
 | `/api/chatroom/change_room` | POST | Change user's current room |
-| `/api/chatroom/set_cloaked` | POST | Toggle user visibility (cloak). Cloaking needs `userCanCloak`; uncloaking is always allowed, so a member who lost cloak access can become visible again (#4873) |
+| `/api/chatroom/set_cloaked` | POST | Toggle user visibility (cloak). Cloaking needs `can_cloak`; uncloaking is always allowed, so a member who lost cloak access can become visible again (#4873) |
 | `/api/chatroom/create_room` | POST | Create a new room |
 | `/api/chatroom/lock_room` | POST | Admin-only: set `roomlocked` on a room (used by `Documents/Room.js`, not the nodelet) |
 

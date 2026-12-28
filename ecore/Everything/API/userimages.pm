@@ -27,11 +27,11 @@ sub pending {
 
     my @images;
     foreach my $id (@$rows) {
-        my $member = $self->DB->getNodeById($id) or next;
+        my $member = $self->APP->node_by_id($id) or next;
         push @images, {
             userId   => int($id),
-            userName => $member->{title},
-            imageUrl => $self->APP->homenode_image_url($member->{imgsrc}),
+            userName => $member->title,
+            imageUrl => $member->image_url,
         };
     }
 

@@ -282,7 +282,7 @@ sub edit_profile {
   # The rest of sign up's checks on a member's own new address come after their password, so
   # they can't be used to test addresses without it.
   if ($confirm_new_email) {
-    if (my $problem = $APP->email_change_problem($new_email_asked, $target_user->NODEDATA)) {
+    if (my $problem = $target_user->email_change_problem($new_email_asked)) {
       $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
         "Email change refused ($problem->{reason}): " . _email_domain($current_email) . ' -> '
           . _email_domain($new_email_asked) . '; IP: ' . join('-', $APP->getIp()),
@@ -291,7 +291,7 @@ sub edit_profile {
     }
   }
 
-  if (!$editing_self && $APP->has_sql_console($target_user) && !$APP->has_sql_console($user)
+  if (!$editing_self && $target_user->has_sql_console && !$user->has_sql_console
     && (length($data->{passwd} // '')
       || (exists $data->{email} && ($data->{email} // '') ne ($target_user->NODEDATA->{email} // '')))) {
     return [$self->HTTP_OK, {
@@ -400,12 +400,12 @@ sub edit_profile {
       $target_user->NODEDATA);
   }
   # An address set directly (or cleared) replaces any change still waiting for confirmation
-  $APP->cancel_email_change($target_user->NODEDATA) if $saved && $new_email ne $old_email;
+  $target_user->cancel_email_change if $saved && $new_email ne $old_email;
 
   # A member's own new address: send the link to it; the account keeps its address until then
   my $pending;
   if ($confirm_new_email) {
-    $pending = $APP->request_email_change($target_user->NODEDATA, $new_email_asked);
+    $pending = $target_user->request_email_change($new_email_asked);
     push @changes, 'email_pending';
     $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
       'Email change requested: ' . _email_domain($old_email) . ' -> ' . _email_domain($new_email_asked)
@@ -449,7 +449,7 @@ sub confirm_email
 
   my $data = $REQUEST->JSON_POSTDATA;
   my $token = ref $data eq 'HASH' ? ($data->{token} // '') : '';
-  my $result = $APP->confirm_email_change($user->NODEDATA, $token);
+  my $result = $user->confirm_email_change($token);
 
   if ($result->{state} eq 'confirmed') {
     $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
@@ -485,7 +485,7 @@ sub cancel_email_change
   my ($self, $REQUEST) = @_;
   my $user = $REQUEST->user;
   return [$self->HTTP_OK, { success => 0, error => 'You must be signed in.' }] if $user->is_guest;
-  $self->APP->cancel_email_change($user->NODEDATA);
+  $user->cancel_email_change;
   return [$self->HTTP_OK, { success => 1 }];
 }
 
@@ -555,7 +555,7 @@ sub upload_image {
   my $nodedata = $target_user->NODEDATA;
 
   # Check if target user is suspended from homenode pics (skip for admin actions)
-  if (!$is_admin_action && $APP->isSuspended($nodedata, 'homenodepic')) {
+  if (!$is_admin_action && $target_user->is_suspended('homenodepic')) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'Your homenode image privilege has been suspended'
@@ -664,7 +664,7 @@ sub upload_image {
     }];
   }
 
-  # Update user node with image path (versioned: see Application::homenode_image_url)
+  # Update user node with image path (versioned: see image_url in Everything::Node::user)
   $nodedata->{imgsrc} = "/$basename?v=" . time();
   $DB->update_node_except_balances($nodedata, $nodedata);
 
@@ -691,7 +691,7 @@ sub upload_image {
     success => 1,
     message => $message,
     imgsrc => $nodedata->{imgsrc},
-    imgsrc_url => $APP->homenode_image_url($nodedata->{imgsrc}),
+    imgsrc_url => $target_user->image_url,
   }];
 }
 
