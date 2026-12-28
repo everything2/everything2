@@ -44,7 +44,7 @@ sub buildReactData {
         next unless $DB->canReadNode($USER, $N);
 
         # Skip drafts unless user can see them
-        if ($N->{type}{title} eq 'draft' && !$APP->canSeeDraft($USER, $N, 'find')) {
+        if ($N->{type}{title} eq 'draft' && !$APP->get_blessed_node($N)->can_read_node($REQUEST->user)) {
             next;
         }
 

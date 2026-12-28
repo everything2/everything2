@@ -11,8 +11,8 @@
 >   API was retired (#4802). The page loads through `GET /api/drafts` (Recommendation 1 went a different way: no Page module) and the unified
 >   publish API (Recommendation 2) is done; the publish API enforces its own permission checks.
 > - Visibility was reworked in Nov–Dec 2026, so the visibility sections below are out of date: read
->   `canSeeDraft` in `Application.pm` and `API/drafts.pm` for current rules. Findable drafts are
->   readable by other logged-in users again (#4641), and `canSeeDraft` accepts a blessed node (#4765).
+>   `can_read_node` and `can_edit` in `Node/draft.pm` (#5067; `canSeeDraft` below is what they replaced) and `API/drafts.pm` for current rules. Findable drafts are
+>   readable by other logged-in users again (#4641).
 > - Collaborators: the `collaborators` field holds user and usergroup names (or `everybody`), comma
 >   separated and matched case-insensitively, not user IDs. Collaborators can save content and title
 >   through `PUT /api/drafts/:id` (#4760); the author can set the list from E2 Editor Beta and the API,

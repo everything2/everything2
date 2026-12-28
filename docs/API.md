@@ -1061,7 +1061,7 @@ curl -X POST https://everything2.com/api/drafts \
 
 Updates an existing draft's content, title, publication status, or collaborators.
 
-**Who:** the author, or a collaborator the draft lets edit it (`canSeeDraft($user, $draft, 'edit')`: a user named in the draft's `collaborators`, a member of a usergroup named there, or anyone logged in if it says `everybody`, on a shared, public or findable draft). A collaborator may change `doctext` and `title`; `status` and `collaborators` are the author's only (#4760, #4773).
+**Who:** the author, or a collaborator the draft lets edit it (`$draft->can_edit($user)`: a user named in the draft's `collaborators`, a member of a usergroup named there, or anyone logged in if it says `everybody`, on a shared, public or findable draft). A collaborator may change `doctext` and `title`; `status` and `collaborators` are the author's only (#4760, #4773).
 
 **URL Parameters:**
 * **id** - The node_id of the draft to update (required)

@@ -1925,84 +1925,6 @@ sub getMaintenanceNodesForUser
 	return [keys %$maint_nodes];
 }
 
-sub canSeeDraft
-{
-	my ($this, $user, $draft, $disposition) = @_;
-
-	# disposition can either be "edit" or "find"
-	$disposition ||= "";
-
-	return 0 if $this->isGuest($user);
-
-	# Take a node hashref, a blessed Everything::Node (its row is under NODEDATA; a blessed user
-	# was refused every draft, #4765) or a node id.
-	for my $n ($user, $draft)
-	{
-		$n = $n->NODEDATA if blessed($n) && $n->isa('Everything::Node');
-		$n = $this->{db}->getNodeById($n) if defined $n && ref $n eq "";
-	}
-
-	# getNodeById leaves the -1 superuser sentinel (and an unknown id) as a non-node
-	return 0 unless UNIVERSAL::isa($draft, 'HASH') && defined $draft->{author_user};
-	return 0 unless UNIVERSAL::isa($user, 'HASH') && defined $user->{node_id};
-	return 1 if $user->{node_id} == $draft->{author_user};
-
-	# we may not have a complete node. Get needed info
-	# jb notes: this is pretty unlikely, I think, but I'll leave it in
-
-	unless ($draft->{publication_status}){
-		($draft->{publication_status}, $draft->{collaborators}) = $this->{db}->sqlSelect('publication_status, collaborators', 'draft',"draft_id = $$draft{node_id}");
-	}
-
-	return 0 if $disposition eq "edit" && !$draft->{collaborators};
-
-	my $STATUS = $this->{db}->getNodeById($$draft{publication_status});
-	return 0 if !$STATUS || $$STATUS{type}{title} ne 'publication_status';
-
-	my $isEditor = $this->_user($user)->is_editor;
-
-	# editors may read nuked and removed drafts (2014); editing them is still only for collaborators
-	return 1 if ($STATUS->{title} eq "nuked" or $STATUS->{title} eq "removed") && $disposition ne "edit"
-		&& $isEditor;
-
-
-	my %equivalents = (
-		nuked => 'private',
-		removed => $isEditor ? 'public' : 'private',
-		review => $isEditor ? 'public' : 'private',
-	);
-
-	my $status = $equivalents{$$STATUS{title}} || $$STATUS{title};
-	return 0 if ($status eq 'private' and (not $$draft{collaborators} or $disposition eq "edit"));
-
-	# locked users' drafts are private, except removed drafts for editors
-	return 0 if (not $isEditor or $$STATUS{title} ne 'removed') and $this->{db}->sqlSelect('acctlock', 'user', "user_id=$$draft{author_user}");
-
-	# findable is "visible to all logged-in users": found in searches and readable, like public
-	# (but, like public, not editable -- that's for collaborators). The original canseedraft
-	# htmlcode let anyone logged in read a findable draft; the port made it search-only (#4641).
-	return 1 if(($status eq 'public' or $status eq 'findable') and $disposition ne "edit");
-
-	# shared draft or edit check. Check if this user can see/edit
-	my @collab_names = split ',', ($$draft{collaborators} // '');
-	my $UG = undef;
-
-	my $user_title = $user->{title} // '';
-	foreach (@collab_names){
-		$_ =~ s/^\s*|\s*$//g;
-		return 1 if lc($_) eq lc($user_title) or lc($_) eq 'everybody';
-		if ($UG = $this->{db}->getNode($_, 'usergroup')){
-			# every member of a listed usergroup is a collaborator
-			my %collab_ids = map { $_->{node_id} => 1 } @{$this->{db}->selectNodegroupFlat($UG)};
-			return 1 if $collab_ids{$$user{node_id}};
-		}
-	}
-
-	return 0;
-
-
-}
-
 #############################################################################
 #	Sub
 #		cleanNodeName
@@ -3933,34 +3855,6 @@ sub visible_text_length {
   $text =~ s/\s+/ /g;
   $text =~ s/^ | $//g;
   return length $text;
-}
-
-# Has this draft been out in the world before? One that was voted on as a writeup, or came back
-# from Node Heaven, isn't news: publishing it again is hidden from New Writeups by default.
-sub draft_was_published {
-  my ($this, $draft_id) = @_;
-  my $db = $this->{db};
-  $draft_id = int($draft_id || 0) or return 0;
-
-  return 1 if $db->sqlSelect('vote_id', 'vote', "vote_id=$draft_id", 'LIMIT 1');
-  my $first_note = $db->sqlSelect('LEFT(notetext, 25)', 'nodenote',
-    "nodenote_nodeid=$draft_id AND noter_user=0", 'ORDER BY timestamp, nodenote_id LIMIT 1');
-  return ($first_note // '') eq 'Restored from Node Heaven' ? 1 : 0;
-}
-
-# The e2node a draft is attached to (the parent_node link), or one it should be attached to.
-# A draft has at most one. Passing nothing for the e2node detaches it.
-sub attach_draft {
-  my ($this, $draft_id, $e2node_id) = @_;
-  my $db = $this->{db};
-  my $linktype = $db->getId($db->getNode('parent_node', 'linktype')) or return 0;
-  $draft_id = int($draft_id);
-
-  $db->sqlDelete('links', "from_node=$draft_id AND linktype=$linktype");
-  return 1 unless $e2node_id;
-  return $db->sqlInsert('links', {
-    from_node => $draft_id, to_node => int($e2node_id), linktype => $linktype,
-  });
 }
 
 # The accounts a user may publish a writeup AS (ceding authorship), migrated from

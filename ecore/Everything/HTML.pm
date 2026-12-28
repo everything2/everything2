@@ -254,13 +254,8 @@ sub nodeName
 		foreach (@{ $select_group}) {
 			$DB->getRef($_);
 			my $node_type = $$_{type}{title} // '';
-			# Drafts have special permission handling - use canSeeDraft instead of canReadNode
-			if ($node_type eq 'draft') {
-				next unless $APP->canSeeDraft($USER, $_, 'find');
-				$draftCount++;
-			} else {
-				next unless $APP->can_read_node_as($_, $USER);
-			}
+			next unless $APP->can_read_node_as($_, $USER);
+			$draftCount++ if $node_type eq 'draft';
 			$e2node = $_ if $node_type eq 'e2node';
 			$node_forward = $_ if $node_type eq 'node_forward';
 			push @canread, $_;
@@ -411,7 +406,7 @@ sub gotoNode
 		}
 	}
 
-        if($NODE->{type}->{title} eq "draft" && !$APP->canSeeDraft($user_id, $NODE))
+        if($NODE->{type}->{title} eq "draft" && !$APP->can_read_node_as($NODE, $user_id))
         {
                 # if you can't see a draft, you don't need/want to know it's there
                 $NODE = getNodeById($Everything::CONF->not_found_node);

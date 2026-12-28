@@ -182,7 +182,7 @@ const CoolTooltip = ({ cools, coolCount, nodeId }) => {
 }
 
 /**
- * Who can read a draft, by publication status (Application::canSeeDraft decides; this says it).
+ * Who can read a draft, by publication status (Everything::Node::draft decides; this says it).
  */
 const DRAFT_NOTICES = {
   findable: 'This is an unpublished draft. Any logged-in user can find and read it.',

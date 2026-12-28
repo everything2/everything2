@@ -284,7 +284,8 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | Type | State |
 |---|---|
 | room | ✅ #5058. `Everything::RoomAccess` went into the class too |
-| writeup, draft | next: publishing, unpublishing, who can read a draft, New Writeups |
+| draft | who may read and edit one, and the e2node it's attached to: ✅ #5067. Deleting one is still in the API |
+| writeup | next: publishing, unpublishing, New Writeups |
 | e2node, category | |
 | user | the most: passwords, levels, XP and GP, suspensions |
 | chat commands (`/msg`, `/borg`) | not a node type: a module of their own |

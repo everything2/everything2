@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::user_drafts :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Node::draft;
 
 =head1 NAME
 
@@ -12,7 +13,7 @@ Everything::API::user_drafts - another member's drafts that the viewer may find
 
   GET /api/user_drafts?other_user=<name>&offset=<n>
 
-Members only. Lists the drafts of C<other_user> that C<canSeeDraft> lets the viewer find, newest
+Members only. Lists the drafts of C<other_user> that the viewer may read, newest
 first, 20 at a time. For the viewer's own name or an unknown one there is no other member to show:
 C<user> is null and the list is empty. A member's own drafts are at /api/drafts.
 
@@ -55,13 +56,13 @@ sub list {
         $sth->execute($other->{node_id}, $DB->getType('draft')->{node_id});
 
         while (my $row = $sth->fetchrow_hashref) {
-            my $draft = {
+            my $draft = Everything::Node::draft->new({
                 node_id            => $row->{node_id},
                 author_user        => $other->{node_id},
                 publication_status => $row->{publication_status},
                 collaborators      => $row->{collaborators},
-            };
-            next unless $APP->canSeeDraft($user->NODEDATA, $draft, 'find');
+            });
+            next unless $draft->can_read_node($user);
 
             push @drafts, {
                 node_id    => int($row->{node_id}),

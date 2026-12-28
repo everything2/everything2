@@ -167,17 +167,12 @@ sub _render_pagestate {
 sub _readable_node {
     my ( $self, $node, $REQUEST ) = @_;
 
-    my $user = $REQUEST->user->NODEDATA;
-    my $data = $node->NODEDATA;
-
-    if ( $data->{type}{title} eq 'draft' && !$self->APP->canSeeDraft( $user, $data ) ) {
-        return $self->APP->node_by_id( $self->CONF->not_found_node );
-    }
     # The node's own read rule (Everything::Node::*::can_read_node), not just its type's readers
-    unless ( $node->can_read_node( $REQUEST->user ) ) {
-        return $self->APP->node_by_id( $self->CONF->permission_denied );
-    }
-    return $node;
+    return $node if $node->can_read_node( $REQUEST->user );
+
+    # Someone who can't read a draft isn't told it's there
+    return $self->APP->node_by_id(
+        $node->isa('Everything::Node::draft') ? $self->CONF->not_found_node : $self->CONF->permission_denied );
 }
 
 

@@ -25,8 +25,7 @@ Returns data about search findings.
 Readonly my $EXCERPT_LENGTH => 400;
 Readonly my $EXCERPT_COUNT => 10;
 
-# Whether a search may list a node for this reader. A draft has its own, wider rule for searches
-# (canSeeDraft 'find'), applied below.
+# Whether a search may list a node for this reader. A draft's own rule is applied below.
 sub _may_find {
     my ($self, $ND, $USER) = @_;
     my $type = ($ND->{type} || {})->{title} // '';
@@ -39,8 +38,6 @@ sub buildReactData {
 
     my $DB = $self->DB;
     my $APP = $self->APP;
-    # The permission helpers below (canReadNode, canSeeDraft, isAdmin, inUsergroup) take the user
-    # hashref; given the blessed user they fail closed, and drafts never made the list (#4641).
     my $USER = $REQUEST->user->NODEDATA;
     # URL params via the transport-agnostic accessor ($REQUEST->param delegates to the
     # Plack-backed query object) so the pagestate API path parses them identically.
@@ -100,7 +97,7 @@ sub buildReactData {
         next if $cur_type eq 'debatecomment';
 
         # Skip drafts unless user can see them
-        next if $cur_type eq 'draft' && !$APP->canSeeDraft($USER, $ND, 'find');
+        next if $cur_type eq 'draft' && !$APP->get_blessed_node($ND)->can_read_node($REQUEST->user);
 
         # Skip debates if not admin and not in restricted group
         if ($cur_type eq 'debate' && !$is_admin) {
@@ -168,7 +165,7 @@ sub buildReactData {
             # Apply same basic filters as first pass
             next if $cur_type eq 'writeup';
             next if $cur_type eq 'debatecomment';
-            next if $cur_type eq 'draft' && !$APP->canSeeDraft($USER, $ND, 'find');
+            next if $cur_type eq 'draft' && !$APP->get_blessed_node($ND)->can_read_node($REQUEST->user);
             if ($cur_type eq 'debate' && !$is_admin) {
                 next unless $REQUEST->user->has_role($DB->getNodeById($ND->{restricted}));
             }
