@@ -88,7 +88,7 @@ $SIG{__WARN__} = 'DEFAULT';
     my $id    = eval { $DB->insertNode( $title, 'e2node', $root, {}, 1 ) };
     ok( $id, 'a node with that word in its title is created' ) or diag $@;
     if ($id) {
-        my $found = $APP->searchNodeName( "Soundex check ${word}a", ['e2node'], 1 ) || [];
+        my $found = Everything::Search->titles( "Soundex check ${word}a", sounds_like => 1 );
         ok( ( grep { $_->{node_id} == $id } @$found ), '  and a sound-alike search finds it' );
         $DB->sqlDelete( 'searchwords', "node_id=$id" );
         $DB->nukeNode( $DB->getNodeById( $id, 'force' ), -1, 0, 1 );

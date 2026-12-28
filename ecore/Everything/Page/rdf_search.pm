@@ -4,6 +4,7 @@ class Everything::Page::rdf_search :isa(Everything::Page);
 
 use namespace::autoclean;
 use Everything::XML;
+use Everything::Search;
 
 sub mimetype { return 'application/xml' }
 
@@ -36,7 +37,7 @@ sub display {
 
     return [$self->HTTP_OK, "no keywords supplied", {type => 'text/plain'}] unless $keywords;
 
-    my $nodes = $self->APP->searchNodeName($keywords, [$e2ntype], 0, 1);
+    my $nodes = Everything::Search->titles($keywords);
 
     my $XG = Everything::XML::generator();
 

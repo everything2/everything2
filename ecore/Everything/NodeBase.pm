@@ -16,6 +16,7 @@ use Everything::Application;
 use Everything::Constants;
 use Everything::NodeCache;
 use Everything::Password ();
+use Everything::Search;
 use Everything::Delegation::maintenance;
 use Test::Deep::NoTest;
 use JSON;
@@ -1295,8 +1296,7 @@ sub insertNode
 
 	$NODE = $this->getNodeById($node_id, 'force');
 
-	my $app = Everything::Application->new($this, $Everything::CONF);
- 	$app->insertSearchWord($title, $node_id);
+	Everything::Search->add_title($node_id, $title);
 
 	# This node has just been created.  Do any maintenance if needed.
 	# We do this here before calling updateNode below to make sure that
@@ -1441,8 +1441,7 @@ sub nukeNode
 	}
 
 	$this->executeQuery("DELETE FROM nodegroup WHERE node_id=$$NODE{node_id}");
-	my $app = Everything::Application->new($this, $Everything::CONF);
-	$app->removeSearchWord($NODE);
+	Everything::Search->remove_title($$NODE{node_id});
 
 	# Again, now that it's gone: a worker that reloaded it before the rows were deleted has the latest version
 	$this->{cache}->incrementGlobalVersion($NODE);

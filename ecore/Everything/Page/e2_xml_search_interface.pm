@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Page::e2_xml_search_interface :isa(Everything::Page) :does(Everything::XMLTicker);
 
 use namespace::autoclean;
+use Everything::Search;
 
 sub mimetype { return 'application/xml' }
 
@@ -50,7 +51,7 @@ sub generate_xml {
     # Build search results
     my @results;
     if ($keywords) {
-        my $nodes = $APP->searchNodeName($keywords, [$e2ntype->{node_id}], 0, 1);
+        my $nodes = Everything::Search->titles($keywords);
 
         foreach my $n (@$nodes) {
             next unless ($n->{type_nodetype} // 0) == $e2ntype->{node_id};
