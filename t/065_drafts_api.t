@@ -39,72 +39,34 @@ my $private_status = $DB->getNode( 'private', 'publication_status' );
 # Get a writeuptype (e.g., "idea" or "person")
 my $idea_writeuptype = $DB->getNode( 'idea', 'writeuptype' );
 
-# Create mock request and user objects
+# A request, made by a real user
 {
-
-    package MockUser;
+    package DraftTestRequest;
 
     sub new {
-        my ( $class, %args ) = @_;
-        return bless {
-            node_id        => $args{node_id}        // 0,
-            title          => $args{title}          // 'test',
-            is_admin_flag  => $args{is_admin_flag}  // 0,
-            is_editor_flag => $args{is_editor_flag} // 0,
-            is_guest_flag  => $args{is_guest_flag}  // 0,
-            _nodedata      => $args{nodedata}       // {},
-            _vars          => $args{vars}           // {},
-        }, $class;
+        my ( $class, $user ) = @_;
+        return bless { user => $APP->node_by_id( $user->{node_id} ) }, $class;
     }
-    sub is_admin  { return shift->{is_admin_flag}; }
-    sub is_editor { return shift->{is_editor_flag}; }
-    sub is_guest  { return shift->{is_guest_flag}; }
-    sub node_id   { shift->{node_id} }
-    sub title     { shift->{title} }
-    sub NODEDATA  { shift->{_nodedata} }
-    sub VARS      { shift->{_vars} }
-    sub set_vars  { my ( $self, $v ) = @_; $self->{_vars} = $v; return 1; }
-}
-
-{
-
-    package MockRequest;
-
-    sub new {
-        my ( $class, %args ) = @_;
-        return bless {
-            user     => MockUser->new(%args),
-            postdata => $args{postdata},
-        }, $class;
-    }
-    sub user     { shift->{user} }
-    sub POSTDATA { shift->{postdata} }
-
+    sub user         { return $_[0]{user} }
+    sub is_guest     { return $_[0]{user}->is_guest }
+    sub POSTDATA     { return $_[0]{postdata} }
     sub JSON_POSTDATA {
-        my $self     = shift;
-        my $postdata = $self->{postdata};
-        return unless $postdata;
-        return JSON::decode_json($postdata);
+        my ($self) = @_;
+        return $self->{postdata} ? JSON::decode_json( $self->{postdata} ) : undef;
     }
-
     sub set_postdata {
         my ( $self, $data ) = @_;
-        $self->{postdata} = Encode::encode_utf8( JSON::encode_json($data) );
+        return $self->{postdata} = Encode::encode_utf8( JSON::encode_json($data) );
     }
-    sub is_guest       { return shift->{user}->is_guest }
-    sub request_method { 'POST' }
-
+    sub request_method { return 'POST' }
     sub param {
         my ( $self, $name ) = @_;
-        return $self->{params}{$name} if exists $self->{params}{$name};
-        return;
+        return $self->{params}{$name};
     }
-
     sub int_param { require Everything::Request; goto &Everything::Request::int_param }
-
     sub set_params {
         my ( $self, $params ) = @_;
-        $self->{params} = $params;
+        return $self->{params} = $params;
     }
 }
 
@@ -112,23 +74,9 @@ my $idea_writeuptype = $DB->getNode( 'idea', 'writeuptype' );
 my $api = Everything::API::drafts->new();
 
 # Create test requests
-my $regular_request = MockRequest->new(
-    node_id        => $regular_user->{node_id},
-    title          => $regular_user->{title},
-    nodedata       => $regular_user,
-    is_admin_flag  => 0,
-    is_editor_flag => 0,
-    is_guest_flag  => 0
-);
+my $regular_request = DraftTestRequest->new($regular_user);
 
-my $guest_request = MockRequest->new(
-    node_id        => 0,
-    title          => 'Guest User',
-    nodedata       => {},
-    is_admin_flag  => 0,
-    is_editor_flag => 0,
-    is_guest_flag  => 1
-);
+my $guest_request = DraftTestRequest->new( $DB->getNode( 'Guest User', 'user' ) );
 
 # Test cleanup function
 sub cleanup_test_nodes {
@@ -366,14 +314,7 @@ sub cleanup_test_nodes {
 # Test 6: User cannot publish another user's draft
 {
     # Create a draft as admin
-    my $admin_request = MockRequest->new(
-        node_id        => $admin_user->{node_id},
-        title          => $admin_user->{title},
-        nodedata       => $admin_user,
-        is_admin_flag  => 1,
-        is_editor_flag => 1,
-        is_guest_flag  => 0
-    );
+    my $admin_request = DraftTestRequest->new($admin_user);
 
     $admin_request->set_postdata(
         {
@@ -424,12 +365,7 @@ sub cleanup_test_nodes {
     # Create and publish 3 drafts to same e2node
     for my $i ( 1 .. 3 ) {
         my $author = $DB->getNode( "normaluser" . ( 10 + $i ), 'user' );
-        my $author_request = MockRequest->new(
-            node_id  => $author->{node_id},
-            title    => $author->{title},
-            nodedata => $author,
-            vars     => {},
-        );
+        my $author_request = DraftTestRequest->new($author);
 
         # Create draft
         $author_request->set_postdata(
@@ -664,14 +600,7 @@ sub cleanup_test_nodes {
 # Test 13: User cannot set parent on another user's draft
 {
     # Create a draft as admin
-    my $admin_request = MockRequest->new(
-        node_id        => $admin_user->{node_id},
-        title          => $admin_user->{title},
-        nodedata       => $admin_user,
-        is_admin_flag  => 1,
-        is_editor_flag => 1,
-        is_guest_flag  => 0
-    );
+    my $admin_request = DraftTestRequest->new($admin_user);
 
     $admin_request->set_postdata(
         {
@@ -1233,14 +1162,7 @@ sub cleanup_test_nodes {
 # Test 25: User cannot delete another user's draft
 {
     # Create a draft as admin
-    my $admin_request = MockRequest->new(
-        node_id        => $admin_user->{node_id},
-        title          => $admin_user->{title},
-        nodedata       => $admin_user,
-        is_admin_flag  => 1,
-        is_editor_flag => 1,
-        is_guest_flag  => 0
-    );
+    my $admin_request = DraftTestRequest->new($admin_user);
 
     $admin_request->set_postdata(
         {
@@ -1298,14 +1220,7 @@ sub cleanup_test_nodes {
         'Regular user is the draft author' );
 
     # Delete as admin (god)
-    my $admin_request = MockRequest->new(
-        node_id        => $admin_user->{node_id},
-        title          => $admin_user->{title},
-        nodedata       => $admin_user,
-        is_admin_flag  => 1,
-        is_editor_flag => 1,
-        is_guest_flag  => 0
-    );
+    my $admin_request = DraftTestRequest->new($admin_user);
 
     my ( $delete_status, $delete_response ) =
       @{ $api->delete_draft( $admin_request, $draft_id ) };
@@ -1874,14 +1789,7 @@ sub cleanup_test_nodes {
 # Test 40: Search only returns user's own drafts (security)
 {
     # Create a draft as admin
-    my $admin_request = MockRequest->new(
-        node_id        => $admin_user->{node_id},
-        title          => $admin_user->{title},
-        nodedata       => $admin_user,
-        is_admin_flag  => 1,
-        is_editor_flag => 1,
-        is_guest_flag  => 0
-    );
+    my $admin_request = DraftTestRequest->new($admin_user);
 
     my $admin_unique = 'AdminOnlySecret' . time();
     $admin_request->set_postdata(
@@ -1998,14 +1906,7 @@ sub cleanup_test_nodes {
 # Test 44: Cannot delete draft by manipulating node_id in URL
 {
     # Create drafts for two different users
-    my $admin_request = MockRequest->new(
-        node_id        => $admin_user->{node_id},
-        title          => $admin_user->{title},
-        nodedata       => $admin_user,
-        is_admin_flag  => 1,
-        is_editor_flag => 1,
-        is_guest_flag  => 0
-    );
+    my $admin_request = DraftTestRequest->new($admin_user);
 
     # Admin creates a draft
     $admin_request->set_postdata(
@@ -2073,14 +1974,7 @@ sub cleanup_test_nodes {
     my $other_user = TestSeed::make_user( $DB, $APP, label => 'fan', experience => 1000 );
     ok( $other_user, 'Got another user for cross-user test' );
 
-    my $other_request = MockRequest->new(
-        node_id        => $other_user->{node_id},
-        title          => $other_user->{title},
-        nodedata       => $other_user,
-        is_admin_flag  => 0,
-        is_editor_flag => 0,
-        is_guest_flag  => 0
-    );
+    my $other_request = DraftTestRequest->new($other_user);
 
     # Other user tries to delete the draft
     my ( $delete_status, $delete_response ) =
@@ -2366,14 +2260,7 @@ sub cleanup_test_nodes {
     my $review_status = $DB->getNode( 'review', 'publication_status' );
 
     # Editor request — has is_editor_flag set so the API authorization check passes
-    my $editor_request = MockRequest->new(
-        node_id        => $admin_user->{node_id},
-        title          => $admin_user->{title},
-        nodedata       => $admin_user,
-        is_admin_flag  => 1,
-        is_editor_flag => 1,
-        is_guest_flag  => 0
-    );
+    my $editor_request = DraftTestRequest->new($admin_user);
 
     # Helper: build a draft already in 'review' status
     my $build_review_draft = sub {
@@ -2468,7 +2355,6 @@ sub cleanup_test_nodes {
 # #4314: publish-finisher parity with the legacy publishwriteup htmlcode
 #   - lastnoded VARS update on publish
 #   - lede writeups go to the top of the e2node (lede is editor-protected)
-#   - finalize_published_writeup fires the favorite-author notification
 #############################################################################
 subtest 'publish finisher parity (#4314)' => sub {
     my $lede_writeuptype = $DB->getNode( 'lede', 'writeuptype' );
@@ -2479,12 +2365,7 @@ subtest 'publish finisher parity (#4314)' => sub {
         my $e2node_id =
           $DB->insertNode( $e2node_title, $e2node_type, $regular_user );
 
-        my $req = MockRequest->new(
-            node_id  => $regular_user->{node_id},
-            title    => $regular_user->{title},
-            nodedata => $regular_user,
-            vars     => {},
-        );
+        my $req = DraftTestRequest->new($regular_user);
         $req->set_postdata(
             { title => $e2node_title, doctext => '<p>lastnoded body</p>' } );
         my ( undef, $cresp ) = @{ $api->create_draft($req) };
@@ -2508,14 +2389,7 @@ subtest 'publish finisher parity (#4314)' => sub {
   SKIP: {
         skip 'lede writeuptype not present', 3 unless $lede_writeuptype;
 
-        my $editor_request = MockRequest->new(
-            node_id        => $admin_user->{node_id},
-            title          => $admin_user->{title},
-            nodedata       => $admin_user,
-            is_editor_flag => 1,
-            is_admin_flag  => 1,
-            vars           => {},
-        );
+        my $editor_request = DraftTestRequest->new($admin_user);
 
         my $e2node_title = 'parity lede ' . time() . "_$$";
         my $e2node_id =
@@ -2557,88 +2431,6 @@ subtest 'publish finisher parity (#4314)' => sub {
             'existing writeup shifted below the lede' );
 
         cleanup_test_nodes( $wu1, $wu2, $e2node_id );
-    }
-
-    # --- finalize_published_writeup queues the favorite-author notification ---
-  SKIP: {
-        my $author    = $regular_user;
-        my $fan       = TestSeed::make_user( $DB, $APP, label => 'fan', experience => 1000 );
-        my $fav_notif = $DB->getNode( 'favorite',    'notification' );
-        my $fav_link  = $DB->getNode( 'favorite',    'linktype' );
-        skip 'favorite notification fixtures missing', 1
-          unless $fav_notif && $fav_link && $fan;
-
-        # fan favorites the author and has the favorite notification enabled
-        $DB->sqlInsert(
-            'links',
-            {
-                from_node => $fan->{node_id},
-                to_node   => $author->{node_id},
-                linktype  => $fav_link->{node_id}
-            }
-        );
-        my $fan_node    = $DB->getNodeById( $fan->{node_id} );
-        my $orig_vars   = $APP->getVars($fan_node);
-        my %saved       = %$orig_vars;
-        my $had_settings = exists $orig_vars->{settings};
-        $orig_vars->{settings} = JSON::encode_json(
-            { notifications => { $fav_notif->{node_id} => 1 } } );
-        Everything::setVars( $fan_node, $orig_vars );
-
-        $APP->finalize_published_writeup( $author, $author->{node_id} );
-
-        my $queued = $DB->sqlSelect( 'count(*)', 'notified',
-            "user_id=$fan->{node_id} AND notification_id=$fav_notif->{node_id}" );
-        ok( $queued >= 1,
-            'favorite-author notification queued for the favoriting user' );
-
-        # cleanup: notification rows, favorite link, restored settings
-        $DB->sqlDelete( 'notified',
-            "user_id=$fan->{node_id} AND notification_id=$fav_notif->{node_id}" );
-        $DB->sqlDelete( 'links',
-                "from_node=$fan->{node_id} AND to_node=$author->{node_id} "
-              . "AND linktype=$fav_link->{node_id}" );
-        $fan_node = $DB->getNodeById( $fan->{node_id} );
-        delete $saved{settings} unless $had_settings;
-        Everything::setVars( $fan_node, \%saved );
-    }
-
-    # --- finalize_published_writeup queues the newbie-writeup notification
-    #     for a young author (account < 14 days old) ---
-  SKIP: {
-        my $newbie_notif = $DB->getNode( 'newbiewriteup', 'notification' );
-        skip 'newbiewriteup notification fixture missing', 1 unless $newbie_notif;
-
-        # A freshly created user has createtime = NOW => "young" => the newbie
-        # branch fires regardless of writeup count.
-        my $young_name = "tmp_newbie_${$}_" . time();
-        my $young_id   = $DB->insertNode( $young_name, 'user', -1, {} );
-        my $young      = $DB->getNodeById($young_id);
-
-        # any existing writeup id is fine for the notification's args
-        my $some_writeup =
-          $DB->sqlSelect( 'writeup_id', 'writeup', '1=1 LIMIT 1' ) || $young_id;
-
-        $APP->finalize_published_writeup( $young, $some_writeup );
-
-        # match on author_id (unique to this throwaway user) rather than the
-        # shared writeup id
-        # The throwaway user's id is unique, so any newbie notified row whose
-        # args mention it is ours (author_id serializes as a quoted string).
-        my $queued = $DB->sqlSelect(
-            'count(*)', 'notified',
-            "notification_id=$newbie_notif->{node_id} AND args LIKE '%$young_id%'"
-        );
-        ok( $queued >= 1,
-            'newbie-writeup notification queued for a young author' );
-
-        # cleanup (direct deletes — nukeNode needs the global $USER for its seclog row)
-        $DB->sqlDelete( 'notified',
-            "notification_id=$newbie_notif->{node_id} AND args LIKE '%$young_id%'" );
-        $DB->sqlDelete( 'achieved', "achieved_user=$young_id" );
-        $DB->sqlDelete( 'setting',  "setting_id=$young_id" );
-        $DB->sqlDelete( 'user',     "user_id=$young_id" );
-        $DB->sqlDelete( 'node',     "node_id=$young_id" );
     }
 };
 

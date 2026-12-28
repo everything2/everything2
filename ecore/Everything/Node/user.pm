@@ -254,6 +254,37 @@ sub is_chanop { my ($self) = @_; return $self->has_role('chanop') }
 sub is_developer { my ($self) = @_; return $self->in_group('edev') }
 sub is_clientdev { my ($self) = @_; return $self->in_group('clientdev') }
 
+# May they publish writeups? Not while they're on Node Forbiddance or suspended from writing.
+sub can_publish
+{
+  my ($self) = @_;
+  return 0 if $self->is_guest || $self->APP->is_node_forbidden($self);
+  return $self->APP->isSuspended($self->NODEDATA, 'writeup') ? 0 : 1;
+}
+
+# The accounts they may publish as, giving up the credit: [{title, node_id}], everyone first, then by name.
+# That's open from level 1, Virgil to E2docs and the site's own accounts to editors.
+sub publish_as_accounts
+{
+  my ($self) = @_;
+  return [] if $self->is_guest || $self->level < 1;
+
+  my @names;
+  push @names, 'Virgil' if $self->has_role(scalar $self->DB->getNode('E2Docs', 'usergroup'));
+  push @names, 'Webster 1913', 'EDB', 'Klaproth', 'Cool Man Eddie' if $self->is_editor;
+
+  my @accounts = grep { $_ } map { scalar $self->DB->getNode($_, 'user') } 'everyone', sort { lc $a cmp lc $b } @names;
+  return [map { { title => $_->{title}, node_id => $_->{node_id} } } @accounts];
+}
+
+# That account's id if they may publish as it, or 0
+sub can_publish_as
+{
+  my ($self, $title) = @_;
+  my ($account) = grep { $_->{title} eq ($title // '') } @{$self->publish_as_accounts};
+  return $account ? $account->{node_id} : 0;
+}
+
 sub votesleft
 {
   my ($self) = @_;

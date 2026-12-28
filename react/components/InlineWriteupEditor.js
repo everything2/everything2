@@ -161,7 +161,7 @@ const InlineWriteupEditor = ({
   // see every non-restricted type, plus the writeup's *current* type if it
   // already happens to be restricted — so a user holding a pre-existing lede
   // can keep it, but can't newly assign one or switch between the two. The
-  // server enforces the same rule (Application::can_set_writeuptype); this is
+  // server enforces the same rule (Everything::Node::writeuptype); this is
   // just the UI mirror so disallowed options never appear.
   const RESTRICTED_WRITEUPTYPES = ['definition', 'lede']
   const currentTypeLower = (currentWriteuptype || '').toLowerCase()

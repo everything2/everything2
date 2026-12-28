@@ -112,34 +112,7 @@ my $root = $DB->getNode('root', 'user');
 }
 
 #############################################################################
-# publishas_accounts / can_publish_as (the canpublishas migration, #4354):
-# a level-1+ user may publish as 'everyone'; an editor may also publish as the
-# system bots. Returns node_ids; rejects unknown accounts.
-#############################################################################
-{
-    my $member = TestSeed::make_user($DB, $APP, label => 'pamember', experience => 50000, numwriteups => 100);
-    ok($APP->getLevel($member) >= 1, 'dedicated member is level 1+') or diag('level=' . $APP->getLevel($member));
-    my $root   = $DB->getNode('root', 'user');  # high-level editor
-
-    my %m = map { $_->{title} => $_->{node_id} } @{ $APP->publishas_accounts($member) };
-    ok($m{everyone}, 'a level-1+ user may publish as everyone');
-    ok(!$m{Klaproth}, 'a non-editor may NOT publish as the editor bots');
-
-    my %r = map { $_->{title} => 1 } @{ $APP->publishas_accounts($root) };
-    ok($r{everyone} && $r{Klaproth} && $r{'Webster 1913'}, 'an editor may publish as everyone + the bots');
-
-    is($APP->can_publish_as($member, 'everyone'),
-       $DB->getNode('everyone','user')->{node_id}, 'can_publish_as returns the target node_id when allowed');
-    is($APP->can_publish_as($member, 'Klaproth'), 0, 'can_publish_as rejects an editor-only bot for a non-editor');
-    is($APP->can_publish_as($root,   'NoSuchAcct'), 0, 'can_publish_as rejects an unknown account');
-    is($APP->can_publish_as($root,   ''), 0, 'can_publish_as rejects an empty target');
-}
-
-#############################################################################
-# The /publishas_options ENDPOINT must hand the Application gate a hashref, not
-# the blessed $REQUEST->user (whose getLevel/isEditor mis-gate to []). This is
-# the exact seam that hid the picker for editors -- exercise it with a blessed
-# request user (what prod actually passes), not a bare hashref. #4354
+# GET /api/drafts/publishas_options lists the accounts the user may publish as
 #############################################################################
 {
     package PA_Req; sub new { bless { u => $_[1] }, $_[0] } sub user { $_[0]->{u} }

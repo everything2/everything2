@@ -22,7 +22,7 @@ sub json_display
   }
 
   # Check if node is locked (prevents new writeups)
-  my $lock = $self->DB->sqlSelectHashref('*', 'nodelock', 'nodelock_node=' . $self->node_id);
+  my $lock = $self->nodelock;
   if ($lock) {
     $values->{locked} = 1;
     $values->{lock_reason} = $lock->{nodelock_reason};
@@ -126,6 +126,27 @@ sub is_maintenance
 {
   my ($self) = @_;
   return $self->APP->isMaintenanceNode($self->NODEDATA) ? 1 : 0;
+}
+
+# The lock that stops new writeups being added, if it has one (a nodelock row: reason and who)
+sub nodelock
+{
+  my ($self) = @_;
+  return $self->DB->sqlSelectHashref('*', 'nodelock', 'nodelock_node=' . $self->node_id);
+}
+
+# Where a new writeup of this type goes among the others: a lede first, anything else last but ahead of
+# Webster 1913. Undefined is the end.
+sub place_for
+{
+  my ($self, $writeuptype) = @_;
+  return 0 if $writeuptype->title eq 'lede';
+
+  my $webster = $self->DB->getNode('Webster 1913', 'user') or return;
+  # In a list, because a lookup that finds nothing is 0 otherwise, and that's first place
+  my ($place) = $self->DB->sqlSelect('ng.orderby', 'nodegroup ng JOIN node n ON ng.node_id=n.node_id',
+    'ng.nodegroup_id=' . $self->node_id . " AND n.author_user=$webster->{node_id}");
+  return $place;
 }
 
 # The drafts attached to this e2node (parent_node links) that the viewer may read: their own,

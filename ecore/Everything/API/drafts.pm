@@ -3,7 +3,6 @@ use Object::Pad;
 class Everything::API::drafts :isa(Everything::API);
 
 use namespace::autoclean;
-use Everything::SecurityLog qw(:events);
 
 use JSON;
 use Encode qw(decode_utf8);
@@ -939,7 +938,7 @@ sub set_parent_e2node {
     # name the real publisher
     my $creator = $REQUEST->user->NODEDATA;
     if ( defined $data->{publish_as} && length $data->{publish_as} ) {
-        my $target_id = $APP->can_publish_as( $creator, $data->{publish_as} );
+        my $target_id = $REQUEST->user->can_publish_as( $data->{publish_as} );
         return [
             $self->HTTP_OK,
             { success => 0, error => 'cannot_publish_as',
@@ -1047,9 +1046,7 @@ sub publishas_options {
     my ( $self, $REQUEST ) = @_;
     return [
         $self->HTTP_OK,
-        # NODEDATA (hashref): publishas_accounts' gate (getLevel/isEditor/isGuest)
-        # is an Application method that expects the raw hashref, not the blessed user.
-        { success => 1, options => $self->APP->publishas_accounts( $REQUEST->user->NODEDATA ) }
+        { success => 1, options => $REQUEST->user->publish_as_accounts }
     ];
 }
 
@@ -1073,404 +1070,128 @@ sub publish_draft {
         { success => 0, error => 'invalid_json' } ]
       unless $json_ok && $data;
 
-    my $user_id = $REQUEST->user->node_id;
-    my $DB      = $self->DB;
-    my $APP     = $self->APP;
-
-    # Get the draft
-    my $draft = $DB->getNodeById($draft_id);
+    my $user  = $REQUEST->user;
+    my $APP   = $self->APP;
+    my $draft = $APP->node_by_id($draft_id);
     return [ $self->HTTP_NOT_FOUND, { success => 0, error => 'not_found' } ]
       unless $draft;
 
-    # If the draft was already published (converted to writeup), return success gracefully
-    # This handles retry scenarios where the first publish succeeded but client didn't receive response
-    if ( $draft->{type}{title} eq 'writeup' ) {
-        # Get the parent e2node from the writeup table
-        my $parent_id = $DB->{dbh}->selectrow_array(
-            'SELECT parent_e2node FROM writeup WHERE writeup_id = ?',
-            {}, $draft_id
-        );
+    # Asked again because the reply to the first time got lost
+    if ( $draft->type->title eq 'writeup' ) {
         return [
             $self->HTTP_OK,
             {
-                success          => 1,
+                success           => 1,
                 already_published => 1,
-                writeup_id       => $draft_id,
-                e2node_id        => $parent_id,
-                message          => 'Draft was already published'
+                writeup_id        => $draft_id,
+                e2node_id         => $draft->NODEDATA->{parent_e2node},
+                message           => 'Draft was already published'
             }
         ];
     }
 
-    # Verify it's actually a draft
     return [ $self->HTTP_BAD_REQUEST, { success => 0, error => 'not_a_draft' } ]
-      unless $draft->{type}{title} eq 'draft';
+      unless $draft->type->title eq 'draft';
 
-    # Check ownership
-    unless ( $draft->{author_user} == $user_id ) {
+    return [ $self->HTTP_FORBIDDEN, { success => 0, error => 'permission_denied' } ]
+      unless $draft->is_by($user);
+
+    return $self->_refused( 'publish_not_allowed', 'You are currently not allowed to publish writeups.' )
+      unless $user->can_publish;
+
+    # They may publish their own draft as another account, which becomes its author
+    my $author_id;
+    if ( defined $data->{publish_as} && length $data->{publish_as} ) {
+        $author_id = $user->can_publish_as( $data->{publish_as} );
         return [
             $self->HTTP_FORBIDDEN,
-            { success => 0, error => 'permission_denied' }
-        ];
-    }
-
-    unless ( $APP->can_publish_writeups( $REQUEST->user ) ) {
-        return [
-            $self->HTTP_OK,
             {
                 success => 0,
-                error   => 'publish_not_allowed',
-                message => 'You are currently not allowed to publish writeups.'
+                error   => 'cannot_publish_as',
+                message => "You are not allowed to publish as '$data->{publish_as}'."
             }
-        ];
+        ] unless $author_id;
     }
 
-    # Optional "publish as" (canpublishas, #4354): you publish your OWN draft, but
-    # an eligible user may cede authorship to a system account (everyone/Virgil/
-    # the editor bots). Validate + resolve the target; it becomes the writeup's
-    # author. can_publish_as returns the target node_id when allowed, 0 otherwise.
-    my $publish_author_id = $user_id;
-    if ( defined $data->{publish_as} && length $data->{publish_as} ) {
-        my $target_id = $APP->can_publish_as( $REQUEST->user->NODEDATA, $data->{publish_as} );
-        unless ($target_id) {
-            return [
-                $self->HTTP_FORBIDDEN,
-                { success => 0, error => 'cannot_publish_as',
-                  message => "You are not allowed to publish as '$data->{publish_as}'." }
-            ];
-        }
-        $publish_author_id = $target_id;
+    my $e2node_id = int( $data->{parent_e2node} || 0 );
+    return $self->_bad_request( 'missing_parent', 'parent_e2node is required' )
+      unless $e2node_id > 0;
+
+    my $e2node = $APP->node_by_id($e2node_id);
+    return $self->_bad_request( 'invalid_parent', 'Invalid e2node ID' )
+      unless $e2node && $e2node->type->title eq 'e2node';
+
+    return $self->_refused( 'node_locked', 'This node is locked and cannot accept new writeups' )
+      if $e2node->nodelock;
+
+    return $self->_refused( 'empty_draft', 'This draft is empty. Write something before you publish it.' )
+      unless $draft->has_text;
+
+    my $writeuptype_id = int( $data->{wrtype_writeuptype} || 0 );
+    return $self->_bad_request( 'missing_writeuptype', 'wrtype_writeuptype is required' )
+      unless $writeuptype_id > 0;
+
+    my $writeuptype = $APP->node_by_id($writeuptype_id);
+    return $self->_bad_request( 'invalid_writeuptype', 'Invalid writeuptype ID' )
+      unless $writeuptype && $writeuptype->type->title eq 'writeuptype';
+
+    return $self->_refused( 'writeuptype_not_allowed',
+        "The '" . $writeuptype->title . "' writeup type can only be set by editors." )
+      unless $writeuptype->can_be_chosen_by($user);
+
+    my $published = $draft->publish( $user, $e2node, $writeuptype, {
+        author_id          => $author_id,
+        feedback_policy_id => $self->as_id( $data->{feedback_policy_id} ),
+        notnew             => $data->{notnew},
+    } );
+
+    if ( ( $published->{error} // '' ) eq 'already_have_writeup' ) {
+        my $title = $e2node->title;
+        my $refused = $self->_refused( 'already_have_writeup',
+            $author_id && $author_id != $user->node_id
+            ? "$data->{publish_as} already has a writeup in \"$title\"."
+            : "You already have a writeup in \"$title\". Edit that one instead." );
+        $refused->[1]{writeup_id} = $published->{writeup_id};
+        return $refused;
     }
 
-    # Get required data from request
-    my $parent_e2node_id = int( $data->{parent_e2node}      || 0 );
-    my $writeuptype_id   = int( $data->{wrtype_writeuptype} || 0 );
+    return $self->_publish_reply( $published, $draft_id, $e2node_id, 'Draft published successfully' );
+}
 
-    # Validate parent e2node
-    unless ( $parent_e2node_id > 0 ) {
-        return [
-            $self->HTTP_BAD_REQUEST,
-            {
-                success => 0,
-                error   => 'missing_parent',
-                message => 'parent_e2node is required'
-            }
-        ];
-    }
+sub _refused {
+    my ( $self, $error, $message ) = @_;
+    return [ $self->HTTP_OK, { success => 0, error => $error, message => $message } ];
+}
 
-    my $e2node = $DB->getNodeById($parent_e2node_id);
-    unless ( $e2node && $e2node->{type}{title} eq 'e2node' ) {
-        return [
-            $self->HTTP_BAD_REQUEST,
-            {
-                success => 0,
-                error   => 'invalid_parent',
-                message => 'Invalid e2node ID'
-            }
-        ];
-    }
+sub _bad_request {
+    my ( $self, $error, $message ) = @_;
+    return [ $self->HTTP_BAD_REQUEST, { success => 0, error => $error, message => $message } ];
+}
 
-    # Check if e2node is locked (soft lock prevents new writeups)
-    my $node_lock = $DB->sqlSelectHashref('*', 'nodelock', "nodelock_node=$parent_e2node_id");
-    if ($node_lock) {
-        return [
-            $self->HTTP_OK,
-            {
-                success => 0,
-                error   => 'node_locked',
-                message => 'This node is locked and cannot accept new writeups'
-            }
-        ];
-    }
+# What publishing or republishing it came to
+sub _publish_reply {
+    my ( $self, $published, $draft_id, $e2node_id, $message ) = @_;
 
-    # The stored text, not the cached copy: the editor saves just before it publishes
-    my $doctext = $DB->sqlSelect( 'doctext', 'document', "document_id=$draft_id" );
-    unless ( $APP->visible_text_length($doctext) ) {
-        return [
-            $self->HTTP_OK,
-            {
-                success => 0,
-                error   => 'empty_draft',
-                message => "This draft is empty. Write something before you publish it."
-            }
-        ];
-    }
-
-    # Validate writeup type
-    unless ( $writeuptype_id > 0 ) {
-        return [
-            $self->HTTP_BAD_REQUEST,
-            {
-                success => 0,
-                error   => 'missing_writeuptype',
-                message => 'wrtype_writeuptype is required'
-            }
-        ];
-    }
-
-    my $writeuptype = $DB->getNodeById($writeuptype_id);
-    unless ( $writeuptype && $writeuptype->{type}{title} eq 'writeuptype' ) {
-        return [
-            $self->HTTP_BAD_REQUEST,
-            {
-                success => 0,
-                error   => 'invalid_writeuptype',
-                message => 'Invalid writeuptype ID'
-            }
-        ];
-    }
-
-    # Editor-only restriction on 'definition'/'lede' (issue #4224). A fresh
-    # publish has no current type to grandfather, so a non-editor simply cannot
-    # publish under a restricted type. HTTP 200 + success=0 for a clean JSON
-    # error to the client.
-    unless ( $APP->can_set_writeuptype({
-        is_editor    => $REQUEST->user->is_editor,
-        username     => $REQUEST->user->title,
-        new_type     => $writeuptype->{title},
-        current_type => undef,
-    }) ) {
-        return [
-            $self->HTTP_OK,
-            {
-                success => 0,
-                error   => 'writeuptype_not_allowed',
-                message => "The '$writeuptype->{title}' writeup type can only be set by editors."
-            }
-        ];
-    }
-
-    # Get writeup nodetype
-    my $writeup_type = $DB->getType('writeup');
-    unless ($writeup_type) {
-        return [
-            $self->HTTP_INTERNAL_SERVER_ERROR,
-            {
-                success => 0,
-                error   => 'config_error',
-                message => 'writeup nodetype not found'
-            }
-        ];
-    }
-
-# CRITICAL: Start transaction and acquire lock on e2node to prevent race conditions
-# Using SELECT ... FOR UPDATE to lock the e2node row
-    my $dbh = $DB->{dbh};
-
-    # Save original AutoCommit state to restore after transaction
-    my $orig_autocommit = $dbh->{AutoCommit};
-
-    # Start transaction (if not already in one)
-    if ($orig_autocommit) {
-        $dbh->{AutoCommit} = 0;
-    }
-
-    # Acquire lock on e2node row
-    my $lock_result = eval {
-        $dbh->do( "SELECT node_id FROM node WHERE node_id = ? FOR UPDATE",
-            {}, $e2node->{node_id} );
-    };
-
-    unless ($lock_result) {
-
-        # Rollback on lock failure and restore AutoCommit
-        my $rollback_ok = eval { $dbh->rollback(); 1 };
-        $APP->devLog("Rollback result: " . ($rollback_ok ? "ok" : "failed")) unless $rollback_ok;
-        $dbh->{AutoCommit} = $orig_autocommit if $orig_autocommit;
-        $APP->devLog("Lock acquisition failed for e2node $parent_e2node_id: $@") if $@;
-        return [
-            $self->HTTP_CONFLICT,
-            {
-                success => 0,
-                error   => 'node_locked',
-                message =>
-                  'E2node is locked by another operation. Please try again.'
-            }
-        ];
-    }
-
-    # One writeup per author in an e2node. Checked with the e2node locked, so two publishes at
-    # once can't both pass.
-    my $already = $dbh->selectrow_array(
-        'SELECT writeup_id FROM writeup JOIN node ON node_id = writeup_id
-          WHERE parent_e2node = ? AND author_user = ? AND type_nodetype = ? LIMIT 1',
-        {}, $parent_e2node_id, $publish_author_id, $writeup_type->{node_id}
-    );
-    if ($already) {
-        $dbh->rollback();
-        $dbh->{AutoCommit} = $orig_autocommit if $orig_autocommit;
-        return [
-            $self->HTTP_OK,
-            {
-                success    => 0,
-                error      => 'already_have_writeup',
-                writeup_id => int($already),
-                message    => ( $publish_author_id == $user_id
-                    ? "You already have a writeup in \"$e2node->{title}\". Edit that one instead."
-                    : "$data->{publish_as} already has a writeup in \"$e2node->{title}\"." )
-            }
-        ];
-    }
-
-    # Housekeeping e2nodes: writeups there earn nothing and stay out of New Writeups
-    my $is_maintenance = $APP->isMaintenanceNode($e2node) ? 1 : 0;
-
-    # Convert draft to writeup - update node type, title, and (for publish-as) the
-    # author. $publish_author_id is the publishing user unless they ceded it above.
-    # Writeup title format: "e2node title (writeuptype)"
-    my $writeup_title = $e2node->{title} . ' (' . $writeuptype->{title} . ')';
-    my $update_result = $DB->sqlUpdate(
-        'node',
-        {
-            type_nodetype => $writeup_type->{node_id},
-            title         => $writeup_title,
-            author_user   => $publish_author_id
-        },
-        "node_id=$draft_id"
-    );
-
-    # Insert into writeup table
-    # Note: Use '-' prefix for column name to pass literal SQL (like NOW())
-    my $feedback_policy_id = $self->as_id( $data->{feedback_policy_id} ) || 0;
-    my $notnew             = ( $data->{notnew} || $is_maintenance ) ? 1 : 0;
-
-    # Build insert hash - use -publishtime for literal SQL. A writeup is published now.
-    my $writeup_data = {
-        writeup_id         => $draft_id,
-        parent_e2node      => $parent_e2node_id,
-        wrtype_writeuptype => $writeuptype_id,
-        notnew             => $notnew,
-        cooled             => $self->_cool_count($draft_id),
-        feedback_policy_id => $feedback_policy_id,
-        '-publishtime'     => 'NOW()',
-    };
-
-    $DB->sqlInsert('writeup', $writeup_data);
-
-    # It's a writeup there now, not a draft attached to it
-    Everything::Node::draft->new($draft)->attach_to(undef);
-
-    # Update draft table entry - writeups extend drafts so they need the row
-    # Set publication_status to 0 (published/public state) and clear collaborators
-    $DB->sqlUpdate( 'draft', {
-        publication_status => 0,
-        collaborators => ''
-    }, "draft_id=$draft_id" );
-
-    # Add to e2node's nodegroup, preserving the legacy publishwriteup ordering
-    # (#4314): lede writeups go to the top of the e2node; everything else is
-    # appended, but any "Webster 1913" entry is kept last. Display order is the
-    # nodegroup.orderby column; insertIntoNodegroup makes room at $orderby (or
-    # appends when it is undef), keeps nodegroup_rank monotonic, and bumps the
-    # e2node's version so every worker reloads its writeup list.
-    my $orderby;
-    if ( $writeuptype->{title} eq 'lede' ) {
-        $orderby = 0;
-    }
-    elsif ( my $webster = $DB->getNode( 'Webster 1913', 'user' ) ) {
-        # Keep a Webster 1913 entry (if present) last by inserting just ahead of it.
-        $orderby = $DB->sqlSelect(
-            'ng.orderby',
-            'nodegroup ng JOIN node n ON ng.node_id=n.node_id',
-            "ng.nodegroup_id=$parent_e2node_id AND n.author_user=$webster->{node_id}"
-        );
-    }
-
-    $DB->insertIntoNodegroup( $e2node, -1, $draft, $orderby );
-
-    # Add to newwriteup table for tracking
-    $DB->sqlInsert(
-        'newwriteup',
-        {
-            node_id => $draft_id,
-            notnew  => $notnew
-        }
-    );
-
-    # Update cache - increment version and remove from cache
-    # The node is now in the wrong type cache (was draft, now writeup)
-    $DB->getCache->incrementGlobalVersion($draft);
-    $DB->getCache->removeNode($draft);
-
-    # Commit transaction (releases lock) and restore AutoCommit
-    eval {
-        $dbh->commit();
-        $dbh->{AutoCommit} = $orig_autocommit if $orig_autocommit;
-    } or do {
-        my $commit_error = $@ || 'Unknown commit error';
-        $APP->devLog("Commit failed during publish_draft: $commit_error");
-        # Even if commit fails, try to restore AutoCommit
-        my $restore_ok = eval { $dbh->{AutoCommit} = $orig_autocommit if $orig_autocommit; 1 };
-        # Ignore restore errors - we've already logged the commit failure
-    };
-
-    # Update newwriteups cache
-    $APP->updateNewWriteups();
-
-    # Add nodenote to the e2node (not the writeup)
-    # User attribution is added automatically by addNodeNote
-    eval {
-        my $parent_e2node = $APP->node_by_id($parent_e2node_id);
-        $APP->addNodeNote( $parent_e2node, "Published from draft", $REQUEST->user );
-        1;
-    } or do {
-        # Log but don't fail the request if nodenote fails
-        $APP->devLog("Failed to add nodenote for published draft $draft_id: $@");
-    };
-
-    my $published = [
+    return [
         $self->HTTP_OK,
         {
             success    => 1,
             writeup_id => $draft_id,
-            e2node_id  => $parent_e2node_id,
-            message    => 'Draft published successfully'
+            e2node_id  => $e2node_id,
+            message    => $message
         }
-    ];
+    ] unless $published->{error};
 
-    # No XP, last-noded mark, notifications or achievements for a maintenance node, or for
-    # publishing as another account
-    return $published if $is_maintenance || $publish_author_id != $user_id;
+    return [
+        $self->HTTP_CONFLICT,
+        {
+            success => 0,
+            error   => 'node_locked',
+            message => 'E2node is locked by another operation. Please try again.'
+        }
+    ] if $published->{error} eq 'node_locked';
 
-    # Award the author +5 XP for publishing a writeup. The legacy
-    # publishwriteup htmlcode did this ($USER{experience} += 5) but the React
-    # publish path dropped it; remove_writeup correspondingly deducts -5 so the
-    # accounting is symmetric (#3415). Granted only on a genuine publish — the
-    # already_published retry branch above returns before reaching here, so a
-    # retried request can't farm XP. numwriteups is NOT touched: it's recomputed
-    # from an actual count (cached hourly) in Controller/user.pm, so it
-    # self-heals and must not be incremented here.
-    $APP->adjustExp( $user_id, 5 );
-
-    # Record this as the author's most-recently-noded writeup (parity with the
-    # legacy publishwriteup finisher, #4314). Wrapped so a VARS hiccup can't fail
-    # the publish.
-    eval {
-        my $author_vars = $REQUEST->user->VARS;
-        $author_vars->{lastnoded} = $draft_id;
-        $REQUEST->user->set_vars($author_vars);
-        1;
-    } or do {
-        $APP->devLog("Failed to set lastnoded for published draft $draft_id: $@");
-    };
-
-    # Post-publish notifications + achievements (favorite-author, newbie-writeup,
-    # writeup achievements) -- ported from publishwriteup so the API publish path
-    # is at parity (#4314). Wrapped so a notification hiccup can't fail the publish.
-    eval {
-        $APP->finalize_published_writeup( $REQUEST->user->NODEDATA, $draft_id );
-        1;
-    } or do {
-        $APP->devLog("Post-publish finishers failed for draft $draft_id: $@");
-    };
-
-    return $published;
-}
-
-# A draft that was a writeup before keeps its C!s, so publishing it again must count them
-sub _cool_count {
-    my ( $self, $draft_id ) = @_;
-    return int( $self->DB->sqlSelect( 'COUNT(*)', 'coolwriteups', "coolwriteups_id=$draft_id" ) || 0 );
+    return $self->_refused( $published->{error}, "That didn't work, and nothing has changed. Please try again." );
 }
 
 sub render_preview {
@@ -1548,244 +1269,52 @@ sub republish_draft {
     my $APP  = $self->APP;
 
     # Only editors or admins can republish
-    unless ( $user->is_editor || $user->is_admin ) {
-        return [
-            $self->HTTP_FORBIDDEN,
-            { success => 0, error => 'Only editors or admins can republish removed drafts' }
-        ];
-    }
-
-    # Get the draft
-    my $draft = $DB->getNodeById($draft_id);
-    return [ $self->HTTP_NOT_FOUND, { success => 0, error => 'not_found' } ]
-      unless $draft && $draft->{type}{title} eq 'draft';
-
-    # Check that draft is in 'removed' status
-    my $removed_status = $DB->getNode('removed', 'publication_status');
-    unless ( $draft->{publication_status} == $removed_status->{node_id} ) {
-        return [
-            $self->HTTP_BAD_REQUEST,
-            { success => 0, error => 'Only removed drafts can be republished' }
-        ];
-    }
-
-    # Get required data from request
-    my $e2node_title = $data->{e2node_title};
-    my $e2node_id    = int( $data->{e2node_id} || 0 );
-    my $writeuptype_id = int( $data->{wrtype_writeuptype} || 0 );
-
-    # Validate e2node title
-    unless ( $e2node_title ) {
-        return [
-            $self->HTTP_BAD_REQUEST,
-            {
-                success => 0,
-                error   => 'e2node_title is required'
-            }
-        ];
-    }
-
-    $e2node_title = $APP->cleanNodeName($e2node_title);
-
-    # Validate writeup type
-    unless ( $writeuptype_id > 0 ) {
-        return [
-            $self->HTTP_BAD_REQUEST,
-            {
-                success => 0,
-                error   => 'wrtype_writeuptype is required'
-            }
-        ];
-    }
-
-    my $writeuptype = $DB->getNodeById($writeuptype_id);
-    unless ( $writeuptype && $writeuptype->{type}{title} eq 'writeuptype' ) {
-        return [
-            $self->HTTP_BAD_REQUEST,
-            {
-                success => 0,
-                error   => 'Invalid writeuptype ID'
-            }
-        ];
-    }
-
-    # Get or create e2node
-    my $e2node;
-    if ( $e2node_id > 0 ) {
-        $e2node = $DB->getNodeById($e2node_id);
-        unless ( $e2node && $e2node->{type}{title} eq 'e2node' ) {
-            return [
-                $self->HTTP_BAD_REQUEST,
-                { success => 0, error => 'Invalid e2node ID' }
-            ];
-        }
-    } else {
-        # Try to find existing e2node by title
-        $e2node = $DB->getNode( $e2node_title, 'e2node' );
-
-        # Create if it doesn't exist
-        unless ($e2node) {
-            my $e2node_type = $DB->getType('e2node');
-            my $new_e2node_id = $DB->insertNode( $e2node_title, $e2node_type, $user->NODEDATA );
-
-            unless ($new_e2node_id) {
-                return [
-                    $self->HTTP_INTERNAL_SERVER_ERROR,
-                    { success => 0, error => 'Failed to create e2node' }
-                ];
-            }
-
-            $e2node = $DB->getNodeById($new_e2node_id);
-        }
-    }
-
-    my $parent_e2node_id = $e2node->{node_id};
-
-    # Check if e2node is locked
-    my $node_lock = $DB->sqlSelectHashref('*', 'nodelock', "nodelock_node=$parent_e2node_id");
-    if ($node_lock) {
-        return [
-            $self->HTTP_OK,
-            {
-                success => 0,
-                error   => 'node_locked',
-                message => 'This node is locked and cannot accept new writeups'
-            }
-        ];
-    }
-
-    # Get writeup nodetype
-    my $writeup_type = $DB->getType('writeup');
-    unless ($writeup_type) {
-        return [
-            $self->HTTP_INTERNAL_SERVER_ERROR,
-            { success => 0, error => 'writeup nodetype not found' }
-        ];
-    }
-
-    # Start transaction and acquire lock on e2node
-    my $dbh = $DB->{dbh};
-    my $orig_autocommit = $dbh->{AutoCommit};
-
-    if ($orig_autocommit) {
-        $dbh->{AutoCommit} = 0;
-    }
-
-    my $lock_result = eval {
-        $dbh->do( "SELECT node_id FROM node WHERE node_id = ? FOR UPDATE",
-            {}, $e2node->{node_id} );
-    };
-
-    unless ($lock_result) {
-        my $rollback_ok = eval { $dbh->rollback(); 1 };
-        $dbh->{AutoCommit} = $orig_autocommit if $orig_autocommit;
-        return [
-            $self->HTTP_CONFLICT,
-            {
-                success => 0,
-                error   => 'node_locked',
-                message => 'E2node is locked by another operation. Please try again.'
-            }
-        ];
-    }
-
-    # Convert draft to writeup - update node type and title
-    my $writeup_title = $e2node->{title} . ' (' . $writeuptype->{title} . ')';
-    $DB->sqlUpdate(
-        'node',
-        {
-            type_nodetype => $writeup_type->{node_id},
-            title         => $writeup_title
-        },
-        "node_id=$draft_id"
-    );
-
-    # Insert into writeup table
-    # Use createtime as publishtime (original publication date)
-    # notnew=1 to hide from New Writeups
-    my $writeup_data = {
-        writeup_id         => $draft_id,
-        parent_e2node      => $parent_e2node_id,
-        wrtype_writeuptype => $writeuptype_id,
-        notnew             => 1,  # Always hide from New Writeups
-        cooled             => $self->_cool_count($draft_id),
-        feedback_policy_id => 0,
-        publishtime        => $draft->{createtime}  # Use createtime as publishtime
-    };
-
-    $DB->sqlInsert('writeup', $writeup_data);
-
-    # Update draft table - set publication_status to 0 (published)
-    $DB->sqlUpdate( 'draft', {
-        publication_status => 0,
-        collaborators => ''
-    }, "draft_id=$draft_id" );
-
-    # Append to the e2node's writeups (bumps the e2node's version for every worker)
-    $DB->insertIntoNodegroup( $e2node, -1, $draft );
-
-    # Add to newwriteup table with notnew=1
-    $DB->sqlInsert(
-        'newwriteup',
-        {
-            node_id => $draft_id,
-            notnew  => 1
-        }
-    );
-
-    # It's a writeup there now, not a draft attached to it
-    Everything::Node::draft->new($draft)->attach_to(undef);
-
-    # Update cache
-    $DB->getCache->incrementGlobalVersion($draft);
-    $DB->getCache->removeNode($draft);
-
-    # Commit transaction
-    eval {
-        $dbh->commit();
-        $dbh->{AutoCommit} = $orig_autocommit if $orig_autocommit;
-    } or do {
-        my $commit_error = $@ || 'Unknown commit error';
-        $APP->devLog("Commit failed during republish_draft: $commit_error");
-        eval { $dbh->{AutoCommit} = $orig_autocommit if $orig_autocommit; 1 } or 1;  ## no critic (RequireCheckingReturnValueOfEval)
-    };
-
-    # Update newwriteups cache
-    $APP->updateNewWriteups();
-
-    # Add nodenote to the e2node
-    eval {
-        my $author = $DB->getNodeById($draft->{author_user});
-        my $author_name = $author ? $author->{title} : 'unknown';
-        $APP->addNodeNote( $e2node, "Republished writeup by $author_name", $user );
-        1;
-    } or do {
-        $APP->devLog("Failed to add nodenote for republished draft $draft_id: $@");
-    };
-
-    # Restore the +5 XP to the author. republish only runs on 'removed' drafts,
-    # and removal deducted -5 from the author (admin.pm remove_writeup), so
-    # restoring the writeup restores the points — keeps the publish/remove/
-    # republish XP accounting symmetric (#3415). Nothing was taken in a maintenance node.
-    $APP->adjustExp( $draft->{author_user}, 5 ) unless $APP->isMaintenanceNode($e2node);
-
-    # Security log
-    my $author = $DB->getNodeById($draft->{author_user});
-    $APP->securityLog(SECLOG_NODE_REMOVE,
-        $user->NODEDATA,
-        $user->title . " republished \"$writeup_title\" by " . ($author ? $author->{title} : 'unknown'),
-        $draft
-    );
-
     return [
-        $self->HTTP_OK,
-        {
-            success    => 1,
-            writeup_id => $draft_id,
-            e2node_id  => $parent_e2node_id,
-            message    => 'Draft republished successfully'
+        $self->HTTP_FORBIDDEN,
+        { success => 0, error => 'Only editors or admins can republish removed drafts' }
+    ] unless $user->is_editor;
+
+    my $draft = $APP->node_by_id($draft_id);
+    return [ $self->HTTP_NOT_FOUND, { success => 0, error => 'not_found' } ]
+      unless $draft && $draft->type->title eq 'draft';
+
+    return [ $self->HTTP_BAD_REQUEST, { success => 0, error => 'Only removed drafts can be republished' } ]
+      unless ( $draft->publication_status // '' ) eq 'removed';
+
+    return [ $self->HTTP_BAD_REQUEST, { success => 0, error => 'e2node_title is required' } ]
+      unless $data->{e2node_title};
+    my $e2node_title = $APP->cleanNodeName( $data->{e2node_title} );
+
+    my $writeuptype_id = int( $data->{wrtype_writeuptype} || 0 );
+    return [ $self->HTTP_BAD_REQUEST, { success => 0, error => 'wrtype_writeuptype is required' } ]
+      unless $writeuptype_id > 0;
+
+    my $writeuptype = $APP->node_by_id($writeuptype_id);
+    return [ $self->HTTP_BAD_REQUEST, { success => 0, error => 'Invalid writeuptype ID' } ]
+      unless $writeuptype && $writeuptype->type->title eq 'writeuptype';
+
+    # The e2node they chose, or the one with that title, made if there isn't one
+    my $e2node;
+    if ( my $e2node_id = int( $data->{e2node_id} || 0 ) ) {
+        $e2node = $APP->node_by_id($e2node_id);
+        return [ $self->HTTP_BAD_REQUEST, { success => 0, error => 'Invalid e2node ID' } ]
+          unless $e2node && $e2node->type->title eq 'e2node';
+    }
+    else {
+        $e2node = $APP->node_by_name( $e2node_title, 'e2node' );
+        unless ($e2node) {
+            my $new_id = $DB->insertNode( $e2node_title, $DB->getType('e2node'), $user->NODEDATA );
+            return [ $self->HTTP_INTERNAL_SERVER_ERROR, { success => 0, error => 'Failed to create e2node' } ]
+              unless $new_id;
+            $e2node = $APP->node_by_id($new_id);
         }
-    ];
+    }
+
+    return $self->_refused( 'node_locked', 'This node is locked and cannot accept new writeups' )
+      if $e2node->nodelock;
+
+    return $self->_publish_reply( $draft->republish( $user, $e2node, $writeuptype ),
+        $draft_id, $e2node->node_id, 'Draft republished successfully' );
 }
 
 =head2 POST /api/drafts/:id/mark_reviewed

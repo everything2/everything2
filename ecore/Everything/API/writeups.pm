@@ -65,12 +65,7 @@ sub update
       }
 
       my $current_type = $writeup->writeuptype;
-      unless($self->APP->can_set_writeuptype({
-        is_editor    => $REQUEST->user->is_editor,
-        username     => $REQUEST->user->title,
-        new_type     => $new_writeuptype->title,
-        current_type => $current_type,
-      }))
+      unless($new_writeuptype->can_be_chosen_by($REQUEST->user, $current_type))
       {
         $self->devLog("writeup update: ".$REQUEST->user->title." may not set writeuptype '".$new_writeuptype->title."'");
         return [$self->HTTP_OK, {success => 0, error => "writeuptype_not_allowed",

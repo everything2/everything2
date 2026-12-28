@@ -95,7 +95,7 @@ This section documents the automated test coverage for each API endpoint. Covera
 | E2node | 8 | 8 | ✅ 100% | [t/072_e2node_api.t](../t/072_e2node_api.t) (101 tests, MockRequest) - firmlinks, repair, orderlock, title, lock, reorder, softlinks |
 | Nodes | 7 | 2 | ⚠️ 29% | [t/022_nodes_api_clone.t](../t/022_nodes_api_clone.t), [t/025_nodes_api_delete.t](../t/025_nodes_api_delete.t) |
 | **Editor Features** |
-| Drafts | 7 | 7 | ✅ 100% | [t/065_drafts_api.t](../t/065_drafts_api.t) (238 tests, MockRequest) - list, get, create, update, delete, search, publish |
+| Drafts | 7 | 7 | ✅ 100% | [t/065_drafts_api.t](../t/065_drafts_api.t) (with real users) - list, get, create, update, delete, search, publish |
 | Autosave | 5 | 5 | ✅ 100% | [t/074_autosave_api.t](../t/074_autosave_api.t) (45 tests, MockRequest) - create, get, delete, restore, history |
 | Hide Writeups | 2 | 2 | ✅ 100% | [t/028_hidewriteups_api.t](../t/028_hidewriteups_api.t) (32 tests) |
 | Node Notes | 3 | 3 | ✅ 100% | [t/021_nodenotes_api.t](../t/021_nodenotes_api.t) (66 tests) |
@@ -1273,7 +1273,7 @@ Publishes a draft as a writeup, converting it from a draft node to a writeup nod
 * **notnew** - Set to 1 to hide from New Writeups (optional, default: 0)
 * **publish_as** - Optional system account to publish as (one of the titles from `GET /api/drafts/publishas_options`); 403 `cannot_publish_as` if not allowed
 
-The writeup's `publishtime` is always the moment it's published (test: [t/265_publish_time.t](../t/265_publish_time.t)). A draft that was a writeup before keeps its votes and C!s.
+It goes after the e2node's other writeups, except that a lede goes first and Webster 1913's entry stays last (test: [t/497_publishing.t](../t/497_publishing.t)). The writeup's `publishtime` is always the moment it's published (test: [t/265_publish_time.t](../t/265_publish_time.t)). A draft that was a writeup before keeps its votes and C!s.
 
 The author gains 5 XP. Nobody does when it's published as another account, or in a maintenance e2node (`maintenance_nodes` in Configuration.pm), where it's also always hidden from New Writeups. Test: [t/308_publish_rules.t](../t/308_publish_rules.t).
 
@@ -1356,6 +1356,7 @@ curl -X POST https://everything2.com/api/drafts/2213271/publish \
 **Implementation Notes:**
 
 - Uses row-level locking on the e2node to prevent race conditions
+- All or nothing: if a step fails the draft is left as it was, and the reply is 200 with `publish_failed`
 - Converts the draft node type to writeup type
 - Creates entries in: writeup, nodegroup, newwriteup tables (not `publish`: that table is the insurance ledger, written only by insure)
 - Updates draft table to mark as published (publication_status = 0)
@@ -1372,7 +1373,7 @@ Lists the system accounts the current user may publish a writeup as: `{success: 
 
 ### POST /api/drafts/:id/republish
 
-**Editors and admins only.** Republishes a draft whose publication status is `removed` back as a writeup (original createtime becomes the publishtime; hidden from New Writeups; it keeps the votes and C!s it had). Body: `{ "e2node_title": "...", "e2node_id": 123 (optional), "wrtype_writeuptype": 456 }`; a missing e2node is created. Returns `{success: 1, writeup_id, e2node_id, message}`. Errors are 4xx with `{success: 0, error}` (403 for non-editors; 400 if the draft isn't `removed` or parameters are missing; 409 `node_locked`).
+**Editors and admins only.** Republishes a draft whose publication status is `removed` back as a writeup (original createtime becomes the publishtime; hidden from New Writeups; it keeps the votes and C!s it had). Body: `{ "e2node_title": "...", "e2node_id": 123 (optional), "wrtype_writeuptype": 456 }`; a missing e2node is created. Returns `{success: 1, writeup_id, e2node_id, message}`. Errors are 4xx with `{success: 0, error}` (403 for non-editors; 400 if the draft isn't `removed` or parameters are missing; 409 `node_locked`), except 200 with `success: 0` for an e2node that's locked against new writeups (`node_locked`) or a step that failed (`publish_failed`, with nothing changed).
 
 ### POST /api/drafts/:id/mark_reviewed
 

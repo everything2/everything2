@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Node::draft :isa(Everything::Node::writeup);
 
 use POSIX;
+use Everything::SecurityLog qw(:events);
 
 # Who a draft is open to depends on its publication status:
 #
@@ -114,6 +115,141 @@ sub _attachment_linktype
 {
   my ($self) = @_;
   return $self->DB->getId($self->DB->getNode('parent_node', 'linktype'));
+}
+
+# Does it say anything? This is the text as saved: the editor saves just before it publishes.
+sub has_text
+{
+  my ($self) = @_;
+  return $self->APP->visible_text_length($self->DB->sqlSelect('doctext', 'document', 'document_id=' . $self->node_id)) ? 1 : 0;
+}
+
+# Publish it in an e2node, as a writeup of that type. $how can have an author_id to publish it as another
+# account, a feedback_policy_id, and notnew to keep it out of New Writeups.
+#
+# Returns { writeup => what it became }, or { error => 'already_have_writeup' (with its writeup_id),
+# 'node_locked' or 'publish_failed' }, when nothing has changed.
+#
+# Its author earns 5 XP, unless they published it as someone else or in a maintenance node.
+sub publish
+{
+  my ($self, $user, $e2node, $writeuptype, $how) = @_;
+  my $is_maintenance = $e2node->is_maintenance;
+  my $author_id = $how->{author_id} || $self->author_user;
+
+  my $result = $self->_become_writeup($e2node, $writeuptype, {
+    author_id          => $author_id,
+    feedback_policy_id => $how->{feedback_policy_id},
+    notnew             => $how->{notnew} || $is_maintenance,
+  });
+  my $writeup = $result->{writeup} or return $result;
+
+  $self->_try('note', sub { $self->APP->addNodeNote($e2node, 'Published from draft', $user) });
+  return $result if $is_maintenance || $author_id != $user->node_id;
+
+  $self->APP->adjustExp($author_id, 5);
+  $self->_try('last noded', sub {
+    my $settings = $user->VARS;
+    $settings->{lastnoded} = $self->node_id;
+    $user->set_vars($settings);
+  });
+  $self->_try('announcement', sub { $writeup->announce });
+  return $result;
+}
+
+# Put back a writeup that was removed, with the date, votes and C!s it had, and the 5 XP its author lost.
+# It isn't news, so it stays out of New Writeups. Returns what publish does.
+sub republish
+{
+  my ($self, $user, $e2node, $writeuptype) = @_;
+
+  my $result = $self->_become_writeup($e2node, $writeuptype, { restoring => 1, notnew => 1 });
+  my $writeup = $result->{writeup} or return $result;
+
+  my $author = $self->APP->node_by_id($self->author_user);
+  my $by = $author ? $author->title : 'unknown';
+  $self->_try('note', sub { $self->APP->addNodeNote($e2node, "Republished writeup by $by", $user) });
+  $self->APP->adjustExp($self->author_user, 5) unless $e2node->is_maintenance;
+  $self->APP->securityLog(SECLOG_NODE_REMOVE, $user->NODEDATA,
+    $user->title . ' republished "' . $writeup->title . "\" by $by", $writeup->NODEDATA);
+  return $result;
+}
+
+# All of it happens or none of it does, with the e2node locked so that two at once can't both be somebody's
+# only writeup there.
+sub _become_writeup
+{
+  my ($self, $e2node, $writeuptype, $how) = @_;
+  my ($DB, $id, $e2node_id) = ($self->DB, $self->node_id, $e2node->node_id);
+  my $writeup_type = $DB->getType('writeup')->{node_id};
+  my $author_id = int($how->{author_id} || $self->author_user);
+  my $notnew = $how->{notnew} ? 1 : 0;
+  my $refused;
+
+  my $done = $DB->transactionWrap(sub {
+    my $dbh = $DB->{dbh};
+    unless (eval { $dbh->do('SELECT node_id FROM node WHERE node_id=? FOR UPDATE', {}, $e2node_id) })
+    {
+      $refused = { error => 'node_locked' };
+      return;
+    }
+
+    # One each. Putting back a removed one is an editor's decision.
+    my $already = $how->{restoring} ? undef : $dbh->selectrow_array('SELECT writeup_id FROM writeup
+      JOIN node ON node_id=writeup_id WHERE parent_e2node=? AND author_user=? AND type_nodetype=? LIMIT 1',
+      {}, $e2node_id, $author_id, $writeup_type);
+    if ($already)
+    {
+      $refused = { error => 'already_have_writeup', writeup_id => int $already };
+      return;
+    }
+
+    $DB->sqlUpdate('node', {
+      type_nodetype => $writeup_type,
+      title         => $e2node->title . ' (' . $writeuptype->title . ')',
+      author_user   => $author_id,
+    }, "node_id=$id");
+
+    # It may have been a writeup before, and have its C!s still
+    $DB->sqlInsert('writeup', {
+      writeup_id         => $id,
+      parent_e2node      => $e2node_id,
+      wrtype_writeuptype => $writeuptype->node_id,
+      notnew             => $notnew,
+      cooled             => int($DB->sqlSelect('COUNT(*)', 'coolwriteups', "coolwriteups_id=$id") || 0),
+      feedback_policy_id => int($how->{feedback_policy_id} || 0),
+      $how->{restoring} ? (publishtime => $self->createtime) : (-publishtime => 'NOW()'),
+    });
+
+    # A writeup keeps its draft row, with no status and nobody else working on it
+    $DB->sqlUpdate('draft', { publication_status => 0, collaborators => '' }, "draft_id=$id");
+    $self->attach_to(undef);
+
+    $DB->insertIntoNodegroup($e2node->NODEDATA, -1, $self->NODEDATA, $how->{restoring} ? undef : $e2node->place_for($writeuptype));
+    $DB->sqlInsert('newwriteup', { node_id => $id, notnew => $notnew });
+  }, 3);
+  return $refused if $refused;
+  unless ($done)
+  {
+    # This worker's copy of the e2node may list it
+    $DB->getNodeById($e2node_id, 'force');
+    return { error => 'publish_failed' };
+  }
+
+  # Every worker has it as a draft
+  $DB->getCache->incrementGlobalVersion($self->NODEDATA);
+  $DB->getCache->removeNode($self->NODEDATA);
+  $self->APP->updateNewWriteups;
+
+  return { writeup => $self->APP->node_by_id($id) };
+}
+
+# It's published by now, so if one of the things that follow goes wrong that's logged and the rest go on
+sub _try
+{
+  my ($self, $what, $code) = @_;
+  eval { $code->(); 1 } or $self->APP->devLog("Publishing draft " . $self->node_id . ", $what: $@");
+  return;
 }
 
 sub neglected_drafts_reference
