@@ -12,15 +12,14 @@ use Everything;
 
 initEverything 'everything';
 my $DB   = $Everything::DB;
-my $APP  = $Everything::APP;
 my $root = $DB->getNode('root', 'user');
 
 my @made;
 END { for my $id (@made) { my $node = $DB->getNodeById($id, 'force') or next; $DB->nukeNode($node, -1, 1) } }
 
 my $found = sub {
-    my ($words, $soundex) = @_;
-    return { map { $_->{node_id} => 1 } @{ $APP->searchNodeName($words, ['e2node'], $soundex, 1) } };
+    my ($words) = @_;
+    return { map { $_->{node_id} => 1 } @{ Everything::Search->titles($words) } };
 };
 
 my $run = join q{}, map { ('b', 'c', 'd', 'f', 'g')[rand 5] . ('a', 'o', 'u')[rand 3] } 1 .. 5;

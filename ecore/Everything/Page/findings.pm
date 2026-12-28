@@ -4,6 +4,7 @@ class Everything::Page::findings :isa(Everything::Page);
 
 use namespace::autoclean;
 use Readonly;
+use Everything::Search;
 
 =head1 NAME
 
@@ -25,26 +26,14 @@ Returns data about search findings.
 Readonly my $EXCERPT_LENGTH => 400;
 Readonly my $EXCERPT_COUNT => 10;
 
-# Whether a search may list a node for this reader. A draft's own rule is applied below.
-sub _may_find {
-    my ($self, $ND, $USER) = @_;
-    my $type = ($ND->{type} || {})->{title} // '';
-    return $self->DB->canReadNode($USER, $ND) if $type eq 'draft' || $type eq 'e2node' || $type eq 'writeup';
-    return $self->APP->can_read_node_as($ND, $USER);
-}
-
 sub buildReactData {
     my ($self, $REQUEST) = @_;
 
-    my $DB = $self->DB;
-    my $APP = $self->APP;
-    my $USER = $REQUEST->user->NODEDATA;
     # URL params via the transport-agnostic accessor ($REQUEST->param delegates to the
     # Plack-backed query object) so the pagestate API path parses them identically.
     # (routing-epoch param sweep, tranche T1 -- docs/controller-rationalization-inventory.md.)
     my $title = $REQUEST->param('node') || '';
     my $lastnode_id = $REQUEST->param('lastnode_id') || 0;
-    my $is_admin = $REQUEST->user->is_admin;
     my $is_guest = $REQUEST->user->is_guest;
 
     # If no title, return random node suggestion
@@ -56,148 +45,34 @@ sub buildReactData {
         };
     }
 
-    # Check if search term contains dirty words - if so, skip all filtering
-    my $search_has_dirty_word = $self->_contains_dirty_word($title);
+    my @found = grep { $self->_may_find($_, $REQUEST->user) }
+        @{ Everything::Search->titles($title, sounds_like => $REQUEST->param('soundex') ? 1 : 0) };
+    my $writeups = $self->_writeup_counts([ map { $_->{node_id} } grep { $_->{type}{title} eq 'e2node' } @found ]);
 
-    my @nodes = @{ $APP->searchNodeName($title, ["e2node"], undef, 1) || [] };
-
-    # Identify e2nodes to check for nodeshells
-    my @e2node_ids = ();
-    foreach my $node (@nodes) {
-        if ($node->{type} && $node->{type}{title} && $node->{type}{title} eq "e2node") {
-            push @e2node_ids, $node->{node_id};
-        }
-    }
-
-    # Find which e2nodes have writeups (not nodeshells) and count them
-    my %filled_node_ids = ();
-    my %writeup_counts = ();
-    if (@e2node_ids) {
-        my $sql = "SELECT nodegroup_id, COUNT(*) FROM nodegroup WHERE nodegroup_id IN (" .
-                  join(", ", @e2node_ids) . ") GROUP BY nodegroup_id";
-        my $results = $DB->{dbh}->selectall_arrayref($sql);
-        foreach my $row (@$results) {
-            my ($node_id, $count) = @$row;
-            $filled_node_ids{$node_id} = 1;
-            $writeup_counts{$node_id} = $count;
-        }
-    }
-
-    # Process findings
-    my @findings = ();
-    my $excerpt_count = 0;
-
-    foreach my $ND (@nodes) {
-        next unless $self->_may_find($ND, $USER);
-        my $cur_type = $ND->{type}{title} // '';
-        next unless $cur_type;  # Skip nodes without a valid type
-
-        # Skip writeups and debatecomments
-        next if $cur_type eq 'writeup';
-        next if $cur_type eq 'debatecomment';
-
-        # Skip drafts unless user can see them
-        next if $cur_type eq 'draft' && !$APP->get_blessed_node($ND)->can_read_node($REQUEST->user);
-
-        # Skip debates if not admin and not in restricted group
-        if ($cur_type eq 'debate' && !$is_admin) {
-            next unless $REQUEST->user->has_role($DB->getNodeById($ND->{restricted}));
-        }
-
-        # Check if this e2node is a nodeshell
-        my $is_nodeshell = 0;
-        if ($cur_type eq 'e2node') {
-            $is_nodeshell = !exists $filled_node_ids{$ND->{node_id}};
-        }
-
-        # Skip nodeshells for guest users
+    my @findings;
+    foreach my $ND (@found) {
+        my $type = $ND->{type}{title};
+        my $count = $type eq 'e2node' ? $writeups->{$ND->{node_id}} || 0 : undef;
+        my $is_nodeshell = defined $count && !$count ? 1 : 0;
         next if $is_guest && $is_nodeshell;
 
-        # Track if this node has a dirty title (for potential second pass)
-        my $has_dirty_title = ($cur_type eq 'e2node' && $self->_contains_dirty_word($ND->{title}));
-
-        # For guests only: Filter dirty words UNLESS search term has dirty words
-        if ($is_guest && !$search_has_dirty_word && $has_dirty_title) {
-            # Skip e2nodes with dirty words in title (first pass)
-            next;
-        }
-
-        my $finding = {
-            node_id => $ND->{node_id},
+        push @findings, {
+            node_id => int($ND->{node_id}),
             title => $ND->{title},
-            type => $cur_type,
-            is_nodeshell => $is_nodeshell
+            type => $type,
+            is_nodeshell => $is_nodeshell,
+            ($count ? (writeup_count => $count) : ()),
         };
-
-        # Add writeup count for e2nodes
-        if ($cur_type eq 'e2node' && !$is_nodeshell) {
-            $finding->{writeup_count} = $writeup_counts{$ND->{node_id}} || 0;
-        }
-
-        # For guests, add excerpts to first N non-nodeshell e2nodes
-        if ($is_guest && $cur_type eq 'e2node' && !$is_nodeshell && $excerpt_count < $EXCERPT_COUNT) {
-            my $excerpt = $self->_get_writeup_excerpt($ND->{node_id});
-            if ($excerpt) {
-                # If excerpt contains dirty word AND search doesn't, skip the excerpt
-                if (!$search_has_dirty_word && $self->_contains_dirty_word($excerpt)) {
-                    # Don't add excerpt, but still include in findings list
-                    # excerpt_count doesn't increment, so we can show another excerpt instead
-                } else {
-                    # Clean excerpt - show it
-                    $finding->{excerpt} = $excerpt;
-                    $excerpt_count++;
-                }
-            }
-        }
-
-        push @findings, $finding;
     }
 
-    # If filtering left us with no results, do a second pass including dirty titles
-    # Content discoverability is more important than ad safety for empty results
-    if ($is_guest && !$search_has_dirty_word && scalar(@findings) == 0 && scalar(@nodes) > 0) {
-        $excerpt_count = 0;
-        foreach my $ND (@nodes) {
-            my $cur_type = $ND->{type}{title} // '';
-            next unless $cur_type;  # Skip nodes without a valid type
-            next unless $self->_may_find($ND, $USER);
-
-            # Apply same basic filters as first pass
-            next if $cur_type eq 'writeup';
-            next if $cur_type eq 'debatecomment';
-            next if $cur_type eq 'draft' && !$APP->get_blessed_node($ND)->can_read_node($REQUEST->user);
-            if ($cur_type eq 'debate' && !$is_admin) {
-                next unless $REQUEST->user->has_role($DB->getNodeById($ND->{restricted}));
-            }
-
-            my $is_nodeshell = 0;
-            if ($cur_type eq 'e2node') {
-                $is_nodeshell = !exists $filled_node_ids{$ND->{node_id}};
-            }
-            next if $is_nodeshell;  # Still skip nodeshells
-
-            my $finding = {
-                node_id => $ND->{node_id},
-                title => $ND->{title},
-                type => $cur_type,
-                is_nodeshell => $is_nodeshell
-            };
-
-            if ($cur_type eq 'e2node' && !$is_nodeshell) {
-                $finding->{writeup_count} = $writeup_counts{$ND->{node_id}} || 0;
-            }
-
-            # Add excerpts for all results in fallback mode
-            if ($cur_type eq 'e2node' && !$is_nodeshell && $excerpt_count < $EXCERPT_COUNT) {
-                my $excerpt = $self->_get_writeup_excerpt($ND->{node_id});
-                if ($excerpt) {
-                    $finding->{excerpt} = $excerpt;
-                    $excerpt_count++;
-                }
-            }
-
-            push @findings, $finding;
-        }
+    # Guests also get excerpts, and ads. So an e2node with an unwanted word in its title is left out, unless the
+    # search has one too or there'd be nothing else to list: being found matters more than the ads.
+    my $has_excerpts = 0;
+    if ($is_guest) {
+        my $unwanted = $self->_unwanted_words;
+        my @clean = $title =~ $unwanted ? () : grep { $_->{type} ne 'e2node' || $_->{title} !~ $unwanted } @findings;
+        $has_excerpts = $self->_add_excerpts(@clean ? (\@clean, $unwanted) : \@findings);
+        @findings = @clean if @clean;
     }
 
     return {
@@ -208,31 +83,70 @@ sub buildReactData {
         search_was_node_id => $REQUEST->param('not_found_by_id') ? 1 : 0,
         findings => \@findings,
         lastnode_id => $lastnode_id,
-        has_excerpts => $excerpt_count > 0
+        has_excerpts => $has_excerpts
     };
 }
 
-sub _get_writeup_excerpt {
-    my ($self, $e2node_id) = @_;
+# Whether a search may list a node for this reader. A row has only what the node table does, so a node with a rule of
+# its own is loaded to ask it.
+sub _may_find {
+    my ($self, $ND, $user) = @_;
+    my $type = $ND->{type}{title} // '';
+    return 0 if !$type || $type eq 'writeup' || $type eq 'debatecomment';
+    return $self->DB->canReadNode($user->NODEDATA, $ND) if $type eq 'e2node';
 
-    my $DB = $self->DB;
+    my $node = $self->APP->node_by_id($ND->{node_id});
+    return 0 unless $node && $node->can_read_node($user);
+    return $user->is_admin || $user->has_role($self->DB->getNodeById($node->NODEDATA->{restricted})) if $type eq 'debate';
+    return 1;
+}
 
-    # Get highest-rated writeup for this e2node
-    # Join with node table to get reputation, order by reputation DESC (highest first)
-    my $sql = "SELECT ng.node_id FROM nodegroup ng
-               JOIN node n ON ng.node_id = n.node_id
-               WHERE ng.nodegroup_id = ?
-               ORDER BY n.reputation DESC, ng.orderby ASC
-               LIMIT 1";
-    my ($writeup_id) = $DB->{dbh}->selectrow_array($sql, undef, $e2node_id);
+# How many writeups each of these e2nodes has, by its id. One with none isn't in it.
+sub _writeup_counts {
+    my ($self, $e2node_ids) = @_;
+    return {} unless @$e2node_ids;
+    my $rows = $self->DB->getDatabaseHandle->selectall_arrayref(
+        'SELECT nodegroup_id, COUNT(*) FROM nodegroup WHERE nodegroup_id IN (' . join(', ', @$e2node_ids) . ') GROUP BY nodegroup_id');
+    return { map { $_->[0] => $_->[1] } @{ $rows || [] } };
+}
 
-    return unless $writeup_id;
+# Gives the first few e2nodes an excerpt. One with an unwanted word goes without, and the next one gets it instead.
+# Returns whether there are any.
+sub _add_excerpts {
+    my ($self, $findings, $unwanted) = @_;
 
-    # Get writeup doctext
-    my $writeup = $DB->getNodeById($writeup_id);
-    return unless $writeup && $writeup->{doctext};
+    my @waiting = grep { $_->{writeup_count} } @$findings;
+    my $given = 0;
+    while ($given < $EXCERPT_COUNT && (my @next = splice(@waiting, 0, $EXCERPT_COUNT))) {
+        my $text = $self->_best_writeups([ map { $_->{node_id} } @next ]);
+        foreach my $finding (@next) {
+            last if $given >= $EXCERPT_COUNT;
+            my $excerpt = $self->_excerpt($text->{$finding->{node_id}});
+            next if !$excerpt || ($unwanted && $excerpt =~ $unwanted);
+            $finding->{excerpt} = $excerpt;
+            $given++;
+        }
+    }
+    return $given > 0;
+}
 
-    my $text = $writeup->{doctext};
+# The text of each of these e2nodes' writeup with the highest reputation, by the e2node's id
+sub _best_writeups {
+    my ($self, $e2node_ids) = @_;
+    my $rows = $self->DB->getDatabaseHandle->selectall_arrayref(
+        'SELECT best.nodegroup_id, document.doctext FROM (
+           SELECT ng.nodegroup_id, ng.node_id,
+                  ROW_NUMBER() OVER (PARTITION BY ng.nodegroup_id ORDER BY n.reputation DESC, ng.orderby ASC) AS place
+           FROM nodegroup ng JOIN node n ON n.node_id = ng.node_id
+           WHERE ng.nodegroup_id IN (' . join(', ', @$e2node_ids) . ')
+         ) best JOIN document ON document.document_id = best.node_id
+         WHERE best.place = 1');
+    return { map { $_->[0] => $_->[1] } @{ $rows || [] } };
+}
+
+sub _excerpt {
+    my ($self, $text) = @_;
+    return unless $text;
 
     # Replace closing paragraph tags with space to preserve paragraph separation
     $text =~ s/<\/p>/ /gi;
@@ -266,27 +180,11 @@ sub _get_writeup_excerpt {
     return $text;
 }
 
-sub _contains_dirty_word {
-    my ($self, $text) = @_;
-
-    return 0 unless defined $text && $text ne '';
-
-    # Get dirty words from configuration
-    my $badwords = $self->CONF->google_ads_badwords;
-
-    # Normalize text for matching (lowercase)
-    my $normalized_text = lc($text);
-
-    # Check each dirty word
-    foreach my $word (@$badwords) {
-        # Use word boundary matching to avoid false positives
-        # e.g., "assistant" shouldn't match "ass"
-        if ($normalized_text =~ /\b\Q$word\E/i) {
-            return 1;
-        }
-    }
-
-    return 0;
+# Matches a word that ads shouldn't be shown next to, or one that starts with it
+sub _unwanted_words {
+    my ($self) = @_;
+    my $any = join '|', map { quotemeta } @{ $self->CONF->google_ads_badwords };
+    return $any ? qr/\b(?:$any)/i : qr/(?!)/;
 }
 
 1;

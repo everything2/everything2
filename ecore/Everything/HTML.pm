@@ -197,7 +197,7 @@ sub nodeName
 		$_ = getId($DB->getType($_));
 	}
 
-	my ($select_group, $search_group, $NODE);
+	my ($select_group, $NODE);
 	unless ($soundex or $query->param("match_all")) 
 		# exact match only if these options are off
 	{
@@ -206,9 +206,6 @@ sub nodeName
 		$selecthash{type_nodetype} = \@selecttypes if @selecttypes;
 		$select_group = $DB->selectNodeWhere(\%selecthash);
 	}
-
-	my $type = $types[0];
-	$type = "" unless $type;
 
 	unless ($soundex or $matchall or ($select_group and @$select_group))
 	{
@@ -223,22 +220,8 @@ sub nodeName
 			return $REQUEST->response(Everything::Response->new->redirect($moved_to, 301)) if $moved_to;
 		}
 
-		# We did not find an exact match, so do a search thats a little
-		# more fuzzy.
-		$search_group =
-        	        $APP->searchNodeName($node, \@types, $soundex, 1);
-
-		if($search_group && @$search_group > 0)
-		{
-			$NODE = getNodeById($Everything::CONF->search_results);
-			$$NODE{group} = $search_group;
-		}
-		else
-		{
-			$NODE = getNodeById($Everything::CONF->not_found_node);
-		}
-
-		return displayPage($NODE, $user_id);
+		# No exact match: the search results page looks for titles like it
+		return displayPage(getNodeById($Everything::CONF->search_results), $user_id);
 	}
 	elsif (@$select_group == 1)
 	{
@@ -389,13 +372,12 @@ sub gotoNode
 	}
 
 	# A non-existent node_id falls through to the not-found page (Findings:, via
-	# not_found_node -> search_results). Seed it with the requested id + an empty result
-	# set so it renders "We couldn't find anything for <id>" instead of the bare search
+	# not_found_node -> search_results). Seed it with the requested id
+	# so it renders "We couldn't find anything for <id>" instead of the bare search
 	# prompt -- and, critically, never passes undef to displayPage (which used to 500). #4382
 	unless ($NODE) {
 		$NODE = getNodeById($Everything::CONF->not_found_node);
 		if ($NODE && ref($node_id) ne 'ARRAY' && defined $node_id) {
-			$$NODE{group} = [];
 			my $existing = $query->param('node');
 			unless (defined($existing) && length($existing)) {
 				$query->param('node', $node_id);

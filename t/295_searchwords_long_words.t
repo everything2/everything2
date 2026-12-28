@@ -60,10 +60,10 @@ subtest 'the long word is indexed' => sub {
 };
 
 subtest 'search finds it' => sub {
-    my $by_word = $APP->searchNodeName($word, [], 0);
+    my $by_word = Everything::Search->titles($word);
     ok((grep { $_->{node_id} == $node_id } @{ $by_word || [] }), 'by the word');
 
-    my $by_sound = $APP->searchNodeName($word, [], 1);
+    my $by_sound = Everything::Search->titles($word, sounds_like => 1);
     ok((grep { $_->{node_id} == $node_id } @{ $by_sound || [] }), 'by its sound');
 };
 
