@@ -435,7 +435,8 @@ the Page and the API twin via `with`. Replicate this shape.
     server → `AdminBestowTool` reads `data.prefill_username || window.location` (the other 6
     AdminBestowTool consumers keep their redundant server read until their own pass). Left as-is:
     `grant_cools`/`fiery_hug` karma (no achievement check + getVars/setVars shape — divergence noted).
-  - Still to fold in: the shared `adjustGP`/loop scaffolding, and the stray `getNode('Webster 1913')`
+    *(#5073: karma is now `$user->add_karma`, and that role only has the Webster 1913 reads.)*
+  - Still to fold in: the stray `getNode('Webster 1913')`
     in `Everything::API::ilikeit`.
 - `Everything::Roles::NodeVars` — show_user_vars / viewvars / UserEditVars ↔ `nodevars`
 - `Everything::Roles::Reparent` — *created 2026-07-10 then **removed** in the final #4502 pass: both

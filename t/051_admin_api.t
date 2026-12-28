@@ -143,6 +143,9 @@ my $editor_request = MockRequest->new(
 );
 ok(!$editor_request->user->is_admin, 'Editor is not admin (cannot use admin API)');
 
+# From here on they're the real users
+$_->[0]{user} = $APP->node_by_id($_->[1]{node_id}) for [$admin_request, $admin_user], [$editor_request, $editor_user], [$regular_request, $regular_user];
+
 # ========================================================
 # Tests for insure_writeup and remove_writeup
 # ========================================================
@@ -461,7 +464,7 @@ SKIP: {
     for my $case ([1, 'an upvote', -1], [-1, 'a downvote', 0]) {
       my ($weight, $name, $change) = @$case;
       $DB->sqlInsert('vote', { voter_user => $admin_user->{node_id}, vote_id => $writeup_id4, weight => $weight });
-      $APP->sync_vote_totals($writeup_id4);
+      $APP->node_by_id($writeup_id4)->recount_votes;
       my ($xp_before, $votes_before, $total) = ($xp->(), $votes->(), $read->('totalvotes', 'node', "node_id=$writeup_id4"));
       $admin_request->set_postdata({});
       is($api->remove_vote($admin_request, $writeup_id4)->[1]{success}, 1, "$name is removed");

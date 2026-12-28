@@ -32,7 +32,7 @@ use Scalar::Util ();   # called fully-qualified: Test::Deep::NoTest already expo
 our %UPDATE_NEVER_WRITES = ( user => { lasttime => 1 } );
 
 # A member's spendable numbers. Whatever spends or grants them writes them itself, one at a time
-# and from a fresh row (one_at_a_time, add_to_user). Every other save of a member works from
+# and from a fresh row (one_at_a_time, and add_gp and the like in Everything::Node::user). Every other save of a member works from
 # a copy read earlier, so it leaves these alone: see setVars and update_node_except_balances.
 our %BALANCES = ( user => { map { $_ => 1 } qw(GP experience votesleft) } );
 our $leave_balances = 0;

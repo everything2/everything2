@@ -217,7 +217,7 @@ subtest 'e2 bouncer: every room' => sub {
 subtest 'create room: who may' => sub {
     my $new = person('dqroom');
     my $r = ask(dqroom => '/api/chatroom/may_create_room');
-    is_deeply($r, { success => 1, can_create => 0, is_suspended => 0, required_level => $Everything::CONF->create_room_level, user_level => $APP->getLevel($new) }, 'someone new may not');
+    is_deeply($r, { success => 1, can_create => 0, is_suspended => 0, required_level => $Everything::CONF->create_room_level, user_level => $APP->get_blessed_node($new)->level }, 'someone new may not');
     push @suspended, $new;
     $DB->sqlInsert('suspension', { suspension_user => $new->{node_id}, suspendedby_user => $who{admin}{node_id}, suspension_sustype => titled('room', 'sustype') });
     is(ask(dqroom => '/api/chatroom/may_create_room')->{is_suspended}, 1, 'and a suspension shows');

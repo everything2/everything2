@@ -182,11 +182,7 @@ Everything::setVars($normal_user, $vars);
 $DB->updateNode($normal_user, -1);
 
 $normal_request = MockRequest->new(
-    node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
-    is_guest_flag => 0,
-    nodedata => $normal_user,
-    vars => $vars,
+    user => $APP->get_blessed_node($normal_user),
     postdata => { costume => 'Spooky Ghost' }
 );
 

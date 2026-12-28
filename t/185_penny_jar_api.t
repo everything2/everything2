@@ -83,7 +83,7 @@ SKIP: {
     #########################################################################
     # give: +1 penny to jar, -1 GP from the giver
     #########################################################################
-    my $r = $api->give_penny(MockRequest->new(is_guest_flag => 0, nodedata => $nu1));
+    my $r = $api->give_penny(MockRequest->new(user => $APP->get_blessed_node($nu1)));
     is($r->[1]{success}, 1, 'give succeeds');
     like($r->[1]{message}, qr/gave a penny/i, 'give message');
     is($r->[1]{pennies_in_jar}, 4, 'give: jar 3 -> 4');
@@ -92,7 +92,7 @@ SKIP: {
     #########################################################################
     # take: -1 penny from jar, +1 GP to the taker
     #########################################################################
-    $r = $api->take_penny(MockRequest->new(is_guest_flag => 0, nodedata => $nu1));
+    $r = $api->take_penny(MockRequest->new(user => $APP->get_blessed_node($nu1)));
     is($r->[1]{success}, 1, 'take succeeds');
     like($r->[1]{message}, qr/took a penny/i, 'take message');
     is($r->[1]{pennies_in_jar}, 3, 'take: jar 4 -> 3');
@@ -102,7 +102,7 @@ SKIP: {
     # give soft guard: no GP to give -> success=0, jar untouched
     #########################################################################
     $set_gp->(0);
-    $r = $api->give_penny(MockRequest->new(is_guest_flag => 0, nodedata => $nu1));
+    $r = $api->give_penny(MockRequest->new(user => $APP->get_blessed_node($nu1)));
     is($r->[1]{success}, 0, 'give with 0 GP refused');
     like($r->[1]{message}, qr/do not have any GP/i, 'give-broke message');
     is($r->[1]{pennies_in_jar}, 3, 'give-broke: jar unchanged');
@@ -112,7 +112,7 @@ SKIP: {
     #########################################################################
     $set_gp->(5);
     $set_jar->(0);
-    $r = $api->take_penny(MockRequest->new(is_guest_flag => 0, nodedata => $nu1));
+    $r = $api->take_penny(MockRequest->new(user => $APP->get_blessed_node($nu1)));
     is($r->[1]{success}, 0, 'take from empty jar refused');
     like($r->[1]{message}, qr/no more pennies/i, 'take-empty message');
 
@@ -121,7 +121,7 @@ SKIP: {
     #########################################################################
     $set_jar->(3);
     $set_optout->(1);
-    $r = $api->give_penny(MockRequest->new(is_guest_flag => 0, nodedata => $nu1));
+    $r = $api->give_penny(MockRequest->new(user => $APP->get_blessed_node($nu1)));
     is($r->[1]{success}, 0, 'opt-out user refused');
     like($r->[1]{error}, qr/not interested/i, 'opt-out error');
 

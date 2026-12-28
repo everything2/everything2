@@ -189,7 +189,7 @@ SKIP: {
     my $test = Plack::Test->create($app);
 
     my $user = TestSeed::make_user( $DB, $APP, label => 'imgup', password => 'blah', experience => 1000, numwriteups => 25 );
-    ok( $APP->getLevel($user) >= 1, 'the uploader is level 1 or more: the normal-user limits' );
+    ok( $APP->get_blessed_node($user)->level >= 1, 'the uploader is level 1 or more: the normal-user limits' );
     my $cookie_for = sub { my ($u) = @_; $Everything::CONF->cookiepass . '=' . uri_escape_utf8("$u->{title}|$u->{passwd}") };
     my $cookie = $cookie_for->($user);
 
@@ -235,7 +235,7 @@ SKIP: {
 
     @stored = ();
     my $newbie = TestSeed::make_user( $DB, $APP, label => 'imgnewbie', password => 'blah' );
-    if ( $APP->getLevel($newbie) < 1 ) {
+    if ( $APP->get_blessed_node($newbie)->level < 1 ) {
         $json = $upload->( 'me.png', 'image/png', $base_png, $newbie );
         like( $json->{error} // '', qr/level 1/, 'a level 0 user is told they need level 1' );
         is( scalar(@stored), 0, 'and nothing is stored' );

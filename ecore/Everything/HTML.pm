@@ -796,7 +796,7 @@ sub mod_perlInit
 	$USER = $REQUEST->user->NODEDATA;
     $VARS = $REQUEST->user->VARS;
 
-	$APP->refreshVotesAndCools($USER, $VARS);
+	$REQUEST->user->refill_votes_and_cools;
 
 	# Do the work.
 	handleUserRequest();

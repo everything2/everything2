@@ -76,11 +76,10 @@ sub bless_users {
             next;
         }
 
-        # +1 karma (shared write via Everything::Roles::Bestow, #4500)
-        $self->award_karma($recipient, 1);
+        my $them = $self->APP->get_blessed_node($recipient);
+        $them->add_karma(1);
 
-        # +3 GP, unless they've opted out of GP
-        my $gp = $self->APP->adjustGP($recipient, $GP_AMOUNT) ? $GP_AMOUNT : 0;
+        my $gp = $them->add_gp($GP_AMOUNT) ? $GP_AMOUNT : 0;
 
         $self->APP->securityLog(SECLOG_WEBSTERBLESS, $user->NODEDATA,
             $user->title . " [Websterbless|Websterblessed] $recipient->{title} with $gp GP.", $recipient);

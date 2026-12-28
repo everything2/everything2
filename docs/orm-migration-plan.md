@@ -287,9 +287,9 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | room | ✅ #5058. `Everything::RoomAccess` went into the class too |
 | draft | who may read and edit one, and the e2node it's attached to: ✅ #5067. Publishing and republishing: ✅ #5069. Deleting one is still in the API |
 | writeuptype | who may choose it: ✅ #5069 |
-| writeup | who hears that it's published: ✅ #5069. Going back to drafts, insuring, whether it takes votes, New Writeups: ✅ #5072. Next: votes and C!s |
+| writeup | who hears that it's published: ✅ #5069. Going back to drafts, insuring, whether it takes votes, New Writeups: ✅ #5072. Casting, removing and recounting votes and C!s: ✅ #5073 |
 | e2node, category | |
-| user | whether they may publish, and as whom: ✅ #5069. What New Writeups lists for them: ✅ #5072. The most is left: passwords, levels, XP and GP, suspensions |
+| user | whether they may publish, and as whom: ✅ #5069. What New Writeups lists for them: ✅ #5072. Their level, the day's votes and C!s, and giving or taking XP, GP, votes, C!s, sanctity and karma: ✅ #5073. Left: passwords, suspensions, email |
 | chat commands (`/msg`, `/borg`) | not a node type: a module of their own |
 
 **The shortcuts `use Everything` exports.** `Everything.pm` used to export about 45 functions that only passed

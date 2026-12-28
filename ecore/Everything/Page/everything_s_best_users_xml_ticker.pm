@@ -61,7 +61,7 @@ sub generate_xml {
         next if(exists $$skip{$$user_node{title}});
         next if($step >= 50);
 
-        $lvl = $self->APP->getLevel($user_node);
+        $lvl = $self->APP->get_blessed_node($user_node)->level;
         my $V = $self->APP->getVars($user_node);
 
         push @users, $XG->bestuser(
@@ -72,7 +72,7 @@ sub generate_xml {
             "\n ",
             $XG->e2link({node_id => $$user_node{node_id}}, $$user_node{title}),
             "\n ",
-            $XG->level({value => $self->APP->getLevel($user_node)}, $$V{level}),
+            $XG->level({value => $self->APP->get_blessed_node($user_node)->level}, $$V{level}),
             "\n"
         ), "\n";
 

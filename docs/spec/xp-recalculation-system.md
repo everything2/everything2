@@ -108,7 +108,7 @@ This table is:
 4. User confirms with checkbox
 5. System:
    - Logs the action to security log
-   - Adjusts XP: `adjustExp($user, -currentXP)` then `adjustExp($user, newXP)`
+   - Adjusts XP: `$user->add_xp(newXP - currentXP)`
    - Sets `hasRecalculated = 1`
    - Deletes user's `xpHistoryCache` entry
    - If bonus: Adds `(oldXP - newXP)` to user's GP

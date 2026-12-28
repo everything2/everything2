@@ -28,8 +28,8 @@
 # Webster 1913, EDB, Klaproth, Cool Man Eddie, Giant Teddy Bear) and any author
 # that isn't a user. Add more with --skip=<title> (repeatable).
 #
-# Writes: only user.experience, added in the database (Application::adjustExp
-# -> add_to_user), never whole user rows, so user.lasttime and everything else
+# Writes: only user.experience, added in the database (add_xp in
+# Everything::Node::user), never whole user rows, so user.lasttime and everything else
 # is left alone. The other workers reload each changed user.
 #
 # Runs once: --apply records what it did under the 'vote_xp_backfill' key of
@@ -144,8 +144,8 @@ for my $author_id (keys %upvotes) {
         next;
     }
     my $xp     = $upvotes{$author_id};
-    my $before = $APP->getLevel($author) || 0;
-    my $after  = $APP->getLevel({ %$author, experience => ($author->{experience} || 0) + $xp }) || 0;
+    my $before = $APP->get_blessed_node($author)->level;
+    my $after  = $APP->get_blessed_node({ %$author, experience => ($author->{experience} || 0) + $xp })->level;
     push @plan, { user => $author, xp => $xp, before => $before, after => $after };
 }
 @plan = sort { $b->{xp} <=> $a->{xp} || $a->{user}{node_id} <=> $b->{user}{node_id} } @plan;
@@ -184,7 +184,7 @@ set_marker("window $from to $to; started $started UTC; $total_xp XP to " . scala
 
 my ($given, $authors_done) = (0, 0);
 for my $p (@plan) {
-    if ($APP->adjustExp($p->{user}, $p->{xp})) {
+    if ($APP->get_blessed_node($p->{user})->add_xp($p->{xp})) {
         $given += $p->{xp};
         $authors_done++;
     } else {

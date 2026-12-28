@@ -124,8 +124,8 @@ subtest 'GP changes leave lasttime alone' => sub {
 
     my $copy = $DB->getNodeById( $id, 'force' );
     $copy->{lasttime} = '';    # as a never-refreshed copy might hold
-    my $ok = eval { $APP->adjustGP( $copy, 3 ); 1 };
-    ok( $ok, 'adjustGP succeeds (no "Incorrect datetime value")' ) or diag $@;
+    my $ok = eval { $APP->get_blessed_node($copy)->add_gp(3); 1 };
+    ok( $ok, 'add_gp succeeds (no "Incorrect datetime value")' ) or diag $@;
     is( db_col( 'GP', 'user', $id ), 13,        'GP adjusted' );
     is( db_lasttime($id),            $MEMORIAL, 'lasttime unchanged' );
 };

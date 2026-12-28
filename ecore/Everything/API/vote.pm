@@ -80,8 +80,7 @@ sub cast_vote {
     }
 
     # Check if user has already voted
-    my $existing_vote = $self->DB->sqlSelectHashref( '*', 'vote',
-        'voter_user=' . $user->node_id . ' AND vote_id=' . $writeup_id );
+    my $existing_vote = $writeup->user_has_voted($user);
 
     # If user has already voted with the same weight, don't allow duplicate vote
     if ( $existing_vote && $existing_vote->{weight} == $weight ) {
@@ -103,13 +102,7 @@ sub cast_vote {
     }
 
     # The vote, the member's remaining votes, the writeup's totals, XP and GP
-    my $USER = $user->NODEDATA;
-    unless (
-        $self->APP->record_vote(
-            $writeup->NODEDATA, $USER, $weight, $existing_vote ? $existing_vote->{weight} : undef
-        )
-      )
-    {
+    unless ( $writeup->record_vote( $user, $weight ) ) {
         return [ $self->HTTP_OK,
             { success => 0, error => 'Failed to cast vote' } ];
     }
@@ -140,7 +133,7 @@ sub cast_vote {
             : 'Vote cast successfully',
             writeup_id      => $writeup_id,
             weight          => $weight,
-            votes_remaining => int( $USER->{votesleft} || 0 ),
+            votes_remaining => int( $user->votesleft || 0 ),
             reputation      => int( $updated_writeup->NODEDATA->{reputation} || 0 ),
             upvotes         => $upvotes,
             downvotes       => $downvotes,

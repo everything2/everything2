@@ -129,7 +129,7 @@ Chrome freshness is **not monolithic** — it's a spectrum, and the data layer i
      `JSON->decode($stashnode->{vars})` *per read* — identical output until the next cron tick. The
      `# TODO: Add to permanent cache` at the top of `stashData` is exactly this unfulfilled memoization.
   2. **The per-user permission + preference overlay.** After decode, e.g. `newWriteups` loops the list
-     applying unfavorite-author filtering, editor visibility, and `hasVoted($wu, $USER)` **per writeup**.
+     applying unfavorite-author filtering, editor visibility, and `hasvoted` **per writeup**.
      So even shared data gets re-filtered and re-queried per request — this is why logged-in chrome is
      genuinely per-user even when the underlying data is global.
 

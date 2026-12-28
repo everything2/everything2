@@ -65,43 +65,7 @@ sub award_cool {
         return [$self->HTTP_OK, { success => 0, error => 'You have already C!\'d this writeup' }];
     }
 
-    # Award the C! - insert into coolwriteups table
-    my $new_cools_left;
-    my $success = eval {
-        $self->DB->sqlInsert('coolwriteups', {
-            coolwriteups_id => $writeup_id,
-            cooledby_user => $user->node_id
-        });
-
-        # Sync the cached cool count from the coolwriteups table. Was a
-        # `$cooled++` delta, but historical delta paths accumulated drift
-        # (#4011 / cluster #4137). SUM-rebuild matches the reconciliation
-        # job at jobs/job_reconcile_rep_and_cools.pl.
-        my $WRITEUP = $writeup->NODEDATA;
-        $WRITEUP->{cooled} = $self->DB->sqlSelect(
-            'COUNT(*)', 'coolwriteups',
-            "coolwriteups_id=$writeup_id"
-        ) // 0;
-        $self->DB->updateNode($WRITEUP, -1);
-
-        # Decrement user's cools remaining and save immediately
-        my $USER = $user->NODEDATA;
-        my $VARS = $self->APP->getVars($USER);
-        # cools can be stored as a blank/space string -> coerce to a number first
-        # so the comparison + int below don't warn "isn't numeric" (#4307).
-        my $cools = ($VARS->{cools} // '') =~ /^\s*(-?\d+)/ ? $1 : 0;
-        $cools-- if $cools > 0;
-        $VARS->{cools} = $cools;
-        Everything::setVars($USER, $VARS);
-        $new_cools_left = int($cools);
-
-        # Grant experience to the writeup author
-        $self->APP->adjustExp($writeup->author_user, 20);
-
-        return 1;
-    };
-
-    unless ($success) {
+    unless ( $writeup->add_cool($user) ) {
         return [$self->HTTP_OK, { success => 0, error => 'Failed to award C!' }];
     }
 
@@ -135,7 +99,7 @@ sub award_cool {
         success         => 1,
         message         => 'C! awarded successfully',
         writeup_id      => $writeup_id,
-        cools_remaining => $new_cools_left
+        cools_remaining => $user->coolsleft
     }];
 }
 

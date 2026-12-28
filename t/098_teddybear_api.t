@@ -129,7 +129,7 @@ like($result->[1]{results}[0]{message}, qr/2 GP/i, "Message mentions 2 GP");
 
 # Revert GP
 $normal_user = $DB->getNodeById($normal_user->{node_id}, 'force');
-$APP->adjustGP($normal_user, -2);
+$APP->get_blessed_node($normal_user)->add_gp(-2);
 
 #############################################################################
 # Test: hug - no users provided
@@ -185,7 +185,7 @@ is($result->[1]{results}[0]{success}, 1, "Legacy format hug succeeds");
 
 # Revert GP
 $normal_user = $DB->getNodeById($normal_user->{node_id}, 'force');
-$APP->adjustGP($normal_user, -2);
+$APP->get_blessed_node($normal_user)->add_gp(-2);
 
 #############################################################################
 # Test: hug - multiple users
@@ -213,7 +213,7 @@ is($result->[1]{results}[2]{success}, 1, "Third user succeeded");
 
 # Revert GP changes
 $normal_user = $DB->getNodeById($normal_user->{node_id}, 'force');
-$APP->adjustGP($normal_user, -2);
+$APP->get_blessed_node($normal_user)->add_gp(-2);
 
 TestSeed::cleanup($DB);
 

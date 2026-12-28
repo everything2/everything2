@@ -102,7 +102,7 @@ is($result->[1]{results}[0]{amount}, 5, "Amount is correct");
 # Revert GP - wrapped to prevent test failures
 try {
     $normal_user = $DB->getNodeById($bless_target->{node_id}, 'force');
-    $APP->adjustGP($normal_user, -5) if $normal_user;
+    $APP->get_blessed_node($normal_user)->add_gp(-5) if $normal_user;
 } catch { diag("GP revert warning: $_"); };
 
 #############################################################################
@@ -165,7 +165,7 @@ is($result->[1]{results}[0]{amount}, 10, "XP amount is correct");
 # Revert XP - wrapped to prevent test failures
 try {
     $normal_user = $DB->getNodeById($bless_target->{node_id}, 'force');
-    $APP->adjustExp($normal_user, -10) if $normal_user;
+    $APP->get_blessed_node($normal_user)->add_xp(-10) if $normal_user;
 } catch { diag("XP revert warning: $_"); };
 
 #############################################################################
@@ -217,7 +217,7 @@ is($result->[1]{results}[0]{amount}, -1, "Fiery hug removes 1 GP");
 # Revert GP (add back the 1 that was removed) - wrapped to prevent test failures
 try {
     $normal_user = $DB->getNodeById($bless_target->{node_id}, 'force');
-    $APP->adjustGP($normal_user, 1) if $normal_user;
+    $APP->get_blessed_node($normal_user)->add_gp(1) if $normal_user;
 } catch { diag("Fiery hug GP revert warning: $_"); };
 
 #############################################################################
@@ -253,9 +253,9 @@ is($result->[1]{results}[2]{success}, 1, "Third user succeeded");
 # Revert GP changes - wrap in try/catch to prevent test failures on cleanup
 try {
     $normal_user = $DB->getNodeById($bless_target->{node_id}, 'force');
-    $APP->adjustGP($normal_user, -1) if $normal_user;
+    $APP->get_blessed_node($normal_user)->add_gp(-1) if $normal_user;
     $admin_user = $DB->getNode("root", "user");
-    $APP->adjustGP($admin_user, -1) if $admin_user;
+    $APP->get_blessed_node($admin_user)->add_gp(-1) if $admin_user;
 } catch {
     diag("Cleanup warning: $_");
 };

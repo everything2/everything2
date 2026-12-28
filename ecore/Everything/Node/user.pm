@@ -186,7 +186,7 @@ sub _recent_writeups
 
   unless ($self->is_guest)
   {
-    my $voted = $self->APP->voted_on($self->NODEDATA, map { $_->{node_id} } @list);
+    my $voted = $self->voted_on(map { $_->{node_id} } @list);
     $_->{hasvoted} = $voted->{$_->{node_id}} ? \1 : \0 foreach @list;
   }
   return \@list;
@@ -494,16 +494,175 @@ sub nodelets
   return $output;
 }
 
+# The level their XP and writeups have reached (the "level experience" and "level writeups" settings), unless
+# they've been given one with the level_override parameter
 sub level
 {
   my ($self) = @_;
-  return $self->APP->getLevel($self->NODEDATA);
+  my $row = $self->NODEDATA;
+  return $row->{level} if $row->{level};
+  return 0 if $self->is_guest;
+
+  my $given = $self->DB->getNodeParam($row, 'level_override');
+  return $given if $given;
+
+  my ($xp, $writeups) = map { $self->_level_setting($_) } qw(experience writeups);
+  my $level = 0;
+  for (my $i = 1; exists $xp->{$i}; $i++)
+  {
+    $level = $i if $self->experience >= $xp->{$i} && $self->numwriteups >= $writeups->{$i};
+  }
+  return $level;
 }
 
 sub leveltitle
 {
   my ($self) = @_;
-  return $self->APP->getLevelTitle($self->level);
+  return $self->_level_setting('titles')->{$self->level || 0};
+}
+
+# What each level needs or brings: { level => value }, from the setting "level $kind"
+sub _level_setting
+{
+  my ($self, $kind) = @_;
+  my $setting = $self->APP->node_by_name("level $kind", 'setting');
+  return ($setting ? $setting->VARS : undef) || {};
+}
+
+# Votes or C!s a day at their level. Undef if the level doesn't say.
+sub _daily
+{
+  my ($self, $kind) = @_;
+  my $number = $self->_level_setting($kind)->{$self->level || 0} // '';
+  return $number =~ /^\d+$/ ? int $number : undef;
+}
+
+# Give them the day's votes and C!s, the first time they're seen that day. They have none while they're
+# suspended from voting or from C!s.
+sub refill_votes_and_cools
+{
+  my ($self) = @_;
+  return if $self->is_guest;
+
+  my ($row, $settings) = ($self->NODEDATA, $self->VARS);
+  my $had = $row->{votesleft} // 0;
+  my $today = (split ' ', $row->{lasttime} // '')[0] // '';
+  unless (defined $settings->{votetime} && $settings->{votetime} eq $today)
+  {
+    $row->{level} = undef;
+    $row->{level} = $self->level;
+    my ($votes, $cools) = map { $self->_daily($_) } qw(votes cools);
+    $row->{votesleft} = $votes if defined $votes;
+    $settings->{cools} = $cools if defined $cools;
+    $settings->{votesrefreshed} = ($settings->{votesrefreshed} || 0) + 1;
+    $settings->{votetime} = $today;
+
+    # Saved with the votes, not at the end of the page: a request that stops before then (a HEAD, a
+    # redirect) has had today's refill too
+    $self->set_vars($settings);
+  }
+
+  $row->{votesleft} = 0 if $self->APP->isSuspended($row, 'vote');
+  $settings->{cools} = 0 if $self->APP->isSuspended($row, 'cool');
+
+  # Saved here: the settings save at the end of the page leaves the member's balances alone
+  return if ($row->{votesleft} // 0) == $had;
+  $self->DB->sqlUpdate('user', { votesleft => int($row->{votesleft} || 0) }, 'user_id=' . int($self->node_id)) or return;
+  $self->_balance_changed;
+  return;
+}
+
+# Give them XP, GP, votes and so on, or take some with a negative number. Each says whether it worked.
+sub add_xp       { my ($self, $n) = @_; return $self->_add(experience => $n) }
+sub add_votes    { my ($self, $n) = @_; return $self->_add(votesleft => $n) }
+sub add_sanctity { my ($self, $n) = @_; return $self->_add(sanctity => $n) }
+
+# Somebody who has opted out of GP keeps what they have, unless $regardless
+sub add_gp
+{
+  my ($self, $n, $regardless) = @_;
+  return 0 if $self->gp_optout && !$regardless;
+  return $self->_add(GP => $n);
+}
+
+sub add_karma
+{
+  my ($self, $n) = @_;
+  my $added = $self->_add(karma => $n);
+  $self->APP->check_achievements($self->node_id, 'karma') if $added && $n > 0;
+  return $added;
+}
+
+# C!s to spend are in their settings. Returns how many they have now.
+sub add_cools
+{
+  my ($self, $n) = @_;
+  my $settings = $self->VARS;
+  my $cools = $self->coolsleft + $n;
+  $settings->{cools} = $cools > 0 ? $cools : 0;
+  $self->set_vars($settings);
+  return $settings->{cools};
+}
+
+# The database does the adding, and no other column is written. updateNode would write back every column
+# where this worker's copy differs from the database, and somebody being rewarded is often busy elsewhere:
+# it could undo what they just spent, or lose one of two rewards arriving together.
+sub _add
+{
+  my ($self, $column, $amount) = @_;
+  my ($DB, $id) = ($self->DB, int($self->node_id || 0));
+  $amount = int($amount || 0);
+  return 0 unless $id;
+  return 1 unless $amount;
+
+  $DB->sqlUpdate('user', { "-$column" => "$column + ($amount)" }, "user_id=$id") or return 0;
+  my ($now) = $DB->sqlSelect($column, 'user', "user_id=$id");
+  return 0 unless defined $now;
+  $self->NODEDATA->{$column} = $now;
+  $self->_balance_changed;
+  return 1;
+}
+
+# Every worker reloads them. This worker keeps its cached copy only if that's the one updated here.
+sub _balance_changed
+{
+  my ($self) = @_;
+  my ($cache, $row) = ($self->DB->getCache, $self->NODEDATA);
+  my $cached = $cache->getCachedNodeById($self->node_id);
+  if ($cached && $cached == $row)
+  {
+    $cache->bumpVersionAndRecache($row);
+  }
+  else
+  {
+    $cache->incrementGlobalVersion($self->DB->getNodeById($self->node_id, 'light'));
+    $cache->removeNode($cached) if $cached;
+  }
+  return;
+}
+
+# Which of these writeups they've voted on, asked in one query: { writeup_id => 1 }
+sub voted_on
+{
+  my ($self, @writeup_ids) = @_;
+  return {} unless @writeup_ids;
+  my $voted = $self->DB->{dbh}->selectcol_arrayref(
+    'SELECT vote_id FROM vote WHERE voter_user=? AND vote_id IN (' . join(',', ('?') x @writeup_ids) . ')',
+    undef, $self->node_id, @writeup_ids);
+  return { map { $_ => 1 } @{$voted || []} };
+}
+
+# The "level factor" of the old merit system: 1 for most, lower the further their merit is above the average
+sub level_factor
+{
+  my ($self) = @_;
+  my $row = $self->NODEDATA;
+  return 1 if ($row->{numwriteups} || 0) < 25;
+  return $row->{HRLF} if $row->{HRLF};
+
+  my $everyone = $self->APP->node_by_name('hrstats', 'setting')->VARS;
+  return 1 unless $row->{merit} > $everyone->{mean};
+  return 1 / (2 - exp(-(($row->{merit} - $everyone->{mean})**2) / (2 * $everyone->{stddev}**2)));
 }
 
 sub infravision
@@ -527,7 +686,7 @@ sub newxp
   my ($self, $dontupdate) = @_;
 
   # Negative here is okay
-  return $self->APP->remembered_change($self->VARS, 'oldexp', $self->experience, $dontupdate);
+  return $self->remembered_change($self->VARS, 'oldexp', $self->experience, $dontupdate);
 }
 
 sub gp
@@ -540,16 +699,35 @@ sub newgp
 {
   my ($self, $dontupdate) = @_;
 
-  my $difference = $self->APP->remembered_change($self->VARS, 'oldGP', $self->gp, $dontupdate);
+  my $difference = $self->remembered_change($self->VARS, 'oldGP', $self->gp, $dontupdate);
   $difference = 0 if $difference < 0;
   return $difference;
+}
+
+# How much one of a member's numbers (experience, GP) has changed since it was last remembered in
+# $settings->{$key} (oldexp, oldGP), for the "You gained" messages. Remembers the current value, unless $keep.
+#
+# A remembered 0 comes back from the stored settings as "" (false values are stored as a space), so a blank
+# counts as 0. A value that was never remembered, or isn't a number, is remembered now and counts as no
+# change, so a member's whole balance is never reported as a gain.
+sub remembered_change
+{
+  my ($class, $settings, $key, $current, $keep) = @_;
+  $current = int($current || 0);
+
+  my $old = $settings->{$key};
+  $old = 0 if defined $old && $old =~ /\A\s*\z/;
+  my $known = defined $old && $old =~ /\A-?\d+\z/;
+
+  $settings->{$key} = $current unless $known && $keep;
+  return $known ? $current - $old : 0;
 }
 
 sub xp_to_level
 {
   my ($self) = @_;
 
-  my $LVLS = $self->APP->node_by_name('level experience','setting')->VARS || {};
+  my $LVLS = $self->_level_setting('experience');
   my $lvl = $self->level+1;
 
   my $to_lvl = 0;
@@ -566,7 +744,7 @@ sub writeups_to_level
 {
   my ($self) = @_;
 
-  my $WRPS = $self->APP->node_by_name('level writeups','setting')->VARS || {};
+  my $WRPS = $self->_level_setting('writeups');
   my $lvl = $self->level+1;
 
   my $to_lvl = 0;
@@ -806,20 +984,11 @@ sub daily_votes_and_cools
   my ($self) = @_;
   return if $self->VARS->{hidevotedata};
 
-  my $level = $self->APP->getLevel($self->NODEDATA) || 0;
-  my %allowance;
-  foreach my $kind ('votes', 'cools') {
-    my $setting = $self->DB->getNode("level $kind", 'setting');
-    my $table = $setting ? Everything::getVars($setting) : {};
-    my $n = $table->{$level} // 0;
-    $allowance{$kind} = $n =~ /^\d+$/ ? int($n) : 0;
-  }
-
   return {
     votes_left => int($self->votesleft || 0),
-    votes      => $allowance{votes},
+    votes      => $self->_daily('votes') // 0,
     cools_left => $self->coolsleft,
-    cools      => $allowance{cools},
+    cools      => $self->_daily('cools') // 0,
   };
 }
 

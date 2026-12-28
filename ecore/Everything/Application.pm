@@ -1007,7 +1007,7 @@ sub can_add_to_categories
 	my ($this, $user) = @_;
 	return 0 if !$user || $this->isGuest($user);
 	return 1 if $this->_user($user)->is_editor;
-	return $this->getLevel($user) >= 2 ? 1 : 0;
+	return $this->_user($user)->level >= 2 ? 1 : 0;
 }
 
 # ...and to this category: editors anywhere; otherwise a public ("Any Noder")
@@ -1092,44 +1092,6 @@ sub flushChatter
 	return { success => 1, deleted => int($deleted), scope => 'room', room => $room };
 }
 
-sub getLevel {
-	my ($this, $user) = @_;
-	$this->{db}->getRef($user);
-	return $$user{level} if $$user{level};
-	return 0 if $this->isGuest($user);
-
-	my $level_override = $this->{db}->getNodeParam($user, "level_override");
-	return $level_override if $level_override;
-
-	my $exp = $$user{experience};
-	my $V = Everything::getVars($user);
-        my $numwriteups = $$V{numwriteups};
-
-        my $EXP = Everything::getVars($this->{db}->getNode('level experience','setting'));
-	my $WRP = Everything::getVars($this->{db}->getNode('level writeups', 'setting'));
-
-	my $maxlevel = 1;
-	while (exists $$EXP{$maxlevel}) { $maxlevel++ }
-
-	$exp ||= 0;
-	$numwriteups ||= 0;
-        my $level = 0;
-        for (my $i = 1; $i < $maxlevel; $i++) {
-                if ($exp >= $$EXP{$i} and $numwriteups >= $$WRP{$i}) {
-                        $level = $i;
-                }
-        }
-
-        return $level;
-}
-
-sub getLevelTitle {
-	my ($this, $lvl) = @_;
-	$lvl ||= 0;
-	my $titles = Everything::getVars($this->{db}->getNode("level titles","setting"));
-	return $titles->{$lvl};
-}
-
 ########################################################################
 #
 
@@ -1137,7 +1099,7 @@ sub userCanCloak
 {
   my ($this, $user) = @_;
   $this->{db}->getRef($user);
-  return ($this->getLevel($user) >= 10 or $this->_user($user)->is_editor or $this->{db}->getNodeParam($user, "cancloak")) || "0";
+  return ($this->_user($user)->level >= 10 or $this->_user($user)->is_editor or $this->{db}->getNodeParam($user, "cancloak")) || "0";
 }
 
 sub setParameter
@@ -2167,18 +2129,6 @@ sub escapeAngleBrackets{
   return $text;
 }
 
-sub getHRLF
-{
-  my ($this, $user) = @_;
-  $$user{numwriteups} ||= 0;
-  return 1 if $$user{numwriteups} < 25;
-  return $$user{HRLF} if $$user{HRLF};
-  my $hrstats = Everything::getVars($this->{db}->getNode("hrstats", "setting"));
-
-  return 1 unless $$user{merit} > $$hrstats{mean};
-  return 1/(2-exp(-(($$user{merit}-$$hrstats{mean})**2)/(2*($$hrstats{stddev})**2)));
-}
-
 sub getNodeNotes
 {
   my ($this, $node) = @_;
@@ -2242,309 +2192,6 @@ sub getNodeNotes
   }
 
   return \@notes;
-}
-
-sub refreshVotesAndCools
-{
-  my ($this, $user, $vars) = @_;
-  my ($time) = split " ", ($$user{lasttime} || '');
-  my $votes_before = $$user{votesleft} // 0;
-
- if (not $this->isGuest($user)
-  and (not exists $$vars{votetime} or $$vars{votetime} ne $time)) {
-   
-   my $VOTES = Everything::getVars($this->{db}->getNode('level votes', 'setting'));
-   my $COOLS = Everything::getVars($this->{db}->getNode('level cools', 'setting'));
-
-   $$user{level} = undef;
-   my $lvl = $this->getLevel($user);
-   $$user{level} = $lvl;
-   if (exists $$VOTES{$lvl} and $$VOTES{$lvl} =~ /^\d+$/) {
-     $$user{votesleft} = $$VOTES{$lvl};
-   }
-   
-  if (exists $$COOLS{$lvl} and $$COOLS{$lvl} =~ /^\d+$/) {
-     $$vars{cools} = $$COOLS{$lvl};
-   }
-   $$vars{votesrefreshed} ||= 0;
-   $$vars{votesrefreshed}++;
-   $$vars{votetime} = $time;
-
-   # Saved with the votes, not at the end of the page: a request that stops before then (a HEAD, a
-   # redirect) has had today's refill too
-   Everything::setVars($user, $vars);
- }
-
- $$user{votesleft} = 0 if $this->isSuspended($user, "vote");
- $$vars{cools} = 0 if $this->isSuspended($user, "cool");
-
- # Saved here: the settings save at the end of the page leaves the member's balances alone
- $this->set_votesleft($user) if !$this->isGuest($user) && $$user{votesleft} != $votes_before;
-
- return;
-}
-
-
-##########################################################################
-#	insertVote -- inserts a users vote into the vote table
-#
-#	note, since user and node are the primary keys, the insert will fail
-#	if the user has already voted on a given node.
-#
-sub insertVote {
-	my ($this, $node, $user, $weight) = @_;
-	my $ret = $this->{db}->sqlInsert('vote', { vote_id => $this->{db}->getId($node),
-		voter_user => $this->{db}->getId($user),
-		weight => $weight,
-		-votetime => 'now()'
-		});
-	return 0 unless $ret;
-	#the vote was unsucessful
-
-	return 1;
-}
-
-##########################################################################
-#	hasVoted -- checks to see if the user has already voted on this Node
-#
-#	this is a primary key lookup, so it should be very fast
-#
-sub hasVoted {
-	my ($this, $node, $user) = @_;
-
-	my $VOTE = $this->{db}->sqlSelect("*", 'vote', "vote_id=".$this->{db}->getId($node)." 
-		and voter_user=".$this->{db}->getId($user));
-
-	return 0 unless $VOTE;
-	return $VOTE;
-}
-
-# Which of these writeups the user has voted on, asked in one query: { writeup_id => 1 }
-sub voted_on {
-	my ($this, $user, @writeup_ids) = @_;
-	return {} unless @writeup_ids;
-
-	my $voted = $this->{db}->{dbh}->selectcol_arrayref(
-		'SELECT vote_id FROM vote WHERE voter_user = ? AND vote_id IN (' . join(',', ('?') x @writeup_ids) . ')',
-		undef, $this->{db}->getId($user), @writeup_ids);
-	return { map { $_ => 1 } @{ $voted || [] } };
-}
-
-#########################################################################
-#
-#	record_vote
-#
-#	Record a vote on a writeup, or change one: the vote itself, the voter's
-#	remaining votes, the writeup's totals and the rewards. The caller has
-#	checked that the voter may cast it. $old_weight is the voter's existing
-#	vote on the writeup, if they're changing it; changing a vote uses none.
-#	Returns false if the vote couldn't be saved.
-#
-sub record_vote {
-	my ($this, $writeup, $voter, $weight, $old_weight) = @_;
-	my $writeup_id = int($this->{db}->getId($writeup));
-
-	if (defined $old_weight) {
-		# A changed vote keeps its first votetime and records when it changed
-		# (the reputation graph orders by the later of the two)
-		return 0 unless $this->{db}->sqlUpdate('vote', { weight => $weight, -revotetime => 'NOW()' },
-			'voter_user=' . int($this->{db}->getId($voter)) . " AND vote_id=$writeup_id");
-	} else {
-		return 0 unless $this->insertVote($writeup, $voter, $weight);
-	}
-
-	$this->add_to_user($voter, 'votesleft', -1) unless defined $old_weight;
-	$this->sync_vote_totals($writeup_id);
-	$this->reward_vote($writeup, $voter, $weight, $old_weight);
-	return 1;
-}
-
-#########################################################################
-#
-#	remove_vote
-#
-#	Take back a vote: the vote itself, the writeup's totals and the author's XP
-#	from it, and give the voter the vote back to use again. The voter keeps any
-#	GP it earned. Returns false if there was no vote.
-#
-sub remove_vote {
-	my ($this, $writeup, $voter) = @_;
-	my $writeup_id = int($this->{db}->getId($writeup));
-	my $where = 'voter_user=' . int($this->{db}->getId($voter)) . " AND vote_id=$writeup_id";
-
-	my $weight = $this->{db}->sqlSelect('weight', 'vote', $where);
-	return 0 unless defined $weight;
-	return 0 unless int($this->{db}->sqlDelete('vote', $where) || 0);
-
-	$this->add_to_user($voter, 'votesleft', 1);
-	$this->sync_vote_totals($writeup_id);
-	$this->adjust_author_vote_xp($writeup, -1) if $weight > 0;
-	return 1;
-}
-
-#########################################################################
-#
-#	sync_vote_totals
-#
-#	Recount a writeup's stored reputation and vote total from the vote
-#	table, the source of truth (adding to the stored numbers let them drift,
-#	#4137 et al; jobs/job_reconcile_rep_and_cools.pl does the same recount).
-#
-sub sync_vote_totals {
-	my ($this, $writeup_id) = @_;
-	$writeup_id = int($writeup_id);
-
-	# A fresh copy, so updateNode has only these two columns to write. It also
-	# tells the other workers the writeup changed.
-	my $node = $this->{db}->getNodeById($writeup_id, 'force');
-	my ($reputation, $total) = $this->{db}->sqlSelect(
-		'COALESCE(SUM(weight),0), COUNT(*)', 'vote', "vote_id=$writeup_id"
-	);
-	return unless $node && defined $total;
-
-	$$node{reputation} = $reputation;
-	$$node{totalvotes} = $total;
-	return $this->{db}->updateNode($node, -1);
-}
-
-#########################################################################
-#
-#	reward_vote
-#
-#	XP and GP for a vote that has just been recorded. $old_weight is the
-#	voter's earlier vote on the writeup, if they're changing it.
-#
-#	The author gains 1 XP for an upvote, and loses it again if the vote is
-#	changed to a downvote. The voter has a chance at 1 GP for a new vote.
-#
-sub reward_vote {
-	my ($this, $writeup, $voter, $weight, $old_weight) = @_;
-
-	my $was_up = ($old_weight || 0) > 0;
-	my $xp = $weight > 0 ? ($was_up ? 0 : 1) : ($was_up ? -1 : 0);
-	$this->adjust_author_vote_xp($writeup, $xp) if $xp;
-
-	$this->adjustGP($voter, 1) if !defined $old_weight && rand(1.0) < $this->vote_gp_chance;
-	return;
-}
-
-# Add to (or take from) the XP a writeup's author has from votes
-sub adjust_author_vote_xp {
-	my ($this, $writeup, $xp) = @_;
-	return unless $$writeup{author_user} && $$writeup{author_user} != $Everything::CONF->guest_user;
-	my $author = $this->{db}->getNodeById($$writeup{author_user});
-	$this->adjustExp($author, $xp) if $author && $$author{type}{title} eq 'user';
-	return;
-}
-
-# How likely a new vote is to earn the voter a GP, from 0 to 1
-sub vote_gp_chance {
-	my ($this) = @_;
-	my $settings = Everything::getVars($this->{db}->getNode('vote settings', 'setting'));
-	return ($settings || {})->{voterExpChance} || 0;
-}
-
-##########################################################################
-#	adjustGP
-#
-#	Add to a user's GP (or take from it). Does nothing for a user who has
-#	opted out of GP, and returns false.
-#
-sub adjustGP {
-	my ($this, $user, $points) = @_;
-	$this->{db}->getRef($user);
-	my $V = Everything::getVars($user);
-	return if $$V{GPoptout};
-	return $this->add_to_user($user, 'GP', $points);
-}
-
-##########################################################################
-#	adjustExp
-#
-#	Add to a user's experience points (or take from them)
-#
-sub adjustExp {
-	my ($this, $user, $points) = @_;
-	$this->{db}->getRef($user);
-	return $this->add_to_user($user, 'experience', $points);
-}
-
-##########################################################################
-#	add_to_user
-#
-#	Add $amount to one of a user's numbers (GP, experience, votesleft).
-#
-#	The database does the adding, and no other column is written. updateNode
-#	would write back every column where this worker's copy differs from the
-#	database, and the user being rewarded is often busy elsewhere: it could
-#	undo what they just spent, or lose one of two rewards arriving together.
-#
-#	$user is kept in step with the new value.
-#
-sub add_to_user {
-	my ($this, $user, $column, $amount) = @_;
-	die "add_to_user: not a user number: $column\n" unless $column =~ /\A(?:GP|experience|votesleft)\z/;
-	return 0 unless ref($user);
-
-	my $db = $this->{db};
-	my $user_id = int($db->getId($user) || 0) or return 0;
-	$amount = int($amount || 0);
-	return 1 unless $amount;
-
-	$db->sqlUpdate('user', { "-$column" => "$column + ($amount)" }, "user_id=$user_id") or return 0;
-	my $now = $db->sqlSelect($column, 'user', "user_id=$user_id");
-	return 0 unless defined $now;
-	$$user{$column} = $now;
-	$this->_member_changed($user, $user_id);
-	return 1;
-}
-
-# Save a member's votesleft as it is in $user: the daily refill
-sub set_votesleft {
-	my ($this, $user) = @_;
-	my $user_id = int($this->{db}->getId($user) || 0) or return 0;
-	$this->{db}->sqlUpdate('user', { votesleft => int($$user{votesleft} || 0) }, "user_id=$user_id") or return 0;
-	$this->_member_changed($user, $user_id);
-	return 1;
-}
-
-# Every worker reloads the user. This worker keeps its cached copy only if that's the one
-# updated here.
-sub _member_changed {
-	my ($this, $user, $user_id) = @_;
-	my $db = $this->{db};
-	my $cached = $db->{cache}->getCachedNodeById($user_id);
-	if ($cached && $cached == $user) {
-		$db->{cache}->bumpVersionAndRecache($user);
-	} else {
-		$db->{cache}->incrementGlobalVersion($db->getNodeById($user_id, 'light'));
-		$db->{cache}->removeNode($cached) if $cached;
-	}
-	return 1;
-}
-
-##########################################################################
-#	remembered_change
-#
-#	How much one of a member's numbers (experience, GP) has changed since
-#	it was last remembered in $vars->{$key} (oldexp, oldGP), for the
-#	"You gained" messages. Remembers the current value, unless $keep is set.
-#
-#	A remembered 0 comes back from the vars string as "" (false values are
-#	stored as a space), so a blank counts as 0. A value that was never
-#	remembered, or isn't a number, is remembered now and counts as no
-#	change, so a member's whole balance is never reported as a gain.
-#
-sub remembered_change {
-	my ($this, $vars, $key, $current, $keep) = @_;
-	$current = int($current || 0);
-
-	my $old = $vars->{$key};
-	$old = 0 if defined $old && $old =~ /\A\s*\z/;
-	my $known = defined $old && $old =~ /\A-?\d+\z/;
-
-	$vars->{$key} = $current unless $known && $keep;
-	return $known ? $current - $old : 0;
 }
 
 sub urlDecode
@@ -3482,7 +3129,7 @@ sub screen_notelet {
   }
 
   # length is limited based on level
-  my $maxLen = ($this->getLevel($user) || 0) * 100;
+  my $maxLen = ($this->_user($user)->level || 0) * 100;
   $maxLen = 1000 if $maxLen > 1000;
   $maxLen = 500  if $maxLen < 500;
 
@@ -4400,7 +4047,7 @@ sub handleFireballCommand
 
   # Level 15 (admins skip the level, not the egg)
   my $minLvl = 15;
-  unless ($this->getLevel($user) >= $minLvl || $this->_user($user)->is_admin) {
+  unless ($this->_user($user)->level >= $minLvl || $this->_user($user)->is_admin) {
     return { success => 0, error => "You must be level $minLvl or higher to use /fireball" };
   }
 
@@ -4434,11 +4081,9 @@ sub handleFireballCommand
   $vars->{easter_eggs}--;
   Everything::setVars($user, $vars);
 
-  # 5 GP and a point of sanctity, from a fresh copy so nothing stale is written back
-  $recipient = $this->{db}->getNodeById($recipient->{node_id}, 'force');
-  $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
-  $this->{db}->update_node_except_balances($recipient, -1);
-  $this->adjustGP($recipient, 5);
+  # 5 GP and a point of sanctity
+  $this->_user($recipient)->add_sanctity(1);
+  $this->_user($recipient)->add_gp(5);
 
   my $from = $this->{db}->getNode('fireball', 'user') || $this->{db}->getNode('Cool Man Eddie', 'user');
   $this->sendPrivateMessage($from, $recipient->{node_id},
@@ -4491,7 +4136,7 @@ sub sanctify_user
 
   return { success => 0, error => 'You have opted out of the GP system.' } if $vars->{GPoptout};
   return { success => 0, error => "You must be at least Level $min_level to sanctify users." }
-    if $this->getLevel($giver) < $min_level && !$this->_user($giver)->is_editor;
+    if $this->_user($giver)->level < $min_level && !$this->_user($giver)->is_editor;
   return { success => 0, error => "You need at least $amount GP to sanctify a user." }
     if ($giver->{GP} || 0) < $amount;
 
@@ -4503,12 +4148,9 @@ sub sanctify_user
   return { success => 0, error => "$recipient->{title} has opted out of the GP system." }
     if ($this->getVars($recipient) || {})->{GPoptout};
 
-  # A fresh copy, so nothing stale is written back with the sanctity
-  $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
-  $db->update_node_except_balances($recipient, -1);
-
-  $this->adjustGP($recipient, $amount);
-  $this->adjustGP($giver, -$amount);
+  $this->_user($recipient)->add_sanctity(1);
+  $this->_user($recipient)->add_gp($amount);
+  $this->_user($giver)->add_gp(-$amount);
 
   $this->securityLog(SECLOG_SANCTIFY, $giver, "$giver->{title} sanctified $recipient->{title} with $amount GP"
     . ($opts->{in_catbox} ? ' in the chatterbox.' : '.'), $recipient);
@@ -4964,7 +4606,7 @@ sub handleEasterEggCommand
 
   $vars->{easter_eggs}--;
   Everything::setVars( $user, $vars );
-  $this->adjustGP( $recipient, 3 );
+  $this->_user($recipient)->add_gp(3);
   return $posted;
 }
 
@@ -7020,7 +6662,7 @@ sub buildOtherUsersData
   }
 
   # Check room creation permissions
-  my $user_level = $this->getLevel($USER);
+  my $user_level = $this->_user($USER)->level;
   my $required_level = $Everything::CONF->create_room_level || 0;
   my $can_create_room = ($user_level >= $required_level || $user_is_admin || $user_is_chanop) ? 1 : 0;
   my $create_room_suspended = $this->isSuspended($USER, 'room') ? 1 : 0;
@@ -7344,7 +6986,7 @@ sub buildNodeInfoStructure
   # for guests and for users without the nodelet.
   if($nodelets =~ /838296/ and not $this->isGuest($USER))
   {
-    $e2->{statistics} = Everything::PageState->_build_statistics($this, $USER, $VARS);
+    $e2->{statistics} = Everything::PageState->_build_statistics($user_node, $VARS);
   }
 
   # Notelet

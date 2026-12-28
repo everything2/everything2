@@ -158,7 +158,7 @@ subtest 'voting booth' => sub {
     push @at_end, sub { $DB->sqlDelete('vote', "voter_user=$voter->{node_id}") };
     is_deeply(ask('dg-voter2' => '/api/blind_voting_booth'), { success => 1, state => 'no_writeups' }, 'never one they have voted on');
 
-    is(Everything::API::blind_voting_booth->new->_random_unvoted($who{root}), undef, 'nor their own');
+    is(Everything::API::blind_voting_booth->new->_random_unvoted($APP->get_blessed_node($who{root})), undef, 'nor their own');
 };
 
 subtest 'create category' => sub {

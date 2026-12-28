@@ -148,7 +148,7 @@ subtest 'apply adds XP once' => sub {
 
     $DB->{cache}->resetCache;    # what the next request does
     is($DB->getNodeById($close_to_level->{node_id})->{experience}, 101, 'other processes see the new XP');
-    is($APP->getLevel($DB->getNodeById($close_to_level->{node_id}, 'force')), 1, 'now level 1');
+    is($APP->get_blessed_node($DB->getNodeById($close_to_level->{node_id}, 'force'))->level, 1, 'now level 1');
 
     like(marker() // '', qr/window \Q$FROM\E to \Q$TO\E; applied .* 8 XP to 2 authors/, 'marker recorded');
 };

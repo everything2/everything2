@@ -52,7 +52,7 @@ test('a member buys votes and an easter egg at the Gift Shop, and gives a friend
       `print "was=", join(",", @$u{qw(experience GP votesleft)}, map({ $_ || 0 } @$f{qw(votesleft sanctity)}), $APP->getVars($f)->{easter_eggs} || 0, $DB->sqlSelect("MAX(message_id)", "message") || 0), " "; ` +
       `@$u{qw(experience GP votesleft)} = (50000, 500, 10); $DB->updateNode($u, -1); ` +
       `my $v = $APP->getVars($u); $v->{numwriteups} = 100; delete $v->{easter_eggs}; Everything::setVars($u, $v); ` +
-      `print "now level ", $APP->getLevel($DB->getNode("${USER}", "user")), " with 500 GP"'`,
+      `print "now level ", $APP->get_blessed_node($DB->getNode("${USER}", "user"))->level, " with 500 GP"'`,
       `raises ${USER} to a high level with 500 GP`, { result: (o) => o.replace(/was=\S+ /, '').trim() })
     const was = /was=(-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+),(\d+),(\d+)/.exec(out)
     expect(was, 'the harness read the starting values').toBeTruthy()

@@ -73,12 +73,10 @@ subtest 'clearing a custom style' => sub {
 
 # The member spends while a copy of them read earlier is being saved
 subtest 'an action on a member leaves their balances alone' => sub {
-    require Everything::API::websterbless;
-    my $api  = Everything::API::websterbless->new;
     my $copy = { %{ $DB->getNodeById($other->{node_id}, 'force') } };
     $DB->sqlUpdate('user', { GP => 777, votesleft => 7, experience => 70 }, "user_id=$other->{node_id}");
     $copy->{$_} = 1 for qw(GP votesleft experience);
-    $api->award_karma($copy, 1);
+    $APP->get_blessed_node($copy)->add_karma(1);
     is(join(' ', map { number($_, $other) } qw(karma GP votesleft experience)), '1 777 7 70', 'a thank-you adds karma and nothing else');
 };
 

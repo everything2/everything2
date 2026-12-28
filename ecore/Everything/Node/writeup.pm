@@ -192,10 +192,7 @@ sub user_has_voted
   my ($self,$user) = @_;
 
   my $record = $self->DB->sqlSelectHashref("*","vote","voter_user=".$user->node_id." and vote_id=".$self->node_id);
-  if($record)
-  {
-    return $record;
-  }
+  return $record || undef;
 }
 
 sub reputation
@@ -255,6 +252,111 @@ sub takes_votes
   my ($self) = @_;
   return 0 if ($self->writeuptype // '') eq 'definition';
   return (grep { $self->APP->getParameter($_->NODEDATA, 'prevent_vote') } grep { $_ } $self, $self->e2node) ? 0 : 1;
+}
+
+# Record somebody's vote on it, 1 or -1, or change the one they have. A new one uses up one of their votes,
+# and may earn them a GP. Its author gains 1 XP for an upvote, and loses it again if the vote is changed.
+# Whether they may vote on it is for the caller to have checked. Returns whether the vote was saved.
+sub record_vote
+{
+  my ($self, $voter, $weight) = @_;
+  my ($DB, $id, $voter_id) = ($self->DB, int($self->node_id), int($voter->node_id));
+
+  my $had = $self->user_has_voted($voter);
+  if ($had)
+  {
+    # It keeps its first votetime and records when it changed: the reputation graph orders by the later
+    return 0 unless $DB->sqlUpdate('vote', { weight => $weight, -revotetime => 'NOW()' }, "voter_user=$voter_id AND vote_id=$id");
+  }
+  else
+  {
+    return 0 unless $DB->sqlInsert('vote', { vote_id => $id, voter_user => $voter_id, weight => $weight, -votetime => 'NOW()' });
+    $voter->add_votes(-1);
+  }
+  $self->recount_votes;
+
+  my $was_up = $had && $had->{weight} > 0;
+  $self->_give_author_xp($weight > 0 ? 1 : -1) if $weight > 0 ? !$was_up : $was_up;
+  $voter->add_gp(1) if !$had && rand(1.0) < $self->vote_gp_chance;
+  return 1;
+}
+
+# Take a vote back, with the XP its author had from it. The voter can use it again, and keeps any GP it
+# earned. Returns false if there was no vote.
+sub remove_vote
+{
+  my ($self, $voter) = @_;
+  my $had = $self->user_has_voted($voter) or return 0;
+  return 0 unless int($self->DB->sqlDelete('vote', 'voter_user=' . int($voter->node_id) . ' AND vote_id=' . int($self->node_id)) || 0);
+
+  $voter->add_votes(1);
+  $self->recount_votes;
+  $self->_give_author_xp(-1) if $had->{weight} > 0;
+  return 1;
+}
+
+# How likely a new vote is to earn the voter a GP, from 0 to 1
+sub vote_gp_chance
+{
+  my ($self) = @_;
+  my $settings = $self->APP->node_by_name('vote settings', 'setting');
+  return $settings ? $settings->VARS->{voterExpChance} || 0 : 0;
+}
+
+# C! it: that uses up one of theirs, and earns its author 20 XP. Whether they may is for the caller to have
+# checked. Returns whether it was saved.
+sub add_cool
+{
+  my ($self, $user) = @_;
+  return 0 unless $self->DB->sqlInsert('coolwriteups', { coolwriteups_id => $self->node_id, cooledby_user => $user->node_id });
+  $self->recount_cools;
+  $user->add_cools(-1);
+  $self->_give_author_xp(20);
+  return 1;
+}
+
+# Take a C! back, for them to use again. Its author keeps the XP.
+sub remove_cool
+{
+  my ($self, $user) = @_;
+  return 0 unless int($self->DB->sqlDelete('coolwriteups',
+    'cooledby_user=' . int($user->node_id) . ' AND coolwriteups_id=' . int($self->node_id)) || 0);
+  $self->recount_cools;
+  $user->add_cools(1);
+  return 1;
+}
+
+# Its stored totals are counted afresh each time: adding to them let them drift (#4137).
+# jobs/job_reconcile_rep_and_cools.pl does the same.
+sub recount_votes
+{
+  my ($self) = @_;
+  my ($reputation, $total) = $self->DB->sqlSelect('COALESCE(SUM(weight),0), COUNT(*)', 'vote', 'vote_id=' . int($self->node_id));
+  return defined $total ? $self->_save_totals({ reputation => $reputation, totalvotes => $total }) : 0;
+}
+
+sub recount_cools
+{
+  my ($self) = @_;
+  my ($cools) = $self->DB->sqlSelect('COUNT(*)', 'coolwriteups', 'coolwriteups_id=' . int($self->node_id));
+  return defined $cools ? $self->_save_totals({ cooled => $cools }) : 0;
+}
+
+# Saved through a fresh copy, so updateNode has only these to write
+sub _save_totals
+{
+  my ($self, $totals) = @_;
+  my $fresh = $self->DB->getNodeById($self->node_id, 'force') or return 0;
+  foreach my $row ($self->NODEDATA, $fresh) { @$row{keys %$totals} = values %$totals }
+  return $self->DB->updateNode($fresh, -1);
+}
+
+sub _give_author_xp
+{
+  my ($self, $xp) = @_;
+  my $author = $self->APP->node_by_id($self->author_user);
+  $author->add_xp($xp) if $author && $author->type->title eq 'user' && !$author->is_guest;
+  return;
 }
 
 # An insured writeup has its draft row marked: an editor can't take down someone else's
@@ -449,7 +551,7 @@ sub _become_draft
 sub _take_back_xp
 {
   my ($self, $e2node) = @_;
-  $self->APP->adjustExp($self->author_user, -5) unless $e2node && $e2node->is_maintenance;
+  $self->_give_author_xp(-5) unless $e2node && $e2node->is_maintenance;
   return;
 }
 

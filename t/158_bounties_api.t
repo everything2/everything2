@@ -116,7 +116,7 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
 }
 
 # ---- validation: malformed create requests are rejected, and reject BEFORE any
-#      GP is staked (every guard returns ahead of the adjustGP deduction) ----
+#      GP is staked (every guard returns ahead of the GP deduction) ----
 {
     my $before = $gp->($sheriff->{node_id});
 

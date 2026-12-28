@@ -33,14 +33,14 @@ sub show {
     my $votes_left = int($user->NODEDATA->{votesleft} || 0);
     return [$self->HTTP_OK, { success => 1, state => 'no_votes_left' }] unless $votes_left;
 
-    my $writeup = $self->_random_unvoted($user->NODEDATA)
+    my $writeup = $self->_random_unvoted($user)
         or return [$self->HTTP_OK, { success => 1, state => 'no_writeups' }];
-    my $parent = $self->DB->getNodeById($writeup->{parent_e2node});
+    my $parent = $writeup->e2node;
 
     return [$self->HTTP_OK, {
         success   => 1,
-        writeup   => { node_id => int($writeup->{node_id}), title => $writeup->{title}, doctext => $writeup->{doctext} },
-        parent    => $parent ? { node_id => int($parent->{node_id}), title => $parent->{title} } : undef,
+        writeup   => { node_id => int($writeup->node_id), title => $writeup->title, doctext => $writeup->doctext },
+        parent    => $parent ? { node_id => int($parent->node_id), title => $parent->title } : undef,
         votesLeft => $votes_left,
     }];
 }
@@ -48,18 +48,18 @@ sub show {
 sub _between { my ($first, $last) = @_; return $first + int(rand($last - $first + 1)); }
 
 sub _random_unvoted {
-    my ($self, $USER) = @_;
+    my ($self, $user) = @_;
     my ($DB, $APP) = ($self->DB, $self->APP);
     my ($first, $last) = $DB->sqlSelect('min(writeup_id), max(writeup_id)', 'writeup');
     return unless $last;
 
     for (1 .. $ATTEMPTS) {
         my $id = $DB->sqlSelect('writeup_id', 'writeup', 'writeup_id=' . _between($first, $last)) or next;
-        my $writeup = $DB->getNodeById($id) or next;
+        my $writeup = $APP->node_by_id($id) or next;
 
         # Not their own, nor one nobody may vote on (Webster's definitions, prevent_vote)
-        next if $writeup->{author_user} == $USER->{user_id};
-        next if !$APP->get_blessed_node($writeup)->takes_votes || $APP->hasVoted($writeup, $USER);
+        next if $writeup->author_user == $user->node_id;
+        next if !$writeup->takes_votes || $writeup->user_has_voted($user);
         return $writeup;
     }
     return;

@@ -37,7 +37,7 @@ my $title = $node->{title};
 my $id = $node->{node_id};
 
 # Pass to $APP methods
-my $level = $APP->getLevel($node);
+my $title = $APP->pagetitle($node);
 ```
 
 **Characteristics**:
@@ -149,11 +149,12 @@ bless $node, 'Everything::Node::user';
 | Are they a member? | `$user->in_group('chanops')` (a title, node or row) |
 | Are they in edev, or in clientdev? | `$user->is_developer`, `is_clientdev` |
 | Is it the guest account? | `$user->is_guest`, or `$APP->isGuest($row)` |
-| What level are they? | `$user->level`, or `$APP->getLevel($row)` |
+| What level are they? | `$user->level` |
+| Give or take XP, GP or votes | `$user->add_xp(5)`, `add_gp(-1)`, `add_votes`, `add_cools`, `add_karma`, `add_sanctity` |
 
 Admins have every role, but aren't "in" a group they haven't joined, so use `in_group` for badges and lists.
 With only a row, make the object first: `$APP->get_blessed_node($USER)`; with an id, `$APP->node_by_id($id)`.
-`getVars` accepts a row or the object (#4765). `getLevel` reads hash fields directly.
+`getVars` accepts a row or the object (#4765).
 
 ### Converting Between Representations
 
@@ -206,9 +207,6 @@ sub some_endpoint {
   my $user_hashref = $USER->NODEDATA;
   $APP->someLegacyMethod($user_hashref);
 
-  # ❌ WRONG: APP helpers expect hashrefs, not blessed objects
-  # my $level = $APP->getLevel($USER);  # pass $USER->NODEDATA or use $USER->level
-
   # ❌ WRONG: Don't use hashref access on blessed objects
   # my $title = $USER->{title};  # Works but wrong pattern
 }
@@ -256,7 +254,7 @@ sub some_legacy_function {
   my $user_id = $USER->{user_id};
 
   # ✅ CORRECT: Use $APP/$DB methods
-  my $level = $APP->getLevel($USER);
+  my $level = $APP->get_blessed_node($USER)->level;
   my $is_admin = $APP->get_blessed_node($USER)->is_admin;
 
   # ❌ WRONG: Don't call methods on hashrefs
@@ -281,7 +279,7 @@ sub create_room {
     return "Guests cannot create rooms";
   }
 
-  my $level = $APP->getLevel($USER);
+  my $level = $APP->get_blessed_node($USER)->level;
   if ($level < 5 && !$APP->get_blessed_node($USER)->is_admin) {
     return "Too young, level 5 required";
   }

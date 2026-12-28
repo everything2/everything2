@@ -243,52 +243,39 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
     -1, '_build_currentPoll: userVote defaults to -1 when the user has not voted');
 
 #############################################################################
-# Phase 2b builder: _build_statistics (#4257). PER-USER -- the viewing user's own
-# progression numbers. Mock $app (getLevel/getHRLF) + stub the site-wide setting
-# lookups so the math (xpNeeded/wusNeeded/nodeFu/devotion) is pinned, no DB needed.
+# _build_statistics: the viewing user's own progression numbers, at level 2 of the real settings
 #############################################################################
 {
-    package T141::StatApp;
-    sub new      { bless {}, $_[0] }
-    sub getLevel { return 2 }
-    sub getHRLF  { return 1.5 }
-}
-
-{
-    no warnings 'redefine';
-    # getNode passes the setting name through; getVars returns the setting hash.
-    local *Everything::getNode = sub { return $_[0] };
-    local *Everything::getVars = sub {
-        my $name = shift;
-        return { 3 => 100 }               if $name eq 'level experience';  # lvl 3 needs 100xp
-        return { 3 => 25  }               if $name eq 'level writeups';     # lvl 3 needs 25wus
-        return { mean => 5, stddev => 2 } if $name eq 'hrstats';
-        return {};
+    my %needs = map { $_ => $APP->node_by_name("level $_", 'setting')->VARS } qw(experience writeups);
+    my $everyone = $APP->node_by_name('hrstats', 'setting')->VARS;
+    my $stats_of = sub {
+        my ($xp, $writeups, %row) = @_;
+        my $vars = { numwriteups => $writeups, GPoptout => 0, easter_eggs => 2, tokens => 5 };
+        my $row  = { %{ $person{normaluser1}->NODEDATA }, level => undef, numwriteups => $writeups, experience => $xp, GP => 10, karma => 3, sanctity => 1, stars => 0, merit => 4,
+            vars => $APP->getVarStringFromHash($vars), %row };
+        return Everything::PageState->_build_statistics( $APP->get_blessed_node($row), $vars );
     };
 
-    my $USER = { experience => 60, GP => 10, karma => 3, sanctity => 1, stars => 0, merit => 4 };
-    my $VARS = { numwriteups => 20, GPoptout => 0, easter_eggs => 2, tokens => 5 };
-    my $st = Everything::PageState->_build_statistics( T141::StatApp->new, $USER, $VARS );
-
-    # personal: lvl = getLevel(2)+1 = 3; LVLS{3}=100, xp=60 -> xpNeeded=40 (still climbing)
-    is($st->{personal}{xp},        60,    '_build_statistics personal.xp');
-    is($st->{personal}{level},     2,     'personal.level = getLevel');
-    is($st->{personal}{xpNeeded},  40,    'personal.xpNeeded = LVLS{lvl} - xp');
+    my ($xp, $writeups) = ($needs{experience}{2} + 1, $needs{writeups}{2});
+    my $st = $stats_of->($xp, $writeups);
+    is($st->{personal}{xp},        $xp,   '_build_statistics personal.xp');
+    is($st->{personal}{level},     2,     'personal.level');
+    is($st->{personal}{xpNeeded},  $needs{experience}{3} - $xp, 'personal.xpNeeded: what level 3 takes, less what they have');
     is($st->{personal}{wusNeeded}, undef, 'wusNeeded undef while xp still owed');
     is($st->{personal}{gp},        10,    'personal.gp');
     is($st->{personal}{gpOptout},  0,     'personal.gpOptout flag');
+    is($stats_of->($needs{experience}{3}, $writeups)->{personal}{wusNeeded}, $needs{writeups}{3} - $writeups, 'with the xp for it, how many writeups level 3 takes');
 
-    # fun: nodeFu = 60/20 = 3.0
-    is($st->{fun}{nodeFu},         '3.0', 'fun.nodeFu = xp/writeups');
+    is($st->{fun}{nodeFu},         sprintf('%.1f', $xp / $writeups), 'fun.nodeFu = xp/writeups');
     is($st->{fun}{goldenTrinkets}, 3,     'fun.goldenTrinkets = karma');
     is($st->{fun}{tokens},         5,     'fun.tokens from VARS');
 
-    # advancement: devotion = int(20*4 + .5) = 80; merit '4.00'; lf '1.5000'
-    is($st->{advancement}{devotion},    80,       'advancement.devotion = int(writeups*merit+.5)');
+    is($st->{advancement}{devotion},    int($writeups * 4 + .5), 'advancement.devotion = int(writeups*merit+.5)');
     is($st->{advancement}{merit},       '4.00',   'advancement.merit formatted');
-    is($st->{advancement}{lf},          '1.5000', 'advancement.lf = getHRLF formatted');
-    is($st->{advancement}{meritMean},   5,        'advancement.meritMean from hrstats');
-    is($st->{advancement}{meritStddev}, 2,        'advancement.meritStddev from hrstats');
+    is($st->{advancement}{lf},          '1.0000', 'advancement.lf: 1 with fewer than 25 writeups');
+    is($stats_of->($xp, 30, numwriteups => 30, HRLF => 1.5)->{advancement}{lf}, '1.5000', '... and their own with more');
+    is($st->{advancement}{meritMean},   $everyone->{mean}   || 0, 'advancement.meritMean from hrstats');
+    is($st->{advancement}{meritStddev}, $everyone->{stddev} || 0, 'advancement.meritStddev from hrstats');
 }
 
 #############################################################################
@@ -300,8 +287,6 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
     package T141::EpiApp;
     sub new { bless { conf => T141::EpiConf->new }, $_[0] }
     sub DateTimeLocal { my ( $self, $now, $flag, $vars ) = @_; return $flag ? 'server-time' : 'local-time'; }
-    require Everything::Application;
-    *remembered_change = \&Everything::Application::remembered_change;
 }
 {
     # XP + GP gained; has nodelet; level 3; localTimeUse on
@@ -360,7 +345,7 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
     is($VARS5->{oldexp}, 4, 'epicenter: oldexp follows a drop');
 
     # The helper on its own: negatives, keep, and garbage
-    my $rc = \&Everything::Application::remembered_change;
+    my $rc = \&Everything::Node::user::remembered_change;
     my $v = { oldexp => '-5' };
     is($rc->(undef, $v, 'oldexp', 3), 8, 'remembered_change: from a negative value');
     is($v->{oldexp}, 3, 'remembered_change: remembers the current value');
@@ -416,12 +401,12 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
 #############################################################################
 {
     package T141::UserApp;
-    sub new { bless { lv=>$_[1], un=>$_[2] }, $_[0] }
-    sub getLevel{$_[0]{lv}} sub get_unread_message_count{$_[0]{un}}
+    sub new { bless { un=>$_[1] }, $_[0] }
+    sub get_unread_message_count{$_[0]{un}}
 }
 {
-    my $app    = T141::UserApp->new( 5, 3 );   # level 5, 3 unread
-    my $row    = { %{ $person{genericeditor}->NODEDATA }, in_room=>0, GP=>100, experience=>2000, votesleft=>20 };
+    my $app    = T141::UserApp->new( 3 );   # 3 unread
+    my $row    = { %{ $person{genericeditor}->NODEDATA }, in_room=>0, GP=>100, experience=>2000, votesleft=>20, level=>5 };
     my $u = Everything::PageState->_build_user( $app, $APP->get_blessed_node($row), { GPoptout=>0, cools=>4, coolsafety=>1, votesafety=>0 } );
     is($u->{node_id}, $row->{node_id}, '_build_user node_id');
     is(${ $u->{editor} },    1, 'user editor flag');
@@ -430,7 +415,7 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
     is(${ Everything::PageState->_build_user( $app, $person{$_}, {} )->{developer} }, 1, "user developer flag = true for $_ (#4390)")
         foreach qw(genericdev root);
     is($u->{gp},        100, 'user gp (logged-in)');
-    is($u->{level},     5,   'user level = getLevel');
+    is($u->{level},     5,   'user level');
     is($u->{coolsleft}, 4,   'user coolsleft = int(VARS cools)');
     is($u->{unreadMessages}, 3, 'user unreadMessages');
 

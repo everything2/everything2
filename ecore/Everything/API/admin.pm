@@ -458,7 +458,7 @@ sub _users_with
     push @users, {
       user_id => int($row->[0]),
       title => $member->{title},
-      level => int($self->APP->getLevel($member) || 0),
+      level => int($self->APP->get_blessed_node($member)->level || 0),
       gp => int($row->[1] || 0),
     };
   }
@@ -614,7 +614,6 @@ sub remove_vote
 
   my $user = $REQUEST->user;
   my $APP = $self->APP;
-  my $DB = $self->DB;
 
   # Only admins can use this testing endpoint
   unless ($user->is_admin)
@@ -635,7 +634,7 @@ sub remove_vote
   }
 
   # Check if user has voted
-  my $vote = $DB->sqlSelectHashref("*", "vote", "voter_user=" . $user->node_id . " AND vote_id=" . $writeup->node_id);
+  my $vote = $writeup->user_has_voted($user);
   unless ($vote)
   {
     return [$self->HTTP_BAD_REQUEST, {
@@ -645,7 +644,7 @@ sub remove_vote
   }
 
   # The vote, the writeup's totals, the author's XP from it, and the voter's vote back
-  unless ($APP->remove_vote($writeup->NODEDATA, $user->NODEDATA))
+  unless ($writeup->remove_vote($user))
   {
     return [$self->HTTP_OK, { success => 0, error => 'Failed to remove vote' }];
   }
@@ -672,7 +671,6 @@ sub remove_cool
 
   my $user = $REQUEST->user;
   my $APP = $self->APP;
-  my $DB = $self->DB;
 
   # Only admins can use this testing endpoint
   unless ($user->is_admin)
@@ -692,33 +690,13 @@ sub remove_cool
     }];
   }
 
-  # Check if user has C!ed
-  my $cool = $DB->sqlSelectHashref("*", "coolwriteups", "cooledby_user=" . $user->node_id . " AND coolwriteups_id=" . $writeup->node_id);
-  unless ($cool)
+  unless ($writeup->remove_cool($user))
   {
     return [$self->HTTP_BAD_REQUEST, {
       error => 'No C! found',
       message => 'You have not C!ed this writeup'
     }];
   }
-
-  # Remove the C!
-  $DB->sqlDelete("coolwriteups", "cooledby_user=" . $user->node_id . " AND coolwriteups_id=" . $writeup->node_id);
-
-  # Sync the cool count from source of truth (#4137 cluster). Was delta
-  # math (`cooled - 1`, clamped to 0) which silently drifted when sibling
-  # paths inserted/deleted coolwriteups rows without coming through here.
-  my $WRITEUP = $writeup->NODEDATA;
-  $WRITEUP->{cooled} = $DB->sqlSelect(
-      'COUNT(*)', 'coolwriteups',
-      'coolwriteups_id=' . $writeup->node_id
-  ) // 0;
-  $DB->updateNode($WRITEUP, -1);
-
-  # Restore user's C!
-  my $vars = Everything::getVars($user->NODEDATA);
-  $vars->{cools} = ($vars->{cools} || 0) + 1;
-  Everything::setVars($user->NODEDATA, $vars);
 
   return [$self->HTTP_OK, {
     success => 1,

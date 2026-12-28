@@ -41,11 +41,9 @@ sub _touch_penny {
     return [$self->HTTP_OK, {success => 0, error => 'You must be logged in to touch the pennies.'}]
         if $user->is_guest;
 
-    my $USER = $user->NODEDATA;
-    my $vars = $self->APP->getVars($USER);
     return [$self->HTTP_OK,
         {success => 0, error => 'Sorry, it seems you are not interested in pennies right now.'}]
-        if $vars->{GPoptout};
+        if $user->gp_optout;
 
     my $pennynode = $self->DB->getNode('penny jar', 'setting');
     return [$self->HTTP_OK, {success => 0, error => 'The penny jar is missing.'}]
@@ -56,7 +54,7 @@ sub _touch_penny {
     my ($got) = $dbh->selectrow_array('SELECT GET_LOCK(?, ?)', undef, 'e2_penny_jar', 5);
     return [$self->HTTP_OK, {success => 0, error => 'Someone else has a hand in the jar. Please try again.'}]
         unless $got;
-    my $result = eval { $self->_move_penny($action, $USER, $self->DB->getNodeById($pennynode->{node_id}, 'force')) };
+    my $result = eval { $self->_move_penny($action, $user, $self->DB->getNodeById($pennynode->{node_id}, 'force')) };
     my $err = $@;
     eval { $dbh->do('SELECT RELEASE_LOCK(?)', undef, 'e2_penny_jar'); 1 } or $self->devLog('could not release the penny jar');
     die $err unless $result;
@@ -64,10 +62,10 @@ sub _touch_penny {
 }
 
 sub _move_penny {
-    my ($self, $action, $USER, $pennynode) = @_;
+    my ($self, $action, $user, $pennynode) = @_;
     my $pennies = $self->APP->getVars($pennynode);
     my $count   = $pennies->{1} || 0;
-    my $user_gp = $USER->{GP} || 0;
+    my $user_gp = $user->GP;
 
     # Soft guards return success=0 + a message but leave state unchanged, so the React
     # can re-sync its count/GP display without treating it as a hard error.
@@ -87,13 +85,13 @@ sub _move_penny {
     # Read-modify-write the whole vars hash (a bare setVars of one key wipes the rest).
     Everything::setVars($pennynode, $pennies);
     $self->DB->updateNode($pennynode, -1);
-    $self->APP->adjustGP($USER, $action eq 'give' ? -1 : 1);    # mutates $USER->{GP} in place
+    $user->add_gp($action eq 'give' ? -1 : 1);
 
     return [$self->HTTP_OK, {
         success        => 1,
         message        => $action eq 'give' ? 'You gave a penny to the jar!' : 'You took a penny from the jar!',
         pennies_in_jar => int($pennies->{1}),
-        user_gp        => int($USER->{GP} || 0),
+        user_gp        => $user->GP,
     }];
 }
 
