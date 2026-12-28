@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 # Authors set who collaborates on a draft (#4773).
 #
-# The draft's collaborators column decides who may edit it (canSeeDraft 'edit'), but nothing
+# The draft's collaborators column decides who may edit it (can_edit), but nothing
 # since the old status form could set it. PUT /api/drafts/:id now takes collaborators from the
 # author: names between commas, stored as the site spells them, checked before anything saves.
 #
@@ -67,7 +67,7 @@ sub new_draft {
 
 subtest 'the author names collaborators, who can then edit' => sub {
     my $id = new_draft('shared');
-    ok( !$APP->canSeeDraft( $collab, fresh($id), 'edit' ), 'before: normaluser8 may not edit it' );
+    ok( !$APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($collab) ), 'before: normaluser8 may not edit it' );
 
     my $res = api( $author, 'POST', "/api/drafts/$id", { collaborators => ' NormalUser8 ,ironnoders2026, normaluser8,' } );
     ok( $res->{success}, 'the author saves a list' ) or diag explain $res;
@@ -75,9 +75,9 @@ subtest 'the author names collaborators, who can then edit' => sub {
         'names are stored as the site spells them, without repeats or blanks' );
     is( fresh($id)->{collaborators}, 'normaluser8, ironnoders2026', 'and that is what the draft holds' );
 
-    ok( $APP->canSeeDraft( $collab, fresh($id), 'edit' ), 'normaluser8 may now edit it' );
-    ok( $APP->canSeeDraft( $member, fresh($id), 'edit' ), 'so may a member of the usergroup' );
-    ok( !$APP->canSeeDraft( $outsider, fresh($id), 'edit' ), 'but not someone left off' );
+    ok( $APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($collab) ), 'normaluser8 may now edit it' );
+    ok( $APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($member) ), 'so may a member of the usergroup' );
+    ok( !$APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($outsider) ), 'but not someone left off' );
 
     ok( api( $collab, 'POST', "/api/drafts/$id", { doctext => '<p>by the collaborator</p>' } )->{success},
         'and the collaborator saves through the API' );
@@ -88,11 +88,11 @@ subtest 'everybody, and clearing the list' => sub {
     my $id = new_draft('shared');
     ok( api( $author, 'POST', "/api/drafts/$id", { collaborators => 'Everybody' } )->{success}, 'everybody is accepted' );
     is( fresh($id)->{collaborators}, 'everybody', 'and stored' );
-    ok( $APP->canSeeDraft( $outsider, fresh($id), 'edit' ), 'so anyone logged in may edit it' );
+    ok( $APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($outsider) ), 'so anyone logged in may edit it' );
 
     ok( api( $author, 'POST', "/api/drafts/$id", { collaborators => '' } )->{success}, 'an empty list is accepted' );
     is( fresh($id)->{collaborators}, '', 'which clears it' );
-    ok( !$APP->canSeeDraft( $outsider, fresh($id), 'edit' ), 'and nobody else may edit it' );
+    ok( !$APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($outsider) ), 'and nobody else may edit it' );
 };
 
 subtest 'a bad list saves nothing' => sub {

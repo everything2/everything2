@@ -8,6 +8,7 @@ use Everything::SecurityLog qw(:events);
 use JSON;
 use Encode qw(decode_utf8);
 use Everything::Guard;
+use Everything::Node::draft;
 
 # The statuses an author can give a draft (removed, nuked and the rest are set by the site)
 my @USER_STATUSES = qw(private shared findable public review);
@@ -259,7 +260,7 @@ sub search_drafts {
     my @drafts;
 
     if ($viewing_other) {
-        # Searching another user's drafts - filter by canSeeDraft
+        # Searching another user's drafts: only those the draft lets this user read
         my $target_user_id = $target_user->{node_id};
 
         my $sql = q|
@@ -283,16 +284,15 @@ sub search_drafts {
             $target_user_id, $draft_type_id, $search_pattern, $search_pattern
         );
 
-        # Filter by canSeeDraft with 'find' disposition
         for my $row (@$rows) {
-            my $draft_check = {
+            my $draft_check = Everything::Node::draft->new({
                 node_id            => $row->{node_id},
                 author_user        => $target_user_id,
                 publication_status => $row->{publication_status},
                 collaborators      => $row->{collaborators}
-            };
+            });
 
-            if ( $APP->canSeeDraft( $user->NODEDATA, $draft_check, 'find' ) ) {
+            if ( $draft_check->can_read_node($user) ) {
                 push @drafts,
                     {
                     node_id    => $row->{node_id},
@@ -366,10 +366,7 @@ sub get_draft {
     return [ $self->HTTP_NOT_FOUND, { success => 0, error => 'not_found' } ]
       unless $draft && $draft->{type}{title} eq 'draft';
 
-    # The author, or whoever the draft's publication status lets see it (canSeeDraft)
-    unless ( $draft->{author_user} == $user_id
-        || $self->APP->canSeeDraft( $REQUEST->user->NODEDATA, $draft ) )
-    {
+    unless ( $self->APP->get_blessed_node($draft)->can_read_node( $REQUEST->user ) ) {
         return [
             $self->HTTP_FORBIDDEN,
             { success => 0, error => 'permission_denied' }
@@ -473,7 +470,7 @@ sub create_draft {
 
     if ( my $parent_id = $self->as_id( $data->{parent_e2node} ) ) {
         my $parent = $DB->getNodeById($parent_id);
-        $APP->attach_draft( $draft_id, $parent_id )
+        $APP->node_by_id($draft_id)->attach_to($parent_id)
           if $parent && $parent->{type}{title} eq 'e2node';
     }
 
@@ -544,9 +541,7 @@ sub update_draft {
     # with the author.
     my $author_id = $draft->{author_user};
     my $is_author = $author_id == $user_id;
-    unless ( $is_author
-        || $APP->canSeeDraft( $REQUEST->user->NODEDATA, $draft, 'edit' ) )
-    {
+    unless ( $APP->get_blessed_node($draft)->can_edit( $REQUEST->user ) ) {
         return [
             $self->HTTP_FORBIDDEN,
             { success => 0, error => 'permission_denied' }
@@ -1019,7 +1014,7 @@ sub set_parent_e2node {
         ];
     }
 
-    $APP->attach_draft( $draft_id, $e2node->{node_id} );
+    $APP->get_blessed_node($draft)->attach_to( $e2node->{node_id} );
 
     # Clear cache
     $DB->getCache->removeNode($draft);
@@ -1353,7 +1348,7 @@ sub publish_draft {
     $DB->sqlInsert('writeup', $writeup_data);
 
     # It's a writeup there now, not a draft attached to it
-    $APP->attach_draft( $draft_id, undef );
+    Everything::Node::draft->new($draft)->attach_to(undef);
 
     # Update draft table entry - writeups extend drafts so they need the row
     # Set publication_status to 0 (published/public state) and clear collaborators
@@ -1739,7 +1734,7 @@ sub republish_draft {
     );
 
     # It's a writeup there now, not a draft attached to it
-    $APP->attach_draft( $draft_id, undef );
+    Everything::Node::draft->new($draft)->attach_to(undef);
 
     # Update cache
     $DB->getCache->incrementGlobalVersion($draft);

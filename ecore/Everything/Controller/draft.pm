@@ -17,7 +17,7 @@ sub display {
 
     # Whoever can't see it was turned away before this (the page and /api/pagestate show search results)
     return $self->refuse($REQUEST)
-        unless $APP->canSeeDraft($user->NODEDATA, $node->NODEDATA);
+        unless $node->can_read_node($user);
 
     # Build draft data similar to writeup display
     my $draft_data = $self->_build_draft_data($node, $user);
@@ -48,11 +48,6 @@ sub _build_draft_data {
     my $APP = $self->APP;
     my $nodedata = $node->NODEDATA;
 
-    # Get publication status from NODEDATA (draft table field)
-    my $pub_status_id = $nodedata->{publication_status};
-    my $pub_status_node = $pub_status_id ? $DB->getNodeById($pub_status_id) : undef;
-    my $publication_status = $pub_status_node ? $pub_status_node->{title} : 'unknown';
-
     # Get author info
     my $author_node = $DB->getNodeById($node->author_user);
     my $author = $author_node ? {
@@ -64,24 +59,12 @@ sub _build_draft_data {
     my $is_author = !$user->is_guest && $node->author_user == $user->node_id;
 
     # Check edit permissions
-    my $can_edit = $is_author || $APP->canSeeDraft($user->NODEDATA, $nodedata, 'edit');
+    my $can_edit = $node->can_edit($user);
 
     # Get parent e2node if linked
-    my $parent_e2node = undef;
-    my $linktype = $DB->getId($DB->getNode('parent_node', 'linktype'));
-    if ($linktype) {
-        my $parent_id = $DB->sqlSelect('to_node', 'links',
-            "from_node=" . $node->node_id . " AND linktype=$linktype");
-        if ($parent_id) {
-            my $parent_node = $DB->getNodeById($parent_id);
-            if ($parent_node) {
-                $parent_e2node = {
-                    node_id => $parent_node->{node_id},
-                    title   => $parent_node->{title}
-                };
-            }
-        }
-    }
+    my $parent_id = $node->attached_to;
+    my $parent = $parent_id ? $APP->node_by_id($parent_id) : undef;
+    my $parent_e2node = $parent ? { node_id => $parent->node_id, title => $parent->title } : undef;
 
     # Get collaborators from NODEDATA (draft table field)
     my $collaborators = $nodedata->{collaborators} || '';
@@ -94,7 +77,7 @@ sub _build_draft_data {
         author             => $author,
         is_author          => $is_author ? 1 : 0,
         can_edit           => $can_edit ? 1 : 0,
-        publication_status => $publication_status,
+        publication_status => $node->publication_status // 'unknown',
         collaborators      => $collaborators,
         parent_e2node      => $parent_e2node,
         createtime         => $node->createtime

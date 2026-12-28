@@ -526,7 +526,7 @@ sub _only_readable {
 # Site-wide search - permission-based type filtering for the main search bar
 # Admins/devs: any non-writeup node type
 # Regular users: major content types only (e2nodes, users, usergroups, superdocs, etc.)
-# Drafts are filtered by canSeeDraft permission
+# Drafts are left out unless they're the searcher's to read
 #
 # Performance note: Uses FULLTEXT index for substring matching on node.title.
 # Requires: ALTER TABLE node ADD FULLTEXT INDEX title_fulltext (title);

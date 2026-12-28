@@ -153,7 +153,7 @@ bless $node, 'Everything::Node::user';
 
 Admins have every role, but aren't "in" a group they haven't joined, so use `in_group` for badges and lists.
 With only a row, make the object first: `$APP->get_blessed_node($USER)`; with an id, `$APP->node_by_id($id)`.
-`getVars` and `canSeeDraft` accept a row or the object (#4765). `getLevel` reads hash fields directly.
+`getVars` accepts a row or the object (#4765). `getLevel` reads hash fields directly.
 
 ### Converting Between Representations
 

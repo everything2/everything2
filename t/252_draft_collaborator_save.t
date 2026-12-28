@@ -2,7 +2,7 @@
 # A draft's collaborators can save it (#4760).
 #
 # The draft page offered collaborators an Edit button, but every save was author-only. As on the
-# original draft page, a collaborator the draft lets edit it (canSeeDraft 'edit') saves the text
+# original draft page, a collaborator the draft lets edit it (can_edit) saves the text
 # and title; status, publishing and deleting stay with the author. The previous text goes into
 # the author's version history, whoever saves. Every member of a usergroup named as a
 # collaborator counts, not just some of them.
@@ -150,19 +150,19 @@ subtest 'every member of a usergroup named as a collaborator can save' => sub {
     my $id = new_draft( 'shared', 'normaluser8, ironnoders2026', '<p>original</p>' );
     for my $n ( 1 .. 6 ) {
         my $member = $user{"normaluser$n"};
-        ok( $APP->canSeeDraft( $member, fresh($id), 'edit' ), "normaluser$n may edit it" );
+        ok( $APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($member) ), "normaluser$n may edit it" );
         ok( api( $member, 'POST', "/api/drafts/$id", { doctext => "<p>by member $n</p>" } )->{success},
             "normaluser$n saves it" );
     }
     is( fresh($id)->{doctext}, '<p>by member 6</p>', 'the last save is the text' );
-    ok( !$APP->canSeeDraft( $outsider, fresh($id), 'edit' ), 'a non-member may not' );
+    ok( !$APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($outsider) ), 'a non-member may not' );
 };
 
 subtest 'editors read removed drafts but edit only those they are named on' => sub {
     my $id     = new_draft( 'removed', 'normaluser8', '<p>original</p>' );
     my $editor = $user{genericeditor};
-    ok( $APP->canSeeDraft( $editor, fresh($id) ), 'an editor can read a removed draft' );
-    ok( !$APP->canSeeDraft( $editor, fresh($id), 'edit' ), 'but not edit one they are not named on' );
+    ok( $APP->get_blessed_node( fresh($id) )->can_read_node( $APP->get_blessed_node($editor) ), 'an editor can read a removed draft' );
+    ok( !$APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($editor) ), 'but not edit one they are not named on' );
     ok( !api( $editor, 'POST', "/api/drafts/$id", { doctext => '<p>editor</p>' } )->{success},
         'so their save is refused' );
 };

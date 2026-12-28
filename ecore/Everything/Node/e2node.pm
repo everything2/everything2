@@ -152,7 +152,8 @@ sub attached_drafts
   my @drafts;
   foreach my $row (@{$rows || []})
   {
-    next unless $self->APP->canSeeDraft($user, $row->{node_id}, 'find');
+    my $draft = $self->APP->node_by_id($row->{node_id});
+    next unless $draft && $draft->can_read_node($user);
     my $author = $self->APP->node_by_id($row->{author_user}) or next;
     push @drafts, {
       node_id => int($row->{node_id}),

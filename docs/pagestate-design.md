@@ -275,7 +275,7 @@ saw `contentData.type = None`. Fixed by **routing the facade through the real re
 `Everything::API::pagestate` calls `$Everything::ROUTER->route_node($node, $displaytype, $REQUEST)`;
 `Everything::Controller::layout` (the single chokepoint where every controller hands off its built
 blob) **stashes `$e2` on the request** (`pagestate_e2`); the facade returns that. Before routing,
-the facade applies node-level access rules (`Application::canSeeDraft` for drafts → not-found node;
+the facade applies node-level access rules (a draft the viewer may not read → not-found node;
 the node's own `can_read_node($user)` from `Everything::Node::*` → permission-denied node). If the controller
 answers with a non-200 response (redirect/forward), the facade returns
 `{success:0, error:'not available', status, redirect, login_required}` instead of building data

@@ -7,6 +7,7 @@ use Everything::SecurityLog qw(:events);
 use Everything qw(setVars);
 
 use Everything::Guard;
+use Everything::Node::draft;
 
 # Admin API for system node management
 #
@@ -586,21 +587,10 @@ sub remove_writeup
   {
     $DB->removeFromNodegroup($E2NODE->NODEDATA, $NODE, -1);
 
-    # For editor removals, create a parent_node link so we know which e2node to republish to
+    # For editor removals, attach the draft it becomes, so we know which e2node to republish to
     if ($is_editor && !$is_author)
     {
-      my $parent_linktype = $DB->getNode('parent_node', 'linktype');
-      if ($parent_linktype)
-      {
-        # Remove any existing parent_node link first
-        $DB->sqlDelete('links', "from_node=$node_id AND linktype=" . $parent_linktype->{node_id});
-        # Create new parent_node link
-        $DB->sqlInsert('links', {
-          from_node => $node_id,
-          to_node => $E2NODE->node_id,
-          linktype => $parent_linktype->{node_id}
-        });
-      }
+      Everything::Node::draft->new($NODE)->attach_to($E2NODE->node_id);
     }
   }
 

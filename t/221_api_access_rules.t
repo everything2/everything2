@@ -95,7 +95,7 @@ SKIP: {
     my $guest_page = $test->request( HTTP::Request::Common::GET("/api/pagestate?node_id=$findable") );
     unlike( $guest_page->content, qr/\Q$findable_text\E/, 'nor its page' );
 
-    ok( !$APP->canSeeDraft( $DB->getNode( 'normaluser2', 'user' ), $DB->getNodeById($findable), 'edit' ),
+    ok( !$APP->node_by_id($findable)->can_edit( $APP->node_by_name( 'normaluser2', 'user' ) ),
         'another user cannot edit it' );
     my ( undef, $json ) = call( 'normaluser2', 'POST', '/api/autosave', { node_id => $findable, doctext => "overwrite $stamp" } );
     ok( !$json->{success}, 'or autosave over it' );

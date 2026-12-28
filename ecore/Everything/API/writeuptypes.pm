@@ -66,9 +66,9 @@ sub _hide_by_default {
     return 1 if ($user->VARS || {})->{HideNewWriteups};
 
     my $draft_id = $self->as_id($REQUEST->param('draft_id')) or return 0;
-    my $draft    = $self->DB->getNodeById($draft_id);
-    return 0 unless $draft && $draft->{type}{title} eq 'draft' && $draft->{author_user} == $user->node_id;
-    return $self->APP->draft_was_published($draft_id);
+    my $draft    = $self->APP->node_by_id($draft_id);
+    return 0 unless $draft && $draft->isa('Everything::Node::draft') && $draft->is_by($user);
+    return $draft->was_published;
 }
 
 
