@@ -35,7 +35,7 @@ my $DB  = $Everything::DB;
 my $root  = $DB->getNode('root', 'user');
 my $uname = 'numwstrict_' . time() . "_$$";
 my $uid   = $DB->insertNode($uname, 'user', $root->{node_id}, {});
-my ($p, $s) = $APP->saltNewPassword('pw123456');
+my ($p, $s) = Everything::Password::create('pw123456');
 $DB->sqlUpdate('node', { author_user => $uid }, "node_id=$uid");
 $DB->sqlUpdate('user', { salt => $s, passwd => $p }, "user_id=$uid");
 

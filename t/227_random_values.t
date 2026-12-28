@@ -1,5 +1,5 @@
 #!/usr/bin/perl -w
-# Random values: Application::random_bytes / random_hex, password salts and backup file names.
+# Random values: Everything::Random, password salts and backup file names.
 
 use strict;
 use warnings;
@@ -13,20 +13,21 @@ use Test::More;
 use File::Temp ();
 use POSIX ();
 use Everything;
+use Everything::Random qw(random_bytes random_hex);
 use Everything::API::nodebackup;
 
 initEverything('development-docker');
 my $APP = $Everything::APP;
 
 subtest 'random_bytes / random_hex' => sub {
-    is( length( $APP->random_bytes(32) ), 32, 'random_bytes returns the requested length' );
-    isnt( $APP->random_bytes(16), $APP->random_bytes(16), 'two draws differ' );
-    like( $APP->random_hex, qr/^[0-9a-f]{32}$/, 'random_hex defaults to 16 bytes as 32 hex digits' );
-    like( $APP->random_hex(4), qr/^[0-9a-f]{8}$/, 'random_hex(4) is 8 hex digits' );
+    is( length( random_bytes(32) ), 32, 'random_bytes returns the requested length' );
+    isnt( random_bytes(16), random_bytes(16), 'two draws differ' );
+    like( random_hex, qr/^[0-9a-f]{32}$/, 'random_hex defaults to 16 bytes as 32 hex digits' );
+    like( random_hex(4), qr/^[0-9a-f]{8}$/, 'random_hex(4) is 8 hex digits' );
 };
 
 subtest 'password salts' => sub {
-    my @salts = map { $APP->new_password_salt } 1 .. 500;
+    my @salts = map { Everything::Password::new_salt() } 1 .. 500;
     my @bad = grep { !/^\$6\$[A-Za-z0-9.\/]{20}$/ } @salts;
     is( scalar(@bad), 0, 'every salt is $6$ plus 20 crypt-alphabet characters' );
     my %seen;
@@ -39,12 +40,12 @@ subtest 'password salts' => sub {
 
     # Process state must not decide the salt: the same seed must not give the same salt.
     srand(42);
-    my $first = $APP->new_password_salt;
+    my $first = Everything::Password::new_salt();
     srand(42);
-    isnt( $APP->new_password_salt, $first, 'independent of srand' );
+    isnt( Everything::Password::new_salt(), $first, 'independent of srand' );
 
-    my ( $hash, $salt ) = $APP->saltNewPassword('correct horse');
-    is( $APP->hashString( 'correct horse', $salt ), $hash, 'a new salt still verifies its password' );
+    my ( $hash, $salt ) = Everything::Password::create('correct horse');
+    is( Everything::Password::hash( 'correct horse', $salt ), $hash, 'a new salt still verifies its password' );
 };
 
 subtest 'backup file names' => sub {
@@ -118,12 +119,12 @@ sub byte_distribution {
 sub distribution_ok { my ( $chi2, $values ) = @_; return $values == 256 && $chi2 > 140 && $chi2 < 400 }
 
 subtest 'statistical quality (FIPS 140-2 tests on 20,000 bits)' => sub {
-    my @failed = fips_failures( $APP->random_bytes(2500) );
+    my @failed = fips_failures( random_bytes(2500) );
     is_deeply( \@failed, [], 'monobit, poker, runs and long-run tests all pass' ) or diag( join( "\n", @failed ) );
 };
 
 subtest 'byte distribution over 256 KB' => sub {
-    my ( $chi2, $values ) = byte_distribution( $APP->random_bytes(262144) );
+    my ( $chi2, $values ) = byte_distribution( random_bytes(262144) );
     is( $values, 256, 'every byte value appears' );
     ok( distribution_ok( $chi2, $values ), sprintf( 'chi-square %.1f (140-400)', $chi2 ) );
 };
@@ -135,8 +136,8 @@ subtest 'the quality checks reject non-random input' => sub {
     my %bad = (
         'all zero bytes'              => sub { "\0" x $_[0] },
         'a repeating 0..255 counter'  => sub { substr( pack( 'C*', 0 .. 255 ) x ( $_[0] / 256 + 1 ), 0, $_[0] ) },
-        'random bytes with the top bit cleared' => sub { pack( 'C*', map { $_ & 0x7f } unpack( 'C*', $APP->random_bytes( $_[0] ) ) ) },
-        'random bytes, every 4th zeroed' => sub { my $b = $APP->random_bytes( $_[0] ); substr( $b, $_ * 4, 1, "\0" ) for 0 .. int( $_[0] / 4 ) - 1; $b },
+        'random bytes with the top bit cleared' => sub { pack( 'C*', map { $_ & 0x7f } unpack( 'C*', random_bytes( $_[0] ) ) ) },
+        'random bytes, every 4th zeroed' => sub { my $b = random_bytes( $_[0] ); substr( $b, $_ * 4, 1, "\0" ) for 0 .. int( $_[0] / 4 ) - 1; $b },
     );
     for my $name ( sort keys %bad ) {
         my @fips = fips_failures( $bad{$name}->(2500) );
@@ -148,14 +149,14 @@ subtest 'the quality checks reject non-random input' => sub {
 
 subtest 'forked workers each get their own values' => sub {
     # Production forks preloaded Starman workers from one parent; each must draw independently.
-    my @values = ( $APP->random_hex );
+    my @values = ( random_hex );
     for ( 1 .. 4 ) {
         pipe( my $reader, my $writer ) or die "pipe: $!";
         my $pid = fork();
         die "fork: $!" unless defined $pid;
         if ( $pid == 0 ) {
             close($reader);
-            print {$writer} $APP->random_hex, "\n";
+            print {$writer} random_hex(), "\n";
             close($writer);
             POSIX::_exit(0);    # skip END blocks and DESTROY, which would touch the parent's DB handle
         }
@@ -173,18 +174,18 @@ subtest 'forked workers each get their own values' => sub {
 
 subtest 'a broken source fails closed' => sub {
     {
-        local $Everything::Application::RANDOM_SOURCE = '/nonexistent/random-source';
-        ok( !eval { $APP->random_bytes(16); 1 }, 'missing source: random_bytes dies' );
+        local $Everything::Random::SOURCE = '/nonexistent/random-source';
+        ok( !eval { random_bytes(16); 1 }, 'missing source: random_bytes dies' );
         like( $@, qr/cannot open/, '... saying it cannot open the source' );
-        ok( !eval { $APP->new_password_salt; 1 }, 'missing source: no salt is produced' );
+        ok( !eval { Everything::Password::new_salt(); 1 }, 'missing source: no salt is produced' );
     }
     {
         my $empty = File::Temp->new;
-        local $Everything::Application::RANDOM_SOURCE = $empty->filename;
-        ok( !eval { $APP->random_bytes(16); 1 }, 'short read: random_bytes dies' );
+        local $Everything::Random::SOURCE = $empty->filename;
+        ok( !eval { random_bytes(16); 1 }, 'short read: random_bytes dies' );
         like( $@, qr/short read/, '... saying the read came up short' );
     }
-    ok( eval { length( $APP->random_bytes(16) ) == 16 }, 'the real source works again afterwards' );
+    ok( eval { length( random_bytes(16) ) == 16 }, 'the real source works again afterwards' );
 };
 
 done_testing();

@@ -104,7 +104,7 @@ sub make_user {
     $row{lasttime}   = $o{lasttime}   if defined $o{lasttime};
     $row{-lasttime}  = 'NOW()'        if $o{online} && !defined $o{lasttime};
     if (defined $o{password}) {
-        @row{qw(passwd salt)} = $APP->saltNewPassword($o{password});
+        @row{qw(passwd salt)} = Everything::Password::create($o{password});
     }
     $DB->sqlInsert('user', \%row);
     $DB->sqlUpdate('node', { author_user => $uid }, "node_id=$uid");

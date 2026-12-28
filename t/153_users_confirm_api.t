@@ -38,9 +38,9 @@ my $uid   = $DB->insertNode($uname, 'user', $root->{node_id}, {});
 ok($uid, "created throwaway user $uname ($uid)");
 
 # Real users own themselves; insertNode made root the author, which would block
-# the self-update inside updatePassword/checkToken. Fix ownership + seed a known
+# the self-update inside use_password_link. Fix ownership + seed a known
 # salt/passwd via direct SQL (updateNode on a bare inserted user won't persist).
-my ($ipass, $isalt) = $APP->saltNewPassword('initpass');
+my ($ipass, $isalt) = Everything::Password::create('initpass');
 $DB->sqlUpdate('node', { author_user => $uid }, "node_id=$uid");
 $DB->sqlUpdate('user', { salt => $isalt, passwd => $ipass }, "user_id=$uid");
 $DB->{cache}->flushCache() if $DB->{cache};    # drop the salt-less cached insert
@@ -73,15 +73,15 @@ is($api->confirm(confirm_req(username => $uname, token => 'x', action => 'reset'
         expiry => time() - 10))->[1]{state},
     'expired', 'past expiry -> expired');
 
-# Valid-looking request but wrong token -> login_required (checkToken fails)
+# Valid-looking request but wrong token -> login_required (use_password_link refuses)
 is($api->confirm(confirm_req(username => $uname, passwd => 'whatever',
         token => 'totally-bogus-token', action => 'reset', expiry => time() + 600))->[1]{state},
     'login_required', 'bad token -> login_required');
 
-# Right token for passA but submitting passB -> getToken mismatch -> login_required
+# Right token for passA but submitting passB -> link_token mismatch -> login_required
 {
     my $expiry = time() + 600;
-    my $token  = $APP->getToken($tuser, 'passA', 'reset', $expiry);
+    my $token  = Everything::Password::link_token($tuser->{salt}, 'passA', 'reset', $expiry);
     is($api->confirm(confirm_req(username => $uname, passwd => 'passB',
             token => $token, action => 'reset', expiry => $expiry))->[1]{state},
         'login_required', 'token/password mismatch -> login_required');
@@ -92,7 +92,7 @@ is($api->confirm(confirm_req(username => $uname, passwd => 'whatever',
     $DB->sqlUpdate('user', { acctlock => 1 }, "user_id=$uid");
     $DB->{cache}->flushCache() if $DB->{cache};   # so confirm's getNode sees acctlock=1
     my $expiry = time() + 600;
-    my $token  = $APP->getToken($DB->getNode($uname, 'user', 'force'), 'p', 'activate', $expiry);
+    my $token  = Everything::Password::link_token($DB->getNode($uname, 'user', 'force')->{salt}, 'p', 'activate', $expiry);
     is($api->confirm(confirm_req(username => $uname, passwd => 'p',
             token => $token, action => 'activate', expiry => $expiry))->[1]{state},
         'locked', 'acctlocked activate -> locked');
@@ -107,7 +107,7 @@ is($api->confirm(confirm_req(username => $uname, passwd => 'whatever',
     my $newpass = 'resetpass_' . time();
     my $expiry  = time() + 600;
     my $u       = $DB->getNode($uname, 'user', 'force');
-    my $token   = $APP->getToken($u, $newpass, 'reset', $expiry);
+    my $token   = Everything::Password::link_token($u->{salt}, $newpass, 'reset', $expiry);
 
     my $req = confirm_req(username => $uname, passwd => $newpass,
         token => $token, action => 'reset', expiry => $expiry);
@@ -118,7 +118,7 @@ is($api->confirm(confirm_req(username => $uname, passwd => 'whatever',
     is($r->{state}, 'success_reset', 'reset -> success_reset');
 
     my $fresh = $DB->getNode($uname, 'user', 'force');
-    is($APP->hashString($newpass, $fresh->{salt}), $fresh->{passwd},
+    is(Everything::Password::hash($newpass, $fresh->{salt}), $fresh->{passwd},
         'reset actually updated the stored password');
     ok(!$req->is_guest, 'logged in after reset');
     is($req->user->title, $uname, 'logged in as the right user');
@@ -131,7 +131,7 @@ is($api->confirm(confirm_req(username => $uname, passwd => 'whatever',
     my $actpass = 'actpass_' . time();
     my $expiry  = time() + 600;
     my $u       = $DB->getNode($uname, 'user', 'force');
-    my $token   = $APP->getToken($u, $actpass, 'activate', $expiry);
+    my $token   = Everything::Password::link_token($u->{salt}, $actpass, 'activate', $expiry);
 
     my $pm_before = $virgil ? $DB->sqlSelect('count(*)', 'message',
         "for_user=$uid AND author_user=$virgil->{node_id}") : 0;
@@ -144,7 +144,7 @@ is($api->confirm(confirm_req(username => $uname, passwd => 'whatever',
     is($r->{profileUrl}, "/node/$uid", 'activate returns the profile URL');
 
     my $fresh = $DB->getNode($uname, 'user', 'force');
-    is($APP->hashString($actpass, $fresh->{salt}), $fresh->{passwd},
+    is(Everything::Password::hash($actpass, $fresh->{salt}), $fresh->{passwd},
         'activate set the stored password');
     ok(!$req->is_guest, 'logged in after activate');
 

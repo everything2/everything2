@@ -9,6 +9,7 @@ use Encode qw(decode_utf8);
 use JSON ();
 
 use Everything::Globals;
+use Everything::Random qw(random_hex);
 
 # The PSGI environment for the current request. app.psgi threads it in with
 # `local $Everything::Request::PSGI_ENV = $env;` per request so the (new)
@@ -120,7 +121,7 @@ method response { $response = shift if @_; return $response }
 # shell (an API reply, a redirect) has none.
 field $script_nonce;
 
-method script_nonce { return $script_nonce //= $self->APP->random_hex(16) }
+method script_nonce { return $script_nonce //= random_hex(16) }
 method has_script_nonce { return defined $script_nonce }
 
 # Cache raw STDIN for PUT/PATCH/DELETE requests
@@ -315,23 +316,21 @@ sub get_current_user
           # Check for a password reset token
           if($self->param('token'))
           {
-            $self->APP->checkToken($user->NODEDATA, $self->param('action'),
+            $user->use_password_link($self->param('action'),
               $self->param('expiry'), $self->param('passwd'), $self->param('token'));
           }
        }
       if($username && ($pass || $originalpass))
       {
-        # The password rules (formats, legacy and no-password accounts) live in
-        # Application::check_password / check_password_cookie.
+        # The password rules (formats, legacy and no-password accounts) are in Everything::Password.
         if($cookie)
         {
-          $user = undef unless $self->APP->check_password_cookie($user->NODEDATA, $pass, $cookie);
+          $user = undef unless $user->password_cookie_matches($pass, $cookie);
         }
-        elsif($self->APP->check_password($user->NODEDATA, $originalpass))
+        elsif($user->password_matches($originalpass))
         {
           # Stored in an older form: we have the full password now, so store it properly.
-          $self->APP->updatePassword($user->NODEDATA, $originalpass)
-            if $self->APP->password_needs_upgrade($user->NODEDATA);
+          $user->modernize_password($originalpass);
           my $login_cookie = $self->make_login_cookie($user, $expires);
           $self->add_response_cookie($login_cookie);  # folded into the Response by APIRouter::output
         }
@@ -393,7 +392,7 @@ sub get_current_user
   }
 
   # This is the one writer of lasttime (updateNode never writes it: NodeBase %UPDATE_NEVER_WRITES).
-  # Like the other targeted user writes (Application::updatePassword), bump the node version so
+  # Like the other targeted user writes (Everything::Node::user::change_password), bump the node version so
   # every other worker reloads its cached copy instead of showing an old "last seen". This
   # worker's copy gets the new time and stays cached, unless something else changed the user
   # meanwhile, in which case it's dropped and reloaded (NodeCache::bumpVersionAndRecache).

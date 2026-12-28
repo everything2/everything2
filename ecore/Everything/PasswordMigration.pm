@@ -5,6 +5,7 @@ use warnings;
 
 use JSON ();
 use Time::HiRes ();
+use Everything::Password ();
 
 =head1 NAME
 
@@ -13,7 +14,7 @@ Everything::PasswordMigration - one-time migration of pre-salt password storage
 =head1 DESCRIPTION
 
 Moves every account whose password predates salting (user.salt empty or NULL) to the forms
-described in Everything::Application (see "Password storage"): a stored password becomes a
+described in Everything::Password: a stored password becomes a
 salted legacy hash that still accepts what logs in today, and an empty one becomes the
 no-password marker. Run by tools/migrate_legacy_passwords.pl (see --help).
 
@@ -48,7 +49,6 @@ sub new
 {
   my ($class, %opt) = @_;
   my $self = bless {
-    app        => $opt{app} || $Everything::APP,
     db         => $opt{db}  || $Everything::DB,
     apply      => $opt{apply} ? 1 : 0,
     batch_size => $opt{batch_size} || 500,
@@ -96,26 +96,25 @@ sub _emit
 sub migrate_row
 {
   my ($self, $row) = @_;
-  my $app = $self->{app};
 
-  my $kind = $app->password_kind($row);
-  my ($new_passwd, $new_salt) = $app->migrated_legacy_password($row);
+  my $kind = Everything::Password::form($row);
+  my ($new_passwd, $new_salt) = Everything::Password::salted($row);
   return 'skipped' unless defined $new_passwd;
 
   # Guest User never authenticates by password.
   if ($self->{guest_user_id} && $row->{user_id} == $self->{guest_user_id}) {
-    ($new_passwd, $kind) = ($app->NO_PASSWORD, 'guest');
+    ($new_passwd, $kind) = (Everything::Password::NO_PASSWORD(), 'guest');
   }
 
   # The new value must accept exactly what the old one did.
   my $probe = { passwd => $new_passwd, salt => $new_salt };
   if ($kind eq 'plaintext') {
-    die "verification failed for user $row->{user_id}\n" unless $app->check_password($probe, $row->{passwd});
+    die "verification failed for user $row->{user_id}\n" unless Everything::Password::matches($probe, $row->{passwd});
   } elsif ($kind eq 'guest') {
     die "verification failed for user $row->{user_id}\n"
-      if $app->password_kind($probe) ne 'none' || $app->check_password($probe, $row->{passwd} // 'x');
+      if Everything::Password::form($probe) ne 'none' || Everything::Password::matches($probe, $row->{passwd} // 'x');
   } else {
-    die "verification failed for user $row->{user_id}\n" unless $app->password_kind($probe) eq 'none';
+    die "verification failed for user $row->{user_id}\n" unless Everything::Password::form($probe) eq 'none';
   }
   return $kind unless $self->{apply};
 

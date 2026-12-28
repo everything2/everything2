@@ -15,6 +15,7 @@ use Everything;
 use Everything::Application;
 use Everything::Constants;
 use Everything::NodeCache;
+use Everything::Password ();
 use Everything::Delegation::maintenance;
 use Test::Deep::NoTest;
 use JSON;
@@ -1574,9 +1575,8 @@ sub resurrectNode
 		}
 		if ($table eq 'user')
 		{
-			my $app = Everything::Application->new($this, $Everything::CONF);
-			$insertref->{passwd} = $app->NO_PASSWORD;
-			$insertref->{salt}   = $app->new_password_salt;
+			$insertref->{passwd} = Everything::Password::NO_PASSWORD();
+			$insertref->{salt}   = Everything::Password::new_salt();
 		}
 
 		# Clean out any existing data and insert fresh

@@ -2,6 +2,8 @@ use Object::Pad;
 
 class Everything::Node::user :isa(Everything::Node::document) :does(Everything::Node::helper::setting);
 
+use Everything::Password ();
+use Everything::Random ();
 use Everything::SecurityLog qw(:events);
 use Carp ();
 use Digest::MD5;
@@ -498,7 +500,7 @@ sub request_email_change
 {
   my ($self, $email) = @_;
   my $account = $self->_account_now;
-  my $token = $self->APP->random_hex(32);
+  my $token = Everything::Random::random_hex(32);
 
   $account->NODEDATA->{validationkey} = Digest::SHA::sha256_hex($token);
   $self->DB->updateNode($account->NODEDATA, -1);
@@ -1407,24 +1409,143 @@ sub gp_optout
   return $self->VARS->{GPoptout} || 0;
 }
 
-# True when $cleartext is this user's current password, by the same rules as login
-# (Application::check_password).
+# Is $cleartext, as typed to sign in, its password? How one is stored is in Everything::Password.
 sub password_matches
 {
   my ($self, $cleartext) = @_;
-
-  return $self->APP->check_password($self->NODEDATA, $cleartext);
+  return Everything::Password::matches($self->NODEDATA, $cleartext);
 }
 
+# Does a sign-in cookie ("title|<passwd column>") belong to it? $cookie_pass is the second part, $raw_cookie all of it.
+sub password_cookie_matches
+{
+  my ($self, $cookie_pass, $raw_cookie) = @_;
+
+  my $form = Everything::Password::form($self->NODEDATA);
+  my ($title, $passwd) = ($self->title, $self->passwd);
+  return 0 if $form eq 'none';
+  return 1 if defined($cookie_pass) && length($cookie_pass) && $cookie_pass eq $passwd;
+
+  # Very old cookies carried title|crypt(plaintext, title). They predate passwords beyond
+  # Latin-1, which crypt() can't take anyway.
+  return 1 if $form eq 'plaintext' && defined($raw_cookie) && $passwd !~ /[^\x00-\xFF]/
+    && $self->APP->urlDecode($raw_cookie) eq $title . '|' . crypt($passwd, $title);
+  return 0;
+}
+
+# On this copy only, for a caller that goes on to save the whole user
 sub set_password
 {
-  my ($self, $cleartext_password) = @_;
-
-  my ($pwhash, $salt) = $self->APP->saltNewPassword($cleartext_password);
-  $self->NODEDATA->{passwd} = $pwhash;
-  $self->NODEDATA->{salt} = $salt;
-
+  my ($self, $cleartext) = @_;
+  @{$self->NODEDATA}{qw(passwd salt)} = Everything::Password::create($cleartext);
   return 1;
+}
+
+# Give it a new password, now
+sub change_password
+{
+  my ($self, $cleartext) = @_;
+  return $self->_store_password(Everything::Password::create($cleartext));
+}
+
+# They've just signed in with $cleartext: if it's stored in an older form, store it properly
+sub modernize_password
+{
+  my ($self, $cleartext) = @_;
+  return Everything::Password::is_old_form($self->NODEDATA) ? $self->change_password($cleartext) : 0;
+}
+
+# Just these two columns. updateNode rewrites every column from the cached copy, so a stale cached value (lasttime,
+# say, which is a memorial for some accounts) would overwrite the database -- or, under a strict sql_mode, fail the
+# write and with it the sign-in or reset.
+sub _store_password
+{
+  my ($self, $passwd, $salt) = @_;
+  @{$self->NODEDATA}{qw(passwd salt)} = ($passwd, $salt);
+  return 0 unless $self->DB->sqlUpdate('user', { passwd => $passwd, salt => $salt }, 'user_id=' . int($self->node_id));
+  $self->DB->getCache->bumpVersionAndRecache($self->NODEDATA);
+  return 1;
+}
+
+# The parameters of an emailed link that sets its password to $cleartext, until $expiry: to 'activate' a new account
+# or 'reset' the password of one. A link is made from the salt, so an account from before those gets one first:
+# never a hash of its stored value as if that were a password, which for an account with no password would make the
+# no-password marker itself work as one.
+sub password_link
+{
+  my ($self, $cleartext, $action, $expiry) = @_;
+
+  my @salted = Everything::Password::salted($self->NODEDATA);
+  $self->_store_password(@salted) if @salted;
+
+  return {
+    user   => $self->title,
+    token  => Everything::Password::link_token($self->NODEDATA->{salt}, $cleartext, $action, $expiry),
+    action => $action,
+    expiry => $expiry,
+  };
+}
+
+# Somebody followed that link and typed $cleartext. True if the link is good, and then that's the password.
+sub use_password_link
+{
+  my ($self, $action, $expiry, $cleartext, $token) = @_;
+  $_ //= '' foreach ($action, $expiry, $cleartext, $token);
+  my $salt = $self->NODEDATA->{salt} // '';
+
+  # Every link carries its expiry, a ten-digit time, and is made from the account's salt.
+  return 0 if $expiry !~ /\A[0-9]{10}\z/ || time() > $expiry;
+  return 0 if !length($salt) || ref($cleartext) || ref($token);
+  return 0 if $action ne 'activate' && $action ne 'reset';
+  return 0 if Everything::Password::link_token($salt, $cleartext, $action, $expiry) ne $token;
+
+  $self->change_password($cleartext);
+  $self->APP->securityLog($action eq 'activate' ? SECLOG_USER_SIGNUP : SECLOG_PASSWORD_RESET,
+    $self->NODEDATA, $self->title . " account $action");
+  return 1;
+}
+
+# How long a new account's first link works
+sub days_to_activate { return 10 }
+
+# Make a new account (a class method), which can't sign in until its emailed link is followed. Returns it, or
+# nothing if the name can't be one.
+sub sign_up
+{
+  my ($class, $name, $password, $email) = @_;
+  my ($APP, $DB) = ($class->APP, $class->DB);
+  return if !defined($name) || $name eq '' || length($name) > $APP->max_username_length;
+
+  # In place of a password, the first link's token and when it expires, in case it has to be sent again
+  my $salt = Everything::Password::new_salt();
+  my $expiry = time() + $class->days_to_activate * 86400;
+  my $token = Everything::Password::link_token($salt, $password, 'activate', $expiry);
+  my $id = $DB->insertNode($name, 'user', -1, { nick => $name, email => $email, salt => $salt, passwd => "$token|$expiry" });
+  my $self = $id ? $APP->node_by_id($id) : undef;
+  return unless $self;
+
+  my @addresses = $APP->getIp;
+  my $settings = $self->VARS;
+  $settings->{showmessages_replylink} = 1;
+  $settings->{ipaddy} = join ',', @addresses;
+  $settings->{preference_last_update_time} = 1;
+  $settings->{coolsafety} = 1;
+  $self->set_vars($settings);
+  $self->NODEDATA->{author_user} = $self->node_id;
+  $DB->updateNode($self->NODEDATA, -1);
+
+  $DB->sqlInsert('iplog', { iplog_user => $self->node_id, iplog_ipaddy => $_ }) foreach @addresses;
+  return $self;
+}
+
+# How sure reCAPTCHA was that a person signed up
+sub remember_recaptcha_score
+{
+  my ($self, $score) = @_;
+  my $settings = $self->VARS;
+  $settings->{recaptcha_score} = $score;
+  $self->set_vars($settings);
+  return $self->DB->updateNode($self->NODEDATA, -1);
 }
 
 sub delete

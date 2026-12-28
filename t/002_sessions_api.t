@@ -21,7 +21,7 @@ initEverything('development-docker');
 for my $username ("normaluser1", "root") {
     my $test_user = $DB->getNode($username, "user");
     if ($test_user) {
-        my ($pwhash, $salt) = $APP->saltNewPassword("blah");
+        my ($pwhash, $salt) = Everything::Password::create("blah");
         $test_user->{passwd} = $pwhash;
         $test_user->{salt} = $salt;
         $DB->updateNode($test_user, -1);

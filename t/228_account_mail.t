@@ -92,9 +92,9 @@ subtest 'two signups in a row each get their own activation email' => sub {
 subtest 'a reset request for an account never activated sends a working activation email' => sub {
     my $username = "mt3_$tag";
     my $email    = "$username\@test.example.com";
-    my $user = $APP->create_user( $username, 'firstpass123', $email );
+    my $user = Everything::Node::user->sign_up( $username, 'firstpass123', $email );
     ok( $user, 'unactivated account created' );
-    push @made, $user->{node_id} if $user;
+    push @made, $user->node_id if $user;
 
     my $r = Everything::API::password->new->reset_request( MockRequest->new(
         postdata => { who => $username, password => 'secondpass123', passwordConfirm => 'secondpass123' } ) );

@@ -45,7 +45,7 @@ foreach my $user (1..30,"user with space","genericeditor","genericdev","genericc
   }
 
   $author->{author_user} = $author->{node_id};
-  my ($pwhash, $salt) = $APP->saltNewPassword("blah");
+  my ($pwhash, $salt) = Everything::Password::create("blah");
   $author->{passwd} = $pwhash;
   $author->{salt} = $salt;
   $author->{doctext} = "Homenode text for $user";
@@ -248,14 +248,14 @@ if (!$e2e_admin) {
   $DB->insertNode("e2e_admin","user",-1,{"lasttime" => $now});
   $e2e_admin = getNode("e2e_admin","user");
   $e2e_admin->{author_user} = $e2e_admin->{node_id};
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_admin->{passwd} = $pwhash;
   $e2e_admin->{salt} = $salt;
   $e2e_admin->{GP} = 500;
   $DB->updateNode($e2e_admin, -1);
 } else {
   # Update password if user already exists
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_admin->{passwd} = $pwhash;
   $e2e_admin->{salt} = $salt;
   $DB->updateNode($e2e_admin, -1);
@@ -269,13 +269,13 @@ if (!$e2e_editor) {
   $DB->insertNode("e2e_editor","user",-1,{"lasttime" => $now});
   $e2e_editor = getNode("e2e_editor","user");
   $e2e_editor->{author_user} = $e2e_editor->{node_id};
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_editor->{passwd} = $pwhash;
   $e2e_editor->{salt} = $salt;
   $e2e_editor->{GP} = 300;
   $DB->updateNode($e2e_editor, -1);
 } else {
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_editor->{passwd} = $pwhash;
   $e2e_editor->{salt} = $salt;
   $DB->updateNode($e2e_editor, -1);
@@ -290,13 +290,13 @@ if (!$e2e_developer) {
   $DB->insertNode("e2e_developer","user",-1,{"lasttime" => $now});
   $e2e_developer = getNode("e2e_developer","user");
   $e2e_developer->{author_user} = $e2e_developer->{node_id};
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_developer->{passwd} = $pwhash;
   $e2e_developer->{salt} = $salt;
   $e2e_developer->{GP} = 200;
   $DB->updateNode($e2e_developer, -1);
 } else {
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_developer->{passwd} = $pwhash;
   $e2e_developer->{salt} = $salt;
   $DB->updateNode($e2e_developer, -1);
@@ -311,13 +311,13 @@ if (!$e2e_chanop) {
   $DB->insertNode("e2e_chanop","user",-1,{"lasttime" => $now});
   $e2e_chanop = getNode("e2e_chanop","user");
   $e2e_chanop->{author_user} = $e2e_chanop->{node_id};
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_chanop->{passwd} = $pwhash;
   $e2e_chanop->{salt} = $salt;
   $e2e_chanop->{GP} = 150;
   $DB->updateNode($e2e_chanop, -1);
 } else {
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_chanop->{passwd} = $pwhash;
   $e2e_chanop->{salt} = $salt;
   $DB->updateNode($e2e_chanop, -1);
@@ -332,13 +332,13 @@ if (!$e2e_user) {
   $DB->insertNode("e2e_user","user",-1,{"lasttime" => $now});
   $e2e_user = getNode("e2e_user","user");
   $e2e_user->{author_user} = $e2e_user->{node_id};
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_user->{passwd} = $pwhash;
   $e2e_user->{salt} = $salt;
   $e2e_user->{GP} = 100;
   $DB->updateNode($e2e_user, -1);
 } else {
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_user->{passwd} = $pwhash;
   $e2e_user->{salt} = $salt;
   $DB->updateNode($e2e_user, -1);
@@ -356,13 +356,13 @@ if (!$e2e_user_space) {
   $DB->insertNode("e2e user space","user",-1,{"lasttime" => $now});
   $e2e_user_space = getNode("e2e user space","user");
   $e2e_user_space->{author_user} = $e2e_user_space->{node_id};
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_user_space->{passwd} = $pwhash;
   $e2e_user_space->{salt} = $salt;
   $e2e_user_space->{GP} = 75;
   $DB->updateNode($e2e_user_space, -1);
 } else {
-  my ($pwhash, $salt) = $APP->saltNewPassword("test123");
+  my ($pwhash, $salt) = Everything::Password::create("test123");
   $e2e_user_space->{passwd} = $pwhash;
   $e2e_user_space->{salt} = $salt;
   $DB->updateNode($e2e_user_space, -1);
@@ -2392,7 +2392,7 @@ if (!$legacy_user) {
   $DB->insertNode("legacy_user", "user", -1, {"lasttime" => $now});
   $legacy_user = getNode("legacy_user", "user");
   $legacy_user->{author_user} = $legacy_user->{node_id};
-  my ($pwhash, $salt) = $APP->saltNewPassword("blah");
+  my ($pwhash, $salt) = Everything::Password::create("blah");
   $legacy_user->{passwd} = $pwhash;
   $legacy_user->{salt} = $salt;
   $legacy_user->{experience} = 500;  # Give them some XP to recalculate

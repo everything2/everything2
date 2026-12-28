@@ -21,8 +21,8 @@ require Plack::Test;
 require HTTP::Request::Common;
 my $test = Plack::Test->create($app);
 
-my $LEGACY = $APP->LEGACY_PASSWD_PREFIX;
-my $NONE   = $APP->NO_PASSWORD;
+my $LEGACY = Everything::Password::LEGACY_PREFIX();
+my $NONE   = Everything::Password::NO_PASSWORD();
 my $stamp  = time() . $$;
 my @created;
 
@@ -33,7 +33,7 @@ sub make_user {
     my $id = $DB->insertNode( $title, 'user', -1, {} ) or die "could not create $title";
     push @created, $id;
     $DB->{dbh}->do( 'UPDATE user SET passwd = ?, salt = ?, acctlock = 0 WHERE user_id = ?', undef, $passwd, $salt, $id );
-    $DB->{dbh}->do( 'UPDATE node SET author_user = ? WHERE node_id = ?', undef, $id, $id );    # users author themselves (create_user)
+    $DB->{dbh}->do( 'UPDATE node SET author_user = ? WHERE node_id = ?', undef, $id, $id );    # users author themselves (sign_up)
     $APP->node_by_id($id)->cache_refresh;
     return { id => $id, title => $title };
 }
@@ -59,7 +59,7 @@ sub cookie_login {
 
 # ---- the rules ---------------------------------------------------------------------------------
 {
-    my ( $hash, $salt ) = $APP->saltNewPassword('correct horse');
+    my ( $hash, $salt ) = Everything::Password::create('correct horse');
     my %u = (
         hashed      => { passwd => $hash, salt => $salt },
         plain_short => { passwd => 'abc123', salt => undef },
@@ -67,79 +67,80 @@ sub cookie_login {
         plain_long  => { passwd => 'abcdefghijklm', salt => undef },    # stored >10 (21 such rows in prod)
         empty       => { passwd => '', salt => undef },
         null        => { passwd => undef, salt => undef },
-        marker      => { passwd => $NONE, salt => $APP->new_password_salt },
-        pending     => { passwd => 'sometoken|1999999999', salt => $APP->new_password_salt },
+        marker      => { passwd => $NONE, salt => Everything::Password::new_salt() },
+        pending     => { passwd => 'sometoken|1999999999', salt => Everything::Password::new_salt() },
     );
-    is( $APP->password_kind( $u{hashed} ),      'hashed',    'kind: hashed' );
-    is( $APP->password_kind( $u{plain_short} ), 'plaintext', 'kind: pre-salt' );
-    is( $APP->password_kind( $u{empty} ),       'none',      'kind: empty is no password' );
-    is( $APP->password_kind( $u{null} ),        'none',      'kind: NULL is no password' );
-    is( $APP->password_kind( $u{marker} ),      'none',      'kind: the no-password marker' );
-    is( $APP->password_kind( $u{pending} ),     'hashed',    'kind: awaiting activation reads as hashed' );
+    is( Everything::Password::form( $u{hashed} ),      'hashed',    'kind: hashed' );
+    is( Everything::Password::form( $u{plain_short} ), 'plaintext', 'kind: pre-salt' );
+    is( Everything::Password::form( $u{empty} ),       'none',      'kind: empty is no password' );
+    is( Everything::Password::form( $u{null} ),        'none',      'kind: NULL is no password' );
+    is( Everything::Password::form( $u{marker} ),      'none',      'kind: the no-password marker' );
+    is( Everything::Password::form( $u{pending} ),     'hashed',    'kind: awaiting activation reads as hashed' );
 
-    ok( $APP->check_password( $u{hashed}, 'correct horse' ),         'hashed: right password' );
-    ok( !$APP->check_password( $u{hashed}, 'correct horsf' ),        'hashed: wrong password' );
-    ok( $APP->check_password( $u{plain_short}, 'abc123' ),          'pre-salt: right password' );
-    ok( $APP->check_password( $u{plain_10}, 'abcdefghijXYZ' ),       'pre-salt: first 10 characters are what counted' );
-    ok( !$APP->check_password( $u{plain_10}, 'abcdefghi' ),          'pre-salt: but all 10 are needed' );
-    ok( $APP->check_password( $u{plain_long}, 'abcdefghijklm' ),     'pre-salt stored over 10: the full value works' );
-    ok( !$APP->check_password( $u{pending}, 'sometoken|1999999999' ), 'awaiting activation: nothing matches' );
+    ok( Everything::Password::matches( $u{hashed}, 'correct horse' ),         'hashed: right password' );
+    ok( !Everything::Password::matches( $u{hashed}, 'correct horsf' ),        'hashed: wrong password' );
+    ok( Everything::Password::matches( $u{plain_short}, 'abc123' ),          'pre-salt: right password' );
+    ok( Everything::Password::matches( $u{plain_10}, 'abcdefghijXYZ' ),       'pre-salt: first 10 characters are what counted' );
+    ok( !Everything::Password::matches( $u{plain_10}, 'abcdefghi' ),          'pre-salt: but all 10 are needed' );
+    ok( Everything::Password::matches( $u{plain_long}, 'abcdefghijklm' ),     'pre-salt stored over 10: the full value works' );
+    ok( !Everything::Password::matches( $u{pending}, 'sometoken|1999999999' ), 'awaiting activation: nothing matches' );
+    my $member = $DB->getNode( 'normaluser1', 'user' );
     for my $k (qw(empty null marker)) {
-        ok( !$APP->check_password( $u{$k}, $_ ), "$k: '$_' does not match" ) for ( '', 'x', $NONE, '!no-passw' );
-        ok( !$APP->check_password_cookie( { %{ $u{$k} }, title => 'x' }, $_, "x|$_" ), "$k: cookie '$_' does not match" ) for ( '', 'x', $NONE );
+        ok( !Everything::Password::matches( $u{$k}, $_ ), "$k: '$_' does not match" ) for ( '', 'x', $NONE, '!no-passw' );
+        ok( !$APP->get_blessed_node( { %$member, %{ $u{$k} }, title => 'x' } )->password_cookie_matches( $_, "x|$_" ), "$k: cookie '$_' does not match" ) for ( '', 'x', $NONE );
     }
 
     # migrated values accept exactly what the old one did
     for my $k (qw(plain_short plain_10 plain_long)) {
-        my ( $p, $s ) = $APP->migrated_legacy_password( $u{$k} );
+        my ( $p, $s ) = Everything::Password::salted( $u{$k} );
         my $m = { passwd => $p, salt => $s };
-        is( $APP->password_kind($m), 'legacy', "$k migrates to the legacy form" );
+        is( Everything::Password::form($m), 'legacy', "$k migrates to the legacy form" );
         unlike( $p, qr/\Q$u{$k}{passwd}\E/, "$k: the stored value no longer contains the password" );
-        ok( $APP->check_password( $m, $u{$k}{passwd} ), "$k: the old password still works" );
-        ok( !$APP->check_password( $m, 'wrong' ), "$k: a wrong one doesn't" );
+        ok( Everything::Password::matches( $m, $u{$k}{passwd} ), "$k: the old password still works" );
+        ok( !Everything::Password::matches( $m, 'wrong' ), "$k: a wrong one doesn't" );
     }
-    isnt( ( $APP->migrated_legacy_password( $u{plain_10} ) )[1], ( $APP->migrated_legacy_password( $u{plain_10} ) )[1], 'each migration gets its own salt' );
+    isnt( ( Everything::Password::salted( $u{plain_10} ) )[1], ( Everything::Password::salted( $u{plain_10} ) )[1], 'each migration gets its own salt' );
     for my $k (qw(empty null)) {
-        my ( $p, $s ) = $APP->migrated_legacy_password( $u{$k} );
+        my ( $p, $s ) = Everything::Password::salted( $u{$k} );
         is( $p, $NONE, "$k migrates to the no-password marker" );
         ok( length($s), "$k gets a salt too" );
     }
-    is( scalar( () = $APP->migrated_legacy_password( $u{hashed} ) ),  0, 'hashed accounts are not migrated' );
-    is( scalar( () = $APP->migrated_legacy_password( $u{pending} ) ), 0, 'accounts awaiting activation are not migrated' );
-    is( scalar( () = $APP->migrated_legacy_password( $u{marker} ) ),  0, 'already-migrated accounts are not migrated again' );
+    is( scalar( () = Everything::Password::salted( $u{hashed} ) ),  0, 'hashed accounts are not migrated' );
+    is( scalar( () = Everything::Password::salted( $u{pending} ) ), 0, 'accounts awaiting activation are not migrated' );
+    is( scalar( () = Everything::Password::salted( $u{marker} ) ),  0, 'already-migrated accounts are not migrated again' );
 }
 
 # ---- passwords beyond Latin-1 --------------------------------------------------------------------
 {
-    my $salt = $APP->new_password_salt;
+    my $salt = Everything::Password::new_salt();
     my $wide = "\x{65E5}\x{672C}\x{8A9E}-pass-\x{1F600}";    # CJK + emoji
-    my $hash = eval { $APP->hashString( $wide, $salt ) };
+    my $hash = eval { Everything::Password::hash( $wide, $salt ) };
     ok( defined $hash && length $hash, 'a password with characters above U+00FF hashes' ) or diag $@;
-    is( $APP->hashString( $wide, $salt ), $hash, 'consistently' );
+    is( Everything::Password::hash( $wide, $salt ), $hash, 'consistently' );
 
     # Existing hashes are unchanged: ASCII and Latin-1 hash exactly as plain crypt() always did.
     for my $pw ( 'plain-ascii-1', "caf\x{E9}-cr\x{E8}me", "na\x{EF}ve" ) {
         my $old = crypt( $pw, $salt );
         $old =~ s/^.*\$//;
-        is( $APP->hashString( $pw, $salt ), $old, "unchanged hash for '$pw'" );
+        is( Everything::Password::hash( $pw, $salt ), $old, "unchanged hash for '$pw'" );
     }
 
-    my ( $h, $s ) = $APP->saltNewPassword($wide);
-    ok( $APP->check_password( { passwd => $h, salt => $s }, $wide ), 'set and checked with such a password' );
-    ok( !$APP->check_password( { passwd => $h, salt => $s }, "\x{65E5}\x{672C}" ), 'and a different one does not match' );
+    my ( $h, $s ) = Everything::Password::create($wide);
+    ok( Everything::Password::matches( { passwd => $h, salt => $s }, $wide ), 'set and checked with such a password' );
+    ok( !Everything::Password::matches( { passwd => $h, salt => $s }, "\x{65E5}\x{672C}" ), 'and a different one does not match' );
 
     my $legacy = { passwd => "\x{4F60}\x{597D}pw12", salt => undef };    # stored pre-salt, beyond Latin-1
-    my ( $mp, $ms ) = eval { $APP->migrated_legacy_password($legacy) };
+    my ( $mp, $ms ) = eval { Everything::Password::salted($legacy) };
     ok( defined $mp, 'a pre-salt password beyond Latin-1 migrates' ) or diag $@;
-    ok( $mp && $APP->check_password( { passwd => $mp, salt => $ms }, "\x{4F60}\x{597D}pw12" ), 'and still accepts it' );
+    ok( $mp && Everything::Password::matches( { passwd => $mp, salt => $ms }, "\x{4F60}\x{597D}pw12" ), 'and still accepts it' );
 
-    my $token = eval { $APP->getToken( { salt => $salt }, $wide, 'reset', time() + 600 ) };
+    my $token = eval { Everything::Password::link_token( $salt, $wide, 'reset', time() + 600 ) };
     ok( defined $token && length $token, 'a reset token for such a password works' );
 }
 
 # ---- login through the app ----------------------------------------------------------------------
 {
-    my $u = make_user( 'hashed', $APP->saltNewPassword('normal-pass-1') );
+    my $u = make_user( 'hashed', Everything::Password::create('normal-pass-1') );
     my $before = stored($u);
     my ( $ok, $cookie ) = form_login( $u, 'normal-pass-1' );
     ok( $ok, 'a normal account logs in' );
@@ -168,14 +169,14 @@ for my $case (
     my ($ok) = form_login( $pre, $typed );
     ok( $ok, "pre-salt ($tag): logs in" );
     my $after = stored($pre);
-    is( $APP->password_kind($after), 'hashed', "pre-salt ($tag): upgraded to a normal hash on login" );
+    is( Everything::Password::form($after), 'hashed', "pre-salt ($tag): upgraded to a normal hash on login" );
     ok( ( form_login( $pre, $typed ) )[0], "pre-salt ($tag): the full password works afterwards" );
     ok( !cookie_login( $pre, $stored_plain ), "pre-salt ($tag): the old cookie no longer works" );
 
-    my $mig = make_user( "mig_$tag", $APP->migrated_legacy_password( { passwd => $stored_plain, salt => undef } ) );
+    my $mig = make_user( "mig_$tag", Everything::Password::salted( { passwd => $stored_plain, salt => undef } ) );
     ($ok) = form_login( $mig, $typed );
     ok( $ok, "migrated ($tag): logs in with what worked before" );
-    is( $APP->password_kind( stored($mig) ), 'hashed', "migrated ($tag): upgraded to a normal hash on login" );
+    is( Everything::Password::form( stored($mig) ), 'hashed', "migrated ($tag): upgraded to a normal hash on login" );
     ok( ( form_login( $mig, $typed ) )[0], "migrated ($tag): the full password works afterwards" );
     if ( length($typed) > 10 ) {
         ok( !( form_login( $mig, substr( $typed, 0, 10 ) ) )[0], "migrated ($tag): and only the full password, once upgraded" );
@@ -192,12 +193,12 @@ for my $case (
     $DB->{dbh}->do( 'SET SESSION sql_mode = ?', undef, $mode );
     $APP->node_by_id( $u->{id} )->cache_refresh;
     ok( ( form_login( $u, 'olduser1' ) )[0], 'an old account with a zero lasttime logs in' );
-    is( $APP->password_kind( stored($u) ), 'hashed', 'and its password is upgraded' );
+    is( Everything::Password::form( stored($u) ), 'hashed', 'and its password is upgraded' );
 
     my $node = $DB->getNodeById( $u->{id}, 'force' );
     my $expiry = time() + 600;
-    my $token = $APP->getToken( $node, 'reset-pass-2', 'reset', $expiry );
-    ok( $APP->checkToken( $node, 'reset', $expiry, 'reset-pass-2', $token ), 'and it can reset its password' );
+    my $token = Everything::Password::link_token($node->{salt}, 'reset-pass-2', 'reset', $expiry );
+    ok( $APP->get_blessed_node($node)->use_password_link( 'reset', $expiry, 'reset-pass-2', $token ), 'and it can reset its password' );
     $APP->node_by_id( $u->{id} )->cache_refresh;
     ok( ( form_login( $u, 'reset-pass-2' ) )[0], 'and log in with the new one' );
 }
@@ -205,24 +206,24 @@ for my $case (
 {
     # Changing a password writes only the password: a stale cached copy of the user must not
     # overwrite fresher columns in the database.
-    my $u = make_user( 'stale', $APP->saltNewPassword('first-pass-1') );
+    my $u = make_user( 'stale', Everything::Password::create('first-pass-1') );
     my $cached = $DB->getNodeById( $u->{id} );
     $DB->{dbh}->do( 'UPDATE user SET realname = ? WHERE user_id = ?', undef, 'Changed Elsewhere', $u->{id} );
-    ok( $APP->updatePassword( $cached, 'second-pass-2' ), 'updatePassword succeeds' );
+    ok( $APP->get_blessed_node($cached)->change_password('second-pass-2'), 'changing it succeeds' );
     is( $DB->sqlSelect( 'realname', 'user', "user_id = $u->{id}" ), 'Changed Elsewhere', 'and leaves the other columns alone' );
     ok( ( form_login( $u, 'second-pass-2' ) )[0], 'and the new password works' );
 }
 
 for my $case ( [ 'empty', '' ], [ 'null', undef ], [ 'marker', $NONE ] ) {
     my ( $tag, $passwd ) = @$case;
-    my $u = make_user( "nopw_$tag", $passwd, $tag eq 'marker' ? $APP->new_password_salt : undef );
+    my $u = make_user( "nopw_$tag", $passwd, $tag eq 'marker' ? Everything::Password::new_salt() : undef );
     ok( !cookie_login( $u, $_ ), "no password ($tag): cookie '$_' does not log in" ) for ( 'anything', 'x', $NONE );
     ok( !( form_login( $u, $_ ) )[0], "no password ($tag): password '$_' does not log in" ) for ( 'anything', $NONE );
     is( stored($u)->{passwd}, $passwd, "no password ($tag): and nothing is rewritten" );
 }
 
 {
-    my $u = make_user( 'pending', 'sometoken|1999999999', $APP->new_password_salt );
+    my $u = make_user( 'pending', 'sometoken|1999999999', Everything::Password::new_salt() );
     ok( !( form_login( $u, 'sometoken|1999999999' ) )[0], 'awaiting activation: no login' );
     ok( !cookie_login( $u, 'sometoken|1999999999' ), 'awaiting activation: no cookie login' );
 }
@@ -245,8 +246,8 @@ for my $case ( [ 'empty', '' ], [ 'null', undef ], [ 'marker', $NONE ] ) {
 
     my $node = $DB->getNodeById( $u->{id}, 'force' );
     my $expiry = time() + 600;
-    my $token = $APP->getToken( $node, 'brand-new-pass', 'reset', $expiry );
-    ok( $APP->checkToken( $node, 'reset', $expiry, 'brand-new-pass', $token ), 'the reset link works' );
+    my $token = Everything::Password::link_token($node->{salt}, 'brand-new-pass', 'reset', $expiry );
+    ok( $APP->get_blessed_node($node)->use_password_link( 'reset', $expiry, 'brand-new-pass', $token ), 'the reset link works' );
     $APP->node_by_id( $u->{id} )->cache_refresh;
     ok( ( form_login( $u, 'brand-new-pass' ) )[0], 'and the account can log in with its new password' );
 }
@@ -264,8 +265,8 @@ for my $case ( [ 'empty', '' ], [ 'null', undef ], [ 'marker', $NONE ] ) {
 
 # ---- the migration --------------------------------------------------------------------------------
 {
-    my $hashed  = make_user( 'm_hashed', $APP->saltNewPassword('keep-me-1') );
-    my $pending = make_user( 'm_pending', 'tok|1999999999', $APP->new_password_salt );
+    my $hashed  = make_user( 'm_hashed', Everything::Password::create('keep-me-1') );
+    my $pending = make_user( 'm_pending', 'tok|1999999999', Everything::Password::new_salt() );
     my @plain   = map { make_user( "m_plain$_", "pw$_$_$_$_", undef ) } 1 .. 5;
     my $empty   = make_user( 'm_empty', '', undef );
     my $null    = make_user( 'm_null', undef, undef );
@@ -323,7 +324,7 @@ for my $case ( [ 'empty', '' ], [ 'null', undef ], [ 'marker', $NONE ] ) {
     is_deeply( stored($pending), $before{ $pending->{id} }, 'an account awaiting activation is untouched' );
     for my $u (@plain) {
         my $row = stored($u);
-        is( $APP->password_kind($row), 'legacy', "$u->{title}: migrated" );
+        is( Everything::Password::form($row), 'legacy', "$u->{title}: migrated" );
         ok( $DB->sqlSelect( 'version', 'version', "version_id = $u->{id}" ) > $version{ $u->{id} }, "$u->{title}: cache version bumped" );
     }
     for my $u ( $empty, $null ) {
@@ -338,7 +339,7 @@ for my $case ( [ 'empty', '' ], [ 'null', undef ], [ 'marker', $NONE ] ) {
         $n++;
         $APP->node_by_id( $u->{id} )->cache_refresh;
         ok( ( form_login( $u, "pw$n$n$n$n" ) )[0], "$u->{title}: logs in after migration" );
-        is( $APP->password_kind( stored($u) ), 'hashed', "$u->{title}: and is upgraded" );
+        is( Everything::Password::form( stored($u) ), 'hashed', "$u->{title}: and is upgraded" );
     }
     ok( !cookie_login( $empty, 'anything' ), 'a migrated no-password account cannot log in' );
 
@@ -374,9 +375,9 @@ for my $case ( [ 'empty', '' ], [ 'null', undef ], [ 'marker', $NONE ] ) {
     my $bad2 = make_user( 'm_bad2', 'okfine34', undef );
     {
         no warnings 'redefine';
-        my $real  = \&Everything::Application::check_password;
+        my $real  = \&Everything::Password::matches;
         my $calls = 0;
-        local *Everything::Application::check_password = sub { return ++$calls == 1 ? $real->(@_) : 0 };
+        local *Everything::Password::matches = sub { return ++$calls == 1 ? $real->(@_) : 0 };
         my $out = '';
         open( my $fh, '>', \$out ) or die;
         my $res = Everything::PasswordMigration->new( ids => [ $bad1->{id}, $bad2->{id} ], apply => 1, pause => 0, out => $fh )->run;

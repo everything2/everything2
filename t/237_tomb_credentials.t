@@ -91,17 +91,18 @@ subtest 'a resurrected account has no usable password until it is reset' => sub 
     my $back = $DB->resurrectNode($id);
     ok($back, 'the account is resurrected');
     my $row = user_row($id);
-    is($row->{passwd}, $APP->NO_PASSWORD, 'it has no password');
+    is($row->{passwd}, Everything::Password::NO_PASSWORD(), 'it has no password');
     ok(length($row->{salt} // ''), 'and a salt, so a reset can set one');
-    is($APP->password_kind($row), 'none', 'nothing can sign in to it');
-    ok(!$APP->check_password($row, 'oldsecret1'), 'the old password does not work');
+    is(Everything::Password::form($row), 'none', 'nothing can sign in to it');
+    ok(!Everything::Password::matches($row, 'oldsecret1'), 'the old password does not work');
     is($row->{lasttime}, '2011-05-06 07:08:09', 'its last login time is as it was');
     is($row->{email}, "gone$$\@test.example.com", 'and its email address');
 
     my $expiry = time() + 600;
-    my $link = $APP->getTokenLinkParameters($row, 'newsecret2', 'reset', $expiry);
-    ok($APP->checkToken($row, 'reset', $expiry, 'newsecret2', $link->{token}), 'a reset link works');
-    ok($APP->check_password(user_row($id), 'newsecret2'), 'and the new password signs in');
+    my $account = $APP->get_blessed_node($DB->getNodeById($id, 'force'));
+    my $link = $account->password_link('newsecret2', 'reset', $expiry);
+    ok($account->use_password_link('reset', $expiry, 'newsecret2', $link->{token}), 'a reset link works');
+    ok(Everything::Password::matches(user_row($id), 'newsecret2'), 'and the new password signs in');
 };
 
 subtest 'an account whose tomb copy still has its credentials comes back without them' => sub {
@@ -110,9 +111,9 @@ subtest 'an account whose tomb copy still has its credentials comes back without
     plant_old_copy($user);
     ok($DB->resurrectNode($user->{node_id}), 'the account is resurrected');
     my $row = user_row($user->{node_id});
-    is($row->{passwd}, $APP->NO_PASSWORD, 'it has no password');
+    is($row->{passwd}, Everything::Password::NO_PASSWORD(), 'it has no password');
     isnt($row->{salt}, $user->{salt}, 'and a new salt');
-    ok(!$APP->check_password($row, 'oldsecret1'), 'the old password does not work');
+    ok(!Everything::Password::matches($row, 'oldsecret1'), 'the old password does not work');
     ok(!$row->{validationkey}, 'and no old validation key');
 };
 
