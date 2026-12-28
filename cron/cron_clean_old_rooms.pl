@@ -7,5 +7,5 @@ use Everything;
 initEverything 'everything';
 
 print "Starting cleaning old rooms\n";
-$APP->clean_old_rooms;
+Everything::Node::room->delete_unused;
 print "Finished cleaning old rooms\n";

@@ -2436,7 +2436,7 @@ curl -X POST https://everything2.com/api/chatroom/change_room \
 **Implementation Notes:**
 
 - Room ID 0 is a special value meaning "outside" (main lobby)
-- Checks `canEnterRoom()` permissions before allowing room change
+- Checks whether the room `admits` them before allowing room change
 - Checks for room change suspensions (temporary or indefinite)
 - Returns full `otherUsersData` to enable UI refresh without page reload
 - Updates user's `in_room` field in database
@@ -2615,7 +2615,7 @@ curl -X POST https://everything2.com/api/chatroom/create_room \
 - Checks for room creation suspension via `isSuspended($USER, 'room')`
 - Creates room node with type "room"
 - Sets `roomlocked` to 0 (unlocked) by default
-- Automatically moves creating user into the new room via `changeRoom()`
+- Automatically moves creating user into the new room 
 - Returns full `otherUsersData` to enable UI refresh without page reload
 - New room is immediately added to available rooms list
 

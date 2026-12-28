@@ -10,7 +10,7 @@ export default function Room({ data }) {
   const [roomLocked, setRoomLocked] = useState(room.roomlocked ? 1 : 0);
   const [lockError, setLockError] = useState('');
 
-  // Admin lock/unlock -> POST /api/chatroom/lock_room (canEnterRoom enforces it).
+  // Admin lock/unlock -> POST /api/chatroom/lock_room (Everything::Node::room::admits enforces it).
   // Replaces the legacy ?roomlocked= page-reload link.
   const toggleLock = async () => {
     const next = roomLocked ? 0 : 1;

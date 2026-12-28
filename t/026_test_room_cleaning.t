@@ -26,12 +26,12 @@ my $set_lasttime = sub {
 
 my $cme = $DB->getNode("Cool Man Eddie","user");
 $set_lasttime->($cme, "DATE_SUB(NOW(),INTERVAL $long_enough second)");
-$APP->changeRoom($cme,0);
+$APP->get_blessed_node($cme)->change_room(0);
 
 my $webby = $DB->getNode("Webster 1913","user");
 $set_lasttime->($webby, "NOW()");
 
-my $actions = $APP->refreshRoomUsers;
+my $actions = Everything::Node::room->refresh_members;
 my $expected_results = [0,0];
 
 foreach my $action(@$actions)
@@ -46,12 +46,12 @@ ok($expected_results->[1] == 1, "CME left correctly");
 my $pa = getNode("Political Asylum","room");
 ok(exists($pa->{node_id}), "PA exists");
 
-# We can't use changeRoom here because it updates room. We have to artificially time the user out
+# We can't use change_room here because it updates room. We have to artificially time the user out
 $set_lasttime->($cme, "NOW()");
 $cme->{in_room} = $pa->{node_id};
 $DB->updateNode($cme, -1);
 
-$actions = $APP->refreshRoomUsers;
+$actions = Everything::Node::room->refresh_members;
 $expected_results = [0];
 
 foreach my $action(@$actions)
@@ -63,7 +63,7 @@ ok($expected_results->[0] == 1, "CME entered PA correctly");
 
 $set_lasttime->($cme, "DATE_SUB(NOW(),INTERVAL $long_enough second)");
 
-$actions = $APP->refreshRoomUsers;
+$actions = Everything::Node::room->refresh_members;
 $expected_results = [0];
 
 foreach my $action(@$actions)

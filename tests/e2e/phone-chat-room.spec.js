@@ -34,7 +34,7 @@ test('the chat on a phone follows the member out of a room', async ({ browser })
   }
   const cleanup = async () => {
     await demo.shell(member, `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${MEMBER}", "user"); ` +
-      `$APP->changeRoom($u, undef, 1); $DB->sqlDelete("message", "msgtext=\\"${text}\\""); print "put back"'`,
+      `$APP->get_blessed_node($u)->change_room(0, 1); $DB->sqlDelete("message", "msgtext=\\"${text}\\""); print "put back"'`,
     'moves the member back outside and removes the message', { result: (o) => o.trim() })
   }
 
@@ -48,7 +48,7 @@ test('the chat on a phone follows the member out of a room', async ({ browser })
     await demo.show(said)
 
     await demo.shell(member, `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${MEMBER}", "user"); ` +
-      `$APP->changeRoom($u, $DB->getNode("${ROOM}", "room"), 1); print "in ${ROOM}"'`,
+      `$APP->get_blessed_node($u)->change_room($DB->getNode("${ROOM}", "room")->{node_id}, 1); print "in ${ROOM}"'`,
     `puts the member in ${ROOM}`, { result: (o) => o.trim() })
     await page.goto('/')
     await demo.step(page, 'in the room, the chat has only what was said there')

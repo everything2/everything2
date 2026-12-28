@@ -41,7 +41,7 @@ test('full-page chat moves with the member', async ({ browser }) => {
 
   const cleanup = async () => {
     await demo.shell(member, `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${MEMBER}", "user"); ` +
-      `$APP->changeRoom($u, undef, 1); $DB->sqlDelete("message", "msgtext LIKE \\"%${token}%\\""); print "put back"'`,
+      `$APP->get_blessed_node($u)->change_room(0, 1); $DB->sqlDelete("message", "msgtext LIKE \\"%${token}%\\""); print "put back"'`,
     'moves the member back outside and removes the messages', { result: (o) => o.trim() })
   }
 

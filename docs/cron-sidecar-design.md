@@ -50,8 +50,8 @@ EventBridge can overlap-fire datastash onto itself).
 - Each job is a thin script that does `use Everything; initEverything 'everything';` then
   one `$APP->method` call:
   - `cron_clean_cbox.pl` → `$APP->chatterbox_cleanup` — `cron(50 * * * *)`
-  - `cron_refresh_rooms.pl` → `$APP->refreshRoomUsers` — `rate(5 minutes)`
-  - `cron_clean_old_rooms.pl` → `$APP->clean_old_rooms` — `rate(1 day)`
+  - `cron_refresh_rooms.pl` → `Everything::Node::room->refresh_members` — `rate(5 minutes)`
+  - `cron_clean_old_rooms.pl` → `Everything::Node::room->delete_unused` — `rate(1 day)`
   - `cron_iqm_recalculate.pl` → `$APP->global_iqm_recalculate` — `rate(1 day)`
   - `cron_generate_sitemap.pl` → `Everything::S3` sitemap build → `cron(0 0 * * *)`
   - `cron_datastash.pl` → DataStash generators — `rate(2 minutes)`

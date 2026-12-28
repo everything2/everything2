@@ -5,7 +5,6 @@ use warnings;
 use Everything;
 use Everything::S3;
 use Everything::SecurityLog qw(:events);
-use Everything::RoomAccess;
 use Everything::Notifications;
 use Everything::Achievements;
 
@@ -2261,144 +2260,6 @@ sub uncloak {
   $$vars{visible}=0;
   Everything::setVars($user, $vars) if $setvarflag;
   return $this->{db}->sqlUpdate('room', {visible => 0}, "member_user=".$this->{db}->getId($user));
-}
-
-sub insertIntoRoom {
-  my ($this, $ROOM, $U, $V) = @_;
-
-  $this->{db}->getRef($U);
-  $V ||= Everything::getVars($U);
-  my $user_id=$this->{db}->getId($U);
-  my $room_id=$this->{db}->getId($ROOM);
-  $room_id = 0 unless $ROOM;
-  my $vis = undef; $vis = $$V{visible} if exists $$V{visible};
-  $vis ||= 0;
-  my $borgd = 0;
-  $borgd = 1 if $$V{borged};
-
-  return $this->{db}->sqlInsert("room"
-    , {
-            room_id => $room_id,
-            member_user => $user_id,
-            nick => $$U{title},
-            borgd => $borgd,
-            experience => $$U{experience},
-            visible => $vis,
-            op => ($this->isAdmin($U) || 0)
-    }
-    , {
-            nick => $$U{title},
-            borgd => $borgd,
-            experience => $$U{experience},
-            visible => $vis,
-            op => ($this->isAdmin($U) || 0)
-    }
-  );
-}
-
-sub changeRoom {
-  my ($this, $user, $ROOM, $force) = @_;
-  $this->{db}->getRef($user);
-
-  return if $this->isSuspended($user, "changeroom") and not $force;
-
-  my $room_id=$this->{db}->getId($ROOM);
-  $room_id=0 unless $ROOM;
-
-  unless ($$user{in_room} == $room_id) {
-    $$user{in_room} = $room_id;
-    $this->{db}->update_node_except_balances($user, -1);
-  }
-  $this->{db}->sqlDelete("room", "member_user=".$this->{db}->getId($user));
-
-  return $this->insertIntoRoom($ROOM, $user);
-}
-
-sub canEnterRoom {
-  my ($this, $NODE, $USER, $VARS) = @_;
-
-  # Admins can always enter any room (including locked rooms)
-  return 1 if $this->isAdmin($USER);
-
-  # Check if room is locked
-  return 0 if $NODE->{roomlocked};
-
-  return Everything::RoomAccess->allows( $NODE->{title}, $USER, $VARS, $this );
-}
-
-sub inRoomUsers {
-  my ($this) = @_;
-
-  my $csr=$this->{db}->sqlSelectMany("*", 'room');
-
-  my $ROOM = {};
-  while (my $MEMBER = $csr->fetchrow_hashref) {
-     $ROOM->{$$MEMBER{room_id}}{$$MEMBER{member_user}} = $MEMBER;
-  }
-  $csr->finish;
-
-  return $ROOM;
-}
-
-sub refreshRoomUsers {
-  my ($this) = @_;
-
-  my $ROOM = $this->inRoomUsers;
-  my $actions = [];
-  my $csr = $this->{db}->sqlSelectMany("user_id", "user", "lasttime > TIMESTAMPADD(SECOND, -".$this->{conf}->logged_in_threshold.", NOW())");
-  $csr->execute;
-
-  while (my ($U) = $csr->fetchrow) {
-    $U = $this->{db}->getNodeById($U);
-    my $V = Everything::getVars($U);
-    my $room_id = $$U{in_room};
-    my $user_id = $$U{user_id};
-
-    if (exists ($ROOM->{$room_id}{$user_id})) {
-      #the user is still in the room
-      delete $ROOM->{$room_id}{$user_id};
-    } else {
-      #the user needs to be inserted into the room table
-      $this->insertIntoRoom($room_id, $U, $V);
-      push(@$actions, {"action" => "entrance", "room" => $room_id, "user" => $U->{node_id}})
-    }
-  }
-  $csr->finish;
-
-  #remove everyone who's left a room
-  foreach my $room_id (keys %$ROOM) {
-    foreach (keys %{ $ROOM->{$room_id}}) {
-      $this->{db}->sqlDelete("room", "room_id=$room_id and member_user=$_");
-
-      push(@$actions, {"action" => "departure", "room" => $room_id, "user" => $_})
-    }
-  }
-  return $actions;
-}
-
-sub getRoomData {
-  my ($this, $room_id) = @_;
-
-  my $room_data = {};
-
-  # Get room name
-  if ($room_id == 0) {
-    $room_data->{roomName} = 'outside';
-  } else {
-    my $room = $this->{db}->getNodeById($room_id);
-    $room_data->{roomName} = $room->{title} if $room;
-  }
-
-  # Get room topic from Room Topics setting node
-  my $settingsnode = $this->{db}->getNode('Room Topics', 'setting');
-  if ($settingsnode) {
-    my $topics = $this->getVars($settingsnode);
-    if ($topics && defined $topics->{$room_id}) {
-      $room_data->{roomTopic} = $topics->{$room_id};
-    }
-  }
-
-  return $room_data;
 }
 
 sub logUserIp {
@@ -5413,7 +5274,7 @@ sub handleDragCommand
     $room_title = $room_node ? "into $room_node->{title}" : "into the room";
   }
 
-  $this->changeRoom($target, $room, "force");
+  $this->get_blessed_node($target)->change_room($room, "force");
   $this->suspendUser($target, "changeroom", $user, 60 * 5);  # 5 minutes
 
   $this->{db}->sqlInsert('message', {
@@ -7141,54 +7002,6 @@ sub global_iqm_recalculate
   return $this->level_factor_recalculate;
 }
 
-sub clean_old_rooms
-{
-  my ($this) = @_;
-
-  my $csr = $this->{db}->sqlSelectMany("roomdata_id", "roomdata", "UNIX_TIMESTAMP(lastused_date) <= ".(time()-$this->{conf}->room_cleanup_threshold));
-  my %exceptions = map { $this->{db}->getNode($_, "room")->{node_id} => 1} @{$this->{conf}->always_keep_rooms};
-
-  my @removed;
-  while(my $row = $csr->fetchrow_hashref)
-  {
-    my $N = $this->{db}->getNodeById($row->{roomdata_id});
-    next unless $N;
-    next if $exceptions{$N->{node_id}};
-
-    # Removed by the system (cron), not by a person.
-    $this->{db}->nukeNode($N, -1);
-    push @removed, $N->{node_id};
-  }
-
-  # Nobody stays in a room that no longer exists.
-  $this->move_users_outside(@removed);
-
-  return;
-}
-
-# Moves everyone whose in_room is one of @room_ids back outside, for rooms that no longer exist.
-# Only resets in_room: it doesn't put anyone on the online list (most of them aren't online).
-# Returns how many users were moved.
-sub move_users_outside
-{
-  my ($this, @room_ids) = @_;
-
-  @room_ids = grep { $_ > 0 } map { int($_ // 0) } @room_ids;
-  return 0 unless @room_ids;
-
-  my $in_list = join(',', @room_ids);
-  my $user_ids = $this->{db}->{dbh}->selectcol_arrayref("SELECT user_id FROM user WHERE in_room IN ($in_list)") || [];
-  foreach my $user_id (@$user_ids)
-  {
-    my $user = $this->{db}->getNodeById($user_id) or next;
-    $user->{in_room} = 0;
-    $this->{db}->update_node_except_balances($user, -1);
-  }
-  $this->{db}->sqlDelete('room', "room_id IN ($in_list)");
-
-  return scalar(@$user_ids);
-}
-
 sub obscure_writeups
 {
   my ($this) = @_;
@@ -7799,6 +7612,7 @@ sub buildOtherUsersData
   my $currentRoom = $room_node ? $room_node->{title} : '';
 
   # Get available rooms for dropdown
+  my $viewer = $this->get_blessed_node($USER);
   my @available_rooms = ();
 
   # First, get system rooms from 'e2 rooms' nodegroup
@@ -7807,7 +7621,8 @@ sub buildOtherUsersData
     foreach my $room_id (@{$rooms_group->{group}}) {
       my $room = $this->{db}->getNodeById($room_id);
       next unless $room;
-      next unless $this->canEnterRoom($room, $USER, $uservars);
+      next unless $room->{type}{title} eq 'room';
+      next unless $this->get_blessed_node($room)->admits($viewer);
 
       push @available_rooms, {
         room_id => int($room->{node_id}),
@@ -7823,7 +7638,7 @@ sub buildOtherUsersData
       my $room = $this->{db}->getNodeById($room_id);
       next unless $room;
       next unless $room->{type}{title} eq 'room';
-      next unless $this->canEnterRoom($room, $USER, $uservars);
+      next unless $this->get_blessed_node($room)->admits($viewer);
 
       # Check if already added from nodegroup (avoid duplicates)
       next if grep { $_->{room_id} == $room_id } @available_rooms;
@@ -8019,7 +7834,7 @@ sub buildNodeInfoStructure
         $e2->{chatterbox}->{roomName} = $room->{title};
       } else {
         # Their room no longer exists (old-room cleanup, or deleted): back outside.
-        $this->changeRoom($USER, undef, 1);
+        $this->get_blessed_node($USER)->change_room(0, 'force');
         $USER->{in_room} = 0;
         $e2->{chatterbox}->{roomName} = 'outside';
       }

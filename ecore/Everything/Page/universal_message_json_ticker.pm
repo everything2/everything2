@@ -36,7 +36,6 @@ sub display {
     my $DB = $self->DB;
     my $APP = $self->APP;
     my $USER = $REQUEST->user;
-    my $VARS = $APP->getVars($USER->NODEDATA);   # getVars wants the hashref; a blessed node has no {vars}
     my $query = $REQUEST->cgi;
 
     # Sanitize msglimit to prevent SQL injection
@@ -78,7 +77,7 @@ sub display {
 
     # Handle room messages
     if ($recip->{type_nodetype} == $DB->getType('room')->{node_id}) {
-        my $hasAccess = Everything::RoomAccess->allows($recip->{title}, $USER->NODEDATA, $VARS, $APP);
+        my $hasAccess = Everything::Node::room->new($recip)->admits($USER);
 
         if ($hasAccess
             && (!$APP->isGuest($USER->NODEDATA)
