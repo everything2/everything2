@@ -555,7 +555,7 @@ sub remove_writeups
   return [$self->HTTP_OK, { success => 0, error => 'No writeups specified' }]
     unless @ids;
 
-  my $klaproth = $DB->getNode('Klaproth', 'user');
+  my $klaproth = $APP->node_by_name('Klaproth', 'user');
   my (@removed, @skipped);
 
   foreach my $id (@ids) {
@@ -588,7 +588,7 @@ sub remove_writeups
     my $author = $APP->node_by_id($author_id);
     next if $author && $author->VARS->{no_notify_kill};                    # author opted out
     my $byline = $author ? " [by " . $author->title . "]" : "";
-    $APP->sendPrivateMessage($klaproth, $author_id,
+    $klaproth->send_message($author_id,
       "I removed your writeup [$title]$byline: $reason. It has been sent to your [Drafts[superdoc]].");
   }
 

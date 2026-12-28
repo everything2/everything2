@@ -109,12 +109,10 @@ sub confirm
   }
 
   # Account activation: send the Virgil welcome PM.
-  my $virgil = $DB->getNode('Virgil', 'user');
+  my $virgil = $APP->node_by_name('Virgil', 'user');
   if ($virgil) {
-    # sendPrivateMessage($author_user_hashref, $recipient_node_id, $message)
-    $APP->sendPrivateMessage(
-      $virgil,
-      $REQUEST->user->NODEDATA->{node_id},
+    $virgil->send_message(
+      $REQUEST->user,
       q|Welcome to E2! We hope you're enjoying the site. If you haven't already done so, we recommend reading both [E2 Quick Start] and [Links on Everything2] before you start writing anything. If you have any questions or need help, feel free to ask any editor (editors have a $ next to their names in the Other Users list)|,
     );
   }

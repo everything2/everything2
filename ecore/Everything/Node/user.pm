@@ -645,6 +645,85 @@ sub coolsleft
   return int($self->VARS->{cools} || 0);
 }
 
+# Send $text, as one line, to somebody or a usergroup: a node, an id or a name, or a list of those. In a name an
+# underscore can be a space. It follows their forwarding, and doesn't reach whoever ignores this user. Takes
+# online_only (only if they're here now, or take those when they aren't) and bypass_membership (a usergroup takes it
+# from somebody who isn't in it). Returns { success => 1, sent_to => [names], errors => [...] or undef } or
+# { success => 0, error, errors }.
+#
+# The Message form sends by deliver_message instead (API/messages.pm), which keeps line breaks.
+sub send_message
+{
+  my ($self, $to, $text, %how) = @_;
+  return { success => 0, error => 'No message provided' } unless length($text // '');
+  return { success => 0, error => 'No recipients provided' } unless defined $to;
+
+  $text =~ s/\s+/ /g;
+  $text =~ s/^ | $//g;
+  return { success => 0, error => 'Message only contains whitespace' } unless length $text;
+
+  my (@sent_to, @errors);
+  foreach my $recipient (ref $to eq 'ARRAY' ? @$to : $to)
+  {
+    my $called = blessed($recipient) ? $recipient->title : $recipient;
+    my $member = $self->_message_recipient($recipient);
+    if (!_takes_messages($member)) { push @errors, "Recipient not found: $called"; next }
+
+    if (my $forward_to = $member->NODEDATA->{message_forward_to}) {
+      $member = $self->APP->node_by_id($forward_to);
+      if (!_takes_messages($member)) { push @errors, "Forward target not found for $called"; next }
+    }
+
+    if ($member->isa('Everything::Node::usergroup')) {
+      my $result = $member->send_to_members($self, $text, %how);
+      push @errors, $result->{error} unless $result->{success};
+      push @sent_to, @{$result->{sent_to} || []};
+      push @errors, map { "$_ is ignoring you" } @{$result->{blocked_by} || []};
+      next;
+    }
+
+    if ($member->ignores_messages_from($self->node_id)) { push @errors, $member->title . ' is ignoring you'; next }
+    next if $how{online_only} && !$member->takes_online_only;
+
+    my $row = { msgtext => ($how{online_only} ? 'OnO: ' : '') . $text, author_user => $self->node_id, archive => 0 };
+    $self->DB->sqlInsert('message', { %$row, for_user => $member->node_id, for_usergroup => 0 });
+    $self->DB->sqlInsert('message_outbox', $row);
+    push @sent_to, $member->title;
+  }
+
+  return { success => 0, error => 'No messages sent', errors => \@errors } unless @sent_to;
+  return { success => 1, sent_to => \@sent_to, errors => (@errors ? \@errors : undef) };
+}
+
+sub _message_recipient
+{
+  my ($self, $recipient) = @_;
+  return $recipient if blessed($recipient);
+  return $self->APP->node_by_id($recipient) if defined $recipient && $recipient =~ /^\d+$/;
+
+  my $name = $recipient // '';
+  my $spaced = $name =~ s/_/ /gr;
+  foreach my $type (qw(user usergroup)) {
+    my $node = $self->APP->node_by_name($name, $type) || $self->APP->node_by_name($spaced, $type);
+    return $node if $node;
+  }
+  return;
+}
+
+# An id can be anything's
+sub _takes_messages
+{
+  my ($node) = @_;
+  return $node && ($node->isa('Everything::Node::user') || $node->isa('Everything::Node::usergroup')) ? 1 : 0;
+}
+
+# Whether a message for people who are here now (/msg?) reaches them: they are, or they want those anyway
+sub takes_online_only
+{
+  my ($self) = @_;
+  return $self->is_online || $self->VARS->{getofflinemsgs} ? 1 : 0;
+}
+
 sub deliver_message
 {
   my ($self, $messagedata) = @_;
@@ -1494,8 +1573,8 @@ sub sanctify
   $self->APP->securityLog(SECLOG_SANCTIFY, $giver->NODEDATA,
     $giver->title . ' sanctified ' . $member->title . " with $gp GP$where", $member->NODEDATA);
 
-  if (my $eddie = $self->DB->getNode('Cool Man Eddie', 'user')) {
-    $self->APP->sendPrivateMessage($eddie, $member->node_id, q{Whoa! You've been [Sanctify|sanctified]}
+  if (my $eddie = $self->APP->node_by_name('Cool Man Eddie', 'user')) {
+    $eddie->send_message($member, q{Whoa! You've been [Sanctify|sanctified]}
       . ($how{in_catbox} ? ' in the catbox' : '') . ($how{anonymous} ? '' : ' by [' . $giver->title . ']') . '!');
   }
   return { success => 1, amount => $gp, recipient => $member };

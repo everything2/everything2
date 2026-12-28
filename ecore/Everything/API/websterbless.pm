@@ -97,16 +97,14 @@ sub bless_users {
 sub _send_webster_message {
     my ($self, $webster, $recipient, $writeup_name) = @_;
 
-    my $params = {
-        from    => $webster,
-        to      => $recipient,
+    my $result = $self->APP->get_blessed_node($recipient)->deliver_message({
+        from    => $self->APP->get_blessed_node($webster),
         message => (length($writeup_name // '') ? "re [$writeup_name]: " : '')
             . 'Thank you! My servants have attended to any errors.',
-    };
-
-    my $result = $self->APP->send_message($params);
+    });
     if ($result->{errors}) {
-        return {success => 0, error => $result->{errortext} || 'Failed to send message'};
+        my $why = $result->{errortext};
+        return {success => 0, error => (ref $why ? join(' ', @$why) : $why) || 'Failed to send message'};
     }
     return {success => 1};
 }

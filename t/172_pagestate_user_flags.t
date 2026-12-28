@@ -22,7 +22,7 @@ my $normal = $DB->getNode('normaluser1', 'user');
 plan skip_all => 'normaluser1 not present' unless $normal;
 my $VARS = $APP->getVars($normal);
 
-my $user = Everything::PageState->_build_user($APP, $APP->get_blessed_node($normal), $VARS);
+my $user = Everything::PageState->_build_user($APP->get_blessed_node($normal), $VARS);
 ok($user, '_build_user returned a user hash');
 
 # The flags are JSON-boolean scalar refs (\0 / \1); deref to compare.

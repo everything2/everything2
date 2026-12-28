@@ -8,15 +8,9 @@ use warnings;
 #############################################################################
 # 159_sendprivatemessage_usergroup.t
 #
-# Covers the sendPrivateMessage htmlcode -> Everything::Application migration
-# (#4349). The ~796-line htmlcode::sendPrivateMessage was deleted; its last two
-# callers (Delegation::maintenance debate-reply + new-discussion announce) now
-# call $APP->sendPrivateMessage. The one functionality gap the audit found was
-# usergroup membership: htmlcode gated group sends on the *acting user* (always a
-# member), while Application::sendUsergroupMessage gates on the *author*. The
-# announce author is the Virgil bot, which is NOT a member of the gods/e2gods
-# group it notifies -- so a naive repoint would have silently dropped that
-# message. The new sendUsergroupMessage bypass_membership option closes the gap.
+# Covers messages from a site account to a usergroup (#4349). Sending to a group
+# needs its author to be a member, and Virgil, who announces new discussions, isn't
+# one: send_message's bypass_membership is for that.
 #
 # This pins:
 #   1. membership is STILL enforced for an ordinary non-member author (no flag)
@@ -63,7 +57,7 @@ ok(!$APP->get_blessed_node($author)->has_role($ug), 'system author is NOT a memb
 #    and delivers nothing.
 #############################################################################
 {
-    my $r = $APP->sendPrivateMessage($author, $ug_id, 'no-bypass attempt');
+    my $r = $APP->get_blessed_node($author)->send_message($ug_id, 'no-bypass attempt');
     is($r->{success}, 0, 'non-member author cannot message the group without bypass_membership');
     like($r->{errors}[0], qr/not a member/i, 'rejection explains non-membership');
     my $cnt = $DB->sqlSelect('COUNT(*)', 'message',
@@ -76,7 +70,7 @@ ok(!$APP->get_blessed_node($author)->has_role($ug), 'system author is NOT a memb
 #    Virgil-announces-to-a-group-it-isn't-in path the migration must preserve).
 #############################################################################
 {
-    my $r = $APP->sendPrivateMessage($author, $ug_id, 'system announce', { bypass_membership => 1 });
+    my $r = $APP->get_blessed_node($author)->send_message($ug_id, 'system announce', bypass_membership => 1);
     is($r->{success}, 1, 'bypass_membership lets a non-member system author message the group')
         or diag($r->{error});
     is(scalar(@{ $r->{sent_to} }), 2, 'reported delivery to both members');
@@ -92,7 +86,7 @@ ok(!$APP->get_blessed_node($author)->has_role($ug), 'system author is NOT a memb
 #    recipient passed as a bare node_id, no group, no flag.
 #############################################################################
 {
-    my $r = $APP->sendPrivateMessage($author, $m1->{node_id}, 'direct notice');
+    my $r = $APP->get_blessed_node($author)->send_message($m1->{node_id}, 'direct notice');
     is($r->{success}, 1, 'single-user send by node_id works');
     my $cnt = $DB->sqlSelect('COUNT(*)', 'message',
         "author_user=$author->{user_id} AND for_user=$m1->{user_id}"

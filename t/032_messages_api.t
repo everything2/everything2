@@ -13,6 +13,7 @@ use lib "$FindBin::Bin/lib";
 
 use Test::More;
 use Everything;
+use Everything::Messages;
 use Everything::Application;
 use Everything::API::messages;
 use TestSeed;
@@ -1009,7 +1010,7 @@ subtest 'Archive does not bump message.tstamp (#4005 / #4111)' => sub {
     ok( $id, 'seeded test message with explicit tstamp' );
 
     # Archive via the production code path (same UPDATE the React API hits).
-    $APP->message_archive_set( { message_id => $id }, 1 );
+    Everything::Messages->set_archived( $id, 1 );
 
     my $row = $DB->sqlSelectHashref( 'tstamp, archive', 'message',
         "message_id=$id" );

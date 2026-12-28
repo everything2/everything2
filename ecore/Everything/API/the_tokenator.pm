@@ -26,7 +26,7 @@ sub give_tokens {
     return [$self->HTTP_OK, {success => 0, error => 'No users to tokenate'}]
         unless (ref $users eq 'ARRAY' && @$users);
 
-    my $cme = $self->DB->getNode('Cool Man Eddie', 'user');
+    my $cme = $self->APP->node_by_name('Cool Man Eddie', 'user');
 
     my @results;
     foreach my $username (@$users) {
@@ -39,10 +39,10 @@ sub give_tokens {
             next;
         }
 
-        # Notify via Cool Man Eddie. Route through sendPrivateMessage so
+        # Notify via Cool Man Eddie. Through send_message, so
         # message_forward_to / messageignore apply uniformly (#4142).
         if ($cme) {
-            $self->APP->sendPrivateMessage($cme, $target,
+            $cme->send_message($target->{node_id},
                 'Whoa! Somebody has given you a [token]! Use it to [E2 Gift Shop|reset the chatterbox topic].');
         }
 

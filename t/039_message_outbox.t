@@ -14,6 +14,7 @@ use lib "$FindBin::Bin/lib";
 
 use Test::More;
 use Everything;
+use Everything::Messages;
 use Everything::Application;
 use TestSeed;
 
@@ -50,12 +51,7 @@ subtest 'Private message creates inbox and outbox entries' => sub {
     plan tests => 7;
 
     # Send a private message
-    my $result = $APP->sendPrivateMessage(
-        $sender,
-        [$recipient->{title}],
-        'Test message for outbox',
-        {}
-    );
+    my $result = $APP->get_blessed_node($sender)->send_message($recipient->{title}, 'Test message for outbox');
 
     ok($result->{success}, 'Message sent successfully');
     is(scalar(@{$result->{sent_to}}), 1, 'Message sent to one recipient');
@@ -91,12 +87,7 @@ subtest 'Multiple recipients create multiple outbox entries' => sub {
     $DB->sqlDelete('message_outbox', "author_user=$sender->{user_id}");
 
     # Send to multiple recipients
-    my $result = $APP->sendPrivateMessage(
-        $sender,
-        [$recipient->{title}, $recipient2->{title}],
-        'Multi-recipient test',
-        {}
-    );
+    my $result = $APP->get_blessed_node($sender)->send_message([$recipient->{title}, $recipient2->{title}], 'Multi-recipient test');
 
     ok($result->{success}, 'Multi-recipient message sent successfully');
     is(scalar(@{$result->{sent_to}}), 2, 'Message sent to two recipients');
@@ -133,12 +124,7 @@ subtest 'Online-only messages create outbox with OnO prefix' => sub {
     Everything::setVars($recipient, $recip_vars);
 
     # Send online-only message
-    my $result = $APP->sendPrivateMessage(
-        $sender,
-        [$recipient->{title}],
-        'Online-only test',
-        { online_only => 1 }
-    );
+    my $result = $APP->get_blessed_node($sender)->send_message($recipient->{title}, 'Online-only test', online_only => 1);
 
     ok($result->{success}, 'Online-only message sent successfully');
     is(scalar(@{$result->{sent_to}}), 1, 'Message sent to recipient');
@@ -215,19 +201,19 @@ subtest 'Sent filters by recipient and usergroup across every Sent text form' =>
     # Archiving updates a Sent row's tstamp; the filter must not depend on it.
     $DB->{dbh}->do("UPDATE message_outbox SET tstamp = tstamp + INTERVAL 1 HOUR WHERE message_id=$id{archived}");
 
-    # sendPrivateMessage stores the plain text; only the recipient's copy says who it was for.
-    $APP->sendPrivateMessage($sender, $recipient, "plain to recipient $$");
+    # send_message stores the plain text; only the recipient's copy says who it was for.
+    $APP->get_blessed_node($sender)->send_message($APP->get_blessed_node($recipient), "plain to recipient $$");
     $id{plain_user} = $DB->sqlSelect('MAX(message_id)', 'message_outbox', "author_user=$me");
-    $APP->sendPrivateMessage($sender, $other, "plain to other $$");
+    $APP->get_blessed_node($sender)->send_message($APP->get_blessed_node($other), "plain to other $$");
     $id{plain_other} = $DB->sqlSelect('MAX(message_id)', 'message_outbox', "author_user=$me");
 
     my $ids = sub {
         my ($archive, $to, $ug) = @_;
-        my $rows = $APP->get_sent_messages($sender, 50, 0, $archive, $to, $ug);
+        my $rows = Everything::Messages->new(user => $APP->get_blessed_node($sender))->sent(limit => 50, archive => $archive, to => $to, usergroup => $ug);
         my %rev = reverse %id;
         return [ sort map { $rev{ $_->{message_id} } // "unexpected:$_->{message_id}" } @$rows ];
     };
-    my $count = sub { my ($archive, $to, $ug) = @_; return $APP->get_message_count($sender, 'outbox', $archive, $ug, undef, $to) };
+    my $count = sub { my ($archive, $to, $ug) = @_; return Everything::Messages->new(user => $APP->get_blessed_node($sender))->count('outbox', archive => $archive, usergroup => $ug, to => $to) };
 
     is_deeply($ids->(0, $recipient->{user_id}), [sort qw(api_user cannon legacy_user plain_user)], 'to the recipient: API, spam cannon, pre-2026 and plain forms');
     is($count->(0, $recipient->{user_id}), 4, '... and the count agrees');
@@ -236,7 +222,7 @@ subtest 'Sent filters by recipient and usergroup across every Sent text form' =>
     is_deeply($ids->(0, undef, $edev->{node_id}), [sort qw(api_group legacy_group)], 'to the edev group: API and pre-2026 forms');
     is($count->(0, undef, $edev->{node_id}), 2, '... and the count agrees');
     is_deeply($ids->(1, $recipient->{user_id}), ['archived'], 'archived Sent rows filter too, whatever their timestamp');
-    is(scalar @{ $APP->get_sent_messages($sender, 50, 0, 0) }, 9, 'unfiltered Sent still lists every active row (7 inserted + 2 plain)');
+    is(scalar @{ Everything::Messages->new(user => $APP->get_blessed_node($sender))->sent(limit => 50) }, 9, 'unfiltered Sent still lists every active row (7 inserted + 2 plain)');
 
     $DB->sqlDelete('message', "author_user=$me");
 };

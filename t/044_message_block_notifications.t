@@ -51,11 +51,7 @@ subtest 'Direct message blocking returns error notification' => sub {
   $DB->sqlDelete('messageignore', "messageignore_id=$blocker->{user_id} AND ignore_node=$sender->{user_id}");
 
   # Test normal delivery (not blocked)
-  my $result = $APP->sendPrivateMessage(
-    $sender,
-    [$blocker->{title}],
-    'Test message before block'
-  );
+  my $result = $APP->get_blessed_node($sender)->send_message($blocker->{title}, 'Test message before block');
 
   ok($result->{success}, 'Message delivered when not blocked');
   is(scalar(@{$result->{sent_to} || []}), 1, 'Message sent to one recipient');
@@ -68,11 +64,7 @@ subtest 'Direct message blocking returns error notification' => sub {
   });
 
   # Test blocked delivery - should return error
-  $result = $APP->sendPrivateMessage(
-    $sender,
-    [$blocker->{title}],
-    'Test message after block'
-  );
+  $result = $APP->get_blessed_node($sender)->send_message($blocker->{title}, 'Test message after block');
 
   ok(!$result->{success}, 'Message NOT sent when blocked');
   is(scalar(@{$result->{sent_to} || []}), 0, 'No recipients for blocked message');
@@ -106,11 +98,7 @@ subtest 'Usergroup message with individual blocker returns notification' => sub 
   $DB->insertIntoNodegroup($ug_node, $root, $eddie);
 
   # Test normal delivery (no blocks)
-  my $result = $APP->sendPrivateMessage(
-    $sender,
-    [$ug_title],
-    'Test usergroup message before block'
-  );
+  my $result = $APP->get_blessed_node($sender)->send_message($ug_title, 'Test usergroup message before block');
 
   ok($result->{success}, 'Usergroup message sent when not blocked');
   is(scalar(@{$result->{sent_to} || []}), 3, 'Message sent to all three members');
@@ -125,11 +113,7 @@ subtest 'Usergroup message with individual blocker returns notification' => sub 
   $DB->sqlDelete('message', "for_usergroup=$ug_node->{node_id}");
 
   # Test delivery with one member blocking
-  $result = $APP->sendPrivateMessage(
-    $sender,
-    [$ug_title],
-    'Test usergroup message after block'
-  );
+  $result = $APP->get_blessed_node($sender)->send_message($ug_title, 'Test usergroup message after block');
 
   ok($result->{success}, 'Usergroup message still sent to unblocked members');
   is(scalar(@{$result->{sent_to} || []}), 2, 'Message sent to two unblocked members');
@@ -228,11 +212,7 @@ subtest 'Multiple blockers in usergroup return multiple errors' => sub {
   });
 
   # Test delivery with two members blocking
-  my $result = $APP->sendPrivateMessage(
-    $sender,
-    [$ug_title],
-    'Test message with multiple blocks'
-  );
+  my $result = $APP->get_blessed_node($sender)->send_message($ug_title, 'Test message with multiple blocks');
 
   ok($result->{success}, 'Usergroup message still sent to sender');
   is(scalar(@{$result->{sent_to} || []}), 1, 'Message only sent to sender (not blocked members)');
@@ -294,11 +274,7 @@ subtest 'Usergroup block does not trigger individual block notification' => sub 
   });
 
   # Test delivery
-  my $result = $APP->sendPrivateMessage(
-    $sender,
-    [$ug_title],
-    'Test usergroup block vs individual block'
-  );
+  my $result = $APP->get_blessed_node($sender)->send_message($ug_title, 'Test usergroup block vs individual block');
 
   ok($result->{success}, 'Usergroup message sent');
   is(scalar(@{$result->{sent_to} || []}), 2, 'Message sent to sender and eddie (not blocker)');

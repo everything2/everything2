@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Chat;
 
 use Everything::Globals;
+use Everything::Messages;
 use Everything::SecurityLog qw(:events);
 use HTML::Entities ();
 
@@ -241,7 +242,7 @@ method _msg
 
   return unless $message_text && $message_text =~ /\S/;
 
-  my $result = $self->APP->sendPrivateMessage($user->NODEDATA, \@recipients, $message_text, { online_only => $is_ono });
+  my $result = $user->send_message(\@recipients, $message_text, online_only => $is_ono);
   my @errors = @{ $result->{errors} || [] };
   # To a usergroup they're in, it comes to them too, so the page looks for it
   my $sent = $result->{sent_to} && @{ $result->{sent_to} } ? 1 : 0;
@@ -270,7 +271,7 @@ method _invite
     my $room = $self->DB->getNodeById($user->in_room);
     $message = 'come join me in [' . ($room ? $room->{title} : 'my room') . ']';
   }
-  return $self->APP->sendPrivateMessage($user->NODEDATA, $name, $message, {});
+  return $user->send_message($name, $message);
 }
 
 # The chatterbox switches to its "chatter off" notice, and back, without a reload
@@ -323,11 +324,11 @@ method _help
   # Another name for a topic
   return $self->_help($1) if $text =~ /^\/help\s+(.+)$/i;
 
-  my $virgil = $self->DB->getNode('Virgil', 'user');
+  my $virgil = $self->APP->node_by_name('Virgil', 'user');
   return { success => 0, error => 'Help system unavailable (Virgil not found)' } unless $virgil;
 
   # They're stored with entities (&lt; and so on), and shown as text
-  my $result = $self->APP->sendPrivateMessage($virgil, $user->NODEDATA, HTML::Entities::decode_entities($text));
+  my $result = $virgil->send_message($user, HTML::Entities::decode_entities($text));
   return { success => 0, error => "Could not send help message: $result->{error}" } unless $result->{success};
   return { success => 1, poll_messages => 1 };
 }
@@ -402,8 +403,8 @@ method _fireball
   $member->add_sanctity(1);
   $member->add_gp(5);
 
-  my $from = $self->DB->getNode('fireball', 'user') || $self->DB->getNode('Cool Man Eddie', 'user');
-  $self->APP->sendPrivateMessage($from, $member->node_id,
+  my $from = $self->APP->node_by_name('fireball', 'user') || $self->APP->node_by_name('Cool Man Eddie', 'user');
+  $from->send_message($member,
     'WHOOSH! You feel yourself engulfed in flames! It burns! It burns! Or does it? After a moment, '
     . 'you feel a pleasant sensation. Like a warm embrace. And you realize that this is not fire '
     . 'after all, but [5 GP|love]. The kind of love that could only have come from user [' . $user->title . '].')
@@ -707,7 +708,7 @@ sub recent
   foreach my $row (@$rows)
   {
     next if $ignored{$row->{author_user}};
-    my $message = $class->APP->message_json_structure($row);
+    my $message = Everything::Messages->json($row);
     if ($halloween) {
       my $author_id = int($row->{author_user} || 0);
       if (!defined $costume{$author_id}) {
