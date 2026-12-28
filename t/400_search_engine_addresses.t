@@ -179,4 +179,25 @@ subtest 'descriptions and the share image' => sub {
     ok( -s "/var/everything/www/static/$_", "$_ exists" ) for qw(share-image.png icon-192.png apple-touch-icon.png);
 };
 
+subtest 'e2nodes with no writeups' => sub {
+    is( head_of("/node/$e2node")->{robots}, 'index,follow', 'an e2node with a writeup can be listed' );
+    my $title = "Nobody has written this $stamp";
+    my $empty = $DB->insertNode( $title, 'e2node', $root, {}, 1 );
+    push @nodes, $empty;
+    ( my $path = "/title/$title" ) =~ s/ /+/g;
+    is( head_of($path)->{robots}, 'noindex,follow', 'an empty one is not, though its links are followed' );
+    is( decode_json( get("/api/pagestate?node_id=$empty")->content )->{meta}{robots}, 'noindex,follow', '  /api/pagestate agrees' );
+
+    my $first = $DB->insertNode( "$title (thing)", 'writeup', $writer,
+        { doctext => '<p>Now somebody has.</p>', parent_e2node => $empty, wrtype_writeuptype => $thing->{node_id}, publishtime => '2020-02-03 04:05:06' }, 1 );
+    unshift @nodes, $first;
+    $DB->insertIntoNodegroup( $DB->getNodeById( $empty, 'force' ), $root, $first );
+    is( head_of($path)->{robots}, 'index,follow', 'and its first writeup lists it again' );
+
+    # Below the reputation guests see: the page says a writeup is hidden, so it isn't an empty e2node
+    $DB->sqlUpdate( 'node', { reputation => -50 }, "node_id=$first" );
+    $DB->getCache->incrementGlobalVersion( $DB->getNodeById($first) );
+    is( head_of($path)->{robots}, 'index,follow', '  even if guests are not shown that writeup' );
+};
+
 done_testing();

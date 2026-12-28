@@ -357,7 +357,7 @@ The **URL-pattern resolution lives in React's client router**, not here. React p
   * `title` — the raw (entity-decoded) document title, e.g. `tea by dannye - Everything2` for a writeup or `Cool Archive - Everything2`; the consumer encodes. The heading on the page is the node's own title.
   * `canonical` — absolute canonical URL, the same address the sitemap and our links use (`Everything::Application::canonical_path`); the site root for the front pages.
   * `description` — meta description.
-  * `robots` — `index,follow`, or `noindex,follow` for the search results page, Permission Denied and profiles of members who haven't written anything.
+  * `robots` — `index,follow`, or `noindex,follow` for the search results page, Permission Denied, e2nodes with no writeups and profiles of members who haven't written anything.
   * `og` — `{ type (`article`|`website`), url, title, description, site_name, image: { url, width, height, alt }, published_time? }`. Dates are ISO 8601, in UTC.
   * `twitter` — `{ card, title, description, image }`.
   * `jsonLd` — the schema.org structured-data object (`@context` + `@graph`: WebSite + WebPage, plus Article/BreadcrumbList for writeups/e2nodes and CollectionPage for categories). The consumer serializes it into a `<script type="application/ld+json">`.
