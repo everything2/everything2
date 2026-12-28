@@ -81,6 +81,23 @@ my $fetch = sub {
 my $this_year = (gmtime)[5] + 1900;
 my $this_month = (gmtime)[4] + 1;
 
+# A finished year with writeups and C!s of this test's own: no other test has any then, so nothing
+# is added between counting them here and in the API.
+my $finished_year = 2005;
+my @writeups = map {
+    my ($day, $author) = @$_;
+    my $id = $DB->insertNode("trajectory $day $$ " . time, 'writeup', $author, { publishtime => "$finished_year-$day 12:00:00" }, 1);
+    $DB->sqlUpdate('node', { createtime => "$finished_year-$day 11:00:00" }, "node_id=$id");
+    $id;
+} [ '02-01', $normal_user ], [ '02-28', $normal_user ], [ '02-14', $DB->getNode('root', 'user') ], [ '12-31', $normal_user ];
+$DB->sqlInsert('coolwriteups', { coolwriteups_id => $_, cooledby_user => 2000000085, tstamp => "$finished_year-12-31 23:59:59" }) for @writeups[0, 1];
+END {
+    if ($DB && @writeups) {
+        $DB->sqlDelete('coolwriteups', 'coolwriteups_id IN (' . join(',', @writeups) . ')');
+        for my $id (@writeups) { my $node = $DB->getNodeById($id, 'force') or next; $DB->nukeNode($node, -1, 1) }
+    }
+}
+
 subtest 'get_data: a long report is gathered once, then remembered' => sub {
     # C!s in a month no other test touches; ids no real row uses
     my $cleanup = sub { $DB->sqlDelete('coolwriteups', 'coolwriteups_id IN (2000000851, 2000000852)') };
@@ -214,7 +231,7 @@ subtest 'get_data: data structure validation' => sub {
 
 subtest 'get_data: a finished year matches month-by-month counts' => sub {
     my $type = $DB->getType('writeup')->{node_id};
-    my $y = $this_year - 1;
+    my $y = $finished_year;
     my %month = map { $_->{month} => $_ } grep { $_->{year} == $y } @{ $fetch->($y)->{data} };
     for my $m (1 .. 12) {
         my $from = sprintf('%d-%02d-01', $y, $m);
@@ -229,6 +246,8 @@ subtest 'get_data: a finished year matches month-by-month counts' => sub {
             "$y-$m"
         );
     }
+    is_deeply([ @{ $month{2} }{qw(writeup_count user_count cool_count)} ], [ 3, 2, 0 ], 'three writeups in February, by two members');
+    is_deeply([ @{ $month{12} }{qw(writeup_count user_count cool_count)} ], [ 1, 1, 2 ], 'one in December, and two C!s');
 };
 
 subtest 'get_data: unusual years' => sub {

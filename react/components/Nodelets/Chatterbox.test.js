@@ -255,6 +255,23 @@ describe('Chatterbox', () => {
       global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: 0, error: reason }) })
       type('hello')
       expect(await screen.findByText(reason)).toBeInTheDocument()
+      expect(screen.getByRole('textbox')).toHaveValue('hello')
+    })
+
+    it('keeps what was typed when it could not be sent, and clears it once it is', async () => {
+      quiet()
+      jest.spyOn(console, 'error').mockImplementation(() => {})
+      render(<Chatterbox showNodelet={true} nodeletIsOpen={true} />)
+      global.fetch.mockResolvedValueOnce({ ok: false, status: 502, statusText: 'Bad Gateway' })
+      type('/msg bob hi')
+      expect(await screen.findByText('Failed to send message')).toBeInTheDocument()
+      expect(screen.getByRole('textbox')).toHaveValue('/msg bob hi')
+      console.error.mockRestore()
+
+      global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: 1 }) })
+      type('/msg bob hi again')
+      expect(await screen.findByText('Message sent')).toBeInTheDocument()
+      expect(screen.getByRole('textbox')).toHaveValue('')
     })
   })
 

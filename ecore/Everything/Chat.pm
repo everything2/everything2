@@ -22,7 +22,8 @@ C<run> takes whatever a member typed: something to say, or one of the commands b
 C<{ success =E<gt> 1 }>, sometimes with C<warning>, C<info>, C<poll_messages> (they have a new private message)
 or C<public_chatter_off>, or C<{ success =E<gt> 0, error =E<gt> 'why' }>.
 
-A command is a method whose name starts with an underscore. It returns such an answer, or what C<say> returned.
+A command is a method whose name starts with an underscore. It returns such an answer, or what C<say> returned:
+when that's false, C<run> gives the member C<say>'s reason.
 
 The other half is a room's messages, as class methods: C<recent>, C<clear> and C<archive_old>.
 
@@ -30,6 +31,9 @@ The other half is a room's messages, as class methods: C<recent>, C<clear> and C
 
 field $user :param;
 field $vars :param(settings) //= $user->VARS;    # tests give their own
+field $not_said;    # why the last say() didn't go up, in words for the member
+
+my $SAID_AGAIN = q|You just said that, so it wasn't posted again.|;
 
 #
 # What somebody typed
@@ -139,12 +143,8 @@ method run
 
   return $result if ref($result) eq 'HASH' && exists $result->{success};
 
-  # Anything that posts to the room is refused while public chatter is off (#4868); say so
-  # rather than "not posted".
   return { success => 1 } if $result;
-  return { success => 0, error => q|Public chatter is off, so your message wasn't posted. Type /chatteron to turn it back on.| }
-    if $vars->{publicchatteroff};
-  return { success => 0, error => 'Message not posted' };
+  return { success => 0, error => $not_said // 'Message not posted' };
 }
 
 # Say $message in the room they're in. True if it went up: it doesn't if they've turned public chatter off, may
@@ -152,8 +152,12 @@ method run
 method say
 {
   my ($message) = @_;
+  undef $not_said;
   return unless defined $message && $user->node_id;
-  return if $vars->{publicchatteroff};
+  if ($vars->{publicchatteroff}) {
+    $not_said = q|Public chatter is off, so your message wasn't posted. Type /chatteron to turn it back on.|;
+    return;
+  }
 
   $message = substr($message, 0, 512);
 
@@ -163,7 +167,10 @@ method say
   my $trimmed = $message;
   $trimmed =~ s/^\s+//;
   $trimmed =~ s/\s+$//;
-  return if $last eq $trimmed;
+  if (($last // '') eq $trimmed) {
+    $not_said = $SAID_AGAIN;
+    return;
+  }
 
   return if $user->is_suspended('chat');
   return if defined($vars->{infected}) && $vars->{infected} == 1;
@@ -207,6 +214,31 @@ method _member
   return $self->APP->node_by_name($name, 'user');
 }
 
+# How to use the commands that need something after them
+my %USAGE = (
+  msg      => '/msg <user> <text>',
+  invite   => '/invite <user>',
+  ignore   => '/ignore <user>',
+  unignore => '/unignore <user>',
+  macro    => '/macro <name>',
+  roll     => '/roll 3d6 (or 3d6+1, or 4d6keep3)',
+  fireball => '/fireball <user>',
+  sanctify => '/sanctify <user>',
+  borg     => '/borg <user>',
+  fakeborg => '/fakeborg <name>',
+  drag     => '/drag <user>',
+  topic    => '/topic <text>',
+  sayas    => '/sayas <user> <text>',
+);
+$USAGE{tell}  = $USAGE{msg};
+$USAGE{rolls} = $USAGE{roll};
+
+method _usage
+{
+  my ($usage) = @_;
+  return { success => 0, error => "Nothing was posted. Usage: $usage" };
+}
+
 #
 # Commands anybody can use, wherever they're allowed to chat
 #
@@ -237,10 +269,10 @@ method _msg
     $recipients[0] =~ s/\?$//;
   }
   else {
-    return;
+    return $self->_usage($USAGE{msg});
   }
 
-  return unless $message_text && $message_text =~ /\S/;
+  return $self->_usage($USAGE{msg}) unless $message_text =~ /\S/;
 
   my $result = $user->send_message(\@recipients, $message_text, online_only => $is_ono);
   my @errors = @{ $result->{errors} || [] };
@@ -343,7 +375,9 @@ method _roll
 {
   my ($dice) = @_;
   my $result = $self->_roll_dice($dice);
-  return $self->say($result->{message} || '/rolls poorly, format: 3d6[+1]');
+  my $posted = $self->say($result->{message} || '/rolls poorly, format: 3d6[+1]');
+  return $posted if $posted || ($not_said // '') ne $SAID_AGAIN;
+  return { success => 0, error => q|That came up the same as last time, so it wasn't posted again.| };
 }
 
 # { success, message } for dice notation: XdY[+/-Z][keepN], such as 3d6, 2d20+5, 4d6keep3, 1d100-10
@@ -447,13 +481,15 @@ method _egg
   my $settings = $self->DB->getNode('egg commands', 'setting');
   my $eggs = $settings ? $self->APP->getVars($settings) : undef;
 
-  # With nobody named it can't be an egg
-  my ($word, $name) = $message =~ /^\/(\S+)\s+(.+?)\s*$/ or return $self->_unknown($message);
+  my ($word, $name) = $message =~ /^\/(\S+)(?:\s+(.+?))?\s*$/ or return $self->_unknown($message);
 
   # A plural will do
   my $action;
   $action = $eggs->{$word} || $eggs->{ substr($word, 0, -1) } if $eggs;
   return $self->_unknown($message) unless $action;
+
+  # An egg needs somebody to throw it at
+  return $vars->{noTypoCheck} ? $self->say($message) : $self->_usage("/$word <user>") unless defined $name;
 
   # From here it is a known egg, so say why it can't be thrown (#4058)
   return { success => 0, error => "You're out of easter eggs. Visit the Gift Shop for more." }
@@ -476,18 +512,20 @@ method _egg
   return $posted;
 }
 
-# Command words the chatterbox shows in the room as typed (the old opcode's list): with no text after them they
-# don't reach their methods, and still post.
-my %ROOM_COMMAND_WORDS = map { $_ => 1 }
-  qw(small aside whisper whispers death monologue sing sings me me's roll rolls fireball sanctify);
+# Command words the chatterbox shows in the room as typed: with no text after them they still post
+my %ROOM_COMMAND_WORDS = map { $_ => 1 } qw(small aside whisper whispers death monologue sing sings me me's);
 
-# A "/word" that isn't a command. A typo never reaches the room; members who set noTypoCheck get it posted as typed.
+# A "/word" that isn't a command, or is one with nothing after it. Neither reaches the room; members who set
+# noTypoCheck get it posted as typed.
 method _unknown
 {
   my ($message) = @_;
   my ($word) = $message =~ m{^/(\S*)};
   $word //= '';
   return $self->say($message) if $vars->{noTypoCheck} || $ROOM_COMMAND_WORDS{lc $word};
+
+  my $command = lc($word) =~ s/\?$//r;
+  return $self->_usage($USAGE{$command}) if $USAGE{$command};
   return { success => 0, error => qq|"/$word" isn't a chat command, so nothing was posted. Type /help for the list.| };
 }
 
