@@ -6,9 +6,11 @@
   transition: grid-template-rows .5s linear;
 }
 
+/* Out of sight is out of reach of the Tab key too, once it has closed */
 .nodeletsection > .sectioncontent.toggledoff {
   grid-template-rows: 0fr;
-  transition-duration: .25s
+  visibility: hidden;
+  transition: grid-template-rows .25s linear, visibility 0s .25s;
 }
 
 .nodeletsection__inner {

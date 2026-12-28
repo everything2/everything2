@@ -183,6 +183,21 @@ describe('WriteupDisplay Component', () => {
       expect(screen.getByText('cooler2')).toBeInTheDocument()
     })
 
+    it('lists who gave the C!s from the keyboard', () => {
+      const { container } = render(
+        <WriteupDisplay writeup={{ ...mockWriteup, cools: [{ node_id: 111, title: 'cooler1' }] }} user={mockUser} />
+      )
+      const count = container.querySelector('#cools123')
+      expect(count.tabIndex).toBe(0)
+
+      fireEvent.keyDown(count, { key: 'Enter' })
+      const name = screen.getByText('cooler1')    // the browser test checks that it has the focus
+
+      fireEvent.keyDown(name, { key: 'Escape' })
+      expect(screen.queryByText('cooler1')).not.toBeInTheDocument()
+      expect(count).toHaveFocus()
+    })
+
     it('handles missing optional fields', () => {
       const minimalWriteup = {
         node_id: 123,

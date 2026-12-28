@@ -13,6 +13,7 @@ import { formatDateTime, formatShortDate } from '../../utils/dateFormat';
 import setEditorContent, { loadEditorContent } from '../Editor/setEditorContent';
 import { urlParams } from '../../utils/urlParams';
 import { usePageData } from '../../hooks/usePageData';
+import { pressable } from '../../utils/pressable';
 
 // Inline styles for spinner animation (mode toggle styles now in E2Editor.css)
 const editorStyles = `
@@ -159,7 +160,7 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
             versions.map((version) => (
               <div
                 key={version.autosave_id}
-                onClick={() => loadVersionPreview(version)}
+                {...pressable(() => loadVersionPreview(version))}
                 className={`editor-beta-version-item${selectedVersion?.autosave_id === version.autosave_id ? ' editor-beta-version-item--selected' : ''}`}
               >
                 <div className="editor-beta-version-date">
@@ -868,7 +869,7 @@ export const DraftEditor = ({ data, user = {} }) => {
                       className={`editor-beta-draft-card${selectedDraft?.node_id === draft.node_id ? ' editor-beta-draft-card--selected' : ''}`}
                     >
                       <div
-                        onClick={() => loadDraft(draft)}
+                        {...pressable(() => loadDraft(draft))}
                         className="editor-beta-draft-card-body"
                       >
                         <div className="editor-beta-draft-title">
@@ -915,7 +916,7 @@ export const DraftEditor = ({ data, user = {} }) => {
                       className={`editor-beta-draft-card${selectedDraft?.node_id === draft.node_id ? ' editor-beta-draft-card--selected' : ''}`}
                     >
                       <div
-                        onClick={() => loadDraft(draft)}
+                        {...pressable(() => loadDraft(draft))}
                         className="editor-beta-draft-card-body"
                       >
                         <div className="editor-beta-draft-title">
@@ -987,7 +988,7 @@ export const DraftEditor = ({ data, user = {} }) => {
           {/* Stylized slider toggle - Rich/HTML */}
           <div
             className="e2-mode-toggle"
-            onClick={toggleEditMode}
+            {...pressable(toggleEditMode)}
             title={editMode === 'rich' ? 'Switch to raw HTML editing' : 'Switch to rich text editing'}
           >
             <div

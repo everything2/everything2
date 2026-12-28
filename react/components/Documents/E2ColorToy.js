@@ -1,4 +1,5 @@
 import React, { Component } from 'react';
+import { pressable } from '../../utils/pressable';
 
 // Named HTML colors lookup table
 const NAMED_COLORS = {
@@ -662,7 +663,7 @@ class E2ColorToy extends Component {
                     key={name}
                     className="colortoy__fake-color-swatch"
                     style={{ backgroundColor: colorHex, color: colorObj.getContrastColor() }}
-                    onClick={() => this.selectFakeColor(name)}
+                    {...pressable(() => this.selectFakeColor(name))}
                     title={`${name} (${colorHex})`}
                   >
                     {name}
@@ -737,7 +738,7 @@ class E2ColorToy extends Component {
                   key={idx}
                   className="colortoy__gradient-swatch"
                   style={{ backgroundColor: color, color: colorObj.getContrastColor() }}
-                  onClick={() => this.selectGradientColor(color)}
+                  {...pressable(() => this.selectGradientColor(color))}
                   title={`Click to select ${color}`}
                 >
                   {gradColors.length <= 16 ? idx + 1 : ''}

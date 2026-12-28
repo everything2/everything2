@@ -3,6 +3,7 @@ import Modal from './Modal'
 import ConfirmActionModal from './ConfirmActionModal'
 import { FaTimes, FaGripVertical, FaPlus, FaSearch, FaSave } from 'react-icons/fa'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
+import { pressable } from '../utils/pressable'
 
 /**
  * GroupEditorBase - Shared modal infrastructure for group editors
@@ -263,7 +264,7 @@ export const GroupEditorModal = ({
                 <div
                   key={result.node_id}
                   className="group-editor__result"
-                  onClick={() => handleAdd(result)}
+                  {...pressable(() => handleAdd(result))}
                 >
                   {renderSearchResult(result)}
                 </div>

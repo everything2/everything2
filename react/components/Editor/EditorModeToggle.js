@@ -1,4 +1,5 @@
 import React from 'react'
+import { pressable } from '../../utils/pressable'
 
 /**
  * EditorModeToggle - Rich/HTML mode toggle component for E2 editors
@@ -15,7 +16,7 @@ const EditorModeToggle = ({ mode, onToggle, disabled = false }) => {
   return (
     <div
       className="e2-mode-toggle"
-      onClick={disabled ? undefined : onToggle}
+      {...pressable(disabled ? null : onToggle)}
       title={mode === 'rich' ? 'Switch to raw HTML editing' : 'Switch to rich text editing'}
       style={{ opacity: disabled ? 0.5 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}
     >

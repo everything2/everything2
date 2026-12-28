@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { FaCalendarAlt, FaClock, FaTimes } from 'react-icons/fa'
 import { useClickOutside } from '../hooks/useClickOutside'
+import { pressable } from '../utils/pressable'
 
 /**
  * DateTimePicker - Date and time picker component with calendar popup
@@ -247,7 +248,7 @@ const DateTimePicker = ({
               return (
                 <div
                   key={idx}
-                  onClick={() => handleDayClick(day)}
+                  {...pressable(day ? () => handleDayClick(day) : null)}
                   className={cellClasses}
                 >
                   {day}

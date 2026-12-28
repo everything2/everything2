@@ -266,4 +266,18 @@ describe('NodeletSection Component', () => {
       expect(title.tagName).toBe('STRONG');
     });
   });
+
+  describe('with the keyboard', () => {
+    it.each(['Enter', ' '])('the arrow opens and closes the section (%j)', (key) => {
+      const { getByRole } = render(
+        <NodeletSection nodelet="edn" section="cools" title="Editor Picks" display={false} toggleSection={mockToggleSection}>
+          <div>Content</div>
+        </NodeletSection>
+      );
+      const arrow = getByRole('button', { name: 'Editor Picks' });
+      expect(arrow).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.keyDown(arrow, { key });
+      expect(mockToggleSection).toHaveBeenCalledWith(expect.anything(), 'edn_cools');
+    });
+  });
 });

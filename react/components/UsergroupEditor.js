@@ -4,6 +4,7 @@ import Modal from './Modal'
 import ConfirmActionModal from './ConfirmActionModal'
 import { FaTimes, FaGripVertical, FaPlus, FaSearch, FaUser, FaUsers, FaSave, FaExchangeAlt } from 'react-icons/fa'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
+import { pressable } from '../utils/pressable'
 
 /**
  * UsergroupEditor - Modal for managing usergroup members
@@ -330,7 +331,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
                 <div
                   key={result.node_id}
                   className="usergroup-editor__search-result"
-                  onClick={() => handleAdd(result)}
+                  {...pressable(() => handleAdd(result))}
                 >
                   {result.type === 'user' ? (
                     <FaUser className="usergroup-editor__type-icon" />
@@ -473,7 +474,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
                   <div
                     key={member.node_id}
                     className="usergroup-editor__transfer-member-item"
-                    onClick={() => !isTransferring && handleTransferOwnership(member.node_id)}
+                    {...pressable(isTransferring ? null : () => handleTransferOwnership(member.node_id))}
                   >
                     <FaUser className="usergroup-editor__member-type-icon" />
                     <span className="usergroup-editor__transfer-member-name">{member.title}</span>

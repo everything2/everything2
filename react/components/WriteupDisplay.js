@@ -9,6 +9,7 @@ import { renderE2Content } from './Editor/E2HtmlSanitizer'
 import { formatShortDate, formatDateTime } from '../utils/dateFormat'
 import useWeblogGroups from '../hooks/useWeblogGroups'
 import { sendMessage } from '../utils/sendMessage'
+import { pressable } from '../utils/pressable'
 
 /**
  * CoolTooltip - Shows who C!ed a writeup on hover or click
@@ -22,6 +23,7 @@ const CoolTooltip = ({ cools, coolCount, nodeId }) => {
   const [tooltipPos, setTooltipPos] = useState(null)
   const tooltipRef = useRef(null)
   const triggerRef = useRef(null)
+  const openedByKey = useRef(false)
 
   // Tooltip is portaled into document.body so ancestor overflow:auto on the
   // writeup footer table can't clip it (#4139). Because the popup escapes
@@ -58,6 +60,13 @@ const CoolTooltip = ({ cools, coolCount, nodeId }) => {
     }
   }, [showTooltip, showAll, coolCount])
 
+  // The names are at the end of the page, a long way from here with the Tab key, so go to them
+  useEffect(() => {
+    if (!tooltipPos || !openedByKey.current) return
+    openedByKey.current = false
+    tooltipRef.current?.querySelector('a')?.focus({ preventScroll: true })
+  }, [tooltipPos, isClickLocked])
+
   // Close tooltip when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -84,9 +93,18 @@ const CoolTooltip = ({ cools, coolCount, nodeId }) => {
       setShowAll(false)
     } else {
       // Lock it open
+      openedByKey.current = e.type === 'keydown'
       setShowTooltip(true)
       setIsClickLocked(true)
     }
+  }
+
+  const handleTooltipKeyDown = (e) => {
+    if (e.key !== 'Escape') return
+    setShowTooltip(false)
+    setIsClickLocked(false)
+    setShowAll(false)
+    triggerRef.current?.focus()
   }
 
   const handleMouseEnter = () => {
@@ -117,7 +135,8 @@ const CoolTooltip = ({ cools, coolCount, nodeId }) => {
       ref={triggerRef}
       id={`cools${nodeId}`}
       className="writeup-cool-tooltip-trigger"
-      onClick={handleClick}
+      {...pressable(handleClick)}
+      aria-expanded={showTooltip}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
@@ -131,6 +150,7 @@ const CoolTooltip = ({ cools, coolCount, nodeId }) => {
         <span
           ref={tooltipRef}
           onClick={(e) => e.stopPropagation()}
+          onKeyDown={handleTooltipKeyDown}
           className={`writeup-cool-tooltip writeup-cool-tooltip--portaled${showAll ? ' writeup-cool-tooltip--expanded' : ''}`}
           style={tooltipPos ? { top: `${tooltipPos.top}px`, left: `${tooltipPos.left}px` } : { visibility: 'hidden' }}
         >
