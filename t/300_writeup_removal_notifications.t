@@ -158,7 +158,7 @@ subtest 'a writeup in a maintenance node costs its author no XP' => sub {
     my $maint = $DB->insertNode("RemovalTest maint $stamp", 'e2node', $author, {}, 1);
     push @e2nodes, $maint;
     local $Everything::CONF->{maintenance_nodes} = [$maint];
-    ok($APP->isMaintenanceNode($maint), 'a maintenance e2node');
+    ok($APP->node_by_id($maint)->is_maintenance, 'a maintenance e2node');
     my $wu = $make_writeup->($maint);
     my $before = $xp->();
     my $r = $remove->($editor->{node_id}, $wu, 'maintenance cleanup');

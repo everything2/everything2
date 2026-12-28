@@ -31,9 +31,9 @@ ok($DB, "Database connection established");
 ok($APP, "Application object created");
 
 #############################################################################
-# Test getNodeNotes functionality
+# Test editor_notes functionality
 #
-# These tests verify that the getNodeNotes method:
+# These tests verify that the editor_notes method:
 # 1. Returns empty array for nodes with no notes
 # 2. Returns correct notes for a simple document node
 # 3. Returns notes for writeups including parent e2node notes
@@ -118,8 +118,8 @@ my $doc_node = create_test_node($doc_title, "document", {
 ok($doc_node, "Created test document node");
 my $doc_id = $doc_node->{node_id};
 
-my $notes = $APP->getNodeNotes($doc_node);
-ok(ref($notes) eq 'ARRAY', "getNodeNotes returns array reference");
+my $notes = $APP->get_blessed_node($doc_node)->editor_notes;
+ok(ref($notes) eq 'ARRAY', "editor_notes returns array reference");
 is(scalar(@$notes), 0, "No notes for new document");
 
 #############################################################################
@@ -129,7 +129,7 @@ is(scalar(@$notes), 0, "No notes for new document");
 add_note_to_node($doc_id, "First test note");
 add_note_to_node($doc_id, "Second test note");
 
-$notes = $APP->getNodeNotes($doc_node);
+$notes = $APP->get_blessed_node($doc_node)->editor_notes;
 is(scalar(@$notes), 2, "Retrieved 2 notes for document");
 
 # Verify note structure
@@ -177,7 +177,7 @@ SKIP: {
     add_note_to_node($wu_id, "Note on writeup");
 
     # Get notes for writeup - should include both writeup note AND e2node note
-    $notes = $APP->getNodeNotes($writeup);
+    $notes = $APP->get_blessed_node($writeup)->editor_notes;
     ok(scalar(@$notes) >= 2, "Writeup query includes both writeup and e2node notes");
 
     my $has_e2node_note = 0;
@@ -208,7 +208,7 @@ SKIP: {
         add_note_to_node($wu2_id, "Note on second writeup");
 
         # Get notes for e2node - should include e2node note AND both writeup notes
-        $notes = $APP->getNodeNotes($e2node);
+        $notes = $APP->get_blessed_node($e2node)->editor_notes;
         ok(scalar(@$notes) >= 3, "E2node query includes e2node and all writeup notes");
 
         my $has_e2node = 0;
@@ -242,12 +242,12 @@ SKIP: {
 }
 
 #############################################################################
-# Test 5: Returns empty array for undefined node
+# Test 5: A node without notes
 #############################################################################
 
-my $empty_notes = $APP->getNodeNotes(undef);
-ok(ref($empty_notes) eq 'ARRAY', "Returns array reference for undefined node");
-is(scalar(@$empty_notes), 0, "Returns empty array for undefined node");
+my $bare = create_test_node("Test No Notes " . $test_id, "document");
+is_deeply($APP->get_blessed_node($bare)->editor_notes, [], "A node nobody has put a note on has none");
+cleanup_node($bare->{node_id});
 
 #############################################################################
 # Test 6: Note ordering
@@ -265,7 +265,7 @@ if ($ordered_doc) {
     add_note_to_node($ordered_id, "Second note", undef, $APP->convertEpochToDate($now - 20));
     add_note_to_node($ordered_id, "Third note", undef, $APP->convertEpochToDate($now - 10));
 
-    $notes = $APP->getNodeNotes($ordered_doc);
+    $notes = $APP->get_blessed_node($ordered_doc)->editor_notes;
     is(scalar(@$notes), 3, "Retrieved 3 ordered notes");
 
     # Verify ordering (should be chronological by timestamp)
@@ -279,7 +279,7 @@ if ($ordered_doc) {
 # Test 7: add_note creates notes correctly
 #
 # Note: add_note stores the raw notetext and sets noter_user.
-# The display layer (getNodeNotes) looks up noter_username for display.
+# The display layer (editor_notes) looks up noter_username for display.
 # User attribution is NOT added to notetext - that's handled by the UI.
 #############################################################################
 
@@ -297,19 +297,19 @@ if ($addnote_doc) {
     # Test 7a: add_note stores the message as-is (no user prefix in notetext)
     $addnote_node->add_note("Test note message", $user_node);
 
-    $notes = $APP->getNodeNotes($addnote_doc);
+    $notes = $APP->get_blessed_node($addnote_doc)->editor_notes;
     is(scalar(@$notes), 1, "add_note created one note");
 
     my $note_text = $notes->[0]{notetext};
     is($note_text, "Test note message", "Note text is stored as-is without user prefix");
 
-    # Verify noter_username is set by getNodeNotes (for display by UI)
+    # Verify noter_username is set by editor_notes (for display by UI)
     is($notes->[0]{noter_username}, $user_node->title, "noter_username is set for display");
 
     # Test 7b: a second one, by somebody else
     $addnote_node->add_note("Second note", $APP->node_by_name('root', 'user'));
 
-    $notes = $APP->getNodeNotes($addnote_doc);
+    $notes = $APP->get_blessed_node($addnote_doc)->editor_notes;
     is(scalar(@$notes), 2, "Second note created");
 
     my $second_note = $notes->[1]{notetext};
@@ -318,7 +318,7 @@ if ($addnote_doc) {
     # Test 7c: add_note without user (no noter_user set)
     $addnote_node->add_note("No user note");
 
-    $notes = $APP->getNodeNotes($addnote_doc);
+    $notes = $APP->get_blessed_node($addnote_doc)->editor_notes;
     is(scalar(@$notes), 3, "Third note created");
 
     my $third_note = $notes->[2]{notetext};
@@ -330,7 +330,7 @@ if ($addnote_doc) {
     my $new_id = $addnote_node->add_note("Fourth note", $user_node);
     is($addnote_node->notes->[0]{nodenote_id}, $new_id, "... and the new one straight away");
 
-    $notes = $APP->getNodeNotes($addnote_doc);
+    $notes = $APP->get_blessed_node($addnote_doc)->editor_notes;
     is(scalar(@$notes), 4, "Fourth note created");
 
     # Test 7e: Verify noter_user is set correctly
@@ -343,7 +343,7 @@ if ($addnote_doc) {
 # Test 8: User attribution is handled by display layer, not notetext
 #
 # This verifies that add_note stores only the message, and the display
-# layer (getNodeNotes + React UI) handles showing the username.
+# layer (editor_notes + React UI) handles showing the username.
 #############################################################################
 
 my $display_test_doc = create_test_node("Test Display Attribution " . $test_id, "document");
@@ -356,13 +356,13 @@ if ($display_test_doc) {
     # add_note stores just the message
     $APP->node_by_id($display_id)->add_note("Published from draft", $user_node);
 
-    $notes = $APP->getNodeNotes($display_test_doc);
+    $notes = $APP->get_blessed_node($display_test_doc)->editor_notes;
     my $note = $notes->[0];
 
     # notetext should be the raw message
     is($note->{notetext}, "Published from draft", "notetext is stored without user prefix");
 
-    # noter_username should be set by getNodeNotes for display
+    # noter_username should be set by editor_notes for display
     is($note->{noter_username}, $user_title, "noter_username set for UI to display");
 
     # noter_user should be the user's node_id

@@ -16,8 +16,8 @@ and this single API serves them all (#4537).
 
   GET /api/newnodes?records=<N>
 
-Public. C<records> is clamped to 1..1024 -- it flows into C<Application::newnodes>' C<LIMIT>, which
-interpolates raw, so an unclamped user value would be an injection / runaway-query surface.
+Public. C<records> is clamped to 1..1024: it goes straight into the query's C<LIMIT>, so an
+unclamped user value would be an injection / runaway-query surface.
 C<is_editor> is computed from the actual request user (it controls whether hidden writeups appear).
 
 =cut
@@ -36,10 +36,11 @@ sub list {
     $records = 1            if $records < 1;
     $records = $max_records if $records > $max_records;
 
-    my $nodes = $APP->newnodes($records, $USER->is_editor);
+    my $ids = $self->DB->{dbh}->selectcol_arrayref('SELECT writeup_id FROM writeup '
+        . ( $USER->is_editor ? '' : 'WHERE notnew=0 ' ) . "ORDER BY publishtime DESC LIMIT $records" );
 
     my @nodelist;
-    foreach my $node (@$nodes) {
+    foreach my $node (map { $APP->node_by_id($_) } @$ids) {
         next unless $node && $node->can('parent');
 
         my $parent = $node->parent;

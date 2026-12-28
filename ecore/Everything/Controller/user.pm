@@ -281,7 +281,7 @@ sub _setup_user_vars {
         my $wherestr = 'type_nodetype=' . $writeup_type->{node_id} . " AND author_user=$node_id";
 
         # Exclude maintenance nodes
-        my $maint_nodes = $self->APP->getMaintenanceNodesForUser($node_id) || [];
+        my $maint_nodes = $node->maintenance_writeups;
         if ( @$maint_nodes ) {
             $wherestr .= ' AND node_id NOT IN (' . join( ', ', @$maint_nodes ) . ')';
         }

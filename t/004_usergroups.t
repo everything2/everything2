@@ -899,7 +899,7 @@ $DB->nukeNode($weblog_group_node, $root_user) if $weblog_group_node;
 # Test 35: nodelet_writeups - the Usergroup Writeups nodelet content endpoint
 # (GET /api/usergroups/:id/writeups) that replaced the changeusergroup opcode
 # full-page reload (#4312). Exercises the shared
-# Everything::Application::buildUsergroupWriteupsData builder.
+# usergroup_writeups in Everything::Node::user.
 #############################################################################
 
 $routes = $api->routes();
@@ -918,6 +918,8 @@ SKIP: {
     is_guest_flag => 0,
     is_admin_flag => 1,
   );
+
+  $nodelet_request->{user} = $APP->node_by_id($root_user->{node_id});
 
   $result = $api->nodelet_writeups($nodelet_request, $edev->{node_id});
   is($result->[0], 200, "nodelet_writeups for a real usergroup returns 200");
@@ -1040,7 +1042,7 @@ subtest 'staff usergroups are admin-only; editors manage the rest' => sub {
   for my $name ('gods', 'e2gods', 'Content Editors') {
     my $group = $DB->getNode($name, 'usergroup');
     ok($group, "found $name") or next;
-    ok($APP->is_admin_managed_usergroup($name), "$name is admin-managed");
+    ok($APP->get_blessed_node($group)->is_staff, "$name is admin-managed");
     is($api->adduser($editor, $group->{node_id})->[0], 403, "editor cannot add members to $name");
     is($api->removeuser($editor, $group->{node_id})->[0], 403, "editor cannot remove members from $name");
     ok(!$members->($group)->{ $nm3->{node_id} }, "$name membership unchanged");
@@ -1053,7 +1055,7 @@ subtest 'staff usergroups are admin-only; editors manage the rest' => sub {
   $APP->delParameter($gods, $root_user, 'usergroup_owner');
 
   # Editors still manage ordinary usergroups.
-  ok(!$APP->is_admin_managed_usergroup('edev'), 'ordinary groups are not admin-managed');
+  ok(!$APP->node_by_name('edev', 'usergroup')->is_staff, 'ordinary groups are not admin-managed');
   my $created = $api->create(MockRequest->new(
     node_id => $root_user->{node_id}, title => $root_user->{title}, nodedata => $root_user,
     is_guest_flag => 0, is_admin_flag => 1,

@@ -17,6 +17,45 @@ sub can_edit {
     return ( grep { $_->node_id == $maintainer } @{ $user->usergroup_memberships || [] } ) ? 1 : 0;
 }
 
+# Who may add things to it: editors, and otherwise members of Level 2 or above if it's public, their own, or
+# maintained by a usergroup they're in (#4872)
+sub can_add_to {
+    my ( $self, $user ) = @_;
+    return $user && $self->takes_from( $user, $self->author_user );
+}
+
+# The same for a category maintained by $maintainer_id, for lists that have only looked that up
+sub takes_from {
+    my ( $class, $user, $maintainer_id ) = @_;
+
+    return 0 unless $user->can_add_to_categories;
+    return 1 if $user->is_editor;
+    return 1 if $maintainer_id == $class->CONF->guest_user || $maintainer_id == $user->node_id;
+
+    my $maintainer = $class->APP->node_by_id($maintainer_id);
+    return $maintainer && $maintainer->isa('Everything::Node::usergroup') ? $user->in_group($maintainer) : 0;
+}
+
+# Where $node is in it, for links to the next and the previous: { position, total, prev_node, next_node }
+sub place_of {
+    my ( $self, $node ) = @_;
+
+    my $entries = $self->DB->{dbh}->selectall_arrayref(
+        'SELECT to_node AS node_id, entry.title, type.title AS type
+           FROM links JOIN node AS entry ON entry.node_id = to_node JOIN node AS type ON type.node_id = entry.type_nodetype
+          WHERE from_node = ? AND linktype = ? ORDER BY food, entry.title',
+        { Slice => {} }, $self->node_id, $self->APP->node_by_name( 'category', 'linktype' )->node_id ) || [];
+
+    my ($at) = grep { $entries->[$_]{node_id} == $node->node_id } 0 .. $#$entries;
+    return { position => 0, total => scalar @$entries, prev_node => undef, next_node => undef } unless defined $at;
+    return {
+        position  => $at + 1,
+        total     => scalar @$entries,
+        prev_node => $at ? $entries->[ $at - 1 ] : undef,
+        next_node => $entries->[ $at + 1 ],
+    };
+}
+
 # Maintained by Guest User: any member of Level 2 or above can add to it
 sub is_public {
     my ($self) = @_;

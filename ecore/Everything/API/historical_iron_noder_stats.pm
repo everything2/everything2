@@ -82,7 +82,6 @@ sub current {
 sub _progress {
     my ($self, $group, $year, $user) = @_;
 
-    my $APP = $self->APP;
     my $DB = $self->DB;
     my $date_min = $year . '-11-01';
     my $date_max = $year . '-12-01';
@@ -111,6 +110,8 @@ sub _progress {
         voted_writeups => 0
     };
 
+    my %maintenance = map { $_ => 1 } @{ $self->CONF->maintenance_nodes };
+
     foreach my $member_id (@$group_members) {
         my $member = $DB->getNodeById($member_id, 'light');
         next unless $member;
@@ -126,7 +127,7 @@ sub _progress {
         my $excess_daylogs = 0;
 
         foreach my $wu (@$writeups) {
-            next if $APP->isMaintenanceNode($wu);
+            next if $maintenance{ $wu->{parent_id} };
 
             my $is_daylog = $self->_is_daylog_node($wu->{parenttitle});
             if ($is_daylog) {

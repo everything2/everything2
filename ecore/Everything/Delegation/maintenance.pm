@@ -39,7 +39,7 @@ sub e2node_update
     $DB->updateNode($E2NODE, -1);
   }
 
-  $APP->repairE2Node($E2NODE, "no reorder");
+  $APP->get_blessed_node($E2NODE)->repair('keep the order');
 
   return;
 }

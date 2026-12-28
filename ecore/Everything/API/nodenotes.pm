@@ -32,34 +32,10 @@ sub get_node_notes
     return [$self->HTTP_NOT_FOUND, { error => "Node not found" }];
   }
 
-  # Get node notes using Application.pm method
-  my $notes = $self->APP->getNodeNotes($node);
-
-  # Transform notes data for API response
+  # Each with the title of what it's on, if that's another node
   my @notes_response = ();
-  foreach my $note (@$notes) {
-    my $note_data = {
-      nodenote_id => $note->{nodenote_id},
-      nodenote_nodeid => $note->{nodenote_nodeid},
-      notetext => $note->{notetext},
-      noter_user => $note->{noter_user},
-      timestamp => $note->{timestamp},
-    };
-
-    # Legacy format check: noter_user = 1 means author was encoded in notetext
-    if ($note->{noter_user} && $note->{noter_user} == 1) {
-      # Legacy format: author is embedded in notetext, mark as version 1
-      $note_data->{legacy_format} = 1;
-    } elsif ($note->{noter_user}) {
-      # Modern format: look up noter username (0 = system note, no username)
-      my $noter = $self->DB->getNodeById($note->{noter_user});
-      $note_data->{noter_username} = $noter->{title} if $noter;
-    }
-
-    # Include author_user if present (for e2node queries)
-    if (exists $note->{author_user}) {
-      $note_data->{author_user} = $note->{author_user};
-    }
+  foreach my $note (@{$self->APP->get_blessed_node($node)->editor_notes}) {
+    my $note_data = {%$note};
 
     # Get node title for cross-references
     if ($note->{nodenote_nodeid} != $node_id) {
@@ -168,7 +144,7 @@ sub delete_note
   }
 
   # Get all notes for this node (including e2node/writeup relationships)
-  my $all_notes = $self->APP->getNodeNotes($node);
+  my $all_notes = $self->APP->get_blessed_node($node)->editor_notes;
   my $note_belongs_to_node = 0;
   foreach my $n (@$all_notes) {
     if ($n->{nodenote_id} == $note_id) {

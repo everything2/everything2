@@ -63,7 +63,7 @@ sub _render_e2node {
     }
 
     # Get categories containing this e2node (with prev/next navigation)
-    my $categories = $self->APP->get_node_categories($node->node_id);
+    my $categories = $node->categories;
 
     # Build contentData for React
     my $content_data = {

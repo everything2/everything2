@@ -50,7 +50,7 @@ sub list {
         success => 1,
         for_user => { node_id => int($for_user->node_id), title => $for_user->title },
         state => $asked->{error},
-        nodeshells => $self->APP->get_user_nodeshells($for_user),
+        nodeshells => $for_user->nodeshells,
     }];
 }
 

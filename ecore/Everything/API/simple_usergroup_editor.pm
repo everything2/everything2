@@ -15,7 +15,7 @@ Everything::API::simple_usergroup_editor - the usergroups a member may edit, and
 
 Editors may edit every usergroup, other members the ones they own. The staff groups (gods, e2gods,
 Content Editors) are admin-only, for editors and owners alike, as in the usergroups API, which makes
-the changes: see Everything::Application::is_admin_managed_usergroup. Someone with no group to edit
+the changes: see C<is_staff> in L<Everything::Node::usergroup>. Someone with no group to edit
 gets C<no_access>. C<for_usergroup> opens one of the listed groups: its members, and who is
 ignoring it.
 
@@ -79,7 +79,7 @@ sub _editable_groups {
 
     my @groups;
     while (my $row = $csr->fetchrow_hashref) {
-        next if !$user->is_admin && $APP->is_admin_managed_usergroup($row->{title});
+        next if !$user->is_admin && $APP->node_by_id($row->{node_id})->is_staff;
         push @groups, { node_id => int($row->{node_id}), title => $row->{title} };
     }
     return @groups;

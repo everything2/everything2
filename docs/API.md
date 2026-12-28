@@ -2125,7 +2125,7 @@ curl https://everything2.com/api/nodenotes/123 \
 - Node notes use specialized queries based on node type for efficiency
 - System notes (noter_user = 0) are displayed with a bullet (•) instead of a deletion checkbox
 - Notes are ordered by nodenote_nodeid, then timestamp
-- The API leverages the same `getNodeNotes()` method used for HTML rendering to avoid extra database queries during page load
+- The notes are the node's `editor_notes`, the same ones the page itself loads with
 - **Legacy format notes**: In the early history of E2, node notes did not have a proper foreign key to the noter user. Instead, the author was encoded directly in the notetext string (e.g., "[username[user]]: note text"). These legacy notes have `noter_user = 1` as a placeholder value. When the API detects `noter_user = 1`, it sets `legacy_format = 1` and does NOT populate the `noter_username` field. Clients should display the full notetext as-is for legacy notes, as it contains the author attribution
 
 ### POST /api/nodenotes/:node_id/create
@@ -4083,7 +4083,7 @@ Returns categories the user can add nodes to, separated into "your categories" (
 
 ### POST /api/category/add_member
 
-Adds a node to a category. The rule (`Application::can_add_to_category`, #4872): signed in, Level 2 or a content editor, and then either an editor (any category), or the category is public (maintained by Guest User), your own, or maintained by a usergroup you're in.
+Adds a node to a category. The rule (`can_add_to` in `Everything::Node::category`, #4872): signed in, Level 2 or a content editor, and then either an editor (any category), or the category is public (maintained by Guest User), your own, or maintained by a usergroup you're in.
 
 **POST Data (JSON):**
 * **category_id** - Node ID of the category (required)

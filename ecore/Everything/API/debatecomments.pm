@@ -81,7 +81,8 @@ sub create_debate {
         return [$self->HTTP_OK, {success => 0, error => 'Failed to create discussion'}];
     }
 
-    $self->APP->node_by_id($new_id)->created($user);
+    my $discussion = $self->APP->node_by_id($new_id);
+    $discussion->created($user);
 
     # If announce requested, send message to usergroup
     if ($announce) {
@@ -103,8 +104,7 @@ sub create_debate {
         }
     }
 
-    # Per-member 'newdiscussion' notification (opt-in; skips the creator)
-    $self->APP->notify_new_discussion($user->node_id, $restricted_id, $new_id);
+    $discussion->tell_members;
 
     return [$self->HTTP_OK, {
         success => 1,
@@ -210,9 +210,7 @@ sub reply {
     # insertIntoNodegroup's own author-or-admin check would refuse (#4687).
     $DB->insertIntoNodegroup($parent->NODEDATA, -1, $created);
 
-    # Per-member 'newcomment' notification for the discussion's usergroup (opt-in; skips
-    # the replier)
-    $self->APP->notify_new_comment($user->node_id, $new_id);
+    $self->APP->node_by_id($new_id)->tell_members;
 
     # Send notification to parent author (unless replying to self)
     my $parent_author_id = $parent->NODEDATA->{author_user};

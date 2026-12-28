@@ -389,7 +389,7 @@ sub list_categories {
     return [$self->HTTP_OK, { success => 0, error => 'Must be logged in' }];
   }
 
-  unless ($self->APP->can_add_to_categories($user->NODEDATA)) {
+  unless ($user->can_add_to_categories) {
     return [$self->HTTP_OK, { success => 0, error => 'You need to reach Level 2 to add to categories.' }];
   }
 
@@ -555,10 +555,10 @@ sub add_member {
   }
 
   # Level 2 or an editor, then the category's own rule (one rule, #4872)
-  unless ($APP->can_add_to_categories($user->NODEDATA)) {
+  unless ($user->can_add_to_categories) {
     return [$self->HTTP_OK, { success => 0, error => 'You need to reach Level 2 to add to categories.' }];
   }
-  unless ($APP->can_add_to_category($user->NODEDATA, $category->NODEDATA)) {
+  unless ($category->can_add_to($user)) {
     return [$self->HTTP_OK, { success => 0, error => 'You cannot add to this category' }];
   }
 
@@ -619,145 +619,16 @@ sub add_member {
 sub node_categories {
   my ($self, $REQUEST) = @_;
 
-  my $user = $REQUEST->user;
-  my $DB   = $self->DB;
-
-  # Guest users can see categories but not remove
-  my $is_guest = $user->is_guest;
-  my $uid = $is_guest ? 0 : $user->node_id;
-
   my $node_id = $self->as_id(scalar $REQUEST->cgi->param('node_id'));
   unless ($node_id) {
     return [$self->HTTP_OK, { success => 0, error => 'node_id is required' }];
   }
 
-  my $guest_user_id = $self->CONF->guest_user;
+  my $node = $self->APP->node_by_id($node_id);
+  my $categories = $node ? $node->categories : [];
+  $_->{can_remove} = $self->APP->node_by_id($_->{node_id})->can_edit($REQUEST->user) foreach @$categories;
 
-  # Get usergroups the user is in (for permission checking)
-  my @user_group_ids = ($uid);
-  unless ($is_guest) {
-    my $sql = "SELECT DISTINCT ug.node_id
-      FROM node ug, nodegroup ng
-      WHERE ng.nodegroup_id=ug.node_id AND ng.node_id=$uid";
-
-    my $ds = $DB->{dbh}->prepare($sql);
-    $ds->execute();
-
-    while (my $n = $ds->fetchrow_hashref) {
-      push @user_group_ids, $n->{node_id};
-    }
-  }
-
-  # Get the category linktype
-  my $category_linktype = $DB->getNode('category', 'linktype');
-  my $linktype_id = $category_linktype->{node_id};
-
-  # Get all categories containing this node
-  my $sql = "SELECT c.node_id, c.title, c.author_user, u.title AS author_username
-    FROM links l
-    JOIN node c ON l.from_node = c.node_id
-    LEFT JOIN node u ON c.author_user = u.node_id
-    WHERE l.to_node = $node_id AND l.linktype = $linktype_id
-    ORDER BY c.title";
-
-  my $ds = $DB->{dbh}->prepare($sql);
-  $ds->execute();
-
-  my @categories = ();
-  while (my $row = $ds->fetchrow_hashref) {
-    my $is_public = $row->{author_user} == $guest_user_id;
-
-    # Determine if user can remove from this category
-    my $can_remove = 0;
-    unless ($is_guest) {
-      if ($user->is_editor) {
-        $can_remove = 1;
-      }
-      elsif (!$is_public) {
-        # Check if user owns or is in the owning usergroup
-        foreach my $gid (@user_group_ids) {
-          if ($gid == $row->{author_user}) {
-            $can_remove = 1;
-            last;
-          }
-        }
-      }
-      # Public categories: no one can remove (anyone can add, but removal is restricted)
-    }
-
-    # Get prev/next navigation within this category
-    my $nav = $self->_get_category_navigation($row->{node_id}, $node_id, $linktype_id);
-
-    push @categories, {
-      node_id => $row->{node_id},
-      title => $row->{title},
-      author_user => $row->{author_user},
-      author_username => $row->{author_username},
-      is_public => $is_public ? 1 : 0,
-      can_remove => $can_remove,
-      prev_node => $nav->{prev},
-      next_node => $nav->{next},
-      position => $nav->{position},
-      total => $nav->{total}
-    };
-  }
-
-  return [$self->HTTP_OK, {
-    success => 1,
-    categories => \@categories
-  }];
-}
-
-# Internal helper: Get prev/next navigation for a node within a category
-# Returns { prev => { node_id, title, type } or undef, next => { ... } or undef, position, total }
-sub _get_category_navigation {
-  my ($self, $category_id, $node_id, $linktype_id) = @_;
-  my $DB = $self->DB;
-
-  # Get all members of this category ordered by food value
-  my $sql = "SELECT l.to_node, n.title, nt.title AS node_type
-    FROM links l
-    JOIN node n ON l.to_node = n.node_id
-    JOIN node nt ON n.type_nodetype = nt.node_id
-    WHERE l.from_node = ? AND l.linktype = ?
-    ORDER BY l.food ASC, n.title ASC";
-
-  my $ds = $DB->{dbh}->prepare($sql);
-  $ds->execute($category_id, $linktype_id);
-
-  my @members = ();
-  my $current_idx = -1;
-  my $idx = 0;
-
-  while (my $row = $ds->fetchrow_hashref) {
-    push @members, {
-      node_id => $row->{to_node},
-      title => $row->{title},
-      type => $row->{node_type}
-    };
-    if ($row->{to_node} == $node_id) {
-      $current_idx = $idx;
-    }
-    $idx++;
-  }
-
-  my $total = scalar @members;
-  my $prev = undef;
-  my $next = undef;
-
-  if ($current_idx > 0) {
-    $prev = $members[$current_idx - 1];
-  }
-  if ($current_idx >= 0 && $current_idx < $total - 1) {
-    $next = $members[$current_idx + 1];
-  }
-
-  return {
-    prev => $prev,
-    next => $next,
-    position => $current_idx + 1,  # 1-indexed for display
-    total => $total
-  };
+  return [$self->HTTP_OK, { success => 1, categories => $categories }];
 }
 
 # GET /api/category/form
@@ -773,7 +644,7 @@ sub create_form {
   return [$self->HTTP_OK, { success => 1, state => 'forbidden' }] if $APP->is_node_forbidden($user);
 
   # Level 2 or an editor, the same rule as adding to a category (#4872)
-  return [$self->HTTP_OK, { success => 1, state => 'needs_level' }] unless $APP->can_add_to_categories($user->NODEDATA);
+  return [$self->HTTP_OK, { success => 1, state => 'needs_level' }] unless $user->can_add_to_categories;
 
   my $usergroups = $self->DB->{dbh}->selectall_arrayref(
     'SELECT DISTINCT ug.node_id, ug.title FROM nodegroup ng JOIN node ug ON ug.node_id = ng.nodegroup_id
@@ -826,7 +697,7 @@ sub create {
   }
 
   # Same rule as adding to one (#4872): a category you can't add to would stay empty.
-  unless ($APP->can_add_to_categories($user->NODEDATA)) {
+  unless ($user->can_add_to_categories) {
     return [$self->HTTP_OK, { success => 0, error => 'You need to reach Level 2 to create categories.' }];
   }
 

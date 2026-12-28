@@ -73,8 +73,8 @@ The **Producer** column is the code that currently calls `add_notification` for 
 | gp | Direct | Target user | GP awarded | **none** |
 | mostwanted | Direct | Request filler | Most Wanted request filled | **none** |
 | newbiewriteup | Broadcast | Editors | New user published first writeup | `Node::writeup->announce` |
-| newcomment | Direct | Usergroup members | Reply posted in a usergroup discussion | `Application::notify_new_comment`, called from `API::debatecomments` (#4661) |
-| newdiscussion | Direct | Usergroup members | New discussion started | `Application::notify_new_discussion` (opt-in) |
+| newcomment | Direct | Usergroup members | Reply posted in a usergroup discussion | `tell_members` in `Everything::Node::debatecomment`, called from `API::debatecomments` (#4661) |
+| newdiscussion | Direct | Usergroup members | New discussion started | `tell_members` in `Everything::Node::debatecomment` (opt-in) |
 | nodenote | Broadcast | Editors | Node note posted | `API::nodenotes` |
 | voting | Direct | Node author | Writeup voted on | **none** |
 | weblog | Broadcast | Usergroup members | Weblog entry posted | **none** |
@@ -303,7 +303,7 @@ return 0 if (!$isChanop && ($$notification{description} =~ /chanop/));
 
 ### Issue #6: newcomment was never delivered (FIXED, #4661)
 
-The old `debatecomment_create` maintenance hook read members' notification prefs into a hash from a hashref (never matched) and wrote args (`parent`/`reply`/`root`) the renderer and validity check don't read. The producer is now `Application::notify_new_comment`, called from `API::debatecomments` after a reply is created, with args `{ node_id => reply, uid => replier, root => discussion }`; the renderer shows "[replier] replied in [discussion]". Tested in `t/225_notify_new_comment.t`.
+The old `debatecomment_create` maintenance hook read members' notification prefs into a hash from a hashref (never matched) and wrote args (`parent`/`reply`/`root`) the renderer and validity check don't read. The producer is now `tell_members` in `Everything::Node::debatecomment`, called from `API::debatecomments` after a reply is created, with args `{ node_id => reply, uid => replier, root => discussion }`; the renderer shows "[replier] replied in [discussion]". Tested in `t/225_notify_new_comment.t`.
 
 ## Test Coverage
 
@@ -318,7 +318,7 @@ The old `debatecomment_create` maintenance hook read members' notification prefs
 | `t/058_notification_preferences_isolation.t` | Per-user preference isolation | |
 | `t/111_notified_notified_time.t` | `notified_time` handling (MySQL 8.4) | |
 | `t/149_bookmark_notify.t` | CME bookmark messages (cool API) | |
-| `t/164_notify_new_discussion.t` | `notify_new_discussion` | |
+| `t/164_notify_new_discussion.t` | `tell_members` | |
 
 ### Cross-User Isolation Tests (ADDED)
 
@@ -368,7 +368,7 @@ The Settings page now displays user-friendly descriptions for each notification 
 5. ~~**Add Missing hourLimit**: Set defaults for voting and writeupedit~~ ✓ DONE
 6. ~~**Add Missing Tests**: Cross-user isolation and subscription filtering tests~~ ✓ DONE
 7. ~~**Migrate invalid_check to is_valid functions**~~ ✓ DONE - 17 validity check functions (socialbookmark's removed in #4332; the two removal checks added in #4929)
-8. ~~**Restore producers lost in API migrations**~~ partially: favorite + newbiewriteup (#4314), newdiscussion (`notify_new_discussion`)
+8. ~~**Restore producers lost in API migrations**~~ partially: favorite + newbiewriteup (#4314), newdiscussion (`tell_members`)
 
 ### Remaining Work
 

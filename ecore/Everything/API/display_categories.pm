@@ -4,6 +4,8 @@ class Everything::API::display_categories :isa(Everything::API);
 
 use namespace::autoclean;
 
+use Everything::Node::category;
+
 =head1 NAME
 
 Everything::API::display_categories - the list of categories
@@ -24,9 +26,8 @@ sub routes { return { "/" => "list" }; }
 
 sub list {
     my ($self, $REQUEST) = @_;
-    my $APP  = $self->APP;
     my $DB   = $self->DB;
-    my $USER = $REQUEST->user->NODEDATA;
+    my $user = $REQUEST->user;
 
     my ($page) = ($REQUEST->param('p') || '') =~ /\A\s*([0-9]{1,6})/;
     $page = int($page || 0);
@@ -60,15 +61,13 @@ sub list {
     });
     $sth->execute;
 
-    my $can_add_any = $APP->can_add_to_categories($USER);
     my $guest_user  = $self->CONF->guest_user;
     my $has_more    = 0;
     my @categories;
     while (my $row = $sth->fetchrow_hashref) {
         if (@categories >= $PAGE_SIZE) { $has_more = 1; last }
         my $is_public = $guest_user == $row->{author_user};
-        my $can_contribute = $can_add_any
-            && $APP->can_add_to_category($USER, { author_user => $row->{author_user} });
+        my $can_contribute = Everything::Node::category->takes_from($user, $row->{author_user});
 
         push @categories, {
             node_id         => int($row->{node_id}),

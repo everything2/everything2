@@ -145,10 +145,10 @@ On success the API returns `{ success: 1, category_title }` and the React UI upd
 
 ### Permission Check
 
-Permission lives in `Everything::Application` and is shared by the API, `display_categories`, and the create page (#4872):
+The rule is in the user and category classes, shared by the API, `display_categories`, and the create page (#4872):
 
-- `can_add_to_categories($user)`: signed in, and Level 2 or an editor.
-- `can_add_to_category($user, $category)`: the above, then editors anywhere; otherwise the category is public (owned by Guest User), the user owns it, or the user is in the maintaining usergroup.
+- `$user->can_add_to_categories`: signed in, and Level 2 or an editor.
+- `$category->can_add_to($user)`: the above, then editors anywhere; otherwise the category is public (owned by Guest User), the user owns it, or the user is in the maintaining usergroup.
 
 `add_member` checks both. React mirrors the first rule with `canAddToCategories(user)` (exported from `AddToCategoryModal.js`) to decide whether to offer the add button and the "Create new category" link; below Level 2 the nodelet shows a note instead.
 
@@ -201,7 +201,7 @@ unsaved description or member-order edits survive a title change (#4742).
 
 ### `GET /api/category/node_categories?node_id=X`
 
-Returns the categories that contain a given node, each with `can_remove` permission info and prev/next navigation within the category (`_get_category_navigation`). React renders this list; the legacy `listnodecategories` htmlcode no longer exists.
+Returns the categories that contain a given node, each with `can_remove` permission info and prev/next navigation within the category (`categories` in `Everything::Node`, which the e2node and writeup pages use too). React renders this list; the legacy `listnodecategories` htmlcode no longer exists.
 
 ---
 

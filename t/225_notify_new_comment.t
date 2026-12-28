@@ -8,7 +8,7 @@ use warnings;
 #############################################################################
 # 225_notify_new_comment.t
 #
-# Everything::Application::notify_new_comment -- the per-member "newcomment"
+# tell_members on a reply (Everything::Node::debatecomment) -- the per-member "newcomment"
 # notification for a new reply in a usergroup discussion (#4661). It replaced the
 # debatecomment_create maintenance hook's block, which never delivered anything.
 #
@@ -80,13 +80,13 @@ my $reply_id = $DB->insertNode('re: ' . $debate_title, 'debatecomment', $DB->get
 ok($debate_id && $reply_id, 'created a discussion and a reply');
 
 # --- the call ------------------------------------------------------------------
-my $sent = $APP->notify_new_comment($replier->{node_id}, $reply_id);
+my $sent = $APP->node_by_id($reply_id)->tell_members;
 
 ok(notified_count($optin),     'opted-in member WAS notified');
 is(notified_count($optout), 0, 'opted-out member (pref=0) was NOT notified');
 is(notified_count($nopref), 0, 'member without the newcomment pref was NOT notified');
 is(notified_count($replier), 0,'the replier was NOT notified');
-is($sent, 1, 'notify_new_comment reports exactly one notification sent');
+is($sent, 1, 'tell_members reports exactly one notification sent');
 
 # The stored args render and validate with the newcomment delegation.
 my $args_json = $DB->sqlSelect('args', 'notified', "notification_id=$NC AND user_id=$optin->{node_id}");
@@ -101,7 +101,8 @@ ok(Everything::Notifications::newcomment_is_valid($DB, $APP, $args), 'passes the
 ok(!Everything::Notifications::newcomment_is_valid($DB, $APP, { node_id => 0 }), 'missing reply is not valid');
 
 # Nothing to do for a reply without a usergroup.
-is($APP->notify_new_comment($replier->{node_id}, 0), 0, 'no reply: nothing sent');
+my $nowhere = $APP->get_blessed_node({ %{$DB->getNodeById($reply_id)}, restricted => 0 });
+is($nowhere->tell_members, 0, 'no usergroup: nothing sent');
 
 # --- cleanup -------------------------------------------------------------------
 $DB->sqlDelete('notified', "notification_id=$NC AND user_id IN ($optin->{node_id},$optout->{node_id},$nopref->{node_id},$replier->{node_id})");
