@@ -72,7 +72,7 @@ sub cast_vote {
         ];
     }
 
-    if ( $self->APP->isSuspended( $user->NODEDATA, 'vote' ) ) {
+    if ( $user->is_suspended('vote') ) {
         return [
             $self->HTTP_OK,
             { success => 0, error => 'Your voting has been suspended' }

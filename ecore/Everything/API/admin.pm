@@ -1256,7 +1256,7 @@ sub basicedit_node
   # Credentials aren't shown or edited here: an account's password is changed on its profile
   my %not_here = map { $_ => 1 } $DB->tomb_never_stores($NODE->{type_nodetype});
   # ...and only the SQL console accounts rename each other or change each other's address
-  my $console_only = $nodetype eq 'user' && !$APP->has_sql_console($user);
+  my $console_only = $nodetype eq 'user' && !$user->has_sql_console;
 
   # GET request - return node data with field metadata
   my $method = uc($REQUEST->request_method());
@@ -1356,7 +1356,7 @@ sub basicedit_node
     my $type  = $column_type{$field_name};
     if (!defined $type || ref $value || $not_here{$field_name}
       || ($console_only && $field_name =~ /\A(?:title|email)\z/
-        && ($APP->has_sql_console($NODE) || $APP->has_sql_console({ title => $value })))
+        && ($node->has_sql_console || $user->has_sql_console($value)))
       || ($integer_type{$type} && !(defined $value && "$value" =~ /\A-?\d{1,19}\z/)))
     {
       push @skipped_fields, $field_name;

@@ -213,9 +213,9 @@ sub _profile {
     return {
         (map { $_ => $node->{$_} || '' } qw(realname email doctext imgsrc)),
         (map { $_ => $VARS->{$_} || '' } qw(mission specialties employment motto)),
-        imgsrc_url    => $self->APP->homenode_image_url($node->{imgsrc}),
+        imgsrc_url    => $user->image_url,
         # A new address waiting for confirmation from that address (#4908)
-        pending_email => ($self->APP->pending_email_change($node) || {})->{email} // '',
+        pending_email => ($user->pending_email || {})->{email} // '',
     };
 }
 

@@ -414,7 +414,7 @@ sub get_current_user
   }
 
   # Upon successful log-in, write current browser to VARS
-  $self->APP->logUserIp($user->NODEDATA, $user->VARS);
+  $user->log_ips;
   return $user;
 }
 

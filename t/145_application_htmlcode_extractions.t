@@ -1,7 +1,7 @@
 #!/usr/bin/perl -w
 #
 # Unit tests for the Everything::Application methods extracted from the
-# Everything::Delegation::htmlcode holdout (getGravatarMD5,
+# Everything::Delegation::htmlcode holdout (gravatar_md5,
 # DateTimeLocal). These pin the behavior the old htmlcode snippets had, so the
 # extraction is provably faithful.
 #
@@ -19,24 +19,14 @@ ok( $DB,  'DB connected' );
 ok( $APP, 'Application object' );
 
 #############################################################################
-# getGravatarMD5 -- md5 of lc/trimmed gravatar_email (or the chat.e2 default)
+# gravatar_md5 -- what the chat feeds give as a member's picture
 #############################################################################
 
-subtest 'getGravatarMD5' => sub {
+subtest 'gravatar_md5' => sub {
     my $root = $DB->getNode( 'root', 'user' );
     ok( $root, 'got a test user' );
 
-    # Independently compute the email the method should hash (same spec).
-    my $email = $DB->sqlSelect( 'setting_value', 'uservars',
-        "user_id = $root->{node_id} AND setting_name = 'gravatar_email'" );
-    $email = "$root->{title}\@chat.everything2.com" unless defined $email;
-    $email = lc $email;
-    $email =~ s/^\s+|\s+$//g;
-    my $expected = md5_hex($email);
-
-    is( $APP->getGravatarMD5($root), $expected, 'hashref arg -> expected md5' );
-    is( $APP->getGravatarMD5( $root->{node_id} ), $expected, 'node_id arg -> same md5 (getRef)' );
-    like( $APP->getGravatarMD5($root), qr/^[0-9a-f]{32}$/, 'is a 32-char lowercase hex digest' );
+    is( $APP->get_blessed_node($root)->gravatar_md5, md5_hex('root@chat.everything2.com'), 'of an address made from their name' );
 };
 
 #############################################################################

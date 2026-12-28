@@ -48,7 +48,7 @@ sub show {
     # A group can hold other groups, which have no last-seen time
     foreach my $member_id (@{ $usergroup->{group} || [] }) {
         my $member = $DB->getNodeById($member_id) or next;
-        my $show_lasttime = $member->{lasttime} && $APP->lasttime_visible_to($member, $user);
+        my $show_lasttime = $member->{lasttime} && $APP->get_blessed_node($member)->shows_lasttime_to($user);
         push @{ $result->{members} }, {
             node_id  => int($member->{node_id}),
             title    => $member->{title},

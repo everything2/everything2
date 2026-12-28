@@ -98,9 +98,9 @@ $user->set_vars($VARS);                      # wraps Everything::setVars($self->
 | `hidehomenodeUC` | Boolean | Hide your categories from other members (admins and you still see them) | 0 | Node/user.pm (`categories_visible_to`) **(pref)** |
 | `showrecentwucount` | Boolean | Show recent writeup count | 0 | Controller/user.pm **(pref)** |
 | `hidelastnoded` | Boolean (inverse) | Hide link to most recent writeup | 0 (show) | Controller/user.pm, Node/user.pm **(pref)** |
-| `hidelastseen` | Boolean | Hide "last seen" (you and editors still see it) | 0 | Application.pm (`lasttime_visible_to`), Controller/user.pm, Node/user.pm, Node/writeup.pm **(pref)** |
+| `hidelastseen` | Boolean | Hide "last seen" (you and editors still see it) | 0 | Node/user.pm (`shows_lasttime_to`), Controller/user.pm, Node/user.pm, Node/writeup.pm **(pref)** |
 | `browser` | String | Last User-Agent (set at login) | - | Request.pm, Controller/user.pm |
-| `pending_email`, `pending_email_expiry` | String / Epoch | Requested new email address awaiting confirmation, and when the request lapses (#4917). Cleared on confirm or cancel | - | Application.pm (`request_email_change`, `pending_email_change`), API/settings.pm, Controller/user.pm |
+| `pending_email`, `pending_email_expiry` | String / Epoch | Requested new email address awaiting confirmation, and when the request lapses (#4917). Cleared on confirm or cancel | - | Node/user.pm (`request_email_change`, `pending_email`), API/settings.pm, Controller/user.pm |
 
 ### Notifications
 
@@ -171,7 +171,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 | `lastborg` | Timestamp | Previous borg (set on expiry) | - | Application.pm |
 | `lockedin` | Timestamp | Locked in until | - | API/chatroom.pm (`go_outside`) |
 | `infected` | Boolean | Infection flag | 0 | Application.pm, API/user.pm, API/signup.pm, Controller/user.pm |
-| `visible` | Boolean | Cloaked in Other Users (`1` = cloaked) | 0 | Application.pm (`cloak`/`uncloak`) |
+| `visible` | Boolean | Cloaked in Other Users (`1` = cloaked) | 0 | Node/user.pm (`set_cloaked`) |
 | `publicchatteroff` | Boolean | Public chatter suppressed | 0 | Application.pm |
 | `noTypoCheck` | Boolean | Post mistyped /msg and unknown /commands as typed instead of holding them back (Settings → Chatterbox) | 0 | Application.pm (`looks_like_mistyped_msg`, `unknownChatCommand`) |
 | `infravision` | Boolean | See cloaked users in Other Users (editors/chanops implicitly) | 0 | Application.pm, Node/user.pm |

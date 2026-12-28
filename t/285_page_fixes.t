@@ -81,7 +81,7 @@ sub page_data {
 # ---- Cloaking: anyone signed in can uncloak; cloaking still takes permission ----
 {
     my $n = $DB->getNodeById( $newbie->{node_id}, 'force' );
-    ok( !$APP->userCanCloak($n), 'the new member cannot cloak' );
+    ok( !$APP->get_blessed_node($n)->can_cloak, 'the new member cannot cloak' );
     my ( $code, $r ) = post_json( $newbie, '/api/chatroom/set_cloaked', { cloaked => 0 } );
     is( $code, 200, 'they can uncloak' );
     ok( $r->{success}, '  successfully' ) or diag explain $r;

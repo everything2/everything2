@@ -57,12 +57,12 @@ subtest 'what the list says about them' => sub {
 
 subtest 'suspended from changing rooms' => sub {
     my $user = $person->();
-    $APP->suspendUser( $user->NODEDATA, 'changeroom', $root, 300 );
+    $user->suspend( 'changeroom', $root->{node_id}, 300 );
     $user->change_room($id);
     is( $stored->($user), 0, 'they stay where they are' );
     $user->change_room( $id, 'force' );
     is( $stored->($user), $id, 'unless somebody moves them' );
-    $APP->unsuspendUser( $user->NODEDATA, 'changeroom', $root );
+    $user->unsuspend('changeroom');
 };
 
 subtest 'name and topic' => sub {

@@ -638,10 +638,9 @@ sub create_form {
   my ($self, $REQUEST) = @_;
 
   my $user = $REQUEST->user;
-  my $APP  = $self->APP;
 
   return [$self->HTTP_OK, { success => 0, error => 'Must be logged in' }] if $user->is_guest;
-  return [$self->HTTP_OK, { success => 1, state => 'forbidden' }] if $APP->is_node_forbidden($user);
+  return [$self->HTTP_OK, { success => 1, state => 'forbidden' }] if $user->is_forbidden;
 
   # Level 2 or an editor, the same rule as adding to a category (#4872)
   return [$self->HTTP_OK, { success => 1, state => 'needs_level' }] unless $user->can_add_to_categories;
@@ -692,7 +691,7 @@ sub create {
     return [$self->HTTP_OK, { success => 0, error => 'Permission denied' }];
   }
 
-  if ($APP->is_node_forbidden($user)) {
+  if ($user->is_forbidden) {
     return [$self->HTTP_OK, { success => 0, error => 'You are forbidden from creating categories.' }];
   }
 

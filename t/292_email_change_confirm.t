@@ -72,7 +72,7 @@ sub change_to {
 }
 sub confirm { my ( $token, $as ) = @_; return post( $as // $member_id, '/api/user/confirm_email', { token => $token } ) }
 sub email_now { return $DB->getNodeById( $member_id, 'force' )->{email} // '' }
-sub pending_now { return $APP->pending_email_change( $DB->getNodeById( $member_id, 'force' ) ) }
+sub pending_now { return $APP->get_blessed_node( $DB->getNodeById( $member_id, 'force' ) )->pending_email }
 
 # The newest mail in the dev spool to $address, as { to, subject, body }
 sub mail_to {

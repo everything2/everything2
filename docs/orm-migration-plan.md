@@ -292,7 +292,7 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | category | who may add to it, and the place of each entry: ✅ #5074 |
 | usergroup | all its members, what's posted to it, whether only admins manage it: ✅ #5074 |
 | discussion (debate, debatecomment) | all its replies, and telling members about new ones: ✅ #5074 |
-| user | whether they may publish, and as whom: ✅ #5069. What New Writeups lists for them: ✅ #5072. Their level, the day's votes and C!s, and giving or taking XP, GP, votes, C!s, sanctity and karma: ✅ #5073. Nodeshells, the Usergroup Writeups nodelet, whether they want a notification: ✅ #5074. Left: passwords, suspensions, email |
+| user | whether they may publish, and as whom: ✅ #5069. What New Writeups lists for them: ✅ #5072. Their level, the day's votes and C!s, and giving or taking XP, GP, votes, C!s, sanctity and karma: ✅ #5073. Nodeshells, the Usergroup Writeups nodelet, whether they want a notification: ✅ #5074. Suspensions, Node Forbiddance, cloaking, last-seen, email changes, bookmarks, ignored members: ✅ #5075. Left: passwords |
 | chat commands (`/msg`, `/borg`) | not a node type: a module of their own |
 
 **The shortcuts `use Everything` exports.** `Everything.pm` used to export about 45 functions that only passed

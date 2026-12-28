@@ -133,7 +133,6 @@ sub status {
   my ($self, $REQUEST) = @_;
 
   my $user = $REQUEST->user;
-  my $APP = $self->APP;
 
   if ($user->is_guest) {
     return [$self->HTTP_OK, {
@@ -157,7 +156,7 @@ sub status {
     starCost => $self->_star_cost($level),
     canBuyChing => $self->_can_buy_ching($VARS) ? \1 : \0,
     chingCooldownMinutes => $self->_ching_cooldown_remaining($VARS),
-    topicSuspended => $APP->isSuspended($USER, "topic") ? \1 : \0,
+    topicSuspended => $user->is_suspended('topic') ? \1 : \0,
     gpOptOut => $VARS->{GPoptout} ? \1 : \0,
     lastTopicChange => $self->_last_topic_change,
   }];
@@ -559,7 +558,7 @@ sub set_topic {
     return [$self->HTTP_OK, { success => 0, error => "You don't have any tokens." }];
   }
 
-  if ($APP->isSuspended($USER, "topic")) {
+  if ($user->is_suspended('topic')) {
     return [$self->HTTP_OK, { success => 0, error => 'Your topic privileges have been suspended.' }];
   }
 
