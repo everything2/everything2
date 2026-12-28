@@ -161,27 +161,20 @@ subtest 'Usergroup message with individual blocker returns notification' => sub 
   $DB->sqlDelete('node', "node_id=$ug_node->{node_id}");
 };
 
-subtest 'handlePrivateMessageCommand returns error for blocked user' => sub {
+subtest '/msg returns error for blocked user' => sub {
   plan tests => 6;
 
   # Ensure no existing ignore
   $DB->sqlDelete('messageignore', "messageignore_id=$blocker->{user_id} AND ignore_node=$sender->{user_id}");
-
-  # Get VARS for sender
-  my $vars = $APP->getVars($sender);
 
   # Use underscores for username with spaces (as required by /msg command)
   my $blocker_cmd_name = $blocker->{title};
   $blocker_cmd_name =~ s/ /_/g;
 
   # Test normal message (not blocked)
-  my $result = $APP->handlePrivateMessageCommand(
-    $sender,
-    "$blocker_cmd_name Test direct message before block",
-    $vars
-  );
+  my $result = Everything::Chat->new(user => $APP->get_blessed_node($sender))->_msg("$blocker_cmd_name Test direct message before block");
 
-  ok($result, 'handlePrivateMessageCommand returns result');
+  ok($result, '/msg returns result');
   ok($result->{success}, 'Command successful when not blocked');
 
   # Add block
@@ -191,13 +184,9 @@ subtest 'handlePrivateMessageCommand returns error for blocked user' => sub {
   });
 
   # Test blocked message
-  $result = $APP->handlePrivateMessageCommand(
-    $sender,
-    "$blocker_cmd_name Test direct message after block",
-    $vars
-  );
+  $result = Everything::Chat->new(user => $APP->get_blessed_node($sender))->_msg("$blocker_cmd_name Test direct message after block");
 
-  ok($result, 'handlePrivateMessageCommand returns result for blocked');
+  ok($result, '/msg returns result for blocked');
   ok(!$result->{success}, 'Command fails when blocked');
   ok($result->{error}, 'Error message returned');
   like($result->{error}, qr/is ignoring you/, 'Error indicates blocking');

@@ -95,8 +95,8 @@ subtest 'one builder at a time' => sub {
 };
 
 subtest 'cleaning the chatterbox' => sub {
-    $APP->chatterbox_cleanup;
-    is($APP->chatterbox_cleanup, '0', 'nothing left to clean');
+    Everything::Chat->archive_old;
+    is(Everything::Chat->archive_old, '0', 'nothing left to clean');
 };
 
 $t->nobody_visited;

@@ -107,12 +107,7 @@ subtest 'Message usergroup via /msg command' => sub {
   # Clear previous messages
   $DB->sqlDelete('message', "author_user=$sender->{user_id} AND for_usergroup=$ug_node->{node_id}");
 
-  my $vars = $APP->getVars($sender);
-  my $success = $APP->processMessageCommand(
-    $sender,
-    "/msg $ug_title Hello everyone!",
-    $vars
-  );
+  my $success = Everything::Chat->new(user => $APP->get_blessed_node($sender))->run("/msg $ug_title Hello everyone!");
 
   ok($success, 'Command processed successfully');
 

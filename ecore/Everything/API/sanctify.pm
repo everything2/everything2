@@ -20,7 +20,7 @@ Actions:
 - Increments recipient's sanctity count
 - Sends Cool Man Eddie notification
 
-The rules and effects live in Everything::Application::sanctify_user, which
+The rules and effects live in Everything::Node::user::sanctify, which
 the chatterbox /sanctify command shares.
 
 =cut
@@ -60,8 +60,8 @@ sub status {
   my $level = $user->level;
   my $is_editor = $user->is_editor;
 
-  my $min_level = $Everything::Application::SANCTIFY_MIN_LEVEL;
-  my $sanctify_amount = $Everything::Application::SANCTIFY_AMOUNT;
+  my $min_level = $user->SANCTIFY_LEVEL;
+  my $sanctify_amount = $user->SANCTIFY_GP;
 
   my $can_sanctify = 1;
   my $reason = '';
@@ -111,13 +111,12 @@ sub give {
     return [$self->HTTP_OK, { success => 0, error => 'You must specify a recipient.' }];
   }
 
-  my $recipient = $DB->getNode($recipient_name, 'user');
+  my $recipient = $self->APP->node_by_name($recipient_name, 'user');
   unless ($recipient) {
     return [$self->HTTP_OK, { success => 0, error => "User '$recipient_name' not found." }];
   }
 
-  # The rules, the transfer, the log line and the message live in Application::sanctify_user
-  my $result = $APP->sanctify_user($USER, $recipient, { anonymous => $anonymous });
+  my $result = $user->sanctify($recipient, anonymous => $anonymous);
   return [$self->HTTP_OK, { success => 0, error => $result->{error} }] unless $result->{success};
 
   $recipient = $result->{recipient};
@@ -125,9 +124,9 @@ sub give {
 
   return [$self->HTTP_OK, {
     success => 1,
-    message => "You have sanctified $recipient->{title} with $result->{amount} GP!",
+    message => "You have sanctified " . $recipient->title . " with $result->{amount} GP!",
     newGP => int($fresh->{GP} || 0),
-    recipientSanctity => int($recipient->{sanctity}),
+    recipientSanctity => int($recipient->NODEDATA->{sanctity}),
   }];
 }
 

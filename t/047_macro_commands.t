@@ -52,7 +52,7 @@ subtest 'Macro permission check - non-editor blocked' => sub {
 	plan tests => 3;
 
 	my $vars = {};
-	my $result = $APP->handleMacroCommand($regular_user, 'testmacro param1', $vars);
+	my $result = Everything::Chat->new(user => $APP->get_blessed_node($regular_user), settings => $vars)->_macro('testmacro param1');
 
 	ok(ref($result) eq 'HASH', "Returns a hash");
 	is($result->{success}, 0, "Success is false");
@@ -69,13 +69,13 @@ subtest 'Macro name validation' => sub {
 	my $vars = {};
 
 	# Invalid macro name with special characters
-	my $result = $APP->handleMacroCommand($editor_user, 'bad!name param1', $vars);
+	my $result = Everything::Chat->new(user => $APP->get_blessed_node($editor_user), settings => $vars)->_macro('bad!name param1');
 	ok(ref($result) eq 'HASH', "Returns a hash");
 	is($result->{success}, 0, "Success is false for invalid name");
 	like($result->{error}, qr/isn't a valid macro name/, "Error mentions invalid name");
 
 	# Empty args should fail
-	$result = $APP->handleMacroCommand($editor_user, '', $vars);
+	$result = Everything::Chat->new(user => $APP->get_blessed_node($editor_user), settings => $vars)->_macro('');
 	is($result->{success}, 0, "Success is false for empty args");
 };
 
@@ -88,7 +88,7 @@ subtest 'Macro not found' => sub {
 
 	my $vars = {};  # No macros defined
 
-	my $result = $APP->handleMacroCommand($editor_user, 'nonexistent param1', $vars);
+	my $result = Everything::Chat->new(user => $APP->get_blessed_node($editor_user), settings => $vars)->_macro('nonexistent param1');
 
 	ok(ref($result) eq 'HASH', "Returns a hash");
 	is($result->{success}, 0, "Success is false");
@@ -110,7 +110,7 @@ subtest 'Macro execution - simple message' => sub {
 		'chatmacro_testmacro' => '/say Hello world from macro'
 	};
 
-	my $result = $APP->handleMacroCommand($editor_user, 'testmacro', $vars);
+	my $result = Everything::Chat->new(user => $APP->get_blessed_node($editor_user), settings => $vars)->_macro('testmacro');
 
 	ok(ref($result) eq 'HASH', "Returns a hash");
 	is($result->{success}, 1, "Success is true");
@@ -139,7 +139,7 @@ subtest 'Macro variable expansion - $0 username' => sub {
 		'chatmacro_greet' => '/say Hello, I am $0'
 	};
 
-	my $result = $APP->handleMacroCommand($editor_user, 'greet', $vars);
+	my $result = Everything::Chat->new(user => $APP->get_blessed_node($editor_user), settings => $vars)->_macro('greet');
 
 	is($result->{success}, 1, "Success is true");
 
@@ -164,7 +164,7 @@ subtest 'Macro variable expansion - parameters' => sub {
 		'chatmacro_params' => '/say Testing $1 and $2'
 	};
 
-	my $result = $APP->handleMacroCommand($editor_user, 'params hello world', $vars);
+	my $result = Everything::Chat->new(user => $APP->get_blessed_node($editor_user), settings => $vars)->_macro('params hello world');
 
 	is($result->{success}, 1, "Success is true");
 
@@ -189,7 +189,7 @@ subtest 'Macro with multiple lines' => sub {
 		'chatmacro_multi' => "/say First message\n/say Second message\n# This is a comment\n/say Third message"
 	};
 
-	my $result = $APP->handleMacroCommand($editor_user, 'multi', $vars);
+	my $result = Everything::Chat->new(user => $APP->get_blessed_node($editor_user), settings => $vars)->_macro('multi');
 
 	is($result->{success}, 1, "Success is true");
 	like($result->{info}, qr/3 message/, "Info shows 3 messages sent");
@@ -215,7 +215,7 @@ subtest 'Macro variable expansion - $N+ suffix' => sub {
 		'chatmacro_echo' => '/say You said: $1+'
 	};
 
-	my $result = $APP->handleMacroCommand($editor_user, 'echo hello world test', $vars);
+	my $result = Everything::Chat->new(user => $APP->get_blessed_node($editor_user), settings => $vars)->_macro('echo hello world test');
 
 	is($result->{success}, 1, "Success is true");
 
@@ -240,7 +240,7 @@ subtest 'Macro curly brace conversion' => sub {
 		'chatmacro_link' => '/say Check out {Everything FAQ}'
 	};
 
-	my $result = $APP->handleMacroCommand($editor_user, 'link', $vars);
+	my $result = Everything::Chat->new(user => $APP->get_blessed_node($editor_user), settings => $vars)->_macro('link');
 
 	is($result->{success}, 1, "Success is true");
 
@@ -265,7 +265,7 @@ subtest 'Macro with no executable lines' => sub {
 		'chatmacro_empty' => "# This is a comment\n# Another comment\n\n"
 	};
 
-	my $result = $APP->handleMacroCommand($editor_user, 'empty', $vars);
+	my $result = Everything::Chat->new(user => $APP->get_blessed_node($editor_user), settings => $vars)->_macro('empty');
 
 	is($result->{success}, 0, "Success is false");
 	like($result->{error}, qr/produced no output/, "Error mentions no output");

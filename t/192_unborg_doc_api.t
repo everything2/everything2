@@ -2,7 +2,7 @@
 # Everything::API::nate_s_secret_unborg_doc -- POST /api/nate_s_secret_unborg_doc/unborg
 # (#4468, Refs #4298). The admin "secret escape hatch" instant-unborg used to run on page
 # load (a GET-mutation). It now lives here and shares the clear with the auto-expiry via
-# Everything::Application::unborg_user. Tests the admin gate and a real unborg (borged var
+# Everything::Node::user::unborg. Tests the admin gate and a real unborg (borged var
 # + lastborg), restoring root's vars afterward.
 use strict;
 use warnings;
@@ -38,6 +38,8 @@ like($r->[1]{message}, qr/stay in there/i, 'easter-egg brush-off message');
 #############################################################################
 {
     my $admin = TestSeed::make_user($DB, $APP, label => 'unborg');
+    no warnings 'redefine';
+    local *Everything::Node::user::is_admin = sub { return 1 };    # rather than put them in gods
     my $vars  = $APP->getVars($admin);
 
     # Borg the user (borged = a timestamp).
@@ -47,7 +49,7 @@ like($r->[1]{message}, qr/stay in there/i, 'easter-egg brush-off message');
     $DB->updateNode($admin, -1);
 
     $r = $api->unborg_self(MockRequest->new(
-        is_admin_flag => 1, is_guest_flag => 0, node_id => $admin->{node_id}, nodedata => $admin));
+        user => $APP->get_blessed_node($admin)));
     is($r->[1]{success}, 1, 'admin unborg succeeds');
     like($r->[1]{message}, qr/unborged/i, 'unborged message');
 

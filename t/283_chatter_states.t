@@ -141,15 +141,16 @@ subtest 'a borg ends on time, without a page load' => sub {
     $set_vars->(sub { delete @{ $_[0] }{qw(borged numborged lastborg)} });
 };
 
-subtest 'borg_active' => sub {
+subtest 'is_borged' => sub {
+    my $member = $APP->node_by_name('normaluser1', 'user');
     my $now = time;
-    ok(!$APP->borg_active({}), 'not borged');
-    ok($APP->borg_active({ borged => $now, numborged => 1 }), 'just borged');
-    ok($APP->borg_active({ borged => $now - 400, numborged => 1 }), 'a borg lasts 7 minutes at numborged 1');
-    ok(!$APP->borg_active({ borged => $now - 430, numborged => 1 }), 'and is over after');
-    ok($APP->borg_active({ borged => $now - 500, numborged => 2 }), 'a borg lasts 9 minutes at numborged 2');
-    ok($APP->borg_active({ borged => $now - 400, numborged => ' ' }), 'a stored 0 (" ") counts as 1');
-    ok(!$APP->borg_active({ borged => 1 }), 'a legacy flag is over');
+    ok(!$member->is_borged({}), 'not borged');
+    ok($member->is_borged({ borged => $now, numborged => 1 }), 'just borged');
+    ok($member->is_borged({ borged => $now - 400, numborged => 1 }), 'a borg lasts 7 minutes at numborged 1');
+    ok(!$member->is_borged({ borged => $now - 430, numborged => 1 }), 'and is over after');
+    ok($member->is_borged({ borged => $now - 500, numborged => 2 }), 'a borg lasts 9 minutes at numborged 2');
+    ok($member->is_borged({ borged => $now - 400, numborged => ' ' }), 'a stored 0 (" ") counts as 1');
+    ok(!$member->is_borged({ borged => 1 }), 'a legacy flag is over');
 };
 
 subtest 'a chat-suspended member can /msg but not chat' => sub {

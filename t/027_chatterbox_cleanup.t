@@ -60,13 +60,13 @@ ok(my $cme = $DB->getNode("Cool Man Eddie","user"));
 
 my $old_message_id = dummy_message($cme, 'test', $long_enough);
 
-$APP->chatterbox_cleanup;
+Everything::Chat->archive_old;
 ok(is_archived_message($old_message_id));
 ok(!is_current_message($old_message_id));
 
 my $new_message_id = dummy_message($cme, 'test2');
 
-$APP->chatterbox_cleanup;
+Everything::Chat->archive_old;
 ok(!is_archived_message($new_message_id));
 ok(is_current_message($new_message_id));
 

@@ -124,7 +124,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 |-----|------|-------------|---------|-------|
 | `defaultpostwriteup` | Boolean | Publish immediately by default | 0 | **(pref)** — no reader found outside the settings UI |
 | `HideNewWriteups` | Boolean | Hide your new writeups by default | 0 | **(pref)** — no reader found (PublishModal/InlineWriteupEditor default `hideFromNewWriteups` to false) |
-| `GPoptout` | Boolean | Opt out of GP | 0 | Application.pm, PageState.pm, Node/user.pm, gift shop/wheel/bounties/sanctify APIs **(pref)** |
+| `GPoptout` | Boolean | Opt out of GP | 0 | PageState.pm, Node/user.pm, gift shop/wheel/bounties/sanctify APIs **(pref)** |
 | `tiptap_editor_raw` | Boolean (0/1) | Default to raw HTML mode in the editor | 0 | API/preferences.pm, API/drafts.pm, `react/components/Editor/useE2Editor.js` + editor components |
 
 ### Time & Localization
@@ -153,27 +153,27 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `easter_eggs` | Integer | Easter Egg count | 0 | Application.pm, PageState.pm, API/giftshop.pm |
+| `easter_eggs` | Integer | Easter Egg count | 0 | Chat.pm, Application.pm, PageState.pm, API/giftshop.pm |
 | `easter_eggs_bought` | Integer | Lifetime eggs acquired | 0 | API/giftshop.pm, API/wheel.pm, Achievements.pm |
 | `tokens` | Integer | Tokens | 0 | API/giftshop.pm, API/wheel.pm, API/the_tokenator.pm |
 | `tokens_bought` | Integer | Lifetime tokens acquired | 0 | API/giftshop.pm, API/wheel.pm, Achievements.pm |
 | `spin_wheel` | Integer | Total wheel spins | 0 | API/wheel.pm, Achievements.pm |
 | `chingbought` | Timestamp | Last ching purchase (gift shop cooldown) | - | API/giftshop.pm |
 | `Bounty`, `BountyNumber` | Boolean / Integer | User has an open bounty; its slot in the bounty order | 0 | API/bounties.pm |
-| `costume`, `treats` | String / Integer | Halloween costume + treat counter | - | API/costumes.pm, Application.pm |
+| `costume`, `treats` | String / Integer | Halloween costume + treat counter | - | API/costumes.pm, Node/user.pm (`costume`) |
 
 ### User State
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `borged` | Timestamp | When the user was borged (expiry 300 + 60·2·numborged s; `borg_active` checks it) | - | Application.pm (`borg_active`, `expire_borg_if_due`), API/feed_edb.pm |
-| `numborged` | Integer | Borg count multiplier | 1 | Application.pm |
-| `lastborg` | Timestamp | Previous borg (set on expiry) | - | Application.pm |
+| `borged` | Timestamp | When the user was borged (expiry 300 + 60·2·numborged s; `is_borged` checks it) | - | Node/user.pm (`borg`, `is_borged`, `end_borg_if_over`), API/feed_edb.pm |
+| `numborged` | Integer | Borg count multiplier | 1 | Node/user.pm |
+| `lastborg` | Timestamp | Previous borg (set on expiry) | - | Node/user.pm |
 | `lockedin` | Timestamp | Locked in until | - | API/chatroom.pm (`go_outside`) |
 | `infected` | Boolean | Infection flag | 0 | Application.pm, API/user.pm, API/signup.pm, Controller/user.pm |
 | `visible` | Boolean | Cloaked in Other Users (`1` = cloaked) | 0 | Node/user.pm (`set_cloaked`) |
-| `publicchatteroff` | Boolean | Public chatter suppressed | 0 | Application.pm |
-| `noTypoCheck` | Boolean | Post mistyped /msg and unknown /commands as typed instead of holding them back (Settings → Chatterbox) | 0 | Application.pm (`looks_like_mistyped_msg`, `unknownChatCommand`) |
+| `publicchatteroff` | Boolean | Public chatter suppressed | 0 | Chat.pm, Application.pm |
+| `noTypoCheck` | Boolean | Post mistyped /msg and unknown /commands as typed instead of holding them back (Settings → Chatterbox) | 0 | Chat.pm (`_looks_like_mistyped_msg`, `_unknown`) |
 | `infravision` | Boolean | See cloaked users in Other Users (editors/chanops implicitly) | 0 | Application.pm, Node/user.pm |
 
 ### Notelet (Personal Nodelet)
@@ -190,7 +190,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `chatmacro_*` | String | User-defined chat macros (dynamic keys) | - | Application.pm, API/settings.pm, API/preferences.pm |
+| `chatmacro_*` | String | User-defined chat macros (dynamic keys) | - | Chat.pm, API/settings.pm, API/preferences.pm |
 | `getofflinemsgs` | Boolean | Get online-only usergroup messages while offline | 0 | Application.pm, Node/user.pm **(pref)** |
 | `ugma_resettime` | Boolean | Usergroup message archive reset-time pref | 0 | API/usergroup_message_archive.pm |
 

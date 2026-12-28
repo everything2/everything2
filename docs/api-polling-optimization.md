@@ -5,7 +5,7 @@
 
 > **Status (verified 2026-12-19):** done (Nov 2025) — kept as a historical record. `usePolling`,
 > `useChatterPolling` and `useOtherUsersPolling` still take initial data and skip the mount fetch;
-> the server still seeds `e2.chatterbox.messages` via `getRecentChatter` inside
+> the server still seeds `e2.chatterbox.messages` via `Everything::Chat->recent` inside
 > `buildNodeInfoStructure` (logged-in users only). Line references below are stale (the chatter seed
 > is now around `Application.pm` L8556, the `useChatterPolling` call around `Chatterbox.js` L206).
 > Since #4587 all polling goes through `usePolling`, which no longer fetches on mount or holds data:
@@ -176,7 +176,7 @@ jest.mock('../../hooks/useOtherUsersPolling', () => ({
 ### Components Now Optimized (Updated Session 13 - Part 2)
 - **OtherUsers** - Uses initial `otherUsersData` from backend
 - **Chatterbox** - ✅ **NOW OPTIMIZED** - Uses initial `messages` from backend (`$e2->{chatterbox}->{messages}`)
-  - Backend now calls `getRecentChatter()` during page load
+  - Backend now calls `Everything::Chat->recent` during page load
   - No API call on mount when initial data is available
   - Eliminates 2x API calls from React.StrictMode in development
 
@@ -187,14 +187,10 @@ jest.mock('../../hooks/useOtherUsersPolling', () => ({
 ### Implementation Details (Session 13 - Part 2)
 
 **Chatterbox Optimization**:
-Backend now provides initial chatter in [Application.pm:5941-5946](ecore/Everything/Application.pm#L5941-L5946):
+Backend now provides initial chatter in `buildNodeInfoStructure`:
 ```perl
 # Get initial chatter messages for the room (prevents redundant API call on page load)
-my $initialChatter = $this->getRecentChatter({
-  room => $USER->{in_room},
-  limit => 30
-});
-$e2->{chatterbox}->{messages} = $initialChatter || [];
+$e2->{chatterbox}->{messages} = Everything::Chat->recent(room => $USER->{in_room}, viewer => $user_node);
 ```
 
 React component passes initial data in [Chatterbox.js:172](react/components/Nodelets/Chatterbox.js#L172):

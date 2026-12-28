@@ -168,7 +168,7 @@ Alternative to random action (2% probability):
 
 During Halloween period (`inHalloweenPeriod()`, Oct 25 – Nov 2):
 - User's `costume` VARS key holds the costume **string** (not a node_id; see halloween-costume-system.md)
-- `displayName` is replaced via `Application::costume_name()` (shared with the chatterbox and message ticker, #4673); `username`/`userId` stay real
+- `displayName` is replaced via the user's `costume` method (shared with the chatterbox and message ticker, #4673); `username`/`userId` stay real
 - Link still points to real user
 
 ---
