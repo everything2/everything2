@@ -171,6 +171,8 @@ sub handle_post
 
     my @results;
     my $moved_count = 0;
+    my $e2node = $APP->get_blessed_node($new_e2node);
+    my $before = $e2node->writeup_order;
 
     foreach my $writeup_id (@$writeup_ids) {
         my $result = $self->reparentWriteup( $writeup_id, $new_e2node, $USER->NODEDATA );
@@ -180,7 +182,10 @@ sub handle_post
 
     # Put the moved writeups in their place (lede first, Webster 1913 last, otherwise by publish
     # time, unless an editor locked the order) and drop any leftover draft attachments
-    $APP->repairE2Node( $DB->getNodeById( $new_e2node->{node_id}, 'force' ) ) if $moved_count;
+    if ($moved_count) {
+        $APP->repairE2Node( $DB->getNodeById( $new_e2node->{node_id}, 'force' ) );
+        $e2node->log_reorder( $USER, $before, 'Put in the default order when a writeup was moved in' );
+    }
 
     return [
         $self->HTTP_OK,
