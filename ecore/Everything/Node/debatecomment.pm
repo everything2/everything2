@@ -69,7 +69,7 @@ sub tell_members
   {
     my $member = $self->APP->node_by_id($id);
     next unless $member && $member->wants_notification($notification->node_id);
-    $self->APP->add_notification($notification->node_id, $id, $about);
+    $notification->send_to($id, $about);
     $told++;
   }
   return $told;

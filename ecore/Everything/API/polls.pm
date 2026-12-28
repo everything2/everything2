@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::polls :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Node::notification ();
 use JSON;
 
 =head1 NAME
@@ -229,7 +230,7 @@ sub set_current_poll {
     $DB->updateNode( $poll, -1 );
 
     # The "new poll" notification for its subscribers; its renderer and validity check read node_id
-    $APP->add_notification( 'e2poll', undef, { node_id => int($poll_id) } );
+    Everything::Node::notification->announce( 'e2poll', { node_id => int($poll_id) } );
 
     return [
         $self->HTTP_OK,

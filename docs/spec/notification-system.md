@@ -15,8 +15,8 @@ Everything2's notification system provides user notifications for events like vo
 1. **Notification Nodes** - Template definitions in `nodepack/notification/*.xml`
 2. **Notified Table** - Active notifications per user in database
 3. **Rendering module** - `Everything::Notifications` with 22 rendering functions + 15 `*_is_valid` checks (`bookmark` is dormant; `socialbookmark` was deleted in #4332)
-4. **Rendering Engine** - `getRenderedNotifications()` in `Application.pm`
-5. **Delivery System** - `add_notification()` in `Application.pm`
+4. **What a member is shown** - `notifications` in `Everything::Node::user`, with `text` and `may_be_seen_by` in `Everything::Node::notification`
+5. **Sending** - `send_to` and `announce` in `Everything::Node::notification`
 6. **API Endpoints** - `Everything::API::notifications` (`GET /api/notifications/`, `POST /api/notifications/dismiss`)
 
 ### Data Flow
@@ -24,15 +24,15 @@ Everything2's notification system provides user notifications for events like vo
 ```
 Event Occurs (vote, comment, etc.)
   |
-add_notification(notification_id, user_id, args)
+$notification->send_to($user_id, $about), or Everything::Node::notification->announce($name, $about)
   |
 sqlInsert into 'notified' table
   |
 User requests notifications (via API or page load)
   |
-getRenderedNotifications() retrieves from DB
+$user->notifications reads them from the DB
   |
-Delegation function renders notification text
+Everything::Notifications writes the text of each
   |
 Return formatted notification data to React UI
 ```
@@ -53,7 +53,7 @@ The system uses two patterns for routing notifications:
 
 ### Complete List (22 notification nodes in `nodepack/notification/`)
 
-The **Producer** column is the code that currently calls `add_notification` for the type (verified by grep 2026-12-19). Types marked **none** have a renderer, a nodepack node, and a Settings checkbox, but **nothing emits them** — subscribing does nothing. Most lost their producer when the legacy opcodes/evalCode were retired; `chanop_borged_user` was emitted by the borg path of the removed `message` opcode (#4332) and was not carried into `Application.pm`'s borg code.
+The **Producer** column is the code that currently sends the type (`send_to` or `announce`) (verified by grep 2026-12-19). Types marked **none** have a renderer, a nodepack node, and a Settings checkbox, but **nothing emits them** — subscribing does nothing. Most lost their producer when the legacy opcodes/evalCode were retired; `chanop_borged_user` was emitted by the borg path of the removed `message` opcode (#4332) and was not carried into `Application.pm`'s borg code.
 
 | Notification | Pattern | Target Audience | Description | Producer |
 |--------------|---------|-----------------|-------------|----------|
@@ -112,26 +112,17 @@ Stores active notification instances:
 
 ### Core Files
 
-- `ecore/Everything/Application.pm` - `add_notification()`, `getRenderedNotifications()`, `_canseeNotification()`
+- `ecore/Everything/Node/notification.pm` - `send_to`, `announce`, `may_be_seen_by`, `text`
+- `ecore/Everything/Node/user.pm` - `wants_notification`, `notifications`, `dismiss_notification`
 - `ecore/Everything/Notifications.pm` - 22 rendering functions + 15 validity checks
 - `ecore/Everything/API/notifications.pm` - REST endpoints
 - `react/components/Nodelets/Notifications.js` - UI component
 
-### Rendering Flow (`Application::getRenderedNotifications`)
+### Rendering flow (`notifications` in `Everything::Node::user`)
 
-```perl
-sub getRenderedNotifications {
-  my ($this, $USER, $VARS) = @_;
-
-  # 1. Get user's subscription list from VARS
-  # 2. Filter by _canseeNotification() for permission
-  # 3. Query database for unseen notifications
-  # 4. For each notification:
-  #    - Convert title to a function name
-  #    - Call that function with args
-  #    - Return structured data
-}
-```
+1. Take the kinds they've turned on in their settings, without those they may not see (`may_be_seen_by`).
+2. Read the latest 10 sent to them, or to one of those kinds, that they haven't dismissed and that are within the kind's `hourLimit`.
+3. Ask each kind for its `text`: the function in `Everything::Notifications` named after its title. One that's no longer so (`*_is_valid`) is left out.
 
 ## Validity Check Functions (is_valid)
 
@@ -140,7 +131,7 @@ Notifications can become invalid when the referenced content is deleted or modif
 ### Implementation
 
 **Location**: `ecore/Everything/Notifications.pm`
-**Called From**: `getRenderedNotifications()` in `Application.pm`
+**Called From**: `text` in `Everything::Node::notification`
 
 ```perl
 my $validityCheck = Everything::Notifications->can($notificationTitle . "_is_valid");
@@ -205,7 +196,7 @@ sub nodenote_is_valid {
 
 ### Issue #1: Broadcast Notification Query Logic (ANALYZED - NO BUG)
 
-**Location**: `Application::getRenderedNotifications`
+**Location**: `notifications` in `Everything::Node::user`
 
 **Description**: The SQL query that fetches notifications uses an OR condition:
 
@@ -236,7 +227,7 @@ WHERE (
 $APP->add_notification( 'e2poll', '', { e2poll_id => $poll_id } );
 ```
 
-**Status**: Still present as of 2026-12-19.
+**Status**: Fixed. It uses `announce` (#5079), which has no user to pass.
 
 **Problem**: Passes empty string `''` instead of `undef` for user_id. In `add_notification()`:
 ```perl
@@ -251,7 +242,7 @@ $APP->add_notification( 'e2poll', undef, { e2poll_id => $poll_id } );
 
 ### Issue #3: Legacy Code in XML Files
 
-**Status**: 19 of 22 notification XML files still contain legacy `<code>` fields that are NO LONGER USED since `getRenderedNotifications()` now calls delegation functions directly.
+**Status**: 19 of 22 notification XML files still contain legacy `<code>` fields that are NO LONGER USED since `Everything::Notifications` writes them.
 
 **Already Empty (3 notifications)**:
 - voting
@@ -283,7 +274,7 @@ would immediately produce a negative value, causing the `HAVING (timeLimit > 0)`
 
 ### Issue #5: Regex-Based Permission Checking (FRAGILE)
 
-**Location**: `Application::_canseeNotification`
+**Location**: `may_be_seen_by` in `Everything::Node::notification`
 
 **Current Approach**:
 ```perl
@@ -362,7 +353,7 @@ The Settings page now displays user-friendly descriptions for each notification 
 ### Completed
 
 1. Created `Everything::Notifications` (now 22 rendering functions after socialbookmark removal)
-2. Updated `getRenderedNotifications()` to use delegation instead of evalCode
+2. Rendering uses it instead of evalCode
 3. Added comprehensive rendering tests in `t/013_notification_rendering.t`
 4. Added friendly descriptions to Settings page
 5. ~~**Add Missing hourLimit**: Set defaults for voting and writeupedit~~ ✓ DONE
@@ -374,7 +365,7 @@ The Settings page now displays user-friendly descriptions for each notification 
 
 0. **Restore or retire producer-less types**: voting, writeupedit, cooled, experience, gp, frontpage, mostwanted, weblog, chanop_borged_user, chanop_dragged_user (see table)
 1. **Clear Legacy XML Code**: Empty `<code>` and `<invalid_check>` from 19 XML files
-2. **Fix polls.pm**: Change empty string to undef in add_notification call
+2. ~~**Fix polls.pm**~~ ✓ DONE: it uses `announce` (#5079)
 3. **Add Permission Fields**: Replace regex-based permission with explicit boolean fields
 
 ### Future Enhancements
@@ -385,27 +376,16 @@ The Settings page now displays user-friendly descriptions for each notification 
 
 ## API Documentation
 
-### `add_notification()`
+### Sending one
 
-**Location**: `Application::add_notification`
+`$about` is a hashref of what the text is written from: see `Everything::Notifications`.
 
-**Signature**:
 ```perl
-$APP->add_notification($notification_id, $user_id, $args);
-```
+# To one person. Check that they want it first.
+$notification->send_to($user->node_id, { achievement_id => $id }) if $user->wants_notification($notification->node_id);
 
-**Parameters**:
-- `$notification_id`: Notification node ID or title string
-- `$user_id`: Target user ID, or undef for broadcast (defaults to notification_id)
-- `$args`: Hashref of context data
-
-**Examples**:
-```perl
-# Direct notification to specific user (illustrative; see Producer column for real callers)
-$APP->add_notification('achievement', $user_id, { achievement_id => $ach_id });
-
-# Broadcast notification to all subscribers
-$APP->add_notification('e2poll', undef, { e2poll_id => $poll_id });
+# To everybody who has that kind turned on
+Everything::Node::notification->announce('e2poll', { node_id => $poll_id });
 ```
 
 ### `/api/notifications` Endpoints

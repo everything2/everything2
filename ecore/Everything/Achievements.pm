@@ -285,9 +285,9 @@ sub _passes {
 
 sub _notify {
   my ( $APP, $user, $achievement ) = @_;
-  my $notification = $APP->{db}->getNode( 'achievement', 'notification' ) or return;
-  return unless $APP->_user($user)->wants_notification( $notification->{node_id} );
-  $APP->add_notification( $notification->{node_id}, $user->{node_id}, { achievement_id => $achievement->{node_id} } );
+  my $notification = $APP->node_by_name( 'achievement', 'notification' ) or return;
+  return unless $APP->_user($user)->wants_notification( $notification->node_id );
+  $notification->send_to( $user->{node_id}, { achievement_id => $achievement->{node_id} } );
   return;
 }
 

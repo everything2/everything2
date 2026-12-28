@@ -51,7 +51,7 @@ The whole point: **a key's tier is the cache it belongs in.** `@CHROME_KEYS` fus
 | `display_prefs` | user VARS | |
 | `noquickvote` `nonodeletcollapser` `hasMessagesNodelet` `developerNodelet` | user VARS/flags | |
 | `messagesData` | `Everything::Messages`, `inbox` | empty for guests |
-| `notificationsData` | `buildNotificationsData($USER)` | empty for guests |
+| `notificationsData` | the user's `notifications` | empty for guests |
 | `personalLinks` | `_build_personalLinks` | |
 | `favoriteWriteups` | `_build_favoriteWriteups` | |
 | `epicenter` | `_build_epicenter` | user control nodelet |

@@ -7,7 +7,7 @@ use Everything::Achievements;
 
 #############################################################################
 # The text of each notification, and whether it still applies. Called by name from
-# Everything::Application::getRenderedNotifications: the notification's title in lower case,
+# text in Everything::Node::notification: the notification's title in lower case,
 # with spaces and hyphens as underscores ("draft for review" is draft_for_review), and the same
 # with _is_valid for the check. Both get ($DB, $APP, $args), where $args is what was stored when
 # the notification was sent:
@@ -429,7 +429,7 @@ sub chanop_dragged_user
 # Validity check functions (is_valid)
 #
 # These functions determine if a notification is still valid at display time.
-# They are called from getRenderedNotifications() before rendering.
+# Everything::Node::notification's text asks them first.
 #
 # Return values:
 #   1 = valid (show notification)

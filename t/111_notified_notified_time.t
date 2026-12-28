@@ -33,14 +33,7 @@ use Everything;
 use Everything::API::notifications;
 use JSON;
 
-# Minimal mocks to drive the real dismiss() action end-to-end (#4193 guard).
-package T111User {
-  sub new      { my ($c, $node) = @_; return bless $node, $c }  # bless a real user node hashref
-  sub is_guest { return 0 }
-  sub node_id  { return $_[0]->{node_id} }
-  sub NODEDATA { return $_[0] }
-  sub VARS     { return Everything::getVars($_[0]) }
-}
+# A minimal request to drive the real dismiss() action end-to-end (#4193 guard).
 package T111Request {
   sub new           { my ($c, %a) = @_; return bless { %a }, $c }
   sub user          { return $_[0]->{user} }
@@ -125,7 +118,7 @@ $DB->sqlDelete('notified', "user_id=$uid");   # clean any prior run
         # Drive the REAL dismiss action through the API.
         my $api = Everything::API::notifications->new();
         my $req = T111Request->new(
-            user     => T111User->new($DB->getNodeById($root->{node_id}, 'force')),
+            user     => $APP->get_blessed_node($DB->getNodeById($root->{node_id}, 'force')),
             postdata => { notified_id => $broadcast_id },
         );
         my $res = $api->dismiss($req);

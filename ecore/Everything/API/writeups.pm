@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::writeups :isa(Everything::API::nodes);
 
 use namespace::autoclean;
+use Everything::Node::notification ();
 
 # Writeups are made by publishing a draft (POST /api/drafts/:id/publish), never created here
 sub CREATE_ALLOWED { return 0 }
@@ -99,7 +100,7 @@ sub update
   {
     my $writeup = $self->APP->node_by_id(int($id));
     my $parent  = $self->APP->node_by_id($writeup->NODEDATA->{parent_e2node} || 0);
-    $self->APP->add_notification('blankedwriteup', 0, {
+    Everything::Node::notification->announce('blankedwriteup', {
       node_id   => int($id),
       title     => ($parent ? $parent->title : $writeup->title),
       author_id => int($writeup->author_user),
