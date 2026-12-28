@@ -21,36 +21,6 @@ my %DISPLAYTYPES = map { $_ => 1 } qw(display edit xml basicedit editvars softli
 
 sub is_displaytype { my ($self, $name) = @_; return defined $name && $DISPLAYTYPES{$name} ? 1 : 0 }
 
-sub can_route
-{
-  my ($self, $NODE, $displaytype) = @_;
-
-  $displaytype ||= "display";
-
-  unless($self->is_displaytype($displaytype))
-  {
-    $self->devLog("Using banned displaytype: '$displaytype', falling back");
-    return 0;
-  }
-
-  my $nodetype = $NODE->{type}->{title};
-
-  # Check if there's a specific controller for this nodetype
-  if(exists($self->CONTROLLER_TABLE->{$nodetype}) and $self->CONTROLLER_TABLE->{$nodetype}->can($displaytype))
-  {
-    return 1;
-  }
-
-  # Fall back to base controller for standard displaytypes
-  if($self->BASE_CONTROLLER->can($displaytype))
-  {
-    return 1;
-  }
-
-  $self->devLog("Can NOT route for: $NODE->{type}->{title} with view '$displaytype'");
-  return;
-}
-
 sub route_node
 {
   my ($self, $NODE, $displaytype, $REQUEST) = @_;

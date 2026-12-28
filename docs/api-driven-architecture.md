@@ -162,7 +162,8 @@ header/body builder, so they stay byte-equivalent.
 **Files**
 - `ecore/Everything/Response.pm` — new `from_cgi_parts(\%header_args, $body)`: builds a finalize-able
   `Plack::Response` from the *same* CGI-style header hash `cgi_header` consumes (shared
-  `_parse_header_args`). The return-based twin of `cgi_header`.
+  `_parse_header_args`). The return-based twin of `cgi_header`
+  (removed, with the parity half of `t/131`, once nothing called it: #5061).
 - `ecore/Everything/Router.pm` — extracted `_build_response_parts($output)` (the pure, I/O-free
   half: status/charset/type, dev CORS, cookie→no-store Cache-Control, JSON-encode + `optimally_
   compress_page`). Base `output` is now just `_build_response_parts` → `print` (page path,

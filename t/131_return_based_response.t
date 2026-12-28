@@ -12,14 +12,9 @@ use lib "/var/libraries/lib/perl5";
 use Test::More;
 use Everything::Response;
 
-# Return-based response contract + parity (the "moving HTTP out of controllers"
-# step -- docs/api-driven-architecture.md). The API path no longer prints into the
-# STDOUT capture; Everything::APIRouter::output builds an Everything::Response via
-# from_cgi_parts() and RETURNS it for app.psgi to finalize. This test pins:
-#   (1) from_cgi_parts() -> finalize() emits the right PSGI triple (contract), and
-#   (2) it is field-for-field equivalent to the capture path -- i.e. parsing
-#       cgi_header()'s block the same way app.psgi's _cgi_output_to_psgi does yields
-#       the same status + headers (parity). Both consume the same _parse_header_args.
+# Return-based response contract (docs/api-driven-architecture.md). Everything::APIRouter::output
+# builds an Everything::Response with from_cgi_parts() and returns it for app.psgi to finalize.
+# This pins the PSGI triple that comes out: status, headers, cookies and body.
 # CGI-free, no framework init -- Everything::Response only needs Plack + Cookie::Baker.
 
 #############################################################################
@@ -27,9 +22,8 @@ use Everything::Response;
 #############################################################################
 
 # A flat PSGI header list ([k,v,k,v,...]) -> { lc_key => [values in order] }.
-# Content-Length is excluded: Plack::Response->finalize auto-derives it from the
-# body on the return path, while on the capture path the PSGI server adds it at
-# serve time -- both correct on the wire, so it is not a parity field.
+# Content-Length is left out: Plack::Response->finalize derives it from the body, and it
+# is checked on its own below.
 sub header_multimap {
     my ($flat) = @_;
     my %m;
@@ -39,22 +33,6 @@ sub header_multimap {
         push @{ $m{$k} }, $flat->[ $i + 1 ];
     }
     return \%m;
-}
-
-# Parse a CGI header BLOCK ("Key: Val\r\n...\r\n\r\n") the way app.psgi's
-# _cgi_output_to_psgi does: pull the Status code out, collect the rest as headers.
-sub parse_cgi_block {
-    my ($block) = @_;
-    my ( $head, $body ) = split /\r?\n\r?\n/, $block, 2;
-    my $status = 200;
-    my @flat;
-    for my $line ( split /\r?\n/, $head ) {
-        my ( $k, $v ) = split /:\s*/, $line, 2;
-        next unless defined $v;
-        if ( lc $k eq 'status' ) { ($status) = $v =~ /(\d{3})/; $status ||= 200 }
-        else { push @flat, $k, $v }
-    }
-    return ( $status, header_multimap( \@flat ) );
 }
 
 # finalize() the return-based response for a CGI-style header hash + body.
@@ -73,11 +51,15 @@ my @cases = (
     {
         name => 'plain JSON 200 with body',
         h    => { status => 200, type => 'application/json', charset => 'utf-8' },
+        status  => 200,
+        headers => { 'content-type' => ['application/json; charset=utf-8'] },
         body => '{"display":{"is_guest":1}}',
     },
     {
         name => 'header-only 401 (no body)',
         h    => { status => 401, type => 'application/json', charset => 'utf-8' },
+        status  => 401,
+        headers => { 'content-type' => ['application/json; charset=utf-8'] },
         body => undef,
     },
     {
@@ -89,6 +71,12 @@ my @cases = (
             cookie         => 'userpass=joe%7Cabc; path=/; SameSite=Lax',
             'Cache-Control' => 'private, no-cache, no-store, must-revalidate',
         },
+        status  => 200,
+        headers => {
+            'content-type' => ['application/json; charset=utf-8'],
+            'set-cookie'    => ['userpass=joe%7Cabc; path=/; SameSite=Lax'],
+            'cache-control' => ['private, no-cache, no-store, must-revalidate'],
+        },
         body => '{"display":{"is_guest":0}}',
     },
     {
@@ -98,6 +86,11 @@ my @cases = (
             type                         => 'application/json',
             charset                      => 'utf-8',
             '-Access-Control-Allow-Origin' => '*',
+        },
+        status  => 200,
+        headers => {
+            'content-type' => ['application/json; charset=utf-8'],
+            'access-control-allow-origin' => ['*'],
         },
         body => '{"ok":1}',
     },
@@ -109,35 +102,35 @@ my @cases = (
             charset => 'utf-8',
             cookie  => [ 'a=1; path=/', 'b=2; path=/' ],
         },
+        status  => 200,
+        headers => {
+            'content-type' => ['application/json; charset=utf-8'],
+            'set-cookie' => [ 'a=1; path=/', 'b=2; path=/' ],
+        },
         body => '{"ok":1}',
     },
     {
         name => 'status given as "NNN Reason" reduces to the code',
         h    => { status => '404 Not Found', type => 'application/json', charset => 'utf-8' },
+        status  => 404,
+        headers => { 'content-type' => ['application/json; charset=utf-8'] },
         body => '{"error":"nope"}',
     },
 );
 
 #############################################################################
-# (1) + (2): contract values AND parity vs the capture path, per case
+# What each case comes out as
 #############################################################################
 
 for my $c (@cases) {
     subtest $c->{name} => sub {
-        # cgi_header takes a flat list; pass a copy so we never mutate the case.
-        my ( $cap_status, $cap_hdrs ) = parse_cgi_block( Everything::Response->cgi_header( %{ $c->{h} } ) );
-        my ( $ret_status, $ret_hdrs, $ret_body, $ret_flat ) = finalize_parts( $c->{h}, $c->{body} );
+        my ( $status, $headers, $ret_body, $ret_flat ) = finalize_parts( $c->{h}, $c->{body} );
 
-        is( $ret_status, $cap_status, "status matches the capture path ($cap_status)" );
-        is_deeply( $ret_hdrs, $cap_hdrs, 'header fields match the capture path (Content-Length excluded)' );
+        is( $status, $c->{status}, "status $c->{status}" );
+        is_deeply( $headers, $c->{headers}, 'headers (apart from Content-Length)' );
 
         # Body passes through byte-for-byte (undef body -> empty).
         is( $ret_body, defined $c->{body} ? $c->{body} : '', 'body is unchanged' );
-
-        # Content-Type is always present and carries the charset.
-        ok( $ret_hdrs->{'content-type'}, 'Content-Type present' );
-        like( $ret_hdrs->{'content-type'}[0], qr{^application/json; charset=utf-8$},
-            'Content-Type is application/json; charset=utf-8' );
 
         # If finalize emitted a Content-Length, it equals the body length.
         for ( my $i = 0; $i < @$ret_flat; $i += 2 ) {
@@ -148,7 +141,7 @@ for my $c (@cases) {
 }
 
 #############################################################################
-# Specific contract spot-checks (literal expectations, not just parity)
+# Specific contract spot-checks 
 #############################################################################
 
 subtest 'cookie produces a Set-Cookie header + pairs with Cache-Control' => sub {

@@ -77,7 +77,7 @@ The primary cache, storing complete node hashrefs in process memory.
 | `groupCache` | {group_id}{member_id} → 1 | Persistent (until group modified) |
 
 Also: `hydrationExempt` (node_id → 1 for hydration-bundle residents; persistent) and `stats`
-(hits/misses/evictions/stale; persistent per worker, `getStats`/`resetStats`). Lookups by id count
+(hits/misses/evictions/stale; persistent per worker, `getStats`). Lookups by id count
 under `_by_id`, lookups by title under the type (#4373).
 
 **Cache Size:** Controlled by `nodecache_size` in Configuration.pm (default: 1300 nodes)
@@ -452,7 +452,7 @@ sub cleanupVersionTable {
 ### 4. Cache Hit Rate Monitoring (BUILT, differently)
 
 `NodeCache` now tracks per-type `hits`/`misses`/`evictions`/`stale` in `$this->{stats}`
-(`getStats`/`resetStats`), and the `cache_dump` page (`Everything::API::cache_dump`) shows them along
+(`getStats`), and the `cache_dump` page (`Everything::API::cache_dump`) shows them along
 with `NodeBase::cached_stash_stats`. The original proposal was:
 
 ```perl

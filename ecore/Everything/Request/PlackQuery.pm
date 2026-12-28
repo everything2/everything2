@@ -12,7 +12,7 @@ use Plack::Request;
 use Hash::MultiValue ();
 use URI::Escape qw(uri_escape);
 use Encode ();
-use Everything::Response;   # the response authority: header/redirect/cookie-gen.
+use Everything::Response;   # the response authority: cookie-gen.
                             # No CGI dependency remains in the request layer.
 
 =head1 NAME
@@ -29,15 +29,13 @@ calls on the query object is reimplemented here over Plack:
   reads     param (first-value scalar / list / names), multi_param, Vars,
             cookie(read), request_method, script_name, path_info, url,
             user_agent
-  mutation  param(set), delete, delete_all   (a CGI-faithful mutable param table)
-  uploads   upload, uploadInfo               (Plack::Request uploads)
+  mutation  param(set), delete               (a CGI-faithful mutable param table)
+  uploads   upload                           (Plack::Request uploads)
   util      escape
-  output    header, redirect, print, cookie(gen), and the CGI form-helpers
-            (hidden/submit/checkbox/textfield/start_form) -- delegated to an
-            empty CGI used purely as a formatter.
+  output    print, cookie(gen)
 
 Parity with CGI's read surface is pinned by t/123; this object's own surface
-(first-value param, mutation, Vars \0-join, uploads, formatter delegation) is
+(first-value param, mutation, Vars \0-join, uploads) is
 pinned by t/124.
 
 =cut
@@ -47,7 +45,7 @@ field $req :param :reader;
 
 # CGI-faithful mutable per-request param table: { name => [values...] } plus an
 # ordered name list. Initialized from Plack's parse (identical parsing, proven by
-# t/123); thereafter param(set)/delete/delete_all mutate THIS, exactly as CGI
+# t/123); thereafter param(set)/delete mutate THIS, exactly as CGI
 # mutates its own per-request table. This is not "emulating the mess" -- CGI's
 # param table IS mutable and per-request; we mirror that contract over Plack.
 field $params;
@@ -165,14 +163,6 @@ sub delete
     return;
 }
 
-sub delete_all
-{
-    my $self = shift;
-    $self->_params({});
-    $self->_order([]);
-    return;
-}
-
 #############################################################################
 # REQUEST METADATA (straight from Plack)
 #############################################################################
@@ -212,10 +202,7 @@ sub url
 # UPLOADS (Plack::Request uploads; the homenode-image path, API/user.pm)
 #############################################################################
 
-# CGI->upload returned a filehandle that stringified to the filename and was
-# passed to uploadInfo. With Plack we return the Plack::Request::Upload object,
-# which exposes ->path / ->fh / ->content_type / ->filename / ->size. The one
-# caller (API/user.pm) is migrated to that interface alongside this flip.
+# The Plack::Request::Upload object: ->path / ->fh / ->content_type / ->filename / ->size
 sub upload
 {
     my ($self, $field) = @_;
@@ -225,19 +212,10 @@ sub upload
     return $u;
 }
 
-sub uploadInfo
-{
-    my ($self, $u) = @_;
-    return unless ref($u) && $u->can('content_type');
-    return { 'Content-Type' => $u->content_type };
-}
-
 #############################################################################
-# OUTPUT (via Everything::Response -- the CGI-free response authority) + util
+# UTIL
 #############################################################################
 
-sub header   { my $self = shift; return Everything::Response->cgi_header(@_); }
-sub redirect { my $self = shift; return Everything::Response->cgi_redirect(@_); }
 sub escape   { my $self = shift; return _uri_escape_e2( $_[0] ); }
 
 # CGI::escape parity (UTF-8-encode wide strings only, then escape) -- see
@@ -252,56 +230,5 @@ sub _uri_escape_e2 {
 # $query->print(...) wrote to the (selected) STDOUT, which under PSGI is the
 # capture. Mirror that.
 sub print    { my $self = shift; return CORE::print(@_); }
-
-# Minimal HTML attribute-value escaper for the hand-rolled form-helpers below.
-sub _esc {
-    my $v = shift;
-    $v = '' unless defined $v;
-    $v =~ s/&/&amp;/g;
-    $v =~ s/"/&quot;/g;
-    $v =~ s/</&lt;/g;
-    $v =~ s/>/&gt;/g;
-    return $v;
-}
-
-# CGI form-helpers, hand-rolled (legacy htmlcode presentation: settings form,
-# link-trimming admin tools, XSRF nonce). No CGI dependency. hidden() with no
-# explicit value falls back to the request's own param (the CGI behaviour).
-sub hidden {
-    my ($self, $name, @vals) = @_;
-    @vals = $self->multi_param($name) unless @vals;
-    return join( '', map { '<input type="hidden" name="' . _esc($name) . '" value="' . _esc($_) . '" />' } @vals );
-}
-
-sub submit {
-    my ($self, $name, $value) = @_;
-    return '<input type="submit"'
-        . ( defined $name  ? ' name="' . _esc($name) . '"'   : '' )
-        . ( defined $value ? ' value="' . _esc($value) . '"' : '' )
-        . ' />';
-}
-
-sub checkbox {
-    my ($self, $name, $checked, $value, $label) = @_;
-    $value = 'on' unless defined $value;
-    my $input = '<input type="checkbox" name="' . _esc($name) . '" value="' . _esc($value) . '"'
-        . ( $checked ? ' checked="checked"' : '' ) . ' />';
-    return '<label>' . $input . ( defined $label && length $label ? _esc($label) : '' ) . '</label>';
-}
-
-sub textfield {
-    my ($self, $name, $value, $size) = @_;
-    return '<input type="text" name="' . _esc($name) . '" value="' . _esc($value) . '"'
-        . ( defined $size ? ' size="' . _esc($size) . '"' : '' ) . ' />';
-}
-
-sub start_form {
-    my ($self, %opts) = @_;
-    my $action = defined $opts{-action} ? $opts{-action} : ( $opts{action} // '' );
-    my $method = defined $opts{-method} ? $opts{-method} : ( $opts{method} // 'post' );
-    return '<form method="' . _esc($method) . '" action="' . _esc($action) . '" enctype="multipart/form-data">';
-}
-
-sub end_form { return '</form>'; }
 
 1;

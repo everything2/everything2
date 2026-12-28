@@ -1,8 +1,8 @@
 #!/usr/bin/perl -w
 #
 # Unit tests for the Everything::Application methods extracted from the
-# Everything::Delegation::htmlcode holdout (getGravatarMD5, DateTimeLocal,
-# isSpecialDate). These pin the behavior the old htmlcode snippets had, so the
+# Everything::Delegation::htmlcode holdout (getGravatarMD5,
+# DateTimeLocal). These pin the behavior the old htmlcode snippets had, so the
 # extraction is provably faithful.
 #
 use strict;
@@ -69,30 +69,6 @@ subtest 'DateTimeLocal' => sub {
         qr/ (AM|PM)$/, '12-hour mode appends AM/PM' );
 
     ok( length( $APP->DateTimeLocal( undef, 1, {} ) ) > 0, 'undef use_time falls back to now()' );
-};
-
-#############################################################################
-# isSpecialDate -- named UTC holidays, optional year pin, injectable "now"
-#############################################################################
-
-subtest 'isSpecialDate' => sub {
-    my $d = sub { DateTime->new( year => $_[0], month => $_[1], day => $_[2], time_zone => 'UTC' ) };
-
-    is( $APP->isSpecialDate( 'halloween', $d->( 2025, 10, 31 ) ), 1, 'halloween on Oct 31' );
-    is( $APP->isSpecialDate( 'HALLOWEEN', $d->( 2025, 10, 31 ) ), 1, 'case-insensitive' );
-    is( $APP->isSpecialDate( 'halloween', $d->( 2025, 11, 1 ) ),  0, 'not halloween on Nov 1' );
-    is( $APP->isSpecialDate( 'xmas',      $d->( 2025, 12, 25 ) ), 1, 'xmas on Dec 25' );
-    is( $APP->isSpecialDate( 'afd',       $d->( 2025, 4, 1 ) ),   1, 'afd on Apr 1' );
-    is( $APP->isSpecialDate( 'nyd',       $d->( 2025, 1, 1 ) ),   1, 'nyd on Jan 1' );
-    is( $APP->isSpecialDate( 'nye',       $d->( 2025, 12, 31 ) ), 1, 'nye on Dec 31' );
-
-    # Year pin
-    is( $APP->isSpecialDate( 'xmas2025', $d->( 2025, 12, 25 ) ), 1, 'year-pinned match' );
-    is( $APP->isSpecialDate( 'xmas2024', $d->( 2025, 12, 25 ) ), 0, 'year-pin mismatch' );
-
-    # Non-matches
-    is( $APP->isSpecialDate( undef ),                          0, 'undef -> 0' );
-    is( $APP->isSpecialDate( 'notaholiday', $d->( 2025, 10, 31 ) ), 0, 'unknown name -> 0' );
 };
 
 #############################################################################

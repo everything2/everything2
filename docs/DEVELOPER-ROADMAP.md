@@ -43,7 +43,7 @@ The run to Christmas is done: everything it planned shipped except the parts lis
 | # | Work | Why | Done when |
 |---|---|---|---|
 | 1 | **Trial: writeup text in the HTML sent to guests** (#4969) | Until JavaScript runs, a guest's page has no text and no links. Google copes, many other crawlers don't | Page size, layout shift and flicker are measured in dev, and the maintainer decides whether it ships |
-| 2 | **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file is 9,250 lines and knows about nearly every type. Rooms are done (#5058); how, and what is next: [orm-migration-plan.md](orm-migration-plan.md) | One type per branch, no visible change. The `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards go as their classes take over |
+| 2 | **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file is 9,200 lines and knows about nearly every type. Rooms are done (#5058); how, and what is next: [orm-migration-plan.md](orm-migration-plan.md) | One type per branch, no visible change. The `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards go as their classes take over |
 
 ### Waiting for a decision
 

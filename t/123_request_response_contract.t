@@ -84,7 +84,7 @@ subtest 'Vars joins multi-values with NUL' => sub {
     is( $v->{c}, '',       'empty value' );
 };
 
-subtest 'mutable param table: set / delete / delete_all' => sub {
+subtest 'mutable param table: set / delete' => sub {
     my $q = pq('a=1&a=2&b=x');
     $q->param( 'a', 'z' );
     is( scalar( $q->param('a') ), 'z', 'set scalar replaces' );
@@ -93,8 +93,6 @@ subtest 'mutable param table: set / delete / delete_all' => sub {
     ok( ( grep { $_ eq 'new' } $q->param ), 'set new key appears in names' );
     $q->delete('b');
     is( scalar( $q->param('b') ), undef, 'delete removes the key' );
-    $q->delete_all;
-    is_deeply( [ $q->param ], [], 'delete_all clears everything' );
 };
 
 subtest 'op-default idiom (param("op","") when absent)' => sub {
@@ -131,7 +129,7 @@ subtest 'multipart upload via Plack' => sub {
         } ) );
     my $up = $q->upload('imgsrc_file');
     ok( $up, 'upload() returns the file object' );
-    is( $q->uploadInfo($up)->{'Content-Type'}, 'image/png', 'uploadInfo content-type' );
+    is( $up->content_type, 'image/png', '... with its content type' );
     is( $q->upload('nope'), undef, 'missing upload field is undef' );
 };
 
@@ -144,23 +142,6 @@ subtest 'format_cookie: session + remember-me (value url-encoded)' => sub {
         'userpass=root%7Cabc; path=/; SameSite=Lax', 'session cookie (no expires, | -> %7C)' );
     like( Everything::Response->format_cookie( -name => 'userpass', -value => 'root|abc', -expires => '+1y', -path => '/', -samesite => 'Lax' ),
         qr{^userpass=root%7Cabc; path=/; expires=\w{3}, .+ GMT; SameSite=Lax$}, 'remember-me adds a valid expires' );
-};
-
-subtest 'cgi_header: Content-Type block, Status, Set-Cookie' => sub {
-    is( Everything::Response->cgi_header( -type => 'text/html', charset => 'utf-8' ),
-        "Content-Type: text/html; charset=utf-8\r\n\r\n", 'page header block' );
-    my $h = Everything::Response->cgi_header( -type => 'application/json', charset => 'utf-8', -status => '404 Not Found' );
-    like( $h, qr/^Status: 404 Not Found\r\n/, 'status line first' );
-    like( $h, qr{Content-Type: application/json; charset=utf-8\r\n\r\n$}, 'content-type last' );
-    like( Everything::Response->cgi_header( { -cookie => 'userpass=x; path=/' } ),
-        qr{Set-Cookie: userpass=x; path=/\r\n}, 'set-cookie carried through (hashref form)' );
-};
-
-subtest 'cgi_redirect: 303 and default 302' => sub {
-    is( Everything::Response->cgi_redirect( -uri => '/title/Foo', -status => 303 ),
-        "Status: 303\r\nLocation: /title/Foo\r\n\r\n", '303 with Location' );
-    is( Everything::Response->cgi_redirect('https://example.com/y'),
-        "Status: 302\r\nLocation: https://example.com/y\r\n\r\n", 'default 302' );
 };
 
 subtest 'Response object: finalize -> PSGI triple with Set-Cookie' => sub {

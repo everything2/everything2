@@ -6179,13 +6179,6 @@ sub node_new
   return;
 }
 
-# Used in [Recent Registry Entries] and registry_display_page
-sub parseAsPlainText{
-  my ($this, $text) = @_;
-  $text = $this->parseLinks($this->breakTags($this->htmlScreen($text)));
-  return $text;
-}
-
 # Used by debatecomment_atom_page
 sub getCommentChildren
 {
@@ -6263,18 +6256,6 @@ sub can_edcool
 {
   my ($this, $node) = @_;
   return $this->can_action($node, "cool");
-}
-
-sub can_category_add
-{
-  my ($this, $node) = @_;
-  return $this->can_action($node, "category");
-}
-
-sub can_weblog
-{
-  my ($this, $node) = @_;
-  return $this->can_action($node, "weblog");
 }
 
 # Originally in [Sign Up]
@@ -9182,32 +9163,6 @@ sub DateTimeLocal
   $result .= $show_ampm if length($show_ampm);
 
   return $result;
-}
-
-# True (1) if the current UTC date matches a named special date: afd (Apr 1),
-# halloween (Oct 31), xmas (Dec 25), nye (Dec 31), nyd (Jan 1). An optional trailing
-# year pins it (e.g. 'xmas2025'). $now is an optional DateTime (UTC) for testing.
-# (was htmlcode 'isSpecialDate')
-sub isSpecialDate
-{
-  my ($self, $d, $now) = @_;
-  return 0 unless defined $d && length $d;
-
-  my $dt   = $now || DateTime->now(time_zone => "UTC");
-  my $year = $dt->year();
-  my $mday = $dt->mday();
-  my $mon  = $dt->month() - 1;  # 0 = January .. 11 = December (match the original)
-
-  $d = "\L$d";  # case-insensitive
-  my $y = ($d =~ /(\d+)$/) ? $1 : 0;  # optional year pin
-
-  if    ($d =~ /^afd/)       { return 1 if $mon == 3  && $mday == 1  && ($y ? $y == $year : 1); }
-  elsif ($d =~ /^halloween/) { return 1 if $mon == 9  && $mday == 31 && ($y ? $y == $year : 1); }
-  elsif ($d =~ /^xmas/)      { return 1 if $mon == 11 && $mday == 25 && ($y ? $y == $year : 1); }
-  elsif ($d =~ /^nye/)       { return 1 if $mon == 11 && $mday == 31 && ($y ? $y == $year : 1); }
-  elsif ($d =~ /^nyd/)       { return 1 if $mon == 0  && $mday == 1  && ($y ? $y == $year : 1); }
-
-  return 0;
 }
 
 # Count of a user's cooled writeups (the "C!" count). (was htmlcode 'coolcount')

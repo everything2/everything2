@@ -394,9 +394,6 @@ sub weblog
     return $str;
 }
 
-# socialbookmark notification handler REMOVED with the dead socialBookmark opcode
-# (its only trigger). External-site bookmark notifier; del.icio.us-era. #4332.
-
 #############################################################################
 # Chanop borged user notification
 # Triggered when a chatterbox operator borgs a user
@@ -731,7 +728,5 @@ sub writeupedit_is_valid
     my $node = $DB->getNodeById($args->{node_id});
     return $node ? 1 : 0;
 }
-
-# socialbookmark_is_valid REMOVED with the dead socialBookmark opcode. #4332.
 
 1;

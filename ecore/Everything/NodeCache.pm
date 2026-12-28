@@ -537,31 +537,6 @@ sub flushCache
 
 #############################################################################
 #	Sub
-#		flushCacheGlobal
-#
-#	Purpose
-#		This flushes the global cache by dropping the global version table.
-#		In doing so, the version of the nodes that the various httpd's have
-#		cached will no longer match the global verison, which will cause
-#		nodes to get thrown out when they go to get used.  This will probably
-#		only be needed for debugging (since 'kill -HUP' on the web server
-#		will clear the caches anyway), or when a cache flush is needed for
-#		nodetypes.
-#
-sub flushCacheGlobal
-{
-	my ($this) = @_;
-	my $dbh = $this->{nodeBase}->getDatabaseHandle();
-
-	$this->flushCache();
-
-	$dbh->do("update version set version=version+1");
-	return;
-}
-
-
-#############################################################################
-#	Sub
 #		dumpCache
 #
 #	Purpose
@@ -1034,25 +1009,6 @@ sub getStats
 	return $this->{stats};
 }
 
-
-#############################################################################
-#	Sub
-#		resetStats
-#
-#	Purpose
-#		Reset all cache statistics counters to zero.
-#
-sub resetStats
-{
-	my ($this) = @_;
-	$this->{stats} = {
-		hits => {},
-		misses => {},
-		evictions => {},
-		stale => {},
-	};
-	return 1;
-}
 
 #############################################################################
 # End of package Everything::NodeCache

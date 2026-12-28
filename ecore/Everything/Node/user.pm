@@ -303,12 +303,6 @@ sub is_online
   return $count;
 }
 
-sub get_online_messages_always
-{
-  my ($self) = @_;
-  return $self->VARS->{getofflinemsgs};
-}
-
 sub locked
 {
   my ($self) = @_;
@@ -391,18 +385,6 @@ sub nodelets
   }
 
   return $output;
-}
-
-sub is_borged
-{
-  my ($self) = @_;
-
-  return unless $self->VARS->{borged};
-  return 1 if $self->APP->borg_active($self->VARS);
-
-  # The borg has run out: end it (same as the page chrome and the chatterbox do)
-  $self->APP->unborg_user($self->NODEDATA, $self->VARS);
-  return 0;
 }
 
 sub level
@@ -627,25 +609,6 @@ sub email
   return $self->NODEDATA->{email};
 }
 
-sub has_bookmarked
-{
-  my ($self, $node) = @_;
-
-  my $bookmark = $self->APP->node_by_name('bookmark','linktype');
-  return $bookmark->get_link($self, $node);
-}
-
-sub request_guard_parameters
-{
-  my ($self, $scope) = @_;
-
-  my $rand = rand(999999999);
-  my $email = $self->email || '';
-  my $nonce = Digest::MD5::md5_hex($self->passwd.' ' .$email.$rand);
-
-  return {$scope.'_nonce' => $nonce, $scope.'_seed' => $rand};
-}
-
 sub usergroup_memberships
 {
   my ($self) = @_;
@@ -782,43 +745,6 @@ sub maintained_categories
 
   my $sorted_categories = [sort {$a->title cmp $b->title} @$categories];
   return $sorted_categories;
-}
-
-sub available_weblogs
-{
-  my ($self) = @_;
-
-  my $available = [];  
-  my $wls = $self->APP->node_by_name('webloggables' , 'setting')->VARS;
-  foreach my $weblog_id (split(',' , $self->VARS->{can_weblog}))
-  {
-    next if $self->ui_hide_weblog_option($weblog_id);
-    my $group_title = $wls->{$weblog_id} ;
-    unless( $self->VARS->{ nameifyweblogs } )
-    {
-      my $wl = $self->APP->node_by_id($weblog_id);
-      next unless $wl;
-      $group_title = $wl->title;
-    }
-    push @$available, {"title" => $group_title, "weblog_id" => $weblog_id};
-  }
-  return $available;
-}
-
-sub ui_hide_weblog_option
-{
-  my ($self, $wid) = @_;
-
-  return 1 if $self->VARS->{"hide_weblog_$wid"};
-  return;
-}
-
-sub can_weblog
-{
-  my ($self) = @_;
-  return if $self->is_guest;
-  return 1 if $self->VARS->{can_weblog};
-  return;
 }
 
 sub gravatar_img_url

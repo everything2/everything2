@@ -167,7 +167,7 @@ sub diffable_var_string
 			$varhash->{$item->{key}} = $item->{value};
 		}
 	}else{
-		$varhash = {Everything::getVarHashFromStringFast($vars)};
+		$varhash = {$APP->getVarHashFromStringFast($vars)};
 	}
 
 	my $outstr = "";

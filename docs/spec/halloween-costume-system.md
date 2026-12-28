@@ -170,5 +170,4 @@ The costume system was one of E2's earliest seasonal features. Originally implem
 
 ## Related Features
 
-- **`Application::isSpecialDate()`**: date checker for various holidays (`halloween` = Oct 31 only)
 - **Treats system**: Legacy Halloween treat-or-trick system (partially deprecated)

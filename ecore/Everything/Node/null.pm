@@ -10,11 +10,6 @@ sub is_null
   return 1;
 }
 
-sub uri_safe_title
-{
-  return "(no title)"
-}
-
 sub title
 {
   return "(no title)"
