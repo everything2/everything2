@@ -747,7 +747,6 @@ sub removeNodeFromHash
 sub getGlobalVersion
 {
 	my ($this, $NODE) = @_;
-	my %version;
 	my $ver;
 
 	$ver = $this->{nodeBase}->sqlSelect('version', 'version',

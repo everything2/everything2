@@ -225,9 +225,9 @@ method _msg
     $rest = $1;
   }
 
-  if ($rest =~ /^\{(.+?)\}\??\s+(.+)$/s) {
-    @recipients = split(/\s+/, $1);
-    $message_text = $2;
+  if (my ($names, $said) = $rest =~ /^\{(.+?)\}\??\s+(.+)$/s) {
+    @recipients = split(/\s+/, $names);
+    $message_text = $said;
     $is_ono = 1 if $rest =~ /\}\?/;
   }
   elsif ($rest =~ /^(\S+)\??\s+(.+)$/s) {
@@ -322,7 +322,8 @@ method _help
   return { success => 0, error => "Unknown help topic: $topic. Try /help for a list of topics." } unless $text;
 
   # Another name for a topic
-  return $self->_help($1) if $text =~ /^\/help\s+(.+)$/i;
+  my ($other) = $text =~ /^\/help\s+(.+)$/i;
+  return $self->_help($other) if $other;
 
   my $virgil = $self->APP->node_by_name('Virgil', 'user');
   return { success => 0, error => 'Help system unavailable (Virgil not found)' } unless $virgil;

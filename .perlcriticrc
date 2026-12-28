@@ -1,5 +1,8 @@
 exclude = ProhibitEmptyQuotes ProhibitManyArgs Capitalization ProhibitUnlessBlocks ProhibitCStyleForLoops ProhibitNoisyQuotes ProhibitPostfixControls RequireNumberSeparators ProhibitExcessComplexity ProhibitParensWithBuiltins RequireArgUnpacking RequireVersionVar
 
+# As well as the ones for bugs: $1 without knowing the match worked, a variable nothing uses, an open that isn't checked
+include = ProhibitCaptureWithoutTest ProhibitUnusedVariables RequireCheckedOpen
+
 [Subroutines::ProhibitUnusedPrivateSubroutines]
 allow_name_regex = _build_\w+
 

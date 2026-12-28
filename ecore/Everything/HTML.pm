@@ -638,7 +638,6 @@ sub handleUserRequest{
   my $node_id;
   my $nodename;
   my $author;
-  my $code;
   my $handled = 0;
   my $noRemoveSpaces = 0;
 
