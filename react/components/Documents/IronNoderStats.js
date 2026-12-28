@@ -1,5 +1,6 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
+import { pressable } from '../../utils/pressable'
 
 // A past year's page. Never a bare "?year=": the page's base address sends guests to the front page.
 const YearLink = ({ year, className }) => (
@@ -123,7 +124,15 @@ const IronNoderStats = ({ data }) => {
                   className="iron-noder__participant-header"
                   onClick={() => toggleUser(participant.user.node_id)}
                 >
-                  <span className="iron-noder__expand-icon">{isExpanded ? '▼' : '▶'}</span>
+                  <span
+                    className="iron-noder__expand-icon"
+                    {...pressable((event) => {
+                      event.stopPropagation()    // the whole line does the same
+                      toggleUser(participant.user.node_id)
+                    })}
+                    aria-label={`Writeups by ${participant.user.title}`}
+                    aria-expanded={!!isExpanded}
+                  >{isExpanded ? '▼' : '▶'}</span>
                   <a
                     href={`/?node_id=${participant.user.node_id}`}
                     className="iron-noder__user-link"

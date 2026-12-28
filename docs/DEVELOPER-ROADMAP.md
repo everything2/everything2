@@ -43,8 +43,7 @@ The run to Christmas is done: everything it planned shipped except the parts lis
 | # | Work | Why | Done when |
 |---|---|---|---|
 | 1 | **Trial: writeup text in the HTML sent to guests** (#4969) | Until JavaScript runs, a guest's page has no text and no links. Google copes, many other crawlers don't | Page size, layout shift and flicker are measured in dev, and the maintainer decides whether it ships |
-| 2 | **Small bugs from the December review** | A stray "0" after "Load older entries", "Load More Drafts" skipping a draft, vote buttons that don't say you're out of votes, sidebar sections the keyboard can't open | One branch, each with a test |
-| 3 | **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file is 9,400 lines and knows about every type | One type per branch, no visible change. The `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards go as their classes take over |
+| 2 | **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file is 9,400 lines and knows about every type | One type per branch, no visible change. The `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards go as their classes take over |
 
 ### Waiting for a decision
 
@@ -363,7 +362,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 - **Constraint:** CloudFront was rejected at this scale (see memory) — Cloudflare's free egress is the key differentiator
 
 ### Phase 11 — Traffic-driving round 🟡 SEO basics shipped (#4963–#4968)
-- **Window:** #4969 is second in [Next up](#next-up-written-2026-12-27), as a trial; #4970 waits until the December changes have settled
+- **Window:** #4969 is first in [Next up](#next-up-written-2026-12-27), as a trial; #4970 waits until the December changes have settled
 - **Why here:** per the strategic posture — costs are now meaningfully lower, time to grow the top line
 - **Scope (beyond SEO still TBD):** SEO work targeting the page-2 search rankings already in Search Console data (~430 clicks/day at avg position 17-22); content strategy; possibly newsletter or external-community outreach
 - **Spawns a separate doc when the non-SEO part is planned**

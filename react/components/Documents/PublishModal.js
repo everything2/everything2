@@ -4,6 +4,7 @@ import Modal from '../Modal'
 import { useWriteuptypes, useSetParentE2node, usePublishDraft, usePublishAsOptions } from '../../hooks/usePublishDraft'
 import PublishAsPicker from '../PublishAsPicker'
 import { parseDraftTitle, isLogTitle, suggestWriteuptype } from '../../utils/publishDefaults'
+import { pressable } from '../../utils/pressable'
 
 /**
  * PublishModal - Modal for publishing drafts as writeups
@@ -243,7 +244,7 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
               {suggestions.map((s) => (
                 <div
                   key={s.node_id}
-                  onClick={() => handleSelectSuggestion(s)}
+                  {...pressable(() => handleSelectSuggestion(s))}
                   className="publish-modal-suggestion"
                 >
                   <div className="publish-modal-suggestion-title">{s.title}</div>

@@ -219,6 +219,16 @@ describe('EditorBeta', () => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
     })
 
+    it('opens a draft from the keyboard', () => {
+      const drafts = [{ node_id: 123, title: 'My First Draft', status: 'private', doctext: '<p>Draft content</p>', createtime: '2025-01-15' }]
+      render(<DraftEditor data={{ ...mockData, drafts }} />)
+
+      const draft = screen.getByRole('button', { name: /My First Draft/ })
+      expect(draft.tabIndex).toBe(0)
+      fireEvent.keyDown(draft, { key: 'Enter' })
+      expect(screen.getByDisplayValue('My First Draft')).toBeInTheDocument()
+    })
+
     it('shows Version History button when draft is selected', () => {
       const dataWithDrafts = {
         ...mockData,

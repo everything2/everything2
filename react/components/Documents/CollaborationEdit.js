@@ -13,6 +13,7 @@ import { useAutocompleteSearch } from '../../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../../hooks/useClickOutside'
 import '../Editor/E2Editor.css'
 import { loadEditorContent, prepareEditorContent } from '../Editor/setEditorContent'
+import { pressable } from '../../utils/pressable'
 
 /**
  * CollaborationEdit - Edit page for collaboration nodes
@@ -378,7 +379,7 @@ const CollaborationEditForm = ({ data }) => {
                   <div
                     key={result.node_id}
                     className="collab-edit__search-result"
-                    onClick={() => handleAddMember(result)}
+                    {...pressable(() => handleAddMember(result))}
                   >
                     {result.type === 'usergroup' ? (
                       <FaUsers className="collab-edit__result-icon--usergroup" />
