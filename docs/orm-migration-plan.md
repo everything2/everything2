@@ -268,13 +268,34 @@ Delegation: **yes**. Delegation target: **the model**, not a type-aware controll
 
 This is a Path-1-flavored change (modernize the domain layer in place) — `Node::<type>->create` is the right home now that persistence stays on NodeBase. **Status 2026-12-26 (#4688):** started. No maintenance hook reads the request any more, and what a room, podcast, node forward, database table or discussion needs when it's made is in its class's `created($user)`, which `/api/node/create`, the clone button and `/api/debatecomments` call after `insertNode`. The hooks left are the ones every save or delete of an e2node, writeup, draft or node forward needs, whoever does it; they go when those classes own their saves. `API::category::create` still holds the maintainer rule.
 
+### Moving a type's logic out of `Application.pm`
+
+One type per branch, with nothing changing for members. How the first one, rooms (#5058), went:
+
+- What asks about one node or changes it is an ordinary method on its class: `$room->admits($user)`,
+  `$user->change_room($room_id)`. The thing being changed owns the method, so moving someone between rooms is
+  the user's.
+- What isn't about one node (every room, or "outside", which has no node) is a class method:
+  `Everything::Node::room->delete_unused`. `DB`, `APP` and `CONF` work on the class too.
+- Methods take node objects or ids, never rows. Code in `Application.pm` that has a row makes an object of it
+  with `get_blessed_node`: the object works on the same row, so a change shows in both.
+- The old function goes in the same branch, with every caller changed. Nothing forwards to the new one.
+
+| Type | State |
+|---|---|
+| room | ✅ #5058. `Everything::RoomAccess` went into the class too |
+| writeup, draft | next: publishing, unpublishing, who can read a draft, New Writeups |
+| e2node, category | |
+| user | the most: passwords, levels, XP and GP, suspensions |
+| chat commands (`/msg`, `/borg`) | not a node type: a module of their own |
+
 ### Node deletion: the same split
 
 **Status 2026-12-26 (#4688):** `Node::user->delete` (security log, chat room) and `Node::debatecomment->delete` (the replies) own their cleanup, and the base `delete` runs the e2node, writeup and draft hooks. `delete_draft` and `$KILLA` are unchanged.
 
 **Added 2026-11-22** (#4718). `nukeNode($NODE, $USER)` uses `$USER` twice: `canDeleteNode` checks it against the type's `deleters_user` group, and the tomb records it as `killa_user`. The type-level group can't express "the author may delete their own", so the drafts API checks author-or-admin itself, authorizes the delete as the superuser (`-1`), and passes the real person in a fifth argument, `$KILLA`, only so the tomb names them. That argument has exactly one caller (`API::drafts::delete_draft`).
 
-The right shape is `Node::<type>->delete($actor)`: the class owns who may delete it (a draft: its author or an admin), its own cleanup (a draft's autosave and nodenote rows, which `delete_draft` does by hand today and the generic `/api/nodes/:id/action/delete` skips), and calls `nukeNode` with one actor that is both checked and recorded. When `Node::draft` has that, repoint `delete_draft` at it and drop `$KILLA`. The tests in `t/239_nuke_records_killa.t` that check the API (the right person is recorded; a member still can't delete someone else's draft) carry over; only its `$KILLA` subtest goes. The system deletions (`clean_old_rooms`) keep `-1`.
+The right shape is `Node::<type>->delete($actor)`: the class owns who may delete it (a draft: its author or an admin), its own cleanup (a draft's autosave and nodenote rows, which `delete_draft` does by hand today and the generic `/api/nodes/:id/action/delete` skips), and calls `nukeNode` with one actor that is both checked and recorded. When `Node::draft` has that, repoint `delete_draft` at it and drop `$KILLA`. The tests in `t/239_nuke_records_killa.t` that check the API (the right person is recorded; a member still can't delete someone else's draft) carry over; only its `$KILLA` subtest goes. The system deletions (`Everything::Node::room->delete_unused`) keep `-1`.
 
 ---
 

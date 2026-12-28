@@ -4,6 +4,7 @@ class Everything::API::chatroom :isa(Everything::API);
 
 use namespace::autoclean;
 use Everything::Guard;
+use Everything::Node::room;
 
 sub routes
 {
@@ -24,7 +25,7 @@ sub get_other_users {
 
   my $USER = $REQUEST->user->NODEDATA;
   my $otherUsersData = $self->APP->buildOtherUsersData($USER);
-  my $room = $self->APP->getRoomData($USER->{in_room} || 0);
+  my $room = Everything::Node::room->name_and_topic($USER->{in_room} || 0);
 
   return [$self->HTTP_OK, { %$otherUsersData, room_name => $room->{roomName}, room_topic => $room->{roomTopic} }];
 }
@@ -92,17 +93,16 @@ sub change_room {
 
   # Check if user can enter the room
   if ($room_node) {
-    my $VARS = $APP->getVars($USER);
-    unless ($APP->canEnterRoom($room_node, $USER, $VARS)) {
+    unless ($APP->get_blessed_node($room_node)->admits($USER_BLESSED)) {
       return [$self->HTTP_FORBIDDEN, { error => 'You cannot enter this room' }];
     }
   }
 
   # Change the room
-  $APP->changeRoom($USER, $room_node);
+  $USER_BLESSED->change_room($room_node ? $room_node->{node_id} : 0);
 
   # Get room data (name and topic)
-  my $room_data = $APP->getRoomData($room_id);
+  my $room_data = Everything::Node::room->name_and_topic($room_id);
 
   # Return success with new room info and full otherUsersData
   my $new_room_title = $room_node ? $room_node->{title} : 'outside';
@@ -155,9 +155,9 @@ sub go_outside {
     return [$self->HTTP_OK, { success => 0, locked_in => 1, error => $message }];
   }
 
-  $APP->changeRoom($USER, 0);
+  $user->change_room(0);
 
-  my $room = $APP->getRoomData($USER->{in_room});
+  my $room = Everything::Node::room->name_and_topic($USER->{in_room});
   return [$self->HTTP_OK, {
     success => 1,
     room_name => $room->{roomName},
@@ -329,10 +329,10 @@ sub create_room {
   }
 
   # Move user to the new room
-  $APP->changeRoom($USER, $room_node);
+  $REQUEST->user->change_room($room_node->{node_id});
 
   # Get room data (name and topic)
-  my $room_data = $APP->getRoomData($room_node->{node_id});
+  my $room_data = Everything::Node::room->name_and_topic($room_node->{node_id});
 
   # Get updated otherUsersData after room creation and change
   my $otherUsersData = $APP->buildOtherUsersData($USER);
@@ -350,10 +350,10 @@ sub create_room {
 }
 
 # Lock or unlock a chat room (admin only). Body: { room_id, locked: 0|1 }.
-# Sets roomdata.roomlocked, which Everything::Application::canEnterRoom enforces
+# Sets roomdata.roomlocked, which Everything::Node::room::admits enforces
 # (non-admins are blocked from a locked room; admins always pass). Replaces the
 # legacy ?roomlocked= page mutation in Controller::room and the dead `lockroom`
-# opcode (which toggled an unused `criteria` field canEnterRoom never read).
+# opcode (which toggled an unused `criteria` field the check never read).
 sub lock_room {
   my ($self, $REQUEST) = @_;
 

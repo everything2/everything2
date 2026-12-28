@@ -590,6 +590,37 @@ sub in_room
   return $self->NODEDATA->{in_room};
 }
 
+# Into a room, or outside with 0. Someone suspended from changing rooms stays put, unless $force.
+sub change_room
+{
+  my ($self, $room_id, $force) = @_;
+
+  return if $self->APP->isSuspended($self->NODEDATA, 'changeroom') and not $force;
+
+  unless ($self->in_room == $room_id) {
+    $self->NODEDATA->{in_room} = $room_id;
+    $self->DB->update_node_except_balances($self->NODEDATA, -1);
+  }
+  $self->DB->sqlDelete('room', 'member_user=' . $self->node_id);
+
+  return $self->list_in_room($room_id);
+}
+
+# On the list of who's in a room (the room table), as they are now
+sub list_in_room
+{
+  my ($self, $room_id) = @_;
+
+  my $row = {
+    nick => $self->title,
+    borgd => $self->VARS->{borged} ? 1 : 0,
+    experience => $self->experience,
+    visible => $self->VARS->{visible} || 0,
+    op => $self->is_admin,
+  };
+  return $self->DB->sqlInsert('room', { %$row, room_id => $room_id || 0, member_user => $self->node_id }, $row);
+}
+
 sub email
 {
   my ($self) = @_;

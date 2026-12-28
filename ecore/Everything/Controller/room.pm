@@ -16,7 +16,6 @@ sub display {
     my $DB = $self->DB;
     my $NODE = $node->NODEDATA;
     my $USER = $user->NODEDATA;
-    my $VARS = $user->VARS;
 
     # (Lock/unlock is now POST /api/chatroom/lock_room, not a ?roomlocked= page
     # mutation -- see Everything::API::chatroom::lock_room + Room.js.)
@@ -29,10 +28,10 @@ sub display {
     my $can_enter = 0;
     my $entered = 0;
 
-    if (!$is_guest && $APP->canEnterRoom($NODE, $USER, $VARS)) {
+    if (!$is_guest && $node->admits($user)) {
         $can_enter = 1;
         # Actually enter the room. Someone suspended from changing rooms stays where they are.
-        $APP->changeRoom($USER, $NODE);
+        $user->change_room($node->node_id);
         $entered = ($USER->{in_room} // 0) == $node->node_id ? 1 : 0;
         if ($entered) {
             # Update room usage date

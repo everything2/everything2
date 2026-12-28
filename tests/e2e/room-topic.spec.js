@@ -32,12 +32,12 @@ test('a room topic reads as it was typed', async ({ browser }) => {
   const setTopic = (value, what) => demo.shell(chanop, `${PERL} '${SETUP} $t->{$r->{node_id}} = pack("H*", "${Buffer.from(value).toString('hex')}"); ` +
     `Everything::setVars($s, $t); print "saved"'`, what, { result: (o) => o.trim() })
   const cleanup = async () => {
-    await demo.shell(chanop, `${PERL} '${SETUP} $APP->changeRoom($u, undef, 1); print "outside"'`, 'moves the chanop back outside', { result: (o) => o.trim() })
+    await demo.shell(chanop, `${PERL} '${SETUP} $APP->get_blessed_node($u)->change_room(0, 1); print "outside"'`, 'moves the chanop back outside', { result: (o) => o.trim() })
     if (old !== undefined) await setTopic(old, "puts the room's topic back")
   }
 
   await demo.scenario('room-topic', [chanop], async () => {
-    old = Buffer.from((await demo.shell(chanop, `${PERL} '${SETUP} $APP->changeRoom($u, $r, 1); print unpack("H*", $t->{$r->{node_id}} // "")'`,
+    old = Buffer.from((await demo.shell(chanop, `${PERL} '${SETUP} $APP->get_blessed_node($u)->change_room($r->{node_id}, 1); print unpack("H*", $t->{$r->{node_id}} // "")'`,
       `puts the chanop in ${ROOM}`, { result: () => `in ${ROOM}` })).trim(), 'hex').toString()
 
     await loginAs(page, CHANOP, 'blah')

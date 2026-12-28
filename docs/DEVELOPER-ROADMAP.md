@@ -43,7 +43,7 @@ The run to Christmas is done: everything it planned shipped except the parts lis
 | # | Work | Why | Done when |
 |---|---|---|---|
 | 1 | **Trial: writeup text in the HTML sent to guests** (#4969) | Until JavaScript runs, a guest's page has no text and no links. Google copes, many other crawlers don't | Page size, layout shift and flicker are measured in dev, and the maintainer decides whether it ships |
-| 2 | **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file is 9,400 lines and knows about every type | One type per branch, no visible change. The `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards go as their classes take over |
+| 2 | **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file is 9,250 lines and knows about nearly every type. Rooms are done (#5058); how, and what is next: [orm-migration-plan.md](orm-migration-plan.md) | One type per branch, no visible change. The `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards go as their classes take over |
 
 ### Waiting for a decision
 
@@ -221,7 +221,7 @@ display-only text moves into React too. Controllers become pure gates.
    is down to 9 hooks for writeups, e2nodes, drafts and node forwards, and none reads the request. They
    stay until those `Everything::Node` classes take the work over in the object-model epoch, because anything
    that calls `insertNode`, `updateNode` or `nukeNode` relies on them. The other Delegation modules are
-   gone (#4780): notifications are `Everything::Notifications`, room rules `Everything::RoomAccess`,
+   gone (#4780): notifications are `Everything::Notifications`, room rules `Everything::Node::room::admits`,
    achievements `Everything::Achievements` (#4866).
 4. ✅ **Audit all Pages for mutation (#4298)** — closed.
 5. 🟡 **API test coverage** — 145 of the 146 `Everything::API::*` modules have a `t/` test (the other is

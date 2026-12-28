@@ -133,7 +133,7 @@ subtest 'each API answers the same people' => sub {
 subtest 'go outside' => sub {
     my $room = $DB->getNode('Noders Nursery', 'room') || $DB->getNodeById($DB->sqlSelect('node_id', 'node', 'type_nodetype=' . $DB->getType('room')->{node_id}, 'LIMIT 1'));
     my $go   = sub { return $route->post($who{ $_[0] }, '/api/chatroom/go_outside') };
-    my $put  = sub { $APP->changeRoom($DB->getNodeById($_[0]{node_id}, 'force'), $room); return };
+    my $put  = sub { $APP->get_blessed_node($DB->getNodeById($_[0]{node_id}, 'force'))->change_room($room->{node_id}); return };
     my $in   = sub { return join '/', $DB->sqlSelect('in_room', 'user', "user_id=$_[0]{node_id}"), $DB->sqlSelect('room_id', 'room', "member_user=$_[0]{node_id}") // 'nowhere' };
 
     my ($free, $locked) = (person('dpfree'), person('dplock'));

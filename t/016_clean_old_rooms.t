@@ -40,7 +40,7 @@ $DB->updateNode($sitter, -1);
 $kept->{in_room} = $val->{node_id};
 $DB->updateNode($kept, -1);
 
-$APP->clean_old_rooms;
+Everything::Node::room->delete_unused;
 
 is($DB->sqlSelect('in_room', 'user', "user_id=$sitter->{node_id}"), 0, "Someone in the deleted room is moved outside");
 is($DB->sqlSelect('in_room', 'user', "user_id=$kept->{node_id}"), $val->{node_id}, "Someone in a kept room stays put");
@@ -54,21 +54,21 @@ ok(defined($val),"Valhalla is fine");
 my $now = $DB->sqlSelect("NOW()");
 
 $DB->insertNode($testname,$DB->getType("room"), $root, {"lastused_date" => $now, "criteria" => '1;',"doctext" => "hello!"}, 'skip maintenance');
-$APP->clean_old_rooms;
+Everything::Node::room->delete_unused;
 
 $tor = $DB->getNode($testname, "room");
 ok(defined($tor), "Newer rooms are fine");
 $DB->nukeNode($tor, -1);
 
 $DB->insertNode($testname,$DB->getType("room"), $root, {"criteria" => '1;',"doctext" => "hello!"}, 'skip maintenance');
-$APP->clean_old_rooms;
+Everything::Node::room->delete_unused;
 
 $tor = $DB->getNode($testname, "room");
 # #4087: roomdata.lastused_date now defaults to curdate() instead of the legacy
 # '0000-00-00'. A freshly-created, never-entered room therefore gets the normal
 # room_cleanup_threshold grace period rather than being instantly reaped (the old
 # zero-date default made UNIX_TIMESTAMP()=0, so such rooms vanished on the very
-# next clean_old_rooms run, even seconds after creation). It is still reaped once
+# next run, even seconds after creation). It is still reaped once
 # it has gone unused past the threshold, like any other stale room.
 ok(defined($tor), "Never-used rooms get a grace period, not instant deletion (#4087)");
 $DB->nukeNode($tor, -1) if $tor;

@@ -7,7 +7,7 @@ use Everything;
 initEverything 'everything';
 
 print "Starting room refresh\n";
-my $actions = $APP->refreshRoomUsers;
+my $actions = Everything::Node::room->refresh_members;
 foreach my $action (@$actions)
 {
   print "action - $action->{action}, room - $action->{room}, user - $action->{user}\n";

@@ -25,7 +25,7 @@ my @names = sort keys %who;
 
 sub may_enter {
     my ($room) = @_;
-    return [ grep { $APP->canEnterRoom( $room, $who{$_}, $APP->getVars( $who{$_} ) ) } @names ];
+    return [ grep { Everything::Node::room->new($room)->admits( $APP->get_blessed_node( $who{$_} ) ) } @names ];
 }
 
 is_deeply( may_enter( { title => 'Political Asylum' } ), \@names, 'a room with no rule is open' );

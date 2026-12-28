@@ -142,7 +142,7 @@ sub move_users {
 
         my $user_node = $DB->getNode($username, 'user');
         if ($user_node) {
-            $APP->changeRoom($user_node, $room);
+            $APP->get_blessed_node($user_node)->change_room($room ? $room->{node_id} : 0);
             push @moved, $username;
         } else {
             push @not_found, $username;

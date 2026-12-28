@@ -54,44 +54,6 @@ package MockRequest {
     sub JSON_POSTDATA { return $_[0]->{_postdata} }
 }
 
-# Helper: Create a mock user object (Everything::Node::user-like)
-# This blesses an existing node hashref and adds methods for the API
-package MockUser {
-    sub new {
-        my ($class, %args) = @_;
-
-        # If we have a real_node, bless it directly so DB operations work
-        if ($args{real_node}) {
-            my $self = $args{real_node};
-            bless $self, $class;
-            # Store override flags for testing
-            $self->{_is_guest_override} = $args{is_guest_flag} if exists $args{is_guest_flag};
-            $self->{_is_admin_override} = $args{is_admin_flag} if exists $args{is_admin_flag};
-            $self->{_is_chanop_override} = $args{is_chanop_flag} if exists $args{is_chanop_flag};
-            $self->{_level_override} = $args{level} if exists $args{level};
-            return $self;
-        }
-
-        # For guest tests without real_node, create minimal mock
-        my $self = {
-            node_id => $args{node_id},
-            title => $args{title},
-            is_guest_flag => $args{is_guest_flag} // 0,
-            is_admin_flag => $args{is_admin_flag} // 0,
-            is_chanop_flag => $args{is_chanop_flag} // 0,
-            level => $args{level} // 0,
-        };
-        return bless $self, $class;
-    }
-    sub node_id { return $_[0]->{node_id} }
-    sub title { return $_[0]->{title} }
-    sub is_guest { return exists $_[0]->{_is_guest_override} ? $_[0]->{_is_guest_override} : ($_[0]->{is_guest_flag} // 0) }
-    sub is_admin { return exists $_[0]->{_is_admin_override} ? $_[0]->{_is_admin_override} : ($_[0]->{is_admin_flag} // 0) }
-    sub is_chanop { return exists $_[0]->{_is_chanop_override} ? $_[0]->{_is_chanop_override} : ($_[0]->{is_chanop_flag} // 0) }
-    sub level { return exists $_[0]->{_level_override} ? $_[0]->{_level_override} : ($_[0]->{level} // 0) }
-    sub NODEDATA { return $_[0] }  # Return self as NODEDATA for blessed node
-}
-
 package main;
 
 # Create a test room for testing
@@ -122,14 +84,10 @@ ok($api, 'Created chatroom API instance');
 subtest 'Change room - Unauthorized guest user' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $test_user->{node_id},
-    title => $test_user->{title},
-    is_guest_flag => 1,
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_id => $test_room->{node_id}
     }
@@ -145,16 +103,10 @@ subtest 'Change room - Unauthorized guest user' => sub {
 subtest 'Change room - Successful room change' => sub {
   plan tests => 5;
 
-  # MockUser with real_node for DB operations
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_id => $test_room->{node_id}
     }
@@ -173,15 +125,10 @@ subtest 'Change room - Successful room change' => sub {
 subtest 'Change room - Change to outside' => sub {
   plan tests => 4;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_id => 0
     }
@@ -199,15 +146,10 @@ subtest 'Change room - Change to outside' => sub {
 subtest 'Change room - Invalid room ID' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_id => 999999999
     }
@@ -223,15 +165,10 @@ subtest 'Change room - Invalid room ID' => sub {
 subtest 'Change room - Missing room_id' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {}
   );
 
@@ -245,14 +182,10 @@ subtest 'Change room - Missing room_id' => sub {
 subtest 'Set cloaked - Unauthorized guest user' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $test_user->{node_id},
-    title => $test_user->{title},
-    is_guest_flag => 1,
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       cloaked => 1
     }
@@ -268,15 +201,10 @@ subtest 'Set cloaked - Unauthorized guest user' => sub {
 subtest 'Set cloaked - Successfully cloak' => sub {
   plan tests => 4;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       cloaked => 1
     }
@@ -294,15 +222,10 @@ subtest 'Set cloaked - Successfully cloak' => sub {
 subtest 'Set cloaked - Successfully uncloak' => sub {
   plan tests => 4;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       cloaked => 0
     }
@@ -320,15 +243,10 @@ subtest 'Set cloaked - Successfully uncloak' => sub {
 subtest 'Set cloaked - Missing cloaked parameter' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {}
   );
 
@@ -342,14 +260,10 @@ subtest 'Set cloaked - Missing cloaked parameter' => sub {
 subtest 'Create room - Unauthorized guest user' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $test_user->{node_id},
-    title => $test_user->{title},
-    is_guest_flag => 1,
-  );
+  my $user = $APP->get_blessed_node($test_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_title => 'Guest Room',
       room_doctext => 'Should not be created'
@@ -366,17 +280,11 @@ subtest 'Create room - Unauthorized guest user' => sub {
 subtest 'Create room - Successful creation' => sub {
   plan tests => 5;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    level => 99,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $unique_title = 'New Test Room ' . time();
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_title => $unique_title,
       room_doctext => 'A brand new test room'
@@ -400,16 +308,10 @@ subtest 'Create room - Successful creation' => sub {
 subtest 'Create room - Missing title' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    level => 99,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_doctext => 'No title provided'
     }
@@ -425,16 +327,10 @@ subtest 'Create room - Missing title' => sub {
 subtest 'Create room - Empty title' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    level => 99,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_title => '   ',
       room_doctext => 'Empty title'
@@ -451,17 +347,11 @@ subtest 'Create room - Empty title' => sub {
 subtest 'Create room - Title too long' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    level => 99,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $long_title = 'x' x 81; # 81 characters, max is 80
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_title => $long_title,
       room_doctext => 'Title is too long'
@@ -478,16 +368,10 @@ subtest 'Create room - Title too long' => sub {
 subtest 'Create room - Reserved name "outside"' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    level => 99,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_title => 'outside',
       room_doctext => 'Should not be created'
@@ -504,16 +388,10 @@ subtest 'Create room - Reserved name "outside"' => sub {
 subtest 'Create room - Reserved name "OUTSIDE" (case insensitive)' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    level => 99,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_title => 'OUTSIDE',
       room_doctext => 'Should not be created'
@@ -530,16 +408,10 @@ subtest 'Create room - Reserved name "OUTSIDE" (case insensitive)' => sub {
 subtest 'Create room - Reserved name "go outside"' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    level => 99,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_title => 'Go Outside',
       room_doctext => 'Should not be created'
@@ -556,16 +428,10 @@ subtest 'Create room - Reserved name "go outside"' => sub {
 subtest 'Create room - Duplicate title' => sub {
   plan tests => 2;
 
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    level => 99,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_title => $test_room->{title},
       room_doctext => 'Duplicate room'
@@ -583,18 +449,12 @@ subtest 'Create room - Already in room with same title' => sub {
   plan tests => 2;
 
   # First, move user into the test room
-  my $mock_user = MockUser->new(
-    node_id => $admin_user->{node_id},
-    title => $admin_user->{title},
-    is_admin_flag => 1,
-    level => 99,
-    real_node => $admin_user,
-  );
+  my $user = $APP->get_blessed_node($admin_user);
 
   $admin_user->{in_room} = $test_room->{node_id};
 
   my $mock_request = MockRequest->new(
-    user => $mock_user,
+    user => $user,
     _postdata => {
       room_title => $test_room->{title},
       room_doctext => 'Trying to create room I am already in'
@@ -609,10 +469,10 @@ subtest 'Create room - Already in room with same title' => sub {
 
 #############################################################################
 # lock_room - admin-only room lock toggle (replaces the retired lockroom opcode;
-# canEnterRoom enforces room.roomlocked)
+# Everything::Node::room::admits enforces room.roomlocked)
 #############################################################################
 subtest 'lock_room - admin locks and unlocks' => sub {
-    my $admin = MockUser->new(real_node => $admin_user, is_admin_flag => 1);
+    my $admin = $APP->get_blessed_node($admin_user);
 
     my $lock_req = MockRequest->new(user => $admin, _postdata => { room_id => $test_room_id, locked => 1 });
     my ($s, $d) = @{$api->lock_room($lock_req)};
@@ -627,7 +487,7 @@ subtest 'lock_room - admin locks and unlocks' => sub {
 };
 
 subtest 'lock_room - non-admin is forbidden' => sub {
-    my $user = MockUser->new(real_node => $admin_user, is_admin_flag => 0);
+    my $user = $APP->node_by_name('e2e_user', 'user');
     my $req = MockRequest->new(user => $user, _postdata => { room_id => $test_room_id, locked => 1 });
     my ($s, $d) = @{$api->lock_room($req)};
     is($s, $api->HTTP_FORBIDDEN, 'non-admin gets 403');
@@ -635,7 +495,7 @@ subtest 'lock_room - non-admin is forbidden' => sub {
 };
 
 subtest 'lock_room - missing room_id rejected' => sub {
-    my $admin = MockUser->new(real_node => $admin_user, is_admin_flag => 1);
+    my $admin = $APP->get_blessed_node($admin_user);
     my $req = MockRequest->new(user => $admin, _postdata => { locked => 1 });
     my ($s, $d) = @{$api->lock_room($req)};
     is($s, $api->HTTP_BAD_REQUEST, 'missing room_id gets 400');

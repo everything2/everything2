@@ -18,7 +18,7 @@ use warnings;
 # column default on every room creation. Under the old '0000-00-00' default that
 # INSERT fails 8.4 strict mode. lastused_date is genuinely live: it's stamped on
 # every room entry (Controller/room.pm:40) and read by the stale-room reaper
-# (Application.pm clean_old_rooms). curdate() ("used at creation") is the
+# (Everything::Node::room::delete_unused). curdate() ("used at creation") is the
 # DATE-typed equivalent of CURRENT_TIMESTAMP -- it's 8.4-legal AND gives a fresh
 # room a fair window before the reaper, instead of the old behavior where a
 # never-entered room was instantly reapable. Schema-only fix; no backfill (prod
