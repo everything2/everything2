@@ -30,7 +30,6 @@ Generates Atom feed for new writeups.
 sub display {
     my ($self, $REQUEST, $node) = @_;
     my $query = $REQUEST->cgi;
-    my $USER = $REQUEST->user->NODEDATA;
 
     my $foruser = $query->param('foruser');
     $foruser =~ s/'/&#39;/g if $foruser;
@@ -40,7 +39,7 @@ sub display {
         return [$self->HTTP_OK, $str, {type => $self->mimetype}] if $str;
     }
 
-    my $newwriteups = $self->APP->filtered_newwriteups($USER, 25);
+    my $newwriteups = $REQUEST->user->new_writeups(25);
     $str = "<updated>";
     my ($sec,$min,$hour,$mday,$mon,$year) = localtime;
     $str .= sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", $year + 1900, $mon + 1, $mday, $hour, $min, $sec);

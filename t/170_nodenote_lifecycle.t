@@ -20,7 +20,7 @@ initEverything('development-docker');
 ok($APP, 'Application object created');
 
 # --- Auto-generated lifecycle breadcrumbs -> lifecycle (mirror the
-#     addNodeNote/add_nodenote call sites in drafts/admin/maintenance) ---
+#     add_note calls in the draft, writeup and node_forward classes) ---
 my @lifecycle = (
     'Published from draft',
     'Republished writeup by SomeAuthor',

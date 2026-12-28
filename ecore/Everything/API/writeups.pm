@@ -129,13 +129,13 @@ sub _unpublish_blanked
   my $id = int($writeup->node_id);
 
   # As with removing one: an editor can't take down someone else's insured writeup
-  if($writeup->author_user != $user->node_id and $self->DB->sqlSelect('publication_status', 'draft', "draft_id=$id"))
+  if($writeup->author_user != $user->node_id and $writeup->is_insured)
   {
     return [$self->HTTP_OK, {success => 0, error => 'writeup_insured',
       message => "This writeup is insured, so it can't be blanked."}];
   }
 
-  unless($self->APP->unpublish_writeup($user->NODEDATA, $writeup->NODEDATA, 'blanked'))
+  unless($writeup->unpublish($user, 'blanked'))
   {
     return [$self->HTTP_OK, {success => 0, error => 'unpublish_failed', message => "The writeup couldn't be moved to drafts."}];
   }

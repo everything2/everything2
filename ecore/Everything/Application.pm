@@ -16,7 +16,6 @@ use Digest::SHA ();
 use Paws;
 use LWP::UserAgent;
 
-# For addNodeNote
 use Scalar::Util qw(blessed);
 
 # For rewriteCleanEscape, urlGen
@@ -45,9 +44,6 @@ use Time::HiRes ();
 use Everything::XML;
 
 use Encode;
-
-# For updateNewWriteups
-use Everything::DataStash::newwriteups;
 
 # Type-normalizes the e2 blob at its single source (buildNodeInfoStructure) so the
 # inline render and /api/pagestate emit the identical, correctly-typed contract.
@@ -1388,8 +1384,7 @@ sub seclog_entries
 # create / review-request) rather than a human-written editorial note. These
 # are attributed to the acting user, so the "noter_user != 0" system filter
 # does not catch them. Keep @NODENOTE_LIFECYCLE_RE in sync with the
-# addNodeNote/add_nodenote call sites in API::drafts, API::admin, this module
-# ("Removed by"), and Delegation::maintenance. nodenote_editorial_sql() is the
+# add_note calls in Everything::Node::* (draft, writeup, node_forward). nodenote_editorial_sql() is the
 # SQL companion for paged queries where count()/LIMIT must agree.
 # -------------------------------------------------------------------------
 our @NODENOTE_LIFECYCLE_RE = (
@@ -1425,68 +1420,6 @@ sub nodenote_editorial_sql
     . '|^Created by '
     . '|requested review';
   return "notetext NOT REGEXP " . $this->{db}->quote($re);
-}
-
-sub addNodeNote
-{
-  my ($this, $node, $notetext, $user) = @_;
-
-  # Extract node_id - handle both hashrefs and blessed objects
-  my $node_id;
-  if (ref($node))
-  {
-    # Check if it's a blessed object with node_id method
-    if (blessed($node) && $node->can('node_id'))
-    {
-      $node_id = $node->node_id;
-    }
-    else
-    {
-      # Regular hashref
-      $this->{db}->getRef($node);
-      $node_id = $node->{node_id};
-    }
-  }
-  else
-  {
-    $node_id = $node;
-  }
-
-  my $user_id = 0;
-
-  if ($user)
-  {
-    # Extract user_id - handle both hashrefs and blessed objects
-    # Note: We only store the user_id in noter_user field.
-    # The display layer (getNodeNotes) looks up the username for display.
-    # Do NOT prepend user attribution to notetext - that causes duplication.
-    if (ref($user))
-    {
-      if (blessed($user) && $user->can('node_id'))
-      {
-        $user_id = $user->node_id;
-      }
-      else
-      {
-        $this->{db}->getRef($user);
-        $user_id = $user->{node_id};
-      }
-    }
-    else
-    {
-      $user_id = $user;
-    }
-  }
-
-  $this->{db}->sqlInsert("nodenote", {
-    nodenote_nodeid => $node_id,
-    noter_user => $user_id,
-    notetext => $notetext
-  });
-
-  # Note: Omitting addNotification for now as it requires htmlcode delegation
-  # which is not available in Application context
-  return;
 }
 
 sub isGuest
@@ -1777,48 +1710,6 @@ sub userIgnoresMessagesFrom
 
 	my $result = $this->{db}->sqlSelect("messageignore_id","messageignore","messageignore_id=".$this->{db}->quote($user_id)." and ignore_node=".$this->{db}->quote($nodefrom_id));
 	return $result;
-}
-
-sub isUnvotable
-{
-	my ($this, $node) = @_;
-	
-	if(ref $node eq "")
-	{
-		$node = $this->{db}->getNodeById($node);
-	}
-
-	return unless $node;
-	return unless $node->{type}->{title} eq "e2node" or $node->{type}->{title} eq "writeup";
-
-	if($node->{type}->{title} eq "writeup")
-	{
-		if($this->getParameter($node, "prevent_vote") )
-		{
-			return 1;
-		}else{
-			return $this->isUnvotable($node->{parent_e2node});
-		}
-	}else{
-		return $this->getParameter($node, "prevent_vote");
-	}
-}
-
-# A writeup nobody may vote on: a Webster 1913 definition, or one marked
-# prevent_vote (on the writeup or its e2node). Takes an id, a hashref or a
-# blessed node.
-sub writeupIsUnvotable
-{
-	my ($this, $writeup) = @_;
-
-	$writeup = $writeup->NODEDATA if blessed($writeup) && $writeup->isa('Everything::Node');
-	$writeup = $this->{db}->getNodeById($writeup) if ref $writeup eq '';
-	return 0 unless $writeup && $writeup->{type}{title} eq 'writeup';
-
-	my $definition = $this->{db}->getNode('definition', 'writeuptype');
-	return 1 if $definition && ($writeup->{wrtype_writeuptype} || 0) == $definition->{node_id};
-
-	return $this->isUnvotable($writeup) ? 1 : 0;
 }
 
 sub isMaintenanceNode
@@ -3740,40 +3631,6 @@ sub user_atom_feed {
   return $str;
 }
 
-# Attach a nodenote to a node (the legacy addNodenote htmlcode; #4354). $notefor
-# is a node or node_id, $notetext the note body, $user the optional noter (node
-# or id). Prefixes the note with a user link + notifies the noter when present.
-# Returns the new nodenote_id.
-sub add_nodenote {
-  my ($this, $notefor, $notetext, $user) = @_;
-  my $db = $this->{db};
-
-  $db->getRef($user) if defined $user && !ref $user;
-  $notefor = $db->getId($notefor);
-
-  if ($user) {
-    $notetext = "[$user->{title}\[user]]: $notetext";
-    $user = $user->{user_id};
-  }
-  $user ||= 0;
-
-  $db->sqlInsert('nodenote', {
-    nodenote_nodeid => $notefor,
-    noter_user      => $user,
-    notetext        => $notetext,
-  });
-
-  my $nodenote_id = $db->{dbh}->last_insert_id(undef, undef, qw(nodenote nodenote_id)) || 0;
-
-  $this->add_notification('nodenote', 0, {
-    node_noter  => $user,
-    node_id     => $notefor,
-    nodenote_id => $nodenote_id,
-  }) if $user;
-
-  return $nodenote_id;
-}
-
 # How much of a writeup or draft a reader would see: its length without markup,
 # comments and surrounding or repeated whitespace. 0 = blank, whatever tags it holds.
 sub visible_text_length {
@@ -3785,93 +3642,6 @@ sub visible_text_length {
   $text =~ s/\s+/ /g;
   $text =~ s/^ | $//g;
   return length $text;
-}
-
-# Unpublish a writeup: convert it back to a draft and tear down its e2node ties,
-# new-writeup/publish/category rows, then notify + node-note the author and dock
-# their XP/writeup count (unless the parent is a maintenance node). The legacy
-# unpublishwriteup htmlcode (#4354). $user is the acting user (hashref), $wu the
-# writeup (node or id), $reason a short string (blanked / parent node deleted /
-# (nuked) / ...). Returns 1 on success, 0/undef if it couldn't unpublish.
-sub unpublish_writeup {
-  my ($this, $user, $wu, $reason) = @_;
-  my $db = $this->{db};
-
-  $db->getRef($wu);
-  return unless $wu and $wu->{type}{title} eq 'writeup';
-  return unless $user->{node_id} == $wu->{author_user} or $this->_user($user)->is_editor;
-
-  my $id = $wu->{node_id};
-  my ($title, $noexp) = ($wu->{title}, 0);
-
-  my $E2NODE = $db->getNodeById($wu->{parent_e2node});
-  if ($E2NODE) {
-    $noexp = $this->isMaintenanceNode($E2NODE);
-    $title = $E2NODE->{title};
-  } elsif ($title =~ / \((\w+)\)$/ and $db->getNode($1, 'writeuptype')) {
-    $title =~ s/ \((\w+)\)$//;
-  }
-
-  my $draftType = $db->getType('draft');
-  return 0 unless $db->sqlUpdate('node, draft', {
-    type_nodetype      => $draftType->{node_id},
-    title              => $title,
-    publication_status => $db->getId($db->getNode('removed', 'publication_status')),
-  }, "node_id=$id AND draft_id=$id");
-
-  $wu->{title}         = $title;   # save possible fiddling elsewhere (e.g. [remove])
-  $wu->{type}          = $draftType;
-  $wu->{type_nodetype} = $draftType->{node_id};
-  delete $wu->{wrtype_writeuptype};
-
-  $db->sqlDelete('writeup', "writeup_id=$id");
-  $db->removeFromNodegroup($E2NODE, $wu, -1) if $E2NODE;
-
-  $db->{cache}->incrementGlobalVersion($wu);  # tell other processes this changed
-  $db->{cache}->removeNode($wu);              # and it's in the wrong typecache now
-
-  $db->sqlDelete('newwriteup', "node_id=$id");
-  $this->updateNewWriteups();
-
-  $db->sqlDelete('publish', "publish_id=$id");
-  $db->sqlDelete('links',
-    "to_node=$id OR from_node=$id AND linktype=" . $db->getId($db->getNode('category', 'linktype')));
-
-  my ($remover, $notification) = (undef, undef);
-  my %editor = ();
-  if ($user->{node_id} == $wu->{author_user}) {
-    $remover = $notification = 'author';
-  } else {
-    $remover      = "[$user->{title}\[user]]";
-    $notification = 'editor';
-    %editor       = (editor_id => $user->{user_id});
-  }
-
-  $this->add_notification("$notification removed writeup", 0, {
-    writeup_id => $wu->{node_id},
-    title      => $wu->{title},
-    author_id  => $wu->{author_user},
-    reason     => $reason,
-    %editor,
-  });
-
-  $reason = defined($reason) && $reason ? ": $reason" : '';
-  $this->add_nodenote($wu, "Removed by $remover$reason");
-
-  my $author = $db->getNodeById($wu->{author_user});
-  $this->securityLog(SECLOG_MASSACRE, $user, "[$title] by [$author->{title}] was removed$reason", $wu);
-
-  unless ($noexp) {
-    $this->adjustExp($wu->{author_user}, -5);
-
-    my $vars = $this->getVars($author);
-    $vars->{numwriteups}--;
-    $author->{numwriteups} = $vars->{numwriteups};
-    Everything::setVars($author, $vars);
-    $db->update_node_except_balances($author, -1);
-  }
-
-  return 1;
 }
 
 # Check a member's achievements and award any they now qualify for. With no types, every
@@ -6663,26 +6433,6 @@ sub global_iqm_recalculate
   return $this->level_factor_recalculate;
 }
 
-sub obscure_writeups
-{
-  my ($this) = @_;
-
-  my $definition = $this->{db}->getNode("definition","writeuptype");
-  my $webby = $this->{db}->getNode("Webster 1913","user");
-  my $csr = $this->{db}->sqlSelectMany("*", "node left join writeup on node_id=writeup_id","type_nodetype=".$this->{db}->getType("writeup")->{node_id}." and reputation=0 and author_user != $webby->{node_id} and wrtype_writeuptype != $definition->{node_id} order by rand() limit 5");
-
-  my $nodes = [];
-  while(my $row = $csr->fetchrow_hashref)
-  {
-    if(my $node = $this->node_by_id($row->{node_id}))
-    {
-      push @$nodes, $node
-    }
-  }
-
-  return $nodes;
-}
-
 sub get_user_nodeshells
 {
   my ($this, $for_user) = @_;
@@ -6822,76 +6572,6 @@ sub weblogs_structure
   }
 
   return $structure;
-}
-
-# What the New Writeups nodelet, page and feeds list for this user
-sub filtered_newwriteups
-{
-  my ($this, $USER, $limit) = @_;
-
-  my $iseditor = $this->_user($USER)->is_editor;
-  return $this->_newwriteups_for($USER, $limit || 40,
-    sub { my ($wu) = @_; return $iseditor || (!$wu->{notnew} && !$wu->{is_junk}) });
-}
-
-# What the New Logs nodelet lists: every recent log, including the ones kept out of New Writeups,
-# which is where daylogs start (#3350)
-sub filtered_newlogs
-{
-  my ($this, $USER, $limit) = @_;
-
-  my $iseditor = $this->_user($USER)->is_editor;
-  return $this->_newwriteups_for($USER, $limit || 20,
-    sub { my ($wu) = @_; return $wu->{is_log} && ($iseditor || !$wu->{is_junk}) });
-}
-
-# The first $limit recent writeups that $wanted accepts, less those by authors the user hides
-sub _newwriteups_for
-{
-  my ($this, $USER, $limit, $wanted) = @_;
-
-  my $isguest = $this->isGuest($USER);
-
-  my %unfavorite_users;
-  if(not $isguest)
-  {
-    my $VARS = Everything::getVars($USER);
-    %unfavorite_users = map { $_ => 1 } (($VARS->{unfavoriteusers} // '') =~ /(\d+)/g);
-  }
-
-  my $writeupsdata = $this->{db}->stashData("newwriteups");
-  return [] unless UNIVERSAL::isa($writeupsdata,"ARRAY");
-
-  my $filteredwriteups = [];
-  foreach my $wu (@$writeupsdata)
-  {
-    last if @$filteredwriteups >= $limit;
-    next if $wu->{author} and $unfavorite_users{$wu->{author}{node_id}};
-    next unless $wanted->($wu);
-
-    foreach my $key (qw(is_junk notnew is_log))
-    {
-      $wu->{$key} = $wu->{$key} ? \1 : \0;
-    }
-
-    push(@$filteredwriteups, $wu);
-  }
-
-  if(not $isguest)
-  {
-    my $voted = $this->voted_on($USER, map { $_->{node_id} } @$filteredwriteups);
-    $_->{hasvoted} = $voted->{$_->{node_id}} ? \1 : \0 foreach @$filteredwriteups;
-  }
-
-  return $filteredwriteups;
-}
-
-sub updateNewWriteups
-{
-  my ($this) = @_;
-
-  my $datastash = Everything::DataStash::newwriteups->new;
-  return $datastash->generate();
 }
 
 =head2 buildOtherUsersData
@@ -7551,7 +7231,7 @@ sub buildNodeInfoStructure
   $e2->{developerNodelet} = {};
 
   # New Writeups is always loaded - it's core to site navigation (mobile bottom nav)
-  $e2->{newWriteups} = $this->filtered_newwriteups($USER);
+  $e2->{newWriteups} = $this->_user($USER)->new_writeups;
 
   my $nodelets = $VARS->{nodelets};
   $nodelets = "" unless defined($nodelets);
@@ -7564,7 +7244,7 @@ sub buildNodeInfoStructure
   if($nodelets =~ /1923735/)
   {
     $e2->{daylogLinks} = Everything::PageState->_build_stash($this->{db}, "dayloglinks");
-    $e2->{newLogs} = $this->filtered_newlogs($USER);
+    $e2->{newLogs} = $this->_user($USER)->new_logs;
   }
 
   # Recommended Reading or ReadThis
@@ -8841,17 +8521,6 @@ sub DateTimeLocal
   $result .= $show_ampm if length($show_ampm);
 
   return $result;
-}
-
-# Count of a user's cooled writeups (the "C!" count). (was htmlcode 'coolcount')
-sub coolcount
-{
-  my ($self, $user_id) = @_;
-  return $self->{db}->sqlSelect(
-    "count(*)",
-    "coolwriteups JOIN node ON coolwriteups_id = node_id",
-    "author_user=$user_id and type_nodetype=117",
-  );
 }
 
 # Recursively flatten a usergroup (id or hashref) to its member user node_ids --

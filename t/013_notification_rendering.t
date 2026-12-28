@@ -374,7 +374,7 @@ sub test_notification {
 
 #############################################################################
 # Test: editor/author removed writeup notifications
-# Args are what remove_writeup and unpublish_writeup send.
+# Args are what the writeup class's _tell_of_removal sends.
 #############################################################################
 
 {

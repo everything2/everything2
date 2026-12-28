@@ -7,7 +7,7 @@
 > behavior. Since it was written:
 > - The `publishdraft`/`unpublishwriteup` htmlcodes are gone (`Everything::Delegation::htmlcode` was
 >   emptied, #4358). Publishing is `POST /api/drafts/:id/publish` (and `/republish`); unpublishing is
->   `Everything::Application::unpublish_writeup` behind the admin API. The old direct writeup-create
+>   `remove` and `unpublish` in `Node/writeup.pm` (#5072). The old direct writeup-create
 >   API was retired (#4802). The page loads through `GET /api/drafts` (Recommendation 1 went a different way: no Page module) and the unified
 >   publish API (Recommendation 2) is done; the publish API enforces its own permission checks.
 > - Visibility was reworked in Nov–Dec 2026, so the visibility sections below are out of date: read
@@ -510,10 +510,10 @@ WHERE n.node_id = d.draft_id
 |------|---------|---------------|
 | `ecore/Everything/Node/draft.pm` | Draft node class | Extends writeup type, defines canonical URL |
 | `ecore/Everything/Node/writeup.pm` | Writeup node class | `single_writeup_display()` for JSON serialization |
-| `ecore/Everything/Application.pm` | Core app logic | `canSeeDraft()`, `unpublish_writeup()` (line numbers drift; grep) |
+| `ecore/Everything/Application.pm` | Core app logic | what drafts needed here has moved to `Node/draft.pm` and `Node/writeup.pm` |
 | `ecore/Everything/API/drafts.pm` | E2 Editor Beta API | `create_draft()`, `update_draft()`, `delete_draft()`, `publish_draft()`, `republish_draft()` |
 | `ecore/Everything/API/admin.pm` | Admin operations | `remove_writeup()` (lines 482-527) |
-| ~~`ecore/Everything/Delegation/htmlcode.pm`~~ | *(emptied, #4358)* | `publishdraft()` / `unpublishwriteup()` moved to the drafts API / `Application::unpublish_writeup` |
+| ~~`ecore/Everything/Delegation/htmlcode.pm`~~ | *(emptied, #4358)* | `publishdraft()` / `unpublishwriteup()` moved to `Node/draft.pm` and `Node/writeup.pm` |
 | `ecore/Everything/Page/findings.pm` | Search results page | Draft filtering in search |
 | `ecore/Everything/Page/user.pm` | User profile page | Draft listing |
 

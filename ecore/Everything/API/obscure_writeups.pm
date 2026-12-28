@@ -23,8 +23,16 @@ sub list {
 
     return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $REQUEST->user->is_guest;
 
+    # Webster 1913's definitions have none because nobody can vote on them
+    my $DB = $self->DB;
+    my ($writeup, $definition, $webster) = map { $DB->getNode(@$_)->{node_id} }
+        [ 'writeup', 'nodetype' ], [ 'definition', 'writeuptype' ], [ 'Webster 1913', 'user' ];
+    my $ids = $DB->{dbh}->selectcol_arrayref('SELECT node_id FROM node JOIN writeup ON node_id=writeup_id
+        WHERE type_nodetype=? AND reputation=0 AND author_user<>? AND wrtype_writeuptype<>? ORDER BY RAND() LIMIT 5',
+        undef, $writeup, $webster, $definition);
+
     my @writeups;
-    foreach my $node (@{ $self->APP->obscure_writeups }) {
+    foreach my $node (grep { $_ } map { $self->APP->node_by_id($_) } @$ids) {
         my ($parent, $author) = ($node->parent, $node->author);
         next if grep { !$_ || $_->isa('Everything::Node::null') } $parent, $author;
         push @writeups, {

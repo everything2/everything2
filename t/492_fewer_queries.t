@@ -70,12 +70,12 @@ subtest 'New Writeups marks the ones you voted on' => sub {
     $vote->($other, 900_100_003);
 
     my $list;
-    my $many = selects(sub { $list = $APP->filtered_newwriteups($member) });
+    my $many = selects(sub { $list = $APP->get_blessed_node($member)->new_writeups });
     is_deeply([map { $_->{node_id} } grep { ${ $_->{hasvoted} } } @$list], \@mine, 'yours, up or down, and nobody else\'s');
-    my $few = selects(sub { $APP->filtered_newwriteups($member, 2) });
+    my $few = selects(sub { $APP->get_blessed_node($member)->new_writeups(2) });
     is($many, $few, 'thirty take as many queries as two');
 
-    my $guest = $APP->filtered_newwriteups($DB->getNode('Guest User', 'user'));
+    my $guest = $APP->node_by_name('Guest User', 'user')->new_writeups;
     is(scalar(grep { exists $_->{hasvoted} } @$guest), 0, 'a guest\'s list doesn\'t say');
     is_deeply($APP->voted_on($member), {}, 'and no writeups means no votes');
 

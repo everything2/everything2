@@ -226,6 +226,14 @@ SKIP: {
     ok(!$publish_entry, 'Entry removed from publish table');
   }
 
+  # Another status isn't insured
+  {
+    my $removed = $DB->getNode('removed', 'publication_status')->{node_id};
+    $DB->sqlUpdate('draft', { publication_status => $removed }, "draft_id=$writeup_id");
+    is($api->insure_writeup($editor_request, $writeup_id)->[1]->{action}, 'insured', 'a writeup with another status is insured, not uninsured');
+    $api->insure_writeup($editor_request, $writeup_id);
+  }
+
   # Test 21-22: Cannot insure non-existent writeup
   {
     my $result = $api->insure_writeup($editor_request, 999999999);

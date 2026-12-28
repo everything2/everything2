@@ -36,15 +36,16 @@ sub wu {
     return { node_id => ++$id, title => $title, author => { node_id => $is{by} || 1, title => 'someone' },
         notnew => $is{hidden} || 0, is_junk => $is{junk} || 0, is_log => $is{log} || 0 };
 }
+sub user { my ($row) = @_; return $APP->get_blessed_node($row); }
 sub titles { my ($list) = @_; return [map { $_->{title} } @$list]; }
 
 subtest 'New Writeups fills up to its limit (#4185)' => sub {
     @recent = ((map { wu("hidden $_", hidden => 1) } 1 .. 30), (map { wu("shown $_") } 1 .. 50));
-    my $list = $APP->filtered_newwriteups($member);
+    my $list = user($member)->new_writeups;
     is(scalar @$list, 40, 'forty, past thirty hidden ones');
     is($list->[0]{title}, 'shown 1', '... the most recent first');
-    is(scalar @{ $APP->filtered_newwriteups($member, 5) }, 5, 'a smaller limit holds');
-    is($APP->filtered_newwriteups($editor)->[0]{title}, 'hidden 1', 'an editor sees the hidden ones');
+    is(scalar @{ user($member)->new_writeups(5) }, 5, 'a smaller limit holds');
+    is(user($editor)->new_writeups->[0]{title}, 'hidden 1', 'an editor sees the hidden ones');
 };
 
 subtest 'New Logs shows logs that are hidden from New Writeups (#3350)' => sub {
@@ -54,18 +55,33 @@ subtest 'New Logs shows logs that are hidden from New Writeups (#3350)' => sub {
     $vars->{unfavoriteusers} = "$hated";
     Everything::setVars($member, $vars);
 
-    is_deeply(titles($APP->filtered_newlogs($member)), ['hidden log', 'plain log'], 'a member');
-    is_deeply(titles($APP->filtered_newlogs($editor)), ['hidden log', 'plain log', 'junk log', 'hated log'], 'an editor');
-    is_deeply(titles($APP->filtered_newwriteups($member)), ['a thing', 'plain log'], 'New Writeups still leaves the hidden one out');
+    is_deeply(titles(user($member)->new_logs), ['hidden log', 'plain log'], 'a member');
+    is_deeply(titles(user($editor)->new_logs), ['hidden log', 'plain log', 'junk log', 'hated log'], 'an editor');
+    is_deeply(titles(user($member)->new_writeups), ['a thing', 'plain log'], 'New Writeups still leaves the hidden one out');
 
     @recent = map { wu("log $_", log => 1) } 1 .. 30;
-    is(scalar @{ $APP->filtered_newlogs($member) }, 20, 'twenty of them');
+    is(scalar @{ user($member)->new_logs }, 20, 'twenty of them');
 
     @recent = (wu('hidden log', log => 1, hidden => 1));
     my $r = $route->get($member, '/api/newwriteups/logs');
     is($route->status, 200, 'the refresh endpoint');
     is_deeply(titles($r), ['hidden log'], '... has the same list') if ref $r eq 'ARRAY';
     ok(ref $r eq 'ARRAY', '... as a list');
+};
+
+subtest 'what each writeup says' => sub {
+    @recent = (wu('a thing'), wu('hidden log', log => 1, hidden => 1));
+    my $guest = $route->get(undef, '/api/newwriteups');
+    is($route->status, 200, 'a guest gets a list');
+    is_deeply([sort keys %{$guest->[0]}], [qw(author is_junk is_log node_id notnew title)], '... which says nothing of votes');
+    ok(exists $route->get($member, '/api/newwriteups')->[0]{hasvoted}, 'a member hears whether they voted');
+
+    my $list = $route->get($editor, '/api/newwriteups');
+    is_deeply([map { $list->[1]{$_} ? 'true' : 'false' } qw(is_log notnew is_junk)], [qw(true true false)], 'the marks an editor sees');
+    ok(!(grep { !JSON::is_bool($_) } map { @$_{qw(is_log notnew is_junk hasvoted)} } @$list), '... are true or false, not numbers');
+
+    @recent = ();
+    is_deeply([map { $route->get($_, '/api/newwriteups') } undef, $member, $editor], [ [], [], [] ], 'with nothing new it is an empty list');
 };
 
 subtest 'on the page' => sub {

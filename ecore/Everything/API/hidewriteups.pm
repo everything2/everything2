@@ -22,7 +22,7 @@ sub toggle_writeup
   {
     $writeup->update($REQUEST->user, {notnew => $notnew});
 
-    $self->APP->updateNewWriteups();
+    $writeup->refresh_new_writeups;
 
     return [$self->HTTP_OK, {node_id => $writeup->node_id, notnew => ($notnew)?(\1):(\0)}];
   }else{

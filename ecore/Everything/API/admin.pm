@@ -7,7 +7,6 @@ use Everything::SecurityLog qw(:events);
 use Everything qw(setVars);
 
 use Everything::Guard;
-use Everything::Node::draft;
 
 # Admin API for system node management
 #
@@ -335,113 +334,16 @@ sub insure_writeup
     }];
   }
 
-  my $NODE = $writeup->NODEDATA;
-  my $author = $APP->node_by_id($NODE->{author_user});
-  my $e2node = $NODE->{parent_e2node} ? $APP->node_by_id($NODE->{parent_e2node}) : undef;
+  my $action = $writeup->is_insured ? 'uninsured' : 'insured';
+  $writeup->set_insured($user, $action eq 'insured');
 
-  # Get insured publication status ID
-  my $insured_status = $DB->getNode('insured', 'publication_status');
-  unless ($insured_status)
-  {
-    return [$self->HTTP_INTERNAL_SERVER_ERROR, {
-      error => 'Configuration error',
-      message => 'insured publication_status node not found'
-    }];
-  }
-
-  # Get current publication status from draft table
-  my $current_status = $DB->sqlSelect('publication_status', 'draft', "draft_id=" . $NODE->{node_id});
-  $current_status ||= 0;
-
-  my $action;
-  if ($current_status == $insured_status->{node_id})
-  {
-    # Uninsure
-    $self->_set_publication_status($NODE->{node_id}, 0);
-    $action = 'uninsured';
-
-    # Take it out of the insurance ledger
-    $DB->sqlDelete("publish", "publish_id=" . $NODE->{node_id});
-
-    # Add nodenote to e2node (user attribution is added automatically by addNodeNote)
-    if ($e2node)
-    {
-      $APP->addNodeNote($e2node, "Uninsured", $user);
-    }
-
-    # Security log
-    $APP->securityLog(SECLOG_WRITEUP_INSURANCE,
-      $user->NODEDATA,
-      $user->title . " uninsured \"$NODE->{title}\" by " . ($author ? $author->title : "unknown"),
-      $NODE
-    );
-  }
-  else
-  {
-    # Insure
-    $self->_set_publication_status($NODE->{node_id}, $insured_status->{node_id});
-    $action = 'insured';
-
-    # The publish table is the insurance ledger: the insuring editor is the publisher
-    if ($DB->sqlSelect('publish_id', 'publish', "publish_id=" . $NODE->{node_id})) {
-      $DB->sqlUpdate("publish", { publisher => $user->node_id }, "publish_id=" . $NODE->{node_id});
-    } else {
-      $DB->sqlInsert("publish", {
-        publish_id => $NODE->{node_id},
-        publisher => $user->node_id
-      });
-    }
-
-    # Add nodenote to e2node (user attribution is added automatically by addNodeNote)
-    if ($e2node)
-    {
-      $APP->addNodeNote($e2node, "Insured", $user);
-    }
-
-    # Security log
-    $APP->securityLog(SECLOG_WRITEUP_INSURANCE,
-      $user->NODEDATA,
-      $user->title . " insured \"$NODE->{title}\" by " . ($author ? $author->title : "unknown"),
-      $NODE
-    );
-  }
-
-  my $response = {
+  return [$self->HTTP_OK, {
     success => 1,
     message => "Writeup $action",
     node_id => $writeup->node_id,
-    action => $action
-  };
-
-  # Include insured_by info if action was 'insured'
-  if ($action eq 'insured')
-  {
-    $response->{insured_by} = {
-      node_id => $user->node_id,
-      title => $user->title
-    };
-  }
-
-  return [$self->HTTP_OK, $response];
-}
-
-# A writeup's publication status lives in its draft row. Written through updateNode so every
-# worker sees the change; a writeup published without a draft row (a few from December 2025) gets one
-# first, or the status would have nowhere to go.
-sub _set_publication_status
-{
-  my ($self, $node_id, $status) = @_;
-  my $DB = $self->DB;
-  $node_id = int($node_id);
-
-  $DB->sqlInsert('draft', { draft_id => $node_id, publication_status => 0 })
-    unless $DB->sqlSelect('draft_id', 'draft', "draft_id=$node_id");
-
-  my $node = $DB->getNodeById($node_id, 'force');
-  $node->{publication_status} = $status;
-  # Only the status changes: the writeup update hook (retitling, new-writeups refresh) has nothing to do
-  $DB->updateNode($node, -1, undef, 1);
-  return;
+    action => $action,
+    $action eq 'insured' ? (insured_by => { node_id => $user->node_id, title => $user->title }) : (),
+  }];
 }
 
 =head2 remove_writeup
@@ -484,8 +386,7 @@ sub remove_writeup
     }];
   }
 
-  my $NODE = $writeup->NODEDATA;
-  my $is_author = $NODE->{author_user} == $user->node_id;
+  my $is_author = $writeup->author_user == $user->node_id;
   my $is_editor = $user->is_editor;
 
   # Only author or editor can remove
@@ -510,7 +411,7 @@ sub remove_writeup
   }
 
   # Insured writeups stay put: an editor can't remove someone else's
-  if ($is_editor && !$is_author && $DB->sqlSelect('publication_status', 'draft', 'draft_id=' . int($NODE->{node_id})))
+  if ($is_editor && !$is_author && $writeup->is_insured)
   {
     return [$self->HTTP_OK, {
       success => 0,
@@ -519,167 +420,13 @@ sub remove_writeup
     }];
   }
 
-  # Get draft type and private publication status
-  my $draft_type = $DB->getType('draft');
-  unless ($draft_type)
+  unless ($writeup->remove($user, $reason))
   {
-    return [$self->HTTP_INTERNAL_SERVER_ERROR, {
-      error => 'Configuration error',
-      message => 'draft nodetype not found'
+    return [$self->HTTP_OK, {
+      success => 0,
+      error => 'Removal failed',
+      message => "The writeup couldn't be moved to drafts."
     }];
-  }
-
-  # Determine which publication status to use:
-  # - Author removing their own writeup -> private (they can continue editing)
-  # - Editor removing someone else's writeup -> removed (can be republished later)
-  my $status_name = ($is_editor && !$is_author) ? 'removed' : 'private';
-  my $target_status = $DB->getNode($status_name, 'publication_status');
-  unless ($target_status)
-  {
-    return [$self->HTTP_INTERNAL_SERVER_ERROR, {
-      error => 'Configuration error',
-      message => "$status_name publication_status node not found"
-    }];
-  }
-
-  # Get parent e2node before we start modifying the writeup
-  my $node_id = $NODE->{node_id};
-  my $E2NODE = $NODE->{parent_e2node} ? $APP->node_by_id($NODE->{parent_e2node}) : undef;
-
-  # Convert writeup to draft:
-  # 1. Create draft table row (writeups don't have one, drafts do)
-  # 2. Update node type to draft
-  # 3. Delete writeup table row
-
-  # Check if draft row already exists (shouldn't, but be safe)
-  my $draft_exists = $DB->sqlSelect('draft_id', 'draft', "draft_id=$node_id");
-
-  if (!$draft_exists) {
-    # Create new draft row with appropriate publication status
-    $DB->sqlInsert('draft', {
-      draft_id => $node_id,
-      publication_status => $target_status->{node_id}
-    });
-  } else {
-    # Update existing draft row to appropriate status
-    $DB->sqlUpdate('draft', {
-      publication_status => $target_status->{node_id}
-    }, "draft_id=$node_id");
-  }
-
-  # Update node type to draft
-  $DB->sqlUpdate('node', {
-    type_nodetype => $draft_type->{node_id}
-  }, "node_id=$node_id");
-
-  # Explicitly commit the transaction
-  $DB->{dbh}->commit() unless $DB->{dbh}->{AutoCommit};
-
-  # Update the NODE hashref to reflect the changes
-  $NODE->{type_nodetype} = $draft_type->{node_id};
-  $NODE->{type} = $draft_type;
-
-  # Delete from writeup table (writeup-specific data no longer needed)
-  $DB->sqlDelete('writeup', "writeup_id=$node_id");
-
-  # Remove from parent e2node's nodegroup BEFORE cache operations
-  if ($E2NODE)
-  {
-    $DB->removeFromNodegroup($E2NODE->NODEDATA, $NODE, -1);
-
-    # For editor removals, attach the draft it becomes, so we know which e2node to republish to
-    if ($is_editor && !$is_author)
-    {
-      Everything::Node::draft->new($NODE)->attach_to($E2NODE->node_id);
-    }
-  }
-
-  # Cache management - increment version and remove from cache
-  # The node is now in the wrong type cache (was writeup, now draft)
-  $DB->getCache->incrementGlobalVersion($NODE);
-  $DB->getCache->removeNode($NODE);
-
-  # Delete from newwriteup table and update
-  $DB->sqlDelete('newwriteup', "node_id=$node_id");
-  $APP->updateNewWriteups();
-
-  # Delete from publish table
-  $DB->sqlDelete('publish', "publish_id=$node_id");
-
-  # Delete category links
-  my $category_linktype = $DB->getNode('category', 'linktype');
-  if ($category_linktype)
-  {
-    $DB->sqlDelete('links',
-      "to_node=$node_id OR (from_node=$node_id AND linktype=" . $category_linktype->{node_id} . ")");
-  }
-
-  # Add nodenote to the e2node (not the writeup)
-  # User attribution is added automatically by addNodeNote
-  if ($E2NODE)
-  {
-    my $note_success = eval {
-      if ($is_author && !$is_editor)
-      {
-        $APP->addNodeNote($E2NODE, "Returned to drafts by author", $user);
-      }
-      elsif ($reason)
-      {
-        $APP->addNodeNote($E2NODE, "Removed: $reason", $user);
-      }
-      else
-      {
-        $APP->addNodeNote($E2NODE, "Returned to drafts", $user);
-      }
-      return 1;
-    };
-    unless ($note_success)
-    {
-      return [$self->HTTP_INTERNAL_SERVER_ERROR, {
-        error => 'Failed to add nodenote',
-        message => "addNodeNote failed: $@"
-      }];
-    }
-  }
-
-  # Reverse the +5 XP that publishing the writeup granted (#3415). The legacy
-  # remove path deducted this (adjustExp(author, -5)); the React migration
-  # dropped it, so XP only ever went up — publish/remove/republish could farm
-  # it. Always deduct from the *author* (not the remover), matching publish
-  # which credits the author. numwriteups is left alone — it's recomputed from
-  # an actual count (cached hourly) in Controller/user.pm and self-heals.
-  # Writeups in maintenance nodes never earned it, so lose nothing (as unpublish_writeup).
-  $APP->adjustExp( $NODE->{author_user}, -5 )
-    unless $E2NODE && $APP->isMaintenanceNode($E2NODE->NODEDATA);
-
-  # Tell the members who follow removals (the "author/editor removed writeup"
-  # notifications), as unpublish_writeup does
-  my $by_editor = !$is_author;
-  $APP->add_notification(($by_editor ? 'editor' : 'author') . ' removed writeup', 0, {
-    writeup_id => int($node_id),
-    title      => ($E2NODE ? $E2NODE->title : $NODE->{title}),
-    author_id  => int($NODE->{author_user}),
-    reason     => $reason,
-    ($by_editor ? (editor_id => int($user->node_id)) : ()),
-  });
-
-  # Security log: editor removals, and authors returning their own writeups to drafts
-  if ($is_author && !$is_editor)
-  {
-    $APP->securityLog(SECLOG_NODE_REMOVE, $user->NODEDATA,
-      $user->title . " returned \"$NODE->{title}\" to drafts", $NODE);
-  }
-  elsif ($is_editor)
-  {
-    my $author = $APP->node_by_id($NODE->{author_user});
-    my $log_msg = $user->title . " removed \"$NODE->{title}\" by " . ($author ? $author->title : "unknown");
-    $log_msg .= ": $reason" if $reason;
-
-    $APP->securityLog(SECLOG_NODE_REMOVE,
-      $user->NODEDATA,
-      $log_msg,
-      $NODE
-    );
   }
 
   return [$self->HTTP_OK, {
@@ -819,7 +566,7 @@ sub remove_writeups
     }
     my $NODE = $wu->NODEDATA;
     # Insured (or otherwise protected) writeups carry a non-zero draft publication_status -> skip.
-    if ($DB->sqlSelect('publication_status', 'draft', "draft_id=$id")) {
+    if ($wu->is_insured) {
       push @skipped, { node_id => $id, reason => 'insured' };
       next;
     }

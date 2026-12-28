@@ -39,7 +39,7 @@ The whole point: **a key's tier is the cache it belongs in.** `@CHROME_KEYS` fus
 | `bounties` | `_build_bounties` | code marks AMBIGUOUS; data is global |
 | `coolnodes` | assembler loop `foreach qw/coolnodes staffpicks/` → `cached_stash` (gated: guest, or Recommended Reading 2027508 / ReadThis 1157024 nodelet) | global; also read by front-page controllers (one decode per window via `cached_stash`) |
 | `staffpicks` | same loop | same |
-| `newWriteups` | `filtered_newwriteups($USER)` | **hybrid**: global recent-writeups *list* + per-user hide-filter; built unconditionally (mobile nav) |
+| `newWriteups` | `$user->new_writeups` | **hybrid**: global recent-writeups *list* + per-user hide-filter; built unconditionally (mobile nav) |
 
 ### per-user — per-user; guests = one shared Guest-User entry
 | key | source | notes |
@@ -158,5 +158,5 @@ The surface framing ("controllers should consume the chrome") doesn't directly a
 
 **Perf (dev, 2026-06-27):** memory **negligible** — 1.9 KB json / ~6–11 KB decoded per worker vs ~270 MB. Decode **~97% cheaper** per read. Front-page end-to-end **~8–21% faster** (container-noisy; dev's tiny stashes + local DB *understate* prod, where each skipped `getNode` is an RDS round-trip and the site is I/O-bound). Never slower.
 
-**Deferred:** `newwriteups`/`reviewdrafts` reads (audit `filtered_newwriteups`/`forReviewData` for in-place mutation first); the remaining read sites (tickers, `/api/*`); dropping the `GUEST_CACHE_REACT_TYPES` bypass; the cosmetic React `e2.*` feed reads.
+**Deferred:** `newwriteups`/`reviewdrafts` reads (audit `new_writeups`/`forReviewData` for in-place mutation first); the remaining read sites (tickers, `/api/*`); dropping the `GUEST_CACHE_REACT_TYPES` bypass; the cosmetic React `e2.*` feed reads.
 

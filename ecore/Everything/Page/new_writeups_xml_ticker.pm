@@ -29,7 +29,6 @@ Generates XML listing recent writeups with metadata.
 sub generate_xml {
     my ($self, $REQUEST, $node) = @_;
     my $query = $REQUEST->cgi;
-    my $USER = $REQUEST->user->NODEDATA;
     my $XG = $self->xml_generator;
 
     my $limit = $query->param("count");
@@ -37,7 +36,7 @@ sub generate_xml {
     $limit =~ s/[^\d]//g;
     $limit = 100 if ($limit > 100);
 
-    my $writeupsdata = $self->APP->filtered_newwriteups($USER, $limit);
+    my $writeupsdata = $REQUEST->user->new_writeups($limit);
 
     my @writeups;
     foreach my $wu (@$writeupsdata)

@@ -29,6 +29,15 @@ method author { return $author //= $self->_build_author }
 method notes { return $notes //= $self->_build_notes }
 sub is_group { return 0 }
 
+# Put a note on it, from $user or the site itself. Editors see who it's from: the text needn't say.
+method add_note
+{
+  my ($text, $user) = @_;
+  $self->DB->sqlInsert('nodenote', { nodenote_nodeid => $self->node_id, noter_user => $user ? $user->node_id : 0, notetext => $text });
+  undef $notes;
+  return $self->DB->{dbh}->last_insert_id(undef, undef, 'nodenote', 'nodenote_id') || 0;
+}
+
 # The row as somebody just saved or read it
 method _set_row { ($NODEDATA) = @_; return $self }
 

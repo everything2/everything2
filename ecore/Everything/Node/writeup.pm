@@ -3,6 +3,8 @@ use Object::Pad;
 class Everything::Node::writeup :isa(Everything::Node::document);
 
 use JSON ();
+use Everything::DataStash::newwriteups;
+use Everything::SecurityLog qw(:events);
 
 sub json_display
 {
@@ -73,7 +75,7 @@ sub single_writeup_display
   my $vote = $self->user_has_voted($user);
 
   # Webster definitions and prevent_vote writeups show no vote buttons
-  if($self->author_user != $user->node_id && $self->APP->writeupIsUnvotable($self))
+  if($self->author_user != $user->node_id && !$self->takes_votes)
   {
     $values->{unvotable} = 1;
   }
@@ -247,6 +249,47 @@ sub publishtime
   return $self->NODEDATA->{publishtime};
 }
 
+# May anyone vote on it? Not if it's a Webster 1913 definition, or it or its e2node is marked prevent_vote.
+sub takes_votes
+{
+  my ($self) = @_;
+  return 0 if ($self->writeuptype // '') eq 'definition';
+  return (grep { $self->APP->getParameter($_->NODEDATA, 'prevent_vote') } grep { $_ } $self, $self->e2node) ? 0 : 1;
+}
+
+# An insured writeup has its draft row marked: an editor can't take down someone else's
+sub is_insured
+{
+  my ($self) = @_;
+  my $insured = $self->APP->node_by_name('insured', 'publication_status') or return 0;
+  my ($status) = $self->DB->sqlSelect('publication_status', 'draft', 'draft_id=' . int($self->node_id));
+  return ($status || 0) == $insured->node_id ? 1 : 0;
+}
+
+# Insure it or stop insuring it. The publish table is the insurance ledger, with the editor who did it.
+sub set_insured
+{
+  my ($self, $user, $insured) = @_;
+  my ($DB, $id) = ($self->DB, int($self->node_id));
+
+  # Through updateNode, so that every worker sees it, but without the update hook, which has nothing to do.
+  # A few writeups from December 2025 have no draft row to keep it in.
+  $DB->sqlInsert('draft', { draft_id => $id, publication_status => 0 }) unless $DB->sqlSelect('draft_id', 'draft', "draft_id=$id");
+  my $row = $DB->getNodeById($id, 'force');
+  $row->{publication_status} = $insured ? $DB->getNode('insured', 'publication_status')->{node_id} : 0;
+  $DB->updateNode($row, -1, undef, 1);
+
+  $DB->sqlDelete('publish', "publish_id=$id");
+  $DB->sqlInsert('publish', { publish_id => $id, publisher => $user->node_id }) if $insured;
+
+  my $e2node = $self->e2node;
+  $e2node->add_note($insured ? 'Insured' : 'Uninsured', $user) if $e2node;
+  my $author = $self->APP->node_by_id($self->author_user);
+  $self->APP->securityLog(SECLOG_WRITEUP_INSURANCE, $user->NODEDATA, $user->title . ($insured ? ' insured' : ' uninsured')
+    . ' "' . $self->title . '" by ' . ($author ? $author->title : 'unknown'), $self->NODEDATA);
+  return;
+}
+
 sub notnew
 {
   my ($self) = @_;
@@ -308,6 +351,142 @@ sub announce
   }) if $self->_author_is_new;
 
   $APP->check_achievements($author_id, 'writeup', 'experience');
+  return;
+}
+
+# Take it out of its e2node and back to drafts: its author's own, to carry on with, or by an editor,
+# marked as removed and attached to the e2node so that it can be put back there. Who may do that to which
+# writeups is for the caller to have checked. Returns whether it worked; if not, nothing has changed.
+sub remove
+{
+  my ($self, $user, $reason) = @_;
+  my $e2node = $self->e2node;
+  my $is_author = $self->author_user == $user->node_id;
+  my $is_editor = $user->is_editor;
+  my $title = $self->title;
+
+  $self->_become_draft($is_author ? { status => 'private' } : { status => 'removed', attach => 1 }) or return 0;
+
+  $self->_try('note', sub { $e2node->add_note(
+    $is_author && !$is_editor ? 'Returned to drafts by author' : $reason ? "Removed: $reason" : 'Returned to drafts',
+    $user) }) if $e2node;
+  $self->_take_back_xp($e2node);
+  $self->_tell_of_removal($user, $e2node ? $e2node->title : $title, $reason);
+
+  my $author = $self->APP->node_by_id($self->author_user);
+  $self->APP->securityLog(SECLOG_NODE_REMOVE, $user->NODEDATA, $user->title . ($is_author && !$is_editor
+    ? " returned \"$title\" to drafts"
+    : " removed \"$title\" by " . ($author ? $author->title : 'unknown') . ($reason ? ": $reason" : '')), $self->NODEDATA);
+  return 1;
+}
+
+# Take it down because it, or its e2node, is going: it was blanked, or is being deleted. It becomes a
+# removed draft with the e2node's plain title. Only for its author or an editor. Returns whether it did.
+sub unpublish
+{
+  my ($self, $user, $reason) = @_;
+  return 0 unless $self->type->title eq 'writeup';
+  return 0 unless $self->author_user == $user->node_id || $user->is_editor;
+
+  my $e2node = $self->e2node;
+  my $title = $e2node ? $e2node->title : $self->title;
+  $title =~ s/ \(\w+\)$// if !$e2node && $title =~ / \((\w+)\)$/ && $self->DB->getNode($1, 'writeuptype');
+
+  $self->_become_draft({ status => 'removed', title => $title }) or return 0;
+
+  $self->_tell_of_removal($user, $title, $reason);
+  my $why = $reason ? ": $reason" : '';
+  $self->add_note('Removed by ' . ($self->author_user == $user->node_id ? 'author' : '[' . $user->title . '[user]]') . $why);
+
+  my $author = $self->APP->node_by_id($self->author_user);
+  $self->APP->securityLog(SECLOG_MASSACRE, $user->NODEDATA,
+    "[$title] by [" . ($author ? $author->title : 'unknown') . "] was removed$why", $self->NODEDATA);
+
+  $self->_take_back_xp($e2node);
+  $author->one_writeup_fewer if $author && !($e2node && $e2node->is_maintenance);
+  return 1;
+}
+
+# It keeps its text, votes and C!s, and stops being a writeup in any other way. $how has the draft's status,
+# its title if that changes, and whether to attach it to the e2node. All of it happens or none of it does.
+sub _become_draft
+{
+  my ($self, $how) = @_;
+  my ($DB, $id, $row, $e2node) = ($self->DB, int($self->node_id), $self->NODEDATA, $self->e2node);
+  my $type = $DB->getType('draft') or return 0;
+  my $status = $DB->getId($DB->getNode($how->{status}, 'publication_status')) or return 0;
+  my $title = $how->{title} // $self->title;
+  my $category = int($DB->getId($DB->getNode('category', 'linktype')) || 0);
+
+  my $done = $DB->transactionWrap(sub {
+    $DB->sqlUpdate('node', { type_nodetype => $type->{node_id}, title => $title }, "node_id=$id");
+    $DB->sqlInsert('draft', { draft_id => $id, publication_status => $status }, { publication_status => $status });
+    $DB->sqlDelete('writeup', "writeup_id=$id");
+    $DB->sqlDelete('newwriteup', "node_id=$id");
+    $DB->sqlDelete('publish', "publish_id=$id");
+    $DB->sqlDelete('links', "to_node=$id OR (from_node=$id AND linktype=$category)");
+    $DB->removeFromNodegroup($e2node->NODEDATA, $row, -1) if $e2node;
+  }, 3);
+  unless ($done)
+  {
+    # This worker's copy of the e2node may have lost it
+    $DB->getNodeById($e2node->node_id, 'force') if $e2node;
+    return 0;
+  }
+
+  # Whoever has this row goes on with it: nukeNode deletes what it has become
+  @$row{qw(type type_nodetype title publication_status)} = ($type, $type->{node_id}, $title, $status);
+  delete $row->{wrtype_writeuptype};
+  $DB->getCache->incrementGlobalVersion($row);
+  $DB->getCache->removeNode($row);
+
+  Everything::Node::draft->new($row)->attach_to($e2node->node_id) if $e2node && $how->{attach};
+  $self->refresh_new_writeups;
+  return 1;
+}
+
+# The 5 XP its author had for publishing it, which nobody gets for one in a maintenance node
+sub _take_back_xp
+{
+  my ($self, $e2node) = @_;
+  $self->APP->adjustExp($self->author_user, -5) unless $e2node && $e2node->is_maintenance;
+  return;
+}
+
+# For the members who follow removals
+sub _tell_of_removal
+{
+  my ($self, $user, $title, $reason) = @_;
+  my $is_author = $self->author_user == $user->node_id;
+  $self->APP->add_notification(($is_author ? 'author' : 'editor') . ' removed writeup', 0, {
+    writeup_id => int($self->node_id),
+    title      => $title,
+    author_id  => int($self->author_user),
+    reason     => $reason,
+    $is_author ? () : (editor_id => int($user->node_id)),
+  });
+  return;
+}
+
+# The e2node it's in, or undef if that's gone
+sub e2node
+{
+  my ($self) = @_;
+  my $e2node = $self->parent;
+  return $e2node->isa('Everything::Node::null') ? undef : $e2node;
+}
+
+# List what's new now, instead of within the minute
+sub refresh_new_writeups
+{
+  return Everything::DataStash::newwriteups->new->generate;
+}
+
+# It has happened by now, so if one of the things that follow goes wrong that's logged and the rest go on
+sub _try
+{
+  my ($self, $what, $code) = @_;
+  eval { $code->(); 1 } or $self->APP->devLog($self->type->title . ' ' . $self->node_id . ", $what: $@");
   return;
 }
 

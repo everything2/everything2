@@ -59,7 +59,7 @@ sub _random_unvoted {
 
         # Not their own, nor one nobody may vote on (Webster's definitions, prevent_vote)
         next if $writeup->{author_user} == $USER->{user_id};
-        next if $APP->writeupIsUnvotable($writeup) || $APP->hasVoted($writeup, $USER);
+        next if !$APP->get_blessed_node($writeup)->takes_votes || $APP->hasVoted($writeup, $USER);
         return $writeup;
     }
     return;

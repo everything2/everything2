@@ -30,7 +30,7 @@ test('a daylog kept out of New Writeups is in New Logs', async ({ browser }) => 
   const cleanup = async () => {
     await demo.shell(both, `${MEMBER_TOOL} remove ${names.join(' ')}`,
       'removes both members and everything they wrote', { result: (o) => o.trim().replace(/\n/g, ', ') })
-    await demo.shell(both, `${PERL} 'initEverything("everything"); my $e = $DB->getNode("${day}", "e2node"); $DB->nukeNode($e, -1, 1, 1) if $e; $APP->updateNewWriteups(); print "removed"'`,
+    await demo.shell(both, `${PERL} 'initEverything("everything"); my $e = $DB->getNode("${day}", "e2node"); $DB->nukeNode($e, -1, 1, 1) if $e; Everything::Node::writeup->refresh_new_writeups; print "removed"'`,
       'removes the day', { result: (o) => o.trim() })
   }
 

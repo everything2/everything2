@@ -136,6 +136,62 @@ sub writeup_count
     'author_user='.int($self->node_id).' AND type_nodetype='.int($self->DB->getType('writeup')->{node_id})) || 0);
 }
 
+# Keep the saved figure right when one of theirs is taken down. It's counted afresh as their profile is viewed.
+sub one_writeup_fewer
+{
+  my ($self) = @_;
+  my $settings = $self->VARS;
+  $settings->{numwriteups}--;
+  $self->NODEDATA->{numwriteups} = $settings->{numwriteups};
+  $self->set_vars($settings);
+  $self->DB->update_node_except_balances($self->NODEDATA, -1);
+  return;
+}
+
+# What New Writeups lists for them: the most recent, leaving out for all but editors those kept out of it
+# and those with a low reputation
+sub new_writeups
+{
+  my ($self, $limit) = @_;
+  my $is_editor = $self->is_editor;
+  return $self->_recent_writeups($limit || 40, sub { my ($wu) = @_; return $is_editor || (!$wu->{notnew} && !$wu->{is_junk}) });
+}
+
+# What New Logs lists: recent logs, with the ones kept out of New Writeups, which is where daylogs start (#3350)
+sub new_logs
+{
+  my ($self, $limit) = @_;
+  my $is_editor = $self->is_editor;
+  return $self->_recent_writeups($limit || 20, sub { my ($wu) = @_; return $wu->{is_log} && ($is_editor || !$wu->{is_junk}) });
+}
+
+# The first $limit recent writeups that $wanted accepts, less those by authors they hide
+sub _recent_writeups
+{
+  my ($self, $limit, $wanted) = @_;
+
+  my $recent = $self->DB->stashData('newwriteups');
+  return [] unless ref $recent eq 'ARRAY';
+
+  my %hidden = $self->is_guest ? () : map { $_ => 1 } (($self->VARS->{unfavoriteusers} // '') =~ /(\d+)/g);
+  my @list;
+  foreach my $wu (@$recent)
+  {
+    last if @list >= $limit;
+    next if $wu->{author} && $hidden{$wu->{author}{node_id}};
+    next unless $wanted->($wu);
+    $wu->{$_} = $wu->{$_} ? \1 : \0 foreach qw(is_junk notnew is_log);
+    push @list, $wu;
+  }
+
+  unless ($self->is_guest)
+  {
+    my $voted = $self->APP->voted_on($self->NODEDATA, map { $_->{node_id} } @list);
+    $_->{hasvoted} = $voted->{$_->{node_id}} ? \1 : \0 foreach @list;
+  }
+  return \@list;
+}
+
 # Who they are, from what their profile shows everyone: writeups, when they joined, and their bio
 sub metadescription
 {

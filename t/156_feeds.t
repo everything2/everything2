@@ -40,13 +40,12 @@ my $root = $DB->getNode('root', 'user');
 
 sub feed_req {
     my (%qp) = @_;
-    return MockRequest->new(
-        node_id => $root->{node_id}, nodedata => $root, is_guest_flag => 0,
-        query_params => { %qp },
-    );
+    my $request = MockRequest->new(query_params => { %qp });
+    $request->{user} = $APP->node_by_id($root->{node_id});
+    return $request;
 }
 
-# --- New Writeups Atom Feed: main path -> filtered_newwriteups + atomiseNode ---
+# --- New Writeups Atom Feed: main path -> new_writeups + atomiseNode ---
 {
     my $page = Everything::Page::new_writeups_atom_feed->new();
     my $r = eval { $page->display(feed_req()) };
@@ -171,7 +170,7 @@ sub parse_feed {
         }
 
         no warnings 'redefine';
-        local *Everything::Application::filtered_newwriteups =
+        local *Everything::Node::user::new_writeups =
             sub { return [ map { { node_id => $_ } } $gone, $e2node_id, $wu_id ] };
         my $r = Everything::Page::new_writeups_atom_feed->new->display(feed_req());
         my $t = parse_feed($r->[1], 'a feed whose list is out of date');
