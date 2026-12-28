@@ -1096,54 +1096,6 @@ sub flushChatter
 	return { success => 1, deleted => int($deleted), scope => 'room', room => $room };
 }
 
-# The writeuptypes that may only be *set* by Content Editors (or the two
-# dictionary-import bot accounts). 'definition' is reserved for Webster 1913
-# style entries; 'lede' was meant to head an e2node. Historically the legacy
-# maintenance.pm form-handler enforced this by silently downgrading any
-# disallowed choice to 'thing' on every edit -- which is exactly what produced
-# the #3396 "my definition reverts to thing whenever I fix a typo" bug. We do
-# NOT clobber: see can_set_writeuptype below.
-sub restricted_writeuptypes
-{
-	return { 'definition' => 1, 'lede' => 1 };
-}
-
-# Decide whether a user is allowed to set a writeup to a given writeuptype.
-#
-# Pure-data on purpose (no blessed/hashref node juggling): callers pass
-# primitives so this is identical from the blessed API-controller world and the
-# raw-hashref publish path.
-#
-#   is_editor    => bool   ($user->is_editor in controllers)
-#   username     => string ($user->title)
-#   new_type     => string the writeuptype title being set (e.g. 'lede')
-#   current_type => string|undef the writeup's existing writeuptype title, or
-#                   undef for a brand-new publish (nothing to grandfather)
-#
-# Rule: anyone may set a non-restricted type. Restricted types ('definition',
-# 'lede') may be set by editors and the Webster 1913 / Virgil bots. A
-# non-editor may also *keep* a restricted type the writeup already has
-# (new_type eq current_type) -- some users hold ledes from before the rule, and
-# editing the body must not force a type change or block the save. They simply
-# cannot switch *to* a restricted type or move between the two.
-sub can_set_writeuptype
-{
-	my ($this, $opts) = @_;
-
-	my $new = lc($opts->{new_type} // '');
-	return 1 unless $this->restricted_writeuptypes->{$new};
-
-	return 1 if $opts->{is_editor};
-
-	my $username = $opts->{username} // '';
-	return 1 if $username eq 'Webster 1913' or $username eq 'Virgil';
-
-	return 1 if defined($opts->{current_type})
-		and lc($opts->{current_type}) eq $new;
-
-	return 0;
-}
-
 sub getLevel {
 	my ($this, $user) = @_;
 	$this->{db}->getRef($user);
@@ -2203,18 +2155,6 @@ sub is_node_forbidden
   $user_id = int($user_id || 0);
   return 0 unless $user_id;
   return $this->{db}->sqlSelect('nodelock_node', 'nodelock', "nodelock_node=$user_id") ? 1 : 0;
-}
-
-# Whether a user may publish writeups: not on Node Forbiddance and not suspended from writeups.
-# Takes a user node (blessed or hashref).
-sub can_publish_writeups
-{
-  my ($this, $user) = @_;
-  my $USER = blessed($user) ? $user->NODEDATA : $user;
-  return 0 unless ref($USER) eq 'HASH' && $USER->{node_id};
-  return 0 if $this->is_node_forbidden($USER);
-  return 0 if $this->isSuspended($USER, 'writeup');
-  return 1;
 }
 
 #############################################################################
@@ -3855,114 +3795,6 @@ sub visible_text_length {
   $text =~ s/\s+/ /g;
   $text =~ s/^ | $//g;
   return length $text;
-}
-
-# The accounts a user may publish a writeup AS (ceding authorship), migrated from
-# the canpublishas htmlcode (#4354). Level-1+ non-guests may publish as 'everyone'
-# (anonymous) and 'Virgil' (if approved in the e2docs usergroup); editors may also
-# publish as the system bots Webster 1913 / EDB / Klaproth / Cool Man Eddie.
-# Returns an arrayref of { title, node_id }, 'everyone' first then alphabetical --
-# the publish-as picker is populated from this, and can_publish_as() gates it.
-sub publishas_accounts {
-  my ($this, $user) = @_;
-  my $db = $this->{db};
-  return [] unless $user && !$this->isGuest($user) && $this->getLevel($user) >= 1;
-
-  # value 1 => allowed for anyone who has the entry; a string => a usergroup the
-  # user must be approved in. The bot entries are only present for editors.
-  my %accounts = (everyone => 1, Virgil => 'e2docs');
-  @accounts{ ('Webster 1913', 'EDB', 'Klaproth', 'Cool Man Eddie') } = (1) x 4
-    if $this->_user($user)->is_editor;
-
-  my @out;
-  for my $name (sort { $a eq 'everyone' ? -1 : $b eq 'everyone' ? 1 : lc($a) cmp lc($b) }
-                keys %accounts) {
-    my $ok = ($accounts{$name} eq '1');
-    unless ($ok) {
-      my $grp = $db->getNode($accounts{$name}, 'usergroup');
-      $ok = $this->_user($user)->has_role($grp);
-    }
-    next unless $ok;
-    my $acct = $db->getNode($name, 'user') or next;
-    push @out, { title => $name, node_id => $acct->{node_id} };
-  }
-  return \@out;
-}
-
-# Whether $user may publish a writeup as the account titled $target. Returns the
-# target's node_id (truthy) when allowed, 0 otherwise -- so callers can both gate
-# and resolve in one call.
-sub can_publish_as {
-  my ($this, $user, $target) = @_;
-  return 0 unless defined $target && length $target;
-  for my $a (@{ $this->publishas_accounts($user) }) {
-    return $a->{node_id} if $a->{title} eq $target;
-  }
-  return 0;
-}
-
-# Post-publish finishers for a freshly published writeup. Ported from the legacy
-# publishwriteup htmlcode so the React publish path (Everything::API::drafts
-# publish_draft) stays at parity (#4314):
-#   1. notify users who have this author as a favorite (and enabled the pref)
-#   2. send the newbie-writeup notification on the author's first writeup or a
-#      young (< 14 day) account
-#   3. run writeup achievement checks
-# $author is the author user hashref (NODEDATA); $writeup_id the new writeup id.
-# NB: producer args follow the *current* notification renderer/validity
-# convention (node_id + author for display; writeup_id + publish_time for the
-# newbie validity check) -- the stale legacy producer used writeup_id/author_id,
-# which the refactored renderers + *_is_valid checks no longer read, so the
-# legacy favorite/newbie notifications were effectively suppressed.
-sub finalize_published_writeup {
-  my ($this, $author, $writeup_id) = @_;
-  my $db = $this->{db};
-  my $author_id = $author->{user_id} || $author->{node_id};
-  return unless $author_id && $writeup_id;
-
-  my $writeup = $db->getNodeById($writeup_id);
-
-  # 1. Favorite-author notifications
-  my $fav_notif = $db->getNode('favorite', 'notification');
-  my $fav_link  = $db->getNode('favorite', 'linktype');
-  if ($fav_notif && $fav_link) {
-    my $fav_notif_id = $fav_notif->{node_id};
-    my $faves = $db->sqlSelectMany('from_node', 'links',
-      "to_node=$author_id AND linktype=$fav_link->{node_id}");
-    while (my $f = $faves->fetchrow_hashref) {
-      my $favuser = $db->getNodeById($f->{from_node}) or next;
-      my $fvars = $this->getVars($favuser);
-      next unless $fvars && $fvars->{settings};
-      my $settings = eval { from_json($fvars->{settings}) };
-      next unless $settings && ref($settings->{notifications}) eq 'HASH'
-        && $settings->{notifications}{$fav_notif_id};
-      $this->add_notification($fav_notif_id, $f->{from_node},
-        { node_id => $writeup_id, favorite_author => $author_id });
-    }
-  }
-
-  # 2. Newbie-writeup notification (first writeup, or account < 14 days old)
-  my $writeup_type = $db->getType('writeup');
-  my $wherestr = 'type_nodetype=' . $writeup_type->{node_id} . " AND author_user=$author_id";
-  my $maint = $this->getMaintenanceNodesForUser($author_id) || [];
-  $wherestr .= ' AND node_id NOT IN (' . join(', ', @$maint) . ')' if @$maint;
-  my $wu_count = int($db->sqlSelect('count(*)', 'node', $wherestr) || 0);
-  my $age_days = $db->sqlSelect('TIMESTAMPDIFF(DAY, createtime, NOW())', 'node', "node_id=$author_id");
-  my $is_young = (defined $age_days && $age_days >= 0 && $age_days < 14) ? 1 : 0;
-
-  if ($wu_count == 1 || $is_young) {
-    $this->add_notification('newbiewriteup', undef, {
-      node_id      => $writeup_id,
-      author       => $author->{title},
-      writeup_id   => $writeup_id,
-      author_id    => $author_id,
-      publish_time => ($writeup ? $writeup->{publishtime} : undef),
-    });
-  }
-
-  # 3. Writeup achievements, and experience for the publish XP
-  $this->check_achievements($author_id, 'writeup', 'experience');
-  return;
 }
 
 # Unpublish a writeup: convert it back to a draft and tear down its e2node ties,

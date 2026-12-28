@@ -117,7 +117,7 @@ my $sql = "SELECT node.node_id, node.author_user
 - `e2.favoriteLimit` is **no longer sent**
 
 #### 3. Favorite-author notification
-`Application::finalize_published_writeup` (called on publish, #4314) sends the `favorite` notification (1930837) to each follower who has enabled it in their notification settings.
+`Everything::Node::writeup->announce` (called on publish) sends the `favorite` notification (1930837) to each follower who has enabled it in their notification settings.
 
 ### Frontend Components
 
@@ -241,4 +241,4 @@ Not currently possible — `favorite_limit` is no longer honored.
 2. **Unify terminology** - rename "unfavorite" to "hide" or "mute"
 3. **Add pagination** to the Favorite Noders nodelet
 4. **Add favorite count** to user profiles
-5. ~~Notifications when a favorited user publishes~~ — built (`favorite` notification, sent from `finalize_published_writeup`)
+5. ~~Notifications when a favorited user publishes~~ — built (`favorite` notification, sent from `Everything::Node::writeup->announce`)

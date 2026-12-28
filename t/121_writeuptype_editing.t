@@ -42,60 +42,7 @@ ok($APP, "Application object created");
 #############################################################################
 
 #############################################################################
-# Part A: Application::can_set_writeuptype decision matrix (pure logic)
-#############################################################################
-
-subtest 'can_set_writeuptype decision matrix' => sub {
-    # Non-restricted types: anyone, anytime
-    ok( $APP->can_set_writeuptype({ is_editor => 0, username => 'normaluser1', new_type => 'thing' }),
-        'non-editor may set a non-restricted type (thing)' );
-    ok( $APP->can_set_writeuptype({ is_editor => 0, username => 'normaluser1', new_type => 'idea' }),
-        'non-editor may set a non-restricted type (idea)' );
-
-    # Restricted types: non-editor, no current type -> denied
-    ok( !$APP->can_set_writeuptype({ is_editor => 0, username => 'normaluser1', new_type => 'definition' }),
-        'non-editor may NOT set definition' );
-    ok( !$APP->can_set_writeuptype({ is_editor => 0, username => 'normaluser1', new_type => 'lede' }),
-        'non-editor may NOT set lede' );
-
-    # Restricted types: editor -> allowed
-    ok( $APP->can_set_writeuptype({ is_editor => 1, username => 'someeditor', new_type => 'definition' }),
-        'editor may set definition' );
-    ok( $APP->can_set_writeuptype({ is_editor => 1, username => 'someeditor', new_type => 'lede' }),
-        'editor may set lede' );
-
-    # Bot accounts may set restricted types without being editors
-    ok( $APP->can_set_writeuptype({ is_editor => 0, username => 'Webster 1913', new_type => 'definition' }),
-        'Webster 1913 may set definition' );
-    ok( $APP->can_set_writeuptype({ is_editor => 0, username => 'Virgil', new_type => 'lede' }),
-        'Virgil may set lede' );
-
-    # Keep-if-current: non-editor keeping a restricted type the writeup already has
-    ok( $APP->can_set_writeuptype({ is_editor => 0, username => 'normaluser1', new_type => 'lede', current_type => 'lede' }),
-        'non-editor may KEEP an existing lede' );
-    ok( $APP->can_set_writeuptype({ is_editor => 0, username => 'normaluser1', new_type => 'definition', current_type => 'definition' }),
-        'non-editor may KEEP an existing definition' );
-
-    # ...but may not switch BETWEEN restricted types
-    ok( !$APP->can_set_writeuptype({ is_editor => 0, username => 'normaluser1', new_type => 'definition', current_type => 'lede' }),
-        'non-editor may NOT switch lede -> definition' );
-
-    # Downgrading away from a restricted type to a normal one is fine
-    ok( $APP->can_set_writeuptype({ is_editor => 0, username => 'normaluser1', new_type => 'thing', current_type => 'lede' }),
-        'non-editor may move lede -> thing' );
-
-    # Case-insensitive on both the new and current type
-    ok( !$APP->can_set_writeuptype({ is_editor => 0, username => 'normaluser1', new_type => 'Definition' }),
-        'restriction is case-insensitive on new_type' );
-    ok( $APP->can_set_writeuptype({ is_editor => 0, username => 'normaluser1', new_type => 'LEDE', current_type => 'Lede' }),
-        'keep-if-current is case-insensitive on both sides' );
-
-    is_deeply( $APP->restricted_writeuptypes, { definition => 1, lede => 1 },
-        'restricted_writeuptypes is exactly {definition, lede}' );
-};
-
-#############################################################################
-# Part B: writeups API in-place update enforcement (integration)
+# Part A: writeups API in-place update enforcement (integration)
 #############################################################################
 
 my $writeups_api = Everything::API::writeups->new();
@@ -139,13 +86,9 @@ sub make_writeup {
 }
 
 sub req {
-    my (%a) = @_;  # user => node, is_editor => 0/1, post => hashref
+    my (%a) = @_;  # user => node, post => hashref
     return MockRequest->new(
-        node_id        => $a{user}->{node_id},
-        title          => $a{user}->{title},
-        is_guest_flag  => 0,
-        is_editor_flag => $a{is_editor},
-        nodedata       => $a{user},
+        user           => $APP->get_blessed_node($a{user}),
         request_method => 'POST',
         postdata       => $a{post},
     );
@@ -174,7 +117,7 @@ sub parent_title_of {
 subtest 'author (non-editor) edits body only, no type field -> succeeds' => sub {
     my $wid = make_writeup('NoTypeField', $author, $thing_wt);
     my $title_before = title_of($wid);
-    my $r = req(user => $author, is_editor => 0, post => { doctext => 'edited body' });
+    my $r = req(user => $author, post => { doctext => 'edited body' });
     my $res = $writeups_api->update($r, $wid);
     is($res->[0], $writeups_api->HTTP_OK, 'HTTP_OK');
     ok(defined($res->[1]{node_id}), 'returns the node (success)');
@@ -184,7 +127,7 @@ subtest 'author (non-editor) edits body only, no type field -> succeeds' => sub 
 
 subtest 'author (non-editor) changes thing -> idea: type AND title rewritten' => sub {
     my $wid = make_writeup('ThingToIdea', $author, $thing_wt);
-    my $r = req(user => $author, is_editor => 0,
+    my $r = req(user => $author,
                 post => { doctext => 'x', wrtype_writeuptype => $idea_wt->{node_id} });
     my $res = $writeups_api->update($r, $wid);
     ok(defined($res->[1]{node_id}), 'succeeds');
@@ -195,7 +138,7 @@ subtest 'author (non-editor) changes thing -> idea: type AND title rewritten' =>
 
 subtest 'author (non-editor) cannot change thing -> definition' => sub {
     my $wid = make_writeup('ThingToDef', $author, $thing_wt);
-    my $r = req(user => $author, is_editor => 0,
+    my $r = req(user => $author,
                 post => { doctext => 'edited', wrtype_writeuptype => $definition_wt->{node_id} });
     my $res = $writeups_api->update($r, $wid);
     is($res->[0], $writeups_api->HTTP_OK, 'HTTP_OK (never a 4xx, per JSON contract)');
@@ -207,7 +150,7 @@ subtest 'author (non-editor) cannot change thing -> definition' => sub {
 subtest 'author (non-editor) may KEEP an existing lede while editing body' => sub {
     my $wid = make_writeup('KeepLede', $author, $lede_wt);
     my $title_before = title_of($wid);
-    my $r = req(user => $author, is_editor => 0,
+    my $r = req(user => $author,
                 post => { doctext => 'fixed a typo', wrtype_writeuptype => $lede_wt->{node_id} });
     my $res = $writeups_api->update($r, $wid);
     is($res->[0], $writeups_api->HTTP_OK, 'HTTP_OK');
@@ -218,7 +161,7 @@ subtest 'author (non-editor) may KEEP an existing lede while editing body' => su
 
 subtest 'author (non-editor) cannot switch lede -> definition' => sub {
     my $wid = make_writeup('LedeToDef', $author, $lede_wt);
-    my $r = req(user => $author, is_editor => 0,
+    my $r = req(user => $author,
                 post => { doctext => 'x', wrtype_writeuptype => $definition_wt->{node_id} });
     my $res = $writeups_api->update($r, $wid);
     is($res->[1]{error}, 'writeuptype_not_allowed', 'blocked from switching between restricted types');
@@ -227,7 +170,7 @@ subtest 'author (non-editor) cannot switch lede -> definition' => sub {
 
 subtest 'author (non-editor) may downgrade lede -> thing' => sub {
     my $wid = make_writeup('LedeToThing', $author, $lede_wt);
-    my $r = req(user => $author, is_editor => 0,
+    my $r = req(user => $author,
                 post => { doctext => 'x', wrtype_writeuptype => $thing_wt->{node_id} });
     my $res = $writeups_api->update($r, $wid);
     ok(defined($res->[1]{node_id}), 'succeeds');
@@ -237,7 +180,7 @@ subtest 'author (non-editor) may downgrade lede -> thing' => sub {
 
 subtest 'editor may set a restricted type (thing -> definition)' => sub {
     my $wid = make_writeup('EditorSetsDef', $author, $thing_wt);
-    my $r = req(user => $editor, is_editor => 1,
+    my $r = req(user => $editor,
                 post => { doctext => 'x', wrtype_writeuptype => $definition_wt->{node_id} });
     my $res = $writeups_api->update($r, $wid);
     is($res->[0], $writeups_api->HTTP_OK, 'HTTP_OK');
@@ -248,7 +191,7 @@ subtest 'editor may set a restricted type (thing -> definition)' => sub {
 
 subtest 'invalid writeuptype id is rejected' => sub {
     my $wid = make_writeup('BadType', $author, $thing_wt);
-    my $r = req(user => $author, is_editor => 0,
+    my $r = req(user => $author,
                 post => { doctext => 'x', wrtype_writeuptype => 999999999 });
     my $res = $writeups_api->update($r, $wid);
     is($res->[1]{error}, 'invalid_writeuptype', 'error=invalid_writeuptype');
@@ -259,14 +202,14 @@ subtest 'permission wrapper still enforced (around did not shadow it)' => sub {
     # A non-author non-editor must be forbidden -- proves our `around 'update'`
     # composes with the inherited `_can_update_okay`, not replaces it.
     my $wid = make_writeup('NotYours', $author, $thing_wt);
-    my $r = req(user => $other, is_editor => 0,
+    my $r = req(user => $other,
                 post => { doctext => 'sneaky', wrtype_writeuptype => $thing_wt->{node_id} });
     my $res = $writeups_api->update($r, $wid);
     is($res->[0], $writeups_api->HTTP_FORBIDDEN, 'non-author is FORBIDDEN by the permission wrapper');
 };
 
 #############################################################################
-# Part C: drafts publish enforcement (no current type to grandfather)
+# Part B: drafts publish enforcement (no current type to grandfather)
 #############################################################################
 
 my $drafts_api = Everything::API::drafts->new();
@@ -287,11 +230,7 @@ sub make_draft {
 sub publish_req {
     my (%a) = @_;
     return MockRequest->new(
-        node_id        => $a{user}->{node_id},
-        title          => $a{user}->{title},
-        is_guest_flag  => 0,
-        is_editor_flag => $a{is_editor},
-        nodedata       => $a{user},
+        user           => $APP->get_blessed_node($a{user}),
         request_method => 'POST',
         postdata       => $a{post},
     );
@@ -302,7 +241,7 @@ subtest 'non-editor cannot publish a draft as definition' => sub {
     my $parent_title = "WT Publish Parent Def " . time() . int(rand(100000));
     my $parent_id = $DB->insertNode($parent_title, 'e2node', $editor, {});
     push @cleanup, $parent_id;
-    my $r = publish_req(user => $author, is_editor => 0, post => {
+    my $r = publish_req(user => $author, post => {
         parent_e2node      => $parent_id,
         wrtype_writeuptype => $definition_wt->{node_id},
     });
@@ -320,7 +259,7 @@ subtest 'non-editor CAN publish a draft as a normal type (control)' => sub {
     my $parent_title = "WT Publish Parent Idea " . time() . int(rand(100000));
     my $parent_id = $DB->insertNode($parent_title, 'e2node', $editor, {});
     push @cleanup, $parent_id;
-    my $r = publish_req(user => $author, is_editor => 0, post => {
+    my $r = publish_req(user => $author, post => {
         parent_e2node      => $parent_id,
         wrtype_writeuptype => $idea_wt->{node_id},
     });
@@ -334,7 +273,7 @@ subtest 'editor CAN publish a draft as definition' => sub {
     my $parent_title = "WT Publish Parent EdDef " . time() . int(rand(100000));
     my $parent_id = $DB->insertNode($parent_title, 'e2node', $editor, {});
     push @cleanup, $parent_id;
-    my $r = publish_req(user => $editor, is_editor => 1, post => {
+    my $r = publish_req(user => $editor, post => {
         parent_e2node      => $parent_id,
         wrtype_writeuptype => $definition_wt->{node_id},
     });

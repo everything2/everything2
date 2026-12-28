@@ -2,6 +2,8 @@ use Object::Pad;
 
 class Everything::Node::writeup :isa(Everything::Node::document);
 
+use JSON ();
+
 sub json_display
 {
   my ($self, $user) = @_;
@@ -271,6 +273,57 @@ sub is_log
   my ($self) = @_;
 
   return ($self->title =~ /^((January|February|March|April|May|June|July|August|September|October|November|December) [[:digit:]]{1,2}, [[:digit:]]{4})|(dream|editor|root) Log: /i) || 0;
+}
+
+# Tell those who'd want to know that it's been published: members who follow its author, and editors
+# if the author is new. Then see what the author has achieved by it.
+sub announce
+{
+  my ($self) = @_;
+  my ($DB, $APP, $author) = ($self->DB, $self->APP, $self->author);
+
+  my ($id, $author_id) = ($self->node_id, $author->node_id);
+  my $followed = $APP->node_by_name('favorite', 'notification');
+  my $following = $APP->node_by_name('favorite', 'linktype');
+  if ($followed && $following)
+  {
+    my $followers = $DB->{dbh}->selectcol_arrayref('SELECT from_node FROM links WHERE to_node=? AND linktype=?',
+      undef, $author_id, $following->node_id);
+    foreach my $follower_id (@{$followers || []})
+    {
+      my $follower = $APP->node_by_id($follower_id) or next;
+      my $settings = eval { JSON::from_json($follower->VARS->{settings} || '{}') };
+      next unless ref $settings eq 'HASH' && ref $settings->{notifications} eq 'HASH'
+        && $settings->{notifications}{$followed->node_id};
+      $APP->add_notification($followed->node_id, $follower_id, { node_id => $id, favorite_author => $author_id });
+    }
+  }
+
+  $APP->add_notification('newbiewriteup', undef, {
+    node_id      => $id,
+    author       => $author->title,
+    writeup_id   => $id,
+    author_id    => $author_id,
+    publish_time => $self->publishtime,
+  }) if $self->_author_is_new;
+
+  $APP->check_achievements($author_id, 'writeup', 'experience');
+  return;
+}
+
+# Is it their first writeup (those in maintenance nodes aside), or did they join in the last two weeks?
+sub _author_is_new
+{
+  my ($self) = @_;
+  my $author_id = int($self->author_user);
+
+  my $where = "author_user=$author_id AND type_nodetype=" . $self->DB->getType('writeup')->{node_id};
+  my $maintenance = $self->APP->getMaintenanceNodesForUser($author_id) || [];
+  $where .= ' AND node_id NOT IN (' . join(', ', @$maintenance) . ')' if @$maintenance;
+  return 1 if $self->DB->sqlSelect('count(*)', 'node', $where) == 1;
+
+  my $days = $self->DB->sqlSelect('TIMESTAMPDIFF(DAY, createtime, NOW())', 'node', "node_id=$author_id");
+  return defined $days && $days >= 0 && $days < 14 ? 1 : 0;
 }
 
 sub field_whitelist

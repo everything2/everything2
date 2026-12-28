@@ -68,11 +68,11 @@ The **Producer** column is the code that currently calls `add_notification` for 
 | e2poll | Broadcast | All users | New poll created | `API::polls` |
 | editor_removed_writeup | Broadcast | Editors | Editor removed a writeup | `API::admin` `remove_writeup` (Admin tools, Altar of Sacrifice) and `Application::unpublish_writeup` (nuke/blank/parent delete); `user_id` 0 → broadcast |
 | experience | Direct | Target user | XP gained or lost | **none** |
-| favorite | Direct | Followers | Favorited author published | `Application::finalize_published_writeup` (opt-in) |
+| favorite | Direct | Followers | Favorited author published | `Node::writeup->announce` (opt-in) |
 | frontpage | Direct | Node author | Content hit front page | **none** |
 | gp | Direct | Target user | GP awarded | **none** |
 | mostwanted | Direct | Request filler | Most Wanted request filled | **none** |
-| newbiewriteup | Broadcast | Editors | New user published first writeup | `Application::finalize_published_writeup` |
+| newbiewriteup | Broadcast | Editors | New user published first writeup | `Node::writeup->announce` |
 | newcomment | Direct | Usergroup members | Reply posted in a usergroup discussion | `Application::notify_new_comment`, called from `API::debatecomments` (#4661) |
 | newdiscussion | Direct | Usergroup members | New discussion started | `Application::notify_new_discussion` (opt-in) |
 | nodenote | Broadcast | Editors | Node note posted | `API::nodenotes`, `Application::add_nodenote` |
