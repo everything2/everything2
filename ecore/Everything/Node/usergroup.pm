@@ -58,6 +58,48 @@ sub json_display
 }
 
 
+# Send $text to everybody in it, and in the groups in it, from $author: once each, and not to who ignores the group or
+# them. For the user class's send_message, which has the options. Returns { success => 1, sent_to => [names],
+# blocked_by => [names of who ignores $author] } or { success => 0, error }.
+sub send_to_members
+{
+  my ($self, $author, $text, %how) = @_;
+  my $DB = $self->DB;
+  my ($id, $from) = ($self->node_id, $author->node_id);
+
+  # A site account such as Virgil tells groups that it isn't in
+  return { success => 0, error => 'You are not a member of ' . $self->title }
+    unless $how{bypass_membership} || $author->has_role($self);
+
+  my (%ignores_group, %ignores_author);
+  foreach my $row (@{ $DB->{dbh}->selectall_arrayref("SELECT messageignore_id, ignore_node FROM messageignore
+    WHERE ignore_node IN ($id, $from)") || [] })
+  {
+    $ignores_group{$row->[0]} = 1 if $row->[1] == $id;
+    $ignores_author{$row->[0]} = 1 if $row->[1] == $from;
+  }
+
+  my $row = { msgtext => ($how{online_only} ? 'OnO: ' : '') . $text, author_user => $from, archive => 0 };
+  my (@sent_to, @blocked_by, %seen);
+  foreach my $member (grep { $_->isa('Everything::Node::user') } @{$self->flatgroup})
+  {
+    my $member_id = $member->node_id;
+    next if $seen{$member_id}++ || $ignores_group{$member_id};
+    if ($ignores_author{$member_id}) { push @blocked_by, $member->title; next }
+    next if $how{online_only} && !$member->takes_online_only;
+
+    $DB->sqlInsert('message', { %$row, for_user => $member_id, for_usergroup => $id });
+    push @sent_to, $member->title;
+  }
+
+  # The group's own copy, for its archive
+  $DB->sqlInsert('message', { %$row, for_user => $id, for_usergroup => $id })
+    if $self->APP->getParameter($id, 'allow_message_archive');
+  $DB->sqlInsert('message_outbox', $row) if @sent_to;
+
+  return { success => 1, sent_to => \@sent_to, blocked_by => \@blocked_by };
+}
+
 sub deliver_message
 {
   my ($self, $messagedata) = @_;

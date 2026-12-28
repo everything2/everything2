@@ -55,7 +55,9 @@ sub generate
       $message ||= 'some time. Please consider publishing it or changing its status';
 
       print STDERR "Sending message to author ($$N{author_user}, $$N{title}, $$author{title}, $message)\n";
-      $this->APP->send_message({ "from" => $this->DB->getId($this->DB->getNode($reminderBot, 'user')), "to" => $$N{author_user} , "message" => "Your draft [$$N{title}\[by $$author{title}]] has been up for review for $message." }) if $message;
+      my $to = $this->APP->node_by_id($N->{author_user});
+      $to->deliver_message({ from => $this->APP->node_by_name($reminderBot, 'user'), message => "Your draft [$$N{title}\[by $$author{title}]] has been up for review for $message." })
+        if $to && $to->isa('Everything::Node::user');
 
     }
   };

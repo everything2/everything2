@@ -106,16 +106,8 @@ sub _ching_cooldown_remaining {
 sub _send_eddie_message {
   my ($self, $recipient_id, $message) = @_;
 
-  my $eddie = $self->DB->getNode('Cool Man Eddie', 'user');
-  return unless $eddie;
-
-  # sendPrivateMessage expects: ($author, $recipients, $message, $options)
-  $self->APP->sendPrivateMessage(
-    $eddie,                        # author (Cool Man Eddie user node)
-    { user_id => $recipient_id },  # recipient
-    $message                       # message text
-  );
-
+  my $eddie = $self->APP->node_by_name('Cool Man Eddie', 'user');
+  $eddie->send_message($recipient_id, $message) if $eddie;
   return;
 }
 

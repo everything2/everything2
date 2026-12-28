@@ -142,11 +142,10 @@ sub remove_costume {
     $DB->update_node_except_balances($target_user, -1);
 
     # Send a notification message from Klaproth
-    my $klaproth = $DB->getNode('Klaproth', 'user');
+    my $klaproth = $APP->node_by_name('Klaproth', 'user');
     if ($klaproth) {
-        $APP->sendPrivateMessage(
-            $klaproth,
-            { user_id => $target_user->{node_id} },
+        $klaproth->send_message(
+            $target_user->{node_id},
             'Hey, your costume has been removed because it was deemed abusive. Please choose your costume more carefully next time, or you will lose costume-wearing privileges.'
         );
     }

@@ -45,12 +45,12 @@ The whole point: **a key's tier is the cache it belongs in.** `@CHROME_KEYS` fus
 | key | source | notes |
 |---|---|---|
 | `guest` | `isGuest` | |
-| `user` | `_build_user($app,$USER,$VARS)` | identity + role flags + (logged-in) gp/xp/level/votes |
+| `user` | `_build_user($viewer,$VARS)` | identity + role flags + (logged-in) gp/xp/level/votes |
 | `currentUserId` | `$USER->{node_id}` | only set for editors (inside the Master Control gate) |
 | `statistics` | `_build_statistics` | **per-user** (XP/writeups/level/GP of the viewer); gated on Statistics nodelet (838296) + non-guest. Earlier drafts listed it as global — wrong |
 | `display_prefs` | user VARS | |
 | `noquickvote` `nonodeletcollapser` `hasMessagesNodelet` `developerNodelet` | user VARS/flags | |
-| `messagesData` | `get_messages($USER)` | empty for guests |
+| `messagesData` | `Everything::Messages`, `inbox` | empty for guests |
 | `notificationsData` | `buildNotificationsData($USER)` | empty for guests |
 | `personalLinks` | `_build_personalLinks` | |
 | `favoriteWriteups` | `_build_favoriteWriteups` | |

@@ -74,12 +74,7 @@ subtest 'Send online-only message to usergroup' => sub {
   plan tests => 8;
 
   # Send online-only message (uses online_only option)
-  my $result = $APP->sendPrivateMessage(
-    $sender,
-    [$ug_title],
-    'OnO test message',
-    { online_only => 1 }
-  );
+  my $result = $APP->get_blessed_node($sender)->send_message($ug_title, 'OnO test message', online_only => 1);
 
   ok($result->{success}, 'Online-only message sent successfully');
   ok(scalar @{$result->{sent_to}} > 0, 'Message sent to at least one recipient');
@@ -124,12 +119,7 @@ subtest 'Normal message vs online-only message difference' => sub {
   plan tests => 6;
 
   # Send normal message
-  my $normal_result = $APP->sendPrivateMessage(
-    $sender,
-    [$ug_title],
-    'Normal test message',
-    { online_only => 0 }
-  );
+  my $normal_result = $APP->get_blessed_node($sender)->send_message($ug_title, 'Normal test message', online_only => 0);
 
   ok($normal_result->{success}, 'Normal message sent successfully');
   cmp_ok(scalar @{$normal_result->{sent_to}}, '==', 3, 'Normal message sent to all 3 members');
@@ -144,12 +134,7 @@ subtest 'Normal message vs online-only message difference' => sub {
   unlike($normal_msg, qr/^OnO:/, 'Normal message does NOT have "OnO: " prefix');
 
   # Send online-only message
-  my $ono_result = $APP->sendPrivateMessage(
-    $sender,
-    [$ug_title],
-    'OnO comparison test',
-    { online_only => 1 }
-  );
+  my $ono_result = $APP->get_blessed_node($sender)->send_message($ug_title, 'OnO comparison test', online_only => 1);
 
   ok($ono_result->{success}, 'Online-only message sent successfully');
 

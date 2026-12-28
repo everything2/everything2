@@ -78,17 +78,16 @@ sub award_cool {
     #      "don't notify me when my writeups are cooled"). Lives here in the
     #      cool API because it's cool-specific, not a general message rule.
     #   2. message_forward_to / messageignore / etc., handled by
-    #      sendPrivateMessage. The previous raw sqlInsert bypassed all of
+    #      send_message. The previous raw sqlInsert bypassed all of
     #      these and was the root of #4142 — cool notifications addressed to
     #      Decaversal Studios never reached Jet-Poop's forwarded inbox.
-    my $eddie = $self->DB->getNode('Cool Man Eddie', 'user');
+    my $eddie = $self->APP->node_by_name('Cool Man Eddie', 'user');
     my $parent = $writeup->parent;
     if ($eddie && $parent) {
         my $author_vars = $self->APP->getVars(
             $self->DB->getNodeById($writeup->author_user));
         unless ($author_vars && $author_vars->{no_coolnotification}) {
-            $self->APP->sendPrivateMessage(
-                $eddie,
+            $eddie->send_message(
                 $writeup->author_user,
                 'Hey, [' . $user->title . '[user]] just cooled [' . $parent->title . '], baby!',
             );
@@ -230,7 +229,7 @@ sub _tell_authors_of_edcool
 {
   my ($self, $NODE) = @_;
   my $DB = $self->DB;
-  my $eddie = $DB->getNode('Cool Man Eddie', 'user') or return;
+  my $eddie = $self->APP->node_by_name('Cool Man Eddie', 'user') or return;
 
   my %seen;
   my @authors = grep { !$seen{$_}++ }
@@ -241,7 +240,7 @@ sub _tell_authors_of_edcool
   } @authors;
   return unless @authors;
 
-  $self->APP->sendPrivateMessage($eddie, \@authors,
+  $eddie->send_message(\@authors,
     'Yo, the entire node [' . $NODE->{title} . '], in which you have a writeup, was editor cooled. '
     . "Your reward is knowing you're cooler than liquid nitrogen.");
   return;
@@ -378,15 +377,13 @@ sub _notify_bookmark
 {
   my ($self, $node, $user) = @_;
   my $APP = $self->APP;
-  my $DB  = $self->DB;
 
   return if $user->VARS->{no_bookmarkinformer};          # bookmarker opted out of informing
 
   my $type = $node->type->title;
   return unless $type eq 'writeup' || $type eq 'e2node'; # only these get a CME message
 
-  my $eddie = $DB->getNode('Cool Man Eddie', 'user');
-  return unless $eddie;
+  my $eddie = $APP->node_by_name('Cool Man Eddie', 'user') or return;
 
   my $NODE    = $node->NODEDATA;
   my $title   = $node->title;
@@ -432,8 +429,8 @@ sub _notify_bookmark
       push @named, $author_id;
     }
   }
-  $APP->sendPrivateMessage($eddie, \@named, "Yo, $eddiemessage was bookmarked$by. Dig it, baby.") if @named;
-  $APP->sendPrivateMessage($eddie, \@unnamed, "Yo, $eddiemessage was bookmarked. Dig it, baby.") if @unnamed;
+  $eddie->send_message(\@named, "Yo, $eddiemessage was bookmarked$by. Dig it, baby.") if @named;
+  $eddie->send_message(\@unnamed, "Yo, $eddiemessage was bookmarked. Dig it, baby.") if @unnamed;
   return;
 }
 

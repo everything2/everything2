@@ -5,11 +5,10 @@
 # Comprehensive coverage of the system-bot message-sending paths after the
 # #4142 refactor:
 #
-#   * Application::sendPrivateMessage accepts integer ids, stub hashrefs,
-#     full hashrefs, and string titles. Every form must honor
+#   * A user's send_message takes a node, an id or a name. Each must honor
 #     message_forward_to and messageignore.
 #   * Every system-bot caller (cool, easter_eggs, tokenator, sanctify) now
-#     routes through sendPrivateMessage. Notifications must end up in the
+#     routes through send_message. Notifications must end up in the
 #     forwarded inbox when the target has message_forward_to set, and must
 #     not be delivered at all when the bot is ignored.
 #   * cool.pm specifically still respects the per-author no_coolnotification
@@ -129,12 +128,11 @@ sub max_msg_id {
 }
 
 #############################################################################
-# Section 1 — sendPrivateMessage accepts every reasonable recipient form
+# Section 1 — send_message takes each form of recipient
 #############################################################################
-subtest 'sendPrivateMessage: integer node_id recipient' => sub {
+subtest 'send_message: integer node_id recipient' => sub {
     my $before = max_msg_id();
-    my $result = $APP->sendPrivateMessage($eddie, $plain_user->{user_id},
-        'integer-id test');
+    my $result = $APP->get_blessed_node($eddie)->send_message($plain_user->{user_id}, 'integer-id test');
     ok($result->{success}, 'integer recipient succeeds');
     my $msg = $DB->sqlSelectHashref('*', 'message',
         "for_user=$plain_user->{user_id} AND author_user=$eddie->{node_id} AND message_id>$before");
@@ -143,32 +141,19 @@ subtest 'sendPrivateMessage: integer node_id recipient' => sub {
     $DB->sqlDelete('message', "message_id=$msg->{message_id}") if $msg;
 };
 
-subtest 'sendPrivateMessage: stub hashref { user_id => N } recipient' => sub {
+subtest 'send_message: a user object' => sub {
     my $before = max_msg_id();
-    my $result = $APP->sendPrivateMessage($eddie,
-        { user_id => $plain_user->{user_id} }, 'stub-hashref test');
-    ok($result->{success}, 'stub recipient succeeds');
+    my $result = $APP->get_blessed_node($eddie)->send_message($APP->get_blessed_node($plain_user), 'object test');
+    ok($result->{success}, 'a user object works');
     my $msg = $DB->sqlSelectHashref('*', 'message',
         "for_user=$plain_user->{user_id} AND author_user=$eddie->{node_id} AND message_id>$before");
-    ok($msg, 'message landed in plain_user inbox via stub');
+    ok($msg, 'message landed in plain_user inbox via the object');
     $DB->sqlDelete('message', "message_id=$msg->{message_id}") if $msg;
 };
 
-subtest 'sendPrivateMessage: full hashref recipient' => sub {
+subtest 'send_message: string title recipient' => sub {
     my $before = max_msg_id();
-    my $result = $APP->sendPrivateMessage($eddie, $plain_user,
-        'full-hashref test');
-    ok($result->{success}, 'full hashref recipient succeeds');
-    my $msg = $DB->sqlSelectHashref('*', 'message',
-        "for_user=$plain_user->{user_id} AND author_user=$eddie->{node_id} AND message_id>$before");
-    ok($msg, 'message landed in plain_user inbox via full hashref');
-    $DB->sqlDelete('message', "message_id=$msg->{message_id}") if $msg;
-};
-
-subtest 'sendPrivateMessage: string title recipient' => sub {
-    my $before = max_msg_id();
-    my $result = $APP->sendPrivateMessage($eddie, $plain_user->{title},
-        'string-title test');
+    my $result = $APP->get_blessed_node($eddie)->send_message($plain_user->{title}, 'string-title test');
     ok($result->{success}, 'string recipient succeeds');
     my $msg = $DB->sqlSelectHashref('*', 'message',
         "for_user=$plain_user->{user_id} AND author_user=$eddie->{node_id} AND message_id>$before");
@@ -176,16 +161,24 @@ subtest 'sendPrivateMessage: string title recipient' => sub {
     $DB->sqlDelete('message', "message_id=$msg->{message_id}") if $msg;
 };
 
+subtest 'send_message: the id of something that is neither a user nor a usergroup' => sub {
+    my $before = max_msg_id();
+    my $e2node = $DB->sqlSelect('e2node_id', 'e2node', '1=1', 'LIMIT 1');
+    my $result = $APP->get_blessed_node($eddie)->send_message([$e2node, $plain_user->{user_id}], 'to a node and a user');
+    ok($result->{success}, 'the user still gets theirs');
+    is_deeply($result->{sent_to}, [$plain_user->{title}], '... and only they do');
+    is_deeply($result->{errors}, ["Recipient not found: $e2node"], '... and the other is not found');
+    $DB->sqlDelete('message', "author_user=$eddie->{node_id} AND message_id>$before AND for_user=$plain_user->{user_id}");
+};
+
 #############################################################################
 # Section 2 — message_forward_to fires for every recipient form
 #
-# The #4142 regression was specifically that stub hashrefs (sanctify-style)
-# silently bypassed forwarding. Test every form.
+# #4142: one form of recipient skipped forwarding. Test each.
 #############################################################################
 subtest 'forwarding: integer id → lands in forward_target inbox' => sub {
     my $before = max_msg_id();
-    my $result = $APP->sendPrivateMessage($eddie,
-        $forward_source->{user_id}, 'fwd via integer');
+    my $result = $APP->get_blessed_node($eddie)->send_message($forward_source->{user_id}, 'fwd via integer');
     ok($result->{success}, 'send succeeded');
     is(latest_msg_to($forward_source->{user_id}, $eddie->{node_id}) // 'NONE',
        'NONE', 'no message landed in forward_source (forwarded away)')
@@ -197,33 +190,19 @@ subtest 'forwarding: integer id → lands in forward_target inbox' => sub {
     $DB->sqlDelete('message', "message_id=$target_msg->{message_id}") if $target_msg;
 };
 
-subtest 'forwarding: stub hashref → lands in forward_target inbox (#4142 core fix)' => sub {
+subtest 'forwarding: a user object → lands in forward_target inbox' => sub {
     my $before = max_msg_id();
-    my $result = $APP->sendPrivateMessage($eddie,
-        { user_id => $forward_source->{user_id} }, 'fwd via stub');
+    my $result = $APP->get_blessed_node($eddie)->send_message($APP->get_blessed_node($forward_source), 'fwd via object');
     ok($result->{success}, 'send succeeded');
     my $target_msg = $DB->sqlSelectHashref('*', 'message',
         "for_user=$forward_target->{user_id} AND author_user=$eddie->{node_id} AND message_id>$before");
-    ok($target_msg, 'stub-form recipient forwarded — was the #4142 regression');
-    my $src_count = count_msgs_since($forward_source->{user_id}, $eddie->{node_id}, $before);
-    is($src_count, 0, 'no copy left in forward_source inbox');
-    $DB->sqlDelete('message', "message_id=$target_msg->{message_id}") if $target_msg;
-};
-
-subtest 'forwarding: full hashref → lands in forward_target inbox' => sub {
-    my $before = max_msg_id();
-    my $result = $APP->sendPrivateMessage($eddie, $forward_source, 'fwd via full');
-    ok($result->{success}, 'send succeeded');
-    my $target_msg = $DB->sqlSelectHashref('*', 'message',
-        "for_user=$forward_target->{user_id} AND author_user=$eddie->{node_id} AND message_id>$before");
-    ok($target_msg, 'full-hashref form forwarded correctly');
+    ok($target_msg, 'object form forwarded correctly');
     $DB->sqlDelete('message', "message_id=$target_msg->{message_id}") if $target_msg;
 };
 
 subtest 'forwarding: string title → lands in forward_target inbox' => sub {
     my $before = max_msg_id();
-    my $result = $APP->sendPrivateMessage($eddie, $forward_source->{title},
-        'fwd via string');
+    my $result = $APP->get_blessed_node($eddie)->send_message($forward_source->{title}, 'fwd via string');
     ok($result->{success}, 'send succeeded');
     my $target_msg = $DB->sqlSelectHashref('*', 'message',
         "for_user=$forward_target->{user_id} AND author_user=$eddie->{node_id} AND message_id>$before");
@@ -236,8 +215,7 @@ subtest 'forwarding: string title → lands in forward_target inbox' => sub {
 #############################################################################
 subtest 'messageignore: target blocking sender drops message' => sub {
     my $before = max_msg_id();
-    my $result = $APP->sendPrivateMessage($eddie, $ignores_cme,
-        'should-be-blocked');
+    my $result = $APP->get_blessed_node($eddie)->send_message($APP->get_blessed_node($ignores_cme), 'should-be-blocked');
     # The send returns 0 success because all recipients failed.
     is($result->{success}, 0, 'send reports no delivery when only recipient blocks');
     my $blocked_msg = $DB->sqlSelectHashref('*', 'message',
@@ -347,7 +325,7 @@ subtest 'cool.pm: CME blocked when author ignores Cool Man Eddie' => sub {
 #
 # Same gating structure as award_cool (#4142 follow-up):
 #   * no_bookmarkinformer = bookmark-specific opt-out (stays in cool.pm)
-#   * message_forward_to / messageignore = sendPrivateMessage's job
+#   * message_forward_to / messageignore = send_message's job
 #############################################################################
 
 # The writeup nodetype has disable_bookmark set globally on prod and dev.

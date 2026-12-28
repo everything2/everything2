@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::PageState;
 
 use namespace::autoclean;
+use Everything::Messages;
 
 # Everything::PageState -- SPIKE skeleton (docs/pagestate-design.md, branch pagestate-spike).
 #
@@ -456,9 +457,9 @@ sub _build_masterControl {
 
 # user: the global user-identity object -- node_id/title, role flags, and (for logged-in
 # users) gp/xp/level/votes/cools/safety prefs/unread-message count. CHROME, always present.
-# Takes $app for get_unread_message_count, and the user object. `developer` counts admins.
+# `developer` counts admins.
 sub _build_user {
-    my ( $class, $app, $viewer, $VARS ) = @_;
+    my ( $class, $viewer, $VARS ) = @_;
 
     my $USER = $viewer->NODEDATA;
     my $user = {};
@@ -482,7 +483,7 @@ sub _build_user {
         # Confirm-before-acting prefs (#4052 cool / #3613 vote) read off the global user object
         $user->{coolsafety}    = int( $VARS->{coolsafety} || 0 );
         $user->{votesafety}    = int( $VARS->{votesafety} || 0 );
-        $user->{unreadMessages} = $app->get_unread_message_count($USER);
+        $user->{unreadMessages} = Everything::Messages->new(user => $viewer)->count('inbox');
     }
 
     return $user;

@@ -401,26 +401,20 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
 # always; gp/xp/level/votes/cools only for logged-in users.
 #############################################################################
 {
-    package T141::UserApp;
-    sub new { bless { un=>$_[1] }, $_[0] }
-    sub get_unread_message_count{$_[0]{un}}
-}
-{
-    my $app    = T141::UserApp->new( 3 );   # 3 unread
     my $row    = { %{ $person{genericeditor}->NODEDATA }, in_room=>0, GP=>100, experience=>2000, votesleft=>20, level=>5 };
-    my $u = Everything::PageState->_build_user( $app, $APP->get_blessed_node($row), { GPoptout=>0, cools=>4, coolsafety=>1, votesafety=>0 } );
+    my $u = Everything::PageState->_build_user( $APP->get_blessed_node($row), { GPoptout=>0, cools=>4, coolsafety=>1, votesafety=>0 } );
     is($u->{node_id}, $row->{node_id}, '_build_user node_id');
     is(${ $u->{editor} },    1, 'user editor flag');
     is(${ $u->{admin} },     0, 'user admin flag');
     is(${ $u->{developer} }, 0, 'user developer flag = false for a non-developer (#4390: was always \1)');
-    is(${ Everything::PageState->_build_user( $app, $person{$_}, {} )->{developer} }, 1, "user developer flag = true for $_ (#4390)")
+    is(${ Everything::PageState->_build_user( $person{$_}, {} )->{developer} }, 1, "user developer flag = true for $_ (#4390)")
         foreach qw(genericdev root);
     is($u->{gp},        100, 'user gp (logged-in)');
     is($u->{level},     5,   'user level');
     is($u->{coolsleft}, 4,   'user coolsleft = int(VARS cools)');
-    is($u->{unreadMessages}, 3, 'user unreadMessages');
+    is($u->{unreadMessages}, $DB->sqlSelect('COUNT(*)', 'message', "for_user=$row->{node_id} AND archive=0"), 'user unreadMessages: those not archived');
 
-    my $gu = Everything::PageState->_build_user( $app, $person{'Guest User'}, {} );
+    my $gu = Everything::PageState->_build_user( $person{'Guest User'}, {} );
     is(${ $gu->{guest} }, 1, '_build_user guest flag');
     ok(!exists $gu->{gp},    'guest: no gp (logged-in-only block skipped)');
     ok(!exists $gu->{level}, 'guest: no level');

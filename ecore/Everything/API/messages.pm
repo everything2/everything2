@@ -5,6 +5,7 @@ class Everything::API::messages :isa(Everything::API);
 use namespace::autoclean;
 use JSON;
 use Everything::Guard;
+use Everything::Messages;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -48,7 +49,7 @@ sub get_all
   my $to_user_id = $REQUEST->cgi->param("to_user");
 
   # Determine which user's messages to fetch
-  my $target_user = $REQUEST->user->NODEDATA;
+  my $target_user = $REQUEST->user;
 
   # Allow viewing bot inboxes if user has permission
   if ($for_user_id && int($for_user_id) != $REQUEST->user->node_id) {
@@ -57,12 +58,14 @@ sub get_all
       $self->devLog("User cannot access bot inbox for user_id=$for_user_id");
       return [$self->HTTP_FORBIDDEN, { error => 'Cannot access this inbox' }];
     }
-    $target_user = $self->DB->getNodeById(int($for_user_id));
+    $target_user = $self->APP->node_by_id(int($for_user_id));
     unless ($target_user) {
       return [$self->HTTP_BAD_REQUEST, { error => 'Invalid user' }];
     }
   }
 
+  my $mail = Everything::Messages->new(user => $target_user);
+  my @page = (limit => $limit, offset => $offset, archive => $archive, usergroup => $for_usergroup_id);
   if ($outbox) {
     # Sent tab. By default the author is the viewer, but when a bot
     # inbox is being viewed (for_user gated by the same bot-access
@@ -73,11 +76,10 @@ sub get_all
     # to_user / for_usergroup mirror the inbox-side from_user /
     # for_usergroup filters so the React side can use the same chip-row
     # state for both tabs.
-    my $outbox_author = $target_user || $REQUEST->user->NODEDATA;
-    return [$self->HTTP_OK, $self->APP->get_sent_messages($outbox_author, $limit, $offset, $archive, $to_user_id, $for_usergroup_id)];
+    return [$self->HTTP_OK, $mail->sent(@page, to => $to_user_id)];
   } else {
     # Get received messages (inbox) with optional usergroup + sender filters
-    return [$self->HTTP_OK, $self->APP->get_messages($target_user, $limit, $offset, $archive, $for_usergroup_id, $from_user_id)];
+    return [$self->HTTP_OK, $mail->inbox(@page, from => $from_user_id)];
   }
 }
 
@@ -89,16 +91,15 @@ my $PAGE_SIZE = 25;
 sub mailbox
 {
   my ($self, $REQUEST) = @_;
-  my $APP    = $self->APP;
-  my $viewer = $REQUEST->user->NODEDATA;
+  my $mail = Everything::Messages->new(user => $REQUEST->user);
   my $sent   = $REQUEST->param('outbox') ? 1 : 0;
 
   return [$self->HTTP_OK, {
     success  => 1,
-    messages => $sent ? $APP->get_sent_messages($viewer, $PAGE_SIZE, 0, 0) : $APP->get_messages($viewer, $PAGE_SIZE, 0, 0),
-    inbox_count    => int($APP->get_message_count($viewer, 'inbox', 0)),
-    archived_count => int($APP->get_message_count($viewer, 'inbox', 1)),
-    outbox_count   => int($APP->get_message_count($viewer, 'outbox', 0)),
+    messages => $sent ? $mail->sent(limit => $PAGE_SIZE) : $mail->inbox(limit => $PAGE_SIZE),
+    inbox_count    => $mail->count('inbox'),
+    archived_count => $mail->count('inbox', archive => 1),
+    outbox_count   => $mail->count('outbox'),
     page_size      => $PAGE_SIZE,
     bots           => $self->_bot_inboxes($REQUEST),
     usergroups     => $self->_filter_usergroups($REQUEST),
@@ -256,19 +257,19 @@ sub get_single_message
 sub archive
 {
   my ($self, $message) = @_;
-  return $self->APP->message_archive_set($message,1);
+  return Everything::Messages->set_archived($message->{message_id}, 1);
 }
 
 sub unarchive
 {
   my ($self, $message) = @_;
-  return $self->APP->message_archive_set($message,0);
+  return Everything::Messages->set_archived($message->{message_id}, 0);
 }
 
 sub delete
 {
   my ($self, $message) = @_;
-  return $self->APP->delete_message($message);
+  return Everything::Messages->delete($message->{message_id});
 }
 
 sub get_count
@@ -287,14 +288,14 @@ sub get_count
   my $to_user_id = $REQUEST->cgi->param("to_user");
 
   # Determine which user's messages to count
-  my $target_user = $REQUEST->user->NODEDATA;
+  my $target_user = $REQUEST->user;
 
   if ($for_user_id && int($for_user_id) != $REQUEST->user->node_id) {
     my $can_access = $self->_can_access_bot_inbox($REQUEST, int($for_user_id));
     unless ($can_access) {
       return [$self->HTTP_FORBIDDEN, { error => 'Cannot access this inbox' }];
     }
-    $target_user = $self->DB->getNodeById(int($for_user_id));
+    $target_user = $self->APP->node_by_id(int($for_user_id));
     unless ($target_user) {
       return [$self->HTTP_BAD_REQUEST, { error => 'Invalid user' }];
     }
@@ -304,7 +305,8 @@ sub get_count
   # above), so this lets the count match whatever inbox/outbox the user
   # is viewing — including a bot's outbox when impersonating.
   my $box_type = $outbox ? 'outbox' : 'inbox';
-  my $count = $self->APP->get_message_count($target_user, $box_type, $archive, $for_usergroup_id, $from_user_id, $to_user_id);
+  my $count = Everything::Messages->new(user => $target_user)
+    ->count($box_type, archive => $archive, usergroup => $for_usergroup_id, from => $from_user_id, to => $to_user_id);
 
   return [$self->HTTP_OK, { count => $count, box => $box_type, archive => $archive }];
 }
@@ -351,7 +353,7 @@ sub _message_operation_okay
     return [$self->HTTP_FORBIDDEN];
   }
 
-  my $message = $self->APP->get_message(int($id));
+  my $message = Everything::Messages->find($id);
   unless($message)
   {
     $self->devLog("Can't access message due to it not being a valid message");
@@ -361,7 +363,7 @@ sub _message_operation_okay
   # Allow access if:
   # 1. Message belongs to the logged-in user, OR
   # 2. User has permission to manage the bot inbox that owns this message
-  my $can_access = $self->APP->can_see_message($REQUEST->user->NODEDATA, $message);
+  my $can_access = ($message->{for_user}{node_id} // 0) == $REQUEST->user->node_id;
 
   # If not the user's own message, check if they can access the bot inbox
   unless ($can_access) {

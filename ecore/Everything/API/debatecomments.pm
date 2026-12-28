@@ -92,14 +92,13 @@ sub create_debate {
 
         # Virgil isn't a member of the group, so the announcement bypasses the
         # membership check.
-        my $virgil = $DB->getNode('Virgil', 'user');
+        my $virgil = $self->APP->node_by_name('Virgil', 'user');
         if ($virgil) {
-            $self->APP->sendPrivateMessage(
-                $virgil,
+            $virgil->send_message(
                 $notify_ug_id,
                 "Make it known, [" . $user->title . "[user]] just started a new discussion: "
                     . _discussion_link("$usergroup->{title}: $title", $title) . ".",
-                { bypass_membership => 1 }
+                bypass_membership => 1
             );
         }
     }
@@ -223,9 +222,9 @@ sub reply {
                 my $msg = "Attention, [" . $user->title . "[user]] just replied to "
                     . _discussion_link($parent->title, $root ? $root->{title} : $parent->title) . ".";
 
-                my $virgil = $DB->getNode('Virgil', 'user');
+                my $virgil = $self->APP->node_by_name('Virgil', 'user');
                 if ($virgil) {
-                    $self->APP->sendPrivateMessage($virgil, $parent_author_id, $msg);
+                    $virgil->send_message($parent_author_id, $msg);
                 }
             }
         }

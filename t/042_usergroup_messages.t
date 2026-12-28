@@ -50,11 +50,7 @@ $DB->insertIntoNodegroup($ug_node, $sender, $guest);
 subtest 'Send message to usergroup as member' => sub {
   plan tests => 7;
 
-  my $result = $APP->sendPrivateMessage(
-    $sender,
-    [$ug_title],
-    'Test message to usergroup'
-  );
+  my $result = $APP->get_blessed_node($sender)->send_message($ug_title, 'Test message to usergroup');
 
   ok($result->{success}, 'Message sent successfully');
   cmp_ok(scalar @{$result->{sent_to}}, '==', 2, 'Sent to 2 users (all members)');
@@ -91,11 +87,7 @@ subtest 'Send message to usergroup as member' => sub {
 subtest 'Non-member cannot send to usergroup' => sub {
   plan tests => 2;
 
-  my $result = $APP->sendPrivateMessage(
-    $non_member,
-    [$ug_title],
-    'Unauthorized message'
-  );
+  my $result = $APP->get_blessed_node($non_member)->send_message($ug_title, 'Unauthorized message');
 
   ok(!$result->{success}, 'Message rejected for non-member');
   like(join(' ', @{$result->{errors}}), qr/You are not a member/i, 'Error message indicates non-membership');
@@ -138,11 +130,7 @@ subtest 'Usergroup archive copy' => sub {
   # Enable archive for usergroup
   $APP->setParameter($ug_node, $sender, 'allow_message_archive', 1);
 
-  my $result = $APP->sendPrivateMessage(
-    $sender,
-    [$ug_title],
-    'Archived message'
-  );
+  my $result = $APP->get_blessed_node($sender)->send_message($ug_title, 'Archived message');
 
   ok($result->{success}, 'Message sent successfully');
 
@@ -178,11 +166,7 @@ subtest 'Nested usergroup message delivery' => sub {
   $DB->sqlDelete('message', "author_user=$sender->{user_id} AND for_usergroup=$content_editors->{node_id}");
 
   # Send message to Content Editors as root (who is in e2gods, which is in Content Editors)
-  my $result = $APP->sendPrivateMessage(
-    $sender,
-    ['Content Editors'],
-    'Test nested delivery'
-  );
+  my $result = $APP->get_blessed_node($sender)->send_message('Content Editors', 'Test nested delivery');
 
   ok($result->{success}, 'Message sent successfully to nested usergroup');
 
@@ -231,11 +215,7 @@ subtest 'Non-god editor can send to nested e2gods members' => sub {
   $DB->sqlDelete('message', "author_user=$genericeditor->{user_id} AND for_usergroup=$content_editors->{node_id}");
 
   # Send message to Content Editors as genericeditor
-  my $result = $APP->sendPrivateMessage(
-    $genericeditor,
-    ['Content Editors'],
-    'Test from non-god editor'
-  );
+  my $result = $APP->get_blessed_node($genericeditor)->send_message('Content Editors', 'Test from non-god editor');
 
   ok($result->{success}, 'genericeditor can send to Content Editors');
 
@@ -268,11 +248,7 @@ subtest 'Message forwarding (chatterbox forward)' => sub {
   $DB->sqlDelete('message', "author_user=$sender->{user_id} AND for_usergroup=$content_editors->{node_id}");
 
   # Send message to c_e - should be forwarded to Content Editors usergroup
-  my $result = $APP->sendPrivateMessage(
-    $sender,
-    ['c_e'],
-    'Test message forwarding'
-  );
+  my $result = $APP->get_blessed_node($sender)->send_message('c_e', 'Test message forwarding');
 
   ok($result->{success}, 'Message sent successfully to c_e');
 

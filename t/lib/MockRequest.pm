@@ -127,7 +127,7 @@ sub get_ip {
 
 Authenticates against the real database the way Everything::Request->login
 does (hash the password with the user's salt, compare to the stored hash) and
-swaps in a MockUser for the authenticated user, or a guest on failure. Returns
+swaps in the authenticated user, or a guest on failure. Returns
 the resulting user object. Lets API tests exercise login-bearing endpoints
 (e.g. /api/users/confirm, /api/sessions/create).
 
@@ -142,12 +142,7 @@ sub login {
 
     if ($user && $user->{salt}
         && Everything::Password::hash($pass, $user->{salt}) eq $user->{passwd}) {
-        $self->{user} = MockUser->new(
-            node_id       => $user->{node_id},
-            title         => $user->{title},
-            nodedata      => $user,
-            is_guest_flag => 0,
-        );
+        $self->{user} = $Everything::APP->node_by_id($user->{node_id});
     } else {
         $self->{user} = MockUser->new(is_guest_flag => 1, title => 'Guest User');
     }
