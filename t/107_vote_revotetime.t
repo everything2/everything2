@@ -13,10 +13,10 @@ use warnings;
 #   votetime   datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 #   revotetime datetime NULL     DEFAULT NULL
 #
-# The subtlety (found by reading insertVote): votetime is always set to
+# The subtlety (found by reading record_vote): votetime is always set to
 # now() on insert, but revotetime is NOT set on insert — it takes the column
 # default, and is only written on a revote. So the default IS exercised on
-# every vote. Under the old zero-date default this breaks insertVote under
+# every vote. Under the old zero-date default this breaks record_vote under
 # 8.4 strict mode; with DEFAULT NULL, a never-revoted vote is NULL ("no
 # revote"), which the one reader (API/reputation.pm) already tolerates via
 # its `$row->{revotetime} && ...` truthiness guard.
@@ -86,20 +86,20 @@ $DB->sqlDelete('vote', "vote_id=$writeup_id");
 }
 
 #############################################################################
-# 2. The app path: insertVote() sets votetime=now() and leaves revotetime
+# 2. The app path: record_vote() sets votetime=now() and leaves revotetime
 #    unset → NULL. Mirrors how every real vote is created.
 #############################################################################
 {
-    my $ret = $APP->insertVote($writeup, $voter, 1);
-    ok($ret, 'insertVote succeeded');
+    my $ret = $APP->get_blessed_node($writeup)->record_vote($APP->get_blessed_node($voter), 1);
+    ok($ret, 'record_vote succeeded');
 
     my $row = $DB->sqlSelectHashref('*', 'vote',
         "vote_id=$writeup_id AND voter_user=$voter->{node_id}");
 
     ok(!defined $row->{revotetime},
-        'insertVote: revotetime is NULL on a fresh (never-revoted) vote (#4078)');
+        'record_vote: revotetime is NULL on a fresh (never-revoted) vote (#4078)');
     ok(defined $row->{votetime} && $row->{votetime} !~ /^0000-00-00/,
-        'insertVote: votetime is set to now()');
+        'record_vote: votetime is set to now()');
 }
 
 #############################################################################

@@ -60,7 +60,7 @@ my $admin_user = $DB->getNode('root', 'user');
   sub new {
     my ($class, %args) = @_;
     return bless {
-      user => MockUser->new(%args),
+      user => $args{user} || MockUser->new(%args),
       postdata => $args{postdata},
     }, $class;
   }
@@ -297,14 +297,10 @@ SKIP: {
     });
 
     # Create a request for a user with C!s available
-    my $cooler_request = MockRequest->new(
-      node_id => $editor_user->{node_id},
-      title => $editor_user->{title},
-      nodedata => $editor_user,
-      is_admin_flag => 0,
-      is_editor_flag => 1,
-      is_guest_flag => 0
-    );
+    my $cooler = $APP->get_blessed_node($editor_user);
+    my $had = $cooler->coolsleft;
+    $cooler->add_cools(1);
+    my $cooler_request = MockRequest->new(user => $cooler);
 
     # Award the C!
     my $result = $api->award_cool($cooler_request, $cool_writeup_id);
@@ -326,6 +322,7 @@ SKIP: {
     }
 
     # Cleanup cool writeup
+    $cooler->add_cools($had - $cooler->coolsleft);
     $DB->sqlDelete('node', "node_id=$cool_writeup_id");
     $DB->sqlDelete('document', "document_id=$cool_writeup_id");
     $DB->sqlDelete('coolwriteups', "coolwriteups_id=$cool_writeup_id");
@@ -392,17 +389,7 @@ SKIP: {
     $editor_vars->{cools} = 5;  # Set to known value
     Everything::setVars($editor_user, $editor_vars);
 
-    # Create a real request using the actual editor user data
-    # We need to create a proper MockUser that returns the real NODEDATA
-    my $real_editor_request = MockRequest->new(
-      node_id => $editor_user->{node_id},
-      title => $editor_user->{title},
-      nodedata => $editor_user,
-      is_admin_flag => 0,
-      is_editor_flag => 1,
-      is_guest_flag => 0,
-      coolsleft => 5
-    );
+    my $real_editor_request = MockRequest->new(user => $APP->get_blessed_node($editor_user));
 
     # Award the C!
     my $result = $api->award_cool($real_editor_request, $decrement_writeup_id);

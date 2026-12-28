@@ -93,7 +93,7 @@ sub list {
 
     my $level_wu_vars = $APP->getVars($DB->getNode('level writeups', 'setting'));
     my $level_xp_vars = $APP->getVars($DB->getNode('level experience', 'setting'));
-    my $current_level = $APP->getLevel($target_user);
+    my $current_level = $APP->get_blessed_node($target_user)->level;
     my $current_xp    = $target_user->{experience};
 
     my $req_wu = ($level_wu_vars->{$current_level + 1} || 0) - $total_writeups;

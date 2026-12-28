@@ -56,8 +56,44 @@ $user->{GP} = 60;
 $DB->updateNode($user, -1);
 is($row->()->{GP}, 60, 'a purchase still writes GP');
 
-ok($APP->add_to_user($DB->getNodeById($id, 'force'), 'votesleft', 5), 'votes are added');
+ok($APP->get_blessed_node($DB->getNodeById($id, 'force'))->add_votes(5), 'votes are added');
 is($row->()->{votesleft}, 12, '...to what the database has');
+
+# What gives and takes them
+my $member = sub { return $APP->get_blessed_node($DB->getNodeById($id, 'force')) };
+{
+    my $settings = $member->()->VARS;
+    $settings->{GPoptout} = 1;
+    $member->()->set_vars({ %$settings });
+    ok(!$member->()->add_gp(5), "GP isn't given to somebody who has opted out");
+    is($row->()->{GP}, 60, '...so they have what they had');
+    ok($member->()->add_gp(5, 'regardless'), '...unless it has to be');
+    is($row->()->{GP}, 65, '...and then they have it');
+    delete $settings->{GPoptout};
+    $member->()->set_vars($settings);
+    ok($member->()->add_gp(-5), 'and it can be taken from somebody who has not');
+    is($row->()->{GP}, 60, '...from what the database has');
+
+    is($member->()->add_cools(2), 2, 'C!s are given');
+    is($member->()->add_cools(-1), 1, '...and spent');
+    is($member->()->add_cools(-3), 0, '...down to none');
+    is($member->()->coolsleft, 0, '...which is saved');
+}
+
+# The level their XP and writeups come to
+{
+    my %needs = map { $_ => $APP->node_by_name("level $_", 'setting')->VARS } qw(experience writeups);
+    my $level = sub {
+        my ($xp, $writeups) = @_;
+        my $like = { %{ $DB->getNodeById($id) }, experience => $xp, level => undef, vars => "numwriteups=$writeups" };
+        return $APP->get_blessed_node($like)->level;
+    };
+    my ($xp, $writeups) = map { $needs{$_}{3} } qw(experience writeups);
+    is($level->($xp, $writeups), 3, 'enough of both for level 3');
+    cmp_ok($level->($xp - 1, $writeups), '<', 3, '...but not one XP short');
+    cmp_ok($level->($xp, $writeups - 1), '<', 3, '...nor one writeup short');
+    is($APP->node_by_name('Guest User', 'user')->level, 0, 'a guest has none');
+}
 
 # The day's votes are saved when they're refilled
 $DB->sqlUpdate('user', { votesleft => 0, experience => 50000 }, "user_id=$id");
@@ -67,8 +103,7 @@ $vars = $APP->getVars($user);
 $vars->{numwriteups} = 100;    # with the experience, enough for a level that has votes
 Everything::setVars($user, $vars);
 $user->{votesleft} = 0;
-delete $vars->{votetime};
-$APP->refreshVotesAndCools($user, $vars);
+$APP->get_blessed_node($user)->refill_votes_and_cools;
 cmp_ok($user->{votesleft}, '>', 0, 'a new day refills the votes');
 is($row->()->{votesleft}, $user->{votesleft}, 'the refill is saved');
 is($DB->getNodeById($id)->{votesleft}, $user->{votesleft}, '...and seen by the next read');

@@ -149,7 +149,7 @@ They take command-line flags, which `run-fargate-job.sh` can't pass (it only set
 
 - **`jobs/job_backfill_vote_xp.pl`** (#4880) — one-time catch-up giving authors the 1 XP per
   upvote that wasn't awarded while vote XP was off (Dec 2025 until #4865). Dry run by default;
-  `--apply` writes (only `user.experience`, via `adjustExp`) and records a marker under the
+  `--apply` writes (only `user.experience`, via `add_xp`) and records a marker under the
   `vote_xp_backfill` key of the `vote settings` setting so it refuses to apply twice;
   `--from`/`--to` change the UTC window, `--skip=<title>` adds accounts to skip. Covered by
   `t/294_backfill_vote_xp.t`.

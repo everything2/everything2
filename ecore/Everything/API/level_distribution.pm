@@ -36,10 +36,8 @@ sub list {
 
     my %levels;
     while (my $row = $sth->fetchrow_hashref()) {
-        my $user_node = $DB->getNodeById($row->{user_id});
-        next unless $user_node;
-        my $level = $APP->getLevel($user_node);
-        $levels{$level}++;
+        my $user = $APP->node_by_id($row->{user_id}) or next;
+        $levels{$user->level}++;
     }
     $sth->finish();
 

@@ -88,7 +88,7 @@ doesn't, so those links are page loads.
    so the parameter can go; as long as it's there, those links are page loads.
 4. **The front page.** Have `/api/pagestate` use `default_guest_node` for guests, as
    `handleUserRequest` does, then let `apiFor` answer for it.
-5. **The daily votes.** `mod_perlInit` calls `refreshVotesAndCools`; API requests don't. A tab that never
+5. **The daily votes.** `mod_perlInit` calls `refill_votes_and_cools`; API requests don't. A tab that never
    loads a page would never get the day's votes and C!s.
 6. **Full reloads (#4586).** They keep working, but each throws away what the router saved. The
    ones left in `react/` need local updates instead.

@@ -106,17 +106,18 @@ sub _build_news {
 # are the level-threshold settings ('level experience'/'level writeups') and the
 # 'hrstats' mean/stddev -- and those just feed per-user math, so the output is per-user.
 # The caller gates on the Statistics nodelet (838296) AND non-guest, so this is absent
-# for guests entirely and for users without the nodelet. Takes the Application ($app)
-# for getLevel/getHRLF; the site-setting lookups go through Everything:: directly.
+# for guests entirely and for users without the nodelet. Takes the user object.
 sub _build_statistics {
-    my ( $class, $app, $USER, $VARS ) = @_;
+    my ( $class, $viewer, $VARS ) = @_;
 
     my $stats = {};
+    my $USER  = $viewer->NODEDATA;
+    my $level = $viewer->level;
 
     # Personal section
     my $numwriteups = $VARS->{numwriteups} || 0;
     my $xp          = $USER->{experience} || 0;
-    my $lvl         = $app->getLevel($USER) + 1;
+    my $lvl         = $level + 1;
     my $LVLS = Everything::getVars( Everything::getNode( 'level experience', 'setting' ) );
     my $WRPS = Everything::getVars( Everything::getNode( 'level writeups',  'setting' ) );
 
@@ -128,7 +129,7 @@ sub _build_statistics {
     $stats->{personal} = {
         xp        => $xp,
         writeups  => $numwriteups,
-        level     => $app->getLevel($USER),
+        level     => $level,
         xpNeeded  => $expleft > 0 ? $expleft : undef,
         wusNeeded => ( $expleft <= 0 && $wrpleft ) ? $wrpleft : undef,
         gp        => $USER->{GP} || 0,
@@ -149,7 +150,7 @@ sub _build_statistics {
     # Old Merit System (advancement) section
     my $hv = Everything::getVars( Everything::getNode( "hrstats", "setting" ) );
     my $merit    = ( $USER->{merit} ) ? $USER->{merit} : 0;
-    my $lf       = $app->getHRLF($USER) || 0;
+    my $lf       = $viewer->level_factor || 0;
     my $devotion = int( ( $numwriteups * $merit ) + .5 );
 
     $stats->{advancement} = {
@@ -362,12 +363,12 @@ sub _build_epicenter {
     $epicenter->{helpPage}       = ( $user_level < 2 ) ? 'E2 Quick Start' : 'Everything2 Help';
 
     # Experience change (SIDE EFFECT: advances $VARS->{oldexp}); only a gain is reported
-    my $expChange = $app->remembered_change( $VARS, 'oldexp', $USER->{experience} );
+    my $expChange = Everything::Node::user->remembered_change( $VARS, 'oldexp', $USER->{experience} );
     $epicenter->{experienceGain} = $expChange if $expChange > 0;
 
     # GP change (SIDE EFFECT: advances $VARS->{oldGP}), unless the user opted out
     unless ( $VARS->{GPoptout} ) {
-        my $gpChange = $app->remembered_change( $VARS, 'oldGP', $USER->{GP} );
+        my $gpChange = Everything::Node::user->remembered_change( $VARS, 'oldGP', $USER->{GP} );
         $epicenter->{gpGain} = $gpChange if $gpChange > 0;
     }
 
@@ -475,7 +476,7 @@ sub _build_user {
         $user->{gp}            = $USER->{GP} || 0;
         $user->{gpOptOut}      = $VARS->{GPoptout} ? \1 : \0;
         $user->{experience}    = $USER->{experience} || 0;
-        $user->{level}         = $app->getLevel($USER);
+        $user->{level}         = $viewer->level;
         $user->{votesleft}     = $USER->{votesleft} || 0;
         $user->{coolsleft}     = int( $VARS->{cools} || 0 );
         # Confirm-before-acting prefs (#4052 cool / #3613 vote) read off the global user object

@@ -6,10 +6,6 @@ role Everything::Roles::Bestow;
 # vertical per-module rationalization: the genuinely server-side work a Page and its API twin
 # both need lives here, so the Page stops reaching into storage and the lookup exists once.
 #
-# websterbless is the first member. superbless / xp_superbless fold in next -- they share the
-# "bless a recipient" write (adjustGP + karma + check_achievements + securityLog, visible
-# in Everything::API::superbless), which lands here with that migration.
-#
 # Consumers must provide DB() and APP() (Everything::Page and Everything::API both do, via Globals).
 
 # --- websterbless reads ----------------------------------------------------
@@ -38,26 +34,10 @@ method webster_payload {
     };
 }
 
-# --- shared bless-write -----------------------------------------------------
-
 # What to say about a member whose GP doesn't change, because they've opted out of it
 method gp_opted_out {
   my ($target) = @_;
     return "$target->{title} has opted out of the GP system";
-}
-
-# Bump a recipient's karma by $delta, persist it, and run the karma achievement check -- the
-# shared "bless a recipient's karma" write behind superbless grant_gp/grant_xp and the
-# websterbless thank-you (#4500). $delta of 0 is a no-op (matches the old `if $signum != 0`
-# guard in the grant paths). $target is a raw user hashref (the APIs work in hashrefs).
-# Returns the new karma total.
-method award_karma {
-  my ($target, $delta) = @_;
-    return $target->{karma} unless $delta;
-    $target->{karma} = ($target->{karma} || 0) + $delta;
-    $self->DB->update_node_except_balances($target, -1);
-    $self->APP->check_achievements($target->{user_id}, 'karma');
-    return $target->{karma};
 }
 
 1;

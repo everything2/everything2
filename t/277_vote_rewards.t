@@ -53,9 +53,9 @@ my $vote = sub {
 my $chance = 0;
 {
     no warnings qw(redefine once);
-    *Everything::Application::vote_gp_chance_for_real = \&Everything::Application::vote_gp_chance
-        if Everything::Application->can('vote_gp_chance');
-    *Everything::Application::vote_gp_chance = sub { return $chance };
+    *Everything::Node::writeup::vote_gp_chance_for_real = \&Everything::Node::writeup::vote_gp_chance
+        if Everything::Node::writeup->can('vote_gp_chance');
+    *Everything::Node::writeup::vote_gp_chance = sub { return $chance };
 }
 
 subtest "the author's XP follows the vote" => sub {
@@ -157,10 +157,10 @@ subtest 'writeups with no account to reward' => sub {
 };
 
 subtest 'the chance comes from the vote settings' => sub {
-    my $real = Everything::Application->can('vote_gp_chance_for_real');
+    my $real = Everything::Node::writeup->can('vote_gp_chance_for_real');
     ok( $real, 'there is a setting reader' ) or return;
     my $setting = Everything::getVars( $DB->getNode( 'vote settings', 'setting' ) )->{voterExpChance};
-    cmp_ok( $real->($APP), '==', $setting, 'voterExpChance' );
+    cmp_ok( $real->('Everything::Node::writeup'), '==', $setting, 'voterExpChance' );
 };
 
 $DB->sqlDelete( 'vote', 'vote_id IN (' . join( ',', @writeups ) . ')' );

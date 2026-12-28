@@ -119,11 +119,10 @@ sub hug
         }
 
         # Grant GP, unless they've opted out of it
-        my $gp = $APP->adjustGP($target_user, $gp_amount) ? $gp_amount : 0;
+        my $target = $APP->get_blessed_node($target_user);
+        my $gp = $target->add_gp($gp_amount) ? $gp_amount : 0;
 
-        # Increase karma
-        $target_user->{karma} += 1;
-        $DB->updateNode($target_user, -1);
+        $target->add_karma(1);
 
         # Security log
         $APP->securityLog(SECLOG_SUPERBLESS,
@@ -131,9 +130,6 @@ sub hug
             "$USER->{title} hugged $target_user->{title} using the [Giant Teddy Bear suit] for $gp GP.",
             $target_user
         );
-
-        # Check for karma achievements
-        $APP->check_achievements($target_user->{user_id}, 'karma');
 
         push @results, {
             username => $target_user->{title},

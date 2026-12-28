@@ -35,7 +35,7 @@ sub recalculated_users {
         push @users, {
             node_id => int($row->[0]),
             title   => $member->{title},
-            level   => int($self->APP->getLevel($member) || 0),
+            level   => int($self->APP->get_blessed_node($member)->level || 0),
             xp      => int($row->[1] || 0),
         };
     }
@@ -144,8 +144,8 @@ sub recalculate {
         $user->title . " recalculated " . $target_user->{title} . "'s XP", $target_user);
 
     # Adjust XP
-    $APP->adjustExp($target_user, -$current_xp);
-    $APP->adjustExp($target_user, $new_xp);
+    my $target = $APP->get_blessed_node($target_user);
+    $target->add_xp($new_xp - $current_xp);
 
     # Mark as recalculated
     $target_vars->{hasRecalculated} = 1;
@@ -155,7 +155,7 @@ sub recalculate {
 
     # Award GP bonus if applicable
     if ($gp_bonus > 0) {
-        $APP->add_to_user($target_user, 'GP', $gp_bonus);
+        $target->add_gp($gp_bonus, 'regardless');
         $target_vars->{oldexp} = $target_user->{experience};
     }
 

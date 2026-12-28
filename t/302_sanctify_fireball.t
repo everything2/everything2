@@ -73,8 +73,8 @@ END {
     }
 }
 
-is($APP->getLevel($DB->getNodeById($giver->{node_id}, 'force')), 15, 'the giver is level 15');
-is($APP->getLevel($DB->getNodeById($middle->{node_id}, 'force')), 12, 'the middle member is level 12');
+is($APP->get_blessed_node($DB->getNodeById($giver->{node_id}, 'force'))->level, 15, 'the giver is level 15');
+is($APP->get_blessed_node($DB->getNodeById($middle->{node_id}, 'force'))->level, 12, 'the middle member is level 12');
 
 my $request = sub {
     my ($user, $path, $body) = @_;

@@ -86,7 +86,7 @@ sub buy_costume {
 
     # Deduct GP
     if ($costume_cost > 0) {
-        $APP->adjustGP($USER_DATA, -$costume_cost);
+        $user->add_gp(-$costume_cost);
     }
 
     # Save vars

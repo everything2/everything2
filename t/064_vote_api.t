@@ -70,22 +70,11 @@ ok($writeup_id, "Created test writeup");
 # Clean up any existing votes on this writeup from previous test runs
 $DB->sqlDelete('vote', "vote_id=$writeup_id");
 
-# Simple mock request and user wrapper for testing
-# The API expects blessed user objects with methods, but insertVote needs hashrefs
-package TestUser;
-sub new {
-  my ($class, $user_hash) = @_;
-  return bless { _hash => $user_hash }, $class;
-}
-sub is_guest { return shift->{_hash}{title} eq 'Guest User'; }
-sub node_id { return shift->{_hash}{user_id}; }
-sub votesleft { return shift->{_hash}{votesleft}; }
-sub NODEDATA { return shift->{_hash}; }
-
+# A request from a real user
 package TestRequest;
 sub new {
   my ($class, $user_hash, $postdata) = @_;
-  return bless { user => TestUser->new($user_hash), postdata => $postdata }, $class;
+  return bless { user => $Everything::APP->get_blessed_node($user_hash), postdata => $postdata }, $class;
 }
 sub user { return shift->{user}; }
 sub JSON_POSTDATA { return shift->{postdata}; }
@@ -375,7 +364,7 @@ Tests for the voting API covering:
 - Vote swapping with no votes_left (should succeed)
 
 Uses real blessed user objects from the database for compatibility
-with Application::insertVote().
+with the writeup class's record_vote.
 
 =head1 TEST COUNT
 

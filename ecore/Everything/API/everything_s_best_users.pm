@@ -84,7 +84,7 @@ sub list {
             }
         }
 
-        my $level_value = $APP->getLevel($row);
+        my $level_value = Everything::Node::user->new($row)->level;
         my $level_title = $lvlttl->{$level_value} || 'Initiate';
 
         my $devotion = $writeup_count > 0 ? int($row->{experience} / $writeup_count) : 0;

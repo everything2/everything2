@@ -149,8 +149,8 @@ sub get_levels
         first_level => $fstLvl,
         second_level => $sndLvl,
         user_level => $userLevel,
-        # Chance (0 to 1) that a new vote earns the voter a GP; the same value reward_vote uses
-        vote_gp_chance => $APP->vote_gp_chance + 0
+        # Chance (0 to 1) that a new vote earns the voter a GP; the same value record_vote uses
+        vote_gp_chance => Everything::Node::writeup->vote_gp_chance + 0
     }];
 }
 

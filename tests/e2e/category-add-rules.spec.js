@@ -61,7 +61,7 @@ test('only Level 2 members and editors create and add to categories', async ({ b
     const made = await demo.shell(visitor,
       `${PERL} 'use TestSeed; initEverything("everything"); ` +
       `my $u = TestSeed::make_user($DB, $APP, title => "${member}", password => "blah", experience => 50000, numwriteups => 100); ` +
-      `print "${member} is Level ", $APP->getLevel($DB->getNodeById($u->{node_id}, "force"))'`,
+      `print "${member} is Level ", $APP->get_blessed_node($DB->getNodeById($u->{node_id}, "force"))->level'`,
       'creates a Level 2+ member for this run', { result: (o) => o.trim() })
     expect(made).toMatch(/Level ([2-9]|\d\d)/)
 

@@ -131,7 +131,7 @@ sub list {
         my $node = $DB->getNodeById($r->{coolwriteups_id});
         next unless $node;
         next unless $node->{type}{title} eq 'writeup';
-        next if $APP->hasVoted($node, $user->NODEDATA);
+        next if $APP->get_blessed_node($node)->user_has_voted($user);
         next if $node->{author_user} == 176726;              # skip Webster 1913's bot writeups
         next if ($node->{cooled} || 0) > $maxcools;
 

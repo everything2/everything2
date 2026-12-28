@@ -264,7 +264,7 @@ subtest 'staff lists of members' => sub {
         set_vars($someone, $var => 1);
         my $users = ask($role => $api)->{users};
         my ($them) = mine($someone, $key => $users);
-        $shown->{level} = $APP->getLevel($DB->getNodeById($someone->{node_id})) + 0;
+        $shown->{level} = $APP->get_blessed_node($DB->getNodeById($someone->{node_id}))->level + 0;
         is_deeply($them, $shown, '  and then has');
         is_deeply([ map { lc $_->{title} } @$users ], [ sort map { lc $_->{title} } @$users ], '  by name');
     }

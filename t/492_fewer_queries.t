@@ -77,7 +77,7 @@ subtest 'New Writeups marks the ones you voted on' => sub {
 
     my $guest = $APP->node_by_name('Guest User', 'user')->new_writeups;
     is(scalar(grep { exists $_->{hasvoted} } @$guest), 0, 'a guest\'s list doesn\'t say');
-    is_deeply($APP->voted_on($member), {}, 'and no writeups means no votes');
+    is_deeply($APP->get_blessed_node($member)->voted_on, {}, 'and no writeups means no votes');
 
     $DB->sqlDelete('vote', 'vote_id BETWEEN 900100001 AND 900100030');
 };

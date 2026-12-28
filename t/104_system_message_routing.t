@@ -251,24 +251,8 @@ subtest 'messageignore: target blocking sender drops message' => sub {
 # Section 4 — cool.pm: forwarding + no_coolnotification suppression
 #############################################################################
 {
-    package MockUser4142;
-    sub new {
-        my ($class, %a) = @_;
-        return bless {
-            node_id => $a{node_id}, title => $a{title},
-            _nodedata => $a{nodedata}, _coolsleft => $a{coolsleft} // 10,
-            _guest => $a{guest} // 0,
-        }, $class;
-    }
-    sub is_guest { return shift->{_guest}; }
-    sub node_id  { shift->{node_id}; }
-    sub title    { shift->{title}; }
-    sub NODEDATA { shift->{_nodedata}; }
-    sub coolsleft { shift->{_coolsleft}; }
-    sub votesleft { 10 }
-    sub VARS { shift->{_vars} // {}; }  # _notify_bookmark reads $user->VARS->{no_bookmarkinformer}
     package MockRequest4142;
-    sub new   { my ($c, %a) = @_; bless { user => MockUser4142->new(%a) }, $c; }
+    sub new   { my ($c, $user, $cools) = @_; $user = $Everything::APP->get_blessed_node($user); $user->add_cools($cools - $user->coolsleft) if $cools; bless { user => $user }, $c; }
     sub user  { shift->{user}; }
 }
 
@@ -285,12 +269,7 @@ sub cool_one {
     push @CREATED_NODES, $parent_id, $writeup_id;
 
     my $api = Everything::API::cool->new();
-    my $req = MockRequest4142->new(
-        node_id  => $cooler_user->{node_id},
-        title    => $cooler_user->{title},
-        nodedata => $cooler_user,
-        coolsleft => 10,
-    );
+    my $req = MockRequest4142->new($cooler_user, 10);
     my $result = $api->award_cool($req, $writeup_id);
 
     return ($result, $writeup_id, $parent_id);
@@ -400,12 +379,7 @@ sub bookmark_one {
     $DB->insertIntoNodegroup($parent_node, -1, $writeup_id);
 
     my $api = Everything::API::cool->new();
-    my $req = MockRequest4142->new(
-        node_id  => $bookmarker_user->{node_id},
-        title    => $bookmarker_user->{title},
-        nodedata => $bookmarker_user,
-        coolsleft => 10,
-    );
+    my $req = MockRequest4142->new($bookmarker_user, 10);
     my $result = $api->toggle_bookmark($req, $writeup_id);
     return ($result, $writeup_id, $parent_id);
 }

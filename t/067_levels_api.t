@@ -300,7 +300,7 @@ my $vote_settings = $APP->getVars($DB->getNode('vote settings', 'setting'));
 ok(defined $vote_settings->{voterExpChance}, 'vote settings has a voter GP chance');
 is($edges->[1]{vote_gp_chance}, $vote_settings->{voterExpChance} + 0,
     'the levels come with the voter GP chance from vote settings');
-is($edges->[1]{vote_gp_chance}, $APP->vote_gp_chance + 0, 'and it is the chance voting uses');
+is($edges->[1]{vote_gp_chance}, Everything::Node::writeup->vote_gp_chance + 0, 'and it is the chance voting uses');
 
 done_testing();
 

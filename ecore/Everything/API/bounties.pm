@@ -201,7 +201,7 @@ sub _create_bounty {
 
         # Deduct the staked GP up front.
         return $self->_fail('You have opted out of the GP system, so you can only post a bounty of 0 GP.')
-            if $reward > 0 && !$APP->adjustGP($USER, -$reward);
+            if $reward > 0 && !$APP->get_blessed_node($USER)->add_gp(-$reward);
 
         my $ORDER = $APP->getVars($order_node) || {};
         my $MAX   = $APP->getVars($max_node)   || {};
@@ -299,7 +299,7 @@ sub _pay_out {
         my $outlaw = ($outlaws_node ? $APP->getVars($outlaws_node)->{$sheriff} : '') || 'unknown';
 
         return $self->_fail("$winner has opted out of the GP system, so they can't be paid the $reward GP.")
-            if $reward > 0 && !$APP->adjustGP($target, $reward);
+            if $reward > 0 && !$APP->get_blessed_node($target)->add_gp($reward);
         $self->_clear_bounty($USER);
 
         my ($citation, $msg);

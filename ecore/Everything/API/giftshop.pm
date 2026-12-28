@@ -340,12 +340,10 @@ sub give_votes {
   }
 
   # Transfer votes
-  $USER->{votesleft} -= $amount;
-  $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
-
-  $DB->updateNode($USER, -1);
-  $DB->update_node_except_balances($recipient, -1);
-  $APP->add_to_user($recipient, 'votesleft', $amount);
+  my $them = $APP->get_blessed_node($recipient);
+  $user->add_votes(-$amount);
+  $them->add_votes($amount);
+  $them->add_sanctity(1);
 
   # Log the action
   $APP->securityLog(SECLOG_VOTES_GIVEN, $USER, "$USER->{title} gave $amount of their votes to $recipient->{title} at the [E2 Gift Shop].", $recipient);
@@ -409,15 +407,10 @@ sub give_ching {
   # Note: Legacy code did not enforce recipient level requirements for C! gifts
 
   # Transfer C!
-  $VARS->{cools}--;
-  $user->set_vars($VARS);
-
-  my $recipient_vars = $APP->getVars($recipient);
-  $recipient_vars->{cools} = ($recipient_vars->{cools} || 0) + 1;
-  Everything::setVars($recipient, $recipient_vars);
-
-  $recipient->{sanctity} = ($recipient->{sanctity} || 0) + 1;
-  $DB->update_node_except_balances($recipient, -1);
+  my $them = $APP->get_blessed_node($recipient);
+  $user->add_cools(-1);
+  $them->add_cools(1);
+  $them->add_sanctity(1);
 
   # Log the action
   $APP->securityLog(SECLOG_CHING_GIVEN, $USER, "$USER->{title} gave a C! to $recipient->{title} at the [E2 Gift Shop].", $recipient);

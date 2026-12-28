@@ -170,7 +170,7 @@ subtest 'iron noders' => sub {
 subtest 'levels' => sub {
     my $r = ask(guest => '/api/levels/get_levels?first_level=2&second_level=4');
     is_deeply([ map { $_->{level} } @{ $r->{levels} } ], [ 2, 3, 4 ], 'the levels asked for');
-    is($r->{vote_gp_chance}, $APP->vote_gp_chance + 0, 'and the chance of GP for a vote');
+    is($r->{vote_gp_chance}, Everything::Node::writeup->vote_gp_chance + 0, 'and the chance of GP for a vote');
 };
 
 subtest "a member's stored settings" => sub {

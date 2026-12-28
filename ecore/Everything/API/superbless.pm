@@ -103,11 +103,11 @@ sub grant_gp
         }
 
         # Grant/remove GP
-        $APP->adjustGP($target_user, $amount);
+        my $target = $APP->get_blessed_node($target_user);
+        $target->add_gp($amount);
 
-        # Adjust karma by direction (shared write via Everything::Roles::Bestow; no-op on 0)
-        my $signum = ($amount > 0) ? 1 : (($amount < 0) ? -1 : 0);
-        $self->award_karma($target_user, $signum);
+        # Karma goes the same way, by one
+        $target->add_karma($amount <=> 0);
 
         # Security log
         $APP->securityLog(SECLOG_SUPERBLESS,
@@ -196,11 +196,11 @@ sub grant_xp
         }
 
         # Adjust XP
-        $APP->adjustExp($target_user, $amount);
+        my $target = $APP->get_blessed_node($target_user);
+        $target->add_xp($amount);
 
-        # Adjust karma by direction (shared write via Everything::Roles::Bestow; no-op on 0)
-        my $signum = ($amount > 0) ? 1 : (($amount < 0) ? -1 : 0);
-        $self->award_karma($target_user, $signum);
+        # Karma goes the same way, by one
+        $target->add_karma($amount <=> 0);
 
         # Security log
         $APP->securityLog(SECLOG_XP_SUPERBLESS,
@@ -288,69 +288,24 @@ sub grant_cools
             next;
         }
 
-        # Check if bestowing on yourself
         my $is_self = ($target_user->{node_id} == $USER->{node_id});
+        my $target = $APP->get_blessed_node($DB->getNodeById($target_user->{node_id}, 'force'));
+        my $total = $target->add_cools($amount);
+        $target->add_karma(1);
 
-        if ($is_self) {
-            # Get fresh node for current user, modify vars, and save
-            # IMPORTANT: We must use the SAME node reference for setVars and updateNode
-            # to avoid updateNode overwriting the vars we just set.
-            my $user_node = $DB->getNodeById($USER->{node_id}, 'force');
-            my $self_vars = Everything::getVars($user_node);
-            $self_vars->{cools} = ($self_vars->{cools} || 0) + $amount;
-            Everything::setVars($user_node, $self_vars);
+        $APP->securityLog(SECLOG_COOLS_BESTOWED, $USER, $is_self
+            ? "$USER->{title} bestowed $amount cools to themselves"
+            : ("$target_user->{title} was given $amount cools by $USER->{title}", $target_user));
 
-            # Update karma on the same node we used for setVars
-            $user_node->{karma} = ($user_node->{karma} || 0) + 1;
-            $DB->updateNode($user_node, -1);
-
-            $APP->securityLog(SECLOG_COOLS_BESTOWED,
-                $USER,
-                "$USER->{title} bestowed $amount cools to themselves"
-            );
-
-            my $cools_word = $amount == 1 ? 'cool' : 'cools';
-            my $were_was = $amount == 1 ? 'was' : 'were';
-            my $total_cools_word = $self_vars->{cools} == 1 ? 'cool' : 'cools';
-
-            push @results, {
-                username => $USER->{title},
-                success => 1,
-                amount => $amount,
-                new_total => $self_vars->{cools},
-                message => "$amount $cools_word $were_was bestowed to you (now have $self_vars->{cools} $total_cools_word)"
-            };
-        } else {
-            # Get fresh node and vars, modify, save ALL vars
-            # IMPORTANT: We must use the SAME node reference for setVars and updateNode
-            # to avoid updateNode overwriting the vars we just set.
-            my $target_node = $DB->getNodeById($target_user->{node_id}, 'force');
-            my $target_vars = Everything::getVars($target_node);
-            $target_vars->{cools} = ($target_vars->{cools} || 0) + $amount;
-            Everything::setVars($target_node, $target_vars);
-
-            # Update karma on the same node we used for setVars
-            $target_node->{karma} = ($target_node->{karma} || 0) + 1;
-            $DB->updateNode($target_node, -1);
-
-            $APP->securityLog(SECLOG_COOLS_BESTOWED,
-                $USER,
-                "$target_user->{title} was given $amount cools by $USER->{title}",
-                $target_user
-            );
-
-            my $cools_word = $amount == 1 ? 'cool' : 'cools';
-            my $were_was = $amount == 1 ? 'was' : 'were';
-            my $total_cools_word = $target_vars->{cools} == 1 ? 'cool' : 'cools';
-
-            push @results, {
-                username => $target_user->{title},
-                success => 1,
-                amount => $amount,
-                new_total => $target_vars->{cools},
-                message => "$amount $cools_word $were_was bestowed to $target_user->{title} (now has $target_vars->{cools} $total_cools_word)"
-            };
-        }
+        my $given = $amount . ($amount == 1 ? ' cool was' : ' cools were') . ' bestowed to ';
+        my $now = "$total " . ($total == 1 ? 'cool' : 'cools');
+        push @results, {
+            username => $target_user->{title},
+            success => 1,
+            amount => $amount,
+            new_total => $total,
+            message => $given . ($is_self ? "you (now have $now)" : "$target_user->{title} (now has $now)")
+        };
     }
 
     return [$self->HTTP_OK, { results => \@results }];
@@ -431,11 +386,10 @@ sub fiery_hug
         }
 
         # Remove GP (penalty), unless they've opted out of GP
-        my $lost = $APP->adjustGP($target_user, -$gp_penalty) ? $gp_penalty : 0;
+        my $target = $APP->get_blessed_node($target_user);
+        my $lost = $target->add_gp(-$gp_penalty) ? $gp_penalty : 0;
 
-        # Decrease karma
-        $target_user->{karma} -= 1;
-        $DB->updateNode($target_user, -1);
+        $target->add_karma(-1);
 
         # Security log
         $APP->securityLog(SECLOG_SUPERBLESS,

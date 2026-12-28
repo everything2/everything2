@@ -96,9 +96,9 @@ sub in_category {
         "from_node=$cat->{node_id} AND to_node=$target->{node_id} AND linktype=$lt->{node_id}" ) + 0;
 }
 
-cmp_ok( $APP->getLevel( $DB->getNodeById( $newbie->{node_id}, 'force' ) ), '<', 2, 'the new member is below Level 2' );
-cmp_ok( $APP->getLevel( $DB->getNodeById( $member->{node_id}, 'force' ) ), '>=', 2, 'the member is Level 2 or more' );
-cmp_ok( $APP->getLevel( $DB->getNodeById( $editor->{node_id}, 'force' ) ), '<', 2, 'the editor is below Level 2' );
+cmp_ok( $APP->get_blessed_node( $DB->getNodeById( $newbie->{node_id}, 'force' ) )->level, '<', 2, 'the new member is below Level 2' );
+cmp_ok( $APP->get_blessed_node( $DB->getNodeById( $member->{node_id}, 'force' ) )->level, '>=', 2, 'the member is Level 2 or more' );
+cmp_ok( $APP->get_blessed_node( $DB->getNodeById( $editor->{node_id}, 'force' ) )->level, '<', 2, 'the editor is below Level 2' );
 
 # Below Level 2: nothing, not even their own category
 for my $cat ( $public, $newbies ) {
