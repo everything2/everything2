@@ -288,10 +288,12 @@ sub layout
   # results page (#4875) and Permission Denied (#4895). Pages that need a signed-in member never
   # get here for a guest -- Security::NoGuest sends them to the login page. Profiles of members who
   # haven't written anything are all but empty, and there are far more of them than of writers (#4965).
+  # So are e2nodes nobody has written in (#5053).
   if ($node) {
     my $node_id = $node->node_id // 0;
     if ( $node_id == $self->CONF->search_results || $node_id == $self->CONF->permission_denied
-      || ( $type_title eq 'user' && !$node->writeup_count ) ) {
+      || ( $type_title eq 'user' && !$node->writeup_count )
+      || ( $type_title eq 'e2node' && !@{ $node->group } ) ) {
       $shell_params{meta_robots_index} = 'noindex';
     }
   }
