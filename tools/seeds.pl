@@ -1375,7 +1375,7 @@ foreach my $chinger (keys %$cools)
       next;
     }
     $writeup_node->{cooled}++;
-    updateNode($writeup_node, -1);
+    $DB->updateNode($writeup_node, -1);
     my $existing_cool = $DB->sqlSelect('COUNT(*)', 'coolwriteups',
       "coolwriteups_id=$writeup_node->{node_id} AND cooledby_user=$chinger_node->{node_id}");
     if (!$existing_cool) {

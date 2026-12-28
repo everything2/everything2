@@ -2369,7 +2369,7 @@ sub nodeMaintenance
 	my ($this, $node_id, $op) = @_;
 
 	my $thisnode = $node_id;
-        getRef($thisnode);
+        $this->getRef($thisnode);
         return unless $thisnode;
         my $maintenance_name = $thisnode->{type}->{title}.'_'.$op;
         if(my $delegation = Everything::Delegation::maintenance->can($maintenance_name))

@@ -56,7 +56,7 @@ sub node_to_xml
 	my $vars_out;
 	if(exists($NODE->{vars}) and $NODE->{type_nodetype} != 2117441) #Don't do this for datastash objects
 	{
-		$vars_out = {Everything::getVarHashFromStringFast($NODE->{vars})};
+		$vars_out = {$Everything::APP->getVarHashFromStringFast($NODE->{vars})};
 		$NODE->{vars} = [];
 		foreach my $key(sort {$a cmp $b} keys %$vars_out)
 		{
@@ -135,7 +135,7 @@ sub _repack_node_vars
 	}
 	$vars_in ||= {};
 
-	$NODE->{vars} = Everything::getVarStringFromHash($vars_in);
+	$NODE->{vars} = $Everything::APP->getVarStringFromHash($vars_in);
 
 	return $NODE;
 }

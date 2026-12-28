@@ -131,11 +131,6 @@ sub basicedit
   return $self->render_react_page($REQUEST, $node, $content_data);
 }
 
-# xmltrue (?displaytype=xmltrue node XML export) RETIRED -- ~zero real traffic
-# (ALB logs: ~10 hits/60d, mostly bots). Removed from the HTMLRouter displaytype
-# whitelist; the formxml/xml* htmlcode chain it drove is deleted too. The Atom/RSS
-# feeds (displaytype=atom) are unaffected. #4300 / htmlcode burndown.
-
 # Every controller's React page: the page data for $node with $content_data as its contentData, in the
 # page shell. Without $content_data the page keeps the contentData buildNodeInfoStructure found for it
 # (a Page module's buildReactData, or a PureGates entry). %layout is anything else for layout().

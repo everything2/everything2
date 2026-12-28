@@ -62,30 +62,6 @@ sub upload_data
 	return $result;
 }
 
-sub upload_file
-{
-	my ($this, $name, $filename, $properties) = @_;
-
-        my ($filedata, $filehandle) = (undef, undef);
-        if(open($filehandle, "<", $filename))
-	{
-          local $/ = undef;
-	  $filedata = <$filehandle>;
-	  close $filehandle;
-	}else{
-          return;
-        }
-	return $this->upload_data($name, $filedata, $properties);
-}
-
-sub delete_key
-{
-	my ($this, $name) = @_;
-	# Suppress DIE handler for Paws calls
-	local $SIG{__DIE__} = sub { };
-	return eval { $this->{s3}->DeleteObject(Bucket => $this->{bucket}, Key => $name) };
-}
-
 sub get_key
 {
 	my ($this, $key) = @_;

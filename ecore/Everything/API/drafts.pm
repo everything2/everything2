@@ -885,47 +885,6 @@ sub _prune_version_history {
     return;
 }
 
-# Get available publication statuses for UI
-sub get_statuses {
-    my ( $self, $REQUEST ) = @_;
-
-    my $DB = $self->DB;
-
-    my @statuses;
-    for my $status_name (@USER_STATUSES) {
-        my $status = $DB->getNode( $status_name, 'publication_status' );
-        if ($status) {
-            push @statuses,
-              {
-                id          => $status->{node_id},
-                name        => $status->{title},
-                description => $self->_status_description( $status->{title} )
-              };
-        }
-    }
-
-    return [
-        $self->HTTP_OK,
-        {
-            success  => 1,
-            statuses => \@statuses
-        }
-    ];
-}
-
-sub _status_description {
-    my ( $self, $status ) = @_;
-
-    my %descriptions = (
-        'private'  => 'Only you can see this draft',
-        'shared'   => 'Visible to users you specify as collaborators',
-        'findable' => 'Visible to all logged-in users',
-        'review'   => 'Submit for editor review before publishing'
-    );
-
-    return $descriptions{$status} || '';
-}
-
 =head2 POST /api/drafts/:id/parent
 
 Set or change the parent e2node for a draft. If the e2node doesn't exist,

@@ -31,7 +31,7 @@ if(not defined $wu)
 
 foreach my $writeup($DB->getNodeWhere({author_user => $U->{node_id}}, $wu))
 {
-	getRef($writeup);
+	$DB->getRef($writeup);
 	my $title = $writeup->{title};
 	$title =~ s/\s/_/g;
 	my $handle;

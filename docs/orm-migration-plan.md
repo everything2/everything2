@@ -289,6 +289,12 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | user | the most: passwords, levels, XP and GP, suspensions |
 | chat commands (`/msg`, `/borg`) | not a node type: a module of their own |
 
+**The shortcuts `use Everything` exports.** `Everything.pm` used to export about 45 functions that only passed
+their arguments to `$DB` or `$APP`. What's left (#5061) is `getNode`, `getNodeById`, `getId`, `getType`,
+`getVars`, `setVars` and `printLog`, plus `isApproved` and `printErr` by their full names. New code calls
+`$DB`/`$APP` or, better, the node object; the callers change as each file is next opened, and a shortcut goes
+with its last one.
+
 ### Node deletion: the same split
 
 **Status 2026-12-26 (#4688):** `Node::user->delete` (security log, chat room) and `Node::debatecomment->delete` (the replies) own their cleanup, and the base `delete` runs the e2node, writeup and draft hooks. `delete_draft` and `$KILLA` are unchanged.

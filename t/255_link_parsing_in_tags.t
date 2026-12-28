@@ -26,8 +26,6 @@ subtest 'brackets inside a tag stay in the tag' => sub {
         ok( !tag_inside_attribute($out), "no link made inside the attribute of $in" ) or diag $out;
         like( $out, qr{^<abbr title="[^"<>]*">t</abbr>$}, 'the tag is unchanged apart from entities' ) or diag $out;
     }
-    my $plain = $APP->parseAsPlainText('<abbr title="[http://example.com| hover text]">t</abbr>');
-    ok( !tag_inside_attribute($plain), 'parseAsPlainText makes no link there either' ) or diag $plain;
 };
 
 subtest 'links in text are unchanged' => sub {

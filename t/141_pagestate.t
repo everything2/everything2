@@ -373,7 +373,7 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
 # (role checks + getNodeNotes/getParameter/db) + $query; stub CONF + canDeleteNode.
 #############################################################################
 {
-    package T141::MCDb;  sub new { bless {}, $_[0] } sub sqlSelectHashref { return undef }
+    package T141::MCDb;  sub new { bless {}, $_[0] } sub sqlSelectHashref { return undef } sub canDeleteNode { return 1 }
     package T141::MCApp;
     sub new { bless { db => T141::MCDb->new, _ed => $_[1], _ad => $_[2] }, $_[0] }
     sub isEditor     { return $_[0]->{_ed} }
@@ -385,7 +385,6 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
 }
 {
     no warnings 'redefine', 'once';
-    local *Everything::canDeleteNode = sub { return 1 };
     local $Everything::CONF = bless {}, 'T141::MCConf';
 
     my $NODE  = { node_id => 555, title => 'SomeNode', type => { title => 'writeup' } };

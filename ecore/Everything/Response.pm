@@ -14,18 +14,10 @@ Everything::Response - the response authority for E2 (replaces CGI's response si
 
 =head1 DESCRIPTION
 
-E2's response formatting (the page/header/cookie/redirect emission) used to run
-through CGI.pm. This class owns it instead, with no CGI dependency:
-
-  * a CGI-compatible adapter surface (C<cgi_header>, C<cgi_redirect>,
-    C<format_cookie>) that produces byte-equivalent output to the old
-    C<$query-E<gt>header(...)> / C<-E<gt>cookie(-name=E<gt>...)> calls, so the
-    existing print/STDOUT-capture flow is a drop-in (Everything::Request::PlackQuery
-    delegates to these);
-  * a clean object surface (C<status>/C<content_type>/C<set_header>/C<set_cookie>/
-    C<redirect>/C<body>) backed by L<Plack::Response>, plus C<finalize> (a real PSGI
-    triple) -- the foundation for return-based responses that retire the STDOUT
-    capture (see docs/api-driven-architecture.md).
+E2's response formatting (status, headers, cookies, redirects), with no CGI dependency:
+C<status>/C<content_type>/C<set_header>/C<set_cookie>/C<redirect>/C<body>, backed by
+L<Plack::Response>, plus C<finalize> (a real PSGI triple). C<format_cookie> and
+C<from_cgi_parts> take the CGI-style C<-key> arguments older callers pass.
 
 Cookie + Set-Cookie formatting is delegated to L<Cookie::Baker> (the same
 library Plack uses) -- value url-encoding matches CGI, and the C<+1y>/C<-1d>
@@ -102,54 +94,6 @@ sub _parse_header_args {
     return \%p;
 }
 
-# Build the CGI-style header BLOCK ("Key: Value\r\n...\r\n\r\n") that the
-# print/STDOUT-capture flow expects. Behaviourally equivalent to CGI's output
-# for E2's calls (the served headers are clean UTF-8; Apache supplies Date).
-sub cgi_header {
-    my $self = shift;
-    my $p    = $self->_parse_header_args(@_);
-
-    my @lines;
-    push @lines, 'Status: ' . $p->{status} if defined $p->{status};
-    push @lines, 'Set-Cookie: ' . $_ for @{ $p->{cookies} };
-    push @lines, $_->[0] . ': ' . $_->[1] for @{ $p->{custom} };
-    push @lines, 'Content-Encoding: ' . $p->{content_encoding} if defined $p->{content_encoding};
-    push @lines, 'Content-Length: ' . $p->{content_length} if defined $p->{content_length};
-
-    my $type = defined $p->{type} ? $p->{type} : 'text/html';
-    if ( defined $p->{charset} && length $p->{charset} && $type !~ /charset=/i ) {
-        $type .= '; charset=' . $p->{charset};
-    }
-    push @lines, 'Content-Type: ' . $type;
-
-    return join( "\r\n", @lines ) . "\r\n\r\n";
-}
-
-# CGI-style redirect() -> the redirect header block. Accepts -uri/-url/-location
-# + -status (default 302) + custom headers (e.g. -Cache_Control).
-sub cgi_redirect {
-    my $self = shift;
-    my %h = ( @_ == 1 && !ref $_[0] ) ? ( uri => $_[0] ) : ( @_ == 1 && ref $_[0] eq 'HASH' ) ? %{ $_[0] } : @_;
-
-    my ( $uri, $status, @custom );
-    for my $k ( keys %h ) {
-        ( my $nk = $k ) =~ s/^-//;
-        my $lk = lc $nk;
-        my $v  = $h{$k};
-        next unless defined $v;
-        if    ( $lk eq 'uri' || $lk eq 'url' || $lk eq 'location' ) { $uri    = $v }
-        elsif ( $lk eq 'status' )                                   { $status = $v }
-        elsif ( $lk eq 'nph' )                                      { next }
-        else { ( my $hn = $nk ) =~ s/_/-/g; push @custom, [ $hn, $v ] }
-    }
-    $status //= 302;
-
-    my @lines = ( 'Status: ' . $status );
-    push @lines, $_->[0] . ': ' . $_->[1] for @custom;
-    push @lines, 'Location: ' . ( defined $uri ? $uri : '' );
-    return join( "\r\n", @lines ) . "\r\n\r\n";
-}
-
 #############################################################################
 # Clean object surface (Plack::Response-backed) -- the return-based future.
 #############################################################################
@@ -175,8 +119,6 @@ sub set_header {
 }
 
 # Set a cookie on the response. $spec: { value, expires, path, samesite, ... }.
-# Stored as the formatted Set-Cookie string (CGI-exact) so finalize and the
-# capture path agree.
 sub set_cookie {
     my ( $self, $name, $spec ) = @_;
     $spec = { value => $spec } unless ref $spec eq 'HASH';
@@ -209,14 +151,9 @@ sub html {
 
 =head2 from_cgi_parts(\%header_args, $body_bytes)
 
-The return-based twin of C<cgi_header>: build a finalize-able response from the
-same CGI-style header args that C<cgi_header> consumes (C<-type>/C<-status>/
-C<-charset>/C<-cookie>/custom C<-Foo> keys), plus an already-encoded body. Where
-C<cgi_header> emits a header-block *string* for the STDOUT-capture flow, this
-populates a L<Plack::Response> whose C<finalize> is a real PSGI triple -- so the
-API path can return a response that app.psgi finalizes directly, bypassing the
-capture (the #4237 capture-poisoning class). Both consume the SAME parse
-(C<_parse_header_args>), so the emitted fields are identical; t/131 pins it.
+Build a response from CGI-style header args (C<-type>/C<-status>/C<-charset>/
+C<-cookie>/custom C<-Foo> keys), plus an already-encoded body. The API path returns
+one for app.psgi to finalize.
 
 Class or instance method. C<\%header_args> may be a hashref or an arrayref of
 pairs; C<$body_bytes> is the raw (already UTF-8-encoded) body, or undef for a
@@ -231,12 +168,10 @@ sub from_cgi_parts {
     my $p    = $self->_parse_header_args(@list);
     my $r    = $self->res;
 
-    # Status: CGI emits "Status: NNN"; the capture parser pulls the 3-digit code.
-    # Mirror that (a bare integer or an "NNN Reason" string both reduce to NNN).
+    # A bare integer or an "NNN Reason" string both reduce to NNN
     my ($code) = defined $p->{status} ? $p->{status} =~ /(\d{3})/ : ();
     $r->status( $code || 200 );
 
-    # Content-Type (+ charset) assembled exactly as cgi_header does.
     my $type = defined $p->{type} ? $p->{type} : 'text/html';
     if ( defined $p->{charset} && length $p->{charset} && $type !~ /charset=/i ) {
         $type .= '; charset=' . $p->{charset};

@@ -26,7 +26,6 @@ field $cgi :param = undef;
 method cgi { $cgi = shift if @_; return $cgi //= $self->_build_cgi }
 
 sub param          { my $self = shift; return $self->cgi->param(@_) }
-sub header         { my $self = shift; return $self->cgi->header(@_) }
 sub cookie         { my $self = shift; return $self->cgi->cookie(@_) }
 sub url            { my $self = shift; return $self->cgi->url(@_) }
 sub request_method { my $self = shift; return $self->cgi->request_method }

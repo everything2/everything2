@@ -2,21 +2,11 @@ use Object::Pad;
 
 class Everything::Node;
 
-use URI::Escape qw(uri_escape);
 use Carp ();
 use Encode ();
 use HTML::Entities qw(decode_entities);
 use Everything::PageDescriptions;
 
-# CGI::escape parity (UTF-8-encode wide strings only, then escape) -- see
-# Everything::Application::_uri_escape_e2 for why both shapes must be handled.
-sub _uri_escape_e2 {
-    my $s = shift;
-    return '' unless defined $s;
-    utf8::encode($s) if utf8::is_utf8($s);
-    return uri_escape($s);
-}
-use Everything::Link;
 use Everything::Node::null;
 use Everything::XML;
 
@@ -236,29 +226,6 @@ sub field_whitelist
   return [];
 }
 
-# TODO: Is this still useful?
-sub url_safe_title
-{
-  my ($self) = @_;
-
-  my $title = $self->title;
-  # Inner _uri_escape_e2 handles wide chars (>255) that plain uri_escape dies on
-  # (without double-encoding byte strings); the outer re-escapes the resulting
-  # ASCII %XX (the LinkNode double-encode pair).
-  $title = uri_escape(_uri_escape_e2($title));
-  # Make spaces more readable
-  # But not for spaces at the start/end or next to other spaces
-  $title =~ s/(?<!^)(?<!\%2520)\%2520(?!$)(?!\%2520)/\+/gs;
-  return $title;
-}
-
-sub uri_safe_title
-{
-  my ($self) = @_;
-
-  return _uri_escape_e2($self->title);
-}
-
 sub canonical_url
 {
   my ($self) = @_;
@@ -313,31 +280,6 @@ sub excerpt
   $text = substr($text, 0, 157);
   $text =~ s/\s+\S*$//;
   return $text . '...';
-}
-
-sub ed_cooled
-{
-  my ($self) = @_;
-  my $coollink = $self->APP->node_by_name('coollink','linktype');
-  return $coollink->any_link($self);
-}
-
-sub can_be_bookmarked
-{
-  my ($self) = @_;
-  return $self->APP->can_bookmark($self->NODEDATA);
-}
-
-sub can_be_categoried
-{
-  my ($self) = @_;
-  return $self->APP->can_category_add($self->NODEDATA);
-}
-
-sub can_be_weblogged
-{
-  my ($self) = @_;
-  return $self->APP->can_weblog($self->NODEDATA);
 }
 
 sub is_null
@@ -460,7 +402,7 @@ sub to_xml
   my @parts = ($XMLGEN->INFO('rendered by Everything::Node->to_xml()'), "\n");
 
   # Get table information for field attributes
-  my @tables = Everything::getTables($NODE);
+  my @tables = @{$NODE->{type}{tableArray}};
   push @tables, 'node';
 
   my %fieldtable;

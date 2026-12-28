@@ -426,7 +426,7 @@ sub _build_masterControl {
             # Node Toolset data (React nuke-confirmation modal)
             my $currentDisplay = $query->param("displaytype") || "display";
             my $nodeType       = $NODE->{type}{title};
-            my $canDelete = Everything::canDeleteNode( $USER, $NODE )
+            my $canDelete = $app->{db}->canDeleteNode( $USER, $NODE )
                 && $nodeType ne 'draft' && $nodeType ne 'user';
             my $hasHelp = $app->{db}->sqlSelectHashref( "*", "nodehelp", "nodehelp_id=$$NODE{node_id}" ) ? \1 : \0;
             my $preventNuke = $app->getParameter( $NODE->{node_id}, "prevent_nuke" ) ? \1 : \0;

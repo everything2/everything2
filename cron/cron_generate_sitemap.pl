@@ -28,7 +28,7 @@ die "FATAL: sitemap_batches returned 0 batches -- refusing to publish an empty s
 
 foreach my $batch(@$batches)
 {
-  print commonLogLine("Starting batch: $current_batch");
+  print $APP->commonLogLine("Starting batch: $current_batch");
   sitemap_file_create($batch, $current_batch);
   $current_batch++;
 }

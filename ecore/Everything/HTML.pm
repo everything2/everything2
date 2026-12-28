@@ -152,14 +152,6 @@ sub encodeHTML
   return $APP->encodeHTML(@_);
 }
 
-#############################################################################
-# htmlFormatErr / htmlErrorUsers / htmlErrorGods REMOVED (#4259) -- legacy
-# server-rendered error-page formatters. After the htmlcode() dispatch was
-# removed, the only caller (NodeBase getNodeCursor's stupid-query guard) threw
-# the formatted output away; React / the router render everything now, so these
-# never reached a browser. The guard now just printLog()s the bad query.
-#############################################################################
-
 sub urlGen
 {
   return $APP->urlGen(@_);
@@ -260,7 +252,7 @@ sub nodeName
 		my @canread;
 		my ($e2node, $node_forward, $draftCount) = (undef, undef, 0);
 		foreach (@{ $select_group}) {
-			getRef($_);
+			$DB->getRef($_);
 			my $node_type = $$_{type}{title} // '';
 			# Drafts have special permission handling - use canSeeDraft instead of canReadNode
 			if ($node_type eq 'draft') {
@@ -319,13 +311,13 @@ sub nodeName
 sub displayPage
 {
 	my ($NODE, $user_id) = @_;
-	getRef $NODE, $USER;
+	$DB->getRef($NODE, $USER);
 	# Defensive: never 500 on a missing node. Any path that reaches here with an undef
 	# $NODE (e.g. a non-existent node_id or name) renders the not-found page (Findings:,
 	# via not_found_node -> search_results) instead of dying with "NO NODE!". #4382
 	unless ($NODE) {
 		$NODE = getNodeById($Everything::CONF->not_found_node);
-		getRef $NODE, $USER;
+		$DB->getRef($NODE, $USER);
 	}
 	die "NO NODE!" unless $NODE;  # last resort: only if search_results itself is missing
 	$GNODE = $NODE;
@@ -458,17 +450,6 @@ sub gotoNode
 
 	my $displaytype = $query->param("displaytype");
 
-	# Legacy node-update-via-URL path REMOVED (#4198). gotoNode used to apply
-	# edits inline when a request carried add / group / <type>_<field> params --
-	# the form the `openform` htmlcode rendered, XSRF-guarded for verify_edits
-	# types (nodetype/user/sustype) by verifyRequest. openform and that form are
-	# gone; all editing now goes through APIs (basicedit, usergroups, nodegroups),
-	# so this block was dead but still XSRF-reachable. verifyRequest /
-	# verifyRequestHash are now caller-free and retired.
-	
-
-	#updateHits ($NODE, $USER) unless $query->param('op') ne "" or $query->param("displaytype") eq "ajaxupdate";
-
 	# Create softlinks -- a linktype of 0 is the default
 	my $linktype = 0;
 	$linktype = getNodeById($Everything::CONF->guest_link)
@@ -574,7 +555,7 @@ sub gotoNode
 
 	# make sure editing user is allowed to edit
 	if ($displaytype and $displaytype eq "edit") {
-		unless (canUpdateNode ($USER, $NODE)) {
+		unless ($DB->canUpdateNode($USER, $NODE)) {
 			$NODE = getNodeById($Everything::CONF->permission_denied);
 			$query->param('displaytype', 'display');
 		}
@@ -584,16 +565,66 @@ sub gotoNode
 }
 
 
+#############################################################################
+# A link has been followed: count it on the pair's softlinks, making them if they aren't there.
+# $type is the linktype (0 for a softlink). Returns the ids of the two nodes, or nothing if no
+# link was made.
+sub updateLinks
+{
+	my ($TONODE, $FROMNODE, $type, $user_id) = @_;
+	$DB->getRef($type);
+	my $isSoftlink = 0;
+        $isSoftlink = 1 if $type == 0 || (UNIVERSAL::isa($type,'HASH') && $$type{title} eq 'guest user link');
+
+	my $to_id_check = getId($TONODE) || 0;
+	my $from_id_check = getId($FROMNODE) || 0;
+	# Use string comparison when values might not be numeric (handles malformed input)
+	return if $to_id_check eq $from_id_check and $isSoftlink;
+	$DB->getRef($TONODE);
+	$DB->getRef($FROMNODE);
+
+	return unless $TONODE && $FROMNODE;
+	return unless ($$TONODE{type}{title} eq 'e2node' and $$FROMNODE{type}{title} eq 'e2node') or not $isSoftlink;
+	return if $APP->isSpider();
+
+	$type ||= 0;
+	$type = getId $type;
+	my $to_id = getId $TONODE;
+	my $from_id = getId $FROMNODE;
+
+	return if $to_id == $from_id;
+
+	# A softlink is a pair of rows. Following it counts a hit on the direction travelled; a new
+	# softlink also gets its reverse row, which only its own hits move. (Atomic upserts, so two
+	# requests at once can't collide.)
+	my $dbh = $DB->getDatabaseHandle();
+
+	$dbh->do("INSERT INTO links (from_node, to_node, linktype, hits, food)
+		VALUES (?, ?, ?, 1, 500)
+		ON DUPLICATE KEY UPDATE hits = hits + 1, food = food + 1",
+		{}, $from_id, $to_id, $type);
+
+	$dbh->do("INSERT INTO links (from_node, to_node, linktype, hits, food)
+		VALUES (?, ?, ?, 1, 500)
+		ON DUPLICATE KEY UPDATE hits = hits",
+		{}, $to_id, $from_id, $type);
+
+	if ($user_id) {
+		$DB->sqlInsert("softlink_creation"
+			, {
+				'from_node' => $from_id
+				, 'to_node' => $to_id
+				, 'creater_user_id' => $user_id
+			}
+		);
+	}
+
+	return ($from_id, $to_id);
+}
+
 sub parseLinks {
   return $APP->parseLinks(@_);
 }
-
-
-#############################################################################
-# printHeader REMOVED (#4259) -- legacy mod_perl HTTP-header printing. Under
-# PSGI, Plack / the response builder own response headers; nothing called this
-# (only a stale comment referenced it).
-#############################################################################
 
 
 #############################################################################
@@ -651,7 +682,7 @@ sub handleUserRequest{
 
       foreach (@choices){
           my ($writeup) =
-            getNodeWhere(
+            $DB->getNodeWhere(
               {
                 "-author_user" => $$author{user_id},
                 %{$_->[1]}
@@ -706,36 +737,6 @@ sub clearGlobals
 
 	return;
 }
-
-
-#############################################################################
-# opNuke REMOVED - op=nuke retired; node deletion is now POST
-# /api/collaborations/:id/action/delete (its only callers were the collaboration
-# components). Reuses can_delete_node + $node->delete, same as Everything::API::nodes.
-# Callers: Collaboration.js, CollaborationEdit.js. #4335 Phase 2. Jun 2026.
-
-
-#############################################################################
-# opLogin + execOpCode REMOVED - op=login was the last built-in op= handler.
-# Account activation and password reset are now POST /api/users/confirm
-# (Everything::API::users::confirm: validates the token, sets the password, logs
-# in, and on activation sends the welcome PM). The main login form uses POST
-# /api/sessions/create. With op=login gone there are no op= handlers left, so the
-# execOpCode dispatch and its mod_perlInit call site were removed too. This
-# completes the op= wind-down. #4335 Phase 3. Jun 2026.
-
-#############################################################################
-# opLogout REMOVED - op=logout retired; logout is now POST /api/sessions/delete
-# (Everything::API::sessions::delete clears the cookie server-side). Callers:
-# LogoutLink.js, MobileProfileMenu.js. #4335 Phase 2. Jun 2026.
-
-
-#############################################################################
-# opNew REMOVED - op=new retired; node creation is now POST /api/node/create
-# (Everything::API::node: canCreateNode + insertNode, returns node_id). Callers:
-# CreateNode, CreateCategory, E2CollaborationNodes, Findings, NothingFound,
-# CreateARegistry, EverythingPublicationDirectory, EdevDocumentationIndex,
-# ClientdevHome. #4340 / #4335 Phase 2. Jun 2026.
 
 
 #############################################################################
@@ -800,12 +801,7 @@ sub mod_perlInit
 	$USER = $REQUEST->user->NODEDATA;
     $VARS = $REQUEST->user->VARS;
 
-         # op=randomnode REMOVED - now GET /api/randomnode + goToRandomNode()
-         # (react/utils/randomNode.js). #4335 Phase 3.
-
 	$APP->refreshVotesAndCools($USER, $VARS);
-
-	# op= dispatch removed entirely (#4335 Phase 3) -- all actions are APIs now.
 
 	# Do the work.
 	handleUserRequest();
