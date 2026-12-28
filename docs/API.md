@@ -4523,7 +4523,7 @@ Starts a password reset. Body: `{ "who": "<username or email>", "password": "...
 | `POST /api/e2node/:id/orderlock` | `{ unlock? }` — lock or unlock writeup order |
 | `POST /api/e2node/:id/title` | `{ new_title }` — retitle; fails if an e2node with that title exists |
 | `GET`/`POST /api/e2node/:id/lock` | GET (or POST without `action`) returns lock status; POST `{ action: "lock", reason }` or `{ action: "unlock" }` |
-| `POST /api/e2node/:id/reorder` | `{ writeup_ids: [...] }` (must list every writeup in the node), optionally `lock_order`; or `{ reset_to_default: 1 }`. Answers with the order saved, `writeup_ids` |
+| `POST /api/e2node/:id/reorder` | `{ writeup_ids: [...] }` (must list every writeup in the node), optionally `lock_order`; or `{ reset_to_default: 1 }`: ledes, then by publish time, then Webster 1913. A changed order is written to the security log ("Writeup reorderings"), as it is when a repair or a writeup moved in changes it. Answers with the order saved, `writeup_ids` |
 | `GET`/`POST /api/e2node/:id/softlinks` | GET (or POST without `delete_ids`) lists softlinks; POST `{ delete_ids: [...] }` removes them |
 | `GET /api/e2node/:id/writeups` | **Anyone who can read the e2node** (not editor-only). `{ success: 1, group: [...] }`: every writeup, including the ones the viewer's settings (Pit of Abomination, `repThreshold`) leave out of the page payload, which sends only `hidden_count`. Used by the "N writeups hidden. show" line and the reorder panel |
 

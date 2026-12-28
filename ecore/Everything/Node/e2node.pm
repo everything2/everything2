@@ -2,6 +2,8 @@ use Object::Pad;
 
 class Everything::Node::e2node :isa(Everything::Node) :does(Everything::Node::helper::group);
 
+use Everything::SecurityLog qw(SECLOG_WRITEUP_REORDER);
+
 # Its writeups. Old groups can hold other things too.
 sub _shows_member
 {
@@ -147,6 +149,63 @@ sub place_for
   my ($place) = $self->DB->sqlSelect('ng.orderby', 'nodegroup ng JOIN node n ON ng.node_id=n.node_id',
     'ng.nodegroup_id=' . $self->node_id . " AND n.author_user=$webster->{node_id}");
   return $place;
+}
+
+# The order its writeups are in now, as ids, whatever copy of it this is
+sub writeup_order
+{
+  my ($self) = @_;
+  return $self->DB->{dbh}->selectcol_arrayref('SELECT node_id FROM nodegroup WHERE nodegroup_id=? ORDER BY orderby, nodegroup_rank',
+    undef, $self->node_id);
+}
+
+# The order they'd be in if no editor had changed it: ledes, then the rest from the oldest, then Webster 1913
+sub usual_order
+{
+  my ($self) = @_;
+  my ($lede, $webster) = map { $_ ? $_->{node_id} : 0 }
+    scalar $self->DB->getNode('lede', 'writeuptype'), scalar $self->DB->getNode('Webster 1913', 'user');
+  return $self->DB->{dbh}->selectcol_arrayref('SELECT ng.node_id FROM nodegroup ng
+      JOIN writeup ON writeup_id=ng.node_id JOIN node n ON n.node_id=ng.node_id
+    WHERE ng.nodegroup_id=?
+    ORDER BY CASE WHEN wrtype_writeuptype=? THEN 0 WHEN n.author_user=? THEN 2 ELSE 1 END, publishtime, ng.orderby',
+    undef, $self->node_id, $lede, $webster);
+}
+
+# Put its writeups in this order. $how is for the security log.
+sub reorder
+{
+  my ($self, $user, $ids, $how) = @_;
+  my $before = $self->writeup_order;
+  my $place = 0;
+  $self->DB->sqlUpdate('nodegroup', { orderby => $place++ }, 'nodegroup_id=' . $self->node_id . ' AND node_id=' . int $_) foreach @$ids;
+
+  # updateNode doesn't write the group's rows, so tell every worker, and drop this one's copy
+  $self->DB->getCache->incrementGlobalVersion($self->NODEDATA);
+  $self->DB->getCache->removeNode($self->NODEDATA);
+  return $self->log_reorder($user, $before, $how);
+}
+
+# If they aren't in the order they were, log who did it and what the order was. Writeups that have come or
+# gone since don't count, and those at either end that didn't move aren't listed.
+sub log_reorder
+{
+  my ($self, $user, $before, $how) = @_;
+  my $after = $self->writeup_order;
+  my (%was, %is);
+  @was{@$before} = ();
+  @is{@$after} = ();
+  my @from = grep { exists $is{$_} } @$before;
+  my @to   = grep { exists $was{$_} } @$after;
+
+  while (@from && $from[0] == $to[0])   { shift @from; shift @to }
+  while (@from && $from[-1] == $to[-1]) { pop @from; pop @to }
+  return 0 unless @from;
+
+  my $names = sub { join ', ', map { my $writeup = $self->APP->node_by_id($_); $writeup ? $writeup->author->title : $_ } @_ };
+  $self->APP->securityLog(SECLOG_WRITEUP_REORDER, $user->NODEDATA,
+    "$how. Was: " . $names->(@from) . '. Now: ' . $names->(@to), $self->NODEDATA);
+  return 1;
 }
 
 # The drafts attached to this e2node (parent_node links) that the viewer may read: their own,

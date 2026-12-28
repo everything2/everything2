@@ -20,6 +20,7 @@ use lib "$FindBin::Bin/../ecore", "$FindBin::Bin/lib", "/var/libraries/lib/perl5
 use Test::More;
 use Everything;
 use WriteTest;
+use Everything::SecurityLog qw(SECLOG_WRITEUP_REORDER);
 
 my $t = WriteTest->new('wu') or plan skip_all => 'app.psgi unavailable';
 my ($DB, $APP) = ($t->DB, $t->APP);
@@ -56,7 +57,49 @@ subtest 'the order of writeups' => sub {
     is($as_editor->("/api/e2node/$e2node/repair", {})->{success}, 1, 'a repair');
     is_deeply($order->($e2node), [ $lede, $old, $new ], '... puts the lede first and then the oldest');
     is($as_editor->($reorder, { reset_to_default => 1 })->{success}, 1, 'resetting');
-    is_deeply($order->($e2node), [ $old, $lede, $new ], '... goes by age alone');
+    is_deeply($order->($e2node), [ $lede, $old, $new ], '... comes to the same');
+};
+
+subtest 'reordering is logged' => sub {
+    my $e2node = $t->node('logged order', 'e2node');
+    my @author = map { $t->member() } 1 .. 4;
+    my @name = map { $t->title($_) } @author;
+    my @writeup = map { $t->writeup($e2node, $author[$_], publishtime => "2020-01-0" . ($_ + 1)) } 0 .. 3;
+    my $logged = sub {
+        return $DB->{dbh}->selectcol_arrayref("SELECT CONCAT(seclog_user, ' ', seclog_details) FROM seclog
+          WHERE seclog_event = ? AND seclog_subject = ? ORDER BY seclog_id", undef, SECLOG_WRITEUP_REORDER, $e2node);
+    };
+    my @expected;
+    my $editor = $t->editor;
+
+    $as_editor->("/api/e2node/$e2node/reorder", { writeup_ids => [ @writeup[0, 2, 1, 3] ] });
+    push @expected, "$editor Put in order by hand. Was: $name[1], $name[2]. Now: $name[2], $name[1]";
+    is_deeply($logged->(), \@expected, 'who, and the writeups that moved, before and after');
+
+    $as_editor->("/api/e2node/$e2node/reorder", { writeup_ids => [ @writeup[0, 2, 1, 3] ], lock_order => 1 });
+    $as_editor->("/api/e2node/$e2node/repair", {});
+    is_deeply($logged->(), \@expected, "not when it's saved as it was, or locked");
+
+    $as_editor->("/api/e2node/$e2node/reorder", { reset_to_default => 1, lock_order => 0 });
+    push @expected, "$editor Reset to the default order. Was: $name[2], $name[1]. Now: $name[1], $name[2]";
+    is_deeply($logged->(), \@expected, 'a reset');
+
+    $as_editor->("/api/e2node/$e2node/reorder", { writeup_ids => [ @writeup[3, 0, 1, 2] ] });
+    $as_editor->("/api/e2node/$e2node/repair", {});
+    push @expected, "$editor Put in order by hand. Was: " . join(', ', @name) . '. Now: ' . join(', ', @name[3, 0, 1, 2]),
+        "$editor Repaired. Was: " . join(', ', @name[3, 0, 1, 2]) . '. Now: ' . join(', ', @name);
+    is_deeply($logged->(), \@expected, 'a repair that changes it');
+
+    my $moving = $t->writeup($t->node('moves in', 'e2node'), $author, publishtime => '2020-01-02 12:00:00');
+    is($t->post($t->root, '/api/writeup_reparent/reparent', { new_e2node_id => $e2node, writeup_ids => [$moving] })->{moved_count}, 1, 'a writeup moves in');
+    is_deeply($order->($e2node), [ @writeup[0, 1], $moving, @writeup[2, 3] ], '... to its place by age');
+    is_deeply($logged->(), \@expected, "... and the others haven't changed order");
+
+    $as_editor->("/api/e2node/$e2node/reorder", { writeup_ids => [ @writeup[1, 0], $moving, @writeup[2, 3] ] });
+    my $title = $t->title($e2node);
+    $t->post($t->root, '/api/e2nodes/bulk-rename', { renames => [ { from => $title, to => "$title again" } ] });
+    is($t->title($e2node), "$title again", 'renamed with others');
+    is_deeply($order->($e2node), [ @writeup[1, 0], $moving, @writeup[2, 3] ], '... it keeps its order');
 };
 
 subtest 'repairing an e2node' => sub {

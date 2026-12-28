@@ -2950,9 +2950,6 @@ sub repairE2Node
 
     $this->{db}->updateNode($wu, -1);
 
-    # Get a numeric value to easily sort on -- publishtime as is may not be suitable in perl
-    # (date format can vary between MySQL versions/settings)
-    $$wu{numtime} = $this->{db}->sqlSelect("publishtime+0", "writeup", "writeup_id = $$wu{node_id}");
     push @wus, $wu;
   
     # make sure there is no left-over draft attachment
@@ -2961,16 +2958,9 @@ sub repairE2Node
 
   unless ($no_order)
   {
-    my $webby = $this->{db}->getId($this->{db}->getNode("Webster 1913", "user"));
-    my $lede = $this->{db}->getId($this->{db}->getNode('lede', 'writeuptype'));
-    # Sort with lede-type at the top and Webby writeups at the bottom,
-    # secondarily sorting by publish time descending
-    my $isWebby = sub {
-      return 0 if $_[0]->{wrtype_writeuptype} == $lede;
-      return 1 unless $_[0]->{author_user} == $webby;
-      return 2;
-    };
-    @wus = sort { &$isWebby($a) <=> &$isWebby($b) || $$a{numtime} <=> $$b{numtime}} @wus;
+    my $place = 0;
+    my %place = map { $_ => $place++ } @{$this->get_blessed_node($syncnode)->usual_order};
+    @wus = sort { $place{$$a{node_id}} <=> $place{$$b{node_id}} } @wus;
   }
 
   if ($update_group)

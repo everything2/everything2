@@ -167,8 +167,9 @@ sub repair_node {
     my $data       = $REQUEST->JSON_POSTDATA || {};
     my $no_reorder = $data->{no_reorder}     || 0;
 
-    # Repair the node
+    my $before = $e2node->writeup_order;
     $self->APP->repairE2Node( $e2node->NODEDATA, $no_reorder );
+    $e2node->log_reorder( $REQUEST->user, $before, 'Repaired' );
 
     my $message =
       $no_reorder
@@ -524,7 +525,7 @@ sub _save_note {
 # Reorder writeups within an e2node
 # Request body: {
 #   writeup_ids: [123, 456, 789],  // New order for writeups
-#   reset_to_default: false,       // Reset to publishtime order
+#   reset_to_default: false,       // Reset to the usual order: ledes, then by publish time, then Webster 1913
 #   lock_order: true/false         // Set orderlock (optional)
 # }
 #############################################################################
@@ -558,38 +559,17 @@ sub reorder_writeups {
         $self->DB->updateNode( $node_data, -1 );
     }
 
-    # Handle reset to default (order by publishtime ascending)
+    # Handle reset to default (by publish time, but ledes first and Webster 1913 last)
     if ( $data->{reset_to_default} ) {
-        # Get writeups ordered by publishtime ascending (default order)
-        my $cursor = $self->DB->{dbh}->prepare(
-            "SELECT ng.node_id, w.publishtime
-             FROM nodegroup ng
-             JOIN writeup w ON w.writeup_id = ng.node_id
-             WHERE ng.nodegroup_id = ?
-             ORDER BY w.publishtime ASC"
-        );
-        $cursor->execute($e2node_id);
-
-        my $orderby = 0;
-        my @order;
-        while ( my $row = $cursor->fetchrow_hashref ) {
-            push @order, int( $row->{node_id} );
-            $self->DB->sqlUpdate(
-                'nodegroup',
-                { orderby => $orderby },
-                "nodegroup_id = $e2node_id AND node_id = " . $row->{node_id}
-            );
-            $orderby++;
-        }
-        $cursor->finish;
-        $self->_writeup_order_changed($node_data);
+        my $order = $e2node->usual_order;
+        $e2node->reorder( $user, $order, 'Reset to the default order' );
 
         return [
             $self->HTTP_OK,
             {
                 success        => 1,
                 message        => $message . 'Writeup order reset to default (by publish time)',
-                writeup_ids    => \@order,
+                writeup_ids    => [ map { int } @$order ],
                 orderlock_user => $node_data->{orderlock_user}
             }
         ];
@@ -643,17 +623,7 @@ sub reorder_writeups {
         ];
     }
 
-    # Update orderby values
-    my $orderby = 0;
-    foreach my $writeup_id (@$writeup_ids) {
-        $self->DB->sqlUpdate(
-            'nodegroup',
-            { orderby => $orderby },
-            "nodegroup_id = $e2node_id AND node_id = $writeup_id"
-        );
-        $orderby++;
-    }
-    $self->_writeup_order_changed($node_data);
+    $e2node->reorder( $user, $writeup_ids, 'Put in order by hand' );
 
     return [
         $self->HTTP_OK,
@@ -664,15 +634,6 @@ sub reorder_writeups {
             orderlock_user => $node_data->{orderlock_user}
         }
     ];
-}
-
-# The order is stored in the e2node's group rows, which updateNode doesn't write: bump the e2node
-# so every worker reloads its writeups, and drop this worker's copy, which has the old order.
-sub _writeup_order_changed {
-    my ( $self, $e2node ) = @_;
-    $self->DB->getCache->incrementGlobalVersion($e2node);
-    $self->DB->getCache->removeNode($e2node);
-    return;
 }
 
 #############################################################################
