@@ -62,7 +62,7 @@ Compression (tools/compress_assets.mjs, Node zlib):
     ↓
 Upload to S3 deployed-assets bucket: [commit-hash]/[encoding/][node_id].css
     ↓
-Assets for commits older than the last 9 are expired (quick rollback capability)
+Assets uploaded more than 30 days ago are expired, except the last 9 commits' (pages still open, and quick rollback)
     ↓
 Served from S3 with Cache-Control: max-age=31536000 (1 year)
 ```

@@ -4,6 +4,7 @@ require 'aws-sdk-s3'
 require 'getoptlong'
 require 'open3'
 require 'tmpdir'
+require_relative 'stale_releases'
 
 # Unbuffered, so CodeBuild log timestamps reflect when each line actually happened.
 $stdout.sync = true
@@ -242,9 +243,10 @@ else
   uploads.each { |args| puts "Test only: would upload #{args[:key]} (#{args[:content_type]})" }
 end
 
-# Expire assets from commits older than the last 9. Each commit's assets live under a
-# "<sha>/" prefix, so list the top-level prefixes first (one cheap call), then delete the
-# stale ones a batch at a time. Expiry is housekeeping: a failure or a slow bucket must
+# Expire assets uploaded more than 30 days ago, except the last 9 commits' (stale_releases.rb).
+# Each commit's assets live under a "<sha>/" prefix, so list the top-level prefixes first (one
+# cheap call), ask when each was uploaded, then delete the stale ones a batch at a time.
+# Expiry is housekeeping: a failure or a slow bucket must
 # never fail the deploy, so errors are warnings and the work stops after a time budget.
 # Whatever is left is expired by a later build.
 EXPIRE_SECONDS = 60
@@ -261,8 +263,14 @@ if testonly.nil?
       prefixes.concat(page.common_prefixes.map(&:prefix))
       stray_keys.concat(page.contents.map(&:key))
     end
-    stale = prefixes - keep
-    puts "Found #{prefixes.size} commit prefixes; #{stale.size} are older than the last #{keep.size} commits"
+    uploaded_at = {}
+    lock = Mutex.new
+    in_parallel(prefixes - keep) do |prefix|
+      first = s3client.list_objects_v2(bucket: asset_bucket, prefix: prefix, max_keys: 1).contents.first
+      lock.synchronize { uploaded_at[prefix] = first&.last_modified }
+    end
+    stale = stale_releases(uploaded_at, keep: keep)
+    puts "Found #{prefixes.size} commit prefixes; #{stale.size} were uploaded more than #{KEEP_RELEASE_DAYS} days ago"
 
     delete_keys = lambda do |keys|
       result = s3client.delete_objects(bucket: asset_bucket, delete: { objects: keys.map { |key| { key: key } }, quiet: true })

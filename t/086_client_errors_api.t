@@ -234,10 +234,33 @@ subtest 'Policy reports from browsers' => sub {
     is($entry->{message}, 'script-src-elem: https://cse.google.com/cse.js', 'with the directive and what it stopped');
     is($entry->{context}{url}, 'https://everything2.com/title/x', 'and the page, without its query string');
 
-    is($report->('blocked-uri' => 'inline', 'document-uri' => 'about')->{message}, 'script-src-elem: inline', 'a frame with no address of its own');
+    is($report->('blocked-uri' => 'inline', 'document-uri' => $_), undef, "a blank frame's is dropped ($_)") for qw(about about:blank about:srcdoc);
+    ok($report->('blocked-uri' => 'inline', 'document-uri' => 'https://everything2.com/title/about', 'source-file' => 'about'), 'but not a page of ours');
     is($report->('blocked-uri' => 'chrome-extension://abc/x.js'), undef, 'an extension script is dropped');
     is($report->('blocked-uri' => 'inline', 'source-file' => 'moz-extension'), undef, '... and an inline script from one');
     is($report->('effective-directive' => undef, 'blocked-uri' => { a => 1 })->{message}, 'unknown: unknown', 'odd values are tolerated');
+};
+
+subtest 'The build a report came from' => sub {
+    my @logged;
+    no warnings 'redefine';
+    local *Everything::API::client_errors::_log_to_devlog = sub { push @logged, $_[1]; return };
+    local *Everything::API::client_errors::_is_rate_limited = sub { return 0 };
+
+    for my $case (
+        [ '41e8d0f1616f2fb4f943091e63474b4fa3e0622f', '41e8d0f' ],
+        [ '41e8d0f', '41e8d0f' ],
+        [ undef, 'unknown' ], [ '', 'unknown' ], [ "41e8d0f\n", 'unknown' ], [ '<b>41e8d0f</b>', 'unknown' ], [ { a => 1 }, 'unknown' ],
+    ) {
+        my ($sent, $want) = @$case;
+        @logged = ();
+        $api->report_error(MockRequest->new(
+            node_id => 0, title => 'Guest User', is_guest_flag => 1, nodedata => $guest_user, request_method => 'POST',
+            postdata => { error_type => 'js_error', message => 'x', page_build_id => $sent }
+        ));
+        is($logged[0]{page_build_id}, $want, 'the page: ' . ($sent // 'not sent'));
+        ok($logged[0]{build_id}, '... and the server');
+    }
 };
 
 subtest 'Reports from crawlers' => sub {
