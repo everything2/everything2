@@ -23,12 +23,11 @@ sub routes { return { "/" => "list" }; }
 sub list {
     my ($self, $REQUEST) = @_;
     my $DB   = $self->DB;
-    my $APP  = $self->APP;
     my $user = $REQUEST->user;
 
     return [$self->HTTP_OK, { success => 0, state => 'guest' }] if $user->is_guest;
     return [$self->HTTP_OK, { success => 0, state => 'permission' }]
-        unless $APP->isAdmin($user->NODEDATA);
+        unless $user->is_admin;
 
     my $total_nodes    = $DB->sqlSelect('count(*)', 'node');
     my $writeup_type_id = $DB->getType('writeup')->{node_id};

@@ -12,10 +12,9 @@ sub display {
     my ($self, $REQUEST, $node) = @_;
 
     my $user = $REQUEST->user;
-    my $APP = $self->APP;
 
     # Only gods can view setting details
-    unless ($APP->isAdmin($user->NODEDATA)) {
+    unless ($user->is_admin) {
         return $self->refuse($REQUEST);
     }
 

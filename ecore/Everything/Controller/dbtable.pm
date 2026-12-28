@@ -12,10 +12,9 @@ sub display {
 
     my $user = $REQUEST->user;
     my $DB = $self->DB;
-    my $APP = $self->APP;
 
     # Only gods can view dbtable details
-    unless ($APP->isAdmin($user->NODEDATA)) {
+    unless ($user->is_admin) {
         return $self->refuse($REQUEST);
     }
 

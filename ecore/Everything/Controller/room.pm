@@ -12,7 +12,6 @@ sub display {
     my ($self, $REQUEST, $node) = @_;
 
     my $user = $REQUEST->user;
-    my $APP = $self->APP;
     my $DB = $self->DB;
     my $NODE = $node->NODEDATA;
     my $USER = $user->NODEDATA;
@@ -20,7 +19,7 @@ sub display {
     # (Lock/unlock is now POST /api/chatroom/lock_room, not a ?roomlocked= page
     # mutation -- see Everything::API::chatroom::lock_room + Room.js.)
 
-    my $is_admin = $APP->isAdmin($USER) ? 1 : 0;
+    my $is_admin = $user->is_admin ? 1 : 0;
     my $is_guest = $user->is_guest ? 1 : 0;
     my $roomlocked = $NODE->{roomlocked} || 0;
 

@@ -59,7 +59,7 @@ sub hug
     my $DB = $self->DB;
 
     # Only admins can use the Giant Teddy Bear Suit
-    unless ($APP->isAdmin($USER)) {
+    unless ($REQUEST->user->is_admin) {
         return [$self->HTTP_FORBIDDEN, {
             error => 'Hands off the bear, bobo.',
             message => 'Only administrators can use the Giant Teddy Bear Suit'

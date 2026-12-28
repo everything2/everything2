@@ -335,11 +335,10 @@ sub set_admin_preferences
 {
   my ($self, $REQUEST) = @_;
 
-  my $APP = $self->APP;
   my $user = $REQUEST->user;
 
   # Only editors can access admin settings
-  unless ($APP->isEditor($user->NODEDATA)) {
+  unless ($user->is_editor) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'Admin Settings is only available to Content Editors and gods.'

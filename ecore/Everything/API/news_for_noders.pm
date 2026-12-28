@@ -38,7 +38,7 @@ sub list {
     # Removal is allowed for admins and the group's owner.
     my $can_remove = 0;
     unless ($user->is_guest) {
-        $can_remove = 1 if $APP->isAdmin($user->NODEDATA);
+        $can_remove = 1 if $user->is_admin;
         my $owner_id = $APP->getParameter($log_id, 'usergroup_owner');
         $can_remove = 1 if $owner_id && $user->node_id == $owner_id;
     }

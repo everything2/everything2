@@ -30,7 +30,7 @@ sub generate_xml {
     my $XG = $self->xml_generator;
 
     my @keys;
-    unless($self->APP->isGuest($USER)) {
+    unless($REQUEST->user->is_guest) {
         my $exportable_vars = $self->DB->getNode("exportable vars", "setting");
         my $ev = $self->APP->getVars($exportable_vars);
 

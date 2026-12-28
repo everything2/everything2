@@ -37,7 +37,7 @@ sub get {
     my $USER = $REQUEST->user;
 
     # Security: administrators only (parity with the node_parameter_editor page oracle)
-    unless ($APP->isAdmin($USER->NODEDATA)) {
+    unless ($USER->is_admin) {
         return [$self->HTTP_OK, { success => 0, error => 'Access denied. Administrators only.' }];
     }
 
@@ -109,7 +109,7 @@ sub set_param {
     my $USER = $REQUEST->user;
 
     # Security: administrators only (parity with the node_parameter_editor page oracle)
-    unless ($APP->isAdmin($USER->NODEDATA)) {
+    unless ($USER->is_admin) {
         return [$self->HTTP_OK, { success => 0, error => 'Access denied. Administrators only.' }];
     }
 
@@ -191,7 +191,7 @@ sub delete_param {
     my $USER = $REQUEST->user;
 
     # Security: administrators only (parity with the node_parameter_editor page oracle)
-    unless ($APP->isAdmin($USER->NODEDATA)) {
+    unless ($USER->is_admin) {
         return [$self->HTTP_OK, { success => 0, error => 'Access denied. Administrators only.' }];
     }
 

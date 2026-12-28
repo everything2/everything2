@@ -56,7 +56,7 @@ sub send_bulk_message {
     }
 
     # Must be an editor
-    unless ($self->APP->isEditor($user->NODEDATA)) {
+    unless ($user->is_editor) {
         return [$self->HTTP_OK, {success => 0, error => 'Permission denied. Editor access required.'}];
     }
 

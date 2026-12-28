@@ -34,7 +34,7 @@ my $root   = $DB->getNode('root', 'user');
 #############################################################################
 SKIP: {
     skip 'normaluser1 not present', 3 unless $normal;
-    my $r = $api->apply(MockRequest->new(is_guest_flag => 0, nodedata => $normal, postdata => {changes => []}));
+    my $r = $api->apply(MockRequest->new(user => $APP->get_blessed_node($normal), postdata => {changes => []}));
     is($r->[0], $api->HTTP_OK, 'returns 200 for non-admin');
     is($r->[1]{success}, 0, 'non-admin refused');
     like($r->[1]{error}, qr/administrator/i, 'error mentions administrators');
@@ -45,7 +45,7 @@ SKIP: {
 #############################################################################
 SKIP: {
     skip 'root not present', 4 unless $root;
-    my $r = $api->apply(MockRequest->new(is_guest_flag => 0, nodedata => $root, postdata => {changes => []}));
+    my $r = $api->apply(MockRequest->new(user => $APP->get_blessed_node($root), postdata => {changes => []}));
     is($r->[1]{success}, 1, 'admin empty-apply succeeds');
     is_deeply($r->[1]{changes}, [], 'no changes applied for empty batch');
     ok(ref $r->[1]{usergroups} eq 'ARRAY', 'payload carries usergroups list');
@@ -59,7 +59,7 @@ SKIP: {
     skip 'root not present', 4 unless $root;
 
     # Pick the first usergroup from the payload.
-    my $payload = $api->apply(MockRequest->new(is_guest_flag => 0, nodedata => $root, postdata => {changes => []}))->[1];
+    my $payload = $api->apply(MockRequest->new(user => $APP->get_blessed_node($root), postdata => {changes => []}))->[1];
     my ($ug) = @{ $payload->{usergroups} || [] };
     skip 'no usergroups present', 4 unless $ug;
 
@@ -67,10 +67,7 @@ SKIP: {
     my $was_on    = $ug->{is_archiving};
     my $toggle_to = $was_on ? '1' : '2';   # 1=disable, 2=enable -- flip it
 
-    my $r = $api->apply(MockRequest->new(
-        is_guest_flag => 0, nodedata => $root,
-        postdata => {changes => [{group_id => $ug_id, action => $toggle_to}]},
-    ));
+    my $r = $api->apply(MockRequest->new(user => $APP->get_blessed_node($root), postdata => {changes => [{group_id => $ug_id, action => $toggle_to}]}));
     is($r->[1]{success}, 1, 'admin toggle succeeds');
     is(scalar(@{$r->[1]{changes}}), 1, 'one change applied');
     my ($now) = grep { $_->{group_id} == $ug_id } @{ $r->[1]{usergroups} };
@@ -78,11 +75,8 @@ SKIP: {
 
     # Restore original state.
     my $restore = $was_on ? '2' : '1';
-    $api->apply(MockRequest->new(
-        is_guest_flag => 0, nodedata => $root,
-        postdata => {changes => [{group_id => $ug_id, action => $restore}]},
-    ));
-    my $after = $api->apply(MockRequest->new(is_guest_flag => 0, nodedata => $root, postdata => {changes => []}))->[1];
+    $api->apply(MockRequest->new(user => $APP->get_blessed_node($root), postdata => {changes => [{group_id => $ug_id, action => $restore}]}));
+    my $after = $api->apply(MockRequest->new(user => $APP->get_blessed_node($root), postdata => {changes => []}))->[1];
     my ($restored) = grep { $_->{group_id} == $ug_id } @{ $after->{usergroups} };
     is($restored->{is_archiving}, $was_on, 'original archive state restored');
 }

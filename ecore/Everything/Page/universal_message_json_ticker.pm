@@ -80,7 +80,7 @@ sub display {
         my $hasAccess = Everything::Node::room->new($recip)->admits($USER);
 
         if ($hasAccess
-            && (!$APP->isGuest($USER->NODEDATA)
+            && (!$USER->is_guest
             || $self->is_public_room($recip->{node_id}))
             ) {
             my $room_topics = $APP->node_by_name("Room Topics", "setting");
@@ -108,7 +108,7 @@ sub display {
 
             $secs = $backtime * 60;
 
-            if ($USER->in_room == $recip->{node_id} || $APP->isGuest($USER->NODEDATA)) {
+            if ($USER->in_room == $recip->{node_id} || $USER->is_guest) {
                 # Use interval here to avoid a table scan
                 $limits = "message_id > $msglimit AND room='$recip->{node_id}' AND for_user='0'"
                         . " AND tstamp >= date_sub(now(), interval $secs second)";

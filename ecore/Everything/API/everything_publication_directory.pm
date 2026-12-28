@@ -36,7 +36,7 @@ sub list {
     return [$self->HTTP_OK, { success => 0, state => 'guest' }] if $user->is_guest;
 
     # Both predicates take the NODEDATA hashref (codebase convention for Application predicates).
-    unless ($APP->inUsergroup($user->NODEDATA, 'thepub') || $APP->isAdmin($user->NODEDATA)) {
+    unless ($APP->inUsergroup($user->NODEDATA, 'thepub') || $user->is_admin) {
         return [$self->HTTP_OK, { success => 0, state => 'permission' }];
     }
 

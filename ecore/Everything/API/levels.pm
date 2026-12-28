@@ -46,7 +46,6 @@ sub get_levels
 
     my $DB = $self->DB;
     my $APP = $self->APP;
-    my $USER = $REQUEST->user->NODEDATA;
 
     # Get level range parameters (default to 0-12)
     my $fstLvl = level_param($REQUEST->param('first_level'), 0);
@@ -80,7 +79,7 @@ sub get_levels
     my $C = $APP->getVars($DB->getNode('level cools', 'setting'));
     my $TTL = $APP->getVars($DB->getNode('level titles', 'setting'));
 
-    my $userLevel = $APP->getLevel($USER);
+    my $userLevel = $REQUEST->user->level;
 
     # Build level data array
     my @levels;

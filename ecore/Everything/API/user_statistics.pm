@@ -23,12 +23,11 @@ sub routes { return { "/" => "list" }; }
 
 sub list {
     my ($self, $REQUEST) = @_;
-    my $APP  = $self->APP;
     my $user = $REQUEST->user;
 
     return [$self->HTTP_OK, { success => 0, state => 'guest' }] if $user->is_guest;
     return [$self->HTTP_OK, { success => 0, state => 'permission' }]
-        unless $APP->isAdmin($user->NODEDATA);
+        unless $user->is_admin;
 
     my $dbh = $self->DB->getDatabaseHandle();
 

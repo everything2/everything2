@@ -22,7 +22,7 @@ sub display {
 
     # Determine if user can edit this mail
     my $can_edit = 0;
-    if (!$user->is_guest && $self->APP->isAdmin($user->NODEDATA)) {
+    if ($user->is_admin) {
         $can_edit = 1;
     }
 

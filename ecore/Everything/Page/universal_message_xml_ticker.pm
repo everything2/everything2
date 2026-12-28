@@ -69,7 +69,7 @@ sub display {
     if ($recip->{type_nodetype} == Everything::getId($self->DB->getType('room')))
     {
         if (Everything::Node::room->new($recip)->admits($REQUEST->user)
-            and ((!$self->APP->isGuest($USER))
+            and ((!$REQUEST->user->is_guest)
             or Everything::getVars($self->DB->getNode("public rooms", "setting"))->{$recip->{node_id}})
             )
         {

@@ -224,7 +224,7 @@ sub edit {
         if ( $users_with_image && Everything::isApproved( $node->NODEDATA, $users_with_image ) ) {
             $can_have_image = 1;
         }
-        elsif ( $self->APP->getLevel( $node->NODEDATA ) >= 1 ) {
+        elsif ( $node->level >= 1 ) {
             $can_have_image = 1;
         }
     }
@@ -327,10 +327,9 @@ sub editvars {
 
     my $user    = $REQUEST->user;
     my $user_id = $user->node_id;
-    my $APP     = $self->APP;
 
     # Only admins can edit user vars directly
-    unless ( $APP->isAdmin($user->NODEDATA) ) {
+    unless ( $user->is_admin ) {
         return $self->refuse($REQUEST);
     }
 

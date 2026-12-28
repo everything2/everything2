@@ -29,13 +29,12 @@ Returns XML feed of new writeups.
 
 sub display {
     my ($self, $REQUEST, $node) = @_;
-    my $USER = $REQUEST->user->NODEDATA;
 
     my $limit = 100;
 
     my $qry = "SELECT * FROM newwriteup, node where newwriteup.node_id=node.node_id ";
 
-    $qry .= "and notnew=0 " unless $self->APP->isAdmin($USER);
+    $qry .= "and notnew=0 " unless $REQUEST->user->is_admin;
     $qry .= " order by newwriteup_id DESC LIMIT $limit";
 
     my $csr = $self->DB->{dbh}->prepare($qry);

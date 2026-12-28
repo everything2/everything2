@@ -31,10 +31,9 @@ sub apply {
     my ($self, $REQUEST) = @_;
 
     my $user = $REQUEST->user;
-    my $APP  = $self->APP;
 
     return [$self->HTTP_OK, {success => 0, error => 'This tool is restricted to administrators.'}]
-        unless $APP->isAdmin($user->NODEDATA);
+        unless $user->is_admin;
 
     my $data = $REQUEST->JSON_POSTDATA;
     $data = {} unless ref $data eq 'HASH';

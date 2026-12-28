@@ -63,7 +63,7 @@ sub buildReactData {
     }
 
     # Check for tin-opener access (gods only, for viewing censored drafts)
-    my $is_admin = $APP->isAdmin($USER);
+    my $is_admin = $USER->is_admin;
     my $show_tin_opener = 0;
     my $tin_opener_message = '';
     my $tinopener_active = $REQUEST->param('tinopener') || 0;

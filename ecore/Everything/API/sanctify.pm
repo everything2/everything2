@@ -47,9 +47,8 @@ sub status {
   my ($self, $REQUEST) = @_;
 
   my $user = $REQUEST->user;
-  my $APP = $self->APP;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'You must be logged in to sanctify users.'
@@ -58,8 +57,8 @@ sub status {
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $level = $APP->getLevel($USER);
-  my $is_editor = $APP->isEditor($USER);
+  my $level = $user->level;
+  my $is_editor = $user->is_editor;
 
   my $min_level = $Everything::Application::SANCTIFY_MIN_LEVEL;
   my $sanctify_amount = $Everything::Application::SANCTIFY_AMOUNT;
@@ -98,7 +97,7 @@ sub give {
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
   }
 

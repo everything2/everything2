@@ -295,6 +295,11 @@ their arguments to `$DB` or `$APP`. What's left (#5061) is `getNode`, `getNodeBy
 `$DB`/`$APP` or, better, the node object; the callers change as each file is next opened, and a shortcut goes
 with its last one.
 
+**Who the user is.** APIs, controllers and pages ask the object (#5063): `$user->is_admin`, `is_editor`,
+`is_guest`, `is_chanop`, `level`. `$APP->isAdmin($row)` and the like are for code that only has a row or an id.
+Two pairs don't mean the same: `$user->is_developer` and `is_clientdev` leave out admins who aren't in the
+group, while `$APP->isDeveloper($row)` and `isClientDeveloper($row)` count them unless told `'nogods'`.
+
 ### Node deletion: the same split
 
 **Status 2026-12-26 (#4688):** `Node::user->delete` (security log, chat room) and `Node::debatecomment->delete` (the replies) own their cleanup, and the base `delete` runs the e2node, writeup and draft hooks. `delete_draft` and `$KILLA` are unchanged.

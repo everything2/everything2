@@ -114,7 +114,7 @@ sub basicedit
   my $user = $REQUEST->user;
 
   # Only gods can use basicedit
-  unless ($self->APP->isAdmin($user->NODEDATA)) {
+  unless ($user->is_admin) {
     # Redirect non-gods to regular display
     return $self->display($REQUEST, $node);
   }

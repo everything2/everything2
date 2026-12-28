@@ -18,9 +18,6 @@ use Everything::Application;
 use Everything::API::wheel;
 use TestSeed;
 
-# Declare globals so MockUser can access them
-our ($APP, $DB);
-
 # Suppress expected warnings throughout the test
 $SIG{__WARN__} = sub {
 	my $warning = shift;
@@ -58,54 +55,6 @@ package MockRequest {
     sub user { return $_[0]->{user} }
 }
 
-# Helper: Create a mock user object with VARS support
-package MockUser {
-    sub new {
-        my ($class, %args) = @_;
-        my $self = {
-            node_id => $args{node_id},
-            user_id => $args{user_id},
-            title => $args{title},
-            GP => $args{GP} // 0,
-            is_guest_flag => $args{is_guest_flag} // 0,
-            real_user => $args{real_user},  # Reference to real user object
-        };
-        return bless $self, $class;
-    }
-
-    sub NODEDATA {
-        my ($self) = @_;
-        # Return the actual hashref from the real user if available
-        # This allows the API to modify GP and other fields directly
-        if ($self->{real_user}) {
-            return $self->{real_user};
-        }
-        # Fallback: return the blessed object itself (acts like hashref)
-        return $self;
-    }
-
-    sub VARS {
-        my ($self) = @_;
-        # Get VARS from the real user object if available
-        if ($self->{real_user}) {
-            return $main::APP->getVars($self->{real_user});
-        }
-        return {};
-    }
-
-    sub set_vars {
-        my ($self, $vars) = @_;
-        # Delegate to Everything::setVars so the blob is URL-encoded and
-        # joined with '&' — hand-rolling the format (e.g. join("\n", @pairs))
-        # produced corrupt vars on the real user because the parser
-        # (getVarHashFromStringFast) splits on [=&], not newlines.
-        if ($self->{real_user}) {
-            Everything::setVars($self->{real_user}, $vars);
-            $main::DB->updateNode($self->{real_user}, -1);
-        }
-    }
-}
-
 # Create API instance
 my $api = Everything::API::wheel->new();
 ok($api, "Created wheel API instance");
@@ -119,14 +68,7 @@ subtest "Guest user blocked" => sub {
     # Get the actual guest user from database
     my $guest = $DB->getNode('Guest User', 'user');
 
-    my $guest_user = MockUser->new(
-        node_id => $guest->{node_id},
-        user_id => $guest->{user_id},
-        title => $guest->{title},
-        is_guest_flag => 1,
-        GP => 100,
-        real_user => $guest
-    );
+    my $guest_user = $APP->get_blessed_node($guest);
 
     my $request = MockRequest->new(user => $guest_user);
     my $response = $api->spin($request);
@@ -153,13 +95,7 @@ subtest "GP opt-out user blocked" => sub {
     Everything::setVars($test_user, $vars);
     $DB->updateNode($test_user, -1);
 
-    my $user = MockUser->new(
-        node_id => $test_user->{node_id},
-        user_id => $test_user->{user_id},
-        title => $test_user->{title},
-        GP => 100,
-        real_user => $test_user
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     my $request = MockRequest->new(user => $user);
     my $response = $api->spin($request);
@@ -186,13 +122,7 @@ subtest "Insufficient GP blocked" => sub {
     $test_user->{GP} = 3;  # Less than required 5 GP
     $DB->updateNode($test_user, -1);
 
-    my $user = MockUser->new(
-        node_id => $test_user->{node_id},
-        user_id => $test_user->{user_id},
-        title => $test_user->{title},
-        GP => 3,
-        real_user => $test_user
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     my $request = MockRequest->new(user => $user);
     my $response = $api->spin($request);
@@ -223,13 +153,7 @@ subtest "Successful spin" => sub {
     Everything::setVars($test_user, $vars);
     $DB->updateNode($test_user, -1);
 
-    my $user = MockUser->new(
-        node_id => $test_user->{node_id},
-        user_id => $test_user->{user_id},
-        title => $test_user->{title},
-        GP => 100,
-        real_user => $test_user
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     my $request = MockRequest->new(user => $user);
     my $response = $api->spin($request);
@@ -277,13 +201,7 @@ subtest "Spin counter increments" => sub {
     my $vars = $APP->getVars($test_user);
     my $original_spin_count = $vars->{spin_wheel} || 0;
 
-    my $user = MockUser->new(
-        node_id => $test_user->{node_id},
-        user_id => $test_user->{user_id},
-        title => $test_user->{title},
-        GP => 100,
-        real_user => $test_user
-    );
+    my $user = $APP->get_blessed_node($test_user);
 
     my $request = MockRequest->new(user => $user);
     my $response = $api->spin($request);

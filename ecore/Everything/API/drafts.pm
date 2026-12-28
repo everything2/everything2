@@ -756,7 +756,6 @@ sub delete_draft {
     my ( $self, $REQUEST, $id ) = @_;
 
     my $user = $REQUEST->user;
-    my $APP  = $self->APP;
     my $DB   = $self->DB;
 
     # Must be logged in
@@ -795,7 +794,7 @@ sub delete_draft {
 
     # Only the author can delete their own drafts (or admins/gods)
     my $is_author = $draft->{author_user} == $user->node_id;
-    my $is_admin  = $APP->isAdmin( $user->NODEDATA );
+    my $is_admin  = $user->is_admin;
 
     unless ( $is_author || $is_admin ) {
         return [
@@ -1821,9 +1820,8 @@ sub mark_reviewed {
 
     my $user = $REQUEST->user;
     my $DB   = $self->DB;
-    my $APP  = $self->APP;
 
-    unless ( $APP->isEditor( $user->NODEDATA ) ) {
+    unless ( $user->is_editor ) {
         return [
             $self->HTTP_FORBIDDEN,
             { success => 0, error => 'permission_denied',

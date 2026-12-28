@@ -326,7 +326,7 @@ sub yank_bounty {
     my $user = $REQUEST->user;
 
     my $USER = $user->NODEDATA;
-    unless ($APP->inUsergroup($USER, 'sheriffs') || $APP->isAdmin($USER)) {
+    unless ($APP->inUsergroup($USER, 'sheriffs') || $user->is_admin) {
         return $self->_fail('Only sheriffs or admins can remove another user\'s bounty.');
     }
 
@@ -459,10 +459,9 @@ sub _require_poster {
 
     return $self->_fail('You must be logged in.') if $user->is_guest;
 
-    my $USER = $user->NODEDATA;
-    my $can = ($APP->getLevel($USER) >= $MIN_LEVEL)
-        || $APP->inUsergroup($USER, 'sheriffs')
-        || $APP->isAdmin($USER);
+    my $can = ($user->level >= $MIN_LEVEL)
+        || $APP->inUsergroup($user->NODEDATA, 'sheriffs')
+        || $user->is_admin;
     return $self->_fail('You are not yet eligible to post bounties.') unless $can;
     return;
 }

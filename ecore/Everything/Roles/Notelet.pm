@@ -17,17 +17,16 @@ Readonly my $NOTELET_RAW_CAP => 32768;
 # Level-based cap on how much of the raw text is *displayed* (screened). Extracted verbatim
 # from the old Notelet Editor page.
 method notelet_max_length {
-  my ($user_nodedata) = @_;
-    my $APP = $self->APP;
+  my ($user) = @_;
 
-    my $max = ($APP->getLevel($user_nodedata) || 0) * 100;
+    my $max = ($user->level || 0) * 100;
     $max = 1000 if $max > 1000;
     $max = 500  if $max < 500;
 
     # Power users get more (order matters: admins first, since is_editor includes admins).
-    if    ($APP->isAdmin($user_nodedata))     { $max = 32768; }
-    elsif ($APP->isEditor($user_nodedata))    { $max += 100; }
-    elsif ($APP->isDeveloper($user_nodedata)) { $max = 16384; }
+    if    ($user->is_admin)  { $max = 32768; }
+    elsif ($user->is_editor) { $max += 100; }
+    elsif ($self->APP->isDeveloper($user->NODEDATA)) { $max = 16384; }
 
     return $max;
 }
@@ -54,8 +53,8 @@ method notelet_payload {
         notelet_raw      => $raw,
         notelet_screened => $screened,
         char_count       => length($raw),
-        max_length       => $self->notelet_max_length($user->NODEDATA),
-        user_level       => $self->APP->getLevel($user->NODEDATA) || 0,
+        max_length       => $self->notelet_max_length($user),
+        user_level       => $user->level || 0,
         notelet_enabled  => (index($VARS->{nodelets} || '', $NOTELET_NODELET_ID) >= 0) ? 1 : 0,
         keep_comments    => $VARS->{noteletKeepComments} ? 1 : 0,
     };

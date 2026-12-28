@@ -1517,7 +1517,7 @@ sub basicedit_node
   my $DB = $self->DB;
 
   # Only gods (superusers) can use basicedit
-  unless ($APP->isAdmin($user->NODEDATA))
+  unless ($user->is_admin)
   {
     return [$self->HTTP_OK, {
       success => 0,

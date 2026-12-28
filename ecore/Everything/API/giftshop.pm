@@ -135,7 +135,7 @@ sub status {
   my $user = $REQUEST->user;
   my $APP = $self->APP;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'You must be logged in to view the gift shop.'
@@ -144,7 +144,7 @@ sub status {
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $level = int($APP->getLevel($USER));
+  my $level = int($user->level);
 
   return [$self->HTTP_OK, {
     success => 1,
@@ -171,13 +171,13 @@ sub give_star {
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
   }
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $level = $APP->getLevel($USER);
+  my $level = $user->level;
 
   if ($VARS->{GPoptout}) {
     return [$self->HTTP_OK, { success => 0, error => 'Your vow of poverty prevents you from giving stars.' }];
@@ -248,13 +248,13 @@ sub buy_votes {
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
   }
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $level = $APP->getLevel($USER);
+  my $level = $user->level;
 
   if ($VARS->{GPoptout}) {
     return [$self->HTTP_OK, { success => 0, error => 'Your vow of poverty prevents you from buying votes.' }];
@@ -302,12 +302,12 @@ sub give_votes {
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
   }
 
   my $USER = $user->NODEDATA;
-  my $level = $APP->getLevel($USER);
+  my $level = $user->level;
 
   if ($level < 9) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be at least Level 9 to give votes.' }];
@@ -373,13 +373,13 @@ sub give_ching {
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
   }
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $level = $APP->getLevel($USER);
+  my $level = $user->level;
 
   if ($level < 4) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be at least Level 4 to give C!s.' }];
@@ -444,13 +444,13 @@ sub buy_ching {
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
   }
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $level = $APP->getLevel($USER);
+  my $level = $user->level;
 
   if ($VARS->{GPoptout}) {
     return [$self->HTTP_OK, { success => 0, error => 'Your vow of poverty prevents you from buying C!s.' }];
@@ -507,13 +507,13 @@ sub buy_token {
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
   }
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $level = $APP->getLevel($USER);
+  my $level = $user->level;
 
   if ($VARS->{GPoptout}) {
     return [$self->HTTP_OK, { success => 0, error => 'Your vow of poverty prevents you from buying tokens.' }];
@@ -553,13 +553,13 @@ sub set_topic {
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
   }
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $is_editor = $APP->isEditor($USER);
+  my $is_editor = $user->is_editor;
 
   # Editors can change topic for free
   if (!$is_editor && (!$VARS->{tokens} || $VARS->{tokens} < 1)) {
@@ -618,13 +618,13 @@ sub buy_eggs {
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
   }
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $level = $APP->getLevel($USER);
+  my $level = $user->level;
 
   if ($VARS->{GPoptout}) {
     return [$self->HTTP_OK, { success => 0, error => 'Your vow of poverty prevents you from buying eggs.' }];
@@ -674,13 +674,13 @@ sub give_egg {
   my $APP = $self->APP;
   my $DB = $self->DB;
 
-  if ($APP->isGuest($user)) {
+  if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
   }
 
   my $USER = $user->NODEDATA;
   my $VARS = $user->VARS;
-  my $level = $APP->getLevel($USER);
+  my $level = $user->level;
 
   if ($level < 7) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be at least Level 7 to give easter eggs.' }];

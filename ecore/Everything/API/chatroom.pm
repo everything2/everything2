@@ -218,15 +218,15 @@ sub may_create_room {
   my ($self, $REQUEST) = @_;
   my $APP = $self->APP;
 
-  return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $REQUEST->user->is_guest;
+  my $user = $REQUEST->user;
+  return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $user->is_guest;
 
-  my $USER = $REQUEST->user->NODEDATA;
-  my $level = $APP->getLevel($USER);
+  my $level = $user->level;
   my $required = $self->CONF->create_room_level || 0;
   return [$self->HTTP_OK, {
     success => 1,
-    can_create => ($level >= $required || $APP->isAdmin($USER) || $APP->isChanop($USER)) ? 1 : 0,
-    is_suspended => $APP->isSuspended($USER, 'room') ? 1 : 0,
+    can_create => ($level >= $required || $user->is_admin || $user->is_chanop) ? 1 : 0,
+    is_suspended => $APP->isSuspended($user->NODEDATA, 'room') ? 1 : 0,
     required_level => int($required),
     user_level => int($level),
   }];
