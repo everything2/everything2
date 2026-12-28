@@ -2240,9 +2240,7 @@ sub atomise_node {
     my $url = $host . $this->urlGen({}, 'noQuotes', $N);
     my $author = $db->getNodeById($$N{author_user});
     my $authorurl = $host . $this->urlGenNoParams($author, 'no quotes');
-    my $timestamp = $$N{publishtime} || $$N{createtime};
-    $timestamp =~ /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/;
-    $timestamp = sprintf('%04d-%02d-%02dT%02d:%02d:%02dZ', $1, $2, $3, $4, $5, $6);
+    my $timestamp = $this->iso_date_format($$N{publishtime} || $$N{createtime});
 
     $url = $this->encodeHTML($url);
     return '<title>' . $this->encodeHTML($$N{title}) . '</title>' .
@@ -2320,9 +2318,7 @@ sub user_atom_feed {
   $str .= "    <link rel=\"self\" type=\"application/atom+xml\" href=\"?node=New%20Writeups%20Atom%20Feed&amp;type=ticker&amp;foruser=" . $param . "\" />\n";
   $str .= "    <id>http://everything2.com/?node=New%20Writeups%20Atom%20Feed&amp;foruser=" . $param . "</id>\n";
 
-  my $timestamp = $$row{publishtime};
-  $timestamp =~ /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/;
-  $timestamp = sprintf('%04d-%02d-%02dT%02d:%02d:%02dZ', $1, $2, $3, $4, $5, $6);
+  my $timestamp = $this->iso_date_format($$row{publishtime});
   $str .= "    <updated>$timestamp</updated>\n";
 
   do {

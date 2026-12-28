@@ -26,7 +26,7 @@ sub xml_out
 	`mkdir -p $basedir/_data/`;
 
 	my $handle;
-	open $handle, ">","$basedir/_data/$filename.xml";
+	open $handle, ">","$basedir/_data/$filename.xml" or die "$basedir/_data/$filename.xml: $!";
 	print $handle $this->{xs}->XMLout({"$filename" => $data});
 	close $handle;
 	return;
