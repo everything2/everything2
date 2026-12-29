@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Node::draft :isa(Everything::Node::writeup);
 
 use POSIX;
+use Everything::Search;
 use Everything::SecurityLog qw(:events);
 
 # Who a draft is open to depends on its publication status:
@@ -184,6 +185,7 @@ sub _become_writeup
   my $writeup_type = $DB->getType('writeup')->{node_id};
   my $author_id = int($how->{author_id} || $self->author_user);
   my $notnew = $how->{notnew} ? 1 : 0;
+  my $title = $e2node->title . ' (' . $writeuptype->title . ')';
   my $refused;
 
   my $done = $DB->transactionWrap(sub {
@@ -206,7 +208,7 @@ sub _become_writeup
 
     $DB->sqlUpdate('node', {
       type_nodetype => $writeup_type,
-      title         => $e2node->title . ' (' . $writeuptype->title . ')',
+      title         => $title,
       author_user   => $author_id,
     }, "node_id=$id");
 
@@ -235,6 +237,8 @@ sub _become_writeup
     $DB->getNodeById($e2node_id, 'force');
     return { error => 'publish_failed' };
   }
+
+  Everything::Search->change_title($id, $self->title, $title);
 
   # Every worker has it as a draft
   $DB->getCache->incrementGlobalVersion($self->NODEDATA);

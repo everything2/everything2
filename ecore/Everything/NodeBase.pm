@@ -1182,6 +1182,8 @@ sub updateNode
 		# cached one if no other change landed since it was stamped (else it's dropped and reloaded).
 		$this->{cache}->bumpVersionAndRecache($NODE);
 
+		my $was = UNIVERSAL::isa($ORIGINAL_NODE, 'HASH') ? $ORIGINAL_NODE->{title} : undef;
+		Everything::Search->change_title($$NODE{node_id}, $was, $$NODE{title}) if defined $was && $was ne ($$NODE{title} // '');
 	}
 	$ORIGINAL_NODE = undef;
 
@@ -1441,7 +1443,7 @@ sub nukeNode
 	}
 
 	$this->executeQuery("DELETE FROM nodegroup WHERE node_id=$$NODE{node_id}");
-	Everything::Search->remove_title($$NODE{node_id});
+	Everything::Search->remove_title($$NODE{node_id}, $$NODE{title});
 
 	# Again, now that it's gone: a worker that reloaded it before the rows were deleted has the latest version
 	$this->{cache}->incrementGlobalVersion($NODE);
@@ -1587,6 +1589,7 @@ sub resurrectNode
 	}
 
 	pop @$typetables; # Remove the "node" table we added
+	Everything::Search->add_title($node_id, $tomb->{title});
 
 	# Delete the tombstone now that resurrection is complete
 	# This allows the node to be nuked again with a fresh tombstone if needed

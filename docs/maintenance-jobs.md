@@ -133,6 +133,8 @@ in-VPC script reaching both prod and a temporary restored instance).
   `E2_SECLOG_EVENTS=<ids>` limits it to some events and `E2_SECLOG_AFTER=<seclog_id>` to newer
   entries. It writes only that column, only where it's empty, so it can be stopped and run again.
   It prints counts, never entries. Covered by `t/470_seclog_subjects.t`.
+- **`tools/jobs/repair_title_search.pl`** (#5084) puts the words titles are searched by in line with the titles, for
+  the nodes that were retitled before a new title was indexed. Run once after #5084 is live.
 - **`tools/jobs/repair_e2links.pl`** turns links the editor saved in its own form (`<e2link title="foo">bar</e2link>`)
   into `[foo|bar]`. Dry run unless `E2_APPLY=1`; it prints ids and counts, never texts, and leaves edit times alone.
   Copy the listed rows with the read-only lambda first: it keeps no backup. Covered by `t/493_repair_e2links.t`.

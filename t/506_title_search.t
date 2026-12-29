@@ -72,7 +72,7 @@ subtest 'titles' => sub {
 
     $DB->sqlInsert('searchwords', { word => $word, node_id => 2_000_000_001, soundex_value => 'X' });
     is(scalar @{ Everything::Search->titles($word) }, 2, "words that are left of a node that's gone find nothing");
-    Everything::Search->remove_title(2_000_000_001);
+    Everything::Search->remove_title(2_000_000_001, $word);
 };
 
 subtest 'adding and removing one' => sub {
