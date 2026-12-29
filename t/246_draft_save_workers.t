@@ -7,7 +7,7 @@
 # a second worker already holding the draft in its cache, then checks the second worker's next
 # request sees the save.
 #
-# "Another worker" is a second NodeBase with its own cache.
+# "Another worker" is a second NodeBase with its own cache, or a process of its own where the two overlap.
 #
 use strict;
 use warnings;
@@ -152,6 +152,65 @@ subtest 'text, title and status in one save' => sub {
     is($seen->{title}, "Draft save all renamed $$", 'and the title');
     is($seen->{publication_status}, $DB->getNode('review', 'publication_status')->{node_id}, 'and the status');
     is($DB->sqlSelect('doctext', 'autosave', "node_id=$id"), 'first', 'the previous text went to the version history');
+};
+
+# Published by another worker once this one has read the draft: what happens to it then, and what it is afterwards
+sub published_meanwhile {
+    my ($id, $do) = @_;
+    my $writeup = $DB->getType('writeup')->{node_id};
+    my ($pid, $before);
+    no warnings 'redefine';
+    my $orig = \&Everything::NodeBase::getNodeById;
+    local *Everything::NodeBase::getNodeById = sub {
+        my $node = $orig->(@_);
+        return $node if $pid || $_[0] != $DB || ($_[2] // '') ne 'force' || "$_[1]" ne "$id";
+
+        # Its transaction is under way when this one goes on, and takes a moment
+        pipe(my $started, my $starts) or die "no pipe: $!";
+        $pid = fork // die "no fork: $!";
+        unless ($pid) {
+            $DB->{dbh}{InactiveDestroy} = 1;
+            my $C = $Everything::CONF;
+            my $dbh = DBI->connect('DBI:mysql:database=' . $C->database . ';host=' . $C->everything_dbserv . ';port='
+                . $C->everything_dbport . ';mysql_ssl=1;mysql_get_server_pubkey=1', $C->everyuser, $C->everypass, { RaiseError => 1 });
+            $dbh->begin_work;
+            $dbh->do('UPDATE node SET type_nodetype=?, title=? WHERE node_id=?', {}, $writeup, "Published $$", $id);
+            syswrite $starts, '1';
+            select undef, undef, undef, 0.5;
+            $dbh->do('UPDATE draft SET publication_status=0 WHERE draft_id=?', {}, $id);
+            $dbh->commit;
+            require POSIX;
+            POSIX::_exit(0);
+        }
+        sysread $started, my $go, 1;
+        return $node;
+    };
+    $DB->{cache}->resetCache;
+    my $res = $do->()->[1];
+    waitpid $pid, 0;
+    my ($type, $title, $status) = $DB->{dbh}->selectrow_array(
+        'SELECT type_nodetype, title, publication_status FROM node JOIN draft ON draft_id=node_id WHERE node_id=?', {}, $id);
+    is_deeply([ $type, $title, $status ], [ $writeup, "Published $pid", 0 ], 'it stays published, with the title and status it was given');
+    $DB->sqlUpdate('node', { type_nodetype => $DB->getType('draft')->{node_id} }, "node_id=$id");    # for the cleanup
+    return $res;
+}
+
+subtest 'a save while it is being published' => sub {
+    my $id = new_draft('published');
+    my $res = published_meanwhile($id, sub {
+        $api->update_draft(DraftSaveRequest->new($writer, { doctext => 'late', title => "Late $$", status => 'review' }), $id);
+    });
+    ok($res->{already_published}, 'the editor is told it was published');
+    is($res->{writeup_id}, $id, '... and where');
+    is($DB->sqlSelect('COUNT(*)', 'nodenote', "nodenote_nodeid=$id"), 0, 'nobody is asked to review it');
+};
+
+subtest 'marking it reviewed while it is being published' => sub {
+    my $id = new_draft('reviewed');
+    ok(save($id, status => 'review')->{success}, 'the author asks for review');
+    my $res = published_meanwhile($id, sub { $api->mark_reviewed(DraftSaveRequest->new($root), $id) });
+    is($res->{error}, 'not_in_review', 'the editor is told it is not up for review');
+    is($DB->sqlSelect('COUNT(*)', 'nodenote', "nodenote_nodeid=$id AND notetext LIKE 'Marked reviewed%'"), 0, 'and no note says it was reviewed');
 };
 
 done_testing();

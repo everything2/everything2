@@ -125,6 +125,36 @@ sub has_text
   return $self->APP->visible_text_length($self->DB->sqlSelect('doctext', 'document', 'document_id=' . $self->node_id)) ? 1 : 0;
 }
 
+# Save changes to it, as a hash of its fields, and leave everything else as it is now, whatever this object says.
+# It's locked while that happens: if somebody is publishing it, one waits for the other.
+#
+# With a status (the id of one), only if that is still the one it has.
+#
+# Returns 1 when they're saved, 0 when it isn't a draft with that status any more (published meanwhile, or
+# deleted), and nothing when they couldn't be saved.
+sub change
+{
+  my ($self, $changes, $status_id) = @_;
+  my ($DB, $id) = ($self->DB, $self->node_id);
+  my $saved;
+
+  my $done = $DB->transactionWrap(sub {
+    $saved = 0;
+    $DB->{dbh}->do('SELECT node_id FROM node WHERE node_id=? FOR UPDATE', {}, $id);
+    my $row = $DB->getNodeById($id, 'force') or return;
+    return unless $row->{type}{title} eq 'draft';
+    return if defined $status_id && ($row->{publication_status} || 0) != $status_id;
+
+    # What updateNode writes is where this differs from what's stored
+    $DB->updateNode({ %$row, %$changes }, -1, undef, 'skip maintenance');
+    $saved = 1;
+  }, 3);
+  return $saved if $done;
+
+  $DB->getNodeById($id, 'force');    # this worker's copy may have the changes
+  return;
+}
+
 # Publish it in an e2node, as a writeup of that type. $how can have an author_id to publish it as another
 # account, a feedback_policy_id, and notnew to keep it out of New Writeups.
 #
