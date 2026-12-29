@@ -144,11 +144,11 @@ subtest "a guest's click counts too, and nothing is kept about who made it" => s
 
 subtest 'what can be bookmarked' => sub {
     my $node = $DB->getNodeById($A);
-    ok($APP->can_bookmark($node), 'an e2node can be');
+    ok($APP->node_by_id($A)->allows('bookmark'), 'an e2node can be');
     $DB->setNodeParam($node, 'disable_bookmark', 1);
-    ok(!$APP->can_bookmark($node), '... unless it has it turned off');
+    ok(!$APP->node_by_id($A)->allows('bookmark'), '... unless it has it turned off');
     $DB->setNodeParam($node, 'override_disable_bookmark', 1);
-    ok($APP->can_bookmark($node), '... and on again');
+    ok($APP->node_by_id($A)->allows('bookmark'), '... and on again');
     $DB->deleteNodeParam($node, $_) for qw(disable_bookmark override_disable_bookmark);
 };
 

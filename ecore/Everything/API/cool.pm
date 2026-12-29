@@ -130,7 +130,7 @@ sub toggle_edcool
 
   # Check if the node allows editor cooling
   my $NODE = $node->NODEDATA;
-  unless ($APP->can_edcool($NODE)) {
+  unless ($node->allows('cool')) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'Cannot cool this node',
@@ -278,7 +278,7 @@ sub toggle_bookmark
 
   # Check if node allows bookmarking
   my $NODE = $node->NODEDATA;
-  unless ($APP->can_bookmark($NODE)) {
+  unless ($node->allows('bookmark')) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'Cannot bookmark',

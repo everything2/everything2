@@ -258,12 +258,12 @@ subtest 'which take votes' => sub {
     my ($writer, $e2node) = (member('voted'), e2node());
     my $writeup = published($writer, $e2node);
     ok($writeup->takes_votes, 'a writeup does');
-    $APP->setParameter($writeup->NODEDATA, $root, 'prevent_vote', 1);
+    $DB->setNodeParam($writeup->NODEDATA, 'prevent_vote', 1);
     ok(!$writeup->takes_votes, 'one marked prevent_vote does not');
-    $APP->delParameter($writeup->NODEDATA, $root, 'prevent_vote');
-    $APP->setParameter($e2node->NODEDATA, $root, 'prevent_vote', 1);
+    $DB->deleteNodeParam($writeup->NODEDATA, 'prevent_vote');
+    $DB->setNodeParam($e2node->NODEDATA, 'prevent_vote', 1);
     ok(!$writeup->takes_votes, 'nor one in an e2node that is');
-    $APP->delParameter($e2node->NODEDATA, $root, 'prevent_vote');
+    $DB->deleteNodeParam($e2node->NODEDATA, 'prevent_vote');
     ok($writeup->takes_votes, 'and with neither it does again');
 };
 

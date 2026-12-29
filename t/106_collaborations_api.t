@@ -122,7 +122,7 @@ ok($api, 'Created collaborations API instance');
     # prevent_nuke blocks deletion even for an admin (own node so the param can't
     # interfere with the happy-path delete below)
     my $pcid = $DB->insertNode('Prevent Nuke Collab ' . time(), $collab_type, $root, {});
-    $APP->setParameter($pcid, $root, 'prevent_nuke', 1);
+    $DB->setNodeParam($pcid, 'prevent_nuke', 1);
     my ($pns, $pnresp) = @{ $api->delete($admin_req, $pcid) };
     is($pns, $api->HTTP_OK, 'prevent_nuke delete returns HTTP_OK');
     ok(!$pnresp->{success}, 'prevent_nuke blocks the deletion');

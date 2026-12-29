@@ -370,6 +370,29 @@ subtest 'Invalid JSON handling' => sub {
 };
 
 
+subtest 'An admin sets a parameter, and takes it off' => sub {
+    my $page  = $DB->insertNode("Parameters $$ " . time(), 'document', $DB->getNode('root', 'user'), {}, 1);
+    my $admin = $Everything::APP->node_by_name('root', 'user');
+    my $ask   = sub {
+        my ($do, %data) = @_;
+        return $api->$do(MockRequest->new(user => $admin, postdata => { node_id => $page, %data }))->[1];
+    };
+    my $now = sub { return $DB->sqlSelect('paramvalue', 'nodeparam', "node_id=$page AND paramkey='prevent_nuke'") };
+
+    my $set = $ask->(set_param => param_name => 'prevent_nuke', param_value => '1');
+    is($set->{success}, 1, 'it is set') or diag explain $set;
+    is($now->(), 1, '... in the database');
+
+    my $refused = $ask->(set_param => param_name => 'prevent_nuke', param_value => 'perhaps');
+    is($refused->{error}, "Parameter 'prevent_nuke' can't be 'perhaps'", 'a value it cannot have is refused');
+    is($now->(), 1, '... and nothing changes');
+    like($ask->(set_param => param_name => 'cancloak', param_value => '1')->{error}, qr/not valid for node type 'document'/, 'nor can a document cloak');
+
+    is($ask->(delete_param => param_name => 'prevent_nuke')->{success}, 1, 'it is taken off');
+    ok(!$now->(), '... in the database');
+    $DB->nukeNode($DB->getNodeById($page), -1, 1, 1);
+};
+
 #############################################################################
 # Cleanup
 #############################################################################

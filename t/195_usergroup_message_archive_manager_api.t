@@ -2,8 +2,7 @@
 # Everything::API::usergroup_message_archive_manager -- POST /apply (#4479, Refs #4298).
 #
 # The archive on/off writes used to run in the page's buildReactData off the
-# umam_what_id_/umam_sure_id_ query params. They now live here (admin-only), sharing the
-# status payload + apply logic with the pure-render page via Everything::Roles::UsergroupArchive.
+# umam_what_id_/umam_sure_id_ query params. They now live here (admin-only).
 # The mutating test toggles one real usergroup and restores its original state.
 use strict;
 use warnings;

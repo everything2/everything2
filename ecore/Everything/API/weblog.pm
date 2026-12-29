@@ -328,8 +328,7 @@ sub list_entries {
 
         # Check if user is the usergroup owner (if this is a usergroup weblog)
         if (!$can_remove && $weblog_node->{type}{title} eq 'usergroup') {
-            my $owner_id = $APP->getParameter($weblog_id, 'usergroup_owner');
-            $can_remove = 1 if $owner_id && $user->node_id == $owner_id;
+            $can_remove = 1 if $APP->node_by_id($weblog_id)->is_owned_by($user);
         }
     }
 
@@ -399,8 +398,7 @@ sub remove_entry {
 
     # Check if user is the usergroup owner (if this is a usergroup weblog)
     if ($weblog_node->{type}{title} eq 'usergroup') {
-        my $owner_id = $APP->getParameter($weblog_id, 'usergroup_owner');
-        $is_owner = 1 if $owner_id && $user->node_id == $owner_id;
+        $is_owner = $APP->node_by_id($weblog_id)->is_owned_by($user);
     }
 
     # Check if user originally linked this entry

@@ -36,7 +36,7 @@ SKIP: {
     my $ug   = $DB->getNode('edev', 'usergroup');
     skip 'root/edev not present or not archive-enabled', 8
         unless ($root && $ug && $DB->isApproved($root, $ug)
-            && $APP->getParameter($ug, 'allow_message_archive'));
+            && $DB->getNodeParam($ug, 'allow_message_archive'));
 
     my $rootid = $root->{node_id};
     my $ugID   = $ug->{node_id};

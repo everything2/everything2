@@ -50,7 +50,7 @@ test('vote buttons show only on writeups that take votes', async ({ browser }) =
       `$id{$t->[0]} = $DB->insertNode("${title} ($t->[1])", "writeup", $w, { parent_e2node => $e, ` +
       `wrtype_writeuptype => $type->{node_id}, doctext => "<p>The $t->[0] writeup.</p>" }, 1); ` +
       `$DB->insertIntoNodegroup($DB->getNodeById($e), -1, $id{$t->[0]}) } ` +
-      `$APP->setParameter($id{marked}, $DB->getNode("root", "user"), "prevent_vote", 1); ` +
+      `$DB->setNodeParam($id{marked}, "prevent_vote", 1); ` +
       `print "made=$e:$id{plain}:$id{definition}:$id{marked}"'`,
       'gives the reader 5 votes, and the writer an e2node with an ordinary writeup, a definition and one marked unvotable',
       { result: () => 'done' })

@@ -74,11 +74,11 @@ my $plain     = $make_writeup->($open_node, $thing);
 my $plain2    = $make_writeup->($open_node, $thing);
 my $webster   = $make_writeup->($open_node, $definition);
 my $marked    = $make_writeup->($open_node, $thing);
-$APP->setParameter($marked, $root, 'prevent_vote', 1);
+$DB->setNodeParam($marked, 'prevent_vote', 1);
 
 my $closed_node = $make_e2node->('VoteTest closed');
 my $in_closed   = $make_writeup->($closed_node, $thing);
-$APP->setParameter($closed_node, $root, 'prevent_vote', 1);
+$DB->setNodeParam($closed_node, 'prevent_vote', 1);
 
 ok($plain && $plain2 && $webster && $marked && $in_closed, 'test writeups created');
 

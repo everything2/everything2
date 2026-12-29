@@ -384,7 +384,7 @@ sub _build_epicenter {
 # masterControl: the Master Control nodelet -- editor/admin tooling. Built only for editors
 # (and the admin sub-section only for admins). Per-user. The caller gates on isEditor||isAdmin
 # and separately sets $e2->{currentUserId} (a distinct key, kept in the orchestrator). Takes
-# $app for getParameter/db, plus $NODE/$VARS/$query and the user object.
+# $app for db, plus $NODE/$VARS/$query and the user object.
 sub _build_masterControl {
     my ( $class, $app, $NODE, $VARS, $query, $user ) = @_;
 
@@ -431,7 +431,7 @@ sub _build_masterControl {
             my $canDelete = $app->{db}->canDeleteNode( $user->NODEDATA, $NODE )
                 && $nodeType ne 'draft' && $nodeType ne 'user';
             my $hasHelp = $app->{db}->sqlSelectHashref( "*", "nodehelp", "nodehelp_id=$$NODE{node_id}" ) ? \1 : \0;
-            my $preventNuke = $app->getParameter( $NODE->{node_id}, "prevent_nuke" ) ? \1 : \0;
+            my $preventNuke = $app->get_blessed_node($NODE)->parameter('prevent_nuke') ? \1 : \0;
 
             $mc->{nodeToolsetData} = {
                 nodeId         => $NODE->{node_id},

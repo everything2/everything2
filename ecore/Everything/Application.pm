@@ -57,232 +57,6 @@ use Time::Local;
 use HTML::Scrubber;
 use HTML::Defang;
 
-use vars qw($PARAMS $PARAMSBYTYPE);
-BEGIN {
-	$PARAMS =
-	{
-		# Tested in 000_test_cloaking.t
-		'cancloak' =>
-		{
-			'on' => ['user'],
-			'description' => 'Grants the user a courtesy chatterbox cloaking utility',
-			'assignable' => ['admin'],
-			'validate' => 'set_only',
-		},
-
-		# Tested in 000_test_cloaking.t
-		'level_override' =>
-		{
-			'on' => ['user'],
-			'description' => 'Hard sets a level on a user',
-			'assignable' => ['admin'],
-			'validate' => 'integer',
-		},
-		# TODO: Add test
-		'hide_chatterbox_staff_symbol' =>
-		{
-			'on' => ['user'],
-			'description' => q{Hides the '@' or '$' symbol in the Other Users nodelet},
-			'assignable' => ['admin'],
-			'validate' => 'set_only',
-		},
-
-		'prevent_nuke' =>
-		{
-			'description' => 'Prevent the node from being nuked, via the Nuke node key',
-			'assignable' => ['admin'],
-			'validate' => 'set_only',
-		},
-
-		#TODO: Add test
-		'allow_message_archive' =>
-		{
-			'on' => ['usergroup'],
-			'description' => 'On usergroups, allow the messages to be archived',
-			'assignable' => ['admin'],
-			'validate' => 'set_only',
-		},
-
-		#TODO: Add test
-		'usergroup_owner' =>
-		{
-			'on' => ['usergroup'],
-			'description' => 'On usergroups, set the owner',
-			'assignable' => ['admin'],
-			'validate' => 'integer',
-		},
-
-		'prevent_vote' =>
-		{
-			'on' => ['e2node', 'writeup'],
-			'description' => 'On e2nodes, writeups contained therein are no longer votable. On writeups, that writeup is unvotable',
-			'assignable' => ['admin'],
-			'validate' => 'set_only',
-		},
-
-		'allow_book_parameters' =>
-		{
-			'on' => ['writeup'],
-			'description' => 'Mark this writeup as being about a book, allowing other parameters',
-			'assignable' => ['admin'],
-			'validate' => 'set_only',
-		},
-
-		# TODO: Write a validator for book isbns
-		'book_isbn' =>
-		{
-			'on' => ['writeup'],
-			'description' => 'Mark this writeup as referring to a particular book isbn-10 or isbn-13',
-			'assignable' => ['admin'],
-			'validate' => 'isbn',
-		},
-
-		'book_edition' =>
-		{
-			'on' => ['writeup'],
-			'description' => 'Mark this as being about a book of a particular edition',
-			'assignable' => ['admin'],
-		},
-
-		'book_numpages' =>
-		{
-			'on' => ['writeup'],
-			'description' => 'Mark this as being about a book with a particular number of pages',
-			'assignable' => ['admin'],
-			'validate' => 'integer',
-		},
-
-		'book_author' =>
-		{
-			'on' => ['writeup'],
-			'description' => 'Mark this as being about a book with this author',
-			'assignable' => ['admin'],
-		},
-		'supported_sheet' =>
-		{
-			'on' => ['stylesheet'],
-			'description' => 'Supported for general use',
-			'assignable' => ['admin'],
-			'validate' => 'integer',
-		},
-		'depended_upon_sheet' =>
-		{
-			'on' => ['stylesheet'],
-			'description' => 'Sheet is protected as it is required by a supported sheet',
-			'assignable' => ['admin'],
-			'validate' => 'integer',
-		},
-		"last_update" =>
-		{
-			"on" => ["datastash"],
-			"description" => "When the stash was last updated",
-			"assignable" => ["admin"],
-			"validate" => "integer"
-		},
-		"disable_bookmark" =>
-		{
-			"description" => "Prevent bookmarking on this node or type",
-			"assignable" => ["admin"],
-			"validate" => "integer",
-		},
-		"override_disable_bookmark" =>
-		{
-			"description" => "Allow bookmarking on this node, even if it is disabled on the type",
-			"assignable" => ["admin"],
-			"validate" => "integer",
-		},
-		"disable_cool" => 
-		{
-			"description" => "Prevent cool on this node or type",
-			"assignable" => ["admin"],
-			"validate" => "integer"
-		},
-		"override_disable_cool" =>
-		{
-			"description" => "Allow cool on this node, even if it is disabled on the type",
-			"assignable" => ["admin"],
-			"validate" => "integer",
-		},
-		"disable_weblog" => 
-		{
-			"description" => "Prevent weblogging on this node or type",
-			"assignable" => ["admin"],
-			"validate" => "integer",
-		},
-		"override_disable_weblog" =>
-		{
-			"description" => "Allow weblog on this node, even if it is disabled on the type",
-			"assignable" => ["admin"],
-			"validate" => "integer",
-		},
-		"disable_category" =>
-		{
-			"description" => "Prevent adding this node or nodetype to a category",
-			"assignable" => ["admin"],
-			"validate" => "integer",
-		},
-		"override_disable_category" =>
-		{
-			"description" => "Allow category on this node, even if it is disabled on the type",
-			"assignable" => ["admin"],
-			"validate" => "integer",
-		},
-	};
-
-	foreach my $param(keys %$PARAMS)
-	{
-		if(exists($PARAMS->{$param}->{on}))
-		{
-			foreach my $type (@{$PARAMS->{$param}->{on}})
-			{
-				$PARAMSBYTYPE->{$type}->{$param} = $PARAMS->{$param};
-			}
-		}else{
-			$PARAMSBYTYPE->{_ALLTYPES}->{$param} = $PARAMS->{$param};
-		}
-	}
-}
-
-use vars qw($PARAMVALIDATE);
-
-$PARAMVALIDATE = 
-{
-	"set_only" => sub 
-	{
-		my ($this, $node, $user, $val) = @_;
-		return if not defined $val;
-		return($val == 1);	
-	},
-	"integer" => sub
-	{
-		my ($this, $node, $user, $val) = @_;
-		return($val eq int($val));
-	},
-	"isbn" => sub
-	{
-		my ($this, $node, $user, $val) = @_;
-		return ($val =~ /^\d{10}$/ or $val =~ /^\d{3}\-\d{10}$/);
-	},
-        "admin" => sub
-        {
-		my ($this, $node, $user, $val) = @_;
-		return 1 if defined($user) and $user eq '-1';
-                return 1 if defined($user) and $this->_user($user)->is_editor;
-        	return 0;
-	},
-	"self" => sub
-	{
-		my ($this, $node, $user, $val) = @_;
-		return $node->{node_id} == $user->{node_id};
-	},
-        "system" => sub
-        {
-                my ($this, $node, $user, $val) = @_;
-		return 1 if defined($user) and $user eq '-1';
-        	return 0;
-	},
-};
-
 sub new
 {
 	my ($class, $db, $conf) = @_;
@@ -299,131 +73,6 @@ sub _user
 	my $object = ref $user eq 'HASH' && $user->{type} ? $this->get_blessed_node($user)
 		: $this->node_by_id((ref $user eq 'HASH' ? $user->{node_id} : $user) // 0);
 	return $object && $object->isa('Everything::Node::user') ? $object : $this->node_by_id($this->{conf}->guest_user);
-}
-
-sub setParameter
-{
-  my ($this, $node, $user, $param, $paramvalue) = @_;
-  
-  return unless defined($node);
-  return unless defined($user);
-  return unless defined($param);
-
-  if(ref $node eq "")
-  {
-    $node = $this->{db}->getNodeById($node);
-  }
-
-  return unless $node;
-  my $paramdata = $this->getParameterForType($node->{type}, $param);  
-  
-  return if !$this->canSetParameter($node,$user,$param);
-
-  if(exists($paramdata->{validate}))
-  {
-    return if not exists($Everything::Application::PARAMVALIDATE->{$paramdata->{validate}});
-    return if not $Everything::Application::PARAMVALIDATE->{$paramdata->{validate}}->($this, $node, $user, $paramvalue);
-  }
-  
-  $this->{db}->setNodeParam($node, $param, $paramvalue);
-
-  # seclog: PARAMETER_CHANGE event, with the affected node as the subject (#4272 -- no
-  # longer needs the 'parameter' opcode node to exist).
-  $this->securityLog(SECLOG_PARAMETER_CHANGE, $user, "Set parameter '$param' as '$paramvalue' on '$$node{title}'", $node);
-  return 1;
-}
-
-sub delParameter
-{
-  my ($this, $node, $user, $param) = @_;
-  
-  return unless defined($node);
-  return unless defined($user);
-  return unless defined($param);
-
-  if(ref $node eq "")
-  {
-    $node = $this->{db}->getNodeById($node);
-  }
-
-  return unless $node;
-  return if !$this->canSetParameter($node,$user,$param);
-  $this->{db}->deleteNodeParam($node, $param);
-
-  # seclog: PARAMETER_CHANGE event, with the affected node as the subject (#4272 -- no
-  # longer needs the 'parameter' opcode node to exist).
-  $this->securityLog(SECLOG_PARAMETER_CHANGE, $user, "Deleted parameter '$param' from '$$node{title}'", $node);
-  return 1; 
-}
-
-sub getParameter
-{
-  my ($this, $node, $param) = @_;
-  return unless defined($node);
-  return unless defined($param);
-
-  # Avoid getNode for speed. This is important
-  return $this->{db}->getNodeParam($node, $param);
-}
-
-sub canSetParameter
-{
-  my ($this, $node, $user, $param) = @_;
-
-  $this->{db}->getRef($node);
-  return unless $node;
-  my $paramdata = $this->getParameterForType($node->{type}, $param);  
-  if(not defined($paramdata))
-  {
-    return;
-  }
-  my $can_assign = 0;
-  foreach my $assignable (@{$paramdata->{assignable}})
-  {
-    if(not exists($Everything::Application::PARAMVALIDATE->{$assignable}))
-    {
-      return;
-    }
-
-    $can_assign = $Everything::Application::PARAMVALIDATE->{$assignable}->($this, $node, $user, undef);
-    last if $can_assign;
-  }
-  return $can_assign;
-
-}
-
-sub getParametersForType
-{
-  my ($this, $type) = @_;
-  if(ref $type eq "")
-  {
-    if($type =~ /^\d+$/)
-    {
-      $this->{db}->getRef($type);
-    }else{
-      $type = $this->{db}->getType($type);
-    }
-  }
-  return unless $type;
-
-  my $paramsbytype = $Everything::Application::PARAMSBYTYPE->{$type->{title}};
-  @{$paramsbytype}{keys %{$Everything::Application::PARAMSBYTYPE->{_ALLTYPES}}} = values %{$Everything::Application::PARAMSBYTYPE->{_ALLTYPES}};
-  return $paramsbytype;
-}
-
-sub getParameterForType
-{
-  my ($this, $type, $param) = @_;
-  return unless defined($param);
-  my $all_params_for_type = $this->getParametersForType($type);
-  return $all_params_for_type->{$param};
-}
-
-sub getNodesWithParameter
-{
-  my ($this, $param, $value) = @_;
-  return unless exists($PARAMS->{$param});
-  return $this->{db}->getNodesWithParam($param, $value);
 }
 
 sub securityLog
@@ -2076,29 +1725,6 @@ sub plugin_table
   return $plugins;
 }
 
-sub can_action
-{
-  my ($this, $node, $action) = @_;
-
-  my $disallowed = $this->{db}->getNodeParam($node, "disable_$action") || $this->{db}->getNodeParam($node->{type}, "disable_$action");
-  return 1 unless $disallowed;
-  return $this->{db}->getNodeParam($node, "override_disable_$action") ? 1 : 0;
-}
-
-sub can_bookmark
-{
-  my ($this, $node) = @_;
-
-  return $this->can_action($node, "bookmark");
-}
-
-sub can_edcool
-{
-  my ($this, $node) = @_;
-  return $this->can_action($node, "cool");
-}
-
-# Originally in [Sign Up]
 sub is_username_taken
 {
   my ($this, $username) = @_;
@@ -2723,8 +2349,8 @@ sub buildOtherUsersData
     }
 
     # Staff indicators (only if user is not hiding their own symbols)
-    my $hideSymbols = $this->getParameter($user, 'hide_chatterbox_staff_symbol');
     my $person = $this->_user($user);
+    my $hideSymbols = $person->parameter('hide_chatterbox_staff_symbol');
     if($person->is_admin && !$hideSymbols) {
       push @flags, { type => 'god' };
     }
@@ -2932,7 +2558,7 @@ sub _build_guest_content {
     type         => $NODE->{type}->{title},
     node_id      => $NODE->{node_id},
     createtime   => $this->convertDateToEpoch($NODE->{createtime}),
-    can_bookmark => $this->can_bookmark($NODE) ? \1 : \0,
+    can_bookmark => $this->get_blessed_node($NODE)->allows('bookmark') ? \1 : \0,
   };
   $e2->{pageheader} = $this->buildPageheaderData($NODE, $USER);
   return;
@@ -3086,7 +2712,7 @@ sub buildNodeInfoStructure
   # Server-authoritative: lets the React PageActions hide the bookmark button on
   # nodes that set disable_bookmark (front page / superdocs / writeups), rather than
   # showing it and failing on click. JSON boolean so {flag && ...} is safe.
-  $e2->{node}->{can_bookmark} = $this->can_bookmark($NODE) ? \1 : \0;
+  $e2->{node}->{can_bookmark} = $this->get_blessed_node($NODE)->allows('bookmark') ? \1 : \0;
 
   $e2->{lastCommit} = $this->{conf}->last_commit;
   $e2->{architecture} = $this->{conf}->architecture;

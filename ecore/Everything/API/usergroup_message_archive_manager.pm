@@ -1,14 +1,10 @@
 use Object::Pad;
 
-class Everything::API::usergroup_message_archive_manager :isa(Everything::API) :does(Everything::Roles::UsergroupArchive);
+class Everything::API::usergroup_message_archive_manager :isa(Everything::API);
 
 use namespace::autoclean;
 
-# Admin usergroup-archive management mutation (#4479, Refs #4298). Replaces the render-time
-# umam_what_id_/umam_sure_id_ query-param writes in
-# Everything::Page::usergroup_message_archive_manager's buildReactData. Admin-only; the shared
-# status payload + apply logic live in Everything::Roles::UsergroupArchive so the page stays
-# pure-render.
+# Which usergroups keep the messages sent to them, and turning that on and off. Admins only.
 #
 #   GET  /api/usergroup_message_archive_manager
 #   POST /api/usergroup_message_archive_manager/apply
@@ -24,7 +20,7 @@ sub status {
     return [$self->HTTP_OK, {success => 0, error => 'This tool is restricted to administrators.'}]
         unless $REQUEST->user->is_admin;
 
-    return [$self->HTTP_OK, {success => 1, %{ $self->usergroup_archive_payload }}];
+    return [$self->HTTP_OK, {success => 1, %{ $self->_status }}];
 }
 
 sub apply {
@@ -39,13 +35,54 @@ sub apply {
     $data = {} unless ref $data eq 'HASH';
     my $changes = ref $data->{changes} eq 'ARRAY' ? $data->{changes} : [];
 
-    my $applied = $self->apply_archive_changes($user->NODEDATA, $changes);
+    my $applied = $self->_apply($user, $changes);
 
     return [$self->HTTP_OK, {
         success => 1,
         changes => $applied,
-        %{ $self->usergroup_archive_payload },
+        %{ $self->_status },
     }];
+}
+
+# Every usergroup and whether it keeps its messages, by title, with how many do and don't
+sub _status {
+    my ($self) = @_;
+    my ($DB, $APP) = ($self->DB, $self->APP);
+
+    my @usergroups;
+    my $csr = $DB->sqlSelectMany('node_id', 'node', 'type_nodetype=' . $DB->getType('usergroup')->{node_id});
+    while (my ($id) = $csr->fetchrow_array) {
+        my $group = $APP->node_by_id($id) or next;
+        push @usergroups, { group_id => int($id), group_title => $group->title, is_archiving => $group->keeps_messages };
+    }
+    $csr->finish;
+
+    my $num_archiving = grep { $_->{is_archiving} } @usergroups;
+    my $archive_doc   = $DB->getNode('usergroup message archive', 'superdoc');
+    return {
+        archive_node_id   => $archive_doc ? int($archive_doc->{node_id}) : undef,
+        usergroups        => [ sort { lc($a->{group_title}) cmp lc($b->{group_title}) } @usergroups ],
+        num_archiving     => $num_archiving,
+        num_not_archiving => @usergroups - $num_archiving,
+    };
+}
+
+# Make these changes for $user, passing over what isn't one. Returns those made.
+sub _apply {
+    my ($self, $user, $changes) = @_;
+
+    my @applied;
+    foreach my $change (@$changes) {
+        next unless ref $change eq 'HASH';
+        my ($id, $action) = map { $_ // '' } @$change{qw(group_id action)};
+        next unless $id =~ /\A\d+\z/ && $action =~ /\A[12]\z/;
+
+        my $group = $self->APP->node_by_id($id) or next;
+        my $done = $action eq '1' ? $group->remove_parameter('allow_message_archive', $user)
+            : $group->set_parameter('allow_message_archive', 1, $user);
+        push @applied, { group_id => int($id), group_title => $group->title, action => $action eq '1' ? 'disabled' : 'enabled' } if $done;
+    }
+    return \@applied;
 }
 
 1;

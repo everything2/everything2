@@ -23,7 +23,7 @@ sub is_theme
 sub supported
 {
   my ($self) = @_;
-  return $self->APP->getParameter($self->NODEDATA, "supported_sheet");
+  return $self->parameter('supported_sheet');
 }
 
 1;

@@ -99,7 +99,7 @@ This section documents the automated test coverage for each API endpoint. Covera
 | Autosave | 5 | 5 | ✅ 100% | [t/074_autosave_api.t](../t/074_autosave_api.t) (45 tests, MockRequest) - create, get, delete, restore, history |
 | Hide Writeups | 2 | 2 | ✅ 100% | [t/028_hidewriteups_api.t](../t/028_hidewriteups_api.t) (32 tests) |
 | Node Notes | 3 | 3 | ✅ 100% | [t/021_nodenotes_api.t](../t/021_nodenotes_api.t) (66 tests) |
-| Node Parameter | 3 | 3 | ✅ 100% | [t/081_node_parameter_api.t](../t/081_node_parameter_api.t) (21 tests, MockRequest) - get, set, delete with admin checks |
+| Node Parameter | 3 | 3 | ✅ 100% | [t/081_node_parameter_api.t](../t/081_node_parameter_api.t) (22 tests, MockRequest) - get, set, delete with admin checks |
 | Writeup Reparent | 1 | 1 | ✅ 100% | [t/053_writeup_reparent_api.t](../t/053_writeup_reparent_api.t) |
 | Weblog | 3 | 3 | ✅ 100% | [t/096_weblog_api.t](../t/096_weblog_api.t), [t/258_weblog_entries.t](../t/258_weblog_entries.t) - available groups, entries, posting/removal |
 | **Messaging & Social** |
@@ -175,7 +175,7 @@ This section documents the automated test coverage for each API endpoint. Covera
 | t/269_list_nodes_types.t | list_nodes | 21 | Types offered per role; per-node read rules (real route) |
 | t/079_easter_eggs_api.t | easter_eggs | ~12 | Admin easter egg bestowing |
 | t/080_userinteractions_api.t | userinteractions | 24 | Unified user blocking (hide_writeups, block_messages) |
-| t/081_node_parameter_api.t | node_parameter | 21 | Node parameter CRUD with admin checks |
+| t/081_node_parameter_api.t | node_parameter | 22 | Node parameter CRUD with admin checks |
 | t/082_nodelets_api.t | nodelets | 19 | Nodelet order get/update |
 | t/083_page_of_cool_api.t | page_of_cool | 14 | Cool nodes list, editor endorsements |
 | t/084_poll_creator_api.t | poll_creator | 17 | Poll creation with validation |

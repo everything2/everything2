@@ -12,6 +12,26 @@ sub is_staff
   return $STAFF{lc $self->title} ? 1 : 0;
 }
 
+# The node_id of the user who runs it, or 0
+sub owner_id
+{
+  my ($self) = @_;
+  return int($self->parameter('usergroup_owner') || 0);
+}
+
+sub is_owned_by
+{
+  my ($self, $user) = @_;
+  return $self->owner_id && $self->owner_id == $user->node_id ? 1 : 0;
+}
+
+# Whether the messages sent to it are kept, for its members to read back
+sub keeps_messages
+{
+  my ($self) = @_;
+  return $self->parameter('allow_message_archive') ? 1 : 0;
+}
+
 # Every user in it, with those in the groups that are in it
 sub member_ids
 {
@@ -94,7 +114,7 @@ sub send_to_members
 
   # The group's own copy, for its archive
   $DB->sqlInsert('message', { %$row, for_user => $id, for_usergroup => $id })
-    if $self->APP->getParameter($id, 'allow_message_archive');
+    if $self->keeps_messages;
   $DB->sqlInsert('message_outbox', $row) if @sent_to;
 
   return { success => 1, sent_to => \@sent_to, blocked_by => \@blocked_by };
@@ -161,7 +181,7 @@ sub deliver_message
   }
 
   # Check if usergroup itself should get archive copy
-  if ($self->APP->getParameter($self->node_id, 'allow_message_archive')) {
+  if ($self->keeps_messages) {
     my $author_id = ref($messagedata->{from}) ? $messagedata->{from}->node_id : $messagedata->{from}{node_id};
     $self->DB->sqlInsert('message', {
       msgtext => $messagedata->{message},

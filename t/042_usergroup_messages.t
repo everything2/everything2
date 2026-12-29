@@ -128,7 +128,7 @@ subtest 'Usergroup archive copy' => sub {
   $DB->sqlDelete('message', "author_user=$sender->{user_id} AND for_usergroup=$ug_node->{node_id}");
 
   # Enable archive for usergroup
-  $APP->setParameter($ug_node, $sender, 'allow_message_archive', 1);
+  $DB->setNodeParam($ug_node, 'allow_message_archive', 1);
 
   my $result = $APP->get_blessed_node($sender)->send_message($ug_title, 'Archived message');
 

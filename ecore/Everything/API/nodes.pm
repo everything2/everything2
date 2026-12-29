@@ -257,7 +257,7 @@ sub _delete_refused
 {
   my ($self, $node, $user) = @_;
   return 'not_found' unless $self->node_type eq 'node' or $node->typeclass eq $self->node_type;
-  return 'This node cannot be deleted' if $self->APP->getParameter($node->node_id, 'prevent_nuke');
+  return 'This node cannot be deleted' if $node->parameter('prevent_nuke');
   return 'You cannot delete your own account' if $node->node_id == $user->node_id;
   return 'This node cannot be deleted' if $node->node_id == $self->CONF->guest_user;
   return unless $node->type->title eq 'e2node';

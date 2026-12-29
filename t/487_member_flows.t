@@ -34,7 +34,7 @@ sub fresh { return $DB->getNodeById(ref $_[0] ? $_[0]{node_id} : $_[0], 'force')
 subtest 'a usergroup' => sub {
     push @made, my $id = $DB->insertNode("mf group $$", 'usergroup', $admin, {});
     $DB->insertIntoNodegroup(fresh($id), -1, [ map { fresh($who{$_}) } qw(owner alice bob) ]);
-    $APP->setParameter(fresh($id), -1, 'usergroup_owner', $who{owner}{node_id});
+    $DB->setNodeParam(fresh($id), 'usergroup_owner', $who{owner}{node_id});
     my $members = sub { join ' ', map { my $n = $_; grep { $who{$_}{node_id} == $n } keys %who } @{ fresh($id)->{group} } };
     my $reorder = sub { $route->post($admin, "/api/usergroups/$id/action/reorder", [ map { 0 + $who{$_}{node_id} } @_ ]) };
     is($members->(), 'owner alice bob', 'three members');
