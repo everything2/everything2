@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::costumes :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Dates;
 use Everything::Guard;
 
 sub routes {
@@ -25,7 +26,7 @@ sub shop {
     my $costume = $user->VARS->{costume} // '';
     return [$self->HTTP_OK, {
         success        => 1,
-        isHalloween    => $self->APP->inHalloweenPeriod() ? \1 : \0,
+        isHalloween    => Everything::Dates->is_halloween ? \1 : \0,
         costumeCost    => $cost,
         currentCostume => $costume,
         hasCostume     => $costume ? \1 : \0,
@@ -46,7 +47,7 @@ sub buy_costume {
     my $USER_DATA = $user->NODEDATA;
 
     # Check if Halloween period (uses centralized method from Application.pm)
-    my $is_halloween = $APP->inHalloweenPeriod();
+    my $is_halloween = Everything::Dates->is_halloween;
     return [$self->HTTP_OK, {success => 0, error => "The shop is closed. Check back on All Hallows' Eve."}]
         unless $is_halloween;
 

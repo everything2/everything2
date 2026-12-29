@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Node::writeup :isa(Everything::Node::document);
 
 use Everything::DataStash::newwriteups;
+use Everything::Dates;
 use Everything::Node::notification ();
 use Everything::Search;
 use Everything::SecurityLog qw(:events);
@@ -39,7 +40,7 @@ sub single_writeup_display
   # Add publishtime for writeups (preferred over createtime for display)
   if($self->publishtime)
   {
-    $values->{publishtime} = $self->APP->iso_date_format($self->publishtime);
+    $values->{publishtime} = Everything::Dates->iso($self->publishtime);
   }
 
   # Add author lasttime data for logged-in users
@@ -52,7 +53,7 @@ sub single_writeup_display
     # Add lasttime (as ISO date)
     if($author->lasttime && $author->shows_lasttime_to($user))
     {
-      $values->{author}{lasttime} = $self->APP->iso_date_format($author->lasttime);
+      $values->{author}{lasttime} = Everything::Dates->iso($author->lasttime);
     }
 
     # Add hidelastseen flag so React can respect author's privacy setting

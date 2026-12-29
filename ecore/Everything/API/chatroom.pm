@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::chatroom :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Dates;
 use Everything::Guard;
 use Everything::Node::room;
 use Everything::OtherUsers;
@@ -125,8 +126,8 @@ sub _locked_here {
   my ($self, $USER) = @_;
 
   my $suspension = $self->APP->_user($USER)->is_suspended('changeroom') or return;
-  return 'You are locked here indefinitely' unless $suspension->{ends} && $self->APP->convertDateToEpoch($suspension->{ends});
-  my $seconds = $self->APP->convertDateToEpoch($suspension->{ends}) - time();
+  return 'You are locked here indefinitely' unless $suspension->{ends} && Everything::Dates->epoch($suspension->{ends});
+  my $seconds = Everything::Dates->epoch($suspension->{ends}) - time();
   return "You are locked here for $seconds seconds";
 }
 

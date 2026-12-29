@@ -859,7 +859,7 @@ foreach my $datatype (keys %$datanodes)
       } else {
         print STDERR "Writeup already exists: '$thiswriteup->[0] ($writeuptype->{title})' (updating)\n";
       }
-      $writeup->{createtime} = $APP->convertEpochToDate(time());
+      $writeup->{createtime} = Everything::Dates->stored(time());
       $writeup->{doctext} = $thiswriteup->[2];
       $writeup->{document_id} = $writeup->{node_id};
 
@@ -907,7 +907,7 @@ foreach my $d("user","editor")
   {
     die "Could not get draft for neglect detection!";
   }
-  $neglect->{createtime} = $APP->convertEpochToDate(time()-20*24*60*60);
+  $neglect->{createtime} = Everything::Dates->stored(time()-20*24*60*60);
   $neglect->{publishtime} = $neglect->{createtime};
   $DB->updateNode($neglect, -1);
 
@@ -916,14 +916,14 @@ foreach my $d("user","editor")
   my $existing_note1 = $DB->sqlSelect('COUNT(*)', 'nodenote',
     "nodenote_nodeid=$neglect->{node_id} AND notetext='author requested review'");
   if (!$existing_note1) {
-    $DB->sqlInsert("nodenote", {"nodenote_nodeid" => $neglect->{node_id}, "timestamp" => $APP->convertEpochToDate(time()-15*24*60*60),"notetext" => "author requested review"});
+    $DB->sqlInsert("nodenote", {"nodenote_nodeid" => $neglect->{node_id}, "timestamp" => Everything::Dates->stored(time()-15*24*60*60),"notetext" => "author requested review"});
   }
   if($d eq "user")
   {
     my $existing_note2 = $DB->sqlSelect('COUNT(*)', 'nodenote',
       "nodenote_nodeid=$neglect->{node_id} AND notetext='looks good'");
     if (!$existing_note2) {
-      $DB->sqlInsert("nodenote",{"nodenote_nodeid" => $neglect->{node_id}, "timestamp" => $APP->convertEpochToDate(time()-10*24*60*60),"notetext" => "looks good","noter_user" => $DB->getNode("root","user")->{node_id}});
+      $DB->sqlInsert("nodenote",{"nodenote_nodeid" => $neglect->{node_id}, "timestamp" => Everything::Dates->stored(time()-10*24*60*60),"notetext" => "looks good","noter_user" => $DB->getNode("root","user")->{node_id}});
     }
   }
 
@@ -931,18 +931,18 @@ foreach my $d("user","editor")
 
 # Trigger the neglecteddrafts boot back to findable
 my $oldneglect = $DB->getNode("Really, really old draft, user neglected (thing)","draft");
-$oldneglect->{createtime} = $APP->convertEpochToDate(time()-40*24*60*60);
+$oldneglect->{createtime} = Everything::Dates->stored(time()-40*24*60*60);
 $oldneglect->{publishtime} = $oldneglect->{createtime};
 $DB->updateNode($oldneglect, -1);
 my $existing_note3 = $DB->sqlSelect('COUNT(*)', 'nodenote',
   "nodenote_nodeid=$oldneglect->{node_id} AND notetext='author requested review'");
 if (!$existing_note3) {
-  $DB->sqlInsert("nodenote", {"nodenote_nodeid" => $oldneglect->{node_id}, "timestamp" => $APP->convertEpochToDate(time()-30*24*60*60),"notetext" => "author requested review"});
+  $DB->sqlInsert("nodenote", {"nodenote_nodeid" => $oldneglect->{node_id}, "timestamp" => Everything::Dates->stored(time()-30*24*60*60),"notetext" => "author requested review"});
 }
 my $existing_note4 = $DB->sqlSelect('COUNT(*)', 'nodenote',
   "nodenote_nodeid=$oldneglect->{node_id} AND notetext='looks good'");
 if (!$existing_note4) {
-  $DB->sqlInsert("nodenote", {"nodenote_nodeid" => $oldneglect->{node_id}, "timestamp" => $APP->convertEpochToDate(time()-29*24*60*60),"notetext" => "looks good","noter_user" => $DB->getNode("root","user")->{node_id}});
+  $DB->sqlInsert("nodenote", {"nodenote_nodeid" => $oldneglect->{node_id}, "timestamp" => Everything::Dates->stored(time()-29*24*60*60),"notetext" => "looks good","noter_user" => $DB->getNode("root","user")->{node_id}});
 }
 
 
@@ -1500,7 +1500,7 @@ foreach my $user_num (sort {$a <=> $b} keys %$poll_votes) {
       pollvote_id => $poll_node->{node_id},
       voter_user => $voter->{node_id},
       choice => $choice,
-      votetime => $APP->convertEpochToDate(time())
+      votetime => Everything::Dates->stored(time())
     });
   }
 
@@ -1594,7 +1594,7 @@ foreach my $user_num (sort {$a <=> $b} keys %$poll_votes2) {
       pollvote_id => $poll_node2->{node_id},
       voter_user => $voter->{node_id},
       choice => $choice,
-      votetime => $APP->convertEpochToDate(time())
+      votetime => Everything::Dates->stored(time())
     });
   }
 
@@ -2440,7 +2440,7 @@ if ($legacy_user) {
     title => "Legacy User's Deleted Writeup (thing)",
     author_user => $legacy_user_id,
     killa_user => 113,  # root
-    createtime => $APP->convertEpochToDate(time() - 86400 * 30),
+    createtime => Everything::Dates->stored(time() - 86400 * 30),
     hits => 50,
     reputation => 15,
     data => "This is a test writeup that was 'deleted' to test XP recalculation from Node Heaven."

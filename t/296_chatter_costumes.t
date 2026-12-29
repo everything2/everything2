@@ -80,7 +80,7 @@ sub ticker {
 
 subtest 'outside the Halloween period' => sub {
     no warnings 'redefine';
-    local *Everything::Application::inHalloweenPeriod = sub { 0 };
+    local *Everything::Dates::is_halloween = sub { 0 };
 
     my $authors = chatter_authors();
     ok($authors->{ $wearer->{node_id} }, 'the chatterbox has their message');

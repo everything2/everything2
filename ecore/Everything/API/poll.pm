@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::poll :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Dates;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -73,7 +74,7 @@ sub submit_vote
   # row counts.
   my $added = $DB->{dbh}->do(
     'INSERT IGNORE INTO pollvote (pollvote_id, voter_user, choice, votetime) VALUES (?, ?, ?, ?)',
-    undef, int($poll->{node_id}), int($user->node_id), int($choice), $APP->convertEpochToDate(time()));
+    undef, int($poll->{node_id}), int($user->node_id), int($choice), Everything::Dates->stored(time()));
   unless ($added && $added > 0) {
     return [$self->HTTP_OK, {
       success => 0,

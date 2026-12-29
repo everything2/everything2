@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use POSIX ();
 
+use Everything::Dates;
 use Everything::Globals;
 
 =head1 NAME
@@ -64,7 +65,7 @@ sub xml
   my ($class, %feed) = @_;
   my $APP = $class->APP;
   my ($title, $id, $page, $self, $note) = map { $APP->encodeHTML($_ // '') } @feed{qw(title id page self note)};
-  my $updated = $feed{updated} ? $APP->iso_date_format($feed{updated}) : POSIX::strftime('%Y-%m-%dT%H:%M:%SZ', gmtime);
+  my $updated = $feed{updated} ? Everything::Dates->iso($feed{updated}) : POSIX::strftime('%Y-%m-%dT%H:%M:%SZ', gmtime);
 
   return join '', qq{<?xml version="1.0" encoding="UTF-8"?>\n},
     qq{<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://everything2.com/">\n},
@@ -120,7 +121,7 @@ sub _entry
   my $host = 'http://' . $class->host;
 
   my $url  = $APP->encodeHTML($url_of ? $url_of->($node) : $host . $APP->urlGen({}, 'noQuotes', $row));
-  my $when = $APP->iso_date_format($row->{publishtime} || $row->{createtime}) // '';
+  my $when = Everything::Dates->iso($row->{publishtime} || $row->{createtime}) // '';
   my $by   = $author->is_null ? '<name>Unknown</name>'
     : '<name>' . $APP->encodeHTML($author->title) . '</name><uri>' . $APP->encodeHTML('https://' . $class->host . $APP->urlGenNoParams($author->NODEDATA, 'noQuotes')) . '</uri>';
 
