@@ -44,7 +44,7 @@ my ($group, @member) = map { add($_) } qw(group one two three);
 $DB->insertIntoNodegroup($DB->getNodeById($group), -1, [ @member ]);
 is_deeply(members($group), [@member], 'a group of three');
 
-for my $raise (0, 1) {    # it's off on the site, and on in development
+for my $raise (0, 1) {    # it's on, unless E2_STOP_ON_QUERY_ERROR is 0
     local $DB->{dbh}->{RaiseError} = $raise;
     local $DB->{dbh}->{PrintError} = 0;
     subtest "errors are @{[ $raise ? 'raised' : 'returned' ]}" => sub {

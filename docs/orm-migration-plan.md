@@ -61,7 +61,9 @@ they're written:
    `t/fixtures/joined_values.txt`, and a count can only go down.
 3. **A query moves into the class it belongs to, and changes to placeholders when it does.** The APIs hold
    about half of the direct queries. No mass conversion.
-4. **A failed query stops the request in production, as it does in development** (#5095).
+4. **A failed query stops the request in production, as it does in development** (#5095): `RaiseError` is on
+   everywhere. A single write the database refuses because of a deadlock is tried again first
+   (`NodeBase::executeQuery`); a transaction is tried again by `transactionWrap`.
 
 Once a type's queries are all in its class, loading its tables only when they're needed, or keeping rarely used
 columns as JSON, is a change in one place.

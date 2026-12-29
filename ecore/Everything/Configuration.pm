@@ -57,6 +57,8 @@ _setting everyuser => 'everyuser';
 _lazy_setting everypass => \&_build_everypass;
 _setting everything_dbserv => sub { $ENV{E2_DBSERV} || 'localhost' };
 _setting everything_dbport => 3306;
+# A query that fails stops what asked for it. E2_STOP_ON_QUERY_ERROR=0 only logs it, and carries on
+_setting stop_on_query_error => sub { return ( $ENV{E2_STOP_ON_QUERY_ERROR} // 1 ) ? 1 : 0 };
 
 _setting database => 'everything';
 

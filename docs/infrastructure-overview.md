@@ -228,6 +228,8 @@ One Dockerfile, `docker/e2app/Dockerfile`, base `ubuntu:26.04`. Entrypoint is `d
 
 **Key Variables (set in the task definition or by the wrapper):**
 - `E2_DBSERV` - Database host
+- `E2_STOP_ON_QUERY_ERROR` - Not set normally. `0` makes a failed query log its error and carry on, as
+  production did before #5095, instead of stopping the request or job
 - `E2_DOCKER=development` - Dev mode (dev container only)
 - `STARMAN_WORKERS` (prod 10, default 14), `STARMAN_MAX_REQUESTS` (1000) - Starman sizing
 - `E2_CRON_ENABLED`, `E2_CRON_LIVE` - Start the cron sidecar and let it run jobs (both `1` in prod). The wrapper reads these, so don't remove them as unused.
