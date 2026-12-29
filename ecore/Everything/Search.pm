@@ -63,9 +63,18 @@ sub titles {
 =head2 change_title($node_id, $from, $to)
 
 Keep a node findable by the words in its title. L<Everything::NodeBase> does this when it makes, deletes or updates
-one, so only code that writes a title some other way needs them.
+one, so only code that writes a title or a type some other way needs them. Ask C<lists> first: C<<
+Everything::Search->lists('writeup') >> is 0, because a search never shows one.
 
 =cut
+
+# A search lists the e2node or the debate that one of these is in, so its title would only take a better one's place
+our %NOT_LISTED = map { $_ => 1 } qw(writeup debatecomment);
+
+sub lists {
+    my ($class, $type) = @_;
+    return $NOT_LISTED{$type} ? 0 : 1;
+}
 
 sub add_title {
     my ($class, $node_id, $title) = @_;

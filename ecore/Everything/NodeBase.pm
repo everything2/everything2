@@ -1183,7 +1183,8 @@ sub updateNode
 		$this->{cache}->bumpVersionAndRecache($NODE);
 
 		my $was = UNIVERSAL::isa($ORIGINAL_NODE, 'HASH') ? $ORIGINAL_NODE->{title} : undef;
-		Everything::Search->change_title($$NODE{node_id}, $was, $$NODE{title}) if defined $was && $was ne ($$NODE{title} // '');
+		Everything::Search->change_title($$NODE{node_id}, $was, $$NODE{title})
+			if defined $was && $was ne ($$NODE{title} // '') && Everything::Search->lists($$NODE{type}{title});
 	}
 	$ORIGINAL_NODE = undef;
 
@@ -1298,7 +1299,7 @@ sub insertNode
 
 	$NODE = $this->getNodeById($node_id, 'force');
 
-	Everything::Search->add_title($node_id, $title);
+	Everything::Search->add_title($node_id, $title) if Everything::Search->lists($$TYPE{title});
 
 	# This node has just been created.  Do any maintenance if needed.
 	# We do this here before calling updateNode below to make sure that
@@ -1589,7 +1590,8 @@ sub resurrectNode
 	}
 
 	pop @$typetables; # Remove the "node" table we added
-	Everything::Search->add_title($node_id, $tomb->{title});
+	my $type = $this->getType($tomb->{type_nodetype});
+	Everything::Search->add_title($node_id, $tomb->{title}) if $type && Everything::Search->lists($type->{title});
 
 	# Delete the tombstone now that resurrection is complete
 	# This allows the node to be nuked again with a fresh tombstone if needed

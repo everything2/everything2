@@ -76,11 +76,27 @@ subtest 'publishing a draft, and taking it back' => sub {
     my $published = $APP->node_by_id($id)->_become_writeup($APP->node_by_id($e2node), $APP->node_by_name('idea', 'writeuptype'), {});
     ok($published->{writeup}, 'published') or diag explain $published;
     is(found($draft_word), '', "not found by the draft's title");
-    is(found($e2node_word), "$e2node $id", "...but by its e2node's");
+    is(found($e2node_word), $e2node, "...and by its e2node's only the e2node is");
 
     ok($published->{writeup}->_become_draft({ status => 'private', title => $draft_word }), 'and a draft again');
     is(found($draft_word), $id, 'found by its own title');
     is(found($e2node_word), $e2node, "...and not by the e2node's");
+};
+
+subtest 'what a search never lists' => sub {
+    my $word = word();
+    for my $type (qw(writeup debatecomment)) {
+        my $id = add("$word $type", $type);
+        is_deeply(indexed($id), [], "a $type isn't there");
+        my $node = $DB->getNodeById($id);
+        $node->{title} = "$word again";
+        $DB->updateNode($node, -1);
+        is_deeply(indexed($id), [], '...nor with a new title');
+        $DB->nukeNode($DB->getNodeById($id), -1);
+        ok($DB->resurrectNode($id), '...nor when it is brought back');
+        is_deeply(indexed($id), [], '...from the dead');
+    }
+    is(found($word), '', 'so nothing is found');
 };
 
 subtest 'the job for the ones before' => sub {
@@ -92,6 +108,10 @@ subtest 'the job for the ones before' => sub {
     $DB->sqlUpdate('node', { title => "$new kakadu" }, "node_id=$id");
     my $gone = 2_100_000_000 + int rand 1_000_000;    # further than any node's id
     Everything::Search->add_title($gone, $old);
+    my $writeup = add("$right writeup", 'writeup');
+    Everything::Search->add_title($writeup, $right);
+    my $draft = add("$right draft", 'draft');
+    Everything::Search->remove_title($draft, 'draft');
 
     my $run = sub {
         my ($apply) = @_;
@@ -99,7 +119,7 @@ subtest 'the job for the ones before' => sub {
         open(my $quiet, '>', \my $said) or die;
         my $stdout = select $quiet;
         my %count;    # ours only: the tests running beside this one retitle nodes too
-        for my $one ($id, $fine, $gone)
+        for my $one ($id, $fine, $gone, $writeup, $draft)
         {
             my $count = main::run($one, $one);
             $count{$_} += $count->{$_} for grep { $_ ne 'nodes' } keys %$count;
@@ -107,12 +127,14 @@ subtest 'the job for the ones before' => sub {
         select $stdout;
         return \%count;
     };
-    my $wrong = { retitled => 1, missing => 1, wrong => 1, gone => 1 };
+    my $wrong = { retitled => 1, missing => 1, wrong => 1, gone => 1, unlisted => 1 };
     is_deeply($run->(0), $wrong, 'a dry run says what is wrong');
     is(found($old), $id, '...and changes nothing');
     is_deeply($run->(1), $wrong, 'a real one says the same');
     is(found($new), $id, '...and the node is found by its title');
     is(found($old), '', "...and not by what it was");
+    is_deeply(indexed($writeup), [], "a writeup isn't there any more");
+    is_deeply(indexed($draft), [$right], "a draft's words stay as they are");
     is_deeply($run->(1), { map { $_ => 0 } keys %$wrong }, 'the next one finds nothing');
 };
 

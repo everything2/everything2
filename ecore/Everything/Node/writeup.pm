@@ -535,7 +535,7 @@ sub _become_draft
     return 0;
   }
 
-  Everything::Search->change_title($id, $self->title, $title);
+  Everything::Search->add_title($id, $title);
 
   # Whoever has this row goes on with it: nukeNode deletes what it has become
   @$row{qw(type type_nodetype title publication_status)} = ($type, $type->{node_id}, $title, $status);
