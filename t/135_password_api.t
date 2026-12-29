@@ -132,6 +132,7 @@ subtest 'an account is sent one link every five minutes' => sub {
     my $other = $DB->{dbh}->clone;
     $other->selectrow_array('SELECT GET_LOCK(?, 0)', undef, "account-link-$one->{node_id}");
     is($ask->($one)->{success}, 0, 'two requests at once send one link');
+    $other->selectrow_array('SELECT RELEASE_LOCK(?)', undef, "account-link-$one->{node_id}");
     $other->disconnect;
     is($ask->($one)->{success}, 1, '  and the next can be sent when that is done');
     is($DB->sqlSelect('lasttime', 'user', "user_id=$one->{node_id}"), $lasttime, 'none of it counts as a visit');

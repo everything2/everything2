@@ -438,7 +438,7 @@ sub gotoNode
 	my $lastnode = $query->param('lastnode_id');
 	$lastnode = $query->cookie('lastnode_id') unless defined $lastnode;
 	my ($fromNodeLinked, $toNodeLinked) =
-		updateLinks($NODE, $lastnode, $linktype, $$USER{user_id});
+		updateLinks($NODE, $lastnode, $linktype, $APP->isGuest($USER) ? undef : $$USER{user_id});
 
 	my $shouldRedirect = $query->param("should_redirect");
 	# Redirect to URL without lastnode_id if this is a GET request and we only
@@ -493,39 +493,17 @@ sub gotoNode
 	# Check if we were just silently redirected from a softlink creation,
 	#  and pass that node_id through. Only a softlink made in the last minute can be
 	#  that one: following a link without a redirect leaves its row unshown.
-	if (!$fromNodeLinked) {
-		my $dbh = $DB->getDatabaseHandle();
+	#  Only members have these: a guest's page doesn't say where they came from.
+	if (!$fromNodeLinked && !$APP->isGuest($USER)) {
+		my $made = $DB->sqlSelectHashref('softlink_creation_id, from_node', 'softlink_creation',
+			'creater_user_id=' . int($$USER{node_id}) . ' AND to_node=' . int($$NODE{node_id})
+			. ' AND displayed=0 AND create_time > NOW() - INTERVAL 1 MINUTE',
+			'ORDER BY softlink_creation_id DESC LIMIT 1');
 
-		# Atomically find and mark the newest unshown softlink creation
-		# This replaces the get_recent_softlink stored procedure
-		$dbh->begin_work;
-		my $txn_ok = eval {
-			my $sth = $dbh->prepare("
-				SELECT softlink_creation_id, from_node
-				FROM softlink_creation
-				WHERE creater_user_id = ?
-					AND to_node = ?
-					AND displayed = 0
-					AND create_time > NOW() - INTERVAL 1 MINUTE
-				ORDER BY softlink_creation_id DESC
-				LIMIT 1
-				FOR UPDATE
-			");
-			$sth->execute($$USER{node_id}, $$NODE{node_id});
-			my ($scid, $from_node) = $sth->fetchrow_array();
-
-			if ($scid) {
-				$dbh->do("UPDATE softlink_creation SET displayed = 1 WHERE softlink_creation_id = ?",
-					undef, $scid);
-				$fromNodeLinked = $from_node;
-			}
-
-			$dbh->commit;
-			1;
-		};
-		if (!$txn_ok) {
-			my $rollback_ok = eval { $dbh->rollback; 1 };
-		}
+		# Two pages loading at once: the one that marks it shown has it
+		$fromNodeLinked = $made->{from_node}
+			if $made && $DB->sqlUpdate('softlink_creation', { displayed => 1 },
+				"softlink_creation_id=$made->{softlink_creation_id} AND displayed=0") > 0;
 	}
 
 	$query->param('softlinkedFrom', $fromNodeLinked);
@@ -545,7 +523,7 @@ sub gotoNode
 #############################################################################
 # A link has been followed: count it on the pair's softlinks, making them if they aren't there.
 # $type is the linktype (0 for a softlink). Returns the ids of the two nodes, or nothing if no
-# link was made.
+# link was made. $user_id is the member who followed it: their next page says where they came from.
 sub updateLinks
 {
 	my ($TONODE, $FROMNODE, $type, $user_id) = @_;

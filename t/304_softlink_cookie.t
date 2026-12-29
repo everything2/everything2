@@ -18,7 +18,8 @@ use warnings;
 #   - the redirect that tidies ?lastnode_id out of an e2node URL clears the
 #     cookie, so the landing page doesn't count the same hop again;
 #   - the page says which e2node a softlink from it starts at: the e2node,
-#     or a writeup's parent; nothing elsewhere or for guests.
+#     or a writeup's parent; nothing elsewhere or for guests;
+#   - a guest's click counts as well, without a record of who made it.
 #############################################################################
 
 use FindBin;
@@ -125,6 +126,30 @@ subtest 'the page says where a softlink from it starts' => sub {
     is($from->($wu), $A, "a writeup: its e2node");
     is($from->($member->{node_id}) || 0, 0, 'a user page: nowhere');
     is($from->($A, 'guest') || 0, 0, 'nowhere for a guest');
+};
+
+subtest "a guest's click counts too, and nothing is kept about who made it" => sub {
+    my $guest_id = $Everything::CONF->guest_user;
+    my $kept = sub { $DB->sqlSelect('COUNT(*)', 'softlink_creation', "from_node=$_[0] AND to_node=$_[1]" . ($_[2] ? " AND creater_user_id=$_[2]" : '')) };
+    my $guest_hits = sub { $DB->sqlSelect('hits', 'links', "from_node=$A AND to_node=$B AND linktype=" . int($Everything::CONF->guest_link)) || 0 };
+    my $before = $hits->($A, $B);
+    is($guest_hits->(), 0, 'no guest has been from A to B');
+    my $res = $test->request(HTTP::Request::Common::GET("/node/$B", Cookie => "lastnode_id=$A"));
+    is($res->code, 200, 'a guest reaches B having clicked from A');
+    is($guest_hits->(), 1, "A -> B counts a hit on the guests' link");
+    is($hits->($A, $B), $before, "... and none on the members' softlink");
+    is($kept->($A, $B, $guest_id), 0, 'no record of it for the guest');
+    cmp_ok($kept->($A, $B, $member->{node_id}), '>', 0, "the member's clicks were recorded");
+};
+
+subtest 'what can be bookmarked' => sub {
+    my $node = $DB->getNodeById($A);
+    ok($APP->can_bookmark($node), 'an e2node can be');
+    $DB->setNodeParam($node, 'disable_bookmark', 1);
+    ok(!$APP->can_bookmark($node), '... unless it has it turned off');
+    $DB->setNodeParam($node, 'override_disable_bookmark', 1);
+    ok($APP->can_bookmark($node), '... and on again');
+    $DB->deleteNodeParam($node, $_) for qw(disable_bookmark override_disable_bookmark);
 };
 
 done_testing();
