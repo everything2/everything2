@@ -44,6 +44,7 @@ use strict;
 use warnings;
 use Everything;
 use Everything::CacheQueue;
+use Everything::Log;
 use Everything::NodeBase;
 
 ## no critic (ProhibitAutomaticExportation)
@@ -365,13 +366,11 @@ sub hydrateNode
 #	bundle), and hydrateNode() them. Best-effort: a missing/malformed bundle logs a
 #	warning and leaves the normal DB path in place. Returns the count loaded.
 #
-# printLog delegates to $APP, which is not wired up yet when the loader runs from
-# NodeBase::new (before initEverything sets $APP); fall back to warn so a startup
-# log line never crashes the worker.
+# A log that can't be written to never stops a worker from starting.
 sub _hydrationLog
 {
 	my ($msg) = @_;
-	eval { Everything::printLog($msg); 1 } or warn "$msg\n";
+	eval { Everything::Log->to_file($msg); 1 } or warn "$msg\n";
 	return;
 }
 

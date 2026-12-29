@@ -236,7 +236,7 @@ SKIP: {
     my @logged;
     {
         no warnings 'redefine';
-        local *Everything::Application::devLog = sub { push @logged, $_[1] };
+        local *Everything::Log::dev = sub { push @logged, $_[1] };
         $result = $api->admin_delete($admin_delete_request, $registry_id);
     }
     is($result->[0], 200, "Admin admin_delete returns 200");

@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use Everything;
 use Paws;
+use Everything::Log;
 package Everything::S3;
 
 sub new
@@ -55,8 +56,8 @@ sub upload_data
 		# error is exactly how a broken sitemap/export job reports success while writing
 		# nothing. The caller still receives undef and decides whether to fail.
 		my $failure = "Everything::S3::upload_data failed: bucket=".($this->{bucket}//'?')." key=".($name//'?').": ".($@||'unknown error');
-		Everything::printLog($failure);
-		# printLog is a file inside the container; warn reaches e2-app-errors in production.
+		Everything::Log->to_file($failure);
+		# That is a file inside the container; warn reaches e2-app-errors in production.
 		warn "$failure\n";
 	}
 	return $result;

@@ -16,6 +16,7 @@ use Everything::NodeBase;
 use Everything::HTMLRouter;
 use Everything::Application;
 use Everything::Configuration;
+use Everything::Log;
 use Everything::PluginFactory;
 
 ## no critic (ProhibitAutomaticExportation)
@@ -36,7 +37,6 @@ sub BEGIN
             getVars
             setVars
             initEverything
-            printLog
             );
 
 	$CONF = Everything::Configuration->new;
@@ -67,11 +67,6 @@ sub getType 		{ return $DB->getType(@_); }
 sub printErr {
   print STDERR $_[0];
   return;
-}
-
-sub printLog
-{
-  return $APP->printLog(@_);
 }
 
 sub getVars
@@ -190,8 +185,10 @@ sub initEverything
 	$APP ||= Everything::Application->new($DB, $CONF);
 
     ## no critic (RequireLocalizedPunctuationVars)
-	$SIG{__WARN__} = sub { my $warning = shift; $APP->global_warn_handler($warning); };
-	$SIG{__DIE__} = sub { my $error = shift; $APP->global_die_handler("DIE handler: $error"); };
+	# An object, as what runs in a Safe compartment (Everything::Serialization) can't find a class by its name
+	my $log = bless {}, 'Everything::Log';
+	$SIG{__WARN__} = sub { my $warning = shift; $log->warned($warning); };
+	$SIG{__DIE__} = sub { my $error = shift; $log->died($error); };
 	return;
 }
 

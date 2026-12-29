@@ -329,6 +329,7 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | who else is here (Other Users) | not a node type: ✅ `Everything::OtherUsers`, #5090. Which rooms someone may enter is in the room class |
 | the security log: writing it, and what the Security Monitor lists | not a node type: ✅ `Everything::SecurityLog` |
 | the address a request comes from, and the IP blacklist | not a node type: ✅ `Everything::ClientAddress` |
+| logs, and reporting errors | not a node type: ✅ `Everything::Log` |
 | the email the site sends | not a node type: ✅ `Everything::Mail` |
 | dates: as they are in the database, as ISO 8601, in words | not a node type: ✅ `Everything::Dates` |
 | the Atom feeds | not a node type: ✅ `Everything::AtomFeed`, #5089 |
@@ -336,7 +337,7 @@ One type per branch, with nothing changing for members. How the first one, rooms
 
 **The shortcuts `use Everything` exports.** `Everything.pm` used to export about 45 functions that only passed
 their arguments to `$DB` or `$APP`. What's left (#5061) is `getNode`, `getNodeById`, `getId`, `getType`,
-`getVars`, `setVars` and `printLog`, plus `printErr` by its full name. New code calls
+`getVars` and `setVars`, plus `printErr` by its full name. New code calls
 `$DB`/`$APP` or, better, the node object; the callers change as each file is next opened, and a shortcut goes
 with its last one.
 

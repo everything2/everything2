@@ -66,7 +66,7 @@ sub set_borg_count {
     Everything::setVars($target_user, $vars);
     $self->DB->updateNode($target_user, -1);
 
-    $self->APP->devLog(
+    $self->devLog(
         "Borg Clinic: " . $user->title . " set numborged=" . int($count)
         . " on user " . $target_user->{title});
 

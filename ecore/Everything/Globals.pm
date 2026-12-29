@@ -3,6 +3,7 @@ package Everything::Globals;
 use strict;
 use warnings;
 use Sub::Util qw(set_subname);
+use Everything::Log;
 
 =head1 NAME
 
@@ -23,8 +24,7 @@ or plain):
   DB        the database (Everything::NodeBase)
   APP       the application (Everything::Application)
   CONF      the configuration (Everything::Configuration)
-  printLog  APP's, for short
-  devLog    APP's, for short
+  devLog    a line in the development log (L<Everything::Log>)
 
 They return what C<Everything::initEverything> set up: one of each per process, looked up on every call
 and stored on nobody. A process serves one request at a time (Starman forks its workers), so these don't
@@ -56,7 +56,6 @@ my %SERVICE = (
     APP  => sub { return $Everything::APP },
     CONF => sub { return $Everything::CONF },
 );
-my @LOGS    = qw(printLog devLog);
 
 sub import {
     my $class = caller;
@@ -65,10 +64,8 @@ sub import {
         # a copy for each class: naming a sub renames it everywhere
         _method($class, $name, sub { return $service->(); });
     }
-    foreach my $name (@LOGS) {
-        # goto, so the log names the line that called this one
-        _method($class, $name, sub { shift; unshift @_, $Everything::APP; goto &{ $Everything::APP->can($name) } });
-    }
+    # goto, so the log names the line that called this one
+    _method($class, devLog => sub { shift; unshift @_, 'Everything::Log'; goto &Everything::Log::dev });
     return;
 }
 

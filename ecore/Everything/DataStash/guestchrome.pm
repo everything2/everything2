@@ -5,6 +5,7 @@ class Everything::DataStash::guestchrome :isa(Everything::DataStash);
 use namespace::autoclean;
 
 use Everything::Request;
+use Everything::Log;
 use Everything::PageState;
 
 # Caches the guest "chrome" -- the per-session, page-independent half of the page-state
@@ -62,7 +63,7 @@ sub _build_chrome {
     };
 
     if ( my $err = $@ ) {
-        $this->APP->devLog("guestchrome build failed: $err");
+        Everything::Log->dev("guestchrome build failed: $err");
         return;    # scalar caller -> undef -> generate() keeps the last stash
     }
     return $chrome;

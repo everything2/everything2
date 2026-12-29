@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use JSON ();
 use Plack::Util ();
+use Everything::Log;
 
 =head1 NAME
 
@@ -12,7 +13,7 @@ Everything::ServerErrorLog - one log line for every 5xx the app returns
 =head1 DESCRIPTION
 
 app.psgi wraps the whole app in this. A 5xx response, whoever made it, is logged where the app's
-other errors go (C<Everything::Application::log_server_error>), as is a request that dies before
+other errors go (C<server_error> in L<Everything::Log>), as is a request that dies before
 the app can answer it; the exception is then thrown again, so the server handles it as before.
 
     HTTP 500: {"cause":"exception","ip":"192.0.2.1","method":"GET","path":"/title/x","status":500,...}
@@ -51,7 +52,7 @@ sub report {
     local $@ = undef;
     eval {
         my $line = $class->line( $env, $status, $cause, $err );
-        if   ($Everything::APP) { $Everything::APP->log_server_error($line) }
+        if   ($Everything::CONF) { Everything::Log->server_error($line) }
         else                    { print {*STDERR} "$line\n" }
         1;
     } or print {*STDERR} "could not log an HTTP $status: $@\n";

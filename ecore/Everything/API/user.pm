@@ -4,6 +4,7 @@ class Everything::API::user :isa(Everything::API);
 
 use namespace::autoclean;
 use Everything::Guard;
+use Everything::Log;
 
 use Scalar::Util ();
 use Everything::ClientAddress;
@@ -718,7 +719,7 @@ Response:
 
 =cut
 
-# Every upload attempt leaves one log line (Application::log_event): who, what came in, what
+# Every upload attempt leaves one log line (Everything::Log->event): who, what came in, what
 # happened. Refusals are HTTP 200 with success 0, so nothing else would record them.
 our $UPLOAD_LOG;    # the line's fields while an upload is being handled
 
@@ -736,7 +737,7 @@ sub _log_the_upload {
   );
   my $target = eval { $REQUEST->cgi->param('target_user_id') };
   $fields{target_user_id} = int($target) if $target;
-  $self->APP->log_event('homenode_image_upload', \%fields);
+  Everything::Log->event('homenode_image_upload', \%fields);
 
   return $response;
 }
@@ -812,7 +813,7 @@ sub cure_infection {
   Everything::setVars($target_user, $target_vars);
 
   # Log the action
-  $APP->devLog("Admin " . $user->title . " cured infection for user " . $target_user->{title});
+  $self->devLog("Admin " . $user->title . " cured infection for user " . $target_user->{title});
 
   return [$self->HTTP_OK, {
     success => 1,

@@ -51,13 +51,13 @@ initEverything 'everything';
 
 $DB->{cache}->setCacheSize(50);
 
-print $APP->commonLogLine("Starting writeup content extraction");
+print Everything::Log->line("Starting writeup content extraction");
 print "Region: " . $Everything::CONF->current_region . "\n";
 print "Mode: " . ($do_full ? "full" : ($sample_only ? "sample-only" : "sample+recent")) . "\n";
 
 my $s3 = Everything::S3->new("writeup_export");
 unless ($s3) {
-    print $APP->commonLogLine("ERROR: Could not initialize S3 for writeup_export");
+    print Everything::Log->line("ERROR: Could not initialize S3 for writeup_export");
     print "Make sure 'writeup_export' is configured in s3 section of everything.conf.json\n";
     exit 1;
 }
@@ -69,17 +69,17 @@ my $date_30_days_ago = strftime("%Y-%m-%d", localtime(time - 30 * 24 * 60 * 60))
 # Get writeup type node_id
 my $writeup_type = $DB->getNode('writeup', 'nodetype');
 unless ($writeup_type) {
-    print $APP->commonLogLine("ERROR: Could not find writeup nodetype");
+    print Everything::Log->line("ERROR: Could not find writeup nodetype");
     exit 1;
 }
 my $writeup_type_id = $writeup_type->{node_id};
 
-print $APP->commonLogLine("Writeup type_nodetype: $writeup_type_id");
+print Everything::Log->line("Writeup type_nodetype: $writeup_type_id");
 
 # ============================================================================
 # 1. Random sample (1000 writeups) - for quick testing
 # ============================================================================
-print $APP->commonLogLine("Extracting random sample (1000 writeups)");
+print Everything::Log->line("Extracting random sample (1000 writeups)");
 
 my $sample_sql = qq{
     SELECT n.node_id, n.title, n.createtime, d.doctext, u.title as author
@@ -99,7 +99,7 @@ my $sample_json = $json->encode({
     writeups => $sample_data->{writeups}
 });
 
-print $APP->commonLogLine("Uploading random sample (" . length($sample_json) . " bytes)");
+print Everything::Log->line("Uploading random sample (" . length($sample_json) . " bytes)");
 $s3->upload_data("writeup-content-sample.json", $sample_json, { content_type => "application/json" });
 
 # ============================================================================
@@ -109,7 +109,7 @@ my $recent_data = { writeups => [] };
 my $recent_json = '';
 
 unless ($sample_only) {
-    print $APP->commonLogLine("Extracting recent writeups (last 30 days)");
+    print Everything::Log->line("Extracting recent writeups (last 30 days)");
 
     my $recent_sql = qq{
         SELECT n.node_id, n.title, n.createtime, d.doctext, u.title as author
@@ -130,7 +130,7 @@ unless ($sample_only) {
         writeups => $recent_data->{writeups}
     });
 
-    print $APP->commonLogLine("Uploading recent writeups (" . length($recent_json) . " bytes)");
+    print Everything::Log->line("Uploading recent writeups (" . length($recent_json) . " bytes)");
     $s3->upload_data("writeup-content-recent.json", $recent_json, { content_type => "application/json" });
 }
 
@@ -143,16 +143,16 @@ my $full_with_links = 0;
 my $full_total_length = 0;
 
 unless ($sample_only) {
-    print $APP->commonLogLine("Extracting full writeup corpus (streaming mode)");
+    print Everything::Log->line("Extracting full writeup corpus (streaming mode)");
 
     my ($full_count_result, $compressed_size) = extract_writeups_streaming(
         $s3, $writeup_type_id, $timestamp, $json,
         \$full_count, \$full_with_links, \$full_total_length
     );
 
-    print $APP->commonLogLine("Full export complete: $full_count writeups, $compressed_size bytes compressed");
+    print Everything::Log->line("Full export complete: $full_count writeups, $compressed_size bytes compressed");
 } else {
-    print $APP->commonLogLine("Skipping full export (--sample-only mode)");
+    print Everything::Log->line("Skipping full export (--sample-only mode)");
 }
 
 # ============================================================================
@@ -203,10 +203,10 @@ $manifest->{statistics} = {
 };
 
 my $manifest_json = $json->pretty->encode($manifest);
-print $APP->commonLogLine("Uploading manifest");
+print Everything::Log->line("Uploading manifest");
 $s3->upload_data("manifest.json", $manifest_json, { content_type => "application/json" });
 
-print $APP->commonLogLine("Export complete. Sample: " . scalar(@{$sample_data->{writeups}}) . ", Full: $full_count writeups");
+print Everything::Log->line("Export complete. Sample: " . scalar(@{$sample_data->{writeups}}) . ", Full: $full_count writeups");
 
 # ============================================================================
 # Helper functions
@@ -232,7 +232,7 @@ sub extract_writeups {
 
         $count++;
         if ($count % 5000 == 0) {
-            print $APP->commonLogLine("  Extracted $count writeups...");
+            print Everything::Log->line("  Extracted $count writeups...");
         }
     }
 
@@ -319,7 +319,7 @@ sub extract_writeups_streaming {
 
         $count++;
         if ($count % 10000 == 0) {
-            print $APP->commonLogLine("  Streamed $count writeups...");
+            print Everything::Log->line("  Streamed $count writeups...");
         }
     }
 
@@ -332,7 +332,7 @@ sub extract_writeups_streaming {
     # Get compressed size
     my $compressed_size = -s $tmp_filename;
 
-    print $APP->commonLogLine("Uploading full export ($compressed_size bytes compressed)");
+    print Everything::Log->line("Uploading full export ($compressed_size bytes compressed)");
 
     # Upload the temp file to S3
     open(my $upload_fh, '<:raw', $tmp_filename) or die "Cannot read temp file: $!\n";
