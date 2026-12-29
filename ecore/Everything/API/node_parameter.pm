@@ -3,7 +3,6 @@ use Object::Pad;
 class Everything::API::node_parameter :isa(Everything::API);
 
 use namespace::autoclean;
-use Encode qw(decode_utf8);
 use JSON;
 use Everything::Parameters;
 

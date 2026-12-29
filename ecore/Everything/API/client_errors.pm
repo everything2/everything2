@@ -4,7 +4,6 @@ class Everything::API::client_errors :isa(Everything::API);
 
 use namespace::autoclean;
 use JSON;
-use Encode qw(decode_utf8);
 use Paws;
 use Try::Tiny;
 use Readonly;

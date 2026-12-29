@@ -5,7 +5,6 @@ class Everything::API::drafts :isa(Everything::API);
 use namespace::autoclean;
 
 use JSON;
-use Encode qw(decode_utf8);
 use Everything::Guard;
 use Everything::Node::draft;
 

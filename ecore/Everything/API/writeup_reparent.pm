@@ -3,8 +3,7 @@ use Object::Pad;
 class Everything::API::writeup_reparent :isa(Everything::API);
 
 use namespace::autoclean;
-use Encode qw(decode_utf8);
-use JSON::MaybeXS;
+use JSON qw(decode_json);
 use Everything::SecurityLog qw(:events);
 
 =head1 Everything::API::writeup_reparent

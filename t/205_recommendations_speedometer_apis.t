@@ -74,21 +74,20 @@ if ($real->[1]{success}) {
 {
     use TestSeed;
     my ($target, $friend, $other, $author) = map { TestSeed::make_user($DB, $APP, label => "rec$_", password => 'blah') } qw(t f o a);
-    my @seed = @{ $DB->{dbh}->selectcol_arrayref('SELECT writeup_id FROM writeup JOIN node ON node_id=writeup_id WHERE cooled < 100 ORDER BY writeup_id DESC LIMIT 5') };
-    my ($liked, $both, $one, $has, $own) = @seed;
+    # Writeups of its own: the ones already there can be another test's, which deletes them
+    my ($liked, $both, $one, $has, $own) = map { $DB->insertNode("t205 $$ $_->[0]", 'writeup', $_->[1], {}, 1) }
+        ['liked', $author], ['both', $author], ['one', $author], ['has', $author], ['own', $target];
     my $cool = sub { my ($who, @what) = @_; $DB->sqlInsert('coolwriteups', { coolwriteups_id => $_, cooledby_user => $who->{node_id} }) for @what };
-    my $was = $DB->sqlSelect('author_user', 'node', "node_id=$own");
     $cool->($target, $liked, $has);
     $cool->($friend, $liked, $both, $has, $own, $one);
     $cool->($other, $liked, $both, $has, $own);
-    $DB->sqlUpdate('node', { author_user => $target->{node_id} }, "node_id=$own");
     my $answer = $rec->list($real_viewer->({ signal => 'cool', cooluser => $target->{title}, maxcools => 100 }))->[1];
-    $DB->sqlUpdate('node', { author_user => $was }, "node_id=$own");
     $DB->sqlDelete('coolwriteups', "cooledby_user=$_->{node_id}") for $target, $friend, $other;
 
     my %got = map { $_->{node_id} => $_->{coolcount} } @{ $answer->{recommendations} || [] };
     is($got{$both}, 2, 'recommendations: what both friends cooled, with how many did');
     ok(!$got{$_->[0]}, "recommendations: not $_->[1]") for [ $one, 'what only one did' ], [ $has, 'what the target cooled too' ], [ $own, 'what the target wrote' ];
+    $DB->nukeNode($DB->getNodeById($_), -1, 0, 1) for $liked, $both, $one, $has, $own;
     TestSeed::cleanup($DB);
 }
 

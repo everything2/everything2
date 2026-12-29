@@ -4,7 +4,6 @@ class Everything::API::category :isa(Everything::API);
 
 use namespace::autoclean;
 use JSON;
-use Encode qw(decode_utf8);
 
 # API endpoint for category operations
 # Route: /api/category/*

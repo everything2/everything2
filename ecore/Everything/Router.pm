@@ -2,7 +2,6 @@ use Object::Pad;
 
 class Everything::Router;
 
-use diagnostics;
 use namespace::autoclean;
 use Everything;
 use Everything::Request;

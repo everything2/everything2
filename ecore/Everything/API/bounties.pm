@@ -4,7 +4,6 @@ class Everything::API::bounties :isa(Everything::API);
 
 use namespace::autoclean;
 use Everything qw(getVars setVars getNode);
-use Digest::MD5 qw(md5_hex);
 use Everything::Guard;
 
 =head1 NAME

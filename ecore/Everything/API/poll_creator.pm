@@ -4,7 +4,6 @@ class Everything::API::poll_creator :isa(Everything::API);
 
 use namespace::autoclean;
 use JSON;
-use Encode qw(decode_utf8);
 use Everything::Guard;
 
 =head1 NAME

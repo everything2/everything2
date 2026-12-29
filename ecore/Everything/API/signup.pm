@@ -9,7 +9,6 @@ use Everything::SecurityLog qw(:events);
 use utf8;
 use JSON;
 use LWP::UserAgent;
-use Encode qw(decode_utf8);
 
 =head1 NAME
 
