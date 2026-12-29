@@ -91,10 +91,10 @@ subtest 'bookmarks and ignored members' => sub {
 
 subtest 'where they connect from' => sub {
   no warnings qw(redefine once);
-  my @now = ('203.0.113.7');
+  my $now = '203.0.113.7';
   my $infected = 0;
-  local *Everything::Application::getIp = sub { return @now };
-  local *Everything::Application::isInfectedIp = sub { return $infected };
+  local *Everything::ClientAddress::current = sub { return $now };
+  local *Everything::ClientAddress::is_infected = sub { return $infected };
   my $logged = sub { return join ' ', sort @{$DB->{dbh}->selectcol_arrayref("SELECT iplog_ipaddy FROM iplog WHERE iplog_user=$ann")} };
 
   my $member = $fresh->($ann);
@@ -103,12 +103,14 @@ subtest 'where they connect from' => sub {
   is($member->VARS->{ipaddy}, '203.0.113.7', '... and remembered in their settings');
   $member->log_ips;
   is($logged->(), '203.0.113.7', '... once');
-  @now = ('203.0.113.8', '203.0.113.7');
+  $now = '203.0.113.8';
   $infected = 1;
   $member->log_ips;
-  is($logged->(), '203.0.113.7 203.0.113.8', 'only the new one is, the next time');
+  $now = '203.0.113.7';
+  $member->log_ips;
+  is($logged->(), '203.0.113.7 203.0.113.8', '... and once a day if they go back to it');
   ok($member->VARS->{infected}, '... and one of ours to watch marks them');
-  @now = ('203.0.113.9');
+  $now = '203.0.113.9';
   $APP->get_blessed_node($DB->getNode('Guest User', 'user'))->log_ips;
   ok(!$DB->sqlSelect('COUNT(*)', 'iplog', "iplog_ipaddy='203.0.113.9'"), 'a guest is not');
   $DB->sqlDelete('iplog', "iplog_user=$ann");

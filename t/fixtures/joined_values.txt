@@ -47,7 +47,7 @@
 1 ecore/Everything/API/who_is_doing_what.pm
 2 ecore/Everything/API/who_killed_what.pm
 7 ecore/Everything/API/xp.pm
-7 ecore/Everything/Application.pm
+6 ecore/Everything/Application.pm
 1 ecore/Everything/Chat.pm
 2 ecore/Everything/Controller/category.pm
 2 ecore/Everything/Controller/debatecomment.pm
@@ -76,7 +76,7 @@
 9 ecore/Everything/Node/draft.pm
 7 ecore/Everything/Node/e2node.pm
 3 ecore/Everything/Node/room.pm
-21 ecore/Everything/Node/user.pm
+20 ecore/Everything/Node/user.pm
 3 ecore/Everything/Node/usergroup.pm
 16 ecore/Everything/Node/writeup.pm
 25 ecore/Everything/NodeBase.pm

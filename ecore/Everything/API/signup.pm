@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::signup :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::ClientAddress;
 use Everything::SecurityLog qw(:events);
 
 use utf8;
@@ -80,10 +81,9 @@ sub route {
 
 sub security_log {
   my ($self, $message, $subject) = @_;
-  my @addrs = $self->APP->getIp();
   return Everything::SecurityLog->record(SECLOG_USER_SIGNUP,
     $self->seclog_user,
-    "$message; IP: " . join('-', @addrs),
+    "$message; IP: " . Everything::ClientAddress->current,
     $subject
   );
 }
@@ -160,14 +160,8 @@ sub create_account {
     }];
   }
 
-  # Check for undesirables
-  my @addrs = $APP->getIp();
-
   # Check blacklisted IP
-  my $blacklisted;
-  for my $ip (@addrs) {
-    last if $blacklisted = $APP->is_ip_blacklisted($ip);
-  }
+  my $blacklisted = Everything::ClientAddress->blocked(Everything::ClientAddress->current);
   if ($blacklisted) {
     $self->security_log("Sign up rejected: blacklisted IP $blacklisted");
     return [$self->HTTP_OK, {
@@ -342,7 +336,7 @@ sub verify_recaptcha_token {
 
   my $CONF = $self->CONF;
   my $ua = LWP::UserAgent->new(timeout => 15);
-  my ($remote_ip) = $self->APP->getIp();
+  my $remote_ip = Everything::ClientAddress->current;
 
   my $api_key = $CONF->recaptcha_enterprise_api_key;
   my $project_id = $CONF->recaptcha_enterprise_project_id;

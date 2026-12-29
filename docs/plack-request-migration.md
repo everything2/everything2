@@ -141,7 +141,7 @@ deliberate migration-with-test. The scaffold is built to be deleted (final phase
 | `$q->url(-absolute=>1)` | `$req->path` / `$req->uri` | (app.psgi already remaps SCRIPT_NAME) |
 | `$q->request_method` | `$req->method` | |
 | `$q->http('X-...')` | `$req->headers->header('X-...')` | |
-| `$q->remote_addr` | `$req->address` | NB getIp already prefers XFF |
+| `$q->remote_addr` | `$req->address` | NB Everything::ClientAddress already prefers XFF |
 | `$q->header(...)` | `Plack::Response->new(...)` | **response epoch** |
 | `$q->redirect(...)` | `$res->redirect(...)` | **response epoch** (the #4237 303 site) |
 | `$q->print(...)` | `$res->body(...)` | **response epoch** (retires the STDOUT capture) |

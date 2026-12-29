@@ -6,6 +6,7 @@ use namespace::autoclean;
 use Everything::Guard;
 
 use Scalar::Util ();
+use Everything::ClientAddress;
 use Everything::SecurityLog qw(SECLOG_EMAIL_CHANGE);
 
 sub route {
@@ -285,7 +286,7 @@ sub edit_profile {
     if (my $problem = $target_user->email_change_problem($new_email_asked)) {
       Everything::SecurityLog->record(SECLOG_EMAIL_CHANGE, $user,
         "Email change refused ($problem->{reason}): " . _email_domain($current_email) . ' -> '
-          . _email_domain($new_email_asked) . '; IP: ' . join('-', $APP->getIp()),
+          . _email_domain($new_email_asked) . '; IP: ' . Everything::ClientAddress->current,
         $target_user);
       return [$self->HTTP_OK, { success => 0, code => $problem->{code}, error => $problem->{message} }];
     }
@@ -396,7 +397,7 @@ sub edit_profile {
   if ($saved && lc($new_email) ne lc($old_email)) {
     Everything::SecurityLog->record(SECLOG_EMAIL_CHANGE, $user,
       'Email changed: ' . _email_domain($old_email) . ' -> ' . _email_domain($new_email)
-        . '; IP: ' . join('-', $APP->getIp()),
+        . '; IP: ' . Everything::ClientAddress->current,
       $target_user);
   }
   # An address set directly (or cleared) replaces any change still waiting for confirmation
@@ -409,7 +410,7 @@ sub edit_profile {
     push @changes, 'email_pending';
     Everything::SecurityLog->record(SECLOG_EMAIL_CHANGE, $user,
       'Email change requested: ' . _email_domain($old_email) . ' -> ' . _email_domain($new_email_asked)
-        . '; IP: ' . join('-', $APP->getIp()),
+        . '; IP: ' . Everything::ClientAddress->current,
       $target_user);
   }
 
@@ -454,14 +455,14 @@ sub confirm_email
   if ($result->{state} eq 'confirmed') {
     Everything::SecurityLog->record(SECLOG_EMAIL_CHANGE, $user,
       'Email changed: ' . _email_domain($result->{old}) . ' -> ' . _email_domain($result->{email})
-        . ' (confirmed); IP: ' . join('-', $APP->getIp()),
+        . ' (confirmed); IP: ' . Everything::ClientAddress->current,
       $user);
     return [$self->HTTP_OK, { success => 1, state => 'confirmed', email => $result->{email} }];
   }
   if ($result->{state} eq 'refused') {
     Everything::SecurityLog->record(SECLOG_EMAIL_CHANGE, $user,
       "Email change refused at confirmation ($result->{reason}): " . _email_domain($user->NODEDATA->{email})
-        . ' -> ' . _email_domain($result->{email} // '') . '; IP: ' . join('-', $APP->getIp()),
+        . ' -> ' . _email_domain($result->{email} // '') . '; IP: ' . Everything::ClientAddress->current,
       $user);
     return [$self->HTTP_OK, { success => 0, state => 'refused', error => $result->{message} }];
   }

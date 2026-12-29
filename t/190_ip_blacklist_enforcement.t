@@ -1,8 +1,8 @@
 #!/usr/bin/perl -w
-# Everything::Application::is_ip_blacklisted -- the actual signup-gate enforcement
+# Everything::ClientAddress->blocked -- the actual signup-gate enforcement
 # (#4465). Historically the old [Sign up] node called the `check_blacklist` htmlcode, which
 # checked BOTH single IPs and CIDR ranges (int BETWEEN min_ip AND max_ip). When signup
-# moved to Everything::API::signup + is_ip_blacklisted, only the single-IP half survived,
+# moved to Everything::API::signup + an is_ip_blacklisted function, only the single-IP half survived,
 # so range blocks added via the IP Blacklist tool never blocked anyone. This pins the
 # restored behaviour: single-IP hit/miss AND CIDR-range hit/miss, plus NULL-safety for
 # malformed input. Inserts + cleans up its own rows (RFC-5737 documentation IPs).
@@ -15,12 +15,13 @@ use lib "/var/libraries/lib/perl5";
 
 use Test::More;
 use Everything;
+use Everything::ClientAddress;
 
 initEverything('development-docker');
 ok($DB,  'Database connection established');
 ok($APP, 'Application available');
 
-# is_ip_blacklisted() reads the GLOBAL ipblacklist* tables, so this file must own
+# blocked() reads the GLOBAL ipblacklist* tables, so this file must own
 # IPs no other test touches -- otherwise a concurrent test's rows flip our
 # hit/miss assertions under `prove -j`. t/189 owns 203.0.113.x + 198.51.100.0/24
 # and t/157 owns 203.0.113.77, so this file lives entirely in 192.0.2.0/24
@@ -61,8 +62,8 @@ SKIP: {
 
     # Clean slate for our documentation IPs (guards against crash residue).
     _sweep_t190_rows();
-    ok(!$APP->is_ip_blacklisted($SINGLE_IP),  'single IP not blacklisted before add');
-    ok(!$APP->is_ip_blacklisted($INRANGE_IP), 'range IP not blacklisted before add');
+    ok(!Everything::ClientAddress->blocked($SINGLE_IP),  'single IP not blacklisted before add');
+    ok(!Everything::ClientAddress->blocked($INRANGE_IP), 'range IP not blacklisted before add');
 
     # --- single IP ---------------------------------------------------------
     $DB->sqlInsert('ipblacklistref', {});
@@ -74,7 +75,7 @@ SKIP: {
         ipblacklist_comment    => 't190 single',
         -ipblacklist_timestamp => 'NOW()',
     });
-    ok($APP->is_ip_blacklisted($SINGLE_IP), 'single IP is blacklisted after add');
+    ok(Everything::ClientAddress->blocked($SINGLE_IP), 'single IP is blacklisted after add');
 
     # --- CIDR range (the restored #4465 behaviour) -------------------------
     $DB->sqlInsert('ipblacklistref', {});
@@ -83,13 +84,13 @@ SKIP: {
         "INSERT INTO ipblacklistrange (banner_user_id, min_ip, max_ip, comment, ipblacklistref_id)"
         . " VALUES ($uid, INET_ATON('$RANGE_MIN'), INET_ATON('$RANGE_MAX'), 't190 range', $ref2)");
 
-    ok($APP->is_ip_blacklisted($INRANGE_IP), 'IP INSIDE a CIDR range is blacklisted (#4465 fix)');
-    like($APP->is_ip_blacklisted($INRANGE_IP), qr/\Q$RANGE_MIN\E - \Q$RANGE_MAX\E/,
+    ok(Everything::ClientAddress->blocked($INRANGE_IP), 'IP INSIDE a CIDR range is blacklisted (#4465 fix)');
+    like(Everything::ClientAddress->blocked($INRANGE_IP), qr/\Q$RANGE_MIN\E - \Q$RANGE_MAX\E/,
         'range match returns a readable dotted range, not raw integers');
-    ok(!$APP->is_ip_blacklisted($OUTOF_IP), 'IP OUTSIDE the range is not blacklisted');
+    ok(!Everything::ClientAddress->blocked($OUTOF_IP), 'IP OUTSIDE the range is not blacklisted');
 
     # --- NULL-safety for non-IPv4 input ------------------------------------
-    ok(!$APP->is_ip_blacklisted('not-an-ip-address'), 'malformed input matches nothing (INET_ATON NULL-safe)');
+    ok(!Everything::ClientAddress->blocked('not-an-ip-address'), 'malformed input matches nothing (INET_ATON NULL-safe)');
 
     # --- cleanup -----------------------------------------------------------
     $DB->sqlDelete('ipblacklist',      "ipblacklistref_id=$ref1");

@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::ilikeit :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::ClientAddress;
 
 =head1 NAME
 
@@ -70,7 +71,7 @@ sub like_writeup
   }
 
   # Get client IP address
-  my $addr = $self->APP->getIp;
+  my $addr = Everything::ClientAddress->current;
   unless ($addr) {
     return [$self->HTTP_OK, {
       success => 0,
@@ -194,7 +195,7 @@ sub get_status
   }
 
   # Get client IP
-  my $addr = $self->APP->getIp;
+  my $addr = Everything::ClientAddress->current;
   unless ($addr) {
     return [$self->HTTP_OK, {
       success => 1,
