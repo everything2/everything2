@@ -1723,69 +1723,6 @@ sub parseLinks {
        return $text;
 }
 
-sub getRandomNodesMany {
-  my ($this, $count) = @_;
-
-  $count = 1 if not defined($count);
-  $count = int($count);
-  $count = 20 if ($count > 20);
-
-  # Get total count of eligible nodes (cached for 5 minutes to avoid repeated COUNT queries)
-  my $cache_key = 'random_nodes_total_count';
-  my $total_count;
-
-  # Only use cache if it's available
-  if ($this->{cache}) {
-    $total_count = $this->{cache}->get($cache_key);
-  }
-
-  unless (defined $total_count) {
-    my ($count_result) = $this->{db}->sqlSelect(
-      "COUNT(*)",
-      "e2node",
-      "exists(select 1 from nodegroup where nodegroup_id=e2node_id)"
-    );
-    $total_count = $count_result || 0;
-
-    # Only cache if cache is available
-    if ($this->{cache}) {
-      $this->{cache}->set($cache_key, $total_count, 300); # Cache for 5 minutes
-    }
-  }
-
-  return [] if $total_count == 0;
-
-  # Select truly random individual nodes by picking random offsets for each
-  # This avoids the problem of sequential nodes being thematically related
-  my $response = [];
-  my %seen_ids;  # Track seen node IDs to avoid duplicates
-
-  for (my $i = 0; $i < $count; $i++) {
-    # Try up to 3 times to find a unique node
-    for (my $attempt = 0; $attempt < 3; $attempt++) {
-      my $offset = int(rand($total_count));
-
-      my $node_id = $this->{db}->sqlSelect(
-        "e2node_id",
-        "e2node",
-        "exists(select 1 from nodegroup where nodegroup_id=e2node_id) LIMIT 1 OFFSET $offset"
-      );
-
-      next unless $node_id;
-      next if $seen_ids{$node_id};  # Skip if already selected
-
-      my $n = $this->{db}->getNodeById($node_id);
-      if (defined($n)) {
-        push @$response, $n;
-        $seen_ids{$node_id} = 1;
-        last;  # Found a unique node, move to next
-      }
-    }
-  }
-
-  return $response;
-}
-
 # Screen a user's notelet (the legacy screenNotelet htmlcode; #4358). Reads
 # $vars->{noteletRaw}/{personalRaw}, length-limits by user level, strips comments
 # (unless noteletKeepComments) and <script> tags, then writes the result to

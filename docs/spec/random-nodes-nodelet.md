@@ -19,7 +19,7 @@ The Random Nodes nodelet shows a list of random e2nodes that have at least one w
 | `RandomNodes.js` | `react/components/Nodelets/RandomNodes.js` | React UI component |
 | `randomnodes.pm` | `ecore/Everything/DataStash/randomnodes.pm` | DataStash generator |
 | `DataStash.pm` | `ecore/Everything/DataStash.pm` | Base class for cached data |
-| `getRandomNodesMany()` | `ecore/Everything/Application.pm` | Random node selection algorithm |
+| `random()` | `ecore/Everything/Node/e2node.pm` | Random node selection algorithm |
 | `cron_datastash.pl` | `cron/cron_datastash.pl` | Scheduled regeneration trigger |
 | `Everything::Cron::Schedule` | `ecore/Everything/Cron/Schedule.pm` | In-webhead cron sidecar schedule (runs `datastash` every 120s) |
 | `_build_stash()` / `cached_stash()` | `ecore/Everything/PageState.pm`, `ecore/Everything/NodeBase.pm` | Request-path read with per-worker decode cache |
@@ -36,10 +36,10 @@ The Random Nodes nodelet shows a list of random e2nodes that have at least one w
 │  DataStash::randomnodes->generate_if_needed()                   │
 │       │                                                         │
 │       ▼                                                         │
-│  Application->getRandomNodesMany(12)                            │
+│  Everything::Node::e2node->random(12)                           │
 │       │                                                         │
 │       ▼                                                         │
-│  Query e2node table with random OFFSET                          │
+│  Draw random ids and keep those that are a filled e2node        │
 │       │                                                         │
 │       ▼                                                         │
 │  Store JSON in datastash node (randomnodes)                     │
@@ -122,16 +122,7 @@ has '+interval' => (default => 60);  # Regenerate every 60 seconds
 ```perl
 sub generate {
   my ($this) = @_;
-  my $randomnodes = [];
-
-  foreach my $N (@{$this->APP->getRandomNodesMany(12)}) {
-    push @$randomnodes, {
-      "node_id" => $N->{node_id},
-      "title" => $N->{title}
-    };
-  }
-
-  return $this->SUPER::generate($randomnodes);
+  return $this->SUPER::generate(Everything::Node::e2node->random(12));
 }
 ```
 
@@ -139,65 +130,17 @@ sub generate {
 
 ## Random Selection Algorithm
 
-### `getRandomNodesMany($count)` (Application.pm)
+### `random($count)` (`Everything::Node::e2node`, #5086)
 
-The algorithm selects truly random individual nodes by picking separate random offsets for each:
+It draws twenty random ids for each e2node wanted, between 1 and the highest there is, and keeps those that are an
+e2node with something in its group. In production that's about one in six, so one round is nearly always enough; it
+tries up to five. Every eligible e2node is as likely as any other, and only the drawn ids are looked up.
 
-```perl
-sub getRandomNodesMany {
-  my ($this, $count) = @_;
+Where ids are far apart (a development site), five rounds may not find enough. Then it picks with `ORDER BY RAND()`,
+which reads them all, but there aren't many.
 
-  # Sanitize and limit count
-  $count = 1 if not defined($count);
-  $count = int($count);
-  $count = 20 if ($count > 20);  # Max 20 nodes
-
-  # Get total eligible node count (cached 5 minutes, when $this->{cache} exists)
-  my $cache_key = 'random_nodes_total_count';
-  my $total_count = $this->{cache} ? $this->{cache}->get($cache_key) : undef;
-
-  unless (defined $total_count) {
-    $total_count = $this->{db}->sqlSelect(
-      "COUNT(*)",
-      "e2node",
-      "exists(select 1 from nodegroup where nodegroup_id=e2node_id)"
-    );
-    $this->{cache}->set($cache_key, $total_count, 300);
-  }
-
-  return [] if $total_count == 0;
-
-  # Select truly random individual nodes by picking random offsets for each
-  my $response = [];
-  my %seen_ids;  # Track seen node IDs to avoid duplicates
-
-  for (my $i = 0; $i < $count; $i++) {
-    # Try up to 3 times to find a unique node
-    for (my $attempt = 0; $attempt < 3; $attempt++) {
-      my $offset = int(rand($total_count));
-
-      my $node_id = $this->{db}->sqlSelect(
-        "e2node_id",
-        "e2node",
-        "exists(select 1 from nodegroup where nodegroup_id=e2node_id)
-         LIMIT 1 OFFSET $offset"
-      );
-
-      next unless $node_id;
-      next if $seen_ids{$node_id};  # Skip if already selected
-
-      my $n = $this->{db}->getNodeById($node_id);
-      if (defined($n)) {
-        push @$response, $n;
-        $seen_ids{$node_id} = 1;
-        last;  # Found a unique node, move to next
-      }
-    }
-  }
-
-  return $response;
-}
-```
+Until December 2026 it counted all of them and skipped to a random place for each pick, which took about 20 seconds
+of the production database's time every two minutes.
 
 ### Selection Criteria
 
@@ -211,21 +154,6 @@ This subquery ensures:
 - Node is an e2node (title/topic node)
 - Node has at least one writeup (exists in nodegroup = has children)
 - Empty nodeshells are excluded
-
-### Duplicate Prevention
-
-The algorithm tracks already-selected node IDs and retries (up to 3 times) if a duplicate is selected. This ensures variety even when the random offset happens to land on the same position twice.
-
-### Performance Optimization
-
-| Approach | Problem | Solution |
-|----------|---------|----------|
-| `ORDER BY RAND()` | Creates temp table, sorts entire result set | Not used |
-| Single random OFFSET | Fast but returns consecutive nodes | Not used |
-| Multiple random OFFSETs | 12 queries but truly random | **Used** |
-| Count caching | COUNT(*) is expensive | Cached 5 minutes |
-
-**Trade-off**: Uses 12 separate queries instead of 1, but each query is simple (`LIMIT 1 OFFSET N`). This ensures truly scattered random nodes rather than consecutive entries that might be thematically related.
 
 ---
 
@@ -374,8 +302,6 @@ Same structure as stored - array of `{node_id, title}` objects.
 | Nodes per regeneration | 12 | `randomnodes.pm` (`generate`) |
 | Stash interval | 60 seconds | `randomnodes.pm` (`+interval`) |
 | Cron cadence (effective refresh) | 120 seconds | `Cron/Schedule.pm` (`datastash`) |
-| Count cache TTL | 300 seconds | `Application::getRandomNodesMany` |
-| Max nodes per request | 20 | `Application::getRandomNodesMany` |
 | Nodelet ID | 457857 | `nodepack/nodelet/random_nodes.xml` |
 
 ---
@@ -388,7 +314,8 @@ Same structure as stored - array of `{node_id, title}` objects.
 | `react/components/E2ReactRoot.js` | Phrase generator, state management |
 | `ecore/Everything/DataStash/randomnodes.pm` | Data generator |
 | `ecore/Everything/DataStash.pm` | Base DataStash class |
-| `ecore/Everything/Application.pm` | `getRandomNodesMany()`, `buildNodeInfoStructure()` |
+| `ecore/Everything/Node/e2node.pm` | `random()` |
+| `ecore/Everything/Application.pm` | `buildNodeInfoStructure()` |
 | `ecore/Everything/PageState.pm` | `_build_stash()` |
 | `ecore/Everything/NodeBase.pm` | `stashData()` storage, `cached_stash()` read cache |
 | `cron/cron_datastash.pl` | Regeneration script |

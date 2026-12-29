@@ -2,6 +2,7 @@ use Object::Pad;
 
 class Everything::Node::e2node :isa(Everything::Node) :does(Everything::Node::helper::group);
 
+use List::Util qw(shuffle);
 use Everything::SecurityLog qw(SECLOG_WRITEUP_REORDER);
 
 # Its writeups. Old groups can hold other things too.
@@ -433,6 +434,31 @@ sub insert {
  return unless $newnode;  # Parent insert failed
  $newnode->update($user, {"author_user" => $self->APP->node_by_name("Content Editors","usergroup")->node_id});
  return $newnode;
+}
+
+# $count e2nodes that aren't empty, any of them as likely as another: { node_id, title } of each. It draws ids, and
+# keeps those that are one: about one in six is, here. Counting them all, or skipping to the 100,000th, reads them all.
+sub random
+{
+  my ($class, $count) = @_;
+  $count = int($count || 1);
+  my $dbh = $class->DB->getDatabaseHandle;
+  my $select = 'SELECT node_id, title FROM node JOIN e2node ON e2node_id = node_id
+    WHERE EXISTS (SELECT 1 FROM nodegroup WHERE nodegroup_id = e2node_id)';
+
+  my $last = $dbh->selectrow_array('SELECT MAX(e2node_id) FROM e2node') or return [];
+  my %found;
+  for (my $try = 0; $try < 5 && keys %found < $count; $try++)
+  {
+    my $drawn = join ',', map { 1 + int(rand($last)) } 1 .. 20 * $count;
+    $found{$_->{node_id}} = $_ foreach @{ $dbh->selectall_arrayref("$select AND node_id IN ($drawn)", { Slice => {} }) || [] };
+  }
+
+  # On a small site hardly any id is one, and there aren't many to go through
+  my $found = keys %found >= $count ? [ values %found ]
+    : $dbh->selectall_arrayref("$select ORDER BY RAND() LIMIT $count", { Slice => {} }) || [];
+  my @random = shuffle @$found;
+  return [ splice(@random, 0, $count) ];
 }
 
 1;
