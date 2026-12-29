@@ -148,9 +148,6 @@ sub display {
             my $grp = $DB->getNodeById($row->{for_usergroup});
             $username = $frm ? $frm->{title} : '';
 
-            # Properly encode usernames
-            utf8::encode($username) if $username;
-
             if($frm) {
                 my $frmdata = [{
                     node_id => $frm->{node_id},

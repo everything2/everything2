@@ -154,9 +154,6 @@ sub display {
                 $username = $costume if length $costume;
             }
 
-            #properly encode usernames
-            utf8::encode($username);
-
             if($frm)
             {
                 #This weird way of putting the form data is because we're using

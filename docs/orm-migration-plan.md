@@ -298,6 +298,7 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | private messages: the inbox, what was sent, archiving, deleting | not a node type: ✅ `Everything::Messages`, #5078. Sending to a usergroup is in its class |
 | searching titles, and the words that are kept for it | not a node type: ✅ `Everything::Search`, #5082 |
 | the sitemap | not a node type: ✅ `Everything::Sitemap`, #5085 |
+| the Atom feeds | not a node type: ✅ `Everything::AtomFeed`, #5089 |
 | a node's parameters, and whether it can be bookmarked or cooled | ✅ `Everything::Node` (`parameter`, `set_parameter`, `remove_parameter`, `allows`), with the rules in `Everything::Parameters`; a usergroup's owner and archive in its class, #5088 |
 
 **The shortcuts `use Everything` exports.** `Everything.pm` used to export about 45 functions that only passed

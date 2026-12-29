@@ -140,8 +140,8 @@ subtest 'the feed' => sub {
         is_deeply([ map { $_->{title} } @text ], [ map { $t->title($_) } $second, $nested, $first, $top ], 'every comment, newest first');
         is($at{updated}, '2020-01-04T10:00:00Z', 'dated by the newest');
         is_deeply([ map { $_->{name} } @text ], [ map { $t->title($_) } $leaver, $starter, $reader, $starter ], 'each with who wrote it');
-        is($text[2]{content}, 'The text of first <reply> & more', 'and what it says');
-        ok(length $text[0]{content} < 1100 && $text[0]{content} =~ /\.\.\.\z/, 'a long one is cut short');
+        is($text[2]{content}, '<p>The text of first  & more</p>', 'and what it says, as HTML the site would show');
+        ok(length $text[0]{content} < 1100 && $text[0]{content} =~ /&hellip;\z/, 'a long one is cut short');
     }
 };
 

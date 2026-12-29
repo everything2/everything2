@@ -104,8 +104,6 @@ sub display {
     $xml .= '<channel>' . $channel_content . $items . '</channel>';
     $xml .= '</rss>';
 
-    utf8::encode($xml);
-
     return [$self->HTTP_OK, $xml, {type => $self->mimetype}];
 }
 

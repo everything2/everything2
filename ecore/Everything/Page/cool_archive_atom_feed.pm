@@ -3,8 +3,7 @@ use Object::Pad;
 class Everything::Page::cool_archive_atom_feed :isa(Everything::Page);
 
 use namespace::autoclean;
-use utf8;
-
+use Everything::AtomFeed;
 
 sub mimetype { return 'application/atom+xml' }
 
@@ -24,6 +23,10 @@ Query parameters:
 
 =head1 METHODS
 
+=cut
+
+my %ORDER = map { $_ => 1 } ('cooled DESC', 'tstamp DESC', 'tstamp ASC', 'title ASC', 'title DESC', 'reputation DESC', 'reputation ASC');
+
 =head2 display($REQUEST, $node)
 
 Generates Atom feed for cool archive.
@@ -32,81 +35,37 @@ Generates Atom feed for cool archive.
 
 sub display {
     my ($self, $REQUEST, $node) = @_;
-    my $query = $REQUEST->cgi;
+    my ($APP, $DB) = ($self->APP, $self->DB);
+    my ($name, $cooler, $action, $order) = map { $REQUEST->param($_) // '' } qw(foruser cooluser useraction orderby);
 
-    my $foruser = $query->param('foruser');
-    my $str;
-    if ($foruser) {
-        $str = $self->APP->user_atom_feed($foruser);
-        return [$self->HTTP_OK, $str, {type => $self->mimetype}] if $str;
+    my $user = length $name ? $APP->node_by_name($name, 'user') : undef;
+    my $own  = $user && Everything::AtomFeed->by_user($user);
+    return [$self->HTTP_OK, $own, {type => $self->mimetype}] if $own;
+
+    $order = 'tstamp DESC' unless $ORDER{$order};
+
+    my $where = 'node_id=coolwriteups_id and coolwriteups_id=writeup_id and cooled != 0';
+    my $note;
+    if ($cooler) {
+        my $who = $APP->node_by_name($cooler, 'user');
+        $note = "Sorry, no '$cooler' is found on the system!" unless $who;
+        $where .= ' AND cooledby_user=' . $who->node_id if $who && $action eq 'cooled';
+        $where .= ' AND author_user=' . $who->node_id   if $who && $action eq 'written';
+    } elsif ($order !~ /\Atstamp /) {
+        $note = 'To sort by title, reputation, or number of C!s, a user name must be supplied.';
     }
 
-    $str = "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n";
-    $str .= "<feed xmlns=\"http://www.w3.org/2005/Atom\" xml:base=\"http://everything2.com/\">\n";
-    $str .= "    <title>Everything2 Cool Archive</title>\n";
-    $str .= "    <link rel=\"alternate\" type=\"text/html\" href=\"http://everything2.com/?node=Cool%20Archive\" />\n";
-    $str .= "    <link rel=\"self\" type=\"application/atom+xml\" href=\"?node=Cool%20Archive%20Atom%20Feed&amp;type=ticker\" />\n";
-    $str .= "    <id>http://everything2.com/?node=Cool%20Archive%20Atom%20Feed</id>\n";
-    $str .= "    <updated>";
-    my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime;
-    $str .= sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", $year + 1900, $mon + 1, $mday, $hour, $min, $sec);
+    my $ids = $note ? [] : $DB->getDatabaseHandle->selectcol_arrayref(
+        "SELECT node_id FROM coolwriteups, node, writeup WHERE $where ORDER BY $order LIMIT 25") || [];
 
-    $str .= "</updated>\n";
-
-    my $limit = 25;
-
-    my $orderby = $query->param('orderby') // '';
-    my $useraction = $query->param('useraction');
-    my $place = $query->param('place');
-    $place ||= 0;
-    $useraction ||= '';
-
-    my %orderhash = (
-        'cooled DESC' => 'Most Cooled',
-        'tstamp DESC' => 'Most Recently Cooled',
-        'tstamp ASC' => 'Oldest Cooled',
-        'title ASC' => 'Title(needs user)',
-        'title DESC' => 'Title (Reverse)' ,
-        'reputation DESC' => 'Highest Reputation',
-        'reputation ASC' => 'Lowest Reputation'
-    );
-
-    $orderby = '' unless exists $orderhash{$orderby};
-
-    $orderby ||= 'tstamp DESC';
-
-
-    my $wherestr = 'node_id=coolwriteups_id and coolwriteups_id=writeup_id and cooled != 0';
-    my $user = $query->param('cooluser');
-    if($user) {
-        my $U = $self->DB->getNode($user, 'user');
-        unless ($U) {
-            my $shown = $self->APP->encodeHTML($user);
-            return [$self->HTTP_OK, $str . "<br />Sorry, no '$shown' is found on the system!</feed>", {type => $self->mimetype}];
-        }
-
-        if($useraction eq 'cooled') {
-            $wherestr .= ' AND cooledby_user='.$self->DB->getId($U);
-        } elsif ($useraction eq 'written') {
-            $wherestr .= ' AND author_user='.$self->DB->getId($U);
-        }
-    } elsif($orderby =~ /^(title|reputation|cooled) (ASC|DESC)$/) {
-        return [$self->HTTP_OK, $str . '<br />To sort by title, reputation, or number of C!s, a user name must be supplied.</feed>', {type => $self->mimetype}];
-    }
-
-    my $csr = $self->DB->sqlSelectMany('node.node_id as nodeid', 'coolwriteups, node, writeup', $wherestr, "order by $orderby limit $limit");
-    return [$self->HTTP_OK, $str . "</feed>", {type => $self->mimetype}] unless $csr;
-
-
-    while(my $row = $csr->fetchrow_hashref)
-    {
-        $str .= $self->APP->atomise_node($$row{nodeid});
-    }
-
-    $str.="</feed>\n";
-
-    utf8::encode($str);
-    return [$self->HTTP_OK, $str, {type => $self->mimetype}];
+    return [$self->HTTP_OK, Everything::AtomFeed->xml(
+        title   => 'Everything2 Cool Archive',
+        id      => 'http://everything2.com/?node=Cool%20Archive%20Atom%20Feed',
+        page    => 'https://everything2.com/?node=Cool%20Archive',
+        self    => 'https://everything2.com/node/ticker/Cool+Archive+Atom+Feed',
+        note    => $note,
+        entries => [ grep { $_ && $_->type->title eq 'writeup' } map { $APP->node_by_id($_) } @$ids ],
+    ), {type => $self->mimetype}];
 }
 
 1;
