@@ -129,12 +129,8 @@ sub new
 		mysql_enable_utf8mb4 => 1,
 		mysql_auto_reconnect => 1,  # Auto-reconnect on connection loss
 		PrintError => 1,            # Log errors
+		RaiseError => $Everything::CONF->stop_on_query_error,
 	};
-
-	if($Everything::CONF->environment eq 'development')
-	{
-		$dbh_props->{RaiseError} = 1;
-	}
 
 	# connect_cached (DBI-native per-process handle caching) replaces Apache::DBI,
 	# which is mod_perl-only -- this decouples the connection layer ahead of the
@@ -206,7 +202,9 @@ sub getCache
 #		executeQuery
 #
 #	Purpose
-#		Runs the given query string doing automatic logging as desired
+#		Runs the given query string doing automatic logging as desired. When the database
+#		picks it to end a deadlock it's tried again, unless it's part of a transaction:
+#		then all of the transaction is gone, and only what began it can start over.
 #
 #	Parameters
 #		query - the sql to run
@@ -219,8 +217,19 @@ sub executeQuery
 {
 	my ($this, $query, $bind) = @_;
 
-	my $result = $this->{dbh}->do($query, undef, @{$bind || []});
-	return $result;
+	my $dbh = $this->{dbh};
+
+	foreach my $tries_left (reverse 0..2)
+	{
+		my $result = eval { $dbh->do($query, undef, @{$bind || []}) };
+		return $result if defined $result;
+
+		my $error = $@;
+		next if $tries_left && ($dbh->err // 0) == 1213 && $dbh->{AutoCommit};
+		die $error if $error;
+		return;
+	}
+	return;
 }
 
 #############################################################################
@@ -2969,7 +2978,7 @@ sub createMysqlProcedure
 	}
 
 	$this->{dbh}->{'AutoCommit'} = 0;
-	$this->{dbh}->{'RaiseError'} = 1;
+	local $this->{dbh}->{'RaiseError'} = 1;
 	$this->dropMysqlProcedure($procname, $type);
 
 	my $create_procedure = '';
@@ -2992,7 +3001,6 @@ sub createMysqlProcedure
 	};
 
 	$this->{dbh}->{'AutoCommit'} = 1;
-	$this->{dbh}->{'RaiseError'} = 0;
 
 	return $return_value;
 }
