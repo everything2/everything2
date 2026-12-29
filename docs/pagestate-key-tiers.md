@@ -56,7 +56,7 @@ The whole point: **a key's tier is the cache it belongs in.** `@CHROME_KEYS` fus
 | `favoriteWriteups` | `_build_favoriteWriteups` | |
 | `epicenter` | `_build_epicenter` | user control nodelet |
 | `forReviewData` | `buildForReviewData($USER)` | per-role (editors); empty otherwise |
-| `otherUsersData` | `buildOtherUsersData($USER)` | code marks AMBIGUOUS |
+| `otherUsersData` | `Everything::OtherUsers` | code marks AMBIGUOUS |
 | `chatterbox` | inline `$e2->{chatterbox}->{...}` | **hybrid**: room (per-room) + miniMessages/borged/numborged/publicChatterOff/chatSuspended/easterEggs (per-user). Room build is skipped for guests (#4419) |
 | `masterControl` | `_build_masterControl` (editor/admin gate) | ⚠ **really per-node + role-gate**, not chrome — see Misclassifications |
 

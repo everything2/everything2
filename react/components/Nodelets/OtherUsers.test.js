@@ -253,7 +253,7 @@ describe('OtherUsers', () => {
 
     test('clicking cloak updates the user list with the invisible flag without waiting for a poll', async () => {
       // Server reports the invisible flag on the current user only when the
-      // viewer is an editor/chanop/infravision (see buildOtherUsersData).
+      // viewer is an editor/chanop/infravision (see Everything::OtherUsers).
       // We simulate that response and assert the list re-renders with the
       // cloak icon immediately — not after the next 2-minute poll.
       const cloakedData = {

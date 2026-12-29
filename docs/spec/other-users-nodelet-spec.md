@@ -18,12 +18,12 @@ The Other Users nodelet shows who is currently online in the chatterbox, their s
 |-----------|----------|---------|
 | `OtherUsers.js` | `react/components/Nodelets/OtherUsers.js` | React UI component |
 | `useOtherUsersPolling.js` | `react/hooks/useOtherUsersPolling.js` | Polling hook (2 min interval) |
-| `buildOtherUsersData()` | `ecore/Everything/Application.pm` | Server-side data builder |
+| `Everything::OtherUsers` | `ecore/Everything/OtherUsers.pm` | Server-side data builder |
 | `chatroom.pm` | `ecore/Everything/API/chatroom.pm` | API endpoints for room operations |
 
 ### Data Flow
 
-1. **Initial load**: `buildOtherUsersData($USER)` generates data during page render
+1. **Initial load**: `Everything::OtherUsers` generates the data during page render
 2. **Polling**: `useOtherUsersPolling` refreshes every 2 minutes via `GET /api/chatroom/` (the `/` route → `get_other_users`), sent with `X-Ajax-Idle: 1`. Pauses after 10 min of inactivity or when the tab is hidden, and refreshes on tab focus. It does **not** pause when the nodelet is collapsed.
 3. **Actions**: Room changes, cloaking, room creation use dedicated API endpoints
 
@@ -270,7 +270,7 @@ Users can be locked in a room:
 | `react/components/Nodelets/OtherUsers.js` | React component |
 | `react/components/Nodelets/OtherUsers.test.js` | Component tests |
 | `react/hooks/useOtherUsersPolling.js` | Polling hook |
-| `ecore/Everything/Application.pm` | `buildOtherUsersData()` |
+| `ecore/Everything/OtherUsers.pm` | Who is listed, and what's shown of them |
 | `ecore/Everything/API/chatroom.pm` | Room API endpoints |
 
 ---

@@ -139,7 +139,7 @@ Remove a user's costume (editors only).
 
 `$user->costume` returns the costume to show, or `''` outside the Halloween period or when the user has none. It is used by:
 
-- `buildOtherUsersData()`: the Other Users entry's display name
+- `Everything::OtherUsers`: the Other Users entry's display name
 - `Everything::Chat->recent`: `author_user.costume` on each room message (the chatterbox; `react/components/ChatAuthor.js` renders it, linking to the real user)
 - `Everything::Page::universal_message_xml_ticker`: the sender name on room messages
 

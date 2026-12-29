@@ -90,7 +90,7 @@ sub page_data {
     ok( !$r->{success}, 'but still cannot cloak' );
     like( $r->{error} // '', qr/permission to cloak/, '  and are told why' );
 
-    is( $APP->buildOtherUsersData($root)->{canCloak}, 1, 'Decloaker does offer it to a member who can cloak' );
+    is( Everything::OtherUsers->new( viewer => $APP->node_by_name( 'root', 'user' ) )->data->{canCloak}, 1, 'Decloaker does offer it to a member who can cloak' );
 }
 
 # ---- Display Categories: a full last page has no next page ----

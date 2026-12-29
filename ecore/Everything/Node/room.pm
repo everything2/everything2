@@ -48,6 +48,24 @@ sub admits
   return $rule->($user);
 }
 
+# The rooms this user may enter: the site's own, in their order, then the ones members made, and outside.
+# [ { room_id, title } ]
+sub open_to
+{
+  my ($class, $user) = @_;
+  my $always = $class->DB->getNode('e2 rooms', 'nodegroup');
+  my $made   = $class->DB->{dbh}->selectcol_arrayref('SELECT roomdata_id FROM roomdata ORDER BY roomdata_id');
+
+  my (@open, %seen);
+  foreach my $id (@{ $always && $always->{group} || [] }, @$made) {
+    next if $seen{$id}++;
+    my $room = $class->APP->node_by_id($id);
+    push @open, { room_id => int($id), title => $room->title }
+      if $room && $room->type->title eq 'room' && $room->admits($user);
+  }
+  return [ @open, { room_id => 0, title => 'outside' } ];
+}
+
 # A room's name and its topic, if it has one: { roomName, roomTopic }
 sub name_and_topic
 {

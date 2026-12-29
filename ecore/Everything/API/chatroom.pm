@@ -5,6 +5,7 @@ class Everything::API::chatroom :isa(Everything::API);
 use namespace::autoclean;
 use Everything::Guard;
 use Everything::Node::room;
+use Everything::OtherUsers;
 
 sub routes
 {
@@ -24,7 +25,7 @@ sub get_other_users {
   my ($self, $REQUEST) = @_;
 
   my $USER = $REQUEST->user->NODEDATA;
-  my $otherUsersData = $self->APP->buildOtherUsersData($USER);
+  my $otherUsersData = Everything::OtherUsers->new(viewer => $REQUEST->user)->data;
   my $room = Everything::Node::room->name_and_topic($USER->{in_room} || 0);
 
   return [$self->HTTP_OK, { %$otherUsersData, room_name => $room->{roomName}, room_topic => $room->{roomTopic} }];
@@ -106,7 +107,7 @@ sub change_room {
 
   # Return success with new room info and full otherUsersData
   my $new_room_title = $room_node ? $room_node->{title} : 'outside';
-  my $otherUsersData = $APP->buildOtherUsersData($USER);
+  my $otherUsersData = Everything::OtherUsers->new(viewer => $REQUEST->user)->data;
 
   return [$self->HTTP_OK, {
     success => 1,
@@ -162,7 +163,7 @@ sub go_outside {
     success => 1,
     room_name => $room->{roomName},
     room_topic => $room->{roomTopic},
-    otherUsersData => $APP->buildOtherUsersData($USER)
+    otherUsersData => Everything::OtherUsers->new(viewer => $REQUEST->user)->data
   }];
 }
 
@@ -196,7 +197,7 @@ sub set_cloaked {
   $REQUEST->user->set_cloaked($cloaked);
 
   # Get updated otherUsersData after cloak status change
-  my $otherUsersData = $APP->buildOtherUsersData($USER);
+  my $otherUsersData = Everything::OtherUsers->new(viewer => $REQUEST->user)->data;
 
   return [$self->HTTP_OK, {
     success => 1,
@@ -217,7 +218,7 @@ sub may_create_room {
   my $required = $self->CONF->create_room_level || 0;
   return [$self->HTTP_OK, {
     success => 1,
-    can_create => ($level >= $required || $user->is_admin || $user->is_chanop) ? 1 : 0,
+    can_create => $user->may_create_rooms,
     is_suspended => $user->is_suspended('room') ? 1 : 0,
     required_level => int($required),
     user_level => int($level),
@@ -238,12 +239,8 @@ sub create_room {
     return [$self->HTTP_FORBIDDEN, { error => 'This user cannot create rooms' }];
   }
 
-  # Check level requirement
-  my $required_level = $CONF->create_room_level || 0;
-
-  # Use blessed node methods
-  if ($USER_BLESSED->level < $required_level && !$USER_BLESSED->is_admin && !$USER_BLESSED->is_chanop) {
-    return [$self->HTTP_FORBIDDEN, { error => 'Too young, my friend. You need level ' . $required_level . ' to create rooms.' }];
+  unless ($USER_BLESSED->may_create_rooms) {
+    return [$self->HTTP_FORBIDDEN, { error => 'Too young, my friend. You need level ' . ($CONF->create_room_level || 0) . ' to create rooms.' }];
   }
 
   # Check if suspended from creating rooms
@@ -327,7 +324,7 @@ sub create_room {
   my $room_data = Everything::Node::room->name_and_topic($room_node->{node_id});
 
   # Get updated otherUsersData after room creation and change
-  my $otherUsersData = $APP->buildOtherUsersData($USER);
+  my $otherUsersData = Everything::OtherUsers->new(viewer => $REQUEST->user)->data;
 
   # Return success
   return [$self->HTTP_OK, {
