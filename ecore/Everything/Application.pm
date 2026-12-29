@@ -10,12 +10,9 @@ use Everything::Dates;
 use Everything::Messages;
 use Everything::OtherUsers;
 
-use Digest::MD5 qw(md5_hex);
-use Digest::SHA ();
 
 use POSIX ();
 use Paws;
-use LWP::UserAgent;
 
 use Scalar::Util qw(blessed);
 
@@ -34,14 +31,9 @@ sub _uri_escape_e2 {
     return uri_escape($s);
 }
 
-# For getCallStack
-use Devel::Caller qw(caller_args);
-
 # For node2mail and the event log
 use JSON;
 use Time::HiRes ();
-
-# For sitemap_batch_xml
 
 use Encode;
 
@@ -987,37 +979,6 @@ sub getCallStack
   return @callStack;
 }
 
-#############################################################################
-#	Sub
-#		dumpCallStack
-#
-#	Purpose
-#		Debugging utility.  Calling this function will print the current
-#		call stack to stdout.  Its useful to see where a function is
-#		being called from.
-#
-sub dumpCallStack
-{
-  my ($this) = @_;
-  my @callStack = ();
-  my $func = undef;
-
-  @callStack = $this->getCallStack();
-	
-  # Pop this function off the stack.  We don't need to see "dumpCallStack"
-  # in the stack output.
-  pop @callStack;
-	
-  print "*** Start Call Stack ***\n";
-  while($func = pop @callStack)
-  {
-    print "$func\n";
-  }
-
-  print "*** End Call Stack ***\n";
-  return;
-}
-
 sub pagetitle
 {
   my ($this, $node) = @_;
@@ -1374,23 +1335,8 @@ sub log_event
 sub global_warn_handler
 {
   my ($this, $warning) = @_;
-  return if $this->_warning_is_suppressed($warning);
   $this->devLog("Sent warning: $warning");
   return $this->send_cloudwatch_event("warning", $warning || "");
-}
-
-# Benign third-party library warnings we deliberately do NOT surface as app
-# warnings: they originate entirely inside a library (no app frame, nothing our
-# code passes them), so they are non-actionable noise on the uninitialized bus.
-# Currently just Starman's chunked-input reader, which checks an uninitialized
-# {inputbuf} ("inputbuf ne ''") on some bodyless requests. Our own
-# uninitialized-value warnings (at /var/everything/...) are unaffected.
-sub _warning_is_suppressed
-{
-  my ($this, $warning) = @_;
-  return 0 unless defined $warning;
-  return 1 if $warning =~ m{^Use of uninitialized value.* at \S*Starman/Server\.pm line \d+};
-  return 0;
 }
 
 sub global_die_handler

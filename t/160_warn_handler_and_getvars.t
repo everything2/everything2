@@ -8,12 +8,10 @@ use warnings;
 #############################################################################
 # 160_warn_handler_and_getvars.t
 #
-# Two uninitialized-value cleanups:
+# Uninitialized-value warnings:
 #
-#  1. Application::_warning_is_suppressed -- the global warn handler now drops
-#     purely-third-party library noise (Starman's chunked-input reader checking
-#     an uninitialized {inputbuf}, Server.pm "inputbuf ne ''") off the
-#     uninitialized EventBridge bus, while still surfacing our own warnings.
+#  1. "use diagnostics" anywhere in the app turns warnings on for every library, and
+#     the ones Starman has inside it were reported as ours.
 #
 #  2. Application::getVars -- its "vars field does not exist" diagnostic used to
 #     concatenate an undef getId() (warning in its own right when called on an
@@ -34,31 +32,9 @@ my $APP = $Everything::APP;
 ok($APP, 'Application object created');
 
 #############################################################################
-# 1. _warning_is_suppressed
+# 1. Modules the app gets by without
 #############################################################################
-ok(
-    $APP->_warning_is_suppressed(
-        'Use of uninitialized value in string ne at /var/libraries/lib/perl5/Starman/Server.pm line 408.'
-    ),
-    'Starman inputbuf library noise is suppressed'
-);
-
-ok(
-    !$APP->_warning_is_suppressed(
-        'Use of uninitialized value in concatenation (.) at /var/everything/ecore/Everything/Application.pm line 4204.'
-    ),
-    'our own (app-code) uninitialized warning is NOT suppressed'
-);
-
-ok(
-    !$APP->_warning_is_suppressed(
-        'Use of uninitialized value at /var/libraries/lib/perl5/Some/Other.pm line 1.'
-    ),
-    'an uninitialized warning from a different library is NOT suppressed (only the known Starman one)'
-);
-
-ok( !$APP->_warning_is_suppressed('Some unrelated warning'), 'unrelated warnings are not suppressed' );
-ok( !$APP->_warning_is_suppressed(undef),                    'undef warning is handled safely' );
+ok( !$INC{"$_.pm"}, "$_ isn't loaded" ) for qw(diagnostics DateTime Devel/Caller);
 
 #############################################################################
 # 2. getVars on an incomplete node: returns {} and emits no uninitialized warning

@@ -10,6 +10,7 @@ package Everything::NodeBase;
 #############################################################################
 
 use strict;
+use warnings;
 use DBI;
 use Everything;
 use Everything::Application;
@@ -23,7 +24,7 @@ use JSON;
 use Try::Tiny;
 use Scalar::Util ();   # called fully-qualified: Test::Deep::NoTest already exports a `blessed`
 
-## no critic (ProhibitAutomaticExportation,RequireUseWarnings)
+## no critic (ProhibitAutomaticExportation)
 
 # Columns updateNode never writes. Each has one dedicated writer that sets it with its own
 # targeted UPDATE, so a node copy loaded earlier (often the long-lived cached one) holds a stale

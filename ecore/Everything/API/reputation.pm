@@ -3,7 +3,6 @@ use Object::Pad;
 class Everything::API::reputation :isa(Everything::API);
 
 use namespace::autoclean;
-use Time::Piece;
 
 
 =head1 NAME

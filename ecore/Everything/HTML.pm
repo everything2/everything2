@@ -9,6 +9,7 @@ package Everything::HTML;
 #############################################################################
 
 use strict;
+use warnings;
 use Everything;
 
 use Everything::Request;
@@ -18,7 +19,7 @@ use HTML::Entities ();
 use Everything::Response;
 use Carp qw(longmess);
 
-## no critic (ProhibitAutomaticExportation,RequireUseWarnings)
+## no critic (ProhibitAutomaticExportation)
 
 sub BEGIN {
 	use Exporter ();
