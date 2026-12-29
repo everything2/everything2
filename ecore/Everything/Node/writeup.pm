@@ -4,6 +4,7 @@ class Everything::Node::writeup :isa(Everything::Node::document);
 
 use Everything::DataStash::newwriteups;
 use Everything::Node::notification ();
+use Everything::Search;
 use Everything::SecurityLog qw(:events);
 
 sub json_display
@@ -533,6 +534,8 @@ sub _become_draft
     $DB->getNodeById($e2node->node_id, 'force') if $e2node;
     return 0;
   }
+
+  Everything::Search->change_title($id, $self->title, $title);
 
   # Whoever has this row goes on with it: nukeNode deletes what it has become
   @$row{qw(type type_nodetype title publication_status)} = ($type, $type->{node_id}, $title, $status);

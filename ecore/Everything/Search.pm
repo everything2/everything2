@@ -35,7 +35,7 @@ sub titles {
     my ($class, $words, %options) = @_;
 
     my $ignored = $class->CONF->nosearch_words;
-    my @words = grep { length($_) > 1 && !exists $ignored->{$_} } $class->_words($words);
+    my @words = grep { length($_) > 1 && !exists $ignored->{$_} } $class->words($words);
     return [] unless @words;
 
     my $dbh    = $class->DB->getDatabaseHandle;
@@ -58,29 +58,86 @@ sub titles {
 
 =head2 add_title($node_id, $title)
 
-Makes a node findable by the words in its title. L<Everything::NodeBase> does this for each new node.
+=head2 remove_title($node_id, $title)
+
+=head2 change_title($node_id, $from, $to)
+
+Keep a node findable by the words in its title. L<Everything::NodeBase> does this when it makes, deletes or updates
+one, so only code that writes a title some other way needs them.
 
 =cut
 
 sub add_title {
     my ($class, $node_id, $title) = @_;
-
-    my %word = map { $_ => 1 } $class->_words($title);
-    foreach my $word (keys %word) {
-        $class->DB->sqlInsert('searchwords', { word => $word, node_id => $node_id, -soundex_value => $class->_sound($word) });
-    }
+    $class->add_words($node_id, $class->words($title));
     return 1;
 }
 
-=head2 remove_title($node_id)
+sub remove_title {
+    my ($class, $node_id, $title) = @_;
+    $class->_remove($node_id, $class->words($title));
+    return 1;
+}
 
-The opposite, for a node that's deleted.
+sub change_title {
+    my ($class, $node_id, $from, $to) = @_;
+    my %from = map { $_ => 1 } $class->words($from);
+    my %to   = map { $_ => 1 } $class->words($to);
+    $class->_remove($node_id, grep { !$to{$_} } keys %from);
+    $class->add_words($node_id, grep { !$from{$_} } keys %to);
+    return 1;
+}
+
+=head2 words($text)
+
+The words of a title or a search, as they are in the table: each one once, without tags and punctuation, trimmed, at
+most twenty letters. A slash is a word of its own.
 
 =cut
 
-sub remove_title {
-    my ($class, $node_id) = @_;
-    return $class->DB->sqlDelete('searchwords', 'node_id=' . int($node_id));
+sub words {
+    my ($class, $text) = @_;
+    return unless $text;
+    $text = lc($text);
+
+    $text =~ s/\<.*\>//g;
+    $text =~ s|/| / |g;
+    $text =~ s/\s{2,}/ /g;
+    $text =~ s/^\s+//;
+    $text =~ s/\s+$//;
+
+    # punctuation next to a letter or a digit
+    $text =~ s/(\w)[^\w\s_]+/$1/g;
+    $text =~ s/[^\w\s_]+(\w)/$1/g;
+
+    my @words = map { substr($_, 0, 20) } split(/\s/, $text);
+    @words = map { $class->_trim($_) } @words if $class->CONF->clean_search_words_aggressively;
+    my %seen;
+    return grep { length && !$seen{$_}++ } @words;
+}
+
+=head2 add_words($node_id, @words)
+
+Words that the node hasn't got yet, as C<words> gives them.
+
+=cut
+
+sub add_words {
+    my ($class, $node_id, @words) = @_;
+    foreach my $word (@words) {
+        $class->DB->sqlInsert('searchwords', { word => $word, node_id => $node_id, -soundex_value => $class->_sound($word) });
+    }
+    return;
+}
+
+# By word, which is what the table's index starts with: by node_id alone it would read all of it. The column takes
+# "cafe" and "caf\x{e9}" for the same word, and a title can have both, so they're compared letter by letter as well.
+sub _remove {
+    my ($class, $node_id, @words) = @_;
+    return unless @words;
+    my $words = join ', ', map { $class->DB->quote($_) } @words;
+    $class->DB->sqlDelete('searchwords', "word IN ($words) AND word COLLATE utf8mb4_bin IN ($words) AND node_id=" . int($node_id));
+    return;
 }
 
 # The nodes' rows, in the order of the ids
@@ -106,28 +163,6 @@ sub _rows {
 sub _sound {
     my ($class, $word) = @_;
     return 'LEFT(SOUNDEX(' . $class->DB->quote($word) . '), 10)';
-}
-
-# The words of a title or a search, as they are in the table: without tags and punctuation, trimmed, at most twenty
-# letters. A slash is a word of its own.
-sub _words {
-    my ($class, $text) = @_;
-    return unless $text;
-    $text = lc($text);
-
-    $text =~ s/\<.*\>//g;
-    $text =~ s|/| / |g;
-    $text =~ s/\s{2,}/ /g;
-    $text =~ s/^\s+//;
-    $text =~ s/\s+$//;
-
-    # punctuation next to a letter or a digit
-    $text =~ s/(\w)[^\w\s_]+/$1/g;
-    $text =~ s/[^\w\s_]+(\w)/$1/g;
-
-    my @words = map { substr($_, 0, 20) } split(/\s/, $text);
-    return @words unless $class->CONF->clean_search_words_aggressively;
-    return map { $class->_trim($_) } @words;
 }
 
 # A word without its ending. The order matters: each rule works on what the ones before it left.
