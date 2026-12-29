@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import MessageModal from './MessageModal'
 
 describe('MessageModal', () => {
@@ -307,6 +307,35 @@ describe('MessageModal', () => {
       fireEvent.click(document.querySelector('.modal-overlay'))
 
       expect(onClose).not.toHaveBeenCalled()
+    })
+
+    describe('the cursor when it opens', () => {
+      beforeEach(() => jest.useFakeTimers())
+      afterEach(() => jest.useRealTimers())
+      const wait = () => act(() => { jest.advanceTimersByTime(200) })
+      const to = () => screen.getByPlaceholderText('Username or usergroup name')
+      const text = () => screen.getByPlaceholderText('Type your message here...')
+
+      it('goes to the name in a new message', () => {
+        render(<MessageModal {...defaultProps} />)
+        wait()
+        expect(to()).toHaveFocus()
+      })
+
+      it('goes to the end of the text in a reply', () => {
+        const replyTo = { message_id: 1, author_user: { node_id: 2, title: 'alice', type: 'user' }, msgtext: 'Hi' }
+        render(<MessageModal {...defaultProps} replyTo={replyTo} initialMessage="Hello" />)
+        wait()
+        expect(text()).toHaveFocus()
+        expect(text().selectionStart).toBe(5)
+      })
+
+      it('stays in the message when they are typing there already', () => {
+        render(<MessageModal {...defaultProps} />)
+        act(() => text().focus())
+        wait()
+        expect(text()).toHaveFocus()
+      })
     })
 
     describe('Escape', () => {

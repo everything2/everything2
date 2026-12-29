@@ -95,8 +95,9 @@ const MessageModal = ({
       setShowSuggestions(false)
       setSelectedSuggestionIndex(-1)
 
-      // Focus recipient input for new messages, textarea for replies
-      setTimeout(() => {
+      // Focus recipient input for new messages, textarea for replies, unless they're typing already
+      const focusTimer = setTimeout(() => {
+        if ([recipientInputRef.current, textareaRef.current].includes(document.activeElement)) return
         if (!replyTo && recipientInputRef.current) {
           recipientInputRef.current.focus()
         } else if (textareaRef.current) {
@@ -106,6 +107,7 @@ const MessageModal = ({
           }
         }
       }, 100)
+      return () => clearTimeout(focusTimer)
     }
   }, [isOpen, replyTo, initialReplyAll, initialMessage, clearSuggestions])
 
