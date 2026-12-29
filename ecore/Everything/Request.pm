@@ -9,6 +9,7 @@ use Encode qw(decode_utf8);
 use JSON ();
 
 use Everything::Globals;
+use Everything::ClientAddress;
 use Everything::Random qw(random_hex);
 use Everything::SecurityLog;
 
@@ -273,7 +274,7 @@ sub logout
 sub get_ip
 {
   my $self = shift;
-  return $self->APP->getIp;
+  return Everything::ClientAddress->current;
 }
 
 sub get_current_user

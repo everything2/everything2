@@ -344,100 +344,6 @@ sub cleanNodeName
 
 	return $nodename;
 }
-
-# Originally in the htmlcode 'get ips'. Taken unmodified.
-
-sub intFromAddr
-{
-	my ($this, $addr) = @_;
-	return unless $addr =~ /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-	return (
-		(int $1) * 256*256*256 
-		+ (int $2) * 256 * 256
-		+ (int $3) * 256
-		+ (int $4)
-	);
-}
-
-# Originally in the htmlcode 'get ips'.
-
-sub isIpRoutable
-{
-	my ($this,$addr) = @_;
-	my $intAddr = $this->intFromAddr($addr);
-
-	# Presume an address we don't recognize is routable
-	#  primarily for IPv6 purposes
-	return 1 if !defined $intAddr;
-
-	my $unroutable = [
-		{ 'addr' => '0.0.0.0',       'bits' => 8 },
-		{ 'addr' => '10.0.0.0',      'bits' => 8 },
-		{ 'addr' => '127.0.0.0',     'bits' => 8 },
-		{ 'addr' => '169.254.0.0',   'bits' => 16 },
-		{ 'addr' => '172.16.0.0',    'bits' => 12 },
-		{ 'addr' => '192.168.0.0',   'bits' => 16 },
-	];
-
-	my $maxAddr = $this->intFromAddr('255.255.255.255');
-
-	foreach my $block (@$unroutable) {
-		my $maskBits = 32 - $$block{bits};
-		my $mask = ($maxAddr << $maskBits) & $maxAddr;
-		my $blockAddr = $this->intFromAddr($$block{addr});
-		return 0 if (($blockAddr & $mask) == ($intAddr & $mask));
-	}
-
-	return 1;
-};
-
-# The client's address. Each proxy in front of the app (the load balancer, then Apache)
-# appends the address it received the request from to X-Forwarded-For, and REMOTE_ADDR is
-# the last hop. So the client is the rightmost address that isn't one of our own hops;
-# entries to its left were supplied by the client and are ignored. When every address is
-# one of ours (local development), the leftmost is used.
-#
-# Returns one address: as a one-element list in list context (empty if there's none), or
-# as a string ('' if none).
-sub getIp
-{
-	my ($this) = @_;
-
-	my @chain = grep { length }
-		map { my $a = $_; $a =~ s/^\s+|\s+$//g; $a }
-		split /,/, join(',', $ENV{HTTP_X_FORWARDED_FOR} // '', $ENV{REMOTE_ADDR} // '');
-
-	my $addr = '';
-	foreach my $candidate (reverse @chain) {
-		$addr = $candidate;
-		last unless $this->is_proxy_hop($candidate);
-	}
-
-	return wantarray ? (length($addr) ? ($addr) : ()) : $addr;
-}
-
-# True for addresses that can only be our own infrastructure (the load balancer inside the
-# VPC, Docker, localhost): private, loopback and link-local IPv4 and IPv6.
-sub is_proxy_hop
-{
-	my ($this, $addr) = @_;
-	return 0 unless defined $addr && length $addr;
-
-	my $v4 = $addr =~ /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i ? $1 : $addr;
-	if ($v4 =~ /^\d+\.\d+\.\d+\.\d+$/) {
-		return $this->isIpRoutable($v4) ? 0 : 1;
-	}
-	# IPv6 loopback, unique-local (fc00::/7) and link-local (fe80::/10)
-	return 1 if $addr =~ /^(?:::1|f[cd][0-9a-f]{0,2}:|fe[89ab][0-9a-f]?:)/i;
-	return 0;
-}
-
-sub isInfectedIp
-{
-	my ($this, $ip) = @_;
-	return scalar(grep {$_ eq $ip} @{$this->{conf}->infected_ips} );
-}
-
 #############################################################################
 #	Sub
 #		escape
@@ -1502,32 +1408,6 @@ sub plugin_table
     $plugins->{$plugin} = $Everything::FACTORY->{lc($plugin_type)}->available($plugin)->new();
   }
   return $plugins;
-}
-
-sub is_ip_blacklisted
-{
-  my ($this, $ip) = @_;
-  my $db  = $this->{db};
-  my $qip = $db->quote($ip);
-
-  # Single-IP bans expire after blacklist_interval (this path also holds the auto-added
-  # smite-spammer entries). An exact, unexpired match wins.
-  my $single = $db->sqlSelect('ipblacklist_ipaddress', 'ipblacklist',
-    "ipblacklist_ipaddress = $qip" .
-    " AND ipblacklist_timestamp > DATE_SUB(NOW(), INTERVAL " . $this->{conf}->blacklist_interval . ")");
-  return $single if $single;
-
-  # CIDR-range bans (#4465). Restored from the old `check_blacklist` htmlcode that was the
-  # original [Sign up] gate but got dropped when signup moved to Everything::API::signup +
-  # this single-IP-only function -- so range blocks added via the IP Blacklist tool have
-  # not actually blocked anything since. Range bans are deliberate netblock blocks, so
-  # (like the old code) they do NOT expire. INET_ATON returns NULL for non-IPv4 input, so a
-  # malformed $ip simply matches nothing -- keeping this safe for arbitrary input.
-  my $range = $db->sqlSelect("CONCAT(INET_NTOA(min_ip), ' - ', INET_NTOA(max_ip))", 'ipblacklistrange',
-    "INET_ATON($qip) BETWEEN min_ip AND max_ip");
-  return $range if $range;
-
-  return;
 }
 
 sub previous_years_nodes

@@ -9,6 +9,7 @@ use lib "/var/libraries/lib/perl5";
 
 use Test::More;
 use Everything;
+use Everything::ClientAddress;
 use Everything::Application;
 use Everything::dataprovider::links;
 use Everything::dataprovider::nodegroup;
@@ -28,23 +29,23 @@ use Everything::dataprovider::nodeparam;
 ok($DB, "Database connection established");
 ok($APP, "Application object created");
 
-# Test 1: Application.pm - is_ip_blacklisted with normal IP
+# Test 1: ClientAddress.pm - blocked with normal IP
 {
 	my $normal_ip = '192.168.1.1';
 	my $result;
 	eval {
-		$result = $APP->is_ip_blacklisted($normal_ip);
+		$result = Everything::ClientAddress->blocked($normal_ip);
 	};
 	ok(!$@, "Normal IP check doesn't throw error");
 	ok(defined($result) || !defined($result), "Normal IP check returns a value");
 }
 
-# Test 2: Application.pm - is_ip_blacklisted with malicious input
+# Test 2: ClientAddress.pm - blocked with malicious input
 {
 	my $malicious_ip = "' OR '1'='1";
 	my $result;
 	eval {
-		$result = $APP->is_ip_blacklisted($malicious_ip);
+		$result = Everything::ClientAddress->blocked($malicious_ip);
 	};
 	# Should not throw error - quote() should escape it safely
 	ok(!$@, "Malicious IP handled safely without error");
@@ -52,12 +53,12 @@ ok($APP, "Application object created");
 	ok(!$result, "Malicious IP doesn't bypass blacklist check");
 }
 
-# Test 3: Application.pm - is_ip_blacklisted with SQL comment injection
+# Test 3: ClientAddress.pm - blocked with SQL comment injection
 {
 	my $sql_comment = "192.168.1.1' --";
 	my $result;
 	eval {
-		$result = $APP->is_ip_blacklisted($sql_comment);
+		$result = Everything::ClientAddress->blocked($sql_comment);
 	};
 	ok(!$@, "SQL comment injection handled safely");
 	ok(!$result, "SQL comment doesn't bypass check");
@@ -274,13 +275,13 @@ work correctly and don't break existing functionality:
 - ecore/Everything/dataprovider/links.pm
 - ecore/Everything/dataprovider/nodegroup.pm
 - ecore/Everything/dataprovider/nodeparam.pm
-- ecore/Everything/Application.pm (is_ip_blacklisted function)
+- ecore/Everything/ClientAddress.pm (blocked)
 
 =head1 TESTS
 
 =head2 IP Blacklist Tests (1-3)
 
-Tests the is_ip_blacklisted function with:
+Tests blocked with:
 - Normal IP addresses
 - SQL injection attempts
 - Comment injection attempts

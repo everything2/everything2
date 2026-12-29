@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Controller::user :isa(Everything::Controller);
 
 use namespace::autoclean;
+use Everything::ClientAddress;
 
 ## no critic (ProhibitConstantPragma)
 use constant SECONDS_PER_YEAR => 365 * 24 * 60 * 60;
@@ -155,7 +156,7 @@ sub display {
 
         # Check if user's IP is blacklisted
         if ($target_vars->{ipaddy}) {
-            $profile->{ip_blacklisted} = $self->APP->is_ip_blacklisted($target_vars->{ipaddy}) ? 1 : 0;
+            $profile->{ip_blacklisted} = Everything::ClientAddress->blocked($target_vars->{ipaddy}) ? 1 : 0;
         }
 
         # Block lists for the Blocks panel in UserToolsModal (#4133). Two

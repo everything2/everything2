@@ -83,7 +83,7 @@ sub report_error {
         ];
     }
 
-    # Get client IP early for rate limiting. Use $REQUEST->get_ip (->APP->getIp,
+    # Get client IP early for rate limiting. Use $REQUEST->get_ip (Everything::ClientAddress,
     # the single client address resolved from X-Forwarded-For + REMOTE_ADDR); the
     # old $REQUEST->cgi->http()/->remote_addr() are CGI.pm methods the
     # Plack-backed request doesn't implement -- they died on every report under

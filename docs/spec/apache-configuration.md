@@ -307,7 +307,7 @@ AccessFileName .htaccess
 ### Rate Limiting (mod_evasive) and Client IP (mod_remoteip)
 
 - `mod_remoteip` takes the client IP from `X-Forwarded-For` set by the ALB, so mod_evasive and the IP bans see real client IPs. Only our own hops are trusted proxies (10/8, 172.16/12, 192.168/16, 127.0.0.1): the ALB appends the address it received the request from, so the client is the rightmost entry outside those ranges.
-- The app resolves the client the same way: `Application::getIp` returns the rightmost address in `X-Forwarded-For` + `REMOTE_ADDR` that isn't a private/loopback/link-local hop (`is_proxy_hop`), and every IP consumer (IP log, signup and blacklist checks, reCAPTCHA, rate limits, "I like it") uses it.
+- The app resolves the client the same way: `Everything::ClientAddress->current` returns the rightmost address in `X-Forwarded-For` + `REMOTE_ADDR` that isn't a private/loopback/link-local hop (`is_ours`), and every IP consumer (IP log, signup and blacklist checks, reCAPTCHA, rate limits, "I like it") uses it.
 - `mod_evasive` (prod settings in the template) blocks clients that exceed per-page or per-site request rates. Each block runs `tools/log-rate-limit-block.sh`, which logs to `/aws/e2/rate-limit-blocks`. Dev uses thresholds high enough never to trigger. `tools/clear-mod-evasive.sh` clears blocks.
 - Static IP / user-agent bans come from `etc/apache_blocks.json`; see [apache_blocks.md](apache_blocks.md).
 

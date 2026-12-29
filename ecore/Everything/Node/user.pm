@@ -4,6 +4,7 @@ class Everything::Node::user :isa(Everything::Node::document) :does(Everything::
 
 use Everything::Password ();
 use Everything::Random ();
+use Everything::ClientAddress;
 use Everything::SecurityLog qw(:events);
 use Carp ();
 use Digest::MD5;
@@ -431,22 +432,20 @@ sub gravatar_md5
   return Digest::MD5::md5_hex(Encode::encode('UTF-8', lc $self->title . '@chat.everything2.com'));
 }
 
-# Note the addresses of this request, once a day each, when they aren't the ones they had last time
+# Note the address of this request, once a day, when it isn't the one they had last time
 sub log_ips
 {
   my ($self) = @_;
   return if $self->is_guest;
-  my @addresses = $self->APP->getIp;
+  my $address = Everything::ClientAddress->current;
   my $settings = $self->VARS;
-  my $now = join ',', @addresses;
-  return if !$now || ($settings->{ipaddy} // '') eq $now;
-  $settings->{ipaddy} = $now;
+  return if !$address || ($settings->{ipaddy} // '') eq $address;
+  $settings->{ipaddy} = $address;
 
-  my $id = int $self->node_id;
-  my %had = map { $_ => 1 } @{$self->DB->{dbh}->selectcol_arrayref("SELECT DISTINCT iplog_ipaddy FROM iplog
-    WHERE iplog_user = $id AND iplog_time > DATE_SUB(NOW(), INTERVAL 24 HOUR)") || []};
-  $self->DB->sqlInsert('iplog', { iplog_user => $id, iplog_ipaddy => $_ }) foreach grep { !$had{$_} } @addresses;
-  $settings->{infected} = 1 if grep { $self->APP->isInfectedIp($_) } @addresses;
+  my ($had) = $self->DB->{dbh}->selectrow_array('SELECT 1 FROM iplog WHERE iplog_user=? AND iplog_ipaddy=?
+    AND iplog_time > DATE_SUB(NOW(), INTERVAL 24 HOUR) LIMIT 1', {}, $self->node_id, $address);
+  $self->DB->sqlInsert('iplog', { iplog_user => $self->node_id, iplog_ipaddy => $address }) unless $had;
+  $settings->{infected} = 1 if Everything::ClientAddress->is_infected($address);
   return;
 }
 
@@ -1852,17 +1851,17 @@ sub sign_up
   my $self = $id ? $APP->node_by_id($id) : undef;
   return unless $self;
 
-  my @addresses = $APP->getIp;
+  my $address = Everything::ClientAddress->current;
   my $settings = $self->VARS;
   $settings->{showmessages_replylink} = 1;
-  $settings->{ipaddy} = join ',', @addresses;
+  $settings->{ipaddy} = $address;
   $settings->{preference_last_update_time} = 1;
   $settings->{coolsafety} = 1;
   $self->set_vars($settings);
   $self->NODEDATA->{author_user} = $self->node_id;
   $DB->updateNode($self->NODEDATA, -1);
 
-  $DB->sqlInsert('iplog', { iplog_user => $self->node_id, iplog_ipaddy => $_ }) foreach @addresses;
+  $DB->sqlInsert('iplog', { iplog_user => $self->node_id, iplog_ipaddy => $address }) if $address;
   return $self;
 }
 
