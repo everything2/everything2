@@ -18333,6 +18333,19 @@ a.node-toolset__btn {
   text-align: right;
 }
 
+.node-crypt__find,
+.node-crypt__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 1em;
+  margin: 1em 0;
+}
+
+.node-crypt__pages {
+  justify-content: center;
+}
+
 .node-crypt__coffin-table,
 .node-crypt__list-table {
   width: 100%;

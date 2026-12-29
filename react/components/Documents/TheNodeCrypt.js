@@ -1,5 +1,5 @@
-import React from 'react'
-import { urlParams, hrefWithParams } from '../../utils/urlParams'
+import React, { useEffect, useState } from 'react'
+import { urlParams, hrefWithParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 
 /**
@@ -7,13 +7,23 @@ import { usePageData } from '../../hooks/usePageData'
  *
  * Admin tool for viewing nodes stored in the tomb table after deletion.
  * Allows viewing details (?opencoffin=) and provides resurrection links.
+ * The list comes a page at a time (?startat=), and can be narrowed to titles with some text in them (?find=).
  * Styles are in CSS classes (node-crypt__*)
  */
+const whatIsAsked = () => {
+  const params = urlParams()
+  return { opencoffin: params.text('opencoffin'), find: params.text('find'), startat: params.number('startat', 0, { min: 1 }) || '' }
+}
+
 const TheNodeCrypt = () => {
-  const { data, error } = usePageData('/api/the_node_crypt', { opencoffin: urlParams().text('opencoffin') })
+  const [asked, setAsked] = useState(whatIsAsked)
+  const [find, setFind] = useState(asked.find)
+  const { data, error } = usePageData('/api/the_node_crypt', asked)
   const {
     items = [],
     count = 0,
+    startat = 0,
+    page_size = 100,
     viewing_coffin,
     coffin_id,
     is_resurrected,
@@ -23,6 +33,18 @@ const TheNodeCrypt = () => {
     fields = [],
     field_count = 0
   } = data || {}
+
+  useEffect(() => onUrlChange(() => {
+    const now = whatIsAsked()
+    setAsked(now)
+    setFind(now.find)
+  }), [])
+
+  const search = (e) => {
+    e.preventDefault()
+    pushParams({ find: find.trim(), startat: null })
+    setAsked(whatIsAsked())
+  }
 
   if (error) {
     return <div className="error-message">{error}</div>
@@ -93,6 +115,17 @@ const TheNodeCrypt = () => {
   }
 
   // List view
+  const next = startat + page_size
+  const pages = (startat > 0 || next < count) && (
+    <p className="node-crypt__pages">
+      {startat > 0 && (
+        <a href={hrefWithParams({ startat: Math.max(0, startat - page_size) || null })}>&larr; Previous</a>
+      )}
+      <span>{items.length > 0 ? `${startat + 1}-${startat + items.length} of ${count}` : `none past ${startat}`}</span>
+      {next < count && <a href={hrefWithParams({ startat: next })}>Next &rarr;</a>}
+    </p>
+  )
+
   return (
     <div className="node-crypt list-view">
       <p>
@@ -101,6 +134,13 @@ const TheNodeCrypt = () => {
         nodes may live again.
       </p>
 
+      <form className="node-crypt__find" onSubmit={search}>
+        <label htmlFor="node-crypt-find">Title contains:</label>
+        <input id="node-crypt-find" type="text" value={find} onChange={(e) => setFind(e.target.value)} />
+        <button type="submit">Find</button>
+      </form>
+
+      {pages}
       <table className="node-crypt__list-table">
         <thead>
           <tr>
@@ -138,6 +178,7 @@ const TheNodeCrypt = () => {
         </tbody>
       </table>
 
+      {pages}
       <p>number of items: {count}</p>
       <p className="node-crypt__text-right"><em>In pace requiescant.</em></p>
     </div>

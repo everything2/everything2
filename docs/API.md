@@ -4801,7 +4801,7 @@ Many documents are now "pure" pages: the server-side page only gates access and 
 | `/api/simple_usergroup_editor` | anyone (`no_access: 1` with no group to edit) | `for_usergroup` |
 | `/api/super_mailbox` | members of a mailbox's usergroup, editors | — |
 | `/api/the_catwalk` | logged-in | `ListNodesOfType_Sort` (`nameA`, `nameD`, `createA`, `createD`), `filter_user`, `filter_user_not`, `next` |
-| `/api/the_node_crypt` | admins | `opencoffin` (a deleted node's id) |
+| `/api/the_node_crypt` | admins | `startat`, `find` (part of a title), or `opencoffin` (a deleted node's id) |
 | `/api/the_registries` | logged-in | `include_empty` |
 | `/api/topic_archive` | logged-in | `startat` |
 | `/api/trajectory/get_data` | logged-in (guests get `success: 0`) | `back_to_year` |
