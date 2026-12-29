@@ -42,7 +42,6 @@ use JSON;
 use Time::HiRes ();
 
 # For sitemap_batch_xml
-use Everything::XML;
 
 use Encode;
 
@@ -1168,12 +1167,12 @@ sub urlGenNoParams {
   }
   elsif ($typeTitle eq 'writeup' || $typeTitle eq 'draft'){
   	# drafts and writeups have the same link for less breakage
-    my $author = $this->{db}->getNodeById($NODE -> {author_user}, "light");
+    # Who lists many of them has looked the names up already (Everything::Sitemap)
+    my $author = $NODE->{author_title} // ($this->{db}->getNodeById($NODE->{author_user}, 'light') || {})->{title};
 
     #Some older writeups are buggy and point to an author who doesn't
     #exist anymore. --[Swap]
-    if (ref $author) {
-      $author = $author -> {title};
+    if (defined $author) {
       my $title = $NODE -> {title};
 
       $title =~ s/ \([^\)]*\)$// if $typeTitle eq 'writeup'; #Remove the useless writeuptype
@@ -2338,129 +2337,6 @@ sub previous_years_entry
     parent     => $ref->($writeup->parent),
     author     => $ref->($writeup->author),
   };
-}
-
-sub sitemap_batches
-{
-  my ($this) = @_;
-
-  # All non-empty e2nodes, users who have written something, and all writeups
-  my $csr = $this->{db}->{dbh}->prepare("select node_id from (select e.e2node_id as node_id from e2node e join nodegroup g on g.nodegroup_id=e.e2node_id UNION DISTINCT select w.writeup_id as node_id from writeup w UNION DISTINCT select u.user_id as node_id from writeup w join node n on n.node_id=w.writeup_id join user u on u.user_id=n.author_user) z order by node_id ASC");
-
-  my $batches = [];
-  my $batch;
-  my $batch_size = 50000;
-
-  $csr->execute;
-  while(my $row = $csr->fetchrow_arrayref)
-  {
-    # The home page goes first, but only along with something else: cron_generate_sitemap.pl takes
-    # an empty list to mean this failed
-    $batch = [$this->{conf}->default_guest_node] if !$batch && !@$batches;
-    push @$batch, $row->[0];
-    if(scalar(@$batch) == $batch_size)
-    {
-      push @$batches, $batch;
-      $batch = [];
-    }
-  }
-
-  # Flush the final partial batch -- otherwise the last <50000 node_ids (the most
-  # recently created content, exactly what crawlers most want) are dropped from the
-  # sitemap entirely. Also means a corpus smaller than one batch still produces output.
-  push @$batches, $batch if $batch and scalar(@$batch) > 0;
-
-  return $batches;
-}
-
-sub sitemap_batch_xml
-{
-  my ($this, $batch) = @_;
-
-  my $xg = Everything::XML::generator(':pretty');
-  my $sitemap_file = qq|<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">|;
-
-  foreach my $node_id (@$batch)
-  {
-    my $N = $this->{db}->getNodeById($node_id);
-    my $edittime;
-    next unless defined $N->{type}{title};
-
-    if($N->{type}{title} eq "writeup")
-    {
-      $edittime = $this->writeup_edittime($N);
-    }elsif($N->{type}{title} eq "e2node"){
-      my $edittimes = [];
-      next unless defined $N->{group};
-      next if scalar(@{$N->{group}}) == 0;
-      foreach my $writeupnode(@{$N->{group}})
-      {
-        my $thisnode = $this->{db}->getNodeById($writeupnode);
-        next unless $thisnode;
-        push @$edittimes, $this->writeup_edittime($thisnode);
-        undef $thisnode;
-      }
-
-      next unless $edittimes;
-
-      $edittimes = [sort {$b cmp $a} @$edittimes];
-      $edittime = $edittimes->[0];
-      undef $edittimes;
-    }elsif($N->{type}{title} eq "user"){
-      # Their newest writeup: what's on a profile changes when they publish, not when they sign in
-      $edittime = $this->newest_publishtime($node_id);
-    }
-
-    next unless $edittime || $this->is_front_page($node_id);
-    # Drop time portion
-    $edittime =~ s/ .*//g if defined $edittime;
-    $sitemap_file .= $xg->url(
-      $xg->loc($this->{conf}->site_url.$this->canonical_path($N)),
-      defined($edittime)?($xg->lastmod($edittime)):())."\n";
-  }
-
-  $sitemap_file .= "</urlset>";
-  return $sitemap_file
-}
-
-sub sitemap_index
-{
-  my ($this, $indexes) = @_;
-
-  my $xg = Everything::XML::generator(':pretty');
-  my $indexfile = qq|<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">|;
-
-  foreach my $index (1..$indexes)
-  {
-    my $thistime = [localtime()];
-    my $thistimestring = ($thistime->[5]+1900)."-".sprintf('%02d',$thistime->[4]+1)."-".sprintf('%02d',$thistime->[3]);
-    $indexfile.=$xg->sitemap($xg->loc($this->{conf}->site_url."/sitemap/".($index).".xml"), $xg->lastmod($thistimestring))."\n";
-  }
-
-  $indexfile .= "</sitemapindex>";
-
-  return $indexfile;
-}
-
-# When a user last published a writeup; undef if they have none
-sub newest_publishtime
-{
-  my ($this, $user_id) = @_;
-  return $this->{db}->sqlSelect('MAX(publishtime)', 'node JOIN writeup ON node_id=writeup_id', 'author_user='.int($user_id));
-}
-
-sub writeup_edittime
-{
-  my ($this, $N) = @_;
-
-  my $edittime = $N->{edittime};
-  if($edittime =~ /0000-00-00/)
-  {
-    $edittime = $N->{createtime};
-  }
-  return $edittime;
 }
 
 # One JSON line on stderr for an operational event worth seeing later (not an error):

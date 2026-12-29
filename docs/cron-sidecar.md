@@ -52,7 +52,7 @@ Tests: `t/128_cron_schedule.t`, `t/129_cron_health.t`, `t/130_cron_state.t`; the
 
 The jobs are the **existing** `cron/*.pl` scripts, unchanged — the runner fork+execs them, so a job crash/leak is isolated from the runner.
 
-**Not in the registry: `generate-sitemap`.** It is a ~50-minute, ~1M-node daily batch that needs a dedicated task's CPU and memory and silently no-ops on a shared webhead. It runs as the `cron-generate-sitemap` EventBridge rule (`cron(0 0 * * ? *)`, `CronGenerateSitemapRule` in CFN) → `RunTask` of `e2cron-family`, logging to `/aws/fargate/fargate-cron-awslogs`. Keep it out of `Schedule.pm` so it doesn't run twice.
+**Not in the registry: `generate-sitemap`.** It lists ~830,000 pages. Until #5085 it loaded each of them, which took ~45 minutes, needed a dedicated task's CPU and memory, and silently did nothing on a shared webhead. It runs as the `cron-generate-sitemap` EventBridge rule (`cron(0 0 * * ? *)`, `CronGenerateSitemapRule` in CFN) → `RunTask` of `e2cron-family`, logging to `/aws/fargate/fargate-cron-awslogs`. Keep it out of `Schedule.pm` so it doesn't run twice.
 
 ## Key behaviors
 
