@@ -110,10 +110,10 @@ sub grant_gp
         $target->add_karma($amount <=> 0);
 
         # Security log
-        $APP->securityLog(SECLOG_SUPERBLESS,
-            $USER,
+        Everything::SecurityLog->record(SECLOG_SUPERBLESS,
+            $USER->{node_id},
             "$target_user->{title} was superblessed $amount GP by $USER->{title}",
-            $target_user
+            $target_user->{node_id}
         );
 
         my $new_gp = $target_user->{GP} || 0;
@@ -203,10 +203,10 @@ sub grant_xp
         $target->add_karma($amount <=> 0);
 
         # Security log
-        $APP->securityLog(SECLOG_XP_SUPERBLESS,
-            $USER,
+        Everything::SecurityLog->record(SECLOG_XP_SUPERBLESS,
+            $USER->{node_id},
             "$target_user->{title} was superblessed $amount XP by $USER->{title}",
-            $target_user
+            $target_user->{node_id}
         );
 
         my $new_xp = $target_user->{experience} || 0;
@@ -293,9 +293,9 @@ sub grant_cools
         my $total = $target->add_cools($amount);
         $target->add_karma(1);
 
-        $APP->securityLog(SECLOG_COOLS_BESTOWED, $USER, $is_self
+        Everything::SecurityLog->record(SECLOG_COOLS_BESTOWED, $USER->{node_id}, $is_self
             ? "$USER->{title} bestowed $amount cools to themselves"
-            : ("$target_user->{title} was given $amount cools by $USER->{title}", $target_user));
+            : ("$target_user->{title} was given $amount cools by $USER->{title}", $target_user->{node_id}));
 
         my $given = $amount . ($amount == 1 ? ' cool was' : ' cools were') . ' bestowed to ';
         my $now = "$total " . ($total == 1 ? 'cool' : 'cools');
@@ -392,10 +392,10 @@ sub fiery_hug
         $target->add_karma(-1);
 
         # Security log
-        $APP->securityLog(SECLOG_SUPERBLESS,
-            $USER,
+        Everything::SecurityLog->record(SECLOG_SUPERBLESS,
+            $USER->{node_id},
             "$USER->{title} hugged $target_user->{title} using the [Fiery Teddy Bear suit] for negative $lost GP.",
-            $target_user
+            $target_user->{node_id}
         );
 
         push @results, {

@@ -26,7 +26,6 @@ sub routes { return { "/" => "list" }; }
 
 sub list {
     my ($self, $REQUEST) = @_;
-    my $APP  = $self->APP;
     my $user = $REQUEST->user;
 
     return [$self->HTTP_OK, { success => 0, error => 'This page is restricted to editors.' }]
@@ -38,7 +37,7 @@ sub list {
         map  { { id => int($_->{event_id}), name => $_->{name}, group => $_->{group}, count => int($_->{count}) } }
         sort { $a->{name} cmp $b->{name} }
         grep { $_->{count} > 0 && !$admin_only{ $_->{event_id} } }
-        @{ $APP->seclog_event_counts };
+        @{ Everything::SecurityLog->counts };
 
     my $result = { success => 1, categories => \@categories };
 
@@ -49,7 +48,7 @@ sub list {
         $startat =~ s/[^0-9]//g;
         $startat = int($startat || 0);
 
-        my $page = $APP->seclog_entries($sectype, $startat, $PAGE_SIZE);
+        my $page = Everything::SecurityLog->entries($sectype, $startat, $PAGE_SIZE);
 
         $result->{viewing_type} = $sectype;
         $result->{entries}      = $page->{entries};

@@ -125,10 +125,10 @@ sub hug
         $target->add_karma(1);
 
         # Security log
-        $APP->securityLog(SECLOG_SUPERBLESS,
-            $USER,
+        Everything::SecurityLog->record(SECLOG_SUPERBLESS,
+            $USER->{node_id},
             "$USER->{title} hugged $target_user->{title} using the [Giant Teddy Bear suit] for $gp GP.",
-            $target_user
+            $target_user->{node_id}
         );
 
         push @results, {

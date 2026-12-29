@@ -201,8 +201,8 @@ sub republish
   my $by = $author ? $author->title : 'unknown';
   $self->_try('note', sub { $e2node->add_note("Republished writeup by $by", $user) });
   $writeup->_give_author_xp(5) unless $e2node->is_maintenance;
-  $self->APP->securityLog(SECLOG_NODE_REMOVE, $user->NODEDATA,
-    $user->title . ' republished "' . $writeup->title . "\" by $by", $writeup->NODEDATA);
+  Everything::SecurityLog->record(SECLOG_NODE_REMOVE, $user,
+    $user->title . ' republished "' . $writeup->title . "\" by $by", $writeup);
   return $result;
 }
 

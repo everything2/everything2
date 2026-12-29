@@ -188,7 +188,7 @@ subtest 'gift shop' => sub {
     ok(!$r->{canBuyChing}, '  or not, an hour after the last');
     cmp_ok(abs($r->{chingCooldownMinutes} - 23 * 60), '<=', 2, '  and how long to wait');
 
-    $APP->securityLog(SECLOG_GIFTSHOP_TOPIC, $me, "$me->{title} changed room topic to 'tea'");
+    Everything::SecurityLog->record(SECLOG_GIFTSHOP_TOPIC, $me->{node_id}, "$me->{title} changed room topic to 'tea'");
     push @at_end, sub { $DB->sqlDelete('seclog', "seclog_user=$me->{node_id}") };
     is(ask(member => '/api/giftshop/status')->{lastTopicChange}{details}, "$me->{title} changed room topic to 'tea'", 'and the last topic anyone bought');
 };

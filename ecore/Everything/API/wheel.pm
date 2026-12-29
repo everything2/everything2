@@ -211,8 +211,8 @@ sub spin {
   $user->set_vars($VARS);
 
   # Log the spin (for security/audit trail)
-  $APP->securityLog(SECLOG_WHEEL_OF_SURPRISE,
-    $USER,
+  Everything::SecurityLog->record(SECLOG_WHEEL_OF_SURPRISE,
+    $USER->{node_id},
     "[$USER->{title}] spun the [Wheel of Surprise]."
   );
 

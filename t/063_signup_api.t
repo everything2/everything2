@@ -428,7 +428,7 @@ subtest 'security log details longer than the column are truncated, not lost' =>
   my ($before) = $DB->sqlSelect('MAX(seclog_id)', 'seclog');
   # A marker no other test writes, so a parallel test's log entry can't be picked up instead.
   my $marker = 'truncation_check_' . $$ . '_' . time() . '_';
-  $APP->securityLog(Everything::SecurityLog::SECLOG_USER_SIGNUP(), $root, $marker . ('x' x 400));
+  Everything::SecurityLog->record(Everything::SecurityLog::SECLOG_USER_SIGNUP(), $root->{node_id}, $marker . ('x' x 400));
   my ($len) = $DB->sqlSelect('LENGTH(seclog_details)', 'seclog',
     "seclog_id > $before AND seclog_details LIKE " . $DB->{dbh}->quote("$marker%"), 'ORDER BY seclog_id DESC LIMIT 1');
   is($len, 255, 'stored, truncated to 255');

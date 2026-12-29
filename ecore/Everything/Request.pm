@@ -10,6 +10,7 @@ use JSON ();
 
 use Everything::Globals;
 use Everything::Random qw(random_hex);
+use Everything::SecurityLog;
 
 # The PSGI environment for the current request. app.psgi threads it in with
 # `local $Everything::Request::PSGI_ENV = $env;` per request so the (new)
@@ -301,7 +302,7 @@ sub get_current_user
   {
     $user = $self->APP->node_by_name($username, 'user');
     # A password sign-in to a name with no account (not a cookie: those are checked below).
-    $self->APP->record_failed_signin(undef, $self->get_ip) if !$user && !$cookie && $originalpass;
+    Everything::SecurityLog->record_failed_signin(undef, $self->get_ip) if !$user && !$cookie && $originalpass;
   }
 
   if($user)
@@ -336,7 +337,7 @@ sub get_current_user
         }
         else
         {
-          $self->APP->record_failed_signin($user->NODEDATA, $self->get_ip);
+          Everything::SecurityLog->record_failed_signin($user, $self->get_ip);
           $user = undef;
         }
       }else{

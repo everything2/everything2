@@ -140,8 +140,8 @@ sub recalculate {
     my $gp_bonus = $stats->{gpBonus};
 
     # Perform recalculation -- actor is the admin ($user); the recalc'd user is the subject.
-    $APP->securityLog(SECLOG_XP_RECALC, $user->NODEDATA,
-        $user->title . " recalculated " . $target_user->{title} . "'s XP", $target_user);
+    Everything::SecurityLog->record(SECLOG_XP_RECALC, $user,
+        $user->title . " recalculated " . $target_user->{title} . "'s XP", $target_user->{node_id});
 
     # Adjust XP
     my $target = $APP->get_blessed_node($target_user);

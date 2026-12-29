@@ -81,8 +81,8 @@ sub route {
 sub security_log {
   my ($self, $message, $subject) = @_;
   my @addrs = $self->APP->getIp();
-  return $self->APP->securityLog(SECLOG_USER_SIGNUP,
-    $self->seclog_user->NODEDATA,
+  return Everything::SecurityLog->record(SECLOG_USER_SIGNUP,
+    $self->seclog_user,
     "$message; IP: " . join('-', @addrs),
     $subject
   );
@@ -255,7 +255,7 @@ sub create_account {
 
   $self->security_log("Created user " . $APP->linkNode($new_user->NODEDATA)
     . ($recaptcha_response ? ' (reCAPTCHA ' . $self->_recaptcha_summary($recaptcha_response) . ')' : ''),
-    $new_user->NODEDATA);
+    $new_user);
 
   # Send the activation email. In development node2mail keeps it in the dev mail spool
   # (tools/test-password-reset.pl --sent shows it); other environments send nothing.

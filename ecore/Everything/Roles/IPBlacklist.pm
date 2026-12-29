@@ -2,12 +2,14 @@ use Object::Pad;
 
 role Everything::Roles::IPBlacklist;
 
+use Everything::SecurityLog;
+
 # Shared IP-blacklist logic (#4464, Refs #4298). The two pages (IP Blacklist and
-# Mass IP Blacklister) share Everything::API::ip_blacklist. The securityLog event is passed in by it
+# Mass IP Blacklister) share Everything::API::ip_blacklist. The security log event is passed in by it
 # (SECLOG_IP_BLACKLIST vs SECLOG_IP_BLACKLIST_MASS), which is the only real difference in
 # the mutation path.
 #
-# Consumers must provide DB() and APP() (Everything::Page and Everything::API both do).
+# Consumers must provide DB() (Everything::Page and Everything::API both do).
 
 # ---- reads ----------------------------------------------------------------
 
@@ -97,7 +99,6 @@ WHERE ipblacklist.ipblacklist_ipaddress IS NOT NULL OR ipblacklistrange.min_ip I
 method add_single_ip {
   my ($ipToAdd, $blockReason, $USER, $event) = @_;
     my $DB  = $self->DB;
-    my $APP = $self->APP;
 
     unless ($ipToAdd =~ /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/) {
         return {success => 0, message => "'$ipToAdd' is not a valid IP address"};
@@ -134,7 +135,7 @@ method add_single_ip {
 
     if ($result) {
         my $action = $listRef ? "updated IP blacklist entry for" : "added $ipToAdd to IP blacklist";
-        $APP->securityLog($event, $USER->NODEDATA, $USER->title . " $action: \"$blockReason.\"");
+        Everything::SecurityLog->record($event, $USER, $USER->title . " $action: \"$blockReason.\"");
         my $message = $listRef
             ? "Updated IP blacklist entry for $ipToAdd"
             : "The IP \"$ipToAdd\" was successfully added to the blacklist.";
@@ -147,7 +148,6 @@ method add_single_ip {
 method add_ip_or_range {
   my ($ipToAdd, $blockReason, $USER, $event) = @_;
     my $DB  = $self->DB;
-    my $APP = $self->APP;
 
     my ($isRangeAddr, $rangeMin, $rangeMax) = $self->parse_cidr_range($ipToAdd);
     return $self->add_single_ip($ipToAdd, $blockReason, $USER, $event) unless $isRangeAddr;
@@ -172,7 +172,7 @@ method add_ip_or_range {
             message => "There was an error adding this block to the database: " . $DB->{dbh}->errstr()};
     }
 
-    $APP->securityLog($event, $USER->NODEDATA,
+    Everything::SecurityLog->record($event, $USER,
         $USER->title . " added $ipToAdd to the IP blacklist: \"$blockReason.\"");
     return {success => 1, message => "The IP range \"$ipToAdd\" was successfully added to the blacklist."};
 }
@@ -180,7 +180,6 @@ method add_ip_or_range {
 method remove_ip {
   my ($idToRemove, $USER, $event) = @_;
     my $DB  = $self->DB;
-    my $APP = $self->APP;
 
     $idToRemove = int $idToRemove;
 
@@ -220,7 +219,7 @@ DELETE ipblacklist, ipblacklistref, ipblacklistrange
             message => "There was an error removing this block from the database: " . $DB->{dbh}->errstr()};
     }
 
-    $APP->securityLog($event, $USER->NODEDATA, $USER->title . " removed $blAddress from the IP blacklist.");
+    Everything::SecurityLog->record($event, $USER, $USER->title . " removed $blAddress from the IP blacklist.");
     return {success => 1, message => "The IP \"$blAddress\" was successfully removed from the blacklist."};
 }
 

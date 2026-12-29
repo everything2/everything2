@@ -130,9 +130,9 @@ sub _send_link {
 
     # Log the action
     my $email_display = $account->email // '(no email)';
-    $APP->securityLog(
+    Everything::SecurityLog->record(
         SECLOG_ACCOUNT_LINK_REQUEST,
-        $account->NODEDATA,
+        $account,
         "$action link requested for [" . $account->title . "\[user]] ($email_display)"
     );
 

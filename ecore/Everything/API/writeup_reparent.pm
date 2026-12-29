@@ -213,7 +213,6 @@ sub reparentWriteup
     my ( $self, $writeup_id, $new_e2node, $actor ) = @_;
 
     my $DB  = $self->DB;
-    my $APP = $self->APP;
 
     # Get writeup
     my $writeup = $DB->getNodeById( $writeup_id, 'writeup' );
@@ -268,7 +267,7 @@ sub reparentWriteup
         . $writeup->{title} . "'"
         . ( $old_e2node ? " (from e2node $old_e2node->{node_id})" : " (from orphaned state)" );
 
-    $APP->securityLog( SECLOG_WRITEUP_REPARENT, $actor, $log_message, $new_e2node );
+    Everything::SecurityLog->record( SECLOG_WRITEUP_REPARENT, $actor->{node_id}, $log_message, $new_e2node->{node_id} );
 
     # Send notification to author (skip if the editor is reparenting their own)
     if ( $author && $author->{node_id} != $actor->{node_id} ) {

@@ -126,7 +126,7 @@ in-VPC script reaching both prod and a temporary restored instance).
   `E2_APPLY=1`; `E2_TOMB_ONLY=<ids>` limits it. Prints only field names and counts. Covered by
   `t/237_tomb_credentials.t`.
 - **`tools/jobs/seclog_subjects.pl`** (#4279) fills in `seclog.seclog_subject` on old security log
-  entries. Many callers of `securityLog` didn't pass the account or node an entry is about, so
+  entries. Many places that write to it didn't pass the account or node an entry is about, so
   Security Monitor's Subject column was blank and the name was only in the text. An entry is filled
   in only when its text leads to exactly one node that exists now; the rest are counted by reason
   and left alone (deleted accounts and writeups, mostly). Dry run unless `E2_APPLY=1`;

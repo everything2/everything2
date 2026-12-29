@@ -283,10 +283,10 @@ sub edit_profile {
   # they can't be used to test addresses without it.
   if ($confirm_new_email) {
     if (my $problem = $target_user->email_change_problem($new_email_asked)) {
-      $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
+      Everything::SecurityLog->record(SECLOG_EMAIL_CHANGE, $user,
         "Email change refused ($problem->{reason}): " . _email_domain($current_email) . ' -> '
           . _email_domain($new_email_asked) . '; IP: ' . join('-', $APP->getIp()),
-        $target_user->NODEDATA);
+        $target_user);
       return [$self->HTTP_OK, { success => 0, code => $problem->{code}, error => $problem->{message} }];
     }
   }
@@ -394,10 +394,10 @@ sub edit_profile {
   # Record an email change, so there's a history of the addresses an account used (#4907)
   my $new_email = $nodedata->{email} // '';
   if ($saved && lc($new_email) ne lc($old_email)) {
-    $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
+    Everything::SecurityLog->record(SECLOG_EMAIL_CHANGE, $user,
       'Email changed: ' . _email_domain($old_email) . ' -> ' . _email_domain($new_email)
         . '; IP: ' . join('-', $APP->getIp()),
-      $target_user->NODEDATA);
+      $target_user);
   }
   # An address set directly (or cleared) replaces any change still waiting for confirmation
   $target_user->cancel_email_change if $saved && $new_email ne $old_email;
@@ -407,10 +407,10 @@ sub edit_profile {
   if ($confirm_new_email) {
     $pending = $target_user->request_email_change($new_email_asked);
     push @changes, 'email_pending';
-    $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
+    Everything::SecurityLog->record(SECLOG_EMAIL_CHANGE, $user,
       'Email change requested: ' . _email_domain($old_email) . ' -> ' . _email_domain($new_email_asked)
         . '; IP: ' . join('-', $APP->getIp()),
-      $target_user->NODEDATA);
+      $target_user);
   }
 
   my $response = [$self->HTTP_OK, {
@@ -452,17 +452,17 @@ sub confirm_email
   my $result = $user->confirm_email_change($token);
 
   if ($result->{state} eq 'confirmed') {
-    $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
+    Everything::SecurityLog->record(SECLOG_EMAIL_CHANGE, $user,
       'Email changed: ' . _email_domain($result->{old}) . ' -> ' . _email_domain($result->{email})
         . ' (confirmed); IP: ' . join('-', $APP->getIp()),
-      $user->NODEDATA);
+      $user);
     return [$self->HTTP_OK, { success => 1, state => 'confirmed', email => $result->{email} }];
   }
   if ($result->{state} eq 'refused') {
-    $APP->securityLog(SECLOG_EMAIL_CHANGE, $user->NODEDATA,
+    Everything::SecurityLog->record(SECLOG_EMAIL_CHANGE, $user,
       "Email change refused at confirmation ($result->{reason}): " . _email_domain($user->NODEDATA->{email})
         . ' -> ' . _email_domain($result->{email} // '') . '; IP: ' . join('-', $APP->getIp()),
-      $user->NODEDATA);
+      $user);
     return [$self->HTTP_OK, { success => 0, state => 'refused', error => $result->{message} }];
   }
 

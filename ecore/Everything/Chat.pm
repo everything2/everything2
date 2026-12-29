@@ -629,7 +629,7 @@ method _topic
 
   my $room = $room_id ? $self->DB->getNodeById($room_id) : undef;
   my $name = !$room_id ? 'outside' : $room ? $room->{title} : "missing room ($room_id)";
-  $self->APP->securityLog(SECLOG_GIFTSHOP_TOPIC, $user->NODEDATA, '[' . $user->title . "[user]] changed $name topic to '$topic'");
+  Everything::SecurityLog->record(SECLOG_GIFTSHOP_TOPIC, $user, '[' . $user->title . "[user]] changed $name topic to '$topic'");
   return { success => 1, message => 'Topic set.' };
 }
 
@@ -766,12 +766,12 @@ sub recent
 sub clear
 {
   my ($class, $by, $scope) = @_;
-  my ($APP, $DB) = ($class->APP, $class->DB);
+  my $DB = $class->DB;
 
   if (($scope // '') eq 'all') {
     return { success => 0, forbidden => 1, error => 'Administrator access required' } unless $by->is_admin;
     my $deleted = $DB->sqlDelete('message', 'for_user=0');
-    $APP->securityLog(SECLOG_CATBOX_FLUSH, $by->NODEDATA, 'All public chat flushed.');
+    Everything::SecurityLog->record(SECLOG_CATBOX_FLUSH, $by, 'All public chat flushed.');
     return { success => 1, deleted => int($deleted), scope => 'all' };
   }
 
@@ -780,7 +780,7 @@ sub clear
   my $room = $room_id ? $DB->getNodeById($room_id) : undef;
   my $where = $room ? "room '$room->{title}'" : $room_id ? "expired room (#$room_id)" : 'outside';
   my $deleted = $DB->sqlDelete('message', "for_user=0 AND room=$room_id");
-  $APP->securityLog(SECLOG_CATBOX_FLUSH, $by->NODEDATA, "Chat $where flushed.");
+  Everything::SecurityLog->record(SECLOG_CATBOX_FLUSH, $by, "Chat $where flushed.");
   return { success => 1, deleted => int($deleted), scope => 'room', room => $room_id };
 }
 

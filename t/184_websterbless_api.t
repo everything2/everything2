@@ -2,7 +2,7 @@
 # Everything::API::websterbless -- POST /api/websterbless/bless (#4451, Refs #4298).
 #
 # The editor/admin "bless a user for a Webster 1913 correction" action -- a Webster
-# thank-you PM + karma + GP + securityLog per user -- used to run inside
+# thank-you PM + karma + GP + security log entry per user -- used to run inside
 # the page's own data off webbyblessUser* query params. It
 # now lives here. Tests the gate, empty/missing input, a per-user not-found, and a real
 # bless on a throwaway user.

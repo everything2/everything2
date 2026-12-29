@@ -133,7 +133,6 @@ sub suspend_user
   my ($self, $REQUEST) = @_;
 
   my $USER = $REQUEST->user->NODEDATA;
-  my $APP = $self->APP;
   my $DB = $self->DB;
 
   # Check permission
@@ -201,10 +200,10 @@ sub suspend_user
   });
 
   # Security log (use Suspension Info superdoc as context node for API calls)
-  $APP->securityLog(SECLOG_SUSPENSION,
-    $USER,
+  Everything::SecurityLog->record(SECLOG_SUSPENSION,
+    $USER->{node_id},
     "$target_user->{title} was suspended from $sustype->{title} by $USER->{title}",
-    $target_user
+    $target_user->{node_id}
   );
 
   return [$self->HTTP_OK, {
@@ -230,7 +229,6 @@ sub unsuspend_user
   my ($self, $REQUEST) = @_;
 
   my $USER = $REQUEST->user->NODEDATA;
-  my $APP = $self->APP;
   my $DB = $self->DB;
 
   # Check permission
@@ -292,10 +290,10 @@ sub unsuspend_user
   }
 
   # Security log (use Suspension Info superdoc as context node for API calls)
-  $APP->securityLog(SECLOG_SUSPENSION,
-    $USER,
+  Everything::SecurityLog->record(SECLOG_SUSPENSION,
+    $USER->{node_id},
     "$target_user->{title} was unsuspended from $sustype->{title} by $USER->{title}",
-    $target_user
+    $target_user->{node_id}
   );
 
   return [$self->HTTP_OK, {
