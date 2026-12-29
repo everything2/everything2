@@ -4,6 +4,7 @@ class Everything::API::password :isa(Everything::API);
 
 use namespace::autoclean;
 use utf8;
+use Everything::Mail;
 use Everything::SecurityLog qw(SECLOG_ACCOUNT_LINK_REQUEST);
 
 sub routes {
@@ -121,12 +122,12 @@ sub _send_link {
     # the listen address (127.0.0.1), whatever Host the request came in on (#4614).
     my $server_name = $self->CONF->canonical_web_server;
 
-    my $mail = $APP->mail_from_template($mail_title, { name => $name, link => $link, servername => $server_name });
+    my $mail = Everything::Mail->from_template($mail_title, { name => $name, link => $link, servername => $server_name });
     return [$self->HTTP_OK, {success => 0, error => 'Email template not found'}]
         unless $mail;
 
     # Send email
-    $APP->node2mail($account->email, $mail, 1);
+    Everything::Mail->send($account->email, $mail);
 
     # Log the action
     my $email_display = $account->email // '(no email)';

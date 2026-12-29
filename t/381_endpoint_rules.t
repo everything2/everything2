@@ -139,7 +139,7 @@ my $link = sub {
     no warnings 'redefine';
     my $real = \&Everything::Node::user::password_link;
     local *Everything::Node::user::password_link = sub { $expiry = $_[3]; return $real->(@_) };
-    local *Everything::Application::node2mail = sub { return 1 };
+    local *Everything::Mail::send = sub { return 1 };
     my $sent = $route->post(undef, '/api/password/reset-request',
         { who => $new->{title}, password => 'abcdef1', passwordConfirm => 'abcdef1' });
     diag explain $sent unless $sent->{success};

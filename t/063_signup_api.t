@@ -413,7 +413,7 @@ subtest 'the verdict decides the signup and is recorded' => sub {
   # An accepted signup records its verdict too.
   local *Everything::Node::user::sign_up = sub { return $APP->get_blessed_node($root) };
   local *Everything::Node::user::remember_recaptcha_score = sub { return };
-  local *Everything::Application::mail_from_template = sub { return };
+  local *Everything::Mail::from_template = sub { return };
   local *Everything::Node::user::password_link = sub { return {} };
   $verdict = { %good, reasons => ["R$$"] };
   my ($before) = $DB->sqlSelect('MAX(seclog_id)', 'seclog');

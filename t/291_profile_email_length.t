@@ -52,7 +52,7 @@ sub stored { return $DB->getNodeById( $member_id, 'force' )->{ $_[0] } // '' }
 sub confirm_from_mail {
     my ($address) = @_;
     my $token;
-    for my $file ( reverse sort glob("$Everything::Application::DEV_MAIL_SPOOL/*.json") ) {
+    for my $file ( reverse sort glob("$Everything::Mail::SPOOL/*.json") ) {
         open( my $fh, '<:raw', $file ) or next;
         my $mail = eval { decode_json( do { local $/; <$fh> } ) } or next;
         next unless grep { $_ eq $address } @{ $mail->{to} || [] };

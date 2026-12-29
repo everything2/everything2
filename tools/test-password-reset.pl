@@ -1,8 +1,8 @@
 #!/usr/bin/perl
 # Show the password reset email, and the link in it, for a development account.
 #
-# Development sends no mail: node2mail keeps a copy of each message in the dev mail spool
-# instead (Everything::Application::dev_mail_spool). This tool reads it back.
+# Development sends no mail: each message is kept in a spool instead
+# (Everything::Mail). This tool reads it back.
 #
 #   test-password-reset.pl --sent <username>
 #       The newest email already sent to that user, e.g. after using the Reset password form.
@@ -63,7 +63,7 @@ unless ($sent_only) {
 }
 
 # The newest spooled message to this user (made by this run's request, unless --sent).
-my $spool = $Everything::Application::DEV_MAIL_SPOOL;
+my $spool = $Everything::Mail::SPOOL;
 my ($mail) =
     grep { $sent_only || $_->{sent} >= $since }
     grep { grep { lc($_) eq lc($email) } @{ $_->{to} || [] } }

@@ -80,7 +80,7 @@ like($r->[1]{error}, qr/at least 6 characters/i,
 subtest 'reset link uses the configured public host and the request is logged' => sub {
     my @sent;
     no warnings 'redefine';
-    local *Everything::Application::node2mail = sub { my ($this, $to, $mail) = @_; push @sent, { %$mail }; return 'captured' };
+    local *Everything::Mail::send = sub { my ($this, $to, $mail) = @_; push @sent, { %$mail }; return 'captured' };
     local $ENV{SERVER_NAME} = '127.0.0.1';
 
     my $user = TestSeed::make_user($DB, $APP, label => 'pwreset', password => 'blah', lasttime => '2026-01-01 00:00:00');
@@ -90,7 +90,7 @@ subtest 'reset link uses the configured public host and the request is logged' =
     is(scalar @sent, 1, 'one email built');
 
     my $host = $Everything::CONF->canonical_web_server;
-    my $text = $sent[0]{doctext} // '';
+    my $text = $sent[0]{body} // '';
     like($text, qr{https://\Q$host\E/\S*Confirm\+password}, "link points at https://$host/");
     unlike($text, qr{127\.0\.0\.1}, 'no listen address in the email');
     unlike($text, qr{servername|&#171;|«}, 'every placeholder substituted');
@@ -104,7 +104,7 @@ subtest 'reset link uses the configured public host and the request is logged' =
 subtest 'an account is sent one link every five minutes' => sub {
     my @sent;
     no warnings 'redefine';
-    local *Everything::Application::node2mail = sub { push @sent, $_[1]; return 'captured' };
+    local *Everything::Mail::send = sub { push @sent, $_[1]; return 'captured' };
 
     my ($one, $two) = map { TestSeed::make_user($DB, $APP, label => $_, password => 'blah', lasttime => '2026-01-01 00:00:00') } qw(pwone pwtwo);
     my $ask = sub { my ($who) = @_; return req(who => $who->{title}, password => 'abcdef1', passwordConfirm => 'abcdef1')->[1] };
