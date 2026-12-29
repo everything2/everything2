@@ -136,6 +136,9 @@ in-VPC script reaching both prod and a temporary restored instance).
 - **`tools/jobs/repair_e2links.pl`** turns links the editor saved in its own form (`<e2link title="foo">bar</e2link>`)
   into `[foo|bar]`. Dry run unless `E2_APPLY=1`; it prints ids and counts, never texts, and leaves edit times alone.
   Copy the listed rows with the read-only lambda first: it keeps no backup. Covered by `t/493_repair_e2links.t`.
+- **`tools/jobs/searchwords_sound_index.pl`** (#5118) adds the index "Near Matches" searches by to a database made before
+  it was in `nodepack/dbtable/searchwords.xml`. The table stays usable meanwhile, and running it again does nothing. On a
+  dev site: `docker exec -e E2_APPLY=1 e2devapp perl tools/jobs/searchwords_sound_index.pl`. Covered by `t/516_sound_index.t`.
 - **`tools/jobs/repair_writeup_order.pl`** (#5071) puts writeups that went to the top of their e2node because of
   #5070 back in order. It only touches an order that's exactly what that bug made; any other could be an editor's
   choice, so it's listed and left alone. Dry run unless `E2_APPLY=1`. Each e2node it changes is in the security log
