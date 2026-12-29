@@ -218,7 +218,7 @@ about *not re-computing / not re-validating*, not standing up Redis.
   pre-compiled TTL guest-chrome region, cardinality framing, no new infra).
 - **`otherUsersData`:** currently a live per-request query (not stashed). **Add it as a DataStash**
   (cron-refreshed ~2 min) so it joins the `site` chrome instead of querying per render.
-  *(Not done as of 2026-12-19 — still built per render by `Application::buildOtherUsersData`.)*
+  *(Not done as of 2026-12-19 — still built per render by `Everything::OtherUsers`.)*
 - **`recentNodes`:** the one genuinely per-navigation per-user key. Keep it **client-side** (or accept
   it as the per-request exception); do not let it force the rest of the chrome to be per-request.
 

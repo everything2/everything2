@@ -221,7 +221,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 | `EDD_Sort` | String | Everything Document Directory sort (0, idA/idD, nameA/nameD, authorA/authorD, createA/createD) | 0 | API/everything_document_directory.pm; written via /api/preferences/set |
 | `ListNodesOfType_Type` | Integer | Last node type in List Nodes of Type | - | API/list_nodes.pm **(pref)** |
 | `ListNodesOfType_Sort` | String | Listing sort (read by The Catwalk) | 0 | Page/the_catwalk.pm |
-| `showuseractions` | Boolean | Show user actions in Other Users | 0 | Application.pm (`buildOtherUsersData`) |
+| `showuseractions` | Boolean | Show user actions in Other Users | 0 | `Everything::OtherUsers` |
 
 ### Modern Settings (JSON)
 

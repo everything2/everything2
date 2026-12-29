@@ -1221,6 +1221,13 @@ sub in_room
   return $self->NODEDATA->{in_room};
 }
 
+# Whether they may make a room, unless they're suspended from it
+sub may_create_rooms
+{
+  my ($self) = @_;
+  return $self->level >= ($self->CONF->create_room_level || 0) || $self->is_admin || $self->is_chanop ? 1 : 0;
+}
+
 # Into a room, or outside with 0. Someone suspended from changing rooms stays put, unless $force.
 sub change_room
 {

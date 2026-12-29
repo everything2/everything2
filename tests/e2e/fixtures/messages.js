@@ -38,6 +38,8 @@ async function openCompose(actor, { from = 'nodelet' } = {}) {
     await demo.click(page.locator('#messages button', { hasText: 'Compose' }))
   }
   await page.locator('#message-modal-compose-textarea').waitFor({ state: 'visible', timeout: 10000 })
+  // It puts the cursor in To a moment after it opens, and typing before that ends up there
+  await expect(page.locator('.message-modal-input').first()).toBeFocused({ timeout: 10000 })
 }
 
 /** Compose and send a message of several lines (Enter between them) through the real compose box. */

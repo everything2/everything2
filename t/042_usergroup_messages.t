@@ -280,7 +280,7 @@ $DB->sqlDelete('node', "node_id=$ug_node->{node_id}");
 
 # Reset root user to "outside" room and rebuild otherusers cache
 $DB->sqlUpdate('user', { in_room => 0 }, "user_id=$sender->{user_id}");
-my $otherusers_data = $APP->buildOtherUsersData($sender);
+my $otherusers_data = Everything::OtherUsers->new(viewer => $APP->node_by_id($sender->{node_id}))->data;
 $DB->stashData('otherusers', $otherusers_data);
 
 done_testing();
