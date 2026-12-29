@@ -12,7 +12,7 @@ use Everything;
 use Everything::HTML;
 
 initEverything 'everything';
-my $APP = $Everything::APP;
+
 
 {
     package t391::Events;
@@ -31,7 +31,7 @@ subtest 'what production sends' => sub {
 
     my $send = sub {
         @t391::Events::sent = ();
-        ok(eval { $APP->send_cloudwatch_event('warning', 'something odd'); 1 }, 'reporting it works') or diag $@;
+        ok(eval { Everything::Log->report('warning', 'something odd'); 1 }, 'reporting it works') or diag $@;
         return @t391::Events::sent ? decode_json($t391::Events::sent[0]{Detail}) : {};
     };
 

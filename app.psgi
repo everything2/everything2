@@ -136,9 +136,6 @@ my $app = sub {
         1;
     };
     unless ($ok) {
-        # A die anywhere in the render unwinds through HTML::handle_errors (which
-        # re-throws while inside this eval, $^S true) to here. Build a fresh 500 -- the
-        # error response never depended on captured bytes.
         my $err = $@ || 'unknown error';
         warn "app.psgi: request failed (path=$path, is_api=$is_api): $err";
         # Undo whatever transaction the failure left open, and let go of its locks.

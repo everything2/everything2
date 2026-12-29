@@ -77,7 +77,7 @@ sub forbid_user {
         });
     }
 
-    $self->APP->devLog(
+    $self->devLog(
         "Node forbiddance: " . $user->title . " forbade " . $fusr->{title});
 
     return [$self->HTTP_OK, {
@@ -101,7 +101,7 @@ sub unforbid_user {
 
     $self->DB->sqlDelete('nodelock', 'nodelock_node=' . int($uid));
 
-    $self->APP->devLog(
+    $self->devLog(
         "Node forbiddance: " . $user->title . " unforbade user $uid");
 
     return [$self->HTTP_OK, {

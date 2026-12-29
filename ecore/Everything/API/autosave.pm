@@ -188,7 +188,7 @@ sub create {
         };
 
         unless ($insert_ok) {
-            $self->APP->devLog("Autosave stash failed: $@");
+            $self->devLog("Autosave stash failed: $@");
             return [$self->HTTP_INTERNAL_SERVER_ERROR, {
                 success => 0,
                 error => 'stash_failed',
@@ -209,7 +209,7 @@ sub create {
     };
 
     unless ($update_ok) {
-        $self->APP->devLog("Autosave document update failed: $@");
+        $self->devLog("Autosave document update failed: $@");
         return [$self->HTTP_INTERNAL_SERVER_ERROR, {
             success => 0,
             error => 'update_failed',
@@ -473,7 +473,7 @@ sub _save_doctext {
 
     my $err = $@ || 'unknown error';
     my $rolled_back = eval { $dbh->rollback; 1 };
-    $self->APP->devLog("Autosave rollback failed: $@") unless $rolled_back;
+    $self->devLog("Autosave rollback failed: $@") unless $rolled_back;
     die $err;
 }
 

@@ -14,6 +14,7 @@ use warnings;
 use DBI;
 use Everything;
 use Everything::Application;
+use Everything::Log;
 use Everything::Constants;
 use Everything::NodeCache;
 use Everything::Password ();
@@ -628,7 +629,7 @@ sub getNodeById
 
 	$NODETYPE = $this->getType($$NODE{type_nodetype});
 	if (not defined $NODETYPE or $NODETYPE == -1) {
-		Everything::printLog(
+		Everything::Log->to_file(
 			"Node $$NODE{title} (#$$NODE{node_id}) has a bad nodetype #$$NODE{type_nodetype}."
 			. '  This can\'t end well.'
 		);
@@ -875,7 +876,7 @@ sub getNodeCursor
 
 	if ($select eq 'SELECT * FROM node')
 	{
-		Everything::printLog('getNodeCursor() tried to evaluate a stupid query: ' . $select);
+		Everything::Log->to_file('getNodeCursor() tried to evaluate a stupid query: ' . $select);
 		return;
 	}
 
@@ -976,7 +977,7 @@ sub updateLockedNode
 	return 1 if $success;
 	my $errorNodes =
 			join(', ', map { $_->{title} . '(' . $_->{node_id} . ')' } @freshNodes);
-	Everything::printLog(
+	Everything::Log->to_file(
 		"Attempt to do a locked update on $errorNodes failed!\n$@"
 	);
 	return 0;
@@ -1063,9 +1064,9 @@ sub closeTransaction
 
 	# Prevent AutoCommit mistakes from propgating, creating weird superlong transactions
 	if (!$this->{dbh}->{AutoCommit}) {
-		Everything::printLog('AutoCommit was left off after the last page served.');
+		Everything::Log->to_file('AutoCommit was left off after the last page served.');
 		# Whatever left it open didn't finish. Turning AutoCommit on would commit the half it did.
-		eval { $this->{dbh}->rollback; 1 } or Everything::printLog("Rollback failed: $@");
+		eval { $this->{dbh}->rollback; 1 } or Everything::Log->to_file("Rollback failed: $@");
 		$this->{dbh}->{AutoCommit} = 1;
 	}
 
@@ -1956,14 +1957,14 @@ sub dropNodeTable
 	{
 		if($_ eq $table)
 		{
-			Everything::printLog("WARNING! Attempted to drop core table $table!");
+			Everything::Log->to_file("WARNING! Attempted to drop core table $table!");
 			return 0;
 		}
 	}
 	
 	return 0 unless($this->tableExists($table));
 
-	Everything::printLog("Dropping table $table");
+	Everything::Log->to_file("Dropping table $table");
 	return $this->executeQuery("DROP TABLE $table");
 }
 
@@ -2357,7 +2358,7 @@ sub getNodetypeTables
 			$warn = 'WARNING: Duplicate tables for nodetype ' .
 				$$TYPE{title} . ":\n" . $warn;
 
-			Everything::printLog($warn);
+			Everything::Log->to_file($warn);
 		}
 
 		# Store the table array in case we need it again.
@@ -3168,7 +3169,7 @@ sub stashData
     my $decoded = eval { $json->decode($raw) };
     if($@)
     {
-      Everything::printLog("stashData: malformed JSON in datastash '$stash_name' -- treating as empty: $@");
+      Everything::Log->to_file("stashData: malformed JSON in datastash '$stash_name' -- treating as empty: $@");
       return;
     }
     return $decoded;

@@ -7,6 +7,7 @@ use Everything::S3;
 use Everything::Achievements;
 use Everything::Chat;
 use Everything::Dates;
+use Everything::Log;
 use Everything::Messages;
 use Everything::OtherUsers;
 
@@ -782,107 +783,6 @@ sub linkNodeTitle {
   return $str;
 }
 
-sub getELogName
-{
-  my ($this) = @_;
-  my $basedir = $this->{conf}->logdirectory;
-  my $thistime = [gmtime()];
-  my $datestr = $thistime->[5]+1900;
-  $datestr .= sprintf("%02d",$thistime->[4]+1);
-  $datestr .= sprintf("%02d",$thistime->[3]);
-  $datestr .= sprintf("%02d",$thistime->[2]);
-
-  return "$basedir/e2app.$datestr.log";
-}
-
-#############################################################################
-#	Sub
-#		printLog
-#
-#	Purpose
-#		Debugging utiltiy that will write the given string to the everything
-#		log (aka "elog").  Each entry is prefixed with the time and date
-#		to make for easy debugging.
-#
-#	Parameters
-#		entry - the string to print to the log.  No ending carriage return
-#			is needed.
-#
-sub printLog
-{
-  my ($this, $entry) = @_;
-
-  return $this->genericLog($this->getELogName(), $entry);
-}
-
-sub devLog
-{
-  my ($this, $entry) = @_;
-
-  if($this->inDevEnvironment)
-  {
-    my $callerinfo = [caller()];
-    my $logfile = $ENV{E2_DEV_LOG} || "/tmp/development.log";
-    return $this->genericLog($logfile, join(":",$callerinfo->[0],$callerinfo->[2])." - ".$entry);
-  }
-  return;
-}
-
-sub genericLog
-{
-  my ($this, $log, $entry) = @_;
-  my $time = POSIX::strftime('%a %b %d %R%p', localtime);
-  $entry = "" if not defined $entry;
-        
-  # prefix the date a time on the log entry.
-  $entry = "$time: $entry\n";
- 
-  my $elog;
-  if(open($elog, ">>",$log))
-  { 
-    print $elog $entry;
-    close($elog);
-  }else{
-    die "Could not open log: '$log': '$!'";
-  }
-
-  return 1;
-}
-
-sub commonLogLine
-{
-  my ($this, $line) = @_;
-  chomp $line;
-  my $cmd = $0;
-  $cmd =~ s/.*\/(.*)/$1/g;
-  return "[".localtime()."][$$][$cmd] $line\n";
-}
-
-#############################################################################
-#	
-sub getCallStack
-{
-  my ($this, $neglect) = @_;
-  my @callStack = ();
-  $neglect = 2 if not defined $neglect;
-
-  my ($package, $file, $line, $subname, $hashargs);
-  my $i = 0;
-
-  while(($package, $file, $line, $subname, $hashargs) = caller($i++))
-  {
-    # We unshift it so that we can use "pop" to get them in the
-    # desired order.
-    unshift @callStack, "$file:$line:$subname";
-  }
-
-  # Get rid of this function and other callers that are part of the reporting.
-  # We don't need to see "getCallStack" in the stack.
-  while ($neglect--) { pop @callStack; }
-
-  return @callStack;
-}
-
 sub pagetitle
 {
   my ($this, $node) = @_;
@@ -1043,7 +943,7 @@ sub getVars
   return unless $N;
 	
   unless (exists $N->{vars}) {
-    $this->printLog("getVars: 'vars' field does not exist for node ".($this->{db}->getId($N) // '(unknown)')." -- perhaps it doesn't join on the settings table?\n");
+    Everything::Log->to_file("getVars: 'vars' field does not exist for node ".($this->{db}->getId($N) // '(unknown)')." -- perhaps it doesn't join on the settings table?\n");
   }
 
   my %vars = ();
@@ -1109,7 +1009,7 @@ sub node_by_id
   # isn't a real node hashref resolves to nothing here so callers get a clean
   # "no such node" instead of a strict-refs die downstream (#4142 bookmark path).
   unless (ref($node) eq 'HASH') {
-    $this->devLog("node_by_id: getNodeById returned no node hashref for id " . ($id // 'undef'));
+    Everything::Log->dev("node_by_id: getNodeById returned no node hashref for id " . ($id // 'undef'));
     return;
   }
   return $this->get_blessed_node($node);
@@ -1123,7 +1023,7 @@ sub get_blessed_node
   # sentinels (-1 superuser, etc.) and any other non-hashref reaching here
   # directly, which would otherwise die under strict refs (#4142).
   unless (ref($node) eq 'HASH') {
-    $this->devLog("get_blessed_node: called with non-hashref node (" . (defined($node) ? "'$node'" : 'undef') . ")");
+    Everything::Log->dev("get_blessed_node: called with non-hashref node (" . (defined($node) ? "'$node'" : 'undef') . ")");
     return;
   }
 
@@ -1143,7 +1043,7 @@ sub get_blessed_node
   }
 
   unless ($type_title) {
-    $this->devLog("get_blessed_node: node $node->{node_id} has no type or type title (type_ref=$type_ref)");
+    Everything::Log->dev("get_blessed_node: node $node->{node_id} has no type or type title (type_ref=$type_ref)");
     return;
   }
 
@@ -1152,7 +1052,7 @@ sub get_blessed_node
     return $class->new($node);
   }
 
-  $this->devLog("get_blessed_node: no class available for type '$type_title' (node $node->{node_id})");
+  Everything::Log->dev("get_blessed_node: no class available for type '$type_title' (node $node->{node_id})");
   return;
 }
 
@@ -1222,108 +1122,6 @@ sub previous_years_entry
     parent     => $ref->($writeup->parent),
     author     => $ref->($writeup->author),
   };
-}
-
-# One JSON line on stderr for an operational event worth seeing later (not an error):
-# CloudWatch in production (Starman's stderr), /tmp/development.log in development. Keys are
-# sorted so lines are greppable. Use warn (-> e2-app-errors) for real failures instead.
-sub log_event
-{
-  my ($this, $event, $fields) = @_;
-  my $entry = { event => $event, time => scalar(gmtime()) . ' UTC', %{ $fields || {} } };
-  my $line = eval { JSON->new->canonical->utf8->encode($entry) } // qq({"event":"$event","error":"unencodable"});
-  print STDERR "E2EVENT $line\n";
-  return;
-}
-
-sub global_warn_handler
-{
-  my ($this, $warning) = @_;
-  $this->devLog("Sent warning: $warning");
-  return $this->send_cloudwatch_event("warning", $warning || "");
-}
-
-sub global_die_handler
-{
-  my ($this, $error) = @_;
-
-  # Don't log errors that are inside eval blocks - they'll be caught
-  # $^S is true when we're inside an eval, undef during compilation,
-  # and false when we're at runtime outside any eval
-  return if $^S;
-
-  $this->devLog("Sent error: $error");
-  return $this->send_cloudwatch_event("error", $error || "");
-}
-
-# Everything::ServerErrorLog's line for a 5xx response. The request it describes may have failed
-# before these globals were set for it, and an event would add their form fields to the line, so
-# they are left out.
-sub log_server_error
-{
-  my ($this, $line) = @_;
-
-  local $Everything::HTML::USER    = undef;
-  local $Everything::HTML::REQUEST = undef;
-  local $Everything::HTML::NODE    = undef;
-  $this->devLog($line);
-  return $this->send_cloudwatch_event("error", $line);
-}
-
-sub send_cloudwatch_event
-{
-  my ($this, $eventtype, $eventdetail) = @_;
-
-  if($this->{conf}->is_production)
-  {
-    # Suppress DIE handler for Paws calls - internal eval errors shouldn't trigger global handler
-    local $SIG{__DIE__} = sub { };
-
-    my $events = eval { Paws->service('CloudWatchEvents', "region" => $this->{conf}->current_region) };
-    return unless $events;  # Silently fail if Paws can't initialize
-
-    my $detail = {"type" => $eventtype, "message" => $eventdetail, "callstack" => [$this->getCallStack]};
-
-    # Add build ID for correlating errors with code versions
-    $detail->{build_id} = $this->{conf}->last_commit || 'unknown';
-    $detail->{build_id_short} = $this->{conf}->last_commit_short || 'unknown';
-
-    # These are empty strings until the request has loaded them
-    if(ref $Everything::HTML::USER)
-    {
-      $detail->{user} = $Everything::HTML::USER->{title};
-    }
-
-    # What went wrong may be the request itself, so report without what can't be read from it
-    if(ref $Everything::HTML::REQUEST)
-    {
-      foreach my $field ([url => 'url'], [request_method => 'request_method'], [params => 'truncated_params'])
-      {
-        my ($name, $method) = @$field;
-        local $@ = undef;
-        eval { $detail->{$name} = $Everything::HTML::REQUEST->$method; 1 } or $detail->{$name} = 'unreadable';
-      }
-    }
-
-    if(ref $Everything::HTML::NODE){
-      $detail->{node_id} = $Everything::HTML::NODE->{node_id};
-      $detail->{title} = $Everything::HTML::NODE->{title};
-    }
-
-    my $eventbus = 'com.everything2.errors';
-    $eventbus = 'com.everything2.uninitialized' if $detail->{message} =~ /^Use of uninitialized value/;
-
-    my $resp = eval {
-      $events->PutEvents(Entries => [{
-        EventBusName => $eventbus,
-        Detail => JSON->new->utf8->encode($detail),
-        Source => "e2.webapp",
-        DetailType => 'E2 Application Error'
-      }])
-    };
-    return $resp;
-  }
-  return;
 }
 
 sub level_factor_recalculate

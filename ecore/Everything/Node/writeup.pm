@@ -590,7 +590,7 @@ sub refresh_new_writeups
 sub _try
 {
   my ($self, $what, $code) = @_;
-  eval { $code->(); 1 } or $self->APP->devLog($self->type->title . ' ' . $self->node_id . ", $what: $@");
+  eval { $code->(); 1 } or $self->devLog($self->type->title . ' ' . $self->node_id . ", $what: $@");
   return;
 }
 

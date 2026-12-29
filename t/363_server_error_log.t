@@ -23,8 +23,8 @@ my $test = Plack::Test->create($app);
 my @lines;
 {
     no warnings 'redefine';
-    my $orig = \&Everything::Application::log_server_error;
-    *Everything::Application::log_server_error = sub { push @lines, $_[1]; return $orig->(@_) };
+    my $orig = \&Everything::Log::server_error;
+    *Everything::Log::server_error = sub { push @lines, $_[1]; return $orig->(@_) };
 }
 sub details { return decode_json($_[0] =~ s/^HTTP \d+: //r) }
 
@@ -99,7 +99,7 @@ subtest 'a request that dies before the app can answer' => sub {
 
 subtest 'a problem with the log' => sub {
     no warnings 'redefine';
-    local *Everything::Application::log_server_error = sub { die "log is down\n" };
+    local *Everything::Log::server_error = sub { die "log is down\n" };
     open(my $saved, '>&', \*STDERR) or die $!;
     close(STDERR); open(STDERR, '>', '/dev/null') or die $!;
     my $res = wrapped(sub { [ 500, [], [ 'oops' ] ] });
@@ -110,7 +110,7 @@ subtest 'a problem with the log' => sub {
 subtest 'the event sent in production has no request details added' => sub {
     my @seen;
     no warnings 'redefine';
-    local *Everything::Application::send_cloudwatch_event = sub {
+    local *Everything::Log::report = sub {
         @seen = ($Everything::HTML::REQUEST, $Everything::HTML::USER, $Everything::HTML::NODE); return;
     };
     local $Everything::HTML::REQUEST = { form => 'fields' };

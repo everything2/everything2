@@ -13,11 +13,11 @@ use warnings;
 use Everything;
 
 use Everything::Request;
+use Everything::Log;
 
 use Encode;
 use HTML::Entities ();
 use Everything::Response;
-use Carp qw(longmess);
 
 ## no critic (ProhibitAutomaticExportation)
 
@@ -44,14 +44,13 @@ sub BEGIN {
               );
 }
 
-use vars qw($HTTP_ERROR_CODE $ERROR_HTML $SITE_UNAVAILABLE $query);
+use vars qw($SITE_UNAVAILABLE $query);
 use vars qw($VARS);
 use vars qw($GNODE);
 use vars qw($USER);
 use vars qw($REQUEST);
 use vars qw(%HEADER_PARAMS);
 
-my $HTTP_ERROR_CODE = 400;
 my $SITE_UNAVAILABLE = <<ENDPAGE;
 <html>
 <head><title>Site Temporarily Unavailable</title>
@@ -60,26 +59,6 @@ my $SITE_UNAVAILABLE = <<ENDPAGE;
 <h1>Hamster Ball Jam in Cubicle Z</h1>
 <p>
 There is a temporary problem with Everything2.  Please hold while we contact the rodent experts.
-</p>
-</body>
-</html>
-ENDPAGE
-
-    my $ERROR_HTML = <<ENDPAGE;
-<html>
-<head><title>Site Temporarily Unavailable</title>
-</head>
-<body>
-<h1>Hamster Twinkie Overdose</h1>
-<p>
-The server hamsters have lost it.  They sent out a list of demands,
-but nobody could understand their note.  It read:
-</p>
-<pre>
-ERROR
-</pre>
-<p>
-We're getting the best in rodent nutrition and negotiation on it.
 </p>
 </body>
 </html>
@@ -97,56 +76,6 @@ my %NO_SIDE_EFFECT_PARAMS = (
 	, 'originalTitle' => 1
 	, 'should_redirect' => 'delete'
 );
-
-sub handle_errors {
-
-    # Re-throw if we're inside an eval so the eval can catch it (was
-    # CGI::Carp::ineval(); $^S is Perl's own "currently in an eval" flag).
-    CORE::die(@_) if $^S;
-
-    Everything::printLog('Trying to handle error.');
-
-    my $errorFromPerl = shift;
-    $errorFromPerl .=
-      "Call stack:\n"
-      . (join "\n" => reverse $APP->getCallStack())
-      ;
-    Everything::printLog($errorFromPerl);
-    Everything::printLog(query_vars_string());
-    if (defined $query) {
-
-        $errorFromPerl = $APP->encodeHTML($errorFromPerl);
-        my $errorHeader = <<ENDHEADER;
-Status: $HTTP_ERROR_CODE Internal Hamster Error
-Content-type: text/html
-
-ENDHEADER
-        my $errorText = $ERROR_HTML;
-        $errorText =~ s/\bERROR\b/$errorFromPerl/;
-        $query->print($errorHeader . $errorText);
-	exit;
-
-    } else {
-
-        print $errorFromPerl;
-
-    }
-    return;
-}
-
-sub query_vars_string {
-	my $error = '';
-
-	if (defined $query && defined $query->Vars()) {
-		my $params = $query->Vars();
-		for (keys %$params) {
-			$error .= "\t- param: " . $_ . " = " . ($query->param($_) // '') . "\n";
-		}
-	}
-
-	return $error;
-}
-
 
 sub encodeHTML
 {
@@ -734,9 +663,6 @@ sub mod_perlInit
 	}
 
 	%HEADER_PARAMS = ( );
-
-	## no critic (RequireLocalizedPunctuationVars)
-	$SIG{__DIE__} = \&handle_errors;   # was CGI::Carp::set_die_handler
 
 	$query = $REQUEST->cgi;
 

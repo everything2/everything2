@@ -122,7 +122,7 @@ sub transfer_writeups {
         $DB->updateNode($from_user, -1);
         $DB->updateNode($to_user, -1);
 
-        $self->APP->devLog("Renunciation: " . $user->title . " transferred $count writeup(s) from "
+        $self->devLog("Renunciation: " . $user->title . " transferred $count writeup(s) from "
             . $from_user->{title} . " to " . $to_user->{title});
     }
 

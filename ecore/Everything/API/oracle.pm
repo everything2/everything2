@@ -147,7 +147,7 @@ sub set_user_var {
     # Audit the write (admin + var + target) to the dev log. Deliberately not a
     # node note: we just cleaned up Recent Node Notes, and the value can be
     # sensitive -- the security log is the better home if a durable channel is wanted.
-    $self->APP->devLog(
+    $self->devLog(
         "Oracle: " . $user->title . " set var '$var' on user " . $target_user->{title});
 
     return [$self->HTTP_OK, {
