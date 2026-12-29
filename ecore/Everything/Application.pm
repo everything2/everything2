@@ -2080,11 +2080,9 @@ sub can_action
 {
   my ($this, $node, $action) = @_;
 
-  my $disallowed = $this->{db}->getNodeParam($node, "disable_$action") || $this->{db}->getNodeParam($node->{type}, "disable_$action") || 0;
-  my $overridden = $this->{db}->getNodeParam($node, "override_disable_$action") || 0;
-
-  return 0 if $disallowed and not $overridden;
-  return 1;
+  my $disallowed = $this->{db}->getNodeParam($node, "disable_$action") || $this->{db}->getNodeParam($node->{type}, "disable_$action");
+  return 1 unless $disallowed;
+  return $this->{db}->getNodeParam($node, "override_disable_$action") ? 1 : 0;
 }
 
 sub can_bookmark
