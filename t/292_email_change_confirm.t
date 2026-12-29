@@ -77,7 +77,7 @@ sub pending_now { return $APP->get_blessed_node( $DB->getNodeById( $member_id, '
 # The newest mail in the dev spool to $address, as { to, subject, body }
 sub mail_to {
     my ($address) = @_;
-    my $dir = $Everything::Application::DEV_MAIL_SPOOL;
+    my $dir = $Everything::Mail::SPOOL;
     for my $file ( reverse sort glob("$dir/*.json") ) {
         open( my $fh, '<:raw', $file ) or next;
         my $mail = eval { decode_json( do { local $/; <$fh> } ) } or next;

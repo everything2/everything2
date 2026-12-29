@@ -4,6 +4,7 @@ class Everything::API::signup :isa(Everything::API);
 
 use namespace::autoclean;
 use Everything::ClientAddress;
+use Everything::Mail;
 use Everything::SecurityLog qw(:events);
 
 use utf8;
@@ -250,7 +251,7 @@ sub create_account {
     . ($recaptcha_response ? ' (reCAPTCHA ' . $self->_recaptcha_summary($recaptcha_response) . ')' : ''),
     $new_user);
 
-  # Send the activation email. In development node2mail keeps it in the dev mail spool
+  # Send the activation email. In development it stays in the dev mail spool
   # (tools/test-password-reset.pl --sent shows it); other environments send nothing.
   if ($CONF->is_production || $APP->inDevEnvironment) {
     my $params = $new_user->password_link($password, 'activate', time() + $new_user->days_to_activate * 86400);
@@ -261,9 +262,9 @@ sub create_account {
     );
 
     # Public host from configuration, not $ENV{SERVER_NAME} (127.0.0.1 under Starman) (#4614).
-    my $mail = $APP->mail_from_template('Welcome to Everything2',
+    my $mail = Everything::Mail->from_template('Welcome to Everything2',
       { name => $username, link => $link, servername => $CONF->canonical_web_server });
-    $APP->node2mail($email, $mail, 1) if $mail;
+    Everything::Mail->send($email, $mail) if $mail;
   }
 
   # Set spam threshold if we have recaptcha score

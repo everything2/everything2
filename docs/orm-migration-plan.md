@@ -329,6 +329,7 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | who else is here (Other Users) | not a node type: ✅ `Everything::OtherUsers`, #5090. Which rooms someone may enter is in the room class |
 | the security log: writing it, and what the Security Monitor lists | not a node type: ✅ `Everything::SecurityLog` |
 | the address a request comes from, and the IP blacklist | not a node type: ✅ `Everything::ClientAddress` |
+| the email the site sends | not a node type: ✅ `Everything::Mail` |
 | dates: as they are in the database, as ISO 8601, in words | not a node type: ✅ `Everything::Dates` |
 | the Atom feeds | not a node type: ✅ `Everything::AtomFeed`, #5089 |
 | a node's parameters, and whether it can be bookmarked or cooled | ✅ `Everything::Node` (`parameter`, `set_parameter`, `remove_parameter`, `allows`), with the rules in `Everything::Parameters`; a usergroup's owner and archive in its class, #5088 |

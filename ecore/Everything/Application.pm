@@ -31,9 +31,7 @@ sub _uri_escape_e2 {
     return uri_escape($s);
 }
 
-# For node2mail and the event log
 use JSON;
-use Time::HiRes ();
 
 use Encode;
 
@@ -145,100 +143,6 @@ sub inDevEnvironment
 {
 	my ($this) = @_;
 	return $this->{conf}->environment eq "development";
-}
-
-sub node2mail {
-	my ($this, $addr, $node, $html) = @_;
-
-	# Skip sending email in development - no AWS SES access
-	if ($this->inDevEnvironment) {
-		my $subject = $$node{title} // '(no subject)';
-		my $to = ref $addr eq "ARRAY" ? join(", ", @$addr) : ($addr // '(no address)');
-		$this->devLog("node2mail: Skipping email in development. Subject: $subject, To: $to");
-		$this->dev_mail_spool($addr, $subject, $$node{doctext});
-		return "dev-skipped";
-	}
-
-	my @addresses = (ref $addr eq "ARRAY") ? @$addr:($addr);
-	my ($user) = $this->{db}->getNodeWhere({node_id => $$node{author_user}},$this->{db}->getType("user"));
-	my $subject = $$node{title};
-	my $body = $$node{doctext};
-
-	my $from = $this->{conf}->mail_from;
-
-	# Suppress DIE handler for Paws calls - internal eval errors shouldn't trigger global handler
-	local $SIG{__DIE__} = sub { };
-
-	my $email = eval { Paws->service('SES', region => $this->{conf}->current_region) };
-	return unless $email;
-
-	my $response = eval {
-		$email->SendEmail(
-			'Destination' => {
-				'ToAddresses' => \@addresses,
-			},
-			'Message' => {
-				'Body' => {
-					'Html' => {
-						'Charset' => 'UTF-8',
-						'Data' => $body,
-					},
-				},
-				'Subject' => {
-					'Charset' => 'UTF-8',
-					'Data' => $subject
-				}
-			},
-			'Source' => $from
-		)
-	};
-	return unless $response;
-	return $response->MessageId;
-}
-
-# A mail node ready for node2mail: a copy of the named mail template with its placeholders
-# filled from $values (e.g. { name => ..., link => ..., servername => ... }). Templates write
-# a placeholder as «key», &#171;key&#187;, <key> or &lt;key&gt;; every form is filled.
-# Always a copy: the template is a cached node shared by every later request on the worker,
-# so filling it in place would send one person's link to the next.
-sub mail_from_template
-{
-	my ($this, $title, $values) = @_;
-
-	my $template = $this->{db}->getNode($title, 'mail') or return;
-	my %mail = %$template;
-	my $text = $mail{doctext} // '';
-	foreach my $key (keys %{ $values || {} })
-	{
-		my $value = $values->{$key} // '';
-		$text =~ s/(?:\x{AB}|&#171;|&lt;|<)\Q$key\E(?:\x{BB}|&#187;|&gt;|>)/$value/g;
-	}
-	$mail{doctext} = $text;
-	return \%mail;
-}
-
-# Development only: keep a copy of each email node2mail would have sent, one JSON file per
-# message, so the mail itself (password reset and activation links especially) can be read
-# back and followed: tools/test-password-reset.pl --sent, and the e2e specs through it.
-our $DEV_MAIL_SPOOL = '/tmp/e2-dev-mail';
-my $dev_mail_seq = 0;
-
-sub dev_mail_spool
-{
-	my ($this, $addr, $subject, $body) = @_;
-	return unless $this->inDevEnvironment;
-
-	my @to = ref $addr eq 'ARRAY' ? @$addr : ($addr);
-	my $ok = eval {
-		mkdir $DEV_MAIL_SPOOL unless -d $DEV_MAIL_SPOOL;
-		my $file = sprintf('%s/%d.%06d-%d-%d.json', $DEV_MAIL_SPOOL, Time::HiRes::gettimeofday(), $$, ++$dev_mail_seq);
-		open(my $fh, '>:raw', $file) or die "open $file: $!";
-		print $fh JSON::encode_json({ to => [ map { $_ // '' } @to ], subject => $subject // '', body => $body // '', sent => time() });
-		close($fh);
-		1;
-	};
-	$this->devLog("node2mail: could not spool development mail: $@") unless $ok;
-	return $ok;
 }
 
 # Replaces the htmlcode of the same name

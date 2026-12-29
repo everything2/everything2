@@ -6,6 +6,7 @@ use Everything::Password ();
 use Everything::Random ();
 use Everything::ClientAddress;
 use Everything::Dates;
+use Everything::Mail;
 use Everything::SecurityLog qw(:events);
 use Carp ();
 use Digest::MD5;
@@ -512,16 +513,16 @@ sub request_email_change
   my $server = $self->CONF->canonical_web_server;
   my $link = "https://$server/title/Settings?confirm_email=$token#profile";
   my $name = $self->APP->escapeAngleBrackets($account->title);
-  $self->APP->node2mail($email, {
-    title => 'Confirm your new Everything2 email address',
-    doctext => qq{<p>$name,</p>\n}
+  Everything::Mail->send($email, {
+    subject => 'Confirm your new Everything2 email address',
+    body => qq{<p>$name,</p>\n}
       . qq{<p>Someone, hopefully you, asked to change the email address of the account $name at $server to this address. }
       . qq{To confirm it, follow this link and sign in if asked:</p>\n}
       . qq{<p><a href="$link">$link</a></p>\n}
       . qq{<p>The link works for $EMAIL_LINK_HOURS hours. Until it's followed, the account keeps its current address. }
       . qq{If you didn't ask for this, you can ignore this message.</p>\n}
       . qq{<p>The Everything2 Staff<br>$server</p>},
-  }, 1);
+  });
 
   return { email => $email, expiry => $settings->{pending_email_expiry} };
 }
@@ -582,13 +583,13 @@ sub confirm_email_change
   {
     my $server = $self->CONF->canonical_web_server;
     my $name = $self->APP->escapeAngleBrackets($account->title);
-    $self->APP->node2mail($old, {
-      title => 'Your Everything2 email address was changed',
-      doctext => qq{<p>$name,</p>\n}
+    Everything::Mail->send($old, {
+      subject => 'Your Everything2 email address was changed',
+      body => qq{<p>$name,</p>\n}
         . qq{<p>The email address of the account $name at $server was just changed, and this address will no longer get its mail. }
         . qq{If you didn't make this change, please write to accounthelp\@everything2.com.</p>\n}
         . qq{<p>The Everything2 Staff<br>$server</p>},
-    }, 1);
+    });
   }
 
   return { state => 'confirmed', old => $old, email => $email };

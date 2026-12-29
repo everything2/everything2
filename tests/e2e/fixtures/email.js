@@ -1,5 +1,5 @@
 /**
- * Emails in e2e specs. Development sends no mail: node2mail keeps each message in the dev
+ * Emails in e2e specs. Development sends no mail: each message is kept in the dev
  * mail spool, and tools/test-password-reset.pl --sent <user or address> prints the newest one
  * sent to that user (or address) with the link in it (pointed at this dev site). Specs read mail only
  * through that tool, via demo.shell, so the recording shows a TEST HARNESS card for it.

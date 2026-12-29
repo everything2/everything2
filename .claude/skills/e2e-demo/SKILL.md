@@ -90,7 +90,7 @@ await demo.scenario('feature-name', [alice, bob], async () => {
   never bare `execSync`, in recorded tests. Use `demo.note(actor, title, detail)` for other
   off-camera work, such as setup in an unrecorded browser context. Do that setup inside
   `scenario()` so the card appears.
-- **Emails:** dev keeps outgoing mail in a spool (`node2mail` → `/tmp/e2-dev-mail`). Specs
+- **Emails:** dev keeps outgoing mail in a spool (`Everything::Mail` → `/tmp/e2-dev-mail`). Specs
   read it only through the tool: `sentEmail(actor, user)` in `fixtures/email.js` runs
   `tools/test-password-reset.pl --sent` via `demo.shell` and returns `{ to, subject, link }`.
   Follow the link from the real email; never rebuild it. Templates: `signup.spec.js`

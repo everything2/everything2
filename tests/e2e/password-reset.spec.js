@@ -7,7 +7,7 @@
  *      which sets the new password and signs them in;
  *   3. a fresh session signs in with the new password, and the old one no longer works.
  *
- * Dev sends no mail. node2mail keeps each message in the dev mail spool instead, and
+ * Dev sends no mail: each message is kept in the dev mail spool instead, and
  * `tools/test-password-reset.pl --sent <user>` prints the newest one and the link in it,
  * so the spec follows the link from the very email the form produced.
  *

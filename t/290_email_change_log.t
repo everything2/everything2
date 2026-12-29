@@ -63,7 +63,7 @@ sub email_now { return $DB->getNodeById( $member_id, 'force' )->{email} // '' }
 # A member's own new address waits for its emailed link (#4908): follow it, as the member
 sub confirm_from_mail {
     my ($address) = @_;
-    my $dir = $Everything::Application::DEV_MAIL_SPOOL;
+    my $dir = $Everything::Mail::SPOOL;
     my $token;
     for my $file ( reverse sort glob("$dir/*.json") ) {
         open( my $fh, '<:raw', $file ) or next;
