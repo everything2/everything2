@@ -28,7 +28,7 @@ sub code
   open my $fh, '<', $file or die "$file: $!";
   my $code = do { local $/ = undef; <$fh> };
   close $fh;
-  $code =~ s/^__(?:END|DATA)__$.*//ms;
+  $code =~ s/^__(?:END|DATA)__\n.*//ms;
   $code =~ s{^=\w+.*?^=cut$}{ $& =~ tr/\n//cdr }gmse;
   $code =~ s/(?:^|(?<=\s))#(?:\s.*)?$//gm;
   return $code;
