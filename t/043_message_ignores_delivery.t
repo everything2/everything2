@@ -321,7 +321,7 @@ subtest 'Usergroup archive copy creation' => sub {
   $DB->insertIntoNodegroup($ug_node, $root,$recipient);
 
   # Enable archive for usergroup
-  $APP->setParameter($ug_node, $root, 'allow_message_archive', 1);
+  $DB->setNodeParam($ug_node, 'allow_message_archive', 1);
 
   my $ug_blessed = $APP->node_by_id($ug_node->{node_id});
 

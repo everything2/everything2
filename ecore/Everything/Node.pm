@@ -6,6 +6,8 @@ use Carp ();
 use Encode ();
 use HTML::Entities qw(decode_entities);
 use Everything::PageDescriptions;
+use Everything::Parameters;
+use Everything::SecurityLog qw(SECLOG_PARAMETER_CHANGE);
 
 use Everything::Node::null;
 use Everything::XML;
@@ -85,6 +87,43 @@ sub categories
     };
   }
   return \@categories;
+}
+
+# A parameter set on this node (see Everything::Parameters), or undef
+sub parameter
+{
+  my ($self, $name) = @_;
+  return scalar $self->DB->getNodeParam($self->node_id, $name);
+}
+
+# Set one, for $by (a user object; the site itself if there isn't one). Whether they may is for the caller to have
+# asked. Returns false if this node can't have that parameter, or the parameter can't have that value.
+sub set_parameter
+{
+  my ($self, $name, $value, $by) = @_;
+  return 0 unless Everything::Parameters->for_type($self->type->title)->{$name // ''} && Everything::Parameters->takes($name, $value);
+  $self->DB->setNodeParam($self->node_id, $name, $value);
+  $self->APP->securityLog(SECLOG_PARAMETER_CHANGE, $by ? $by->node_id : -1, "Set parameter '$name' as '$value' on '" . $self->title . q{'}, $self->node_id);
+  return 1;
+}
+
+# Take one off. Returns false if this node can't have that parameter.
+sub remove_parameter
+{
+  my ($self, $name, $by) = @_;
+  return 0 unless Everything::Parameters->for_type($self->type->title)->{$name // ''};
+  $self->DB->deleteNodeParam($self->node_id, $name);
+  $self->APP->securityLog(SECLOG_PARAMETER_CHANGE, $by ? $by->node_id : -1, "Deleted parameter '$name' from '" . $self->title . q{'}, $self->node_id);
+  return 1;
+}
+
+# Whether this node can be bookmarked, or given an editor's cool: $action is bookmark or cool. It can unless that's
+# turned off for the node or for its type, and a node can have it turned back on.
+sub allows
+{
+  my ($self, $action) = @_;
+  return 1 unless $self->parameter("disable_$action") || $self->type->parameter("disable_$action");
+  return $self->parameter("override_disable_$action") ? 1 : 0;
 }
 
 # The row as somebody just saved or read it

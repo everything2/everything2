@@ -64,12 +64,12 @@ sub generate_xml {
         my $person = $self->APP->get_blessed_node($u);
 
         my $e2god = ( $person->is_admin
-                && !$self->APP->getParameter($member,"hide_chatterbox_staff_symbol") )?(1):(0);
+                && !$person->parameter('hide_chatterbox_staff_symbol') )?(1):(0);
 
         my $committer = $person->in_group('%%') || '';    # readers of this feed know "no" as an empty value
         my $chanop = $person->in_group('chanops') || '';
 
-        my $ce = ($person->in_group('Content Editors') && !$REQUEST->user->is_admin && !$self->APP->getParameter($member,"hide_chatterbox_staff_symbol") )?(1):(0);
+        my $ce = ($person->in_group('Content Editors') && !$REQUEST->user->is_admin && !$person->parameter('hide_chatterbox_staff_symbol') )?(1):(0);
 
         my $edev = $person->is_developer;
         my $xp = $$u{experience};

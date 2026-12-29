@@ -51,8 +51,7 @@ sub list {
     my $log_id = int($clientdev->{node_id});
 
     # Admins and the group's owner can take entries off
-    my $owner_id   = $APP->getParameter($log_id, 'usergroup_owner');
-    my $can_remove = $user->is_admin || ($owner_id && $user->node_id == $owner_id);
+    my $can_remove = $user->is_admin || $APP->node_by_id($log_id)->is_owned_by($user);
 
     my ($end_at) = ($REQUEST->param('nextweblog') || '') =~ /\A\s*([0-9]{1,9})/;
     $end_at = int($end_at || 0) || $INTERVAL;

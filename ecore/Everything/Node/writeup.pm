@@ -252,7 +252,7 @@ sub takes_votes
 {
   my ($self) = @_;
   return 0 if ($self->writeuptype // '') eq 'definition';
-  return (grep { $self->APP->getParameter($_->NODEDATA, 'prevent_vote') } grep { $_ } $self, $self->e2node) ? 0 : 1;
+  return (grep { $_->parameter('prevent_vote') } grep { $_ } $self, $self->e2node) ? 0 : 1;
 }
 
 # Record somebody's vote on it, 1 or -1, or change the one they have. A new one uses up one of their votes,

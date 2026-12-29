@@ -55,7 +55,7 @@ sub _build_enhanced_group
 {
   my ($self, $group, $user) = @_;
 
-  my $owner_id = $self->APP->getParameter($group->NODEDATA, 'usergroup_owner') || 0;
+  my $owner_id = $group->owner_id;
   my $user_id = $user->node_id;
   my $group_title = $group->title;
 
@@ -79,7 +79,7 @@ sub _build_enhanced_group
     my $flags = '';
     if ($is_user && $show_admin_flag) {
       if ($member->is_admin
-          && !$self->APP->getParameter($member_id, "hide_chatterbox_staff_symbol")) {
+          && !$member->parameter('hide_chatterbox_staff_symbol')) {
         $flags .= '@';
       }
     }
@@ -87,7 +87,7 @@ sub _build_enhanced_group
     if ($is_user && $show_ce_flag) {
       if ($member->in_group('Content Editors')
           && !$member->is_admin
-          && !$self->APP->getParameter($member_id, "hide_chatterbox_staff_symbol")) {
+          && !$member->parameter('hide_chatterbox_staff_symbol')) {
         $flags .= '$';
       }
     }
@@ -145,8 +145,7 @@ sub _can_manage_usergroup
   }
 
   # Usergroup owners can manage their own group
-  my $owner_id = $self->APP->getParameter($group->NODEDATA, 'usergroup_owner') || 0;
-  if ($owner_id && $owner_id == $user->node_id) {
+  if ($group->is_owned_by($user)) {
     return [1, $group, $user];
   }
 
@@ -217,7 +216,7 @@ sub removeuser
   my ($self, $user, $group, $data) = @_;
 
   # Check if owner is trying to remove themselves
-  my $owner_id = $self->APP->getParameter($group->NODEDATA, 'usergroup_owner') || 0;
+  my $owner_id = $group->owner_id;
 
   # Prevent owner from removing themselves - they must transfer ownership first.
   # Checked before anything is removed, so the request is all-or-nothing.
@@ -274,7 +273,7 @@ sub leave
 {
   my ($self, $REQUEST, $group, $user) = @_;
 
-  if (($self->APP->getParameter($group->NODEDATA, 'usergroup_owner') || 0) == $user->node_id) {
+  if ($group->is_owned_by($user)) {
     return [$self->HTTP_OK, { success => 0, error => 'You own this group. Transfer ownership first.' }];
   }
 
@@ -390,8 +389,7 @@ sub _transfer_ownership_permissions
   }
 
   # Only current owner (or admin) can transfer ownership
-  my $owner_id = $self->APP->getParameter($group->NODEDATA, 'usergroup_owner') || 0;
-  my $is_owner = ($owner_id && $owner_id == $user->node_id);
+  my $is_owner = $group->is_owned_by($user);
 
   unless ($is_owner || $user->is_admin) {
     return [$self->HTTP_FORBIDDEN, { success => 0, error => 'Only the owner can transfer ownership' }];
@@ -427,9 +425,7 @@ sub transfer_ownership
     }];
   }
 
-  # Transfer ownership using setParameter
-  # Pass -1 as auth to bypass permission checks (owner is already authorized)
-  $self->APP->setParameter($group->NODEDATA, -1, 'usergroup_owner', $new_owner_id);
+  $group->set_parameter('usergroup_owner', $new_owner_id);
 
   # Increment cache version so changes are visible
   $self->DB->{cache}->incrementGlobalVersion($group->NODEDATA);

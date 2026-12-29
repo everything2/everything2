@@ -380,7 +380,7 @@ sub shows_lasttime_to
 sub can_cloak
 {
   my ($self) = @_;
-  return $self->level >= 10 || $self->is_editor || $self->DB->getNodeParam($self->NODEDATA, 'cancloak') ? 1 : 0;
+  return $self->level >= 10 || $self->is_editor || $self->parameter('cancloak') ? 1 : 0;
 }
 
 sub set_cloaked
@@ -866,7 +866,7 @@ sub level
   return $row->{level} if $row->{level};
   return 0 if $self->is_guest;
 
-  my $given = $self->DB->getNodeParam($row, 'level_override');
+  my $given = $self->parameter('level_override');
   return $given if $given;
 
   my ($xp, $writeups) = map { $self->_level_setting($_) } qw(experience writeups);

@@ -311,7 +311,7 @@ sub delete {
     }
 
     # Honor the legacy op=nuke guard
-    if ($self->APP->getParameter($node->node_id, 'prevent_nuke')) {
+    if ($node->parameter('prevent_nuke')) {
         return [$self->HTTP_OK, {success => 0, error => 'This collaboration cannot be deleted'}];
     }
 

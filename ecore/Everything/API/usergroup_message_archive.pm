@@ -26,7 +26,7 @@ sub list {
 
     # Groups that archive messages (the picker).
     my @archive_groups;
-    foreach my $ug_id (@{ $APP->getNodesWithParameter('allow_message_archive') || [] }) {
+    foreach my $ug_id (@{ $self->DB->getNodesWithParam('allow_message_archive') || [] }) {
         my $ug = getNodeById($ug_id) or next;
         push @archive_groups, { node_id => int($ug->{node_id}), title => $ug->{title} };
     }
@@ -45,7 +45,7 @@ sub list {
         unless $REQUEST->user->has_role($UG);
 
     return [$self->HTTP_OK, { success => 0, state => 'no_archive', archive_groups => \@archive_groups, selected_group => $selected }]
-        unless $APP->getParameter($UG, 'allow_message_archive');
+        unless $APP->get_blessed_node($UG)->keeps_messages;
 
     my $ugID = getId($UG);
     my $VARS = $APP->getVars($USER);
@@ -125,7 +125,7 @@ sub copy_messages {
         unless $REQUEST->user->has_role($UG);
 
     return [$self->HTTP_OK, {success => 0, error => "This group doesn't archive messages."}]
-        unless $self->APP->getParameter($UG, 'allow_message_archive');
+        unless $self->APP->get_blessed_node($UG)->keeps_messages;
 
     my $ugID   = getId($UG);
     my $userid = getId($USER);

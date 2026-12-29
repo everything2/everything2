@@ -75,7 +75,7 @@ sub display {
     my $usergroup_data = $node->json_display($user);
 
     # Get usergroup owner
-    my $owner_id = $self->APP->getParameter( $node->NODEDATA, 'usergroup_owner' ) || 0;
+    my $owner_id = $node->owner_id;
     my $owner_data;
     if ($owner_id) {
         my $owner = $self->APP->node_by_id($owner_id);
@@ -139,7 +139,7 @@ sub display {
             my $flags = '';
             if ( $is_user && $show_admin_flag ) {
                 if (   $member->is_admin
-                    && !$self->APP->getParameter( $member_id, "hide_chatterbox_staff_symbol" ) )
+                    && !$member->parameter('hide_chatterbox_staff_symbol') )
                 {
                     $flags .= '@';
                 }
@@ -148,7 +148,7 @@ sub display {
             if ( $is_user && $show_ce_flag ) {
                 if (   $member->in_group('Content Editors')
                     && !$member->is_admin
-                    && !$self->APP->getParameter( $member_id, "hide_chatterbox_staff_symbol" ) )
+                    && !$member->parameter('hide_chatterbox_staff_symbol') )
                 {
                     $flags .= '$';
                 }

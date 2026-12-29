@@ -326,7 +326,7 @@ is($reorder_group->{doctext}, $new_description, "Description was updated in data
 #############################################################################
 
 # First, set normaluser1 as the owner of the group
-$APP->setParameter($reorder_group, $root_user, 'usergroup_owner', $nm1->{node_id});
+$DB->setNodeParam($reorder_group, 'usergroup_owner', $nm1->{node_id});
 
 # Force cache refresh so API sees the new owner
 $DB->{cache}->incrementGlobalVersion($reorder_group);
@@ -488,7 +488,7 @@ $result = $api->adduser($transfer_add_request, $transfer_group_id);
 is($result->[0], 200, "Added normaluser2 to transfer test group");
 
 # Set normaluser1 as owner
-$APP->setParameter($transfer_group, $root_user, 'usergroup_owner', $nm1->{node_id});
+$DB->setNodeParam($transfer_group, 'usergroup_owner', $nm1->{node_id});
 $DB->{cache}->incrementGlobalVersion($transfer_group);
 
 #############################################################################
@@ -512,7 +512,7 @@ like($result->[1]{message}, qr/transferred/i, "Success message indicates transfe
 
 # Verify new owner in database
 $transfer_group = $DB->getNodeById($transfer_group_id, 'force');
-my $new_owner_id = $APP->getParameter($transfer_group, 'usergroup_owner');
+my $new_owner_id = $DB->getNodeParam($transfer_group, 'usergroup_owner');
 is($new_owner_id, $nm2->{node_id}, "Ownership transferred to normaluser2 in database");
 
 #############################################################################
@@ -534,7 +534,7 @@ ok($result->[1]{success}, "Admin transfer was successful");
 
 # Verify ownership back to nm1
 $transfer_group = $DB->getNodeById($transfer_group_id, 'force');
-$new_owner_id = $APP->getParameter($transfer_group, 'usergroup_owner');
+$new_owner_id = $DB->getNodeParam($transfer_group, 'usergroup_owner');
 is($new_owner_id, $nm1->{node_id}, "Admin transferred ownership back to normaluser1");
 
 #############################################################################
@@ -970,7 +970,7 @@ is($result->[0], 404, "nodelet_writeups returns 404 when the node is not a userg
 
 # Make sure nm1 is still owner
 $transfer_group = $DB->getNodeById($transfer_group_id, 'force');
-$APP->setParameter($transfer_group, $root_user, 'usergroup_owner', $nm1->{node_id});
+$DB->setNodeParam($transfer_group, 'usergroup_owner', $nm1->{node_id});
 $DB->{cache}->incrementGlobalVersion($transfer_group);
 
 my $remove_owner_request = MockRequest->new(
@@ -1050,9 +1050,9 @@ subtest 'staff usergroups are admin-only; editors manage the rest' => sub {
 
   # The owner of a staff group gets no extra rights over it either.
   my $gods = $DB->getNode('gods', 'usergroup');
-  $APP->setParameter($gods, $root_user, 'usergroup_owner', $nm2->{node_id});
+  $DB->setNodeParam($gods, 'usergroup_owner', $nm2->{node_id});
   is($api->adduser($request_as->($nm2), $gods->{node_id})->[0], 403, "an owner of gods cannot add members");
-  $APP->delParameter($gods, $root_user, 'usergroup_owner');
+  $DB->deleteNodeParam($gods, 'usergroup_owner');
 
   # Editors still manage ordinary usergroups.
   ok(!$APP->node_by_name('edev', 'usergroup')->is_staff, 'ordinary groups are not admin-managed');
@@ -1108,7 +1108,7 @@ subtest 'member lists must be node ids' => sub {
   my $mine  = $new_group->('A');
   my $other = $new_group->('B');
   ok($mine && $other, 'created two ordinary usergroups');
-  $APP->setParameter($DB->getNodeById($mine), $root_user, 'usergroup_owner', $nm2->{node_id});
+  $DB->setNodeParam($DB->getNodeById($mine), 'usergroup_owner', $nm2->{node_id});
 
   my $mine_before  = $members->($mine);
   my $other_before = $members->($other);
@@ -1146,7 +1146,7 @@ subtest 'member lists must be node ids' => sub {
   like($members->($mine), qr/\b$nm4->{node_id}\b/, 'other members of group A remain');
   is($members->($other), $other_before, 'group B is untouched');
 
-  $APP->delParameter($DB->getNodeById($mine), $root_user, 'usergroup_owner');
+  $DB->deleteNodeParam($DB->getNodeById($mine), 'usergroup_owner');
   $DB->nukeNode($DB->getNodeById($_), $root_user) for $mine, $other;
 };
 

@@ -97,7 +97,7 @@ if (!$already_dev) {
   $DB->updateNode($dev, -1);
 }
 # Set genericdev as owner of edev (production owner doesn't exist in dev)
-$APP->setParameter($dev, $DB->getNode("root","user"), 'usergroup_owner', $genericdev->{node_id});
+$DB->setNodeParam($dev, 'usergroup_owner', $genericdev->{node_id});
 
 # Prod has root as a god (auto-approved everywhere) but NOT an explicit edev
 # member. The base dev dump wrongly carries root in the edev nodegroup, which

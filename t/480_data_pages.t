@@ -271,10 +271,10 @@ subtest 'staff lists of members' => sub {
 
     my ($shown_op, $hidden_op, $away) = (person('dpseen', online => 1), person('dphide', online => 1), person('dpaway', lasttime => '2001-01-01 00:00:00'));
     no warnings 'redefine';
-    my ($in_group, $getParameter) = (\&Everything::Node::user::in_group, \&Everything::Application::getParameter);
+    my $in_group = \&Everything::Node::user::in_group;
     my %op = map { $_->{node_id} => 1 } $shown_op, $hidden_op;
     local *Everything::Node::user::in_group      = sub { return 1 if $_[1] eq 'Content Editors' && $op{ $_[0]->node_id }; goto &$in_group; };
-    local *Everything::Application::getParameter = sub { return 1 if ref $_[1] && $_[2] eq 'hide_chatterbox_staff_symbol' && $_[1]{node_id} == $hidden_op->{node_id}; goto &$getParameter; };
+    ok($APP->node_by_id($hidden_op->{node_id})->set_parameter('hide_chatterbox_staff_symbol', 1), 'one of them hides the symbol');
     my $recent = ask(editor => '/api/recent_users')->{users};
     my %flags  = (is_admin => 0, is_chanop => 0);
     is_deeply([ mine($shown_op,  user_id => $recent) ], [ { %flags, user_id => $shown_op->{node_id}, username => $shown_op->{title}, is_editor => 1 } ], 'an editor who was here today');

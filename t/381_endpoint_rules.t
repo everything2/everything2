@@ -52,10 +52,10 @@ like($delete->($linked)->{error}, qr/firmlink/, 'nor is a firm-linked one');
 $DB->sqlDelete('links', 'from_node=' . int($linked));
 
 my $kept = $make->('Kept document', 'document', $root);
-$APP->setParameter($DB->getNodeById($kept), -1, 'prevent_nuke', 1);
+$DB->setNodeParam($DB->getNodeById($kept), 'prevent_nuke', 1);
 like($delete->($kept)->{error}, qr/cannot be deleted/, 'nor is a node marked undeletable');
 ok($there->($kept), '...and is still there');
-$APP->delParameter($DB->getNodeById($kept), -1, 'prevent_nuke');
+$DB->deleteNodeParam($DB->getNodeById($kept), 'prevent_nuke');
 
 is($delete->($kept, 'usergroups')->{error}, 'not_found', 'the usergroup endpoint deletes usergroups only');
 is($delete->($kept)->{deleted}, $kept, 'an ordinary document is deleted');

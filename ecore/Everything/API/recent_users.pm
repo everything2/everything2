@@ -33,7 +33,7 @@ sub list {
     my @users;
     foreach my $id (@$ids) {
         my $user = $APP->node_by_id($id) or next;
-        my $hidden = $APP->getParameter($user->NODEDATA, 'hide_chatterbox_staff_symbol');
+        my $hidden = $user->parameter('hide_chatterbox_staff_symbol');
         push @users, {
             user_id   => int($id),
             username  => $user->title,
