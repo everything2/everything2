@@ -149,14 +149,16 @@ subtest 'excerpts, and how many queries they take' => sub {
 };
 
 subtest 'Near Matches' => sub {
-    my $w = word();
+    # Not a word that hundreds of titles sound like: only so many are listed
+    my $w;
+    do { $w = word() } while $DB->{dbh}->selectrow_array('SELECT COUNT(*) FROM searchwords WHERE soundex_value = LEFT(SOUNDEX(?), 10)', undef, $w) > 50;
     my $near = $w =~ s/a$|o$|u$/uh/r;    # another word, and it sounds the same
     my $exact = add("$w here");
     my $like  = add("$near there");
     is_deeply(ids(@{ listed($member, node => $w)->{findings} }), [$exact], 'only the word itself, without it');
     my @with = @{ ids(@{ listed($member, node => $w, soundex => 1)->{findings} }) };
     is($with[0], $exact, 'with it, the word itself is first');
-    ok((grep { $_ == $like } @with), '...and one that sounds like it is listed too');
+    ok((grep { $_ == $like } @with), '...and one that sounds like it is listed too') or diag("for $w");
 };
 
 done_testing();

@@ -3,8 +3,7 @@ use Object::Pad;
 class Everything::Page::new_writeups_atom_feed :isa(Everything::Page);
 
 use namespace::autoclean;
-use utf8;
-
+use Everything::AtomFeed;
 
 sub mimetype { return 'application/atom+xml' }
 
@@ -29,37 +28,19 @@ Generates Atom feed for new writeups.
 
 sub display {
     my ($self, $REQUEST, $node) = @_;
-    my $query = $REQUEST->cgi;
-
-    my $foruser = $query->param('foruser');
-    $foruser =~ s/'/&#39;/g if $foruser;
-    my $str;
-    if ($foruser) {
-        $str = $self->APP->user_atom_feed($foruser);
-        return [$self->HTTP_OK, $str, {type => $self->mimetype}] if $str;
-    }
-
-    my $newwriteups = $REQUEST->user->new_writeups(25);
-    $str = "<updated>";
-    my ($sec,$min,$hour,$mday,$mon,$year) = localtime;
-    $str .= sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", $year + 1900, $mon + 1, $mday, $hour, $min, $sec);
-    $str .= "</updated>\n";
+    my $name = $REQUEST->param('foruser');
+    my $user = defined $name && length $name ? $self->APP->node_by_name($name, 'user') : undef;
+    my $feed = $user && Everything::AtomFeed->by_user($user);
 
     # The list is cached, so a writeup on it may have been deleted or unpublished since (#4848)
-    my @writeups = grep { ref && $_->{type}{title} eq 'writeup' }
-        map { scalar $self->DB->getNodeById($_->{node_id}) } @$newwriteups;
-
-    $str .= $self->APP->atomise_node(\@writeups);
-
-    my $feed = '<?xml version="1.0" encoding="UTF-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://everything2.com">
-<title>Everything2 New Writeups</title>
-<link rel="alternate" type="text/html" href="https://everything2.com/node/superdoc/Writeups+by+Type"/>
-<link rel="self" type="application/atom+xml" href="https://everything2.com/node/ticker/New+Writeups+Atom+Feed"/>
-<id>https://everything2.com/?node=New%20Writeups%20Atom%20Feed</id>
-' .
-$str . '
-</feed>';
+    $feed ||= Everything::AtomFeed->xml(
+        title   => 'Everything2 New Writeups',
+        id      => 'https://everything2.com/?node=New%20Writeups%20Atom%20Feed',
+        page    => 'https://everything2.com/node/superdoc/Writeups+by+Type',
+        self    => 'https://everything2.com/node/ticker/New+Writeups+Atom+Feed',
+        entries => [ grep { $_ && $_->type->title eq 'writeup' }
+            map { $self->APP->node_by_id($_->{node_id}) } @{$REQUEST->user->new_writeups(25)} ],
+    );
 
     return [$self->HTTP_OK, $feed, {type => $self->mimetype}];
 }

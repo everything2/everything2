@@ -14,7 +14,9 @@ use lib qw(/var/everything/ecore /var/libraries/lib/perl5 /var/everything/t/lib)
 use Test::More;
 use JSON;
 use URI::Escape qw(uri_escape_utf8);
+use Encode ();
 use Everything;
+use TestSeed;
 
 initEverything 'everything';
 
@@ -70,6 +72,18 @@ subtest 'a guest gets outside: its topic and its messages' => sub {
       or diag explain $m;
 };
 
+subtest 'the name of who said it, letter for letter' => sub {
+    my $speaker = TestSeed::make_user( $DB, $APP, label => 'ticker', title => "Zo\x{e9} \x{141}$stamp" );
+    $DB->sqlInsert( 'message', { msgtext => "said by Zoe $stamp", author_user => $speaker->{node_id}, for_user => 0, room => 0, -tstamp => 'NOW()' } );
+    push @made, $DB->{dbh}->last_insert_id( undef, undef, 'message', 'message_id' );
+
+    my ($line) = grep { $_->{txt}{content} eq "said by Zoe $stamp" } @{ ticker(0)->{msglist}{msg} || [] };
+    is( $line->{from}[0]{content}, $speaker->{title}, 'in the JSON ticker' ) or diag explain $line;
+
+    my $xml = $test->request( HTTP::Request::Common::GET('/title/Universal%20Message%20XML%20Ticker?for_node=0&links_noparse=1') );
+    like( Encode::decode( 'UTF-8', $xml->content ), qr/\Q$speaker->{title}\E/, 'and in the XML one' );
+};
+
 subtest 'a guest gets nothing from a room that is not public' => sub {
     my $m = ticker($closed);
     ok( !exists $m->{room}, 'no room' );
@@ -85,6 +99,7 @@ subtest "a member gets any room's topic" => sub {
 
 END {
     if ($DB) {
+        TestSeed::cleanup($DB);
         $DB->sqlDelete( 'message', 'message_id IN (' . join( ',', map { int } @made ) . ')' ) if @made;
         if ($closed) {
             my $vars = Everything::getVars( $DB->getNode( 'room topics', 'setting' ) ) || {};

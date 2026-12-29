@@ -3,16 +3,7 @@ use Object::Pad;
 class Everything::Controller::debatecomment :isa(Everything::Controller);
 
 use namespace::autoclean;
-use URI::Escape qw(uri_escape);
-
-# CGI::escape parity (UTF-8-encode wide strings only, then escape) -- see
-# Everything::Application::_uri_escape_e2 for why both shapes must be handled.
-sub _uri_escape_e2 {
-    my $s = shift;
-    return '' unless defined $s;
-    utf8::encode($s) if utf8::is_utf8($s);
-    return uri_escape($s);
-}
+use Everything::AtomFeed;
 
 # Controller for debatecomment nodes (usergroup discussions)
 # Debatecomments are threaded discussion nodes with:
@@ -422,126 +413,20 @@ sub atom {
     my $usergroup = $self->DB->getNodeById($restricted_id);
     my $usergroup_title = $usergroup ? $usergroup->{title} : 'Discussion';
 
-    # Get all children recursively and flatten
-    my @all_comments = $root->reply_ids;
+    # The replies, newest first, and then what they reply to
+    my $host    = 'https://' . Everything::AtomFeed->host;
+    my @entries = grep { $_ } map { $self->APP->node_by_id($_) } (sort { $b <=> $a } $root->reply_ids), $root_id;
+    my $xml = Everything::AtomFeed->xml(
+        title   => $usergroup_title . ': ' . $root->title,
+        id      => "$host/?node_id=$root_id",
+        page    => "$host/?node_id=$root_id",
+        self    => "$host/?node_id=$root_id&displaytype=atom",
+        updated => $entries[0]->NODEDATA->{createtime},
+        url_of  => sub { my ($comment) = @_; return "$host/?node_id=" . $comment->node_id },
+        entries => \@entries,
+    );
 
-    # Sort by createtime descending (newest first)
-    my @sorted = sort { $b <=> $a } @all_comments;
-
-    # Add the root node at the end
-    push @sorted, $root_id;
-
-    # Build Atom feed
-    my $host = $ENV{HTTP_HOST} || $Everything::CONF->canonical_web_server || "everything2.com";
-    $host = "https://$host";
-
-    my $feed_url = "$host/?node_id=$root_id&displaytype=atom";
-    my $html_url = "$host/?node_id=$root_id";
-
-    # Get the most recent update time
-    my $latest_update = $root->NODEDATA->{createtime};
-    if (@sorted > 1) {
-        my $first_comment = $self->DB->getNodeById($sorted[0]);
-        if ($first_comment && $first_comment->{createtime}) {
-            $latest_update = $first_comment->{createtime};
-        }
-    }
-
-    my $updated_timestamp = $self->_format_atom_date($latest_update);
-
-    my $xml = qq{<?xml version="1.0" encoding="UTF-8"?>\n};
-    my ($base, $self_url, $alt_url) = map { $self->_xml_escape($_) } ("$host/", $feed_url, $html_url);
-    $xml .= qq{<feed xmlns="http://www.w3.org/2005/Atom" xml:base="$base">\n};
-    $xml .= qq{  <title>} . $self->_xml_escape($usergroup_title . ": " . $root->title) . qq{</title>\n};
-    $xml .= qq{  <link rel="alternate" type="text/html" href="$alt_url"/>\n};
-    $xml .= qq{  <link rel="self" type="application/atom+xml" href="$self_url"/>\n};
-    $xml .= qq{  <id>$alt_url</id>\n};
-    $xml .= qq{  <updated>$updated_timestamp</updated>\n};
-
-    # Add entries for each comment
-    foreach my $comment_id (@sorted) {
-        my $comment = $self->DB->getNodeById($comment_id);
-        next unless $comment;
-
-        $xml .= $self->_build_atom_entry($comment, $host);
-    }
-
-    $xml .= qq{</feed>\n};
-
-    # Return XML with proper content type
     return [$self->HTTP_OK, $xml, {type => 'application/atom+xml', charset => 'utf-8'}];
-}
-
-# Format datetime for Atom feed (ISO 8601)
-sub _format_atom_date {
-    my ($self, $timestamp) = @_;
-
-    return '' unless $timestamp;
-
-    # Parse MySQL datetime format: YYYY-MM-DD HH:MM:SS
-    if ($timestamp =~ /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/) {
-        return sprintf("%04d-%02d-%02dT%02d:%02d:%02dZ", $1, $2, $3, $4, $5, $6);
-    }
-
-    return $timestamp;
-}
-
-# Escape XML special characters
-sub _xml_escape {
-    my ($self, $text) = @_;
-
-    return '' unless defined $text;
-
-    $text =~ s/&/&amp;/g;
-    $text =~ s/</&lt;/g;
-    $text =~ s/>/&gt;/g;
-    $text =~ s/"/&quot;/g;
-    $text =~ s/'/&apos;/g;
-
-    return $text;
-}
-
-# Build an Atom entry for a comment
-sub _build_atom_entry {
-    my ($self, $comment, $host) = @_;
-
-    my $node_id = $comment->{node_id};
-    my $url = $self->_xml_escape("$host/?node_id=$node_id");
-
-    my $author = $self->DB->getNodeById($comment->{author_user});
-    my $author_name = $self->_xml_escape($author ? $author->{title} : 'Unknown');
-    my $author_url = $author ? $self->_xml_escape("$host/user/" . _uri_escape_e2($author->{title})) : '';
-
-    my $timestamp = $comment->{publishtime} || $comment->{createtime};
-    my $formatted_time = $self->_format_atom_date($timestamp);
-
-    my $title = $self->_xml_escape($comment->{title});
-    my $doctext = $comment->{doctext} || '';
-
-    # Truncate content if too long (1024 chars)
-    my $max_len = 1024;
-    if (length($doctext) > $max_len) {
-        $doctext = substr($doctext, 0, $max_len) . '...';
-    }
-
-    my $entry = qq{  <entry>\n};
-    $entry .= qq{    <title>$title</title>\n};
-    $entry .= qq{    <link rel="alternate" type="text/html" href="$url"/>\n};
-    $entry .= qq{    <id>$url</id>\n};
-    $entry .= qq{    <author>\n};
-    $entry .= qq{      <name>$author_name</name>\n};
-    $entry .= qq{      <uri>$author_url</uri>\n} if $author_url;
-    $entry .= qq{    </author>\n};
-    $entry .= qq{    <published>$formatted_time</published>\n};
-    $entry .= qq{    <updated>$formatted_time</updated>\n};
-
-    if ($doctext) {
-        $entry .= qq{    <content type="html">} . $self->_xml_escape($doctext) . qq{</content>\n};
-    }
-
-    $entry .= qq{  </entry>\n};
-
-    return $entry;
 }
 
 1;

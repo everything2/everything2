@@ -1,10 +1,8 @@
 #!/usr/bin/perl -w
 
 # Coverage for the Atom + Podcast feeds. These are the surviving XML feed
-# surfaces (real subscribers per ALB logs) and they exercise the htmlcode path
-# we deliberately KEEP while retiring xmltrue/formxml:
-#   *_atom_feed -> htmlcode('userAtomFeed') / htmlcode('atomiseNode') -> show_content
-# Guards against the htmlcode burndown accidentally cutting that path. #4300
+# surfaces (real subscribers per ALB logs). #4300, #5089
+#   *_atom_feed and a discussion's own feed -> Everything::AtomFeed
 
 use strict;
 use warnings;
@@ -22,7 +20,7 @@ use Everything;
 use Everything::Page::new_writeups_atom_feed;
 use Everything::Page::cool_archive_atom_feed;
 use Everything::Page::podcast_rss_feed;
-use Everything::Controller::debatecomment;
+use Everything::AtomFeed;
 use MockRequest;
 use TestSeed;
 use XML::Parser;
@@ -45,7 +43,7 @@ sub feed_req {
     return $request;
 }
 
-# --- New Writeups Atom Feed: main path -> new_writeups + atomiseNode ---
+# --- New Writeups Atom Feed: main path ---
 {
     my $page = Everything::Page::new_writeups_atom_feed->new();
     my $r = eval { $page->display(feed_req()) };
@@ -55,7 +53,7 @@ sub feed_req {
     like($r->[1], qr/<feed/, 'new_writeups: has <feed> root');
 }
 
-# --- foruser path -> htmlcode('userAtomFeed') ---
+# --- foruser path ---
 {
     my $page = Everything::Page::new_writeups_atom_feed->new();
     my $r = eval { $page->display(feed_req(foruser => 'root')) };
@@ -64,7 +62,7 @@ sub feed_req {
     is($r->[2]{type}, 'application/atom+xml', 'new_writeups foruser: atom mimetype');
 }
 
-# --- Cool Archive Atom Feed: default path -> atomiseNode over cooled writeups ---
+# --- Cool Archive Atom Feed: default path ---
 {
     my $page = Everything::Page::cool_archive_atom_feed->new();
     my $r = eval { $page->display(feed_req()) };
@@ -145,17 +143,27 @@ sub parse_feed {
     is($ut->{name}[0], $author->{title}, 'entry author holds the name as text');
 
     local $ENV{HTTP_HOST} = 'everything2.com"';
-    parse_feed('<feed>' . $APP->atomise_node($wu_id) . '</feed>', 'an entry built under an odd Host header');
+    my $feed_of = sub { return Everything::AtomFeed->xml(title => $odd, id => 'x', page => 'x', self => 'x', entries => [ grep { $_ } map { $APP->node_by_id($_) } @_ ]) };
+    parse_feed($feed_of->($wu_id), 'a feed built under an odd Host header');
 
-    # Discussion feed entries
-    my $controller = Everything::Controller::debatecomment->new();
-    my $entry = $controller->_build_atom_entry(
-        { node_id => $wu_id, author_user => $author->{node_id}, title => $odd,
-          doctext => 'A reply.', createtime => '2021-05-05 12:00:00' },
-        'https://everything2.com"');
-    my $dt = parse_feed("<feed>$entry</feed>", 'a discussion feed entry');
-    is($dt->{name}[0], $author->{title}, 'discussion entry author holds the name as text');
-    is($dt->{title}[0], $odd, 'discussion entry title holds the text');
+    my $note = parse_feed(Everything::AtomFeed->xml(title => 'T', id => 'x', page => 'x', self => 'x', note => $odd), 'a feed with something to say');
+    is($note->{subtitle}[0], $odd, 'which it says as text');
+
+    # A feed is text: the response encodes it, once (#5089)
+    {
+        my $quote = "that\x{2019}s a caf\x{e9}";
+        my $wu = $DB->getNodeById($wu_id, 'force');
+        $wu->{doctext} = "$quote and more";
+        $DB->updateNode($wu, -1);
+        $DB->sqlInsert('coolwriteups', { coolwriteups_id => $wu_id, cooledby_user => $root->{node_id}, -tstamp => 'NOW()' });
+        $DB->sqlUpdate('writeup', { cooled => 1 }, "writeup_id=$wu_id");
+        my %feeds = (
+            'the Cool Archive' => $page->display(feed_req(cooluser => $author->{title}, useraction => 'written')),
+            'an author'        => $user_page->display(feed_req(foruser => $author->{title})),
+        );
+        like($feeds{$_}[1], qr/\Q$quote\E/, "$_: the text as it was written") for sort keys %feeds;
+        $DB->sqlDelete('coolwriteups', "coolwriteups_id=$wu_id");
+    }
 
     # The New Writeups list is cached, so it can name writeups that have since been deleted or
     # are no longer writeups (#4848): the feed leaves those out and keeps the rest.
@@ -165,7 +173,7 @@ sub parse_feed {
         for my $case ([ 'first', $gone, $wu_id ], [ 'last', $wu_id, $gone ], [ 'alone', $gone ]) {
             my ($where, @ids) = @$case;
             my $want = grep { $_ == $wu_id } @ids;
-            my $n = () = $APP->atomise_node([@ids]) =~ /<entry>/g;
+            my $n = () = $feed_of->(@ids) =~ /<entry>/g;
             is($n, $want, "a deleted node listed $where adds no entry and hides none");
         }
 

@@ -10,8 +10,7 @@ use warnings;
 #
 # Covers the final htmlcode tranche migrated into Everything::Application (#4358):
 #   * screen_notelet  (was the screenNotelet htmlcode)
-#   * atomise_node    (was atomiseNode)
-#   * user_atom_feed  (was userAtomFeed)
+#   * Everything::AtomFeed (was atomiseNode and userAtomFeed)
 # addNotification was a pass-through to the existing add_notification; urlToNode
 # was dead.
 #############################################################################
@@ -24,6 +23,7 @@ use lib "$FindBin::Bin/lib";
 use Test::More;
 use Everything;
 use TestSeed;
+use Everything::AtomFeed;
 
 initEverything('development-docker');
 ok($DB,  'DB connection');
@@ -57,7 +57,7 @@ my $root = $DB->getNode('root', 'user');
 }
 
 #############################################################################
-# atomise_node + user_atom_feed: Atom <entry>/<feed> rendering for the feeds.
+# Everything::AtomFeed: Atom <entry>/<feed> rendering for the feeds.
 #############################################################################
 {
     my $author = TestSeed::make_user($DB, $APP, label => 'atomauth');
@@ -73,19 +73,16 @@ my $root = $DB->getNode('root', 'user');
     ok($wu_id, 'created a test writeup');
     $DB->sqlUpdate('writeup', { publishtime => '2021-05-05 12:00:00' }, "writeup_id=$wu_id");
 
-    my $entry = $APP->atomise_node($wu_id);
-    like($entry, qr/<entry>/,                'atomise_node emits <entry>');
-    like($entry, qr/<title>/,                'has <title>');
-    like($entry, qr{<content type="html">},  'has <content>');
-    like($APP->atomise_node([$wu_id]), qr/<entry>/, 'accepts an arrayref of ids');
-
-    my $feed = $APP->user_atom_feed($author->{title});
-    like($feed, qr/<feed/,    'user_atom_feed emits <feed>');
-    like($feed, qr/<entry>/,  'feed contains an <entry>');
+    my $feed = do {
+        $DB->getNodeById($wu_id, 'force');
+        Everything::AtomFeed->by_user($APP->node_by_id($author->{node_id}));
+    };
+    like($feed, qr/<feed.*<entry>.*<title>/s,      'a feed with an entry');
+    like($feed, qr{<content type="html">&lt;p&gt;Hello &lt;a href=&quot;/title/world&quot;&gt;world&lt;/a&gt; from}, 'its text as HTML, with its links');
     like($feed, qr/<updated>2021-05-05T12:00:00Z/, 'feed <updated> derives from publishtime');
 
     my $noatoms = TestSeed::make_user($DB, $APP, label => 'noatoms');
-    is($APP->user_atom_feed($noatoms->{title}), undef, 'a user with no writeups yields an undef feed');
+    is(Everything::AtomFeed->by_user($APP->node_by_id($noatoms->{node_id})), undef, 'nothing for a user with no writeups');
 
     # cleanup
     $DB->nukeNode($DB->getNodeById($wu_id, 'force'), -1, 1)     if $DB->getNodeById($wu_id, 'force');

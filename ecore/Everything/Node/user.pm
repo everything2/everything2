@@ -8,6 +8,7 @@ use Everything::SecurityLog qw(:events);
 use Carp ();
 use Digest::MD5;
 use Digest::SHA ();
+use Encode ();
 use JSON ();
 use Scalar::Util qw(blessed);
 
@@ -427,7 +428,7 @@ sub image_url
 sub gravatar_md5
 {
   my ($self) = @_;
-  return Digest::MD5::md5_hex(lc $self->title . '@chat.everything2.com');
+  return Digest::MD5::md5_hex(Encode::encode('UTF-8', lc $self->title . '@chat.everything2.com'));
 }
 
 # Note the addresses of this request, once a day each, when they aren't the ones they had last time
