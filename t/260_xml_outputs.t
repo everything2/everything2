@@ -73,6 +73,9 @@ for my $to ( 0, $viewer->{node_id} ) {    # the chatterbox outside, then a priva
     $DB->sqlInsert( 'message', { msgtext => $MESSAGE, author_user => $sender->{node_id}, for_user => $to, room => 0 } );
 }
 push @cleanup, [ 'message', "author_user=$sender->{node_id} AND msgtext LIKE '%$stamp'" ];
+# One from an account that has been deleted since
+$DB->sqlInsert( 'message', { msgtext => $MESSAGE, author_user => 999999999, for_user => $viewer->{node_id}, room => 0 } );
+push @cleanup, [ 'message', "author_user=999999999 AND msgtext LIKE '%$stamp'" ];
 
 #
 # Fetch and parse
@@ -98,7 +101,7 @@ sub parse_xml {
 
 sub fetch {
     my ( $user, $path ) = @_;
-    return $test->request( HTTP::Request::Common::GET( $path, cookie_for($user) ) )->content;
+    return $test->request( HTTP::Request::Common::GET( $path, cookie_for($user) ) );
 }
 
 sub node_path {
@@ -108,14 +111,17 @@ sub node_path {
     return "/node/$n->{node_id}";
 }
 
-# Checks one output: it parses, no planted markup became an element, and each expected value is
+# Checks one output: it loads and parses, no planted markup became an element, and each expected value is
 # there as text.
 sub check_output {
     my ( $name, $user, $path, @expected ) = @_;
     subtest $name => sub {
         plan skip_all => "no such page" unless $path;
-        my $r = parse_xml( fetch( $user, $path ) );
+        my $response = fetch( $user, $path );
+        is( $response->code, 200, 'is there' );
+        my $r = parse_xml( $response->content );
         ok( $r->{ok}, 'is well-formed XML' ) or diag $r->{error};
+        ok( scalar @{ $r->{elements} } > 1, '... with elements, not just text' );
         ok( !grep( { $_ eq 'b' } @{ $r->{elements} } ), 'no markup from the data became an element' );
         for my $want (@expected) {
             ok( index( $r->{text}, $want ) >= 0, "carries \"$want\" as text" );

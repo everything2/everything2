@@ -29,7 +29,7 @@ my $follow = sub {    # somebody new, with these turned on
 };
 my @sent;
 my $texts = sub { return [ map { $_->{text} } @{ $_[0]->notifications } ] };
-my $last  = sub { push @sent, $DB->sqlSelect('MAX(notified_id)', 'notified'); return $sent[-1] };
+my $last  = sub { push @sent, $DB->sqlSelect('MAX(notified_id)', 'notified', 'user_id = ' . int $_[0]); return $sent[-1] };    # sent to them, or of that kind
 
 subtest 'who may see each kind' => sub {
   my %may = map { my $name = $_; $name => join ' ', grep { $kind->($name)->may_be_seen_by($person->($_)) } qw(normaluser1 genericeditor genericchanop) }
@@ -43,7 +43,7 @@ subtest 'sent to one person' => sub {
   my ($them, $other) = map { $follow->($_, 'newdiscussion') } qw(tell_them tell_other);
   my $about = { node_id => $person->('root')->node_id, uid => $person->('root')->node_id, gid => $APP->node_by_name('edev', 'usergroup')->node_id };
   ok($kind->('achievement')->send_to($them->node_id, { achievement_id => 0 }), 'it is sent');
-  my $id = $last->();
+  my $id = $last->($them->node_id);
   is_deeply($texts->($them), ['You earned an [My Achievements|achievement]!'], '... and they are shown it');
   is_deeply($texts->($other), [], '... and nobody else is');
 
@@ -61,7 +61,7 @@ subtest 'sent to everybody who follows the kind' => sub {
   my $has = sub { my ($user, $id) = @_; return scalar grep { $_->{notified_id} == $id } @{ $user->notifications } };
 
   ok(Everything::Node::notification->announce('e2poll', { node_id => int $poll }), 'it is sent');
-  my $id = $last->();
+  my $id = $last->($kind->('e2poll')->node_id);
   is($has->($one, $id), 1, 'one follower is shown it');
   is($has->($two, $id), 1, '... and another');
   is($has->($none, $id), 0, '... but not somebody who has it turned off');

@@ -145,7 +145,7 @@ sub display {
 
             my $frm = $self->DB->getNodeById($row->{author_user});
             my $grp = $self->DB->getNodeById($row->{for_usergroup});
-            $username = $frm->{title};
+            $username = $frm ? $frm->{title} : '';    # their account may be gone
 
             # Room messages show a sender in costume by their costume (#4673).
             if ($room && $frm)

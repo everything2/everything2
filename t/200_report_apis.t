@@ -43,12 +43,12 @@ is($wbt->list(MockRequest->new(query_params => { count => 99999 }))->[1]{current
     # In a transaction, so that every read sees the same writeups while other tests add theirs
     $DB->{dbh}->begin_work;
     my $page = sub { $wbt->list(MockRequest->new(query_params => { count => 10, @_ }))->[1]{writeups} };
-    my $type = $DB->sqlSelect('wrtype_writeuptype', 'writeup', '', 'GROUP BY wrtype_writeuptype ORDER BY COUNT(*) DESC LIMIT 1');
+    my $type = $DB->sqlSelect('wrtype_writeuptype', 'writeup', 'wrtype_writeuptype > 0', 'GROUP BY wrtype_writeuptype ORDER BY COUNT(*) DESC LIMIT 1');
     for my $wanted ([ 'all of them', '1=1' ], [ 'one type', "wrtype_writeuptype=$type", wutype => $type ]) {
         my ($name, $where, @wutype) = @$wanted;
-        my $csr = $DB->sqlSelectMany('writeup_id, publishtime', 'writeup JOIN node ON node_id=writeup_id', $where, 'ORDER BY publishtime DESC, writeup_id DESC LIMIT 30');
+        my $csr = $DB->sqlSelectMany('writeup_id, publishtime, node_id', 'writeup LEFT JOIN node ON node_id=writeup_id', $where, 'ORDER BY publishtime DESC, writeup_id DESC LIMIT 30');
         my @newest;
-        while (my $row = $csr->fetchrow_hashref) { push @newest, join ' ', @$row{qw(writeup_id publishtime)} }
+        while (my $row = $csr->fetchrow_hashref) { push @newest, join ' ', @$row{qw(writeup_id publishtime)} if $row->{node_id} }    # one that's half deleted isn't listed
         my @listed = map { my $wu = $_; join ' ', $wu->{node_id}, $wu->{publishtime} } map { @{ $page->(@wutype, page => $_) } } 0 .. 2;
         is_deeply(\@listed, \@newest, "writeups_by_type: three pages of $name");
     }
