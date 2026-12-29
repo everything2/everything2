@@ -32,7 +32,7 @@ sub show {
 
     my $coffin_id = $REQUEST->param('opencoffin');
     return [$self->HTTP_OK, $coffin_id ? $self->_view_coffin($coffin_id)
-        : $self->_list_tomb($REQUEST->param('find'), $REQUEST->int_param('startat', 0))];
+        : $self->_list_tomb(scalar($REQUEST->param('find')), $REQUEST->int_param('startat', 0))];
 }
 
 sub _view_coffin {

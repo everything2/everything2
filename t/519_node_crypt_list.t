@@ -58,6 +58,7 @@ subtest 'by title' => sub {
   is($list->(find => "$name' OR '1'='1")->{count}, 0, 'and a quote only a quote');
   my $all = $list->();
   cmp_ok($all->{count}, '>=', 107, 'without one, everything');
+  is_deeply([ @{ $list->(startat => 1) }{qw(count startat)} ], [ $all->{count}, 1 ], '... on every page');
   ok((grep { $_->{node_id} == $base + 201 } @{ $all->{items} }), 'also a node with no title');
 };
 

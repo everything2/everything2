@@ -195,11 +195,24 @@ test('an admin goes through The Node Crypt page by page', async ({ browser }) =>
     const titles = () => page.locator('.node-crypt__list-table tbody tr td:first-child').allTextContents()
     const number = (n) => `Crypt page ${stamp} ${String(n).padStart(3, '0')}`
 
-    await demo.step(page, 'opens The Node Crypt and looks for them by title')
+    const pages = page.locator('.node-crypt__pages').first()
+    const entry = (n) => page.locator('.node-crypt__list-table a', { hasText: number(n) })
+
+    await demo.step(page, 'opens The Node Crypt: every deleted node is listed, the newest first')
     await page.goto('/title/The%20Node%20Crypt')
+    await expect(pages).toContainText(/1-100 of/, { timeout: 10000 })
+    await expect(entry(149)).toHaveCount(1)
+    await demo.show(entry(149))
+
+    await demo.step(page, 'goes to the next page of all of them')
+    await demo.click(pages.getByRole('link', { name: /Next/ }))
+    await expect(pages).toContainText(/101-200 of/, { timeout: 10000 })
+    await expect(entry(49)).toHaveCount(1)
+    await demo.show(entry(49))
+
+    await demo.step(page, 'looks for them by title')
     await page.getByLabel('Title contains:').fill(`Crypt page ${stamp}`)
     await demo.click(page.getByRole('button', { name: 'Find', exact: true }))
-    const pages = page.locator('.node-crypt__pages').first()
     await expect(pages).toContainText('1-100 of 150', { timeout: 10000 })
     expect((await titles())[0], 'the newest is first').toBe(number(150))
     await demo.show(pages)

@@ -238,7 +238,8 @@ sub VARS {
 
 =head2 param($name)
 
-Returns a query parameter by name.
+Returns a query parameter by name. As with the real one, a parameter that wasn't sent is no value at all in a
+list, so C<< f($request->param('a'), 2) >> calls C<f(2)>.
 
 Example:
     my $offset = $request->param('offset');
@@ -247,7 +248,8 @@ Example:
 
 sub param {
     my ($self, $name) = @_;
-    return $self->{query_params}{$name};
+    my $value = $self->{query_params}{$name};
+    return defined $value ? $value : ();
 }
 
 =head2 int_param($name, $default)
@@ -293,7 +295,8 @@ sub cookie {
 
 sub param {
     my ($self, $name) = @_;
-    return $self->{_params}{$name};
+    my $value = $self->{_params}{$name};
+    return defined $value ? $value : ();
 }
 
 sub user_agent {
