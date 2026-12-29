@@ -523,155 +523,75 @@ sub _only_readable {
     return grep { !$OWN_READERS{ $_->{type} } || $self->APP->can_read_node_as($_->{node_id}, $user) } @results;
 }
 
+# Words the database leaves out of its index of titles (information_schema.INNODB_FT_DEFAULT_STOPWORD), as it does ones
+# under three letters. Requiring one finds nothing.
+my %NOT_INDEXED = map { $_ => 1 } qw(
+    a about an are as at be by com de en for from how i in is it la of on or that the this to was what when where who
+    will with und www
+);
+
+# What to look for in the index: titles with every word, the last one maybe not typed to its end yet; and titles with
+# any of them, for when there are none. Only letters, digits and _ are kept, as the rest means something to the database
+# (#4307). Nothing, if there's no word in the text.
+sub _title_matches {
+    my ($self, $text) = @_;
+    my @words = $text =~ /\w+/g or return;
+    my $last  = pop @words;
+    my @every = map { "+$_" } grep { length > 2 && !$NOT_INDEXED{ lc $_ } } @words;
+    push @every, (@every && $NOT_INDEXED{ lc $last } ? '' : '+') . "$last*";
+    return (join(' ', @every), join(' ', @words, "$last*"));
+}
+
 # Site-wide search - permission-based type filtering for the main search bar
-# Admins/devs: any non-writeup node type
+# Admins/devs: any type but writeups and drafts, which are found by their e2node
 # Regular users: major content types only (e2nodes, users, usergroups, superdocs, etc.)
-# Drafts are left out unless they're the searcher's to read
-#
-# Performance note: Uses FULLTEXT index for substring matching on node.title.
-# Requires: ALTER TABLE node ADD FULLTEXT INDEX title_fulltext (title);
 sub _search_site_wide {
     my ($self, $REQUEST, $search_term, $limit) = @_;
 
     my $DB = $self->DB;
-    my $dbh = $DB->{dbh};
-    my $USER = $REQUEST->user->NODEDATA;
+    my $user = $REQUEST->user;
+    my $is_admin = $user->is_admin;
+    my @matches = $STOP_WORDS{ lc $search_term } ? () : $self->_title_matches($search_term);
 
-    # Check for stop words - if the search term is just a stop word, return empty
-    my $lower_term = lc($search_term);
-    if (exists $STOP_WORDS{$lower_term}) {
-        return [$self->HTTP_OK, {
-            success => 1,
-            results => [],
-            count => 0,
-            scope => 'all',
-            search_term => $search_term
-        }];
+    # oppressor_superdoc is for editors, so it's not in the second list
+    my $every_type = $is_admin || $user->has_role('developer');
+    my @types = $every_type ? qw(writeup draft)
+        : qw(e2node user usergroup superdoc superdocnolinks document debate podcast fullpage category registry);
+    my @type_ids = map { $DB->getId($_) } grep { $_ } map { $DB->getType($_) } @types;
+    my $of_type = ($every_type ? 'NOT IN (' : 'IN (') . join(', ', ('?') x @type_ids) . ')';
+
+    # The title itself comes first, then the same with or without an article ("The Node Crypt" for "node crypt"), one
+    # that starts with it, one that has it somewhere, and one that has the words
+    my $bare = $search_term =~ s/\A(?:the|an?)\s+(?=\S)//ir;
+    my @same = map { $_ . $bare } '', 'The ', 'A ', 'An ';
+    my $like = sub { return $_[0] =~ s/([%_\\])/\\$1/gr };
+    my @starts = map { $like->($_) . '%' } @same;
+    my $sql = qq{
+        SELECT n.node_id, n.title, nt.title AS type_title,
+            CASE
+                WHEN n.title = ? THEN 5
+                WHEN n.title IN (?, ?, ?, ?) THEN 4
+                WHEN n.title LIKE ? OR n.title LIKE ? OR n.title LIKE ? OR n.title LIKE ? THEN 3
+                WHEN n.title LIKE ? THEN 2
+                ELSE 1
+            END AS match_priority
+        FROM node n
+        JOIN node nt ON n.type_nodetype = nt.node_id
+        WHERE MATCH(n.title) AGAINST(? IN BOOLEAN MODE)
+        AND n.type_nodetype $of_type
+        ORDER BY match_priority DESC, n.title ASC
+        LIMIT ?
+    };
+
+    my $rows = [];
+    foreach my $match (@matches) {
+        $rows = $DB->getDatabaseHandle->selectall_arrayref($sql, { Slice => {} },
+            $search_term, @same, @starts, '%' . $like->($search_term) . '%', $match, @type_ids, $limit);
+        last if @$rows;
     }
 
-    my $is_admin = $REQUEST->user->is_admin;
-    my $is_dev = $REQUEST->user->has_role('developer');
-
-    # Escape LIKE special characters for prefix matching
-    my $escaped_term = $search_term;
-    $escaped_term =~ s/([%_\\])/\\$1/g;
-    my $starts_with_pattern = $escaped_term . '%';
-
-    # For FULLTEXT search, escape special characters and add trailing wildcard
-    # Note: MySQL FULLTEXT boolean mode only supports trailing wildcards (term*),
-    # not leading wildcards (*term). This means we match word prefixes, not arbitrary substrings.
-    # This is acceptable for most searches and provides massive performance gains on 1M+ nodes.
-    # FULLTEXT boolean mode: the operator chars (+ - > < ( ) ~ * " @) can't be
-    # searched literally (backslash-escaping does NOT work in boolean mode), and a
-    # term that reduces to just operators/empty throws a parser syntax error
-    # ("unexpected $end, expecting FTS_TERM") -> a 500. Strip the operators to
-    # spaces; if no token survives there is nothing to MATCH -> empty result (#4307).
-    (my $fulltext_term = $search_term) =~ s/[+\-><()~*"\@]/ /g;
-    $fulltext_term =~ s/^\s+|\s+$//g;
-    unless (length $fulltext_term) {
-        return [$self->HTTP_OK, {
-            success     => 1,
-            results     => [],
-            count       => 0,
-            scope       => 'all',
-            search_term => $search_term,
-        }];
-    }
-    $fulltext_term .= '*';  # trailing wildcard for prefix matching
-
-    my @results;
-
-    if ($is_admin || $is_dev) {
-        # Admins/devs: search all non-writeup, non-draft nodes
-        # Writeups and drafts are excluded - they should be accessed via their parent e2node
-        my $writeup_type = $DB->getType('writeup');
-        my $writeup_type_id = $writeup_type ? $DB->getId($writeup_type) : 0;
-        my $draft_type = $DB->getType('draft');
-        my $draft_type_id = $draft_type ? $DB->getId($draft_type) : 0;
-
-        # Search with weighted scoring for relevance:
-        # - Exact match gets highest priority (3)
-        # - Starts with term gets medium priority (2)
-        # - Contains term gets base priority (1)
-        # Uses FULLTEXT index for fast substring matching on 1M+ nodes
-        # Within each priority tier, sort alphabetically for consistent results
-        my $sql = qq{
-            SELECT n.node_id, n.title, nt.title as type_title,
-                CASE
-                    WHEN LOWER(n.title) = LOWER(?) THEN 3
-                    WHEN n.title LIKE ? THEN 2
-                    ELSE 1
-                END as match_priority
-            FROM node n
-            JOIN node nt ON n.type_nodetype = nt.node_id
-            WHERE MATCH(n.title) AGAINST(? IN BOOLEAN MODE)
-            AND n.type_nodetype NOT IN (?, ?)
-            ORDER BY match_priority DESC, n.title ASC
-            LIMIT ?
-        };
-
-        my $sth = $dbh->prepare($sql);
-        $sth->execute($search_term, $starts_with_pattern, $fulltext_term, $writeup_type_id, $draft_type_id, $limit);
-
-        while (my $row = $sth->fetchrow_hashref) {
-            push @results, {
-                node_id => int($row->{node_id}),
-                title => $row->{title},
-                type => $row->{type_title}
-            };
-
-            last if scalar(@results) >= $limit;
-        }
-        @results = $self->_only_readable($REQUEST->user, @results) unless $is_admin;
-    } else {
-        # Regular users: search only major content types they should access
-        # Note: oppressor_superdoc is admin-only so not included here
-        my @content_types = qw(
-            e2node user usergroup superdoc superdocnolinks
-            document debate podcast fullpage category registry
-        );
-
-        my @type_ids;
-        foreach my $type_name (@content_types) {
-            my $type = $DB->getType($type_name);
-            push @type_ids, $DB->getId($type) if $type;
-        }
-
-        return [$self->HTTP_OK, { success => 1, results => [], count => 0, scope => 'all' }]
-            unless @type_ids;
-
-        my $type_list = join(',', @type_ids);
-
-        # Search with weighted scoring for relevance
-        # Uses FULLTEXT index for fast substring matching on 1M+ nodes
-        # Within each priority tier, sort alphabetically for consistent results
-        my $sql = qq{
-            SELECT n.node_id, n.title, nt.title as type_title,
-                CASE
-                    WHEN LOWER(n.title) = LOWER(?) THEN 3
-                    WHEN n.title LIKE ? THEN 2
-                    ELSE 1
-                END as match_priority
-            FROM node n
-            JOIN node nt ON n.type_nodetype = nt.node_id
-            WHERE MATCH(n.title) AGAINST(? IN BOOLEAN MODE)
-            AND n.type_nodetype IN ($type_list)
-            ORDER BY match_priority DESC, n.title ASC
-            LIMIT ?
-        };
-
-        my $sth = $dbh->prepare($sql);
-        $sth->execute($search_term, $starts_with_pattern, $fulltext_term, $limit);
-
-        while (my $row = $sth->fetchrow_hashref) {
-            push @results, {
-                node_id => int($row->{node_id}),
-                title => $row->{title},
-                type => $row->{type_title}
-            };
-        }
-        @results = $self->_only_readable($REQUEST->user, @results);
-    }
+    my @results = map { { node_id => int($_->{node_id}), title => $_->{title}, type => $_->{type_title} } } @$rows;
+    @results = $self->_only_readable($user, @results) unless $is_admin;
 
     return [$self->HTTP_OK, {
         success => 1,
