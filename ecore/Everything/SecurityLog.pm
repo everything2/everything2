@@ -2,10 +2,17 @@ package Everything::SecurityLog;
 
 use strict;
 use warnings;
+use Everything::Globals;
 
 =head1 NAME
 
-Everything::SecurityLog - canonical registry of security-log event types
+Everything::SecurityLog - the security log: writing it, reading it, and the kinds of event in it
+
+=head1 SYNOPSIS
+
+  use Everything::SecurityLog qw(SECLOG_ACCOUNT_LOCK);
+
+  Everything::SecurityLog->record(SECLOG_ACCOUNT_LOCK, $admin, "[$name]'s account was locked", $account);
 
 =head1 DESCRIPTION
 
@@ -94,6 +101,96 @@ sub id_for_key { my ($class, $key) = @_; my $e = $BY_KEY{ $key // '' }; return d
 
 sub description { my ($class, $id) = @_; my $e = $BY_ID{ $id // -1 }; return defined $e ? $e->{desc}  : 'Unknown' }
 sub group       { my ($class, $id) = @_; my $e = $BY_ID{ $id // -1 }; return defined $e ? $e->{group} : 'legacy'  }
+
+=head1 METHODS
+
+=head2 record($event, $who, $details, $about)
+
+Write an entry. C<$who> did it, and C<$about> is the account or node it was done to, if there is one: both are node
+objects or ids. Without a C<$who> the site did it itself, and that's root. The details are cut at 255 characters.
+Returns the entry's id.
+
+=cut
+
+sub record
+{
+  my ($class, $event, $who, $details, $about) = @_;
+  return unless defined $event;
+  my ($who_id, $about_id) = map { ref $_ ? $_->node_id : $_ } $who, $about;
+  return $class->DB->sqlInsert('seclog', {
+    seclog_event   => $event,
+    seclog_user    => $who_id || $class->DB->getNode('root', 'user')->{node_id},
+    seclog_subject => $about_id,
+    seclog_details => defined $details ? substr($details, 0, 255) : undef,
+  });
+}
+
+=head2 record_failed_signin($account, $ip)
+
+A sign-in with the wrong password, or without C<$account> with a name nobody has. It says the address and never the
+name or the password that were typed: people type one in the place of the other. Whatever goes wrong with it, the
+sign-in goes on. Returns true if it was written.
+
+=cut
+
+sub record_failed_signin
+{
+  my ($class, $account, $ip) = @_;
+  my $details = ($ip || 'unknown address') . ($account ? '' : ' (no such account)');
+  my $ok = eval { $class->record($class->id_for_key('FAILED_SIGNIN'), $class->CONF->guest_user, $details, $account); 1 };
+  $class->devLog("record_failed_signin: $@") unless $ok;
+  return $ok;
+}
+
+=head2 counts()
+
+Every kind of event, with how many entries it has: C<[ { event_id, key, name, group, count } ]>.
+
+=cut
+
+sub counts
+{
+  my ($class) = @_;
+  my %count = map { $_->{seclog_event} => $_->{n} }
+    @{ $class->DB->{dbh}->selectall_arrayref('SELECT seclog_event, COUNT(*) AS n FROM seclog GROUP BY seclog_event', { Slice => {} }) };
+  return [ map { {
+    event_id => $_->{id},
+    key      => $_->{key},
+    name     => $_->{desc},
+    group    => $_->{group},
+    count    => int($count{ $_->{id} } // 0),
+  } } $class->all ];
+}
+
+=head2 entries($event, $offset, $limit)
+
+One kind's entries, newest first, and how many there are:
+C<{ entries =E<gt> [ { subject_id, subject_title, user_id, user_title, time, details } ], total }>.
+
+=cut
+
+sub entries
+{
+  my ($class, $event, $offset, $limit) = @_;
+  my $DB = $class->DB;
+  my $rows = $DB->{dbh}->selectall_arrayref('SELECT * FROM seclog WHERE seclog_event=? ORDER BY seclog_time DESC LIMIT ?, ?',
+    { Slice => {} }, $event, int($offset || 0), int($limit || 50));
+
+  my @entries;
+  foreach my $row (@$rows)
+  {
+    my ($about, $who) = map { $_ ? $DB->getNodeById($_, 'light') : undef } @$row{qw(seclog_subject seclog_user)};
+    push @entries, {
+      subject_id    => $about ? int($about->{node_id}) : 0,
+      subject_title => $about ? $about->{title} : undef,
+      user_id       => $who ? int($who->{node_id}) : 0,
+      user_title    => $who ? $who->{title} : 'Unknown',
+      time          => $row->{seclog_time},
+      details       => $row->{seclog_details} || '',
+    };
+  }
+  return { entries => \@entries, total => int($DB->sqlSelect('COUNT(*)', 'seclog', 'seclog_event=?', '', [$event])) };
+}
 
 # --- exported SECLOG_<KEY> constants for writers ---------------------------------
 # Built from the registry via constant->import (no symbol-table poking / no `no strict`).

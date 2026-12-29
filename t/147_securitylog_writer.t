@@ -1,23 +1,17 @@
 #!/usr/bin/perl -w
 #
-# Regression net for Everything::Application->securityLog (#4272).
-# Pins the writer behavior after the caller conversion: securityLog takes a SECLOG_*
-# event id (0..65535) and writes seclog_event + seclog_subject. An undef event logs
-# nothing. (The legacy node-arg path -- map-by-title / bare-node-id -- was removed once
-# every caller passed a SECLOG_* constant directly.)
+# Writing the security log: Everything::SecurityLog->record.
 #
 use strict;
 use warnings;
 use lib qw(/var/everything/ecore /var/libraries/lib/perl5);
 use Test::More;
 use Everything;
-use Everything::Application;
 use Everything::SecurityLog qw(:events);
 
 initEverything 'everything';
 
 ok( $DB,  'DB connected' );
-ok( $APP, 'Application object' );
 
 my $root = $DB->getNode( 'root', 'user' );
 ok( $root, 'got root user' );
@@ -34,7 +28,7 @@ sub fetch_last {
 
 subtest 'writes a row from a SECLOG_* event id' => sub {
     my $d  = "$marker basic";
-    my $id = $APP->securityLog( SECLOG_MASSACRE, $root, $d );
+    my $id = Everything::SecurityLog->record( SECLOG_MASSACRE, $root->{node_id}, $d );
     ok( $id, 'returns an inserted seclog_id' );
     push @cleanup, $id if $id;
     my $row = fetch_last($d);
@@ -46,7 +40,7 @@ subtest 'writes a row from a SECLOG_* event id' => sub {
 
 subtest 'subject node is stored' => sub {
     my $d  = "$marker subject";
-    my $id = $APP->securityLog( SECLOG_WRITEUP_REPARENT, $root, $d, $root );
+    my $id = Everything::SecurityLog->record( SECLOG_WRITEUP_REPARENT, $root->{node_id}, $d, $root->{node_id} );
     ok( $id, 'inserted' );
     push @cleanup, $id if $id;
     my $row = fetch_last($d);
@@ -54,18 +48,28 @@ subtest 'subject node is stored' => sub {
     is( $row->{seclog_subject}, $root->{node_id},        'seclog_subject = the affected node id' );
 };
 
-subtest 'user -1 resolves to root' => sub {
+subtest 'nobody is root' => sub {
     my $d  = "$marker rootuser";
-    my $id = $APP->securityLog( SECLOG_MASSACRE, -1, $d );
+    my $id = Everything::SecurityLog->record( SECLOG_MASSACRE, undef, $d );
     ok( $id, 'inserted' );
     push @cleanup, $id if $id;
     my $row = fetch_last($d);
     is( $row->{seclog_user}, $root->{node_id}, 'actor defaulted to root' );
 };
 
+subtest 'node objects do as well as ids' => sub {
+    my $d  = "$marker objects";
+    my $eddie = $APP->node_by_name( 'Cool Man Eddie', 'user' );
+    my $id = Everything::SecurityLog->record( SECLOG_ACCOUNT_LOCK, $APP->node_by_name( 'root', 'user' ), $d, $eddie );
+    push @cleanup, $id if $id;
+    my $row = fetch_last($d);
+    is( $row->{seclog_user},    $root->{node_id}, 'who did it' );
+    is( $row->{seclog_subject}, $eddie->node_id,  'and who it was done to' );
+};
+
 subtest 'undef event logs nothing' => sub {
     # Other tests log things at the same time, so look for this entry rather than count them all.
-    my $id = $APP->securityLog( undef, $root, "$marker shouldnotappear" );
+    my $id = Everything::SecurityLog->record( undef, $root->{node_id}, "$marker shouldnotappear" );
     is( $id, undef, 'nothing is inserted for undef event' );
     ok( !fetch_last("$marker shouldnotappear"), 'no row with that marker' );
 };

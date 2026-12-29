@@ -17,7 +17,6 @@ sub resurrect_node {
     my ($self, $REQUEST) = @_;
 
     my $user = $REQUEST->user;
-    my $APP  = $self->APP;
     my $DB   = $self->DB;
 
     # Admin-only operation
@@ -99,10 +98,10 @@ sub resurrect_node {
     }
 
     # Log the resurrection (linked to Dr. Nate's Secret Lab for security monitor)
-    $APP->securityLog(SECLOG_RESURRECTION,
-        $user->NODEDATA,
+    Everything::SecurityLog->record(SECLOG_RESURRECTION,
+        $user,
         "$resurrected_node->{title} (id: $resurrected_node->{node_id}) was raised from its $burial_ground",
-        $resurrected_node
+        $resurrected_node->{node_id}
     );
 
     # Increment cache version

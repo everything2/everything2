@@ -65,10 +65,10 @@ sub approve {
     return [$self->HTTP_OK, {success => 0, error => 'User not found'}]
         unless $cleared > 0 || ($target && $target->type->title eq 'user');
 
-    $self->APP->securityLog(SECLOG_USER_IMAGE_MODERATION,
-        $user->NODEDATA,
+    Everything::SecurityLog->record(SECLOG_USER_IMAGE_MODERATION,
+        $user,
         $user->title . ' approved the user image of ' . $target->title,
-        $target->NODEDATA
+        $target
     ) if $target;
 
     return [$self->HTTP_OK, {
@@ -109,10 +109,10 @@ sub remove_image {
         int($user_id)
     );
 
-    $self->APP->securityLog(SECLOG_USER_IMAGE_MODERATION,
-        $user->NODEDATA,
+    Everything::SecurityLog->record(SECLOG_USER_IMAGE_MODERATION,
+        $user,
         $user->title . ' removed the user image of ' . $target_user->title,
-        $target_user->NODEDATA
+        $target_user
     );
 
     return [$self->HTTP_OK, {

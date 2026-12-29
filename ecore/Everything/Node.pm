@@ -103,7 +103,7 @@ sub set_parameter
   my ($self, $name, $value, $by) = @_;
   return 0 unless Everything::Parameters->for_type($self->type->title)->{$name // ''} && Everything::Parameters->takes($name, $value);
   $self->DB->setNodeParam($self->node_id, $name, $value);
-  $self->APP->securityLog(SECLOG_PARAMETER_CHANGE, $by ? $by->node_id : -1, "Set parameter '$name' as '$value' on '" . $self->title . q{'}, $self->node_id);
+  Everything::SecurityLog->record(SECLOG_PARAMETER_CHANGE, $by, "Set parameter '$name' as '$value' on '" . $self->title . q{'}, $self);
   return 1;
 }
 
@@ -113,7 +113,7 @@ sub remove_parameter
   my ($self, $name, $by) = @_;
   return 0 unless Everything::Parameters->for_type($self->type->title)->{$name // ''};
   $self->DB->deleteNodeParam($self->node_id, $name);
-  $self->APP->securityLog(SECLOG_PARAMETER_CHANGE, $by ? $by->node_id : -1, "Deleted parameter '$name' from '" . $self->title . q{'}, $self->node_id);
+  Everything::SecurityLog->record(SECLOG_PARAMETER_CHANGE, $by, "Deleted parameter '$name' from '" . $self->title . q{'}, $self);
   return 1;
 }
 

@@ -247,8 +247,8 @@ sub log_reorder
   return 0 unless @from;
 
   my $names = sub { join ', ', map { my $writeup = $self->APP->node_by_id($_); $writeup ? $writeup->author->title : $_ } @_ };
-  $self->APP->securityLog(SECLOG_WRITEUP_REORDER, $user->NODEDATA,
-    "$how. Was: " . $names->(@from) . '. Now: ' . $names->(@to), $self->NODEDATA);
+  Everything::SecurityLog->record(SECLOG_WRITEUP_REORDER, $user,
+    "$how. Was: " . $names->(@from) . '. Now: ' . $names->(@to), $self);
   return 1;
 }
 

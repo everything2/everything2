@@ -86,7 +86,7 @@ subtest 'a successful sign-in and a stale cookie add nothing' => sub {
 };
 
 subtest 'Security Monitor lists the new category' => sub {
-  my ($entry) = grep { $_->{key} eq 'FAILED_SIGNIN' } @{ $APP->seclog_event_counts };
+  my ($entry) = grep { $_->{key} eq 'FAILED_SIGNIN' } @{ Everything::SecurityLog->counts };
   ok($entry, 'FAILED_SIGNIN is in the counts');
   is($entry && $entry->{name}, 'Failed sign-ins', 'named "Failed sign-ins"');
   cmp_ok($entry ? $entry->{count} : 0, '>=', 2, 'counting the rows written above');

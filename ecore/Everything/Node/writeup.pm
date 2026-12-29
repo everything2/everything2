@@ -388,8 +388,8 @@ sub set_insured
   my $e2node = $self->e2node;
   $e2node->add_note($insured ? 'Insured' : 'Uninsured', $user) if $e2node;
   my $author = $self->APP->node_by_id($self->author_user);
-  $self->APP->securityLog(SECLOG_WRITEUP_INSURANCE, $user->NODEDATA, $user->title . ($insured ? ' insured' : ' uninsured')
-    . ' "' . $self->title . '" by ' . ($author ? $author->title : 'unknown'), $self->NODEDATA);
+  Everything::SecurityLog->record(SECLOG_WRITEUP_INSURANCE, $user, $user->title . ($insured ? ' insured' : ' uninsured')
+    . ' "' . $self->title . '" by ' . ($author ? $author->title : 'unknown'), $self);
   return;
 }
 
@@ -475,9 +475,9 @@ sub remove
   $self->_tell_of_removal($user, $e2node ? $e2node->title : $title, $reason);
 
   my $author = $self->APP->node_by_id($self->author_user);
-  $self->APP->securityLog(SECLOG_NODE_REMOVE, $user->NODEDATA, $user->title . ($is_author && !$is_editor
+  Everything::SecurityLog->record(SECLOG_NODE_REMOVE, $user, $user->title . ($is_author && !$is_editor
     ? " returned \"$title\" to drafts"
-    : " removed \"$title\" by " . ($author ? $author->title : 'unknown') . ($reason ? ": $reason" : '')), $self->NODEDATA);
+    : " removed \"$title\" by " . ($author ? $author->title : 'unknown') . ($reason ? ": $reason" : '')), $self);
   return 1;
 }
 
@@ -500,8 +500,8 @@ sub unpublish
   $self->add_note('Removed by ' . ($self->author_user == $user->node_id ? 'author' : '[' . $user->title . '[user]]') . $why);
 
   my $author = $self->APP->node_by_id($self->author_user);
-  $self->APP->securityLog(SECLOG_MASSACRE, $user->NODEDATA,
-    "[$title] by [" . ($author ? $author->title : 'unknown') . "] was removed$why", $self->NODEDATA);
+  Everything::SecurityLog->record(SECLOG_MASSACRE, $user,
+    "[$title] by [" . ($author ? $author->title : 'unknown') . "] was removed$why", $self);
 
   $self->_take_back_xp($e2node);
   $author->one_writeup_fewer if $author && !($e2node && $e2node->is_maintenance);

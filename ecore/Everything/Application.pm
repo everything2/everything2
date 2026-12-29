@@ -4,7 +4,6 @@ use warnings;
 
 use Everything;
 use Everything::S3;
-use Everything::SecurityLog qw(:events);
 use Everything::Achievements;
 use Everything::Chat;
 use Everything::Messages;
@@ -74,119 +73,6 @@ sub _user
 	my $object = ref $user eq 'HASH' && $user->{type} ? $this->get_blessed_node($user)
 		: $this->node_by_id((ref $user eq 'HASH' ? $user->{node_id} : $user) // 0);
 	return $object && $object->isa('Everything::Node::user') ? $object : $this->node_by_id($this->{conf}->guest_user);
-}
-
-sub securityLog
-{
-  # $event is a SECLOG_* event id (0..65535) from Everything::SecurityLog. $subject is
-  # an optional affected node (reparent target, XP recipient, ...). undef event -> no log.
-  # See docs/seclog-decoupling-design.md.
-  my ($this, $event, $user, $details, $subject) = @_;
-  my $db = $this->{db};
-
-  return unless defined $event;                         # nothing to log
-  my $event_id = $event;
-
-  if(defined($user) and $user eq "-1")
-  {
-    $user = $db->getNode("root","user");
-  }else{
-    $db->getRef($user);
-  }
-  return unless defined($user);
-
-  my $subject_id;
-  if (defined $subject)
-  {
-    $db->getRef($subject);
-    $subject_id = ref $subject ? $subject->{node_id} : $subject;
-  }
-
-  # seclog_details is char(255); a longer value would fail the insert and lose the entry.
-  $details = substr($details, 0, 255) if defined $details && length($details) > 255;
-
-  return $db->sqlInsert('seclog', {
-    'seclog_event'   => $event_id,
-    'seclog_subject' => $subject_id,
-    'seclog_user'    => $$user{node_id},
-    'seclog_details' => $details,
-  });
-}
-
-# A failed password sign-in, written to the security log (Security Monitor: "Failed
-# sign-ins"). $account is the account someone tried (hashref), or undef when no account
-# has that name. The attempted name is never stored: people type their password into the
-# username field by mistake. Recorded as Guest User, since nobody is signed in.
-sub record_failed_signin
-{
-  my ($this, $account, $ip) = @_;
-  my $details = ($ip || 'unknown address') . ($account ? '' : ' (no such account)');
-  my $ok = eval { $this->securityLog(SECLOG_FAILED_SIGNIN, $this->{conf}->guest_user, $details, $account); 1 };
-  $this->devLog("record_failed_signin: $@") unless $ok;    # never let this break signing in
-  return $ok;
-}
-
-# Security-monitor read side (#4272 phase 4). Both key off seclog_event via the
-# Everything::SecurityLog enum -- no node lookups -- so they survive node deletion.
-
-# Returns an arrayref of { event_id, key, name, group, count } for every event in
-# the registry, counts pulled from a single grouped query over seclog_event.
-sub seclog_event_counts
-{
-  my ($this) = @_;
-  my %count;
-  my $csr = $this->{db}->sqlSelectMany( 'seclog_event, COUNT(*) AS n', 'seclog',
-    '1=1', 'GROUP BY seclog_event' );
-  if ($csr) {
-    while ( my $r = $csr->fetchrow_hashref ) { $count{ $r->{seclog_event} } = $r->{n}; }
-    $csr->finish;
-  }
-  my @out;
-  for my $ev ( Everything::SecurityLog->all ) {
-    push @out, {
-      event_id => int( $ev->{id} ),
-      key      => $ev->{key},
-      name     => $ev->{desc},
-      group    => $ev->{group},
-      count    => int( $count{ $ev->{id} } || 0 ),
-    };
-  }
-  return \@out;
-}
-
-# Returns { entries => [...], total => N } for one event id, newest first.
-# Each entry's linked node is the seclog_subject (the affected node), not the
-# old category node.
-sub seclog_entries
-{
-  my ( $this, $event_id, $startat, $limit ) = @_;
-  my $db = $this->{db};
-  $event_id = int( $event_id || 0 );
-  $startat  = int( $startat  || 0 );
-  $limit    = int( $limit    || 50 );
-
-  my $total = $db->sqlSelect( 'COUNT(*)', 'seclog', "seclog_event = $event_id" ) || 0;
-  my $csr = $db->sqlSelectMany( '*', 'seclog',
-    "seclog_event = $event_id ORDER BY seclog_time DESC", "LIMIT $startat, $limit" );
-
-  my @entries;
-  if ($csr) {
-    while ( my $row = $csr->fetchrow_hashref ) {
-      my $subj = $row->{seclog_subject}
-        ? $db->getNodeById( $row->{seclog_subject}, 'light' ) : undef;
-      my $user = $db->getNodeById( $row->{seclog_user}, 'light' );
-      push @entries, {
-        subject_id    => $subj ? int( $subj->{node_id} ) : 0,
-        subject_title => $subj ? $subj->{title} : undef,
-        user_id       => $user ? int( $user->{node_id} ) : 0,
-        user_title    => $user ? $user->{title} : 'Unknown',
-        time          => $row->{seclog_time},
-        details       => $row->{seclog_details} || '',
-      };
-    }
-    $csr->finish;
-  }
-  return { entries => \@entries, total => int($total) };
 }
 
 sub isGuest

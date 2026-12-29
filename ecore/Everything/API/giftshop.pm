@@ -159,7 +159,6 @@ sub give_star {
   my ($self, $REQUEST) = @_;
 
   my $user = $REQUEST->user;
-  my $APP = $self->APP;
   my $DB = $self->DB;
 
   if ($user->is_guest) {
@@ -216,7 +215,7 @@ sub give_star {
   my $article = ($color =~ /^\s*[aeiou]/i) ? 'an' : 'a';
 
   # Log the action
-  $APP->securityLog(SECLOG_STARS_AWARDED, $USER, "[$USER->{title}] gave $article $color Star to [$recipient->{title}] at the [E2 Gift Shop].", $recipient);
+  Everything::SecurityLog->record(SECLOG_STARS_AWARDED, $USER->{node_id}, "[$USER->{title}] gave $article $color Star to [$recipient->{title}] at the [E2 Gift Shop].", $recipient->{node_id});
 
   # Send Cool Man Eddie message
   $self->_send_eddie_message(
@@ -236,7 +235,6 @@ sub buy_votes {
   my ($self, $REQUEST) = @_;
 
   my $user = $REQUEST->user;
-  my $APP = $self->APP;
   my $DB = $self->DB;
 
   if ($user->is_guest) {
@@ -274,7 +272,7 @@ sub buy_votes {
   $DB->updateNode($USER, -1);
 
   # Log the action
-  $APP->securityLog(SECLOG_VOTES_PURCHASED, $USER, "$USER->{title} purchased $amount votes at the [E2 Gift Shop].");
+  Everything::SecurityLog->record(SECLOG_VOTES_PURCHASED, $USER->{node_id}, "$USER->{title} purchased $amount votes at the [E2 Gift Shop].");
 
   my $vote_word = $amount == 1 ? "vote" : "votes";
   return [$self->HTTP_OK, {
@@ -337,7 +335,7 @@ sub give_votes {
   $them->add_sanctity(1);
 
   # Log the action
-  $APP->securityLog(SECLOG_VOTES_GIVEN, $USER, "$USER->{title} gave $amount of their votes to $recipient->{title} at the [E2 Gift Shop].", $recipient);
+  Everything::SecurityLog->record(SECLOG_VOTES_GIVEN, $USER->{node_id}, "$USER->{title} gave $amount of their votes to $recipient->{title} at the [E2 Gift Shop].", $recipient->{node_id});
 
   # Send Cool Man Eddie message
   my $from = $anonymous ? "someone mysterious" : "[$USER->{title}]";
@@ -404,7 +402,7 @@ sub give_ching {
   $them->add_sanctity(1);
 
   # Log the action
-  $APP->securityLog(SECLOG_CHING_GIVEN, $USER, "$USER->{title} gave a C! to $recipient->{title} at the [E2 Gift Shop].", $recipient);
+  Everything::SecurityLog->record(SECLOG_CHING_GIVEN, $USER->{node_id}, "$USER->{title} gave a C! to $recipient->{title} at the [E2 Gift Shop].", $recipient->{node_id});
 
   # Send Cool Man Eddie message
   my $from = $anonymous ? "someone mysterious" : "[$USER->{title}]";
@@ -425,7 +423,6 @@ sub buy_ching {
   my ($self, $REQUEST) = @_;
 
   my $user = $REQUEST->user;
-  my $APP = $self->APP;
   my $DB = $self->DB;
 
   if ($user->is_guest) {
@@ -473,7 +470,7 @@ sub buy_ching {
   $user->set_vars($VARS);
 
   # Log the action
-  $APP->securityLog(SECLOG_CHINGS_PURCHASED, $USER, "$USER->{title} purchased a C! at the [E2 Gift Shop] for $cost GP.");
+  Everything::SecurityLog->record(SECLOG_CHINGS_PURCHASED, $USER->{node_id}, "$USER->{title} purchased a C! at the [E2 Gift Shop] for $cost GP.");
 
   return [$self->HTTP_OK, {
     success => 1,
@@ -534,7 +531,6 @@ sub set_topic {
   my ($self, $REQUEST) = @_;
 
   my $user = $REQUEST->user;
-  my $APP = $self->APP;
 
   if ($user->is_guest) {
     return [$self->HTTP_OK, { success => 0, error => 'You must be logged in.' }];
@@ -571,7 +567,7 @@ sub set_topic {
   }
 
   # Log the action
-  $APP->securityLog(SECLOG_GIFTSHOP_TOPIC, $USER, "$USER->{title} changed room topic to '$new_topic'");
+  Everything::SecurityLog->record(SECLOG_GIFTSHOP_TOPIC, $USER->{node_id}, "$USER->{title} changed room topic to '$new_topic'");
 
   return [$self->HTTP_OK, {
     success => 1,
@@ -688,7 +684,7 @@ sub give_egg {
   Everything::setVars($recipient, $recipient_vars);
 
   # Log the action
-  $APP->securityLog(SECLOG_EGGS_GIVEN, $USER, "$USER->{title} gave an easter egg to $recipient->{title} at the [E2 Gift Shop].", $recipient);
+  Everything::SecurityLog->record(SECLOG_EGGS_GIVEN, $USER->{node_id}, "$USER->{title} gave an easter egg to $recipient->{title} at the [E2 Gift Shop].", $recipient->{node_id});
 
   # Send Cool Man Eddie message
   my $from = $anonymous ? "someone mysterious" : "[$USER->{title}]";

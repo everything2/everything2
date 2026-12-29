@@ -1,32 +1,27 @@
 #!/usr/bin/perl -w
 #
-# Tests for the security-monitor read side (#4272 phase 4):
-# Everything::Application->seclog_event_counts / seclog_entries. These key off
-# seclog_event via the enum (no node lookups), which is what lets the monitor
-# survive opcode-node deletion.
+# Reading the security log, as the Security Monitor does: Everything::SecurityLog->counts and entries.
 #
 use strict;
 use warnings;
 use lib qw(/var/everything/ecore /var/libraries/lib/perl5);
 use Test::More;
 use Everything;
-use Everything::Application;
 use Everything::SecurityLog qw(:events);
 
 initEverything 'everything';
 
 ok( $DB,  'DB connected' );
-ok( $APP, 'Application object' );
 
 my $root = $DB->getNode( 'root', 'user' );
 ok( $root, 'got root user' );
 
 #############################################################################
-# seclog_event_counts -- one row per registry event, counts from seclog_event
+# counts -- one row per registry event, counts from seclog_event
 #############################################################################
 
-subtest 'seclog_event_counts' => sub {
-    my $counts = $APP->seclog_event_counts;
+subtest 'counts' => sub {
+    my $counts = Everything::SecurityLog->counts;
     is( ref $counts, 'ARRAY', 'returns an arrayref' );
     is( scalar(@$counts), scalar( Everything::SecurityLog->all ),
         'one entry per registry event' );
@@ -39,7 +34,7 @@ subtest 'seclog_event_counts' => sub {
     }
 
     # MASSACRE is present and correctly keyed. (Count accuracy is exercised
-    # race-free in the seclog_entries subtest below via a unique marker --
+    # race-free in the entries subtest below via a unique marker --
     # cross-checking against a separate COUNT query here would race other tests
     # writing seclog under -j4.)
     my ($massacre) = grep { $_->{key} eq 'MASSACRE' } @$counts;
@@ -48,18 +43,18 @@ subtest 'seclog_event_counts' => sub {
 };
 
 #############################################################################
-# seclog_entries -- newest-first, subject resolved from seclog_subject
+# entries -- newest-first, subject resolved from seclog_subject
 #############################################################################
 
-subtest 'seclog_entries' => sub {
+subtest 'entries' => sub {
     my $marker = 't148-monitor-marker';
     $DB->sqlDelete( 'seclog', 'seclog_details = ' . $DB->{dbh}->quote($marker) );  # pre-clean
 
     # write via the real writer: event=MASSACRE, subject=root, actor=root
-    my $id = $APP->securityLog( SECLOG_MASSACRE, $root, $marker, $root );
+    my $id = Everything::SecurityLog->record( SECLOG_MASSACRE, $root->{node_id}, $marker, $root->{node_id} );
     ok( $id, 'inserted a test seclog row' );
 
-    my $page = $APP->seclog_entries( SECLOG_MASSACRE, 0, 50 );
+    my $page = Everything::SecurityLog->entries( SECLOG_MASSACRE, 0, 50 );
     is( ref $page->{entries}, 'ARRAY', 'entries is an arrayref' );
     ok( $page->{total} >= 1, 'total >= 1' );
 

@@ -194,7 +194,7 @@ AND author_user = $uid
 
 ## Security Considerations
 
-- All recalculations are logged via `$APP->securityLog(SECLOG_XP_RECALC, ...)` (actor = requesting user, subject = target)
+- All recalculations are logged via `Everything::SecurityLog->record(SECLOG_XP_RECALC, ...)` (actor = requesting user, subject = target)
 - Users can only recalculate once (`hasRecalculated` flag)
 - Confirmation checkbox required before execution
 - Gods have override capability for admin purposes

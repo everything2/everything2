@@ -7,7 +7,7 @@ use Everything::SecurityLog qw(:events);
 
 # POST /api/websterbless/bless -- editor/admin-only (#4451, Refs #4298). Blesses users
 # who suggested Webster 1913 corrections: per user, sends a thank-you PM from Webster
-# 1913, +1 karma, a karma achievement check, +3 GP, and a securityLog entry. Replaces
+# 1913, +1 karma, a karma achievement check, +3 GP, and a security log entry. Replaces
 # the render-time mutation loop in the page.
 
 my $GP_AMOUNT = 3;
@@ -81,8 +81,8 @@ sub bless_users {
 
         my $gp = $them->add_gp($GP_AMOUNT) ? $GP_AMOUNT : 0;
 
-        $self->APP->securityLog(SECLOG_WEBSTERBLESS, $user->NODEDATA,
-            $user->title . " [Websterbless|Websterblessed] $recipient->{title} with $gp GP.", $recipient);
+        Everything::SecurityLog->record(SECLOG_WEBSTERBLESS, $user,
+            $user->title . " [Websterbless|Websterblessed] $recipient->{title} with $gp GP.", $recipient->{node_id});
 
         push @results, {success => 1, message => $gp
             ? "User $recipient->{title} was given $gp GP"

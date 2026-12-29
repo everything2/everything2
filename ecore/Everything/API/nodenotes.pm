@@ -170,10 +170,10 @@ sub delete_note
 
   my $noted = $self->DB->getNodeById($note->{nodenote_nodeid}) || $node;
   my $noter = $note->{noter_user} ? $self->DB->getNodeById($note->{noter_user}) : undef;
-  $self->APP->securityLog(SECLOG_NODENOTE, $REQUEST->user->NODEDATA,
+  Everything::SecurityLog->record(SECLOG_NODENOTE, $REQUEST->user,
     $REQUEST->user->title . " deleted a node note on \"$noted->{title}\""
       . ($noter && $note->{noter_user} > 1 ? " by $noter->{title}" : '') . ": $note->{notetext}",
-    $noted);
+    $noted->{node_id});
 
   # Return updated notes list
   return $self->get_node_notes($REQUEST, $node_id);

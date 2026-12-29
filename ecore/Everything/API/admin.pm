@@ -274,10 +274,10 @@ sub edit_node
   $DB->updateNode($NODE, -1);
 
   # Log the edit
-  $APP->securityLog(SECLOG_NODE_EDIT,
-    $user->NODEDATA,
+  Everything::SecurityLog->record(SECLOG_NODE_EDIT,
+    $user,
     $user->title . " edited $nodetype '" . $node->title . "' via admin API. Fields: " . join(', ', @updated_fields),
-    $node->NODEDATA
+    $node
   );
 
   # Return updated node data
@@ -843,10 +843,10 @@ sub unlock_user
   $DB->updateNode($TARGET, -1);
 
   # Security log
-  $APP->securityLog(SECLOG_ACCOUNT_UNLOCK,
-    $user->NODEDATA,
+  Everything::SecurityLog->record(SECLOG_ACCOUNT_UNLOCK,
+    $user,
     $target->title . "'s account was unlocked by " . $user->title,
-    $target->NODEDATA
+    $target
   );
 
   return [$self->HTTP_OK, {
@@ -871,7 +871,6 @@ sub _do_lock_account
 {
   my ($self, $TARGET, $locker) = @_;
 
-  my $APP = $self->APP;
   my $DB = $self->DB;
 
   # Set acctlock to the locking user's node ID
@@ -899,10 +898,10 @@ sub _do_lock_account
     }
   }
 
-  $APP->securityLog(SECLOG_ACCOUNT_LOCK,
-    $locker,
+  Everything::SecurityLog->record(SECLOG_ACCOUNT_LOCK,
+    $locker->{node_id},
     "$TARGET->{title}'s account was locked by $locker->{title}",
-    $TARGET
+    $TARGET->{node_id}
   );
 
   return;
@@ -951,7 +950,7 @@ sub _blacklist_ip
 
   return "Error adding $ip to blacklist" unless $DB->sqlInsert('ipblacklist', $data, $update);
 
-  $APP->securityLog(SECLOG_IP_BLACKLIST, $locker, "$locker->{title} $result: \"$reason.\"");
+  Everything::SecurityLog->record(SECLOG_IP_BLACKLIST, $locker->{node_id}, "$locker->{title} $result: \"$reason.\"");
   $result =~ s/^(\w)/\u$1/;
   return $result;
 }
@@ -1382,10 +1381,10 @@ sub basicedit_node
   $DB->updateNode($NODE, -1);
 
   # Log the edit
-  $APP->securityLog(SECLOG_NODE_EDIT,
-    $user->NODEDATA,
+  Everything::SecurityLog->record(SECLOG_NODE_EDIT,
+    $user,
     $user->title . " used basicedit on $nodetype '" . $node->title . "'. Fields: " . join(', ', sort @updated_fields),
-    $node->NODEDATA
+    $node
   );
 
   return [$self->HTTP_OK, {

@@ -2,8 +2,7 @@
 #
 # Unit tests for Everything::SecurityLog -- the security-log event enum (#4272).
 # Pure registry logic, no DB. Pins the append-only invariant (ids are persisted in
-# ~2M seclog rows) and the legacy node/title -> event mappings used by the backfill
-# and the transitional securityLog().
+# ~2M seclog rows).
 #
 use strict;
 use warnings;

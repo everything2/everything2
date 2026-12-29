@@ -38,8 +38,8 @@ ok($user{root}->is_admin, 'root is an admin');
 # Plant one failed sign-in (against normaluser1) and one password reset, so both
 # categories have entries.
 my $max_before = $DB->sqlSelect('COALESCE(MAX(seclog_id), 0)', 'seclog') || 0;
-ok($APP->record_failed_signin($DB->getNode('normaluser1', 'user'), '192.0.2.44'), 'planted a failed sign-in');
-$APP->securityLog(SECLOG_PASSWORD_RESET, $DB->getNode('normaluser1', 'user'), 'planted for t/281');
+ok(Everything::SecurityLog->record_failed_signin($DB->getNode('normaluser1', 'user')->{node_id}, '192.0.2.44'), 'planted a failed sign-in');
+Everything::SecurityLog->record(SECLOG_PASSWORD_RESET, $DB->getNode('normaluser1', 'user')->{node_id}, 'planted for t/281');
 
 my $api = Everything::API::security_monitor->new;
 my $view = sub {

@@ -1639,8 +1639,8 @@ sub sanctify
   $giver->add_gp(-$gp);
 
   my $where = $how{in_catbox} ? ' in the chatterbox.' : '.';
-  $self->APP->securityLog(SECLOG_SANCTIFY, $giver->NODEDATA,
-    $giver->title . ' sanctified ' . $member->title . " with $gp GP$where", $member->NODEDATA);
+  Everything::SecurityLog->record(SECLOG_SANCTIFY, $giver,
+    $giver->title . ' sanctified ' . $member->title . " with $gp GP$where", $member);
 
   if (my $eddie = $self->APP->node_by_name('Cool Man Eddie', 'user')) {
     $eddie->send_message($member, q{Whoa! You've been [Sanctify|sanctified]}
@@ -1740,8 +1740,8 @@ sub use_password_link
   return 0 if Everything::Password::link_token($salt, $cleartext, $action, $expiry) ne $token;
 
   $self->change_password($cleartext);
-  $self->APP->securityLog($action eq 'activate' ? SECLOG_USER_SIGNUP : SECLOG_PASSWORD_RESET,
-    $self->NODEDATA, $self->title . " account $action");
+  Everything::SecurityLog->record($action eq 'activate' ? SECLOG_USER_SIGNUP : SECLOG_PASSWORD_RESET,
+    $self, $self->title . " account $action");
   return 1;
 }
 
@@ -1796,7 +1796,7 @@ sub delete
   my $deleted = $self->SUPER::delete($user);
   return $deleted unless $deleted;
 
-  $self->APP->securityLog(SECLOG_USER_DELETION, $user->NODEDATA, "Deleted user $title (node_id $id)");
+  Everything::SecurityLog->record(SECLOG_USER_DELETION, $user, "Deleted user $title (node_id $id)");
   # Other Users breaks on a room row whose member is gone
   $self->DB->sqlDelete('room', "member_user=$id");
   return $deleted;
