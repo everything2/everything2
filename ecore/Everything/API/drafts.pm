@@ -510,26 +510,14 @@ sub update_draft {
     my $DB      = $self->DB;
     my $APP     = $self->APP;
 
-    # Get the draft, fresh from the database: the save below writes every field that differs
-    # from the stored row, so a copy older than this request could put back a change made
-    # meanwhile on another worker (an editor marking it reviewed, say).
+    # Fresh from the database, whatever this worker has cached
     my $draft = $DB->getNodeById( $draft_id, 'force' );
     return [ $self->HTTP_NOT_FOUND, { success => 0, error => 'not_found' } ]
       unless $draft;
 
     # If the draft was already published (converted to writeup), return success gracefully
     # This handles autosave requests that arrive after publish completed
-    if ( $draft->{type}{title} eq 'writeup' ) {
-        return [
-            $self->HTTP_OK,
-            {
-                success           => 1,
-                already_published => 1,
-                writeup_id        => $draft_id,
-                message           => 'Draft was already published as a writeup'
-            }
-        ];
-    }
+    return $self->_already_published($draft_id) if $draft->{type}{title} eq 'writeup';
 
     # Verify it's actually a draft
     return [ $self->HTTP_BAD_REQUEST, { success => 0, error => 'not_a_draft' } ]
@@ -603,6 +591,7 @@ sub update_draft {
     }
 
     my $updated = {};
+    my %changes;
     my $notify_review;
 
     # Update doctext if provided
@@ -627,7 +616,7 @@ sub update_draft {
             $self->_prune_version_history( $author_id, $draft_id );
         }
 
-        $draft->{doctext} = $data->{doctext};
+        $changes{doctext} = $data->{doctext};
         $updated->{doctext} = 1;
     }
 
@@ -654,13 +643,13 @@ sub update_draft {
             $count++;
         }
 
-        $draft->{title} = $new_title;
+        $changes{title} = $new_title;
         $updated->{title} = $new_title;
     }
 
     # Update publication status if provided
     if ($status_node) {
-        $draft->{publication_status} = $status_node->{node_id};
+        $changes{publication_status} = $status_node->{node_id};
         $updated->{status} = $status_node->{title};
         $notify_review = $status_node->{title} eq 'review'
           && $old_status != $status_node->{node_id};
@@ -670,16 +659,16 @@ sub update_draft {
     if ( defined $collaborators
         && $collaborators ne ( $draft->{collaborators} // '' ) )
     {
-        $draft->{collaborators} = $collaborators;
+        $changes{collaborators} = $collaborators;
         $updated->{collaborators} = $collaborators;
     }
 
-    # One save for everything above. updateNode bumps the draft's version, so every worker's
-    # cached copy is reloaded; a raw write would leave the old text current on the others.
-    # The draft_update maintenance hook is skipped: its title and review handling are done here.
-    if (%$updated) {
-        $DB->updateNode( $draft, -1, undef, 'skip maintenance' )
-          or return [ $self->HTTP_OK, { success => 0, error => 'update_failed' } ];
+    # One save for everything above, unless it's been published since it was read. The
+    # draft_update maintenance hook is skipped: its title and review handling are done here.
+    if (%changes) {
+        my $saved = $APP->get_blessed_node($draft)->change( \%changes );
+        return [ $self->HTTP_OK, { success => 0, error => 'update_failed' } ] unless defined $saved;
+        return $self->_already_published($draft_id) unless $saved;
     }
 
     # If changing to review, notify editors
@@ -698,6 +687,22 @@ sub update_draft {
             updated  => $updated,
             draft_id => $draft_id,
             doctext  => $current_doctext
+        }
+    ];
+}
+
+# A save that arrives after the draft was published isn't an error: the editor goes on to the writeup
+sub _already_published {
+    my ( $self, $draft_id ) = @_;
+    return [ $self->HTTP_NOT_FOUND, { success => 0, error => 'not_found' } ]
+      unless $self->DB->getNodeById( $draft_id, 'force' );
+    return [
+        $self->HTTP_OK,
+        {
+            success           => 1,
+            already_published => 1,
+            writeup_id        => $draft_id,
+            message           => 'Draft was already published as a writeup'
         }
     ];
 }
@@ -1353,8 +1358,6 @@ sub mark_reviewed {
         ];
     }
 
-    # Fresh from the database, as in update_draft: the save below writes every
-    # field that differs from the stored row.
     my $draft = $DB->getNodeById( $draft_id, 'force' );
     return [ $self->HTTP_NOT_FOUND, { success => 0, error => 'not_found' } ]
       unless $draft && $draft->{type}{title} eq 'draft';
@@ -1368,22 +1371,6 @@ sub mark_reviewed {
         ];
     }
 
-    # Read publication_status directly from the draft table: the check is
-    # against the stored state, whatever this worker has cached.
-    my $current_status = $DB->{dbh}->selectrow_array(
-        'SELECT publication_status FROM draft WHERE draft_id = ?',
-        {}, $draft_id );
-
-    unless ( defined $current_status
-        && $current_status == $review_status->{node_id} )
-    {
-        return [
-            $self->HTTP_BAD_REQUEST,
-            { success => 0, error => 'not_in_review',
-              message => 'Only drafts in review status can be marked reviewed' }
-        ];
-    }
-
     my $private_status = $DB->getNode( 'private', 'publication_status' );
     unless ($private_status) {
         return [
@@ -1392,6 +1379,16 @@ sub mark_reviewed {
               message => 'private publication_status not found' }
         ];
     }
+
+    # The author may have published it, or changed its status, since the editor's page loaded
+    my $saved = $self->APP->get_blessed_node($draft)
+      ->change( { publication_status => $private_status->{node_id} }, $review_status->{node_id} );
+    return [ $self->HTTP_OK, { success => 0, error => 'update_failed' } ] unless defined $saved;
+    return [
+        $self->HTTP_BAD_REQUEST,
+        { success => 0, error => 'not_in_review',
+          message => 'Only drafts in review status can be marked reviewed' }
+    ] unless $saved;
 
     # Audit note. noter_user=0 matches the marker used by _notify_review when
     # the draft was first put up for review; the DataStash::reviewdrafts
@@ -1404,13 +1401,6 @@ sub mark_reviewed {
         {},
         $draft_id, "Marked reviewed by $editor_title"
     );
-
-    # Status reset, saved like update_draft's (which this doesn't call: that
-    # endpoint requires author ownership). updateNode bumps the version, so
-    # every worker reloads the draft.
-    $draft->{publication_status} = $private_status->{node_id};
-    $DB->updateNode( $draft, -1, undef, 'skip maintenance' )
-      or return [ $self->HTTP_OK, { success => 0, error => 'update_failed' } ];
 
     return [
         $self->HTTP_OK,
