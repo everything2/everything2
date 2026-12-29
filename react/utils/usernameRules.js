@@ -1,7 +1,7 @@
 /**
  * Username rules for signing up (#4693).
  *
- * The server checks the same rules in the same order (Everything::Application::username_problem)
+ * The server checks the same rules in the same order (name_problem in Everything::Node::user)
  * and reports the same codes from GET /api/user/available and POST /api/signup, so the forms can
  * say which rule a name breaks instead of always "invalid characters".
  */

@@ -1,6 +1,6 @@
 import { usernameProblem, usernameProblemMessage, USERNAME_PROBLEM_MESSAGES } from './usernameRules'
 
-// The same table as t/063_signup_api.t, which checks the server's username_problem (#4693)
+// The same table as t/063_signup_api.t, which checks the server's name_problem (#4693)
 const CASES = [
   ['', 'empty'],
   ['  ', 'no_letters'],

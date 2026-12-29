@@ -64,12 +64,18 @@ for my $case (@invalid_usernames) {
   is($result->[1]{success}, 0, "Invalid username '$username' fails");
   is($result->[1]{error}, 'invalid_username', "Invalid username '$username' error code: " . ($result->[1]{error} // 'undef'));
   is($result->[1]{problem}, $problem, "... the problem is $problem");
-  is($result->[1]{message}, $APP->username_problem_message($problem), '... with its message');
+  is($result->[1]{message}, Everything::Node::user->name_problem_message($problem), '... with its message');
   ok(length $result->[1]{message}, '... which is not empty');
-  is($APP->username_problem($username), $problem, '... and username_problem agrees');
+  is(Everything::Node::user->name_problem($username), $problem, '... and name_problem agrees');
 }
-is($APP->username_problem('Ordinary Name'), '', 'an ordinary name breaks no rule');
-like($APP->username_problem_message('too_long'), qr/at most 20 characters/, 'too_long says the limit');
+is(Everything::Node::user->name_problem('Ordinary Name'), '', 'an ordinary name breaks no rule');
+like(Everything::Node::user->name_problem_message('too_long'), qr/at most 20 characters/, 'too_long says the limit');
+my $underscored = $DB->insertNode("t063_of_$$", 'user', -1, { nick => "t063_of_$$" });
+for my $taken ('Cool Man Eddie', 'cool_man_eddie', 'gods', "t063_of_$$", "t063 of $$") {
+  ok(Everything::Node::user->name_taken_by($taken), "$taken is taken");
+}
+$DB->nukeNode($DB->getNodeById($underscored), -1);
+is(Everything::Node::user->name_taken_by("nobody's $$"), undef, "and a name nobody has isn't");
 
 #############################################################################
 # Security Test 2: Invalid Email Formats
@@ -506,10 +512,10 @@ subtest 'email length' => sub {
     return 'm' . $stem . ('x' x ($len - length($tail) - length($stem) - 1)) . $tail;
   };
 
-  is($APP->max_email_length, 254, 'addresses can be 254 characters, the most SMTP delivers');
-  is($APP->email_problem($address->(254)), '', 'a 254-character address is fine');
-  like($APP->email_problem($address->(255)), qr/at most 254 characters/, 'a 255-character one is too long');
-  like($APP->email_problem("a\@b.com\n"), qr/not appear to be valid/, 'a trailing newline is not part of an address');
+  is(Everything::Node::user->max_email_length, 254, 'addresses can be 254 characters, the most SMTP delivers');
+  is(Everything::Node::user->email_problem($address->(254)), '', 'a 254-character address is fine');
+  like(Everything::Node::user->email_problem($address->(255)), qr/at most 254 characters/, 'a 255-character one is too long');
+  like(Everything::Node::user->email_problem("a\@b.com\n"), qr/not appear to be valid/, 'a trailing newline is not part of an address');
 
   my $too_long = $address->(255);
   my $r = $signup->("el$stem", $too_long);
