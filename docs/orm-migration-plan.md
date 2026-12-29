@@ -48,6 +48,32 @@ Convert settled surfaces, not moving ones. The mutation thread had to finish fir
 4. **PluginFactory teardown** (#4261) — the payoff: once controllers are plain classes, the Moose-flavored factory loses its reason to exist; swap it for a plain dispatch table. *(2026-12-27: `PluginFactory` is Object::Pad now and 80 lines. The issue also asks for classes to load when first used; under Starman that would cost memory, since what the parent loads before it forks is shared by every worker.)*
 5. **The rest** — ✅ done 2026-12-27: the routers, `Request`, `Response`, `HTMLShell`, the datastashes, cron, preferences and permission results. `Configuration` became a plain class instead, so tests can change a setting with `local`. Moose is still loaded, by Paws: the AWS calls would need a smaller client before it could go.
 
+### The database layer: staying on DBI
+
+Decided 2026-12-28. DBI stays, and so does `NodeBase` as the only thing that talks to it. DBI is the driver
+interface, like JDBC: nothing would be gained by replacing it. What changes is where the queries are and how
+they're written:
+
+1. **Every SQL helper takes placeholder values** (#5093): `sqlSelect`, `sqlSelectMany` and `sqlSelectHashref`
+   as the fifth argument, `sqlUpdate` as the fourth, `sqlDelete` as the third. No separate `sqlSelectParam`.
+   The values to store in `sqlUpdate` and `sqlInsert` are quoted for you, as they always were.
+2. **No new values joined into the SQL** (#5094). `t/513_joined_values.t` counts them in each file, against
+   `t/fixtures/joined_values.txt`, and a count can only go down.
+3. **A query moves into the class it belongs to, and changes to placeholders when it does.** The APIs hold
+   about half of the direct queries. No mass conversion.
+4. **A failed query stops the request in production, as it does in development** (#5095).
+
+Once a type's queries are all in its class, loading its tables only when they're needed, or keeping rarely used
+columns as JSON, is a change in one place.
+
+```perl
+$DB->sqlSelect('title', 'node', 'node_id=?', '', [$id]);
+$DB->sqlUpdate('message', { archive => 1 }, 'message_id=? AND for_user=?', [$id, $user_id]);
+$DB->sqlDelete('vote', 'vote_id=? AND voter_user=?', [$id, $user_id]);
+my $marks = join ',', ('?') x @ids;    # a list of values
+$DB->sqlSelectMany('title', 'node', "node_id IN ($marks)", '', \@ids);
+```
+
 ### Schema (sqitch) is a parallel track, not part of this
 Independent of the OO work (schema, not objects). The `nodepack/dbtable/` XML is a jank **dev-bootstrap reference snapshot, not a managed schema applier** — so sqitch has *no* coexistence problem; it becomes the **first** real migration mechanism. Baseline from **prod's actual schema** (dumped — the XML has drifted). Dev-pipeline wiring is an afternoon; the care goes into prod-migration discipline (expand/contract, online DDL on big tables, `sqitch revert`). See Phase 9 + [docs/sqitch-migration-plan.md](sqitch-migration-plan.md).
 
