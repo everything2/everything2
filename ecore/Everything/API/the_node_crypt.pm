@@ -11,13 +11,16 @@ Everything::API::the_node_crypt - deleted nodes in the tomb
 
 =head1 DESCRIPTION
 
-  GET /api/the_node_crypt
+  GET /api/the_node_crypt?startat=<how many to skip>&find=<part of a title>
   GET /api/the_node_crypt?opencoffin=<node id>
 
-Admin-only. Lists what's in the tomb, or with C<opencoffin> shows one deleted node: its fields,
-without credentials, and C<resurrect_refusal> when it can't be brought back.
+Admin-only. Lists what's in the tomb, C<page_size> nodes at a time from the newest node on, with C<count>, how many
+there are in all. C<find> keeps the ones with that in their title. With C<opencoffin> it shows one deleted node: its
+fields, without credentials, and C<resurrect_refusal> when it can't be brought back.
 
 =cut
+
+my $PAGE_SIZE = 100;
 
 sub routes { return { "/" => "show" }; }
 
@@ -28,7 +31,8 @@ sub show {
         unless $REQUEST->user->is_admin;
 
     my $coffin_id = $REQUEST->param('opencoffin');
-    return [$self->HTTP_OK, $coffin_id ? $self->_view_coffin($coffin_id) : $self->_list_tomb];
+    return [$self->HTTP_OK, $coffin_id ? $self->_view_coffin($coffin_id)
+        : $self->_list_tomb($REQUEST->param('find'), $REQUEST->int_param('startat', 0))];
 }
 
 sub _view_coffin {
@@ -103,18 +107,23 @@ sub _view_coffin {
 }
 
 sub _list_tomb {
-    my ($self) = @_;
-    my $DB = $self->DB;
+    my ($self, $find, $startat) = @_;
+    my $dbh = $self->DB->getDatabaseHandle();
+    $startat = 0 if $startat < 0;
 
-    my $csr = $DB->sqlSelectMany(
-        'tomb.title, tomb.type_nodetype, tomb.author_user, tomb.killa_user, tomb.node_id,
-            type.title AS type_title, author.title AS author_title, killa.title AS killa_title',
-        'tomb LEFT JOIN node type ON type.node_id = tomb.type_nodetype
+    # % and _ in what's looked for are only themselves
+    my $like = '%' . (($find // '') =~ s/([\\%_])/\\$1/gr) . '%';
+    my ($count) = $dbh->selectrow_array(q{SELECT COUNT(*) FROM tomb WHERE COALESCE(title, '') LIKE ?}, {}, $like);
+    my $rows = $dbh->selectall_arrayref(q{
+        SELECT tomb.title, tomb.type_nodetype, tomb.author_user, tomb.killa_user, tomb.node_id,
+            type.title AS type_title, author.title AS author_title, killa.title AS killa_title
+        FROM tomb LEFT JOIN node type ON type.node_id = tomb.type_nodetype
             LEFT JOIN node author ON author.node_id = tomb.author_user
-            LEFT JOIN node killa ON killa.node_id = tomb.killa_user');
+            LEFT JOIN node killa ON killa.node_id = tomb.killa_user
+        WHERE COALESCE(tomb.title, '') LIKE ? ORDER BY tomb.node_id DESC LIMIT ?, ?}, { Slice => {} }, $like, int($startat), $PAGE_SIZE);
 
     my @items = ();
-    while (my $N = $csr->fetchrow_hashref()) {
+    foreach my $N (@$rows) {
         my $killa = $N->{killa_user};
         $killa = 0 if $killa == -1;
         my $author_id = $N->{author_user};
@@ -130,12 +139,13 @@ sub _list_tomb {
             killa_title   => $N->{killa_title}
         };
     }
-    $csr->finish;
 
     return {
-        success => 1,
-        items   => \@items,
-        count   => scalar(@items)
+        success   => 1,
+        items     => \@items,
+        count     => int($count),
+        startat   => int($startat),
+        page_size => $PAGE_SIZE,
     };
 }
 
