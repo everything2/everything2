@@ -1504,32 +1504,6 @@ sub plugin_table
   return $plugins;
 }
 
-sub is_username_taken
-{
-  my ($this, $username) = @_;
-  my $blocked_types = ['user', 'usergroup' , 'nodetype', 'fullpage', 'document', 'superdoc', 'superdocnolinks', 'restricted_superdoc'];
-
-  foreach my $type (@$blocked_types)
-  {
-    my $x = $this->{db}->getNode($username, $type);
-    return $x if $x;
-  }
-
-  return unless $username =~ /( |_)/;
-
-  my $other = $1 eq ' ' ? '_' : ' ';
-  $username =~ s/[ _]/$other/g;
-
-  foreach my $type (@$blocked_types)
-  {
-    my $x = $this->{db}->getNode($username, $type);
-    return $x if $x;
-  }
-
-  return;
-}
-
-# Originally in [Sign up]
 sub is_ip_blacklisted
 {
   my ($this, $ip) = @_;
@@ -1554,85 +1528,6 @@ sub is_ip_blacklisted
   return $range if $range;
 
   return;
-}
-
-# Originally in [Sign up]
-sub is_email_in_locked_account
-{
-  my ($this, $email) = @_;
-  my $user_id = $this->{db}->sqlSelect("user_id", "user", "email = " . $this->{db}->quote($email) . " AND acctlock != ''");
-  return unless $user_id;
-  return $this->{db}->getNodeById($user_id);
-}
-
-# Originally in [Sign up]
-# Longest username an account can have (user.nick is varchar(20)).
-sub max_username_length { return 20 }
-
-# Which rule a new username breaks, as a code, or '' if it's fine (#4693). The sign up form
-# (react/utils/usernameRules.js) checks the same rules in the same order and words each code.
-my %USERNAME_PROBLEM_MESSAGES = (
-  empty            => 'Username is required',
-  too_long         => 'Usernames can be at most 20 characters',
-  bad_characters   => q{Usernames can't contain [ ] < > & { } | / or \\},
-  no_letters       => 'Usernames need at least one letter or number',
-  edge_space       => q{Usernames can't start or end with a space},
-  double_space     => q{Usernames can't have two spaces in a row},
-  mixed_separators => q{Usernames can't mix spaces and underscores},
-);
-
-sub username_problem
-{
-  my ($this, $username) = @_;
-  $username //= '';
-  return 'empty' if $username eq '';
-  return 'too_long' if length($username) > $this->max_username_length;
-  return 'bad_characters' if $username =~ /[\[\]<>&{}|\/\\]/;
-  return 'no_letters' if $username =~ /^\W+$/;
-  return 'edge_space' if $username =~ /^\s|\s$/;
-  return 'double_space' if $username =~ /\s\s/;
-  return 'mixed_separators' if $username =~ / .*_|_.* /;
-  return '';
-}
-
-sub username_problem_message
-{
-  my ($this, $problem) = @_;
-  return $USERNAME_PROBLEM_MESSAGES{$problem // ''} // '';
-}
-
-# Longest email address an account can have: the most SMTP can deliver (RFC 5321), and what
-# user.email holds (#4914). It used to hold 40, and prod cut longer addresses off silently.
-sub max_email_length { return 254 }
-
-# Longest real name an account can have (user.realname is varchar(40)).
-sub max_realname_length { return 40 }
-
-# What's wrong with an email address, as a message, or '' if it's fine. Sign up and the
-# profile editor both use it; react/utils/emailRules.js mirrors it for the forms.
-sub email_problem
-{
-  my ($this, $email) = @_;
-  $email //= '';
-  return 'Email addresses can be at most ' . $this->max_email_length . ' characters'
-    if length($email) > $this->max_email_length;
-  return 'Email does not appear to be valid' if $email !~ /.+@[\w\d.-]+\.[\w]+\z/;
-  return '';
-}
-
-# The domain of an address when it's on the "known spam domains" setting and not on "known good
-# domains", or '' (sign up and email changes refuse these; #4909 lets the setting hold dots).
-sub spam_email_domain
-{
-  my ($this, $email) = @_;
-  my $domain = lc($email // '');
-  $domain =~ s/.*?@//g;
-  return '' unless length $domain;
-  my $spam = $this->{db}->getNode('known spam domains', 'setting');
-  my $good = $this->{db}->getNode('known good domains', 'setting');
-  my $spam_vars = $spam ? (Everything::getVars($spam) || {}) : {};
-  my $good_vars = $good ? (Everything::getVars($good) || {}) : {};
-  return (exists $spam_vars->{$domain} && !exists $good_vars->{$domain}) ? $domain : '';
 }
 
 sub previous_years_nodes

@@ -122,19 +122,19 @@ sub create_account {
   }
 
   # Validate username format (user.nick holds 20 characters); say which rule it breaks (#4693)
-  if (my $problem = $APP->username_problem($username)) {
+  if (my $problem = Everything::Node::user->name_problem($username)) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'invalid_username',
       problem => $problem,
-      message => $APP->username_problem_message($problem)
+      message => Everything::Node::user->name_problem_message($problem)
     }];
   }
 
   # Check if username taken
-  my $olduser = $APP->is_username_taken($username);
+  my $olduser = Everything::Node::user->name_taken_by($username);
   if ($olduser) {
-    $self->security_log("Rejected username $username: matches " . $APP->linkNode($olduser));
+    $self->security_log("Rejected username $username: matches " . $APP->linkNode($olduser->NODEDATA));
     return [$self->HTTP_OK, {
       success => 0,
       error => 'username_taken',
@@ -152,7 +152,7 @@ sub create_account {
   }
 
   # Validate email format and length (user.email holds max_email_length characters, #4914)
-  if (my $problem = $APP->email_problem($email)) {
+  if (my $problem = Everything::Node::user->email_problem($email)) {
     return [$self->HTTP_OK, {
       success => 0,
       error => 'invalid_email',
@@ -178,9 +178,9 @@ sub create_account {
   }
 
   # Check email in locked account
-  my $lockedUser = $APP->is_email_in_locked_account($email);
+  my $lockedUser = Everything::Node::user->locked_with_email($email);
   if ($lockedUser) {
-    $self->security_log("Sign up rejected: email belongs to locked user " . $APP->linkNode($lockedUser));
+    $self->security_log("Sign up rejected: email belongs to locked user " . $APP->linkNode($lockedUser->NODEDATA));
     return [$self->HTTP_OK, {
       success => 0,
       error => 'email_locked',
@@ -189,7 +189,7 @@ sub create_account {
   }
 
   # Check spam domain
-  if (my $domain = $APP->spam_email_domain($email)) {
+  if (my $domain = Everything::Node::user->spam_email_domain($email)) {
     $self->security_log("Sign up rejected: spam domain $domain");
     return [$self->HTTP_OK, {
       success => 0,

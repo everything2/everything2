@@ -123,18 +123,18 @@ sub check_available
   $username =~ s/%([0-9A-Fa-f]{2})/chr(hex($1))/eg;
 
   # Check username format first, saying which rule it breaks (#4693)
-  if (my $problem = $APP->username_problem($username)) {
+  if (my $problem = Everything::Node::user->name_problem($username)) {
     return [$self->HTTP_OK, {
       available => 0,
       username => $username,
       reason => 'invalid_format',
       problem => $problem,
-      message => $APP->username_problem_message($problem)
+      message => Everything::Node::user->name_problem_message($problem)
     }];
   }
 
   # Check if username is taken
-  my $taken = $APP->is_username_taken($username);
+  my $taken = Everything::Node::user->name_taken_by($username);
 
   return [$self->HTTP_OK, {
     available => $taken ? 0 : 1,
@@ -242,15 +242,15 @@ sub edit_profile {
   my $confirm_new_email = $editing_self && defined $new_email_asked && length $new_email_asked
     && lc($new_email_asked) ne lc($current_email);
   if (defined $new_email_asked && length $new_email_asked && $new_email_asked ne $current_email) {
-    if (my $problem = $APP->email_problem($new_email_asked)) {
+    if (my $problem = Everything::Node::user->email_problem($new_email_asked)) {
       return [$self->HTTP_OK, { success => 0, code => 'invalid_email', error => $problem }];
     }
   }
-  if (length($data->{realname} // '') > $APP->max_realname_length) {
+  if (length($data->{realname} // '') > Everything::Node::user->max_realname_length) {
     return [$self->HTTP_OK, {
       success => 0,
       code => 'realname_too_long',
-      error => 'Real names can be at most ' . $APP->max_realname_length . ' characters'
+      error => 'Real names can be at most ' . Everything::Node::user->max_realname_length . ' characters'
     }];
   }
 

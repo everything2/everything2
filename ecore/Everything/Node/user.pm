@@ -471,20 +471,19 @@ sub pending_email
 sub email_change_problem
 {
   my ($self, $email) = @_;
-  my $APP = $self->APP;
-  if (my $problem = $APP->email_problem($email))
+  if (my $problem = $self->email_problem($email))
   {
     return { code => 'invalid_email', message => $problem, reason => 'invalid address' };
   }
   my $refused = q{That email address can't be used. Please contact support if you need help.};
-  if (my $domain = $APP->spam_email_domain($email))
+  if (my $domain = $self->spam_email_domain($email))
   {
     return { code => 'email_spam', message => $refused, reason => "spam domain $domain" };
   }
-  my $locked = $APP->is_email_in_locked_account($email);
-  if ($locked && $locked->{node_id} != $self->node_id)
+  my $locked = $self->locked_with_email($email);
+  if ($locked && $locked->node_id != $self->node_id)
   {
-    return { code => 'email_locked', message => $refused, reason => "address of locked user [$locked->{title}\[user]]" };
+    return { code => 'email_locked', message => $refused, reason => 'address of locked user [' . $locked->title . '[user]]' };
   }
   return;
 }
@@ -1745,6 +1744,95 @@ sub use_password_link
   return 1;
 }
 
+# What an account can hold: user.nick is varchar(20) and user.realname varchar(40). An address can be as long as SMTP
+# delivers (RFC 5321), and user.email holds that (#4914).
+sub max_name_length { return 20 }
+sub max_realname_length { return 40 }
+sub max_email_length { return 254 }
+
+# The next six are class methods, for a name or an address somebody asks for. The sign up form
+# (react/utils/usernameRules.js, emailRules.js) checks the same rules in the same order, and has its own words for them.
+my %NAME_PROBLEMS = (
+  empty            => 'Username is required',
+  too_long         => 'Usernames can be at most 20 characters',
+  bad_characters   => q{Usernames can't contain [ ] < > & { } | / or \\},
+  no_letters       => 'Usernames need at least one letter or number',
+  edge_space       => q{Usernames can't start or end with a space},
+  double_space     => q{Usernames can't have two spaces in a row},
+  mixed_separators => q{Usernames can't mix spaces and underscores},
+);
+
+# Which rule a new name breaks, as one of those codes, or '' if it's fine (#4693)
+sub name_problem
+{
+  my ($class, $name) = @_;
+  $name //= '';
+  return 'empty' if $name eq '';
+  return 'too_long' if length($name) > $class->max_name_length;
+  return 'bad_characters' if $name =~ /[\[\]<>&{}|\/\\]/;
+  return 'no_letters' if $name =~ /^\W+$/;
+  return 'edge_space' if $name =~ /^\s|\s$/;
+  return 'double_space' if $name =~ /\s\s/;
+  return 'mixed_separators' if $name =~ / .*_|_.* /;
+  return '';
+}
+
+sub name_problem_message
+{
+  my ($class, $problem) = @_;
+  return $NAME_PROBLEMS{$problem // ''} // '';
+}
+
+# What has that name already, or nothing: an account, or a group or one of the site's own pages that an account
+# could be taken for. Spaces and underscores are the same to it.
+sub name_taken_by
+{
+  my ($class, $name) = @_;
+  my @names = $name;
+  push @names, $name =~ tr/_/ /r if $name =~ /_/;
+  push @names, $name =~ tr/ /_/r if $name =~ / /;
+  foreach my $try (@names)
+  {
+    foreach my $type (qw(user usergroup nodetype fullpage document superdoc superdocnolinks restricted_superdoc))
+    {
+      my $node = $class->APP->node_by_name($try, $type);
+      return $node if $node;
+    }
+  }
+  return;
+}
+
+# What's wrong with an address, as a message, or '' if it's fine
+sub email_problem
+{
+  my ($class, $email) = @_;
+  $email //= '';
+  return 'Email addresses can be at most ' . $class->max_email_length . ' characters'
+    if length($email) > $class->max_email_length;
+  return 'Email does not appear to be valid' if $email !~ /.+@[\w\d.-]+\.[\w]+\z/;
+  return '';
+}
+
+# The domain of an address that's in the "known spam domains" setting and not in "known good domains", or ''
+sub spam_email_domain
+{
+  my ($class, $email) = @_;
+  my $domain = lc($email // '');
+  $domain =~ s/.*?@//g;
+  return '' unless length $domain;
+  my ($spam, $good) = map { my $setting = $class->APP->node_by_name($_, 'setting'); $setting ? $setting->VARS : {} }
+    'known spam domains', 'known good domains';
+  return (exists $spam->{$domain} && !exists $good->{$domain}) ? $domain : '';
+}
+
+# The locked account that has an address, if one does
+sub locked_with_email
+{
+  my ($class, $email) = @_;
+  my ($id) = $class->DB->{dbh}->selectrow_array(q{SELECT user_id FROM user WHERE email=? AND acctlock != ''}, {}, $email);
+  return $id ? $class->APP->node_by_id($id) : undef;
+}
+
 # How long a new account's first link works
 sub days_to_activate { return 10 }
 
@@ -1754,7 +1842,7 @@ sub sign_up
 {
   my ($class, $name, $password, $email) = @_;
   my ($APP, $DB) = ($class->APP, $class->DB);
-  return if !defined($name) || $name eq '' || length($name) > $APP->max_username_length;
+  return if !defined($name) || $name eq '' || length($name) > $class->max_name_length;
 
   # In place of a password, the first link's token and when it expires, in case it has to be sent again
   my $salt = Everything::Password::new_salt();
