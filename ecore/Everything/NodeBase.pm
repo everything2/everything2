@@ -208,14 +208,18 @@ sub getCache
 #	Purpose
 #		Runs the given query string doing automatic logging as desired
 #
+#	Parameters
+#		query - the sql to run
+#		bind - optional arrayref of values for the '?' placeholders in it
+#
 #	Returns
 #		The return value of the "do" function.
 #
 sub executeQuery
 {
-	my ($this, $query) = @_;
+	my ($this, $query, $bind) = @_;
 
-	my $result = $this->{dbh}->do($query);
+	my $result = $this->{dbh}->do($query, undef, @{$bind || []});
 	return $result;
 }
 
@@ -229,18 +233,19 @@ sub executeQuery
 #	Parameters
 #		from - the sql table to delete the row from
 #		where - what the sql query should match when deleting.
+#		bind - optional arrayref of values for the '?' placeholders in where
 #
 #	Returns
 #		0 (false) if the sql command fails, 1 (true) if successful.
 #
 sub sqlDelete
 {
-	my ($this, $from, $where) = @_;
+	my ($this, $from, $where, $bind) = @_;
 
 	$where or return;
 
 	my $sql = "DELETE LOW_PRIORITY FROM $from WHERE $where";
-	return $this->executeQuery($sql);
+	return $this->executeQuery($sql, $bind);
 }
 
 
@@ -257,6 +262,7 @@ sub sqlDelete
 #		from - the table to do the select on
 #		where - the search criteria
 #		other - any other sql options thay you may wan to pass
+#		bind - optional arrayref of values for the '?' placeholders
 #
 #	Returns
 #		An array of values from the specified fields in $select.  If
@@ -292,6 +298,7 @@ sub sqlSelect
 #		from - the table to do the select on
 #		where - the search criteria
 #		other - any other sql options thay you may wan to pass
+#		bind - optional arrayref of values for the '?' placeholders
 #
 #	Returns
 #		The sql cursor of the select.  Call fetchrow() on it to get
@@ -333,14 +340,15 @@ sub sqlSelectMany
 #		from - the table to do the select on
 #		where - the search criteria
 #		other - any other sql options thay you may wan to pass
+#		bind - optional arrayref of values for the '?' placeholders
 #
 #	Returns
 #		A hashref to the row that matches the query.  undef if no match.
 #	
 sub sqlSelectHashref
 {
-	my ($this, $select, $from, $where, $other) = @_;
-	my $cursor = $this->sqlSelectMany($select, $from, $where, $other);
+	my ($this, $select, $from, $where, $other, $bind) = @_;
+	my $cursor = $this->sqlSelectMany($select, $from, $where, $other, $bind);
 	my $hash;
 	
 	if(defined $cursor)
@@ -366,6 +374,7 @@ sub sqlSelectHashref
 #			that will be changed.
 #		where - the string that contains the constraints as to which rows
 #			will be updated.
+#		bind - optional arrayref of values for the '?' placeholders in where
 #
 #	Returns
 #		Number of rows affected (true if something happened, false if
@@ -373,7 +382,7 @@ sub sqlSelectHashref
 #
 sub sqlUpdate
 {
-	my($this, $table, $data, $where) = @_;
+	my($this, $table, $data, $where, $bind) = @_;
 	my $sql = "UPDATE $table SET";
 
 	return unless keys %$data;
@@ -398,7 +407,7 @@ sub sqlUpdate
 
 	$sql .= "\nWHERE $where\n" if $where;
 
-	my $result = $this->executeQuery($sql);
+	my $result = $this->executeQuery($sql, $bind);
 	return $result if($result);
 	Everything::printErr("sqlUpdate failed:\n $sql\n");
         return 0;
