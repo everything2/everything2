@@ -4,6 +4,7 @@ class Everything::API::usergroup_discussions :isa(Everything::API);
 
 use namespace::autoclean;
 use Everything qw(getId getNodeById getType);
+use Everything::Dates;
 
 =head1 NAME
 
@@ -85,7 +86,7 @@ sub list {
         my $N = getNodeById($row->{root_debatecomment}) or next;
         my $latest_id = $DB->sqlSelect('MAX(debatecomment_id)', 'debatecomment', "root_debatecomment=$N->{node_id}");
         my $latest = getNodeById($latest_id) or next;
-        push @nodes, { node => $N, latest => $latest, latesttime => $APP->convertDateToEpoch($latest->{createtime}) };
+        push @nodes, { node => $N, latest => $latest, latesttime => Everything::Dates->epoch($latest->{createtime}) };
     }
     $csr->finish;
 
@@ -108,7 +109,7 @@ sub list {
         my $ug     = getNodeById($n->{restricted});
 
         my $lastread = $DB->sqlSelect('dateread', 'lastreaddebate', "user_id=$uid and debateroot_id=$n->{node_id}");
-        my $lastread_e = $lastread ? $APP->convertDateToEpoch($lastread) : 0;
+        my $lastread_e = $lastread ? Everything::Dates->epoch($lastread) : 0;
         my $unread = ($lastread_e < $stuff->{latesttime}) ? \1 : \0;   # JSON boolean (#4108)
 
         my $replycount = $DB->sqlSelect('COUNT(*)', 'debatecomment', "root_debatecomment=$n->{node_id}") || 0;

@@ -4,6 +4,7 @@ class Everything::Controller::user :isa(Everything::Controller);
 
 use namespace::autoclean;
 use Everything::ClientAddress;
+use Everything::Dates;
 
 ## no critic (ProhibitConstantPragma)
 use constant SECONDS_PER_YEAR => 365 * 24 * 60 * 60;
@@ -254,7 +255,7 @@ sub _get_writeups_since_last_year {
     my ( $self, $user_id ) = @_;
 
     my $one_year_ago = time() - SECONDS_PER_YEAR;
-    my $formatted    = $self->APP->convertEpochToDate($one_year_ago);
+    my $formatted    = Everything::Dates->stored($one_year_ago);
 
     my $count = $self->DB->sqlSelect(
         'count(*)', 'node n, writeup w',

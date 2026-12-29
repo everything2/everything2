@@ -6,14 +6,14 @@ use Everything;
 use Everything::S3;
 use Everything::Achievements;
 use Everything::Chat;
+use Everything::Dates;
 use Everything::Messages;
 use Everything::OtherUsers;
 
-use DateTime;
-use DateTime::Format::Strptime;
 use Digest::MD5 qw(md5_hex);
 use Digest::SHA ();
 
+use POSIX ();
 use Paws;
 use LWP::UserAgent;
 
@@ -49,9 +49,6 @@ use Encode;
 # inline render and /api/pagestate emit the identical, correctly-typed contract.
 use Everything::PageState;
 use Everything::PureGates;
-
-# For convertDateToEpoch
-use Time::Local;
 
 # For htmlScreen
 use HTML::Scrubber;
@@ -254,64 +251,6 @@ sub dev_mail_spool
 
 # Replaces the htmlcode of the same name
 # Tested in 002
-sub convertDateToEpoch
-{
-  my ($this, $date) = @_;
-
-  my ($d, $t) = split(' ', $date);
-  my ($year,$month,$day) = split('-',$d);
-
-  # In the QA environment, lots of dates are 0
-  if($year eq "0000")
-  {
-    return 0;
-  }
-  my ($hour,$min,$sec) = split(':', $t);
-  # timegm() (UTC) replaces Date::Calc::Date_to_Time -- the app is UTC-everywhere
-  # (Apache TZ='+0000', container TZ=Etc/UTC), so this is behaviour-preserving and
-  # TZ-independent, and it drops the Date::Calc -> Bit::Vector dep (which doesn't
-  # build under gcc-15/C23 on Ubuntu 26.04). Note timegm month is 0-based.
-  my $epoch = timegm($sec, $min, $hour, $day, $month - 1, $year);
-  return $epoch;
-}
-
-sub convertEpochToDate
-{
-  my ($this, $epoch) = @_;
-  # Normally gmtime would be appropriate, but in production we use gmtime as localtime
-  # In dev, gmtime breaks things
-
-  my $timedata = [localtime($epoch)];
-  return join(" ", join("-",$timedata->[5]+1900,sprintf("%02d",$timedata->[4]+1),sprintf("%02d",$timedata->[3])),join(":",sprintf("%02d", $timedata->[2]),sprintf("%02d",$timedata->[1]),sprintf("%02d", $timedata->[0])));
-}
-
-=head2 inHalloweenPeriod
-
-Check if we're currently in the Halloween period when costumes should display.
-The Halloween period runs from October 25 through November 2.
-
-Can be forced on via Configuration->force_halloween_mode for testing.
-
-Returns: 1 if in Halloween period, 0 otherwise
-
-=cut
-
-sub inHalloweenPeriod
-{
-  my ($this) = @_;
-
-  # Check config flag for testing override
-  return 1 if $Everything::CONF->force_halloween_mode;
-
-  my ($sec, $min, $hour, $mday, $mon, $year) = localtime(time);
-  $mon++;  # localtime returns 0-11, we need 1-12
-
-  # Halloween period: October 25 - November 2
-  return 1 if ($mon == 10 && $mday >= 25);  # Oct 25-31
-  return 1 if ($mon == 11 && $mday <= 2);   # Nov 1-2
-  return 0;
-}
-
 #############################################################################
 #	Sub
 #		cleanNodeName
@@ -996,7 +935,7 @@ sub devLog
 sub genericLog
 {
   my ($this, $log, $entry) = @_;
-  my $time = $this->getTime();
+  my $time = POSIX::strftime('%a %b %d %R%p', localtime);
   $entry = "" if not defined $entry;
         
   # prefix the date a time on the log entry.
@@ -1012,19 +951,6 @@ sub genericLog
   }
 
   return 1;
-}
-
-#############################################################################
-#	Sub
-#		getTime
-#
-#	Purpose
-#		Quickie function to get a date and time string in a nice format.
-#
-sub getTime
-{
-  my $dt = DateTime->now();
-  return $dt->strftime("%a %b %d %R%p");
 }
 
 sub commonLogLine
@@ -1266,27 +1192,6 @@ sub getVars
 # TODO: Process to autoclean messages from deleted users and groups
 
 
-sub iso_date_format
-{
-  my ($this, $timestamp) = @_;
-  
-  return unless $timestamp;
-  $timestamp =~ s/ /T/;
-  $timestamp.="Z";
-  return $timestamp;
-}
-
-# The same, for a date that's really known: undef for the zero date and for E2's birthday, which
-# stands in for "no date" in columns that can't be empty.
-sub iso_date_if_known
-{
-  my ($this, $timestamp) = @_;
-
-  return unless $timestamp && $timestamp =~ /\A[1-9]\d{3}-\d\d-\d\d \d\d:\d\d:\d\d\z/;
-  return if $timestamp eq Everything::Constants->ZERO_DATE_SENTINEL;
-  return $this->iso_date_format($timestamp);
-}
-
 sub node_json_reference
 {
   my ($this, $node_id) = @_;
@@ -1448,7 +1353,7 @@ sub previous_years_entry
 
   return {
     node_id    => int($writeup->node_id),
-    createtime => $this->iso_date_format($writeup->createtime),
+    createtime => Everything::Dates->iso($writeup->createtime),
     parent     => $ref->($writeup->parent),
     author     => $ref->($writeup->author),
   };
@@ -1738,7 +1643,7 @@ sub _build_guest_content {
     title        => $NODE->{title},
     type         => $NODE->{type}->{title},
     node_id      => $NODE->{node_id},
-    createtime   => $this->convertDateToEpoch($NODE->{createtime}),
+    createtime   => Everything::Dates->epoch($NODE->{createtime}),
     can_bookmark => $this->get_blessed_node($NODE)->allows('bookmark') ? \1 : \0,
   };
   $e2->{pageheader} = $this->buildPageheaderData($NODE, $USER);
@@ -1889,7 +1794,7 @@ sub buildNodeInfoStructure
   $e2->{node}->{title} = $NODE->{title};
   $e2->{node}->{type} = $NODE->{type}->{title};
   $e2->{node}->{node_id} = $NODE->{node_id};
-  $e2->{node}->{createtime} = $this->convertDateToEpoch($NODE->{createtime});
+  $e2->{node}->{createtime} = Everything::Dates->epoch($NODE->{createtime});
   # Server-authoritative: lets the React PageActions hide the bookmark button on
   # nodes that set disable_bookmark (front page / superdocs / writeups), rather than
   # showing it and failing on click. JSON boolean so {flag && ...} is safe.
@@ -2877,41 +2782,5 @@ sub create_short_url
 #############################################################################
 # These were htmlcode("name", ...) snippets; they are now real, unit-tested methods.
 #############################################################################
-
-# Format an epoch as a human-readable datetime string ("Monday, January 1, 2026 at
-# 13:05:00"). $show_server forces server (UTC) time; otherwise the user's localTime*
-# VARS shift and 12-hour-format it. $vars is the user's VARS hashref.
-# (was htmlcode 'DateTimeLocal'; the old comma-string arg form is gone.)
-sub DateTimeLocal
-{
-  my ($self, $use_time, $show_server, $vars) = @_;
-  $vars ||= {};
-
-  my $calc_time = defined($use_time) && length($use_time) ? $use_time : time;
-  if (!$show_server && $vars->{localTimeUse})
-  {
-    $calc_time += $vars->{localTimeOffset} if exists $vars->{localTimeOffset};
-    $calc_time += 3600 if $vars->{localTimeDST};  # naive DST: +1 hour
-  }
-
-  my @months = qw(January February March April May June July August September October November December);
-  my ($sec, $min, $hour, $mday, $mon, $year, $wday) = localtime($calc_time);
-  my $result = ('Sun','Mon','Tues','Wednes','Thurs','Fri','Satur')[$wday] . 'day, '
-    . $months[$mon] . ' ' . $mday . ', ' . (1900 + $year) . ' at ';
-
-  my $show_ampm = '';
-  if ($vars->{localTime12hr})
-  {
-    if ($hour < 12) { $show_ampm = ' AM'; $hour = 12 if $hour == 0; }
-    else            { $show_ampm = ' PM'; $hour -= 12 unless $hour == 12; }
-  }
-
-  $min = '0' . $min if length($min) == 1;
-  $sec = '0' . $sec if length($sec) == 1;
-  $result .= $hour . ':' . $min . ':' . $sec;
-  $result .= $show_ampm if length($show_ampm);
-
-  return $result;
-}
 
 1;

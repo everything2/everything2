@@ -13,7 +13,7 @@ use warnings;
 #   votetime datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 #
 # pollvote has a single date column, votetime, and both insert paths set it
-# explicitly (API/poll.pm convertEpochToDate(time()), Delegation/opcode.pm
+# explicitly (API/poll.pm Everything::Dates->stored(time), Delegation/opcode.pm
 # 'NOW()') — so the default is never exercised in normal operation and there
 # are 0 zero-date rows. This test asserts the schema default itself produces a
 # real timestamp (not a zero-date) for a bare insert, which is what makes the

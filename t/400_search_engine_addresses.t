@@ -167,7 +167,7 @@ subtest 'dates' => sub {
     is( $w->{'article:published_time'}, '2020-02-03T04:05:06Z', 'published, with its timezone' );
     is( $w->{ld}{Article}{datePublished}, '2020-02-03T04:05:06Z', 'and the same in the structured data' );
     like( $w->{ld}{Article}{dateModified} // '', qr/\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\z/, 'modified' );
-    is( $APP->iso_date_if_known($_), undef, ( $_ // 'undef' ) . ' is not a date' )
+    is( Everything::Dates->iso_if_known($_), undef, ( $_ // 'undef' ) . ' is not a date' )
         for undef, '', '0000-00-00 00:00:00', Everything::Constants->ZERO_DATE_SENTINEL;
 };
 

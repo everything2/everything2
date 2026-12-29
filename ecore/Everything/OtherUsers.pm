@@ -2,6 +2,7 @@ use Object::Pad;
 
 class Everything::OtherUsers;
 
+use Everything::Dates;
 use Everything::Globals;
 
 =head1 NAME
@@ -110,7 +111,7 @@ method _people
     my $user = $self->APP->node_by_id($row->{member_user}) or next;
 
     my $latest = $user->VARS->{lastnoded} ? $self->APP->node_by_id($user->VARS->{lastnoded}) : undef;
-    my $age    = time - $self->APP->convertDateToEpoch($user->createtime);
+    my $age    = time - Everything::Dates->epoch($user->createtime);
     my $wrote  = $latest && $latest->NODEDATA->{publishtime};
     push @people, {
       user    => $user,
@@ -119,7 +120,7 @@ method _people
       borged  => $row->{borgd},
       age     => $age,
       latest  => $latest,
-      wrote   => $wrote && $age >= 30 * $DAY ? $self->APP->convertDateToEpoch($wrote) : 0,
+      wrote   => $wrote && $age >= 30 * $DAY ? Everything::Dates->epoch($wrote) : 0,
       days    => $user->VARS->{votesrefreshed} || 0,
     };
   }
@@ -185,7 +186,7 @@ method _action
 method _kept_here
 {
   my $suspension = $viewer->is_suspended('changeroom') or return undef;    ## no critic (ProhibitExplicitReturnUndef)
-  my $ends = $suspension->{ends} ? $self->APP->convertDateToEpoch($suspension->{ends}) : 0;
+  my $ends = $suspension->{ends} ? Everything::Dates->epoch($suspension->{ends}) : 0;
   return $ends ? { type => 'temporary', seconds_remaining => int($ends - time) } : { type => 'indefinite' };
 }
 

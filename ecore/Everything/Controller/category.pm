@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Controller::category :isa(Everything::Controller);
 
 use namespace::autoclean;
+use Everything::Dates;
 
 # Controller for category nodes
 # Handles display and edit modes for categories
@@ -66,7 +67,7 @@ sub display {
     };
 
     # Convert createtime to Unix timestamp for React TimeDistance component
-    my $createtime_epoch = $APP->convertDateToEpoch($node->NODEDATA->{createtime});
+    my $createtime_epoch = Everything::Dates->epoch($node->NODEDATA->{createtime});
 
     # Build contentData for React
     my $content_data = {
@@ -155,7 +156,7 @@ sub edit {
     };
 
     # Convert createtime to Unix timestamp for React TimeDistance component
-    my $createtime_epoch = $APP->convertDateToEpoch($node->NODEDATA->{createtime});
+    my $createtime_epoch = Everything::Dates->epoch($node->NODEDATA->{createtime});
 
     # Build contentData for React edit mode
     my $content_data = {

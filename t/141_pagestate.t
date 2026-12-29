@@ -280,13 +280,12 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
 
 #############################################################################
 # Phase 2b builder: _build_epicenter (#4367). PER-USER, with SIDE EFFECTS on
-# $VARS->{oldexp}/{oldGP}. Mock $app (conf->user_settings + DateTimeLocal).
+# $VARS->{oldexp}/{oldGP}. Mock $app (conf->user_settings).
 #############################################################################
 {
     package T141::EpiConf; sub new { bless {}, $_[0] } sub user_settings { return 12345 }
     package T141::EpiApp;
     sub new { bless { conf => T141::EpiConf->new }, $_[0] }
-    sub DateTimeLocal { my ( $self, $now, $flag, $vars ) = @_; return $flag ? 'server-time' : 'local-time'; }
 }
 {
     # XP + GP gained; has nodelet; level 3; localTimeUse on
@@ -299,8 +298,8 @@ is(Everything::PageState->_build_currentPoll( T141::PollNoVoteDB->new, { node_id
     is($epi->{helpPage}, 'Everything2 Help', 'epicenter helpPage for level >= 2');
     is($epi->{experienceGain}, 50, 'epicenter experienceGain = exp - oldexp (positive)');
     is($epi->{gpGain},         10, 'epicenter gpGain = GP - oldGP (positive)');
-    is($epi->{serverTime}, 'server-time', 'epicenter serverTime via DateTimeLocal');
-    is($epi->{localTime},  'local-time',  'epicenter localTime present when localTimeUse');
+    like($epi->{serverTime}, qr/^\w+day, \w+ \d+, \d{4} at \d+:\d\d:\d\d$/, 'epicenter serverTime, in words');
+    is($epi->{localTime}, $epi->{serverTime}, 'epicenter localTime present when localTimeUse, the same with no offset');
     is($VARS->{oldexp}, 150, 'SIDE EFFECT: oldexp advanced to current experience');
     is($VARS->{oldGP},  30,  'SIDE EFFECT: oldGP advanced to current GP');
 

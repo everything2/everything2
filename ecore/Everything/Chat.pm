@@ -2,6 +2,7 @@ use Object::Pad;
 
 class Everything::Chat;
 
+use Everything::Dates;
 use Everything::Globals;
 use Everything::Messages;
 use Everything::SecurityLog qw(:events);
@@ -742,7 +743,7 @@ sub recent
   }
 
   # During Halloween, a sender in costume is shown by their costume (still linking to them)
-  my $halloween = $class->APP->inHalloweenPeriod;
+  my $halloween = Everything::Dates->is_halloween;
   my (@messages, %costume);
   foreach my $row (@$rows)
   {

@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::PageState;
 
 use namespace::autoclean;
+use Everything::Dates;
 use Everything::Messages;
 
 # Everything::PageState -- SPIKE skeleton (docs/pagestate-design.md, branch pagestate-spike).
@@ -348,8 +349,8 @@ sub _build_currentPoll {
 # page" deltas), mutating the passed $VARS in place exactly as the inline code did. Cross-deps
 # passed in by the caller: $has_epicenter_nodelet (whether the user actually has nodelet 262,
 # computed in the orchestrator from the effective nodelet list) and $user_level (== the
-# already-built $e2->{user}{level}, used to pick the help page). Takes $app for conf +
-# DateTimeLocal. Gated by the caller on non-guest.
+# already-built $e2->{user}{level}, used to pick the help page). Takes $app for conf.
+# Gated by the caller on non-guest.
 sub _build_epicenter {
     my ( $class, $app, $USER, $VARS, $has_epicenter_nodelet, $user_level ) = @_;
 
@@ -375,8 +376,8 @@ sub _build_epicenter {
 
     # Server time (formatted strings for the React component)
     my $NOW = time;
-    $epicenter->{serverTime} = $app->DateTimeLocal( $NOW, 1, $VARS );
-    $epicenter->{localTime}  = $app->DateTimeLocal( $NOW, 0, $VARS ) if $VARS->{localTimeUse};
+    $epicenter->{serverTime} = Everything::Dates->in_words( $NOW, { localTime12hr => $VARS->{localTime12hr} } );
+    $epicenter->{localTime}  = Everything::Dates->in_words( $NOW, $VARS ) if $VARS->{localTimeUse};
 
     return $epicenter;
 }

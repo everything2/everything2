@@ -320,7 +320,7 @@ for my $i (1..$count) {
 
     # Spread timestamps over the configured number of days
     my $seconds_spread = $days_spread * 24 * 60 * 60;
-    $writeup->{createtime} = $APP->convertEpochToDate(time() - int(rand($seconds_spread)));
+    $writeup->{createtime} = Everything::Dates->stored(time() - int(rand($seconds_spread)));
     $writeup->{doctext} = $doctext;
     $writeup->{document_id} = $writeup->{node_id};
 

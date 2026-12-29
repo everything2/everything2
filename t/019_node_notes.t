@@ -261,9 +261,9 @@ if ($ordered_doc) {
     # Add notes with explicit timestamps to ensure deterministic ordering
     # Use timestamps 30, 20, and 10 seconds in the past to ensure distinct ordering
     my $now = time();
-    add_note_to_node($ordered_id, "First note", undef, $APP->convertEpochToDate($now - 30));
-    add_note_to_node($ordered_id, "Second note", undef, $APP->convertEpochToDate($now - 20));
-    add_note_to_node($ordered_id, "Third note", undef, $APP->convertEpochToDate($now - 10));
+    add_note_to_node($ordered_id, "First note", undef, Everything::Dates->stored($now - 30));
+    add_note_to_node($ordered_id, "Second note", undef, Everything::Dates->stored($now - 20));
+    add_note_to_node($ordered_id, "Third note", undef, Everything::Dates->stored($now - 10));
 
     $notes = $APP->get_blessed_node($ordered_doc)->editor_notes;
     is(scalar(@$notes), 3, "Retrieved 3 ordered notes");

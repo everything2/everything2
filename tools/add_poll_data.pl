@@ -91,7 +91,7 @@ foreach my $user_num (sort {$a <=> $b} keys %$poll_votes) {
     pollvote_id => $poll_node->{node_id},
     voter_user => $voter->{node_id},
     choice => $choice,
-    votetime => $APP->convertEpochToDate(time())
+    votetime => Everything::Dates->stored(time())
   });
 
   # Update vote count

@@ -12,7 +12,6 @@ package Everything;
 use strict;
 use warnings;
 use DBI;
-use DateTime;
 use Everything::NodeBase;
 use Everything::HTMLRouter;
 use Everything::Application;

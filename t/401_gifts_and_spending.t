@@ -100,10 +100,10 @@ subtest 'costumes' => sub {
     my $buy = sub { my ($who, $what) = @_; return $t->post($who, '/api/costumes/buy', { costume => $what }) };
     no warnings 'redefine';
     {
-        local *Everything::Application::inHalloweenPeriod = sub { 0 };
+        local *Everything::Dates::is_halloween = sub { 0 };
         like($buy->($member, 'A Ghost')->{error}, qr/closed/, 'the shop is closed for most of the year');
     }
-    local *Everything::Application::inHalloweenPeriod = sub { 1 };
+    local *Everything::Dates::is_halloween = sub { 1 };
     $t->refused([ guest => undef, 'member with 29 GP' => $poor ], '/api/costumes/buy', { costume => 'A Ghost' });
     like($buy->($member, '[<>]')->{error}, qr/enter a costume/, 'a costume needs a name');
     like($buy->($member, 'x' x 41)->{error}, qr/too long/, '... of 40 characters at most');

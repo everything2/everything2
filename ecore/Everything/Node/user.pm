@@ -5,6 +5,7 @@ class Everything::Node::user :isa(Everything::Node::document) :does(Everything::
 use Everything::Password ();
 use Everything::Random ();
 use Everything::ClientAddress;
+use Everything::Dates;
 use Everything::SecurityLog qw(:events);
 use Carp ();
 use Digest::MD5;
@@ -45,7 +46,7 @@ sub json_display
 
   if(my $t = $self->lasttime)
   {
-    $values->{lasttime} = $self->APP->iso_date_format($t) if $self->shows_lasttime_to($viewer);
+    $values->{lasttime} = Everything::Dates->iso($t) if $self->shows_lasttime_to($viewer);
   }
 
   # `numcools` was dropped from this list (#3957) — it duplicated the
@@ -206,7 +207,7 @@ sub metadescription
   my $count = $self->writeup_count;
   my $written = $count == 1 ? '1 writeup' : "$count writeups";
   1 while $written =~ s/^(\d+)(\d{3})/$1,$2/;
-  my ($year) = ($self->APP->iso_date_if_known($self->createtime) // '') =~ /^(\d{4})/;
+  my ($year) = (Everything::Dates->iso_if_known($self->createtime) // '') =~ /^(\d{4})/;
   my $who = $self->title . ($year ? " has been a member of Everything2 since $year" : ' is a member of Everything2');
   $who .= $count ? ", with $written." : '.';
   return $self->excerpt(join(' ', grep { length } $who, $self->plain_text($self->NODEDATA->{doctext})));
@@ -324,7 +325,7 @@ sub is_suspended
   my $row = $self->DB->sqlSelectHashref('*', 'suspension', $self->_suspension($kind) // return);
   return unless $row && $row->{suspension_id};
 
-  my $ends = defined $row->{ends} ? $self->APP->convertDateToEpoch($row->{ends}) : 0;
+  my $ends = defined $row->{ends} ? Everything::Dates->epoch($row->{ends}) : 0;
   return $row if !$ends || $ends > time;
   $self->unsuspend($kind);
   return;
@@ -337,7 +338,7 @@ sub suspend
   my $sustype = $self->APP->node_by_name($kind, 'sustype') or return;
   $self->unsuspend($kind);
   return $self->DB->sqlInsert('suspension', { suspension_user => $self->node_id, suspension_sustype => $sustype->node_id,
-    suspendedby_user => $by, $seconds ? (ends => $self->APP->convertEpochToDate(time + $seconds)) : () });
+    suspendedby_user => $by, $seconds ? (ends => Everything::Dates->stored(time + $seconds)) : () });
 }
 
 sub unsuspend
@@ -1560,7 +1561,7 @@ sub gp_optout
 sub costume
 {
   my ($self, $settings) = @_;
-  return '' unless $self->APP->inHalloweenPeriod;
+  return '' unless Everything::Dates->is_halloween;
 
   my $costume = ($settings || $self->VARS)->{costume} // '';
   $costume =~ s/\t//g;

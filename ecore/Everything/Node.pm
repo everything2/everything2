@@ -5,6 +5,7 @@ class Everything::Node;
 use Carp ();
 use Encode ();
 use HTML::Entities qw(decode_entities);
+use Everything::Dates;
 use Everything::PageDescriptions;
 use Everything::Parameters;
 use Everything::SecurityLog qw(SECLOG_PARAMETER_CHANGE);
@@ -211,7 +212,7 @@ sub json_display
     $values->{author} = undef;
   }
 
-  $values->{createtime} = $self->APP->iso_date_format($self->createtime);
+  $values->{createtime} = Everything::Dates->iso($self->createtime);
 
   return $values;
 }

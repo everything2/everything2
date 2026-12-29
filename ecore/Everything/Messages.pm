@@ -2,6 +2,7 @@ use Object::Pad;
 
 class Everything::Messages;
 
+use Everything::Dates;
 use Everything::Globals;
 
 =head1 NAME
@@ -182,7 +183,7 @@ sub json
     for_user    => $APP->node_json_reference($row->{for_user}),
     ($row->{for_usergroup} ? (for_usergroup => $APP->node_json_reference($row->{for_usergroup})) : ()),
     msgtext     => $row->{msgtext},
-    timestamp   => $APP->iso_date_format($row->{tstamp}),
+    timestamp   => Everything::Dates->iso($row->{tstamp}),
     archive     => int($row->{archive}),
   };
 }

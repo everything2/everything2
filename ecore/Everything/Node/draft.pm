@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Node::draft :isa(Everything::Node::writeup);
 
 use POSIX;
+use Everything::Dates;
 use Everything::Search;
 use Everything::SecurityLog qw(:events);
 
@@ -299,7 +300,7 @@ sub neglected_drafts_reference
   if(defined($self->notes->[0]))
   {
     $outdata->{nodenote_id} = $self->notes->[0]->{nodenote_id};
-    $outdata->{days} = POSIX::floor((time()-$self->APP->convertDateToEpoch($self->notes->[0]->{timestamp}))/86400);
+    $outdata->{days} = POSIX::floor((time()-Everything::Dates->epoch($self->notes->[0]->{timestamp}))/86400);
   }
 
   return $outdata;

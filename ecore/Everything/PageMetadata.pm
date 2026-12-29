@@ -2,6 +2,7 @@ use Object::Pad;
 
 class Everything::PageMetadata;
 
+use Everything::Dates;
 use Everything::Globals;
 
 use HTML::Entities qw(decode_entities);
@@ -80,8 +81,8 @@ sub head_title {
 sub published_time {
     my ($self) = @_;
     my $node = $self->node;
-    my $time = $node->can('publishtime') ? $self->APP->iso_date_if_known( $node->publishtime ) : undef;
-    return $time // $self->APP->iso_date_if_known( $node->createtime );
+    my $time = $node->can('publishtime') ? Everything::Dates->iso_if_known( $node->publishtime ) : undef;
+    return $time // Everything::Dates->iso_if_known( $node->createtime );
 }
 
 sub _site_url {
@@ -234,7 +235,7 @@ sub json_ld {
 
         # Add dates if available
         my $published = $self->published_time;
-        my $edited    = $self->APP->iso_date_if_known( $node->NODEDATA->{edittime} );
+        my $edited    = Everything::Dates->iso_if_known( $node->NODEDATA->{edittime} );
         $article_schema->{datePublished} = $published if $published;
         $article_schema->{dateModified}  = $edited if $edited && ( !$published || $edited gt $published );
 
@@ -284,7 +285,7 @@ sub json_ld {
         }
 
         # Add dates if available
-        my $created = $self->APP->iso_date_if_known( $node->createtime );
+        my $created = Everything::Dates->iso_if_known( $node->createtime );
         $collection_schema->{dateCreated} = $created if $created;
 
         push @json_ld_items, $collection_schema;

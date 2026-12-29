@@ -228,7 +228,7 @@ subtest 'costume shop' => sub {
     my %gp = (dqpoor => 29, dqrich => 30);
     person($_, GP => $gp{$_}) for sort keys %gp;
     set_vars($who{dqrich}, costume => 'Pirate');
-    my $open = $APP->inHalloweenPeriod() ? 1 : 0;
+    my $open = Everything::Dates->is_halloween ? 1 : 0;
     for ([ dqpoor => 30, '', 0, 0 ], [ dqrich => 30, 'Pirate', 1, 1 ]) {
         my ($label, $cost, $costume, $has, $can) = @$_;
         my $r = ask($label => '/api/costumes/shop');

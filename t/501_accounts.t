@@ -34,7 +34,7 @@ subtest 'suspensions' => sub {
 
   $member->suspend('chat', $root->{node_id}, 300);
   is($DB->sqlSelect('COUNT(*)', 'suspension', "suspension_user=$ann"), 1, 'suspended again, there is still only one');
-  my $left = $APP->convertDateToEpoch($member->is_suspended('chat')->{ends}) - time;
+  my $left = Everything::Dates->epoch($member->is_suspended('chat')->{ends}) - time;
   ok($left > 290 && $left <= 300, '... for five minutes');
 
   $DB->sqlUpdate('suspension', { -ends => 'DATE_SUB(NOW(), INTERVAL 1 MINUTE)' }, "suspension_user=$ann");
