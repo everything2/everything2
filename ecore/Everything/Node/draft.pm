@@ -238,7 +238,7 @@ sub _become_writeup
     return { error => 'publish_failed' };
   }
 
-  Everything::Search->change_title($id, $self->title, $title);
+  Everything::Search->remove_title($id, $self->title);    # its e2node is what a search finds
 
   # Every worker has it as a draft
   $DB->getCache->incrementGlobalVersion($self->NODEDATA);

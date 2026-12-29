@@ -4,8 +4,9 @@
 # titles. Until #5084 they were only written when a node was made, so one that was retitled is found by the words
 # it no longer has and not by the new ones.
 #
-# Two passes: words that aren't in their node's title, or whose node is gone, are deleted; then words that are in a
-# title and not in the table are added.
+# Two passes: words that aren't in their node's title, whose node is gone, or whose node is of a type that searches
+# don't list (writeups, #5122) are deleted; then words that are in a title and not in the table are added. Not those
+# of drafts: hardly any of the old ones are there, and next to nobody may read them.
 #
 # Runs via the maintenance-job facility (cron/run_s3_job.pl; see docs/maintenance-jobs.md):
 #   tools/aws/run-fargate-job.sh tools/jobs/repair_title_search.pl              # dry run: counts, and the ids of some
@@ -55,14 +56,16 @@ sub run {
   my $apply = $ENV{E2_APPLY} ? 1 : 0;
   my $dbh = $DB->getDatabaseHandle();
   local $dbh->{RaiseError} = 1;
-  my %count = (nodes => 0, retitled => 0, wrong => 0, gone => 0, missing => 0);
+  my %count = (nodes => 0, retitled => 0, wrong => 0, gone => 0, missing => 0, unlisted => 0);
+  my %type = map { $_->[0] => $_->[1] } @{ $dbh->selectall_arrayref('SELECT node_id, title FROM node WHERE type_nodetype = 1') };
 
   my $of_nodes = defined $first ? '(SELECT * FROM searchwords WHERE node_id BETWEEN ' . int($first) . ' AND ' . int($last) . ')' : 'searchwords';
-  each_batch('s.id AS id, s.word, n.node_id, n.title', "$of_nodes s LEFT JOIN node n ON n.node_id = s.node_id", 's.id', 0, undef, sub {
+  each_batch('s.id AS id, s.word, n.node_id, n.title, n.type_nodetype', "$of_nodes s LEFT JOIN node n ON n.node_id = s.node_id", 's.id', 0, undef, sub {
     my ($rows) = @_;
     my (@delete, %words);
     foreach my $row (@$rows) {
       if (!defined $row->{node_id}) { $count{gone}++; push @delete, $row->{id}; next }
+      if (!Everything::Search->lists($type{$row->{type_nodetype}} // '')) { $count{unlisted}++; push @delete, $row->{id}; next }
       my $words = $words{$row->{node_id}} ||= { map { $_ => 1 } Everything::Search->words($row->{title}) };
       next if $words->{$row->{word} // ''};
       $count{wrong}++;
@@ -71,8 +74,8 @@ sub run {
     $dbh->do('DELETE FROM searchwords WHERE id IN (' . join(',', @delete) . ')') if $apply && @delete;
   });
 
-  each_batch('node_id AS id, title', 'node', 'node_id', $first // 0, $last, sub {
-    my ($nodes) = @_;
+  each_batch('node_id AS id, title, type_nodetype', 'node', 'node_id', $first // 0, $last, sub {
+    my $nodes = [ grep { my $type = $type{$_->{type_nodetype}} // ''; $type ne 'draft' && Everything::Search->lists($type) } @{ $_[0] } ];
     my %words = map { $_->{id} => [ Everything::Search->words($_->{title}) ] } @$nodes;
     my @pairs = map { my $id = $_; map { '(' . $dbh->quote($_) . ",$id)" } @{ $words{$id} } } keys %words;
     my %has;
@@ -89,8 +92,8 @@ sub run {
     }
   });
 
-  printf "[repair_title_search] %d nodes: %d can't be found by %d words of their title, %d words aren't in their node's title, %d are of nodes that are gone. %s\n",
-    @count{qw(nodes retitled missing wrong gone)}, $apply ? 'Put right.' : 'Dry run, nothing changed.';
+  printf "[repair_title_search] %d nodes: %d can't be found by %d words of their title, %d words aren't in their node's title, %d are of nodes that are gone, %d of nodes that searches don't list. %s\n",
+    @count{qw(nodes retitled missing wrong gone unlisted)}, $apply ? 'Put right.' : 'Dry run, nothing changed.';
   return \%count;
 }
 
