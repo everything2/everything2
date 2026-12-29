@@ -13,6 +13,7 @@ use JSON;
 use HTML::Entities qw(decode_entities);
 use Everything;
 use Everything::Constants;
+use Everything::Sitemap;
 use TestSeed;
 
 initEverything 'everything';
@@ -82,7 +83,7 @@ subtest 'one address per page' => sub {
 };
 
 subtest 'the sitemap has the same addresses' => sub {
-    my $xml = $APP->sitemap_batch_xml( [ $Everything::CONF->default_guest_node, $e2node, $writeup, $writer->{node_id} ] );
+    my $xml = Everything::Sitemap->xml_for( $Everything::CONF->default_guest_node, $e2node, $writeup, $writer->{node_id} );
     my @locs = map { decode_entities($_) } $xml =~ m{<loc>([^<]*)</loc>}g;
     is( scalar @locs, 4, 'all four are listed' );
     my $sitemap_site = $Everything::CONF->site_url;
@@ -91,12 +92,35 @@ subtest 'the sitemap has the same addresses' => sub {
     my ($user_mod) = $xml =~ m{/user/\Q$user_enc\E</loc>\s*<lastmod>([^<]*)}s;
     is( $user_mod, '2020-02-03', 'a profile changed when its owner last published, not when they signed in' );
 
-    my @batches = @{ $APP->sitemap_batches };
-    my %listed  = map { $_ => 1 } map { @$_ } @batches;
-    ok( $listed{ $writer->{node_id} },  'someone who has written is in the sitemap' );
-    ok( !$listed{ $reader->{node_id} }, 'someone who has not is left out' );
-    is( $batches[0][0], $Everything::CONF->default_guest_node, 'the home page comes first' );
-    is( scalar( grep { @$_ > 50_000 } @batches ), 0, 'no file is over the limit of 50,000 addresses' );
+};
+
+subtest 'the whole sitemap' => sub {
+    # A second writeup at the same address, and an e2node with nothing in its group but one that's gone
+    my $again = $DB->insertNode( "Who's asking? & why, $stamp (idea)", 'writeup', $writer, { parent_e2node => $e2node, wrtype_writeuptype => $thing->{node_id} }, 1 );
+    my $hollow = $DB->insertNode( "Hollow $stamp", 'e2node', $root, {}, 1 );
+    push @nodes, $again, $hollow;
+    $DB->sqlInsert( 'nodegroup', { nodegroup_id => $hollow, nodegroup_rank => 0, node_id => 2_000_000_002, orderby => 0 } );
+
+    local $Everything::Sitemap::PER_FILE  = 300;
+    local $Everything::Sitemap::PER_BATCH = 200;
+    my @files;
+    my $count = Everything::Sitemap->each_file( sub { my ( $number, $xml ) = @_; $files[ $number - 1 ] = $xml } );
+    is( $count, scalar @files, 'it says how many files there are' );
+    my @locs = map { [ $_ =~ m{<loc>([^<]*)</loc>}g ] } @files;
+    is( ( grep { @$_ != 300 } @locs[ 0 .. $#locs - 1 ] ) + 0, 0, 'each is full, but the last' );
+    cmp_ok( scalar @{ $locs[-1] }, '<=', 300, '...which has the rest' );
+
+    my %times;
+    $times{$_}++ for map { @$_ } @locs;
+    my $here = $Everything::CONF->site_url;
+    is( $locs[0][0], "$here/", 'the home page comes first' );
+    is( ( grep { $_ > 1 } values %times ) + 0, 0, 'no address is listed twice' );
+    ok( $times{"$here/user/$user_enc/writeups/$enc"}, '...and the one that two writeups share is' );
+    ok( $times{"$here/user/$user_enc"}, 'someone who has written is listed' );
+    ( my $reader_enc = $reader->{title} ) =~ s/ /+/g;
+    ok( !$times{"$here/user/$reader_enc"}, 'someone who has not is left out' );
+    ok( !$times{"$here/title/Hollow+$stamp"}, 'and so is an e2node without a writeup' );
+    $DB->nukeNode( $DB->getNodeById( $again, 'force' ), -1, 1, 1 );
 };
 
 subtest 'addresses encoded twice redirect' => sub {

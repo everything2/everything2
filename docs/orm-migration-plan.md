@@ -297,6 +297,7 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | notification | ✅ sending one, who may see each kind, its text: #5079. The words are in `Everything::Notifications` |
 | private messages: the inbox, what was sent, archiving, deleting | not a node type: ✅ `Everything::Messages`, #5078. Sending to a usergroup is in its class |
 | searching titles, and the words that are kept for it | not a node type: ✅ `Everything::Search`, #5082 |
+| the sitemap | not a node type: ✅ `Everything::Sitemap`, #5085 |
 
 **The shortcuts `use Everything` exports.** `Everything.pm` used to export about 45 functions that only passed
 their arguments to `$DB` or `$APP`. What's left (#5061) is `getNode`, `getNodeById`, `getId`, `getType`,

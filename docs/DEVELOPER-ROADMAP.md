@@ -325,7 +325,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 ### Phase 5 — ~~Cron-to-Lambda~~ → cron sidecar ✅ DONE (#4246)
 - **Status:** the Lambda rewrite was **rejected** in favor of a `GET_LOCK` leader-elected cron sidecar on the
   (overprovisioned) webheads. Design: [docs/cron-sidecar-design.md](cron-sidecar-design.md). Live in prod; the
-  ~50-minute daily sitemap job stays a dedicated EventBridge→Fargate task on purpose. #4251 (cutover
+  daily sitemap job stays a dedicated EventBridge→Fargate task on purpose. #4251 (cutover
   issue) still open on GitHub; #4438 tracks recording the sitemap runs.
 
 ### Phase 6 — PSGI/Plack migration ✅ DONE (live in prod 2026-06-08, #4234)

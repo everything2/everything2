@@ -9,6 +9,7 @@ use URI::Escape qw(uri_escape_utf8);
 use XML::Parser;
 use Everything;
 use Everything::XML;
+use Everything::Sitemap;
 
 initEverything 'everything';
 
@@ -166,7 +167,7 @@ check_output( 'user xml view',    undef,   "/node/$viewer->{node_id}?displaytype
 
 # Sitemaps
 subtest 'sitemaps' => sub {
-    for my $xml ( $APP->sitemap_batch_xml( [ $e2node, $writeup ] ), $APP->sitemap_index(2) ) {
+    for my $xml ( Everything::Sitemap->xml_for( $e2node, $writeup ), Everything::Sitemap->index(2) ) {
         my $r = parse_xml($xml);
         ok( $r->{ok}, 'is well-formed XML' ) or diag $r->{error};
     }
