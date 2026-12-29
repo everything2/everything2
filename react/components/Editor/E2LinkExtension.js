@@ -1,5 +1,6 @@
 import { Node, mergeAttributes } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { stripHtml } from '../../utils/linkParser';
 
 /**
  * E2Link Extension for Tiptap
@@ -148,7 +149,7 @@ export function convertToE2Syntax(html) {
   // italic, and a bracket in it would end the link early. tools/jobs/repair_e2links.pl does the same to
   // writing that was saved without this; both are held to tests/fixtures/e2links.json.
   return html.replace(/<e2link(?: title="([^"]*)")?>([\s\S]*?)<\/e2link>/g, (match, title, text) => {
-    const target = title || text.replace(/<[^>]*>/g, '');
+    const target = title || stripHtml(text);
     if (!target) return '';
     if (!text || text === target) return `[${target}]`;
     return `[${target}|${text.replace(/\[/g, '&#91;').replace(/\]/g, '&#93;')}]`;
