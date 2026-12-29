@@ -48,8 +48,8 @@ sub get_levels
     my $APP = $self->APP;
 
     # Get level range parameters (default to 0-12)
-    my $fstLvl = level_param($REQUEST->param('first_level'), 0);
-    my $sndLvl = level_param($REQUEST->param('second_level'), 12);
+    my $fstLvl = level_param(scalar($REQUEST->param('first_level')), 0);
+    my $sndLvl = level_param(scalar($REQUEST->param('second_level')), 12);
 
     unless (defined $fstLvl && defined $sndLvl) {
         return [$self->HTTP_OK, {
