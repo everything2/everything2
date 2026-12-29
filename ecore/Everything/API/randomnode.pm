@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::randomnode :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Node::e2node ();
 
 # GET /api/randomnode -> { node_id, title } of a random content node.
 # Replaces the legacy op=randomnode mod_perlInit redirect (#4335 Phase 3).
@@ -33,8 +34,8 @@ sub get_random
   }
 
   # Fallback: stash empty (cron hasn't generated it) -> one fresh live pick.
-  my $live = $self->APP->getRandomNodesMany(1);
-  if (ref $live eq 'ARRAY' && @$live && $live->[0]{node_id})
+  my $live = Everything::Node::e2node->random(1);
+  if (@$live)
   {
     return [$self->HTTP_OK, { success => 1, node_id => int($live->[0]{node_id}) }];
   }
