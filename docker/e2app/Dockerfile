@@ -24,7 +24,7 @@ RUN ln -sf /usr/bin/bsdtar /usr/local/bin/tar
 ENV TZ=Etc/UTC
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 # Ruby
-RUN gem install aws-sdk-s3 aws-sdk-ecs aws-sdk-elasticloadbalancingv2 aws-sdk-cloudwatchlogs
+RUN gem install --no-document aws-sdk-s3 aws-sdk-ecs aws-sdk-elasticloadbalancingv2 aws-sdk-cloudwatchlogs
 
 # AWS CLI v2
 RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" -o "/tmp/awscliv2.zip" && \
@@ -44,10 +44,11 @@ RUN chown root:root /etc/everything
 RUN chown www-data:www-data /var/mason /var/log/everything /etc/apache2/logs
 RUN chmod 0755 /var/mason
 
-# Perl dependencies (only changes when cpanfile or vendor/cache changes)
+# Perl dependencies (only changes when cpanfile or vendor/cache changes). What they were compiled in is several times
+# their size, so it goes in the same step: a later one couldn't make the image smaller.
 COPY ./vendor/cache/ /var/bootstrap/cache/
 COPY ./cpanfile /var/bootstrap
-RUN cpanm -L /var/libraries --from "/var/bootstrap/cache" --installdeps --notest --cpanfile=/var/bootstrap/cpanfile .
+RUN cpanm -L /var/libraries --from "/var/bootstrap/cache" --installdeps --notest --cpanfile=/var/bootstrap/cpanfile . && rm -rf /root/.cpanm
 
 # NodeJS / React. Use the npm bundled with Node (v24.18.0 ships npm 11.16.0) -- no floating
 # `npm install -g npm@latest`, which is what silently broke the build when npm 12 dropped Node 20 (#4486).
@@ -59,7 +60,7 @@ COPY package.json package-lock.json ./
 # puppeteer's postinstall downloads Chrome (~600 MB) into /root/.cache/puppeteer. Only the
 # developer tools in tools/ use it, and they run on the host, so keep it out of the image (#4601).
 ENV PUPPETEER_SKIP_DOWNLOAD=true
-RUN /usr/bin/npm install
+RUN /usr/bin/npm install && rm -rf /root/.npm
 
 # Commit id for /etc/everything/last_commit, written in a tiny separate stage so the final
 # stage needs no RUN after copying the application in (see below). Local builds overwrite it
