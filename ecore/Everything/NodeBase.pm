@@ -19,7 +19,6 @@ use Everything::Constants;
 use Everything::NodeCache;
 use Everything::Password ();
 use Everything::Search;
-use Everything::Delegation::maintenance;
 use Test::Deep::NoTest;
 use JSON;
 use Try::Tiny;
@@ -1209,7 +1208,7 @@ sub updateNode
 	$ORIGINAL_NODE = undef;
 
 	# This node has just been updated.  Do any maintenance if needed.
-	$this->nodeMaintenance($NODE, 'update') unless $skip_maintenance;
+	$this->_tell_class('on_save', $NODE) unless $skip_maintenance;
 
 	return 1;
 }
@@ -1324,7 +1323,7 @@ sub insertNode
 	# This node has just been created.  Do any maintenance if needed.
 	# We do this here before calling updateNode below to make sure that
 	# the 'created' routines are executed before any 'update' routines.
-	$this->nodeMaintenance($NODE, 'create') unless $skip_maintenance;
+	$this->_tell_class('on_insert', $NODE) unless $skip_maintenance;
 
 	if ($NODEDATA)
 	{
@@ -1430,7 +1429,7 @@ sub nukeNode
 	}
 
 	# This node is about to be deleted.  Do any maintenance if needed.
-	$this->nodeMaintenance($NODE, 'delete') unless $skip_maintenance;
+	$this->_tell_class('on_delete', $NODE) unless $skip_maintenance;
 
 	# Delete this node from the cache that we keep.
 	$this->{cache}->incrementGlobalVersion($NODE);
@@ -2375,36 +2374,14 @@ sub getNodetypeTables
 	return $$TYPE{tableArray};
 }
 
-#############################################################################
-#	Sub
-#		nodeMaintenance
-#
-#	Purpose
-#		E2nodes, writeups, drafts and node forwards need some extra work on
-#		every save or delete, whoever does it: Everything::Delegation::maintenance.
-#
-#	Parameters
-#		$node_id -  a node hash or id that is being affected
-#		$op - the operation being performed (typically, 'create', 'update',
-#			or 'delete')
-#
-#	Returns
-#		0 if error.  1 otherwiwse.
-#
-sub nodeMaintenance
+# Let its class do what every insert, save or delete of this type of node needs (on_insert, on_save, on_delete in
+# Everything::Node), whoever does it
+sub _tell_class
 {
-	my ($this, $node_id, $op) = @_;
-
-	my $thisnode = $node_id;
-        $this->getRef($thisnode);
-        return unless $thisnode;
-        my $maintenance_name = $thisnode->{type}->{title}.'_'.$op;
-        if(my $delegation = Everything::Delegation::maintenance->can($maintenance_name))
-        {
-		return $delegation->($this, $Everything::HTML::USER, $Everything::APP, $node_id);
-	}else{
-		return;
-	}
+	my ($this, $event, $NODE) = @_;
+	my $node = $Everything::APP->get_blessed_node($NODE) or return;
+	my $user = ref $Everything::HTML::USER && $Everything::HTML::USER->{node_id} ? $Everything::APP->get_blessed_node($Everything::HTML::USER) : undef;
+	return $node->$event($user);
 }
 
 #############################################################################

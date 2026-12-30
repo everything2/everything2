@@ -8,6 +8,70 @@ use Everything::Dates;
 use Everything::Search;
 use Everything::SecurityLog qw(:events);
 
+# Private, unless something else is said
+sub on_insert
+{
+  my ($self, $user) = @_;
+  my $row = $self->NODEDATA;
+  $row->{publication_status} ||= $self->DB->getNode('private', 'publication_status')->{node_id};
+  $self->DB->updateNode($row, $user ? $user->NODEDATA : '');
+  return;
+}
+
+# No two drafts or writeups of an author have the same title
+sub on_save
+{
+  my ($self, $user) = @_;
+  my $row = $self->NODEDATA;
+  my $title = $self->_free_title;
+  return if $title eq $row->{title};
+
+  # Whoever is asking may not be able to: a vote on the author's writeup comes here too
+  return unless $user && $self->DB->canUpdateNode($user->NODEDATA, $row);
+  $row->{title} = $title;
+  $self->DB->updateNode($row, $user->NODEDATA);
+  return;
+}
+
+# Its title, with a number added if its author has another of that name
+sub _free_title
+{
+  my ($self) = @_;
+  my ($DB, $row) = ($self->DB, $self->NODEDATA);
+  my ($author_id, $type_id, $node_id) = map { ($row->{$_} // '') =~ /\A(\d+)\z/ ? $1 : 0 } qw(author_user type_nodetype node_id);
+
+  my $wanted = Everything::Node->clean_title($row->{title}) || 'untitled draft';
+  my ($title, $count) = ($wanted, 0);
+  $title = $wanted . ' (' . ++$count . ')'
+    while $DB->sqlSelect('node_id', 'node', 'title=? AND type_nodetype=? AND author_user=? AND node_id!=?', '',
+        [ $title, $type_id, $author_id, $node_id ])
+      || $DB->sqlSelect('writeup_id', 'node e2 JOIN writeup ON e2.node_id=parent_e2node JOIN node wu ON wu.node_id=writeup_id',
+        'e2.title=? AND wu.author_user=?', '', [ $title, $author_id ]);
+  return $title;
+}
+
+# The votes and C!s it had as a writeup go with it. Someone from before October 29, 2008, who hasn't recalculated
+# their XP keeps the count of them (xpHistoryCache, which goes once they have).
+sub on_delete
+{
+  my ($self) = @_;
+  my ($DB, $id, $author_id) = ($self->DB, $self->node_id, $self->author_user);
+  my @kept = $author_id < 1960662 ? $DB->sqlSelect('upvotes, cools', 'xpHistoryCache', 'xpHistoryCache_id=?', '', [$author_id]) : ();
+
+  my $votes = int $DB->sqlDelete('vote', 'vote_id=?', [$id]);
+  my $cools = int $DB->sqlDelete('coolwriteups', 'coolwriteups_id=?', [$id]);
+  return unless @kept;
+
+  my $reputation = $self->NODEDATA->{reputation};
+  my $upvotes = ($votes + $reputation) / 2;
+  # ... if the voting history was lost in Node Heaven, improvise:
+  $upvotes = $reputation if $votes < $reputation || $upvotes != int $upvotes;
+  return unless $upvotes || $cools;
+
+  $DB->sqlUpdate('xpHistoryCache', { upvotes => $upvotes + $kept[0], cools => $cools + $kept[1] }, 'xpHistoryCache_id=?', [$author_id]);
+  return;
+}
+
 # It may be meant for an e2node, but it isn't in one
 sub page_header { return {} }
 

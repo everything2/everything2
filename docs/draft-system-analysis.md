@@ -579,7 +579,7 @@ sub validate_status_transition {
 Extract visibility rules into separate `VisibilityPolicy` class for testability.
 
 ### 5. Add Draft Age Cleanup
-**Location**: `ecore/Everything/Delegation/maintenance.pm`
+**Location**: a job
 
 ```perl
 # Delete drafts older than 1 year with publication_status='private'

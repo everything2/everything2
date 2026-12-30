@@ -256,12 +256,19 @@ sub insert
 }
 
 # Runs once after a new node of this type is made or copied, by $user: what the type needs
-# beyond its own row
+# beyond its own row. Whatever makes one calls it.
 sub created
 {
   my ($self, $user) = @_;
   return;
 }
+
+# What NodeBase calls whoever inserts, saves or deletes a node of this type, unless it's told not to
+# ('skip maintenance'): just after the first two, just before the third. $user is who's making the
+# request, and nobody in a job. Saving it in on_save calls on_save again.
+sub on_insert { return }
+sub on_save   { return }
+sub on_delete { return }
 
 # Makes a group the owner, so its members can edit the node
 sub give_to

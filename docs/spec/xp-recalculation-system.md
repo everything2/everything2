@@ -60,7 +60,7 @@ Stores cached voting history for users who haven't recalculated yet:
 | `cools` | int | Accumulated C!s from deleted content |
 
 This table is:
-- **Updated** when drafts are deleted (via `draft_delete` maintenance function)
+- **Updated** when drafts are deleted (`Everything::Node::draft::on_delete`)
 - **Deleted** when user recalculates their XP (entry removed after recalculation)
 - **Only populated** for users with `user_id < 1960662` (joined before Oct 29, 2008)
 
@@ -128,9 +128,9 @@ Admins (`user.admin` in React) can recalculate other users by:
 
 ## Maintenance Integration
 
-### `draft_delete` function
+### `Everything::Node::draft::on_delete`
 
-When a draft/writeup is deleted, the `draft_delete` maintenance function:
+When a draft/writeup is deleted, it:
 
 1. Checks if author joined before Oct 29, 2008 (`author_user < 1960662`)
 2. If so, retrieves current `xpHistoryCache` for that user
@@ -221,7 +221,7 @@ The original migration considerations were honored:
 - Eligibility checks preserved (`$CUTOFF_NODE_ID = 1960662` in `API/xp.pm`; `hasRecalculated` guard).
 - Security logging maintained (`Everything::SecurityLog`).
 - Confirmation workflow kept in the React UI.
-- The `xpHistoryCache` logic in `draft_delete` remains in `Everything::Delegation::maintenance`.
+- The `xpHistoryCache` logic is in `Everything::Node::draft::on_delete`.
 
 ---
 

@@ -663,7 +663,7 @@ sub update_draft {
     }
 
     # One save for everything above, unless it's been published since it was read. The
-    # draft_update maintenance hook is skipped: its title and review handling are done here.
+    # draft's on_save is skipped: its title and review handling are done here.
     if (%changes) {
         my $saved = $APP->get_blessed_node($draft)->change( \%changes );
         return [ $self->HTTP_OK, { success => 0, error => 'update_failed' } ] unless defined $saved;

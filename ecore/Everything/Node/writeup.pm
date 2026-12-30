@@ -503,6 +503,27 @@ sub remove
   return 1;
 }
 
+# Its author's drafts with the same title get another one, and the e2node is shown afresh
+sub on_save
+{
+  my ($self) = @_;
+  my ($DB, $row) = ($self->DB, $self->NODEDATA);
+  my $e2node = $DB->getNodeById($row->{parent_e2node}) or return;
+
+  # Saving a draft sees to its title. There should be one at most.
+  $DB->updateNode($_, -1) foreach $DB->getNodeWhere({ title => $e2node->{title}, author_user => $row->{author_user} }, 'draft');
+  $DB->getCache->incrementGlobalVersion($e2node);
+  return;
+}
+
+# Only gods can delete one. It's turned into a draft first, and that's what is deleted.
+sub on_delete
+{
+  my ($self, $user) = @_;
+  $self->unpublish($user, '(nuked)') if $user;
+  return;
+}
+
 # Take it down because it, or its e2node, is going: it was blanked, or is being deleted. It becomes a
 # removed draft with the e2node's plain title. Only for its author or an editor. Returns whether it did.
 sub unpublish

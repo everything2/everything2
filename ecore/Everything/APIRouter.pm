@@ -14,9 +14,8 @@ sub dispatcher
   my ($self) = @_;
   my $REQUEST = Everything::Request->new;
 
-  # Node maintenance hooks (Everything::Delegation::maintenance, via
-  # NodeBase::nodeMaintenance) read the request globals that the page path sets in
-  # Everything::HTML::mod_perlInit, and so do some older helpers. Set them for this request:
+  # NodeBase tells a node's class who is saving it from the request globals that the page path
+  # sets in Everything::HTML::mod_perlInit, and some older helpers read them. Set them for this request:
   # an API call carries no form query, and the acting user is this request's user.
   $Everything::HTML::query = '';
   $Everything::HTML::GNODE = '';

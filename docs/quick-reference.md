@@ -57,7 +57,6 @@ ecore/                          # Perl backend code
 │   ├── Application.pm         # Core application logic
 │   ├── Controller.pm          # Base controller
 │   ├── Cron/                  # Cron sidecar (Runner, Schedule, State, Health)
-│   ├── Delegation/            # Legacy code being retired (htmlcode, etc.)
 │   ├── Node/                  # Node type classes
 │   ├── NodeBase.pm            # Database/node storage layer
 │   └── Page/                  # Page controllers
