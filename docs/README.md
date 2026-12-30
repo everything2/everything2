@@ -60,7 +60,7 @@ Most docs here describe the **current** state of the system or **active/deferred
 
 ## Subsystem specs (`spec/`)
 Focused descriptions of individual live subsystems:
-- [Apache configuration](spec/apache-configuration.md) — Apache mpm_event reverse proxy to Starman: template, tuning, logging, mod_evasive
+- [Apache configuration](spec/apache-configuration.md) — Apache mpm_event reverse proxy to Starman: template, tuning, logging, mod_qos
 - [Apache blocks](spec/apache_blocks.md) — IP / IP-prefix / user-agent bans from `etc/apache_blocks.json`
 - [Categories system](spec/categories-system.md) — User-curated node lists (React + `API::category`)
 - [Developer sourcemap system](spec/developer-sourcemap-system.md) — Links E2 pages to their source components on GitHub

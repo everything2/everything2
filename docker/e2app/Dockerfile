@@ -8,7 +8,7 @@ ARG ARCH=x64
 # current npm (11.x) in-box -- no separate `npm install -g` step to float-break (#4488, was #4486).
 ARG NODE_VERSION=24.18.0
 
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y git wget curl vim build-essential libcrypt-dev libssl-dev zlib1g-dev libbrotli-dev libzstd-dev libexpat1-dev libmysqlclient-dev pkg-config libxml2-dev dnsutils tzdata perl apache2 libapache2-mod-perl2 libapache2-mod-evasive mysql-client ruby ruby-dev xz-utils cpanminus perlmagick libheif-plugin-libde265 psmisc cmake unzip libarchive-tools && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y git wget curl vim build-essential libcrypt-dev libssl-dev zlib1g-dev libbrotli-dev libzstd-dev libexpat1-dev libmysqlclient-dev pkg-config libxml2-dev dnsutils tzdata perl apache2 libapache2-mod-perl2 libapache2-mod-qos mysql-client ruby ruby-dev xz-utils cpanminus perlmagick libheif-plugin-libde265 psmisc cmake unzip libarchive-tools && rm -rf /var/lib/apt/lists/*
 # Route tar extraction through bsdtar (libarchive), not GNU tar. Canonical rebuilt the
 # ubuntu:26.04 base on 2026-07-16; its GNU tar 1.35 + glibc 2.41 now set modes with
 # fchmodat2() -- Linux syscall #452, added in kernel 6.6 (Oct 2023) -- for which the old
@@ -39,7 +39,7 @@ RUN rm -rf /etc/apache2/sites-enabled /etc/apache2/sites-available /etc/apache2/
 # mpm_event (the base-image default) instead of mpm_prefork. prefork was only
 # mandated by mod_perl's lack of thread-safety; event handles proxy connections
 # with threads at far lower per-connection cost. (#4234, full PSGI commit)
-RUN for i in deflate brotli rewrite authz_core proxy proxy_http mpm_event status evasive remoteip headers; do ln -sf ../mods-available/$i.load /etc/apache2/mods-enabled/$i.load; done
+RUN for i in deflate brotli rewrite authz_core proxy proxy_http mpm_event status qos remoteip headers; do ln -sf ../mods-available/$i.load /etc/apache2/mods-enabled/$i.load; done
 RUN chown root:root /etc/everything
 RUN chown www-data:www-data /var/mason /var/log/everything /etc/apache2/logs
 RUN chmod 0755 /var/mason
