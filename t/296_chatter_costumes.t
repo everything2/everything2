@@ -75,7 +75,8 @@ sub chatter_authors {
 }
 
 sub ticker {
-    return as_viewer('/title/Universal%20Message%20XML%20Ticker?for_node=0&links_noparse=1');
+    my ($kind) = @_;
+    return as_viewer('/title/Universal%20Message%20' . ($kind || 'XML') . '%20Ticker?for_node=0&links_noparse=1');
 }
 
 subtest 'outside the Halloween period' => sub {
@@ -105,6 +106,7 @@ subtest 'during the Halloween period' => sub {
 
     my $xml = ticker();
     like($xml, qr/\Q$COSTUME\E/, 'the ticker shows the costume');
+    like(ticker('JSON'), qr/\Q$COSTUME\E/, '... and so does the one in JSON');
 };
 
 END {

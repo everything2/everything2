@@ -66,7 +66,7 @@ The run to Christmas is done: everything it planned shipped except the parts lis
   an e2node page. The router needs both.
 - One look for errors, empty lists and "you can't see this" messages, which come in many versions now. Goes
   with the [CSS clean-up](css-consistency-audit.md).
-- Duplicate test coverage (#4952), and 12 test files whose stand-in users are still Moose classes.
+- Duplicate test coverage (#4952).
 - Repeated sitemap entries (#5018), and one canonical page for an e2node with a single writeup (#4970), once
   the December SEO changes have settled.
 - After the object model: settings stored as JSON (#4184), then the merit calculation as a datastash (#3330).
@@ -167,8 +167,9 @@ Perl, React and browser suites first. A user-facing change comes with a recordin
 **Shipped since the 2026-12-23 refresh:**
 - ✅ **Object::Pad everywhere** (#5044, #5046) — the APIs, pages, controllers, node classes, routers, request
   and response, datastashes and cron moved off Moose, 378 files in all, and a test fails if a Moose class
-  appears. Moose stays installed because the AWS library (Paws) is built on it. In a local comparison the
-  Perl app used about 20% less memory. `Everything::Globals` is detangled (#4178).
+  appears. Moose went too, with the AWS library that was built on it (#5129). The app takes 64 MB
+  once loaded, where it took 98 MB on 2026-12-28; the workers share that. A worker that has reported an error
+  saves another 18 MB of its own (measured in development). `Everything::Globals` is detangled (#4178).
 - ✅ **Pages load through APIs** (#5013 and others) — more than 50 pages. No page reads its address on the server except the
   feeds, the short-link redirect and the search pages.
 - ✅ **Permissions in one place** (#4498) — `Everything::Security` holds the rules, and an API module names who

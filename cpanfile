@@ -1,39 +1,36 @@
 requires 'Carp';
 requires 'Clone';
 requires 'Compress::Zlib';
+requires 'Cookie::Baker';
 requires 'Data::Dumper';
-requires 'DateTime';
-requires 'DateTime::Format::Strptime';
 requires 'DBD::mysql';
 requires 'DBI';
-requires 'Devel::Caller';
 requires 'Digest::MD5';
 requires 'Digest::SHA';
 requires 'Encode';
 requires 'File::Copy';
 requires 'HTML::Defang';
+requires 'HTML::Entities';
 requires 'HTML::Scrubber';
 requires 'HTTP::Cookies';
 requires 'HTTP::Request';
+requires 'HTTP::Tiny';
+requires 'Hash::MultiValue';
 requires 'IO::Compress::Brotli';
 requires 'IO::Compress::Deflate';
 requires 'IO::Compress::Zstd';
 requires 'JSON';
+requires 'JSON::MaybeXS';
 requires 'JSON::XS';
 requires 'LWP::UserAgent';
 requires 'Module::Pluggable';
-requires 'Moose';
+requires 'Module::Runtime';
+requires 'Mozilla::CA';
 requires 'Object::Pad', '0.800';
+requires 'Readonly';
 
 # Handled by Ubuntu LTS for now
 # requires 'Image::Magick';
-
-# Paws requirements
-requires 'Ref::Util::XS';
-requires 'Cpanel::JSON::XS';
-requires 'JSON::MaybeXS';
-requires 'Mozilla::CA';
-requires 'Paws';
 
 requires 'Test::Deep::NoTest';
 requires 'Time::Local';

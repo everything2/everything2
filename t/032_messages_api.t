@@ -70,13 +70,13 @@ ok($user2_node, "User 2 exists in node table");
 
 # Mock User object for testing
 package MockUser {
-    use Moose;
-    has 'NODEDATA' => (is => 'rw', default => sub { {} });
-    has 'node_id' => (is => 'rw');
-    has 'title' => (is => 'rw');
-    has 'is_guest_flag' => (is => 'rw', default => 0);
-    has 'is_admin_flag' => (is => 'rw', default => 0);
-    has 'is_editor_flag' => (is => 'rw', default => 0);
+    use MockClass;
+    has 'NODEDATA' => (default => sub { {} });
+    has 'node_id';
+    has 'title';
+    has 'is_guest_flag' => (default => 0);
+    has 'is_admin_flag' => (default => 0);
+    has 'is_editor_flag' => (default => 0);
     sub is_guest { return shift->is_guest_flag; }
     sub is_admin { return shift->is_admin_flag; }
     sub is_editor { return shift->is_editor_flag; }
@@ -84,8 +84,8 @@ package MockUser {
 
 # Mock CGI object for testing query parameters
 package MockCGI {
-    use Moose;
-    has '_params' => (is => 'rw', default => sub { {} });
+    use MockClass;
+    has '_params' => (default => sub { {} });
     sub param {
         my ($self, $key) = @_;
         return $self->_params->{$key};
@@ -94,10 +94,10 @@ package MockCGI {
 
 # Mock REQUEST object for testing
 package MockRequest {
-    use Moose;
-    has 'user' => (is => 'rw', isa => 'Object');  # MockUser or a real user
-    has '_postdata' => (is => 'rw', default => sub { {} });
-    has '_cgi' => (is => 'rw', isa => 'MockCGI', default => sub { MockCGI->new() });
+    use MockClass;
+    has 'user';  # MockUser or a real user
+    has '_postdata' => (default => sub { {} });
+    has '_cgi' => (default => sub { MockCGI->new() });
     sub JSON_POSTDATA { return shift->_postdata; }
     sub cgi { return shift->_cgi; }
     sub is_guest { return shift->user->is_guest; }

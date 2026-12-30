@@ -28,7 +28,7 @@ foreach my $file (@files) {
 }
 is_deeply(\@missing, [], 'they have every method they call on themselves');
 
-is(qx{grep -rlE '^ *use Moose' $lib}, '', 'and none is a Moose class');
+is(qx{grep -rlE '^ *(use|require) +(Moose|Paws|DateTime)\\b' $lib $FindBin::Bin $FindBin::Bin/../cron $FindBin::Bin/../jobs}, '', 'and nothing uses Moose, Paws or DateTime, which are no longer installed');
 
 # The same for functions, from what Perl compiled: a call to one that was never imported compiles too.
 my (%walked, @undefined);

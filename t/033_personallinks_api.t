@@ -9,6 +9,7 @@ use warnings;
 use FindBin;
 use lib "$FindBin::Bin/../ecore";
 use lib "/var/libraries/lib/perl5";
+use lib "$FindBin::Bin/lib";
 
 use Test::More;
 use Everything;
@@ -65,13 +66,13 @@ diag("Editor user available: " . ($editor_user ? "yes" : "no")) if $ENV{TEST_VER
 
 # Mock User object for testing
 package MockUser {
-    use Moose;
-    has 'NODEDATA' => (is => 'rw', default => sub { {} });
-    has 'node_id' => (is => 'rw');
-    has 'title' => (is => 'rw');
-    has 'VARS' => (is => 'rw', default => sub { {} });
-    has 'is_guest_flag' => (is => 'rw', default => 0);
-    has 'is_editor_flag' => (is => 'rw', default => 0);
+    use MockClass;
+    has 'NODEDATA' => (default => sub { {} });
+    has 'node_id';
+    has 'title';
+    has 'VARS' => (default => sub { {} });
+    has 'is_guest_flag' => (default => 0);
+    has 'is_editor_flag' => (default => 0);
     sub is_guest { return shift->is_guest_flag; }
     sub is_editor { return shift->is_editor_flag; }
     sub set_vars {
@@ -83,9 +84,9 @@ package MockUser {
 
 # Mock REQUEST object for testing
 package MockRequest {
-    use Moose;
-    has 'user' => (is => 'rw', isa => 'MockUser');
-    has '_postdata' => (is => 'rw', default => sub { {} });
+    use MockClass;
+    has 'user';
+    has '_postdata' => (default => sub { {} });
     sub JSON_POSTDATA { return shift->_postdata; }
     sub is_guest { return shift->user->is_guest; }
 }

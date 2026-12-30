@@ -68,13 +68,13 @@ diag("Original nodelet order: $original_order") if $ENV{TEST_VERBOSE};
 
 # Mock User object for testing
 package MockUser {
-    use Moose;
-    has 'NODEDATA' => (is => 'rw', default => sub { {} });
-    has 'node_id' => (is => 'rw', default => 0);
-    has 'title' => (is => 'rw', default => 'guest');
-    has 'is_guest' => (is => 'rw', default => 1);
-    has 'is_admin' => (is => 'rw', default => 0);
-    has '_VARS' => (is => 'rw', default => sub { {} });
+    use MockClass;
+    has 'NODEDATA' => (default => sub { {} });
+    has 'node_id' => (default => 0);
+    has 'title' => (default => 'guest');
+    has 'is_guest' => (default => 1);
+    has 'is_admin' => (default => 0);
+    has '_VARS' => (default => sub { {} });
 
     sub new_from_node {
         my ($class, $node) = @_;
@@ -106,11 +106,11 @@ package MockUser {
 
 # Mock Request object for testing
 package MockRequest {
-    use Moose;
-    has 'user' => (is => 'rw');
-    has 'POSTDATA' => (is => 'rw', default => '');
-    has 'VARS' => (is => 'rw', default => sub { {} });
-    has '_method' => (is => 'rw', default => 'GET');
+    use MockClass;
+    has 'user';
+    has 'POSTDATA' => (default => '');
+    has 'VARS' => (default => sub { {} });
+    has '_method' => (default => 'GET');
 
     sub request_method { return shift->{_method}; }
 }

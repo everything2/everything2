@@ -8,7 +8,7 @@ The Halloween Costume System allows users to temporarily change their display na
 
 ## Active Period
 
-The Halloween system (`Application::inHalloweenPeriod()`, server-local time, which is UTC) is active from **October 25 through November 2** each year. This gives users time to:
+The Halloween system (`Everything::Dates->is_halloween`, server-local time, which is UTC) is active from **October 25 through November 2** each year. This gives users time to:
 - Purchase costumes before Halloween
 - Enjoy costumes on Halloween night (October 31)
 - Continue wearing costumes for a couple days after
@@ -39,7 +39,7 @@ This overrides the date check and enables all Halloween features regardless of t
 
 ### What Costumes Change
 
-All of these follow `inHalloweenPeriod()` through the user's `costume` method:
+All of these follow `is_halloween` through the user's `costume` method:
 
 1. **Other Users Nodelet** (and the phone's Users tab): your costume name appears instead of your username
 2. **Chatterbox** (desktop nodelet and the phone's Chat drawer): your chatter shows your costume as the sender (#4673). The chatter API adds `costume` to the message's `author_user`; `ChatAuthor.js` shows it.
@@ -79,7 +79,7 @@ $VARS->{treats} = 0;                # Reset on costume purchase (legacy)
 
 | File | Purpose |
 |------|---------|
-| `ecore/Everything/Application.pm` | `inHalloweenPeriod()` - centralized date check |
+| `ecore/Everything/Dates.pm` | `is_halloween` - centralized date check |
 | `ecore/Everything/API/costumes.pm` | What the Costume Shop page shows, and the buy/remove endpoints |
 | `ecore/Everything/PureGates.pm` (`costume_remover`) | Editor costume removal tool |
 | `react/components/Documents/TheCostumeShop.js` | React frontend |
@@ -141,7 +141,7 @@ Remove a user's costume (editors only).
 
 - `Everything::OtherUsers`: the Other Users entry's display name
 - `Everything::Chat->recent`: `author_user.costume` on each room message (the chatterbox; `react/components/ChatAuthor.js` renders it, linking to the real user)
-- `Everything::Page::universal_message_xml_ticker`: the sender name on room messages
+- `Everything::MessageTicker`, for the Universal Message XML and JSON tickers: the sender name on room messages
 
 ## Configuration
 

@@ -49,7 +49,7 @@ The guards with a name are the permissions in L<Everything::Security>, which are
 Anything else is a function of the class's own. It gets the handler and the handler's arguments, and
 either refuses or calls the handler, with whatever it loaded on the way.
 
-It works on any kind of class (Moose, Object::Pad or plain), and C<guards_on> says what a class declared.
+It works on any kind of class (Object::Pad or plain), and C<guards_on> says what a class declared.
 
 =cut
 

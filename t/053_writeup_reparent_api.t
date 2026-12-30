@@ -134,12 +134,12 @@ package MockCGI {
 
 # Mock User object for testing
 package MockUser {
-    use Moose;
-    has 'NODEDATA' => (is => 'rw', default => sub { {} });
-    has 'node_id' => (is => 'rw');
-    has 'title' => (is => 'rw');
-    has 'is_editor_flag' => (is => 'rw', default => 0);
-    has 'is_admin_flag' => (is => 'rw', default => 0);
+    use MockClass;
+    has 'NODEDATA' => (default => sub { {} });
+    has 'node_id';
+    has 'title';
+    has 'is_editor_flag' => (default => 0);
+    has 'is_admin_flag' => (default => 0);
     # Admins ARE editors (the real Everything user predicate treats is_editor as inclusive of
     # admins unless a check opts out), so the mock mirrors that -- an admin passes is_editor.
     sub is_editor { my $s = shift; return $s->is_editor_flag || $s->is_admin_flag; }
@@ -148,13 +148,13 @@ package MockUser {
 
 # Mock REQUEST object for testing
 package MockRequest {
-    use Moose;
-    has 'user' => (is => 'rw', isa => 'MockUser');
+    use MockClass;
+    has 'user';
     # Everything::Request delegates param() to the query object; mirror that so the mock is faithful
     # (writeup_reparent now reads $REQUEST->param directly, #4502).
-    has 'cgi' => (is => 'rw', handles => ['param']);
-    has 'POSTDATA' => (is => 'rw', default => '{}');
-    has 'JSON_POSTDATA' => (is => 'rw');
+    has 'cgi' => (handles => ['param']);
+    has 'POSTDATA' => (default => '{}');
+    has 'JSON_POSTDATA';
     sub request_method { return 'GET'; }
 }
 package main;
