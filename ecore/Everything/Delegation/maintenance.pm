@@ -114,7 +114,7 @@ sub draft_update
   my ($author_id, $type_id, $node_id) = map { $as_number->($$N{$_}) } qw(author_user type_nodetype node_id);
 
   # avoid empty names/duplicate names for writeups/drafts by same user:
-  my $title = my $urTitle = $APP->cleanNodeName($$N{title}) || 'untitled draft';
+  my $title = my $urTitle = Everything::Node->clean_title($$N{title}) || 'untitled draft';
   my $count = 1;
 
   while(

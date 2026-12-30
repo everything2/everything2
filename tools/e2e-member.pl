@@ -34,6 +34,7 @@ use Getopt::Long qw(GetOptionsFromArray);
 use JSON;
 use POSIX qw(strftime);
 use Everything;
+use Everything::Achievements;
 
 initEverything('everything');
 
@@ -140,7 +141,7 @@ sub create {
     $DB->insertIntoNodegroup( $group, -1, $user );
   }
 
-  $APP->check_achievements( $id, { notify => 0 } );
+  Everything::Achievements->check( $id, { notify => 0 } );
   $out{earned} = $DB->{dbh}->selectcol_arrayref(
     'SELECT title FROM achieved JOIN node ON node_id=achieved_achievement WHERE achieved_user=? ORDER BY title',
     {}, $id );

@@ -2,6 +2,7 @@ package Everything::Achievements;
 
 use strict;
 use warnings;
+use Everything::Globals;
 
 #############################################################################
 #
@@ -16,7 +17,7 @@ use warnings;
 # its own. t/020_achievements.t checks that every achievement node has a
 # rule here and every rule has a node.
 #
-# Callers use $APP->check_achievements($user_id, @types). With no types, every
+# Everything::Achievements->check($user_id, @types). With no types, every
 # achievement is checked. Each count is worked out once per check and only
 # for achievements the member doesn't have yet.
 #
@@ -218,14 +219,16 @@ sub list {
   };
 }
 
-# Check a member's achievements and award any they now qualify for.
-#   types  => [ ... ]  only achievements of these types (default: all)
+# Check a member's achievements and award any they now qualify for: check($user_id), or of some types only:
+# check($user_id, 'vote', 'cool'). The types are vote, cool, reputation, experience, writeup, karma, usergroup,
+# miscellaneous and user. The last argument can be a hash:
 #   notify => 0        don't send the "you earned" notification
 #   dry_run => 1       award nothing; return what would be awarded
 # Returns the node_ids newly awarded.
 sub check {
-  my ( $class, $APP, $user_id, %opts ) = @_;
-  my $DB = $APP->{db};
+  my ( $class, $user_id, @types ) = @_;
+  my %opts = @types && ref $types[-1] ? %{ pop @types } : ();
+  my ( $APP, $DB ) = ( $class->APP, $class->DB );
 
   return [] unless defined $user_id && $user_id =~ /^\d+$/;
   my $user = $DB->getNodeById($user_id);
@@ -233,7 +236,7 @@ sub check {
   my $member = $APP->get_blessed_node($user);
   return [] if $member->is_guest;
 
-  my %want = map { $_ => 1 } @{ $opts{types} || [] };
+  my %want = map { $_ => 1 } @types;
   my @achievements = grep {
     $_->{achievement_still_available} && ( !%want || $want{ $_->{achievement_type} // '' } )
   } $DB->getNodeWhere( {}, 'achievement', 'title' );

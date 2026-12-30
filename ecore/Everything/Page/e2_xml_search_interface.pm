@@ -34,7 +34,7 @@ sub generate_xml {
     my $APP = $self->APP;
     my $DB = $self->DB;
 
-    my $keywords = $APP->cleanNodeName($query->param('keywords') // '');
+    my $keywords = Everything::Node->clean_title($query->param('keywords') // '');
     my $tr = $query->param('typerestrict');
 
     my $typerestrict;

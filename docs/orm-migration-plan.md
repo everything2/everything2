@@ -332,6 +332,9 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | logs, and reporting errors | not a node type: ✅ `Everything::Log` |
 | the email the site sends | not a node type: ✅ `Everything::Mail` |
 | the HTML members write: what they may use, paragraphs, tables, escaping | not a node type: ✅ `Everything::Markup` |
+| merit | not a node type: ✅ `Everything::Merit` |
+| where stylesheets and scripts are | not a node type: ✅ `Everything::Assets` |
+| what a title may have in it | every node: ✅ `clean_title` |
 | the notelet | not a node type: ✅ `Everything::Notelet` |
 | the addresses of nodes, `[links]` | the address: ✅ every node (`path`, `canonical_url`); the rest ✅ `Everything::Links` |
 | dates: as they are in the database, as ISO 8601, in words | not a node type: ✅ `Everything::Dates` |

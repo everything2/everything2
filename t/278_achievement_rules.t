@@ -135,11 +135,11 @@ subtest 'each achievement at its threshold' => sub {
           defined $rule->{at_least} ? ( $rule->{at_least} - 1, $rule->{at_least} ) : ( $rule->{at_most} + 1, $rule->{at_most} );
 
         $held{$uid}{ $rule->{count} } = $short;
-        $APP->check_achievements( $uid, $type );
+        Everything::Achievements->check( $uid, $type );
         is( $earned->( $uid, $title ), 0, "$title: not at $rule->{count} $short" );
 
         $held{$uid}{ $rule->{count} } = $enough;
-        $APP->check_achievements( $uid, $type );
+        Everything::Achievements->check( $uid, $type );
         is( $earned->( $uid, $title ), 1, "$title: earned at $rule->{count} $enough" );
     }
 };
@@ -162,7 +162,7 @@ subtest 'the usergroup achievements' => sub {
         my $member = $user->('ar-group');
         my $other  = $user->('ar-nogroup');
         $DB->insertIntoNodegroup( $g, -1, $DB->getNodeById($member) );
-        $APP->check_achievements( $_, 'usergroup' ) for $member, $other;
+        Everything::Achievements->check( $_, 'usergroup' ) for $member, $other;
         is( $earned->( $member, $title ), 1, "$title: a member of $group{$title} earns it" );
         is( $earned->( $other, $title ), 0, "$title: someone who isn't doesn't" );
         $DB->removeFromNodegroup( $g, $DB->getNodeById($member), -1 );
@@ -173,7 +173,7 @@ subtest 'userNate' => sub {
     my $check = $rules{userNate}{check};
     ok( $check->( $APP->get_blessed_node({ %{ $DB->getNode( 'root', 'user' ) }, node_id => 220 }) ), 'user 220 qualifies' );
     my $uid = $user->('ar-nate');
-    $APP->check_achievements( $uid, 'user' );
+    Everything::Achievements->check( $uid, 'user' );
     is( $earned->( $uid, 'userNate' ), 0, 'nobody else does' );
 };
 
@@ -181,7 +181,7 @@ subtest 'retired achievements' => sub {
     my $uid = $user->('ar-retired');
     $held{$uid}{$_} = 1_000_000 for keys %{ Everything::Achievements->counts };
     $held{$uid}{experience} = -5;    # experience-1 asked for negative XP
-    $APP->check_achievements($uid);
+    Everything::Achievements->check($uid);
     for my $title ( "Fool's Errand", 'writeupsMonthMost', 'writeupsNuked100', 'experience-1' ) {
         is( $earned->( $uid, $title ), 0, "$title is never awarded" );
     }

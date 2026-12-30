@@ -47,7 +47,7 @@
 1 ecore/Everything/API/who_is_doing_what.pm
 2 ecore/Everything/API/who_killed_what.pm
 7 ecore/Everything/API/xp.pm
-6 ecore/Everything/Application.pm
+3 ecore/Everything/Application.pm
 1 ecore/Everything/Chat.pm
 2 ecore/Everything/Controller/category.pm
 2 ecore/Everything/Controller/debatecomment.pm

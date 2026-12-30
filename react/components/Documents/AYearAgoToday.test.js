@@ -28,7 +28,7 @@ describe('AYearAgoToday', () => {
   })
 })
 
-// Rows in the shape Application::previous_years_entry emits (#4579)
+// Rows in the shape /api/a_year_ago_today sends (#4579)
 describe('AYearAgoToday with writeup rows (#4579)', () => {
   const row = (over = {}) => ({
     node_id: 501,

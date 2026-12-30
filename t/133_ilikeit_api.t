@@ -58,15 +58,8 @@ my $guest = MockRequest->new(is_guest_flag => 1);
 
 $r = $api->get_status($guest, 0);
 is($r->[0], $api->HTTP_OK, 'guest get_status returns 200');
-# isSpider() may short-circuit first in some envs; accept either the spider
-# short-circuit or the missing-id error, but never a hard failure.
-ok(defined $r->[1]{success}, 'response has a success flag');
-if ($r->[1]{reason} && $r->[1]{reason} eq 'spider') {
-    is($r->[1]{available}, 0, 'spider short-circuit is not-available');
-} else {
-    is($r->[1]{success}, 0, 'missing writeup_id is an error');
-    like($r->[1]{error}, qr/writeup_id/i, 'error names the missing writeup_id');
-}
+is($r->[1]{success}, 0, 'missing writeup_id is an error');
+like($r->[1]{error}, qr/writeup_id/i, 'error names the missing writeup_id');
 
 #############################################################################
 # Guest asking about a non-writeup node id -> not found
@@ -75,7 +68,7 @@ if ($r->[1]{reason} && $r->[1]{reason} eq 'spider') {
 $r = $api->get_status($guest, 2);   # node 2 is not a writeup
 is($r->[0], $api->HTTP_OK, 'guest get_status (non-writeup) returns 200');
 ok(defined $r->[1]{success}, 'response has a success flag');
-if (!($r->[1]{reason} && $r->[1]{reason} eq 'spider') && !$r->[1]{success}) {
+if (!$r->[1]{success}) {
     like($r->[1]{error}, qr/not found|writeup/i, 'non-writeup id is rejected');
 }
 

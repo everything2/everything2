@@ -32,7 +32,7 @@ sub display {
     my ($self, $REQUEST, $node) = @_;
     my $query = $REQUEST->cgi;
 
-    my $keywords = $self->APP->cleanNodeName(scalar $query->param('keywords'));
+    my $keywords = Everything::Node->clean_title(scalar $query->param('keywords'));
     my $e2ntype = Everything::getId(Everything::getNode("e2node", "nodetype"));
 
     return [$self->HTTP_OK, "no keywords supplied", {type => 'text/plain'}] unless $keywords;

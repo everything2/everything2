@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::vote :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Achievements;
 use Everything::Guard;
 
 # API endpoint for casting votes on writeups
@@ -108,8 +109,8 @@ sub cast_vote {
     }
 
     # Achievements: the voter's vote count, and the author's reputation and XP
-    $self->APP->check_achievements( $user->node_id, 'vote' );
-    $self->APP->check_achievements( $writeup->author_user, 'reputation', 'experience' );
+    Everything::Achievements->check( $user->node_id, 'vote' );
+    Everything::Achievements->check( $writeup->author_user, 'reputation', 'experience' );
 
     # Get updated vote counts (these are calculated on-the-fly from vote table)
     my $updated_writeup = $self->APP->node_by_id($writeup_id);

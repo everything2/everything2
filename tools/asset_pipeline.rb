@@ -202,7 +202,7 @@ current_rev = git_history[0]
 puts "Uploading to: #{current_rev}"
 
 # Encoded copies, and the key prefix each is stored under. These are the ones
-# Application::best_compression_type picks from (#4602, #4624).
+# Everything::Assets->encoding picks from (#4602, #4624).
 ENCODING_PATHS = { 'min' => nil, 'gzip' => 'gzip', 'br' => 'br' }
 
 uploads = []

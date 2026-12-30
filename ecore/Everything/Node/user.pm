@@ -2,6 +2,7 @@ use Object::Pad;
 
 class Everything::Node::user :isa(Everything::Node::document) :does(Everything::Node::helper::setting);
 
+use Everything::Achievements;
 use Everything::Markup;
 use Everything::Password ();
 use Everything::Random ();
@@ -955,7 +956,7 @@ sub add_karma
 {
   my ($self, $n) = @_;
   my $added = $self->_add(karma => $n);
-  $self->APP->check_achievements($self->node_id, 'karma') if $added && $n > 0;
+  Everything::Achievements->check($self->node_id, 'karma') if $added && $n > 0;
   return $added;
 }
 

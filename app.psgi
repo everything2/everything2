@@ -70,7 +70,7 @@ my $app = sub {
     }
     $ENV{TZ} = '+0000';
     # NB: Accept-Encoding is deliberately NOT stripped here -- the app still needs
-    # it so asset_uri() picks the right pre-compressed S3 CSS/JS variant.
+    # it so Everything::Assets picks the right pre-compressed S3 CSS/JS variant.
     # The response *body* isn't compressed here (Apache compresses it at the edge).
 
     # CGI-app contract reconciliation. E2's Everything::Request::_build_cgi gates

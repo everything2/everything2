@@ -249,7 +249,7 @@ sub change_title {
 
     # Get request data
     my $data      = $REQUEST->JSON_POSTDATA;
-    my $new_title = ref $data->{new_title} ? '' : $self->APP->cleanNodeName( $data->{new_title}, 1 );
+    my $new_title = ref $data->{new_title} ? '' : Everything::Node->clean_title( $data->{new_title}, 1 );
 
     unless ($new_title) {
         return [ $self->HTTP_OK,

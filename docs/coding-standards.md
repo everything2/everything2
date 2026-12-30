@@ -298,7 +298,7 @@ Format timestamps with `react/utils/dateFormat.js` (`formatDate`, `formatShortDa
 
 ```perl
 # ✅ GOOD - Use asset pipeline
-my $js = '<script src="' . $APP->asset_uri('my-script.js') . '"></script>';
+my $js = '<script src="' . Everything::Assets->url('my-script.js') . '"></script>';
 
 # ❌ AVOID - Inline JavaScript
 my $js = '<script>function foo() { ... }</script>';

@@ -480,13 +480,13 @@ Dev does not run the pipeline; it serves `www/css/` locally (`use_local_assets`)
 - **CSS Files**: `www/css/*.css`
 - **Asset Pipeline**: `tools/asset_pipeline.rb`
 - **Supported flags**: `nodepack/_data/nodeparam.xml` (`supported_sheet`)
-- **CDN link**: `ecore/Everything/Node/helper/s3.pm` (`cdn_link` → `asset_uri`)
+- **CDN link**: `ecore/Everything/Node/helper/s3.pm` (`cdn_link`)
 - **CSS Loading (selection)**: `ecore/Everything/Controller.pm` (~200-230)
 - **Link Generation (`<link>` tags)**: `ecore/Everything/HTMLShell.pm` (~117-125)
 - **User Preference**: `ecore/Everything/Node/user.pm` (`sub style`, ~311)
 - **Theme Selection**: `ecore/Everything/API/settings.pm` (`_themes`)
 - **Theme Nirvana**: `ecore/Everything/API/customstyle.pm`, `nodepack/superdoc/theme_nirvana.xml`
-- **Asset URI**: `ecore/Everything/Application.pm` (`sub asset_uri`, ~7778)
+- **Asset URI**: `ecore/Everything/Assets.pm` (`url`)
 - *(Retired: `Everything/Delegation/htmlpage.pm` and the choose-theme htmlpage no longer exist)*
 
 ## Appendix D: Configuration Settings

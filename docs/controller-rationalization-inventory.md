@@ -429,7 +429,7 @@ the Page and the API twin via `with`. Replicate this shape.
   (the mixin doesn't yet gate the pagestate path). *(2026-12-27: done, and `StaffOnly.js` is gone: refused people
   see the Permission Denied page in place.)*
   - **2nd growth — #4500 (superbless/xp_superbless):** added `award_karma($target,$delta)` (karma bump +
-    `updateNode` + `check_achievements`; no-op on 0) and deduped the three verbatim karma-triple
+    `updateNode` + `the achievements check`; no-op on 0) and deduped the three verbatim karma-triple
     copies (`API::superbless::grant_gp`/`grant_xp` + `API::websterbless::bless_users`) onto it; `t/196`
     covers it with a mock DB/APP. superbless + xp_superbless Pages moved `prefill_username` off the
     server → `AdminBestowTool` reads `data.prefill_username || window.location` (the other 6

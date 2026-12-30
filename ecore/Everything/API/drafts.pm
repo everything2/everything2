@@ -426,7 +426,7 @@ sub create_draft {
     my $APP     = $self->APP;
 
     # Clean the title
-    $title = $APP->cleanNodeName($title) || 'untitled draft';
+    $title = Everything::Node->clean_title($title) || 'untitled draft';
 
     # Get draft type and default status
     my $draft_type     = $DB->getType('draft');
@@ -622,7 +622,7 @@ sub update_draft {
     # Update title if provided
     if ( exists $data->{title} && $data->{title} ne $draft->{title} ) {
         my $new_title =
-          $APP->cleanNodeName( $data->{title} ) || 'untitled draft';
+          Everything::Node->clean_title( $data->{title} ) || 'untitled draft';
 
         # Check for duplicates among the author's drafts
         my $base_title = $new_title;
@@ -971,7 +971,7 @@ sub set_parent_e2node {
     }
     elsif ( my $e2node_title = $data->{e2node_title} ) {
         # Clean the title
-        $e2node_title = $APP->cleanNodeName($e2node_title);
+        $e2node_title = Everything::Node->clean_title($e2node_title);
         unless ($e2node_title) {
             return [
                 $self->HTTP_BAD_REQUEST,
@@ -1285,7 +1285,7 @@ sub republish_draft {
 
     return [ $self->HTTP_BAD_REQUEST, { success => 0, error => 'e2node_title is required' } ]
       unless $data->{e2node_title};
-    my $e2node_title = $APP->cleanNodeName( $data->{e2node_title} );
+    my $e2node_title = Everything::Node->clean_title( $data->{e2node_title} );
 
     my $writeuptype_id = int( $data->{wrtype_writeuptype} || 0 );
     return [ $self->HTTP_BAD_REQUEST, { success => 0, error => 'wrtype_writeuptype is required' } ]

@@ -2,6 +2,7 @@ use Object::Pad;
 
 class Everything::Node::writeup :isa(Everything::Node::document);
 
+use Everything::Achievements;
 use Everything::DataStash::newwriteups;
 use Everything::Dates;
 use Everything::Links;
@@ -461,7 +462,7 @@ sub announce
     publish_time => $self->publishtime,
   }) if $self->_author_is_new;
 
-  $APP->check_achievements($author_id, 'writeup', 'experience');
+  Everything::Achievements->check($author_id, 'writeup', 'experience');
   return;
 }
 

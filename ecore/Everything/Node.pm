@@ -325,6 +325,19 @@ sub field_whitelist
   return [];
 }
 
+# A title as one may be: no brackets, bars or angle brackets, which links use, and no spaces at the ends or repeated.
+# A class method. With $keep_spaces false, the spaces are left alone.
+sub clean_title
+{
+  my ($class, $title, $tidy_spaces) = @_;
+  $title //= '';
+  return '' if $title eq '?';
+  $title =~ tr/[]|<>//d;
+  $title =~ s/&quot;/"/g;
+  $title = $title =~ s/^\s*|\s*$//gr =~ s/\s+/ /gr if $tidy_spaces // 1;
+  return $title;
+}
+
 # The address to give search engines, and anyone who asks for the node some other way. The front pages have the site's
 # own; path() is where they are too.
 sub canonical_url

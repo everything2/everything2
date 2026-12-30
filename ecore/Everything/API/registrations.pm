@@ -355,7 +355,7 @@ sub update_registry {
     unless ref $data eq 'HASH' && (defined $data->{title} || defined $data->{doctext});
 
   if (defined $data->{title}) {
-    my $title = $APP->cleanNodeName($data->{title});
+    my $title = Everything::Node->clean_title($data->{title});
     return [$self->HTTP_OK, { success => 0, error => 'A title is required' }] unless length $title;
     return [$self->HTTP_OK, { success => 0, error => 'The title must be 240 characters or less' }]
       if length $title > 240;

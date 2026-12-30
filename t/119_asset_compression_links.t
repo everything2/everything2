@@ -20,10 +20,11 @@ use lib "/var/libraries/lib/perl5";
 
 use Test::More;
 use Everything;
+use Everything::Assets;
 
 initEverything('development-docker');
 
-# [ Accept-Encoding header, expected compression type ]. best_compression_type
+# [ Accept-Encoding header, expected compression type ]. encoding
 # prefers br > gzip and takes the first token PRESENT in the
 # header (no q-value weighting -- that's the existing contract, pinned here).
 my @cases = (
@@ -39,15 +40,15 @@ my @cases = (
     [ '',                        undef ],
 );
 
-# --- 1. best_compression_type: the AE -> type decision (config-independent) ---
+# --- 1. encoding: the AE -> type decision (config-independent) ---
 for my $c (@cases) {
     my ( $ae, $want ) = @$c;
     local $ENV{HTTP_ACCEPT_ENCODING} = $ae;
-    is( $APP->best_compression_type, $want,
-        "best_compression_type('$ae') => " . ( $want // 'undef' ) );
+    is( Everything::Assets->encoding, $want,
+        "encoding('$ae') => " . ( $want // 'undef' ) );
 }
 
-# --- 2. asset_uri in S3 mode: the type must land as the path segment ---
+# --- 2. url in S3 mode: the type must land as the path segment ---
 # Force use_local_assets off so we exercise the prod path regardless of the dev
 # config (dev runs local assets). Override the accessor for the duration.
 my $loc = $Everything::CONF->assets_location;
@@ -58,25 +59,25 @@ my $loc = $Everything::CONF->assets_location;
     for my $c (@cases) {
         my ( $ae, $type ) = @$c;
         local $ENV{HTTP_ACCEPT_ENCODING} = $ae;
-        my $uri  = $APP->asset_uri('css/foo.css');
+        my $uri  = Everything::Assets->url('css/foo.css');
         my $want = defined $type ? "$loc/$type/css/foo.css" : "$loc/css/foo.css";
         is( $uri, $want,
-            "asset_uri(css) for '$ae' => " . ( defined $type ? "/$type/ variant" : 'uncompressed' ) );
+            "url(css) for '$ae' => " . ( defined $type ? "/$type/ variant" : 'uncompressed' ) );
     }
 
     # A .js asset rides the same path; sanity-check one to catch ext-specific drift.
     local $ENV{HTTP_ACCEPT_ENCODING} = 'gzip, br';
-    is( $APP->asset_uri('react/bundle.js'), "$loc/br/bundle.js",
-        'asset_uri(js) strips react/ and applies the br S3 prefix' );
+    is( Everything::Assets->url('react/bundle.js'), "$loc/br/bundle.js",
+        'url(js) strips react/ and applies the br S3 prefix' );
 }
 
-# --- 3. asset_uri in local-assets mode (dev): never an S3 / compression link ---
+# --- 3. url in local-assets mode (dev): never an S3 / compression link ---
 {
     no warnings 'redefine';
     local *Everything::Configuration::use_local_assets = sub { 1 };
     local $ENV{HTTP_ACCEPT_ENCODING} = 'br';
-    is( $APP->asset_uri('css/foo.css'), '/css/css/foo.css',
-        'asset_uri local mode => local path, no compression prefix' );
+    is( Everything::Assets->url('css/foo.css'), '/css/css/foo.css',
+        'url local mode => local path, no compression prefix' );
 }
 
 done_testing();

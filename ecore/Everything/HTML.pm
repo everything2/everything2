@@ -441,7 +441,6 @@ sub updateLinks
 
 	return unless $TONODE && $FROMNODE;
 	return unless ($$TONODE{type}{title} eq 'e2node' and $$FROMNODE{type}{title} eq 'e2node') or not $isSoftlink;
-	return if $APP->isSpider();
 
 	$type ||= 0;
 	$type = getId $type;
@@ -508,7 +507,7 @@ sub handleUserRequest{
     my $type  = $query->param('type') // '';  # undef when no type= param; both
                                                # 'writeup' eq-checks below warned
 
-    $nodename = $APP->cleanNodeName(scalar $query->param('node'), $noRemoveSpaces);
+    $nodename = Everything::Node->clean_title(scalar $query->param('node'), $noRemoveSpaces);
 
     $author = $query->param("author");
     $author = getNode($author,"user");
@@ -827,7 +826,7 @@ sub _double_encoded_target
 	return unless defined $path && $path =~ s/%25([0-9a-fA-F]{2})/%$1/g;
 
 	my %p = _route_params_from_path($path);
-	my $title = $APP->cleanNodeName($p{node});
+	my $title = Everything::Node->clean_title($p{node});
 	return unless length $title;
 
 	my $type = $p{type} // '';
@@ -835,7 +834,7 @@ sub _double_encoded_target
 	if ($type eq 'writeup') {
 		# The author's writeup in that e2node, or else the e2node
 		my $e2node = $DB->getNode($title, 'e2node') or return;
-		my $author = $DB->getNode($APP->cleanNodeName($p{author}), 'user');
+		my $author = $DB->getNode(Everything::Node->clean_title($p{author}), 'user');
 		my $id = $author && $DB->sqlSelect('node_id', 'node JOIN writeup ON node_id=writeup_id',
 			'author_user=' . int($author->{node_id}) . ' AND parent_e2node=' . int($e2node->{node_id}), 'LIMIT 1');
 		@found = ($id || (), $e2node);

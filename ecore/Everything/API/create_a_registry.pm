@@ -81,7 +81,7 @@ sub create_registry {
     my $type = $DB->getType('registry');
     return [$self->HTTP_OK, { success => 0, error => 'registry node type not found' }] unless $type;
 
-    my $clean_title = $APP->cleanNodeName($title, 1);
+    my $clean_title = Everything::Node->clean_title($title, 1);
     return [$self->HTTP_OK, { success => 0, error => "A registry called '$clean_title' already exists" }]
         if $DB->getNode($clean_title, 'registry');
 

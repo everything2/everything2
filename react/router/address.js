@@ -75,7 +75,7 @@ export const routeParams = (path, search = '') => {
 
 const first = (value) => (Array.isArray(value) ? value[0] : value)
 
-// Everything::Application::cleanNodeName
+// Everything::Node->clean_title
 const cleanTitle = (title) => (title === '?' ? '' : title.replace(/[[\]|<>]/g, '').replace(/&quot;/g, '"'))
 
 // '0' counts as missing on the server
