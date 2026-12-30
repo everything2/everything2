@@ -13,6 +13,7 @@ use Everything;
 use Everything::AWS;
 use Everything::API::client_errors;
 use Everything::Cron::Runner;
+use Everything::Log;
 use Everything::Mail;
 use Everything::S3;
 
@@ -145,6 +146,36 @@ subtest 'when a call fails' => sub {
   is($asking->({ status => 403, content => '{"__type":"AccessDeniedException","Message":"No."}' }), "ListSecrets: 403 AccessDeniedException No.\n", 'a refusal is final');
   is(scalar @asked, 1, '... the first time');
   unlike($_, qr/wJalr|AKID/, 'no keys in what it says') foreach $asking->({ status => 403, content => '' });
+};
+
+subtest 'what is logged' => sub {
+  my $logged = sub {
+    my $code = shift;
+    $answering->(@_);
+    my $err = '';
+    { local *STDERR; open STDERR, '>', \$err or die $!; $code->(); }
+    return [ map { my $line = decode_json($_); delete $line->{time}; $line } $err =~ /^E2EVENT (\{.*\})$/mg ];
+  };
+  my $list = sub { eval { $AWS->call(secretsmanager => 'ListSecrets') } };
+  my %line = (event => 'aws_call', service => 'secretsmanager', action => 'ListSecrets', seconds => 0);
+  is_deeply($logged->($list, {}), [], 'nothing, usually');
+  is_deeply($logged->($list, { status => 503, content => '' }, {}), [ { %line, outcome => 'done', tries => 2, said => '503' } ], 'one that needed another try');
+  is_deeply($logged->($list, { status => 403, content => '{"__type":"AccessDenied"}' }), [ { %line, outcome => 'failed', tries => 1, said => 'ListSecrets: 403 AccessDenied' } ], 'one that failed');
+
+  my $now = 1000;
+  { local *Time::HiRes::time = sub { return $now += 2 };
+    is_deeply($logged->($list, {}), [ { %line, outcome => 'done', tries => 1, seconds => 2, said => undef } ], 'one that took two seconds'); }
+
+  my $report = $logged->(sub { local $SIG{__WARN__} = sub {}; Everything::Log->report(error => 'broken') },
+    { content => '{"FailedEntryCount":1,"Entries":[{"ErrorCode":"InternalFailure","ErrorMessage":"Sorry"}]}' });
+  is($report->[0]{said}, 'PutEvents: not taken: InternalFailure Sorry', 'an error report that was accepted and then refused');
+
+  my $mail = $logged->(sub { local $SIG{__WARN__} = sub {}; Everything::Mail->send('x+y@example.org', { subject => 'Hello', body => '' }) },
+    { status => 400, content => '<Error><Code>MessageRejected</Code><Message>x+y@example.org is not verified</Message></Error>' });
+  is($mail->[0]{said}, 'SendEmail: 400 MessageRejected (address) is not verified', 'an email that failed, without the address');
+
+  delete local @ENV{qw(AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY)};
+  is($logged->($list, {})->[0]{said}, 'there are no keys for AWS here', 'one there were no keys for');
 };
 
 subtest 'the container\'s keys' => sub {
