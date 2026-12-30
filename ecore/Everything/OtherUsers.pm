@@ -125,6 +125,7 @@ method _people
     };
   }
   $csr->finish;
+  $self->DB->getCache->readNodeParams(map { $_->{user}->node_id } @people);
 
   @people = sort { $self->_own_first($a->{room_id}, $b->{room_id}) || $b->{wrote} <=> $a->{wrote} || $b->{days} <=> $a->{days} } @people;
   return @people;

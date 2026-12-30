@@ -18,6 +18,9 @@ use Encode ();
 use JSON ();
 use Scalar::Util qw(blessed);
 
+# Once they're asked for
+field $writeup_count;
+field $memberships;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -139,11 +142,10 @@ sub numwriteups
   return $self->VARS->{numwriteups} || 0;
 }
 
-# How many writeups they have now, counted (numwriteups is a saved figure that can lag)
-sub writeup_count
+# How many writeups they have, counted (numwriteups is a saved figure that can lag)
+method writeup_count
 {
-  my ($self) = @_;
-  return int($self->DB->sqlSelect('COUNT(*)', 'node',
+  return $writeup_count //= int($self->DB->sqlSelect('COUNT(*)', 'node',
     'author_user='.int($self->node_id).' AND type_nodetype='.int($self->DB->getType('writeup')->{node_id})) || 0);
 }
 
@@ -1408,7 +1410,13 @@ sub favorite_writeups
   return [ map { $self->APP->node_by_id($_) || () } @$ids ];
 }
 
-sub usergroup_memberships
+# The usergroups they're a member of
+method usergroup_memberships
+{
+  return $memberships //= $self->_read_memberships;
+}
+
+sub _read_memberships
 {
   my ($self) = @_;
   my $groups = [];

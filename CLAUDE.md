@@ -93,6 +93,7 @@ The "Kernel Blue" palette is the design system: `#38495e` primary, `#4060b0` lin
 - `mobile-layout-checker.js` — programmatic mobile layout validation (overflow, touch targets, font sizing).
 - `cls-debug.js` — Cumulative Layout Shift analysis.
 - `mobile-audit.js` — static AST audit of React components for mobile issues.
+- `page-queries.pl` — how many database queries a page takes, which it repeats, and which it makes most (in the container; `--user`/`--top`).
 - `critic.pl` — Perl::Critic wrapper. `CRITIC_FULL=1` for full ruleset, default is bugs-only.
 - `npm run lint` — ESLint (`eslint.config.mjs`), bugs only: React hook order and effect dependencies, missing keys, undefined or unused names.
 

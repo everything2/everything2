@@ -300,8 +300,7 @@ subtest 'Create room - Successful creation' => sub {
   like($result->[1]{message}, qr/created successfully/, 'Success message included');
 
   # Clean up
-  my $new_room = $DB->getNodeById($result->[1]{room_id});
-  $DB->sqlDelete('node', "node_id=$new_room->{node_id}");
+  $DB->nukeNode($DB->getNodeById($result->[1]{room_id}), -1, 1);
 };
 
 # Test 12: Create room - Missing title

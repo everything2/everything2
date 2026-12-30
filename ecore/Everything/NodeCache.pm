@@ -564,89 +564,32 @@ sub dumpCache
 	return $queue;
 }
 
-sub getCachedNodeParam
+# The parameters set on a node, by name in lower case (names match in any case). They're read once a request.
+sub nodeParams
 {
-	my ($this, $N, $param) = @_;
-	return unless defined($N);
-	return unless defined($param);
-
-	my $node_id;
-	# We want to avoid using getNode here, just go with the node_id if we have it;
-
-	if(ref $N eq '')
-	{
-		$node_id = $N;
-	}else{
-		$node_id = $N->{node_id};
-	}
-	return unless $node_id;
-
-
-	if(exists($this->{paramcache}->{$node_id}))
-	{
-		if(exists($this->{paramcache}->{$node_id}->{$param}))
-		{
-			return $this->{paramcache}->{$node_id}->{$param};
-		}else{
-			return;
-		}
-	}else{
-		return;
-	}
+	my ($this, $node_id) = @_;
+	return $this->{paramcache}{$node_id} //= { map { lc $$_[0] => $$_[1] } @{ $this->{nodeBase}->{dbh}->selectall_arrayref(
+		'SELECT paramkey, paramvalue FROM nodeparam WHERE node_id=?', undef, $node_id) || [] } };
 }
 
-sub setCachedNodeParam
+# The parameters of all of these are about to be asked for: read them in one query
+sub readNodeParams
 {
-	my ($this, $N, $param, $value) = @_;
-	return unless defined($N);
-	return unless defined($param);
-	return unless defined($value);
-
-	my $node_id;
-	# We want to avoid using getNode here, just go with the node_id if we have it;
-
-	if(ref $N eq '')
-	{
-		$node_id = $N;
-	}else{
-		$node_id = $N->{node_id};
-	}
-	return unless $node_id;
-
-	if(!exists($this->{paramcache}->{$node_id}))
-	{
-		$this->{paramcache}->{$node_id} = {};
-	}
-
-	$this->{paramcache}->{$node_id}->{$param} = $value;
-
-	return $value;
+	my ($this, @node_ids) = @_;
+	@node_ids = grep { !$this->{paramcache}{$_} } map { int } @node_ids or return;
+	$this->{paramcache}{$_} = {} foreach @node_ids;
+	my $rows = $this->{nodeBase}->{dbh}->selectall_arrayref('SELECT node_id, paramkey, paramvalue FROM nodeparam WHERE node_id IN ('
+		. join(',', @node_ids) . ')');
+	$this->{paramcache}{$$_[0]}{lc $$_[1]} = $$_[2] foreach @{ $rows || [] };
+	return;
 }
 
-sub deleteCachedNodeParam
+# They've changed
+sub forgetNodeParams
 {
-	my ($this, $N, $param) = @_;
-	return unless defined($N);
-	return unless defined($param);
-
-	my $node_id;
-	# We want to avoid using getNode here, just go with the node_id if we have it;
-
-	if(ref $N eq '')
-	{
-		$node_id = $N;
-	}else{
-		$node_id = $N->{node_id};
-	}
-	return unless $node_id;
-
-
-	if(exists($this->{paramcache}->{$node_id}))
-	{
-		delete $this->{paramcache}->{$node_id}->{$param};
-	}
-
-	return $param;
+	my ($this, $node_id) = @_;
+	delete $this->{paramcache}{$node_id};
+	return;
 }
 
 #############################################################################
