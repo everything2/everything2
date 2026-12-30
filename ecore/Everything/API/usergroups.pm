@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::usergroups :isa(Everything::API::nodes);
 
 use namespace::autoclean;
+use Everything::Achievements;
 use Everything::Guard;
 
 sub CREATE_ALLOWED { return 1 }
@@ -205,8 +206,8 @@ sub adduser
   # Refresh and return updated group with enhanced member data
   $group->cache_refresh;
 
-  # Some groups carry an achievement (check_achievements skips anything that isn't a user)
-  $self->APP->check_achievements($_->{node_id}, 'usergroup') for @to_add;
+  # Some groups carry an achievement (the check skips anything that isn't a user)
+  Everything::Achievements->check($_->{node_id}, 'usergroup') for @to_add;
 
   return [$self->HTTP_OK, { group => $self->_build_enhanced_group($group, $user) }];
 }

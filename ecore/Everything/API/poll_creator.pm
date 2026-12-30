@@ -102,7 +102,7 @@ sub create_poll {
     my $USER = $REQUEST->user->NODEDATA;
 
     # Clean the title
-    my $clean_title = $APP->cleanNodeName($title);
+    my $clean_title = Everything::Node->clean_title($title);
 
     # Check for duplicate title
     my $existing = $DB->getNode($clean_title, 'e2poll');

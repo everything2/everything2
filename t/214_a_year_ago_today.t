@@ -1,12 +1,12 @@
 #!/usr/bin/perl -w
 # A Year Ago Today (#4579). The page 500'd whenever a writeup existed from exactly N years ago:
-# Application::previous_years_nodes shipped blessed Everything::Node objects into contentData and
+# it shipped blessed Everything::Node objects into contentData and
 # the controller's JSON encoder (a bare JSON->new, no convert_blessed) refused them. Its ints also
 # arrived as strings, breaking React pagination ("50" + 50 = "5050").
 #
 # Every encode here uses a bare JSON->new -- the same encoder as Everything::Controller -- so this
 # fails the way production did. The serializer tests don't depend on today's date; the
-# previous_years_nodes test only exercises real rows on days with matches (always, in November,
+# _on_this_day test only exercises real rows on days with matches (always, in November,
 # thanks to the Iron Noder seeds).
 
 use strict;
@@ -21,16 +21,18 @@ use Test::More;
 use JSON;
 use Scalar::Util qw(blessed);
 use Everything;
+use Everything::API::a_year_ago_today;
 use TestRoute;
 
 initEverything('development-docker');
 ok($DB, 'DB connection established');
 
+my $api = Everything::API::a_year_ago_today->new;
 my $J = JSON->new;   # exactly what Everything::Router encodes with
 my $encodes = sub { my $ok = eval { $J->encode($_[0]); 1 }; return $ok };
 
 #############################################################################
-# previous_years_entry: a writeup with a parent and an author
+# _entry: a writeup with a parent and an author
 #############################################################################
 my $wid = $DB->sqlSelect('w.writeup_id', 'writeup w JOIN node p ON p.node_id=w.parent_e2node JOIN node n ON n.node_id=w.writeup_id JOIN node a ON a.node_id=n.author_user', '1=1 LIMIT 1');
 ok($wid, 'found a writeup with a live parent and author');
@@ -39,7 +41,7 @@ ok(blessed($wu) && $wu->isa('Everything::Node'), 'node_by_id returns a blessed n
 ok(!$encodes->([$wu]), 'sanity: the bare encoder does refuse a blessed node');
 ok(!$wu->parent->is_null && !$wu->author->is_null, 'sanity: a live parent/author report is_null false');
 
-my $e = $APP->previous_years_entry($wu);
+my $e = $api->_entry($wu);
 ok(!blessed($e) && ref($e) eq 'HASH', 'entry is a plain hashref');
 ok($encodes->($e), 'entry JSON-encodes with the controller\'s encoder');
 is_deeply([sort keys %$e], [qw(author createtime node_id parent)], 'exactly the fields the page renders');
@@ -58,16 +60,16 @@ is($e->{author}{title}, $wu->author->title, 'author title');
 my $orphan = Everything::Node::writeup->new({ %{ $wu->NODEDATA }, parent_e2node => 0, author_user => 0 });
 ok($orphan->parent->is_null && $orphan->author->is_null,
    'a writeup missing parent and author yields null-object nodes');
-my $oe = $APP->previous_years_entry($orphan);
+my $oe = $api->_entry($orphan);
 ok(exists $oe->{parent} && !defined $oe->{parent}, 'missing parent -> undef (JSON null), key still present');
 ok(exists $oe->{author} && !defined $oe->{author}, 'missing author -> undef (JSON null), key still present');
 ok($encodes->($oe), 'orphan entry still encodes');
 
 #############################################################################
-# previous_years_nodes: whatever today's data is, the result must encode
+# _on_this_day: whatever today's data is, the result must encode
 #############################################################################
-my $prev = $APP->previous_years_nodes(1, 0);
-ok($encodes->($prev), 'previous_years_nodes(1,0) encodes with the controller\'s encoder');
+my $prev = $api->_on_this_day(1, 0);
+ok($encodes->($prev), '_on_this_day(1,0) encodes with the controller\'s encoder');
 like($J->encode({ c => $prev->{count} }), qr/"c":\d/, 'count is a JSON number');
 ok(!(grep { blessed($_) } @{ $prev->{nodes} }), 'no blessed objects in nodes');
 note(scalar(@{ $prev->{nodes} }) . " writeup(s) from exactly a year ago in this DB today");

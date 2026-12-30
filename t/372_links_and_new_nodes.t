@@ -56,7 +56,7 @@ is($create->($admin, 'room', "New room $tag"), 1, 'an admin makes a room');
 # E2node titles
 my $r = $route->post($member, '/api/e2nodes/create', { title => "  Two   words [$tag] " });
 push @made, $r->{node_id} if $r->{node_id};
-is($r->{title}, $APP->cleanNodeName("  Two   words [$tag] ", 1), 'a title is tidied like any other form\'s')
+is($r->{title}, Everything::Node->clean_title("  Two   words [$tag] ", 1), 'a title is tidied like any other form\'s')
     or diag explain $r;
 my $before = $DB->sqlSelect('MAX(node_id)', 'node', "author_user=$member->{node_id}");
 $route->post($member, '/api/e2nodes/create', { title => $_ }) for '', '   ', 'x' x 300;

@@ -142,7 +142,7 @@ sub update_category_meta {
 
   # Handle title change
   if (defined $data->{title} && $data->{title} ne $category->title) {
-    my $new_title = $APP->cleanNodeName($data->{title});
+    my $new_title = Everything::Node->clean_title($data->{title});
 
     unless ($new_title && length($new_title) > 0) {
       return [$self->HTTP_OK, { success => 0, error => 'Title cannot be empty' }];
@@ -679,7 +679,7 @@ sub create {
   }
 
   my $title = defined $data->{title} ? $data->{title} : '';
-  my $nodename = $APP->cleanNodeName($title, 1);
+  my $nodename = Everything::Node->clean_title($title, 1);
   unless (length $nodename) {
     return [$self->HTTP_OK, { success => 0, error => 'title is required' }];
   }

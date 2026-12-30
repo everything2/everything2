@@ -4,7 +4,6 @@ use warnings;
 
 use Everything;
 use Everything::S3;
-use Everything::Achievements;
 use Everything::Chat;
 use Everything::Dates;
 use Everything::Log;
@@ -67,61 +66,12 @@ sub isGuest
   return ($this->{conf}->guest_user == $userid);
 }
 
-sub isSpider
-{
-	my ($this) = @_;
-
-	# Check AWS WAF Bot Control header (set by CloudFront WAF)
-	# This is the authoritative source - AWS maintains bot detection
-	my $waf_bot_detected = $ENV{HTTP_X_AMZN_WAF_BOT_DETECTED};
-	if (defined $waf_bot_detected) {
-		return $waf_bot_detected eq 'true' ? 1 : 0;
-	}
-
-	# No WAF header means local dev or direct ALB access - assume not a spider
-	return 0;
-}
-
 sub inDevEnvironment
 {
 	my ($this) = @_;
 	return $this->{conf}->environment eq "development";
 }
 
-# Replaces the htmlcode of the same name
-# Tested in 002
-#############################################################################
-#	Sub
-#		cleanNodeName
-#
-#	Purpose
-#		We limit names of nodes so that they cannot contain certain
-#		characters.  This is so users can't play games with the names
-#		of their nodes.
-#
-#	Parameters
-#		$nodename - the raw name that the user has given
-#
-#	Returns
-#		The name after we have cleaned it up a bit
-#
-sub cleanNodeName
-{
-	my ($this, $nodename, $removeSpaces) = @_;
-
-	$removeSpaces = 1 if !defined $removeSpaces;
-	$nodename //= '';
-
-	# For some reason, searching for ? hoses the search engine.
-	$nodename = "" if($nodename eq "?");
-
-	$nodename =~ tr/[]|<>//d;
-	$nodename =~ s/&quot;/"/g;
-	$nodename =~ s/^\s*|\s*$//g if $removeSpaces;
-	$nodename =~ s/\s+/ /g if $removeSpaces;
-
-	return $nodename;
-}
 #############################################################################
 #	Sub
 #		escape
@@ -209,17 +159,6 @@ sub can_read_node_as
   my $U = blessed($user) ? $user : $this->node_by_id(ref($user) ? $user->{node_id} : $user);
   return 0 unless $N && $U;
   return $N->can_read_node($U) ? 1 : 0;
-}
-
-# Check a member's achievements and award any they now qualify for. With no types, every
-# achievement is checked; otherwise only those types (vote, cool, reputation, experience,
-# writeup, karma, usergroup, miscellaneous, user). The rules live in Everything::Achievements.
-# Pass { notify => 0 } as the last argument to award without notifying. Returns the node_ids
-# newly awarded.
-sub check_achievements {
-  my ($this, $user_id, @types) = @_;
-  my %opts = (@types && ref($types[-1]) eq 'HASH') ? %{ pop @types } : ();
-  return Everything::Achievements->check($this, $user_id, %opts, (@types ? (types => \@types) : ()));
 }
 
 sub getVars
@@ -334,18 +273,6 @@ sub get_blessed_node
   return;
 }
 
-sub node_new
-{
-  my ($this, $type) = @_;
-  
-  if(my $class = $Everything::FACTORY->{node}->available($type))
-  {
-    return $class->new({});
-  }
-
-  return;
-}
-
 sub plugin_table
 {
   my ($this, $plugin_type) = @_;
@@ -356,181 +283,6 @@ sub plugin_table
     $plugins->{$plugin} = $Everything::FACTORY->{lc($plugin_type)}->available($plugin)->new();
   }
   return $plugins;
-}
-
-sub previous_years_nodes
-{
-  my ($this, $yearsago, $startat) = @_;
-
-  my $limit = 'type_nodetype='.$this->{db}->getId($this->{db}->getType('writeup'))." and createtime > (CURDATE() - INTERVAL $yearsago YEAR) and createtime < ((CURDATE() - INTERVAL $yearsago YEAR) + INTERVAL 1 DAY)";
-
-  my $cnt = $this->{db}->sqlSelect('count(*)', 'node', $limit);
-  my $csr = $this->{db}->sqlSelectMany('node_id', 'node', "$limit order by createtime  limit $startat,50");
-
-  my $nodes = [];
-
-  while(my $row = $csr->fetchrow_arrayref())
-  {
-    my $n = $this->node_by_id($row->[0]);
-    next unless $n;
-
-    push @$nodes, $this->previous_years_entry($n);
-  }
-
-  return {"count" => int($cnt || 0), "nodes" => $nodes};
-}
-
-# Plain-data listing entry for one writeup on A Year Ago Today. node_by_id() returns a blessed
-# Everything::Node, which the page's JSON encoder refuses (no convert_blessed) -- shipping those
-# 500'd the page on any day with a match (#4579). So emit only the fields the page renders. A
-# missing parent or author comes back as an Everything::Node::null object; send null for those.
-sub previous_years_entry
-{
-  my ($this, $writeup) = @_;
-
-  my $ref = sub {
-    my ($n) = @_;
-    # Ask is_null() rather than can('is_null'): every Everything::Node defines it (returning 0).
-    return (!$n || $n->is_null) ? undef : { node_id => int($n->node_id), title => $n->title };
-  };
-
-  return {
-    node_id    => int($writeup->node_id),
-    createtime => Everything::Dates->iso($writeup->createtime),
-    parent     => $ref->($writeup->parent),
-    author     => $ref->($writeup->author),
-  };
-}
-
-sub level_factor_recalculate
-{
-  my ($this) = @_;
-
-  my $hrstats = $this->{db}->getNode("hrstats", "setting");
-  my $hrv = Everything::getVars($hrstats);
-  $$hrv{mean} =sprintf("%.4f", $this->{db}->sqlSelect("AVG(merit)", "user", "numwriteups>=25"));
-  $$hrv{stddev} = sprintf("%.4f",$this->{db}->sqlSelect("STD(merit)","user", "numwriteups>=25"));
-  Everything::setVars($hrstats, $hrv);
-  return $this->{db}->updateNode($hrstats, -1);
-}
-
-sub global_iqm_recalculate
-{
-  my ($this) = @_;
-  my $csr = $this->{db}->sqlSelectMany("node_id, reputation, author_user", "node", "type_nodetype=".$this->{db}->getId($this->{db}->getType('writeup')));
-  my $root = $this->{db}->getNode("root","user");
-
-  my $reps = undef;
-  my $totalwus = $this->{db}->sqlSelect("count(*)", "node", "type_nodetype=".$this->{db}->getId($this->{db}->getType('writeup')));
-  my $totalusrs = $this->{db}->sqlSelect("count(*)", "node", "type_nodetype=".$this->{db}->getId($this->{db}->getType('user')));
-
-  while(my $row = $csr->fetchrow_hashref())
-  {
-    $$reps{$$row{author_user}}{$$row{reputation}} ||= 0;
-    $$reps{$$row{author_user}}{$$row{reputation}}++;
-  }
-
-  foreach(keys %$reps)
-  {
-    my $uid = $this->{db}->getNodeById($_);
-    next unless $uid;
-    my $temp = $$reps{$$uid{user_id}};
-    my %rephash = %$temp;
-    my $count = 0;
-    $count+= $rephash{$_} foreach(keys %rephash);
-
-    my @replist = sort {$a <=> $b} keys(%rephash);
-
-    my $reptally = 0;
-    my $ncount = 0;
-    my $cursor = 0;
-    #  $skip is the number of nodes (may be fractional) in a quartile.
-    my $skip = $count / 4;
-
-    foreach (@replist) {
-      if ($cursor >= $skip && $cursor + $rephash{$_} + $skip <= $count) {
-        $reptally += $_ * $rephash{$_};
-        $ncount += $rephash{$_};
-        $cursor += $rephash{$_};
-      } elsif ($cursor < $skip) {
-        if ($cursor + $rephash{$_} < $skip) {
-          $cursor += $rephash{$_};
-        } else {
-          $reptally += $_ * ($rephash{$_} - ($skip - $cursor));
-          $ncount += $rephash{$_} - ($skip - $cursor);
-          $cursor += $rephash{$_};
-        }
-      } elsif ($cursor + $skip < $count) {
-        $reptally += $_ * ($count - ($cursor + $skip));
-        $ncount += $count - ($cursor + $skip);
-        $cursor += $rephash{$_};
-      }
-    }
-
-    my $IQM = $reptally / $ncount;
-
-    $$uid{merit} = $IQM;
-    $this->{db}->updateNode($uid, -1);
-  }
-
-  return $this->level_factor_recalculate;
-}
-
-sub best_compression_type
-{
-  my ($this) = @_;
-
-  # Which copy of a CSS or JS file to link: S3 can't choose for itself. These are the copies
-  # tools/asset_pipeline.rb uploads. Brotli is the smallest on every one of our files, and every
-  # browser that takes zstd takes Brotli too (#4624).
-  foreach my $encoding ("br","gzip")
-  {
-    if($ENV{HTTP_ACCEPT_ENCODING} and $ENV{HTTP_ACCEPT_ENCODING} =~ /$encoding/)
-    {
-      return $encoding;
-    }
-  }
-
-  return;
-}
-
-sub asset_uri
-{
-  my ($this, $asset) = @_;
-
-  if(my ($ext) = $asset =~ /\.(css|js|ico)$/)
-  {
-    if($Everything::CONF->use_local_assets)
-    {
-      if($asset =~ /react/)
-      {
-        return "/$asset";
-      }elsif($asset =~ /^static\//)
-      {
-        # Static assets served directly from /static/ path
-        return "/$asset";
-      }else{
-        return "/$ext/$asset";
-      }
-    }else{
-      $asset =~ s/^\/?react\///;
-
-      # Static assets (favicon.ico, etc.) don't use compression prefix
-      if($asset =~ /^static\//)
-      {
-        return $Everything::CONF->assets_location."/$asset";
-      }
-    }
-  }
-
-  my $compression = $this->best_compression_type;
-
-  if($compression)
-  {
-    return $Everything::CONF->assets_location."/$compression/$asset";
-  }else{
-    return $Everything::CONF->assets_location."/$asset";
-  }
 }
 
 sub display_preferences
@@ -1399,20 +1151,6 @@ sub titleToPageFile
 
   return $filename;
 }
-
-sub fisher_yates_shuffle
-{
-  my ($this, $array) = @_;
-
-    my $i;
-    for ($i = @$array; --$i; ) {
-        my $j = int rand ($i+1);
-        next if $i == $j;
-        @$array[$i,$j] = @$array[$j,$i];
-    }
-    return $array;
-}
-
 
 sub buildForReviewData
 {

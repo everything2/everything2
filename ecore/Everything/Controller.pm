@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Controller;
 
 use namespace::autoclean;
+use Everything::Assets;
 use Everything::Markup;
 use Everything::Globals;
 use Everything::HTTP;
@@ -259,8 +260,8 @@ sub layout
   # Build shell parameters - controllers can override via $params->{shell_overrides}
   # Extract method calls to scalar context to avoid list context issues in hash assignment
   my $metadesc = $node->metadescription;
-  my $react_bundle_url = $self->APP->asset_uri("react/main.bundle.js");
-  my $favicon_url = $self->APP->asset_uri("static/favicon.ico");
+  my $react_bundle_url = Everything::Assets->url("react/main.bundle.js");
+  my $favicon_url = Everything::Assets->url("static/favicon.ico");
   # Not in development, where the site has other addresses
   my $basehref_val = $REQUEST->is_guest && $self->CONF->is_production ? 'https://' . $self->CONF->canonical_web_server : '';
 

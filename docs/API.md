@@ -1006,7 +1006,7 @@ curl https://everything2.com/api/drafts/2213271 \
 Creates a new draft with the specified title and optional initial content.
 
 **Request Body (JSON):**
-* **title** - Draft title (optional, defaults to "Untitled Draft"; cleaned via `cleanNodeName()`)
+* **title** - Draft title (optional, defaults to "Untitled Draft"; without brackets, bars or repeated spaces)
 * **doctext** - Initial draft content (optional, defaults to empty string)
 * **parent_e2node** - The node ID of an e2node to attach the draft to (optional). Its page lists attached drafts to whoever may read them (`contentData.attached_drafts`: `[{node_id, title, status, author}]`)
 
@@ -1030,7 +1030,7 @@ Creates a new draft with the specified title and optional initial content.
 * **draft** - Newly created draft object with node_id, title, and status
 
 **Validation:**
-* Title is cleaned via `cleanNodeName()` - defaults to "untitled draft" if empty
+* Title is tidied - defaults to "untitled draft" if empty
 * Duplicate titles are handled by appending " (N)" where N increments
 * All new drafts default to "private" publication status
 * Draft type and default status are looked up from the database (not hardcoded)

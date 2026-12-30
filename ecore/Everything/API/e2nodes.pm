@@ -19,7 +19,7 @@ sub translate_create_params
 {
     my ($self, $postdata) = @_;
     return unless ref $postdata eq 'HASH' && defined $postdata->{title} && !ref $postdata->{title};
-    my $title = $self->APP->cleanNodeName($postdata->{title}, 1);
+    my $title = Everything::Node->clean_title($postdata->{title}, 1);
     return unless length $title && length $title <= 240;
     return { %$postdata, title => $title };
 }
@@ -66,7 +66,7 @@ sub bulk_rename {
         my $from = $rename->{from} // '';
         my $typed = $rename->{to} // '';
         $typed =~ s/^\s+|\s+$//g;
-        my $to = $self->APP->cleanNodeName($typed, 1);
+        my $to = Everything::Node->clean_title($typed, 1);
 
         # Trim whitespace
         $from =~ s/^\s+|\s+$//g;

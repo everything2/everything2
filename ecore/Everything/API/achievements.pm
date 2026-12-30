@@ -43,7 +43,7 @@ sub check
     return [ $self->HTTP_OK, { success => 0, error => 'You must be signed in to check your achievements' } ]
       if $user->is_guest;
 
-    my $awarded = $self->APP->check_achievements( $user->node_id );
+    my $awarded = Everything::Achievements->check( $user->node_id );
 
     return [
         $self->HTTP_OK,

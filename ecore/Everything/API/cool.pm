@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::cool :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Achievements;
 use Everything::Guard;
 
 # API endpoints for cool-related actions
@@ -70,8 +71,8 @@ sub award_cool {
     }
 
     # Achievements: C!s given by the voter, and C!s and XP for the author
-    $self->APP->check_achievements( $user->node_id, 'cool' );
-    $self->APP->check_achievements( $writeup->author_user, 'cool', 'experience' );
+    Everything::Achievements->check( $user->node_id, 'cool' );
+    Everything::Achievements->check( $writeup->author_user, 'cool', 'experience' );
 
     # Send Cool Man Eddie message to the writeup author. Two opt-out gates:
     #   1. The author's no_coolnotification user-var (per-author setting —

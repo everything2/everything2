@@ -111,30 +111,30 @@ subtest 'every count runs' => sub {
 subtest 'awarding' => sub {
     my $uid = $user->('ach-award');
     $set->( $uid, experience => 999 );
-    is_deeply( $APP->check_achievements( $uid, 'experience' ), [], 'nothing at 999 XP' );
+    is_deeply( Everything::Achievements->check( $uid, 'experience' ), [], 'nothing at 999 XP' );
 
     $set->( $uid, experience => 1000, karma => 20 );
-    is_deeply( $APP->check_achievements( $uid, 'experience' ), [ $ach_id->('experience01000') ],
+    is_deeply( Everything::Achievements->check( $uid, 'experience' ), [ $ach_id->('experience01000') ],
         '1,000 XP earns the experience achievement' );
     is( $earned->( $uid, 'karma20' ), 0, '... and only that type was checked' );
-    is_deeply( $APP->check_achievements( $uid, 'experience' ), [], 'checking again awards nothing' );
+    is_deeply( Everything::Achievements->check( $uid, 'experience' ), [], 'checking again awards nothing' );
     is( $earned->( $uid, 'experience01000' ), 1, '... and leaves one row' );
     my $age = $DB->sqlSelect( 'TIMESTAMPDIFF(SECOND, achieved_time, UTC_TIMESTAMP())', 'achieved',
         "achieved_user=$uid AND achieved_achievement=" . $ach_id->('experience01000') );
     ok( defined $age && $age >= 0 && $age < 120, '... with the time it was earned (UTC)' );
 
     $set->( $uid, experience => 10000 );
-    is_deeply( $APP->check_achievements( $uid, 'experience', { dry_run => 1 } ), [ $ach_id->('experience10000') ],
+    is_deeply( Everything::Achievements->check( $uid, 'experience', { dry_run => 1 } ), [ $ach_id->('experience10000') ],
         'a dry run says what would be awarded' );
     is( $earned->( $uid, 'experience10000' ), 0, '... and awards nothing' );
 
-    my %all = map { $_ => 1 } @{ $APP->check_achievements($uid) };
+    my %all = map { $_ => 1 } @{ Everything::Achievements->check($uid) };
     ok( $all{ $ach_id->('experience10000') } && $all{ $ach_id->('karma20') }, 'with no types, every type is checked' );
     is( $earned->( $uid, "Fool's Errand" ), 0, "Fool's Errand is never awarded" );
 
     my $seen = '2026-01-02 03:04:05';
     $set->( $uid, lasttime => $seen, experience => 50000 );
-    $APP->check_achievements($uid);
+    Everything::Achievements->check($uid);
     is( $earned->( $uid, 'experience50000' ), 1, 'a later check awards more' );
     is( $DB->sqlSelect( 'lasttime', 'user', "user_id=$uid" ), $seen, '... and leaves last seen alone' );
 };
@@ -144,16 +144,16 @@ subtest 'notifications' => sub {
     my $keen   = $user->('ach-keen');
     $opt_in->($keen);
     $set->( $_, experience => 1000 ) for $quiet, $keen;
-    $APP->check_achievements( $_, 'experience' ) for $quiet, $keen;
+    Everything::Achievements->check( $_, 'experience' ) for $quiet, $keen;
     is( $notices->($keen), 1, 'a member who turned the notification on is told' );
     is( $notices->($quiet), 0, "a member who didn't isn't" );
-    $APP->check_achievements( $keen, 'experience' );
+    Everything::Achievements->check( $keen, 'experience' );
     is( $notices->($keen), 1, '... and only once' );
 
     my $silent = $user->('ach-silent');
     $opt_in->($silent);
     $set->( $silent, experience => 1000 );
-    $APP->check_achievements( $silent, 'experience', { notify => 0 } );
+    Everything::Achievements->check( $silent, 'experience', { notify => 0 } );
     is( $earned->( $silent, 'experience01000' ), 1, 'notify => 0 still awards' );
     is( $notices->($silent), 0, '... without telling them' );
 };
@@ -161,10 +161,10 @@ subtest 'notifications' => sub {
 subtest 'accounts that never earn' => sub {
     my $guest = $DB->getNode( 'Guest User', 'user' );
     my $before = $DB->sqlSelect( 'COUNT(*)', 'achieved', "achieved_user=$guest->{node_id}" );
-    is_deeply( $APP->check_achievements( $guest->{node_id} ), [], 'Guest User gets nothing' );
+    is_deeply( Everything::Achievements->check( $guest->{node_id} ), [], 'Guest User gets nothing' );
     is( $DB->sqlSelect( 'COUNT(*)', 'achieved', "achieved_user=$guest->{node_id}" ), $before, '... and no rows' );
-    is_deeply( $APP->check_achievements( $DB->getNode( 'edev', 'usergroup' )->{node_id} ), [], 'nor does a usergroup' );
-    is_deeply( $APP->check_achievements(0), [], 'nor a missing id' );
+    is_deeply( Everything::Achievements->check( $DB->getNode( 'edev', 'usergroup' )->{node_id} ), [], 'nor does a usergroup' );
+    is_deeply( Everything::Achievements->check(0), [], 'nor a missing id' );
 };
 
 # Setup only: a writeup with no creation side effects

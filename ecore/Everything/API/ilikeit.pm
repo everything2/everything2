@@ -44,14 +44,6 @@ sub like_writeup
     }];
   }
 
-  # Block spiders/bots
-  if ($APP->isSpider()) {
-    return [$self->HTTP_OK, {
-      success => 0,
-      error => 'Request blocked'
-    }];
-  }
-
   # Validate writeup_id
   $writeup_id = int($writeup_id || 0);
   unless ($writeup_id) {
@@ -164,15 +156,6 @@ sub get_status
       success => 1,
       available => 0,
       reason => 'logged_in'
-    }];
-  }
-
-  # Block spiders
-  if ($APP->isSpider()) {
-    return [$self->HTTP_OK, {
-      success => 1,
-      available => 0,
-      reason => 'spider'
     }];
   }
 

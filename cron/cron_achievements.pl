@@ -20,6 +20,7 @@ use strict;
 use lib qw(/var/everything/ecore);
 use lib qw(/var/libraries/lib/perl5);
 use Everything;
+use Everything::Achievements;
 use Getopt::Long;
 
 $| = 1;
@@ -42,7 +43,7 @@ printf "Checking achievements for %d members%s\n", scalar @$users, $dry_run ? ' 
 
 my ( $checked, $members_awarded, %by_title ) = ( 0, 0 );
 foreach my $user_id (@$users) {
-  my $awarded = $APP->check_achievements( $user_id, { dry_run => $dry_run } );
+  my $awarded = Everything::Achievements->check( $user_id, { dry_run => $dry_run } );
   if (@$awarded) {
     $members_awarded++;
     $by_title{ $DB->getNodeById($_)->{title} }++ for @$awarded;

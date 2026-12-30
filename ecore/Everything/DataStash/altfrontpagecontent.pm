@@ -2,22 +2,10 @@ use Object::Pad;
 
 class Everything::DataStash::altfrontpagecontent :isa(Everything::DataStash);
 
+use List::Util qw(shuffle);
 use namespace::autoclean;
 
 sub interval { return 300 }
-
-# Credit for this goes to [merlyn] on perlmonks
-sub fisher_yates_shuffle
-{
-  my ($this, $nodelist) = @_;  # $deck is a reference to an array
-  my $i = @$nodelist;
-  while ($i--)
-  {
-    my $j = int rand ($i+1);
-    @$nodelist[$i,$j] = @$nodelist[$j,$i];
-  }
-  return;
-}
 
 sub generate
 {
@@ -46,9 +34,7 @@ sub generate
     push(@$content, $$row{writeup_id});
   }
 
-  $this->fisher_yates_shuffle($content);
-
-  return $this->SUPER::generate([@$content[0..($limit-1)]]);
+  return $this->SUPER::generate([ grep { $_ } (shuffle @$content)[0 .. $limit - 1] ]);
 }
 
 1;

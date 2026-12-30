@@ -99,8 +99,9 @@ sub create
     return [$self->HTTP_UNIMPLEMENTED];
   }
 
-  my $newnode = $self->APP->node_new($self->node_type);
+  my $newnode = $Everything::FACTORY->{node}->available($self->node_type);
 
+  $newnode &&= $newnode->new({});
   unless($newnode)
   {
     # Returning unimplemented due to lack of good node skeleton

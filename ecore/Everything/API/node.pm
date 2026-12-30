@@ -52,7 +52,7 @@ sub create
     return [$self->HTTP_OK, {success => 0, error => 'Writeups are published from a draft'}];
   }
 
-  my $nodename = $APP->cleanNodeName($title, 1);
+  my $nodename = Everything::Node->clean_title($title, 1);
   return [$self->HTTP_OK, {success => 0, error => 'That title has nothing left once it is tidied up'}] unless length $nodename;
 
   my $node_id = $DB->insertNode($nodename, $TYPE, $user->node_id);

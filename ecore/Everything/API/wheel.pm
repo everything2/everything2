@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::wheel :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Achievements;
 use Everything::SecurityLog qw(:events);
 
 use Everything::Guard;
@@ -217,7 +218,7 @@ sub spin {
   );
 
   # Check for achievements
-  $APP->check_achievements($USER->{user_id}, 'miscellaneous');
+  Everything::Achievements->check($USER->{user_id}, 'miscellaneous');
 
   return [$self->HTTP_OK, {
     success => 1,

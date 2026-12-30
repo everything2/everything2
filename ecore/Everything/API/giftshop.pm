@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::giftshop :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Achievements;
 use POSIX qw(floor);
 use Time::Local qw(timelocal);
 use Everything::SecurityLog qw(:events);
@@ -516,7 +517,7 @@ sub buy_token {
   $VARS->{tokens} = ($VARS->{tokens} || 0) + 1;
   $VARS->{tokens_bought} = ($VARS->{tokens_bought} || 0) + 1;
   $user->set_vars($VARS);
-  $APP->check_achievements($USER->{user_id}, 'miscellaneous');
+  Everything::Achievements->check($USER->{user_id}, 'miscellaneous');
 
   return [$self->HTTP_OK, {
     success => 1,
@@ -623,7 +624,7 @@ sub buy_eggs {
   $VARS->{easter_eggs} = ($VARS->{easter_eggs} || 0) + $amount;
   $VARS->{easter_eggs_bought} = ($VARS->{easter_eggs_bought} || 0) + $amount;
   $user->set_vars($VARS);
-  $APP->check_achievements($USER->{user_id}, 'miscellaneous');
+  Everything::Achievements->check($USER->{user_id}, 'miscellaneous');
 
   my $egg_word = $amount == 1 ? "egg" : "eggs";
   return [$self->HTTP_OK, {
