@@ -45,7 +45,7 @@ sub buildReactData {
         };
     }
 
-    my @found = grep { $self->_may_find($_, $REQUEST->user) }
+    my @found = grep { Everything::Search->may_show($_, $REQUEST->user) }
         @{ Everything::Search->titles($title, sounds_like => $REQUEST->param('soundex') ? 1 : 0) };
     my $writeups = $self->_writeup_counts([ map { $_->{node_id} } grep { $_->{type}{title} eq 'e2node' } @found ]);
 
@@ -85,20 +85,6 @@ sub buildReactData {
         lastnode_id => $lastnode_id,
         has_excerpts => $has_excerpts
     };
-}
-
-# Whether a search may list a node for this reader. A row has only what the node table does, so a node with a rule of
-# its own is loaded to ask it.
-sub _may_find {
-    my ($self, $ND, $user) = @_;
-    my $type = $ND->{type}{title} // '';
-    return 0 if !$type || $type eq 'writeup' || $type eq 'debatecomment';
-    return $self->DB->canReadNode($user->NODEDATA, $ND) if $type eq 'e2node';
-
-    my $node = $self->APP->node_by_id($ND->{node_id});
-    return 0 unless $node && $node->can_read_node($user);
-    return $user->is_admin || $user->has_role($self->DB->getNodeById($node->NODEDATA->{restricted})) if $type eq 'debate';
-    return 1;
 }
 
 # How many writeups each of these e2nodes has, by its id. One with none isn't in it.

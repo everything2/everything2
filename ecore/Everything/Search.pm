@@ -5,6 +5,9 @@ use warnings;
 
 use Everything::Globals;
 
+# A search lists the e2node or the debate that one of these is in, so its title would only take a better one's place
+our %NOT_LISTED = map { $_ => 1 } qw(writeup debatecomment);
+
 =head1 NAME
 
 Everything::Search - finding nodes by the words in their titles
@@ -25,7 +28,7 @@ doubled last letter and so on), and so are the words that are searched for.
 
 The nodes with any of these words in their title, the ones with the most of them first: a reference to a list of rows
 of the C<node> table, each with its C<type>. They aren't whole nodes, so load the one you need more of. There are at
-most C<search_row_limit> of them, of every type and whoever may read them: which to show is the caller's to decide.
+most C<search_row_limit> of them, of every type and whoever may read them: C<may_show> says which to show.
 
 With C<sounds_like>, also the ones with a word that sounds the same, after the ones with the word itself.
 
@@ -56,6 +59,28 @@ sub titles {
     return $class->_rows($ids || []);
 }
 
+=head2 may_show($row, $user)
+
+Whether a search may list this one of C<titles> for $user. The row has only what the node table does. For most types
+that's all it takes, so a node is loaded only when its type has a rule of its own.
+
+=cut
+
+sub may_show {
+    my ($class, $row, $user) = @_;
+    my $type = $row->{type}{title} // '';
+    return 0 if $NOT_LISTED{$type};
+    return 0 if $type eq 'draft' && $user->is_guest;    # they read none
+
+    my $kind = $Everything::FACTORY->{node}->available($type) or return 0;
+    return $class->DB->canReadNode($user->NODEDATA, $row) ? 1 : 0 if $kind->can('can_read_node') == Everything::Node->can('can_read_node');
+
+    my $node = $class->APP->node_by_id($row->{node_id});
+    return 0 unless $node && $node->can_read_node($user);
+    return $user->is_admin || $user->has_role($class->DB->getNodeById($node->NODEDATA->{restricted})) ? 1 : 0 if $type eq 'debate';
+    return 1;
+}
+
 =head2 add_title($node_id, $title)
 
 =head2 remove_title($node_id, $title)
@@ -67,9 +92,6 @@ one, so only code that writes a title or a type some other way needs them. Ask C
 Everything::Search->lists('writeup') >> is 0, because a search never shows one.
 
 =cut
-
-# A search lists the e2node or the debate that one of these is in, so its title would only take a better one's place
-our %NOT_LISTED = map { $_ => 1 } qw(writeup debatecomment);
 
 sub lists {
     my ($class, $type) = @_;

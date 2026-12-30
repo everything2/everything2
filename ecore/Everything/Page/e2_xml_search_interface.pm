@@ -31,7 +31,6 @@ sub generate_xml {
     my ($self, $REQUEST, $node) = @_;
     my $query = $REQUEST->cgi;
     my $XG = $self->xml_generator;
-    my $APP = $self->APP;
     my $DB = $self->DB;
 
     my $keywords = Everything::Node->clean_title($query->param('keywords') // '');
@@ -55,8 +54,7 @@ sub generate_xml {
 
         foreach my $n (@$nodes) {
             next unless ($n->{type_nodetype} // 0) == $e2ntype->{node_id};
-            my $found = $APP->node_by_id($n->{node_id}) or next;
-            next unless $found->can_read_node($REQUEST->user);
+            next unless Everything::Search->may_show($n, $REQUEST->user);
             push @results, $XG->e2link({node_id => $n->{node_id}}, $n->{title}), "\n";
         }
     }

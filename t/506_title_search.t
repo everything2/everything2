@@ -146,6 +146,17 @@ subtest 'excerpts, and how many queries they take' => sub {
     is(scalar(grep { $_->{excerpt} } @findings), 10, '...ten of them with an excerpt');
     ok(!(grep { ($_->{excerpt} // '') =~ /heroin/ } @findings), "...and none that ads mind");
     is($for_all, $for_two + 1, '...and that takes one query more, for the excerpts after the first ten');
+
+    # Accounts, documents and drafts aren't loaded to find out who may see them
+    add("$two $_", 'document') foreach 1 .. 5;
+    add("$two draft $_", 'draft') foreach 1 .. 5;
+    $DB->getCache->flushCache;
+    listed($guest, node => $two);
+    $DB->getCache->removeNode($_) foreach grep { $_ } map { $DB->getCache->getCachedNodeById($_) } @made[-10 .. -1];
+    my $listed;
+    my $mixed = $queries->(sub { $listed = listed($guest, node => $two)->{findings} });
+    is(scalar(@$listed), 7, 'documents are listed too, and drafts are not');
+    is($mixed, $for_two, '...for no more queries');
 };
 
 subtest 'Near Matches' => sub {
