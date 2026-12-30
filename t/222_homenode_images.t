@@ -117,6 +117,14 @@ is( $HI->detect_format('short'),                   undef,  'too short to tell: r
 }
 
 {
+    my $r = $HI->process( slurp('/var/everything/t/fixtures/images/photo.heic'), max_width => 200, max_height => 400 );
+    ok( $r->{ok}, 'a HEIC photo is accepted' ) or diag $r->{error};
+    is( $r->{content_type}, 'image/jpeg', 'and stored as JPEG' );
+    my ( $w, $h ) = dims( $r->{data} // '', 'jpeg' );
+    is( "${w}x$h", '64x48', 'the whole picture' );
+}
+
+{
     my $anim = derive( 'gif', width => 600, height => 450, frames => 1 );
     my $r = $HI->process( $anim, max_width => 200, max_height => 400 );
     ok( $r->{ok}, 'an animated GIF is accepted' );
