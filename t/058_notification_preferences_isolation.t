@@ -25,19 +25,19 @@ ok($APP, "Application object created");
 # Test: Notification Preferences Isolation
 #
 # This test verifies that saving notification preferences does NOT erase
-# other user settings. This was a critical bug where setVars was called
+# other user settings. This was a critical bug where the save was called
 # with only the 'settings' key, causing all other vars to be deleted.
 #
 # Bug: set_notification_preferences was calling:
-#   Everything::setVars($user_node, { settings => $settings_json });
+#   Everything::Settings->save($user_node, { settings => $settings_json });
 #
-# This passed only ONE key to setVars, which then deleted all other vars
-# because setVars line 252:
+# This passed only ONE key to be saved, which then deleted all other vars
+# because the save did:
 #   map { delete $currentVars{$_} if !defined $$varsref{$_}; } keys %currentVars;
 #
 # Fix: Pass ALL vars, not just settings:
 #   $VARS->{settings} = JSON::encode_json($settings);
-#   Everything::setVars($user_node, $VARS);
+#   Everything::Settings->save($user_node, $VARS);
 #############################################################################
 
 # Dedicated user so concurrent tests don't race e2e_user's vars/settings while
@@ -91,7 +91,7 @@ sub new {
     # Cache the VARS hashref so multiple calls return the same reference
     # This is required because set_preferences modifies VARS then calls set_vars(VARS)
     my $node = $Everything::DB->getNodeById($args{node_id}, 'force');
-    my $vars = Everything::getVars($node);
+    my $vars = Everything::Settings->of($node);
     return bless {
         %args,
         _cached_vars => $vars,
@@ -115,9 +115,9 @@ sub VARS {
 
 sub set_vars {
     my ($self, $vars) = @_;
-    # Use 'force' to bypass node cache and get fresh node for setVars
+    # Use 'force' to bypass node cache and get fresh node for saving
     my $node = $Everything::DB->getNodeById($self->{node_id}, 'force');
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
     return 1;
 }
 
@@ -134,7 +134,7 @@ subtest 'Saving preferences preserves existing vars' => sub {
     ok($user_node, "Got user node from database");
 
     # Get current VARS
-    my $vars_before = Everything::getVars($user_node);
+    my $vars_before = Everything::Settings->of($user_node);
 
     # Set a distinctive preference value using the regular preferences API
     my $request = RealUserRequest->new(
@@ -148,7 +148,7 @@ subtest 'Saving preferences preserves existing vars' => sub {
 
     # Verify preference was set
     $user_node = $DB->getNodeById($test_user->{node_id}, 'force');
-    my $vars_after_pref = Everything::getVars($user_node);
+    my $vars_after_pref = Everything::Settings->of($user_node);
     is($vars_after_pref->{votesafety}, 1, "votesafety preference was set to 1");
 
     # Now save notification preferences
@@ -166,7 +166,7 @@ subtest 'Saving preferences preserves existing vars' => sub {
 
     # CRITICAL TEST: Verify that votesafety is STILL set to 1
     $user_node = $DB->getNodeById($test_user->{node_id}, 'force');
-    my $vars_after_notif = Everything::getVars($user_node);
+    my $vars_after_notif = Everything::Settings->of($user_node);
     is($vars_after_notif->{votesafety}, 1,
         "CRITICAL: votesafety preference is PRESERVED after saving notifications");
 
@@ -212,7 +212,7 @@ subtest 'Multiple preferences preserved after notification save' => sub {
 
     # Verify ALL preferences are still there
     my $user_node = $DB->getNodeById($test_user->{node_id}, 'force');
-    my $vars = Everything::getVars($user_node);
+    my $vars = Everything::Settings->of($user_node);
 
     is($vars->{votesafety}, 1, "votesafety preserved");
     is($vars->{coolsafety}, 1, "coolsafety preserved");
@@ -257,7 +257,7 @@ subtest 'Repeated notification saves preserve all vars' => sub {
 
     # After 3 saves, noSoftLinks should still be there
     my $user_node = $DB->getNodeById($test_user->{node_id}, 'force');
-    my $vars = Everything::getVars($user_node);
+    my $vars = Everything::Settings->of($user_node);
     is($vars->{noSoftLinks}, 1,
         "noSoftLinks preserved after 3 notification saves");
 };
@@ -294,7 +294,7 @@ subtest 'String preferences preserved after notification save' => sub {
 
     # Verify string preference preserved
     my $user_node = $DB->getNodeById($test_user->{node_id}, 'force');
-    my $vars = Everything::getVars($user_node);
+    my $vars = Everything::Settings->of($user_node);
     is($vars->{collapsedNodelets}, $collapsed_value,
         "String preference (collapsedNodelets) preserved");
 

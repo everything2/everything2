@@ -51,83 +51,6 @@ sub inDevEnvironment
 	return $this->{conf}->environment eq "development";
 }
 
-#############################################################################
-#	Sub
-#		escape
-#
-#	Purpose
-#		This encodes characters that may interfere with HTML/perl/sql
-#		into a hex number preceeded by a '%'.  This is the standard HTML
-#		thing to do when uncoding URLs.
-#
-#	Parameters
-#		$esc - the string to encode.
-#
-#	Returns
-#		Then escaped string
-#
-sub escape
-{
-	my ($this) = shift;
-	my ($esc) = @_;
-
-	# Two hex digits is all getVarHashFromStringFast reads back, so a character that needs more
-	# (a curly quote, a dash, an emoji) stays as it is, as letters in other alphabets always have
-	$esc =~ s/(\W)/ord($1) < 256 ? sprintf("%%%02x",ord($1)) : $1/ge;
-	
-	return $esc;
-}
-
-sub getVarHashFromStringFast
-{
-	my $this = shift;
-	my $varString = shift;
-
-	# Return empty hash if varString is undefined or empty
-	return () unless defined($varString) && length($varString) > 0;
-
-	my @parts = split(/[=&]/, $varString);
-
-	# If odd number of elements (malformed string), discard the last orphan element
-	# This handles cases like "key1=value1&key2" by keeping key1=value1 and discarding key2
-	pop @parts if (@parts % 2 != 0);
-
-	my %vars = @parts;
-	foreach (keys %vars) {
-		# Set undefined values to empty string (handles "&var=&var2=1" -> var='', var2='1')
-		$vars{$_} = '' unless defined($vars{$_});
-		$vars{$_} =~ tr/+/ /;
-		$vars{$_} =~ s/\%(..)/chr(hex($1))/ge;
-		if ($vars{$_} eq ' ') { $vars{$_} = ""; }
-	}
-	return %vars;
-}
-
-sub getVarStringFromHash
-{
-	my $this = shift;
-
-	# Work on a copy: the caller's hash is usually still in use (a node's VARS, a request's
-	# $VARS), and the blank-to-space step below would turn every false setting in it into " ",
-	# which Perl reads as true for the rest of the request (#4751).
-	my $varHash = { %{ shift() || {} } };
-
-	# Clean out the keys that have do not have a value.
-	foreach (keys %$varHash) {
-		# Remove deleted value so they aren't saved
-		if (!defined $$varHash{$_}) {
-			delete $$varHash{$_};
-		}
-		# But set blank strings to a single space so
-		#  they aren't lost.
-		$$varHash{$_} = " " unless $$varHash{$_};
-	}
-	
-	my $varStr =
-		join("&", map { $_."=".$this->escape($$varHash{$_}) } (sort keys %$varHash) );
-	return $varStr
-}
-
 # Whether a user may read a node: the node type's readers plus any per-node rule the node's
 # Everything::Node class adds in can_read_node (drafts, discussions, collaborations). Takes the node
 # and user as blessed nodes, hashrefs or ids.
@@ -139,31 +62,6 @@ sub can_read_node_as
   return 0 unless $N && $U;
   return $N->can_read_node($U) ? 1 : 0;
 }
-
-sub getVars
-{
-  my ($this, $N) = @_;
-  # A node object's row is its NODEDATA, so read that
-  # (as getId does); otherwise every blessed node came back with no vars (#4765).
-  $N = $N->NODEDATA if blessed($N) && $N->isa('Everything::Node');
-  $this->{db}->getRef($N);
-  return if ($N == -1);
-  return unless $N;
-	
-  unless (exists $N->{vars}) {
-    Everything::Log->to_file("getVars: 'vars' field does not exist for node ".($this->{db}->getId($N) // '(unknown)')." -- perhaps it doesn't join on the settings table?\n");
-  }
-
-  my %vars = ();
-  return {} unless ($N->{vars});
-
-  %vars = $this->getVarHashFromStringFast($N->{vars});
-  return \%vars;
-}
-
-
-# TODO: Process to autoclean messages from deleted users and groups
-
 
 sub node_json_reference
 {

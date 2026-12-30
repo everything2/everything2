@@ -296,7 +296,7 @@ my $edges = levels_with(sub { $api->get_levels($request) }, first_level => 9900,
 is(scalar(@{$edges->[1]{levels}}), 100, 'the highest levels can be listed');
 
 # The voting GP chance comes from vote settings, the value reward_vote uses (#4882)
-my $vote_settings = $APP->getVars($DB->getNode('vote settings', 'setting'));
+my $vote_settings = Everything::Settings->named('vote settings');
 ok(defined $vote_settings->{voterExpChance}, 'vote settings has a voter GP chance');
 is($edges->[1]{vote_gp_chance}, $vote_settings->{voterExpChance} + 0,
     'the levels come with the voter GP chance from vote settings');

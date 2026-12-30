@@ -87,7 +87,7 @@ subtest 'The list says whether they have chosen their notifications yet' => sub 
   my $ask = sub {
     my ($vars) = @_;
     my $row = $DB->getNodeById($member->node_id, 'force');
-    Everything::setVars($row, $vars);
+    Everything::Settings->save($row, $vars);
     my ($status, $data) = @{$api->get_all(MockRequest->new(user => $APP->node_by_id($member->node_id)))};
     is($status, 200, 'answers');
     return $data->{showSettings};

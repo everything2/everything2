@@ -45,7 +45,7 @@ my $notif = $DB->getNode('e2poll', 'notification');
 ok($notif, 'the e2poll notification exists');
 
 my $follower = TestSeed::make_user($DB, $APP, label => 'np-f', password => 'blah');
-Everything::setVars($follower, { %{ $APP->getVars($follower) || {} },
+Everything::Settings->save($follower, { %{ Everything::Settings->of($follower) || {} },
     settings => encode_json({ notifications => { $notif->{node_id} => 1 } }) });
 my $other = TestSeed::make_user($DB, $APP, label => 'np-o', password => 'blah');
 ok($follower && $other, 'a member who follows new polls, and one who doesn\'t');

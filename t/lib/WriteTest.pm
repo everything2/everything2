@@ -30,6 +30,7 @@ in a shared usergroup races with other tests. Only let them act; don't test chan
 
 use Test::More;
 use Everything;
+use Everything::Settings;
 use TestSeed;
 use TestRoute;
 
@@ -125,14 +126,14 @@ sub field { my ($self, $what, $table, $where) = @_; return scalar $self->{DB}->s
 sub count { my ($self, $table, $where) = @_; return int($self->field('COUNT(*)', $table, $where) || 0); }
 sub fresh { my ($self, $id) = @_; return $self->{DB}->getNodeById($id, 'force'); }
 sub title { my ($self, $id) = @_; return $self->field('title', 'node', 'node_id=' . int($id)); }
-sub vars  { my ($self, $id) = @_; return $self->{APP}->getVars($self->fresh($id)) || {}; }
+sub vars  { my ($self, $id) = @_; return Everything::Settings->of($self->fresh($id)) || {}; }
 
 sub set_vars {
     my ($self, $id, %new) = @_;
     my $node = $self->fresh($id);
-    my $vars = $self->{APP}->getVars($node) || {};
+    my $vars = Everything::Settings->of($node) || {};
     for my $key (keys %new) { if (defined $new{$key}) { $vars->{$key} = $new{$key} } else { delete $vars->{$key} } }
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
     return;
 }
 

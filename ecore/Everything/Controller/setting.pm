@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Controller::setting :isa(Everything::Controller);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 # Controller for setting nodes
 # Settings store key-value pairs in the vars field
@@ -21,7 +22,7 @@ sub display {
     my $displaytype = $REQUEST->param('displaytype') // 'display';
 
     # Get vars for this setting
-    my $vars = Everything::getVars($node->NODEDATA) || {};
+    my $vars = Everything::Settings->of($node->NODEDATA) || {};
 
     # Build sorted list of key-value pairs for display
     my @vars_list;

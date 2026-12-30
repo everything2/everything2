@@ -54,10 +54,10 @@ foreach my $user (1..30,"user with space","genericeditor","genericdev","genericc
 
   # Add browser and IP data to normaluser pool for testing admin tools
   if ($user =~ /^normaluser\d+$/) {
-    my $uservars = getVars($author);
+    my $uservars = Everything::Settings->of($author);
     $uservars->{browser} = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
     $uservars->{ipaddy} = "8.8.8.8";
-    setVars($author, $uservars);
+    Everything::Settings->save($author, $uservars);
     $DB->updateNode($author, -1);
   }
 }
@@ -65,9 +65,9 @@ foreach my $user (1..30,"user with space","genericeditor","genericdev","genericc
 print STDERR "Setting normaluser20 to opt out of GP system\n";
 my $normaluser20 = $DB->getNode("normaluser20", "user");
 if ($normaluser20) {
-  my $nu20vars = getVars($normaluser20);
+  my $nu20vars = Everything::Settings->of($normaluser20);
   $nu20vars->{GPoptout} = 1;
-  setVars($normaluser20, $nu20vars);
+  Everything::Settings->save($normaluser20, $nu20vars);
   $DB->updateNode($normaluser20, -1);
 }
 
@@ -81,10 +81,10 @@ if (!$already_ce) {
   $DB->updateNode($ce,-1);
 }
 $genericed->{vars} ||= "";
-my $genericedv = getVars($genericed);
+my $genericedv = Everything::Settings->of($genericed);
 $genericedv->{nodelets} = "1687135,262,2044453,170070,91,263,1157024,165437,1689202,1930708";
 $genericedv->{settings} = '{"notifications":{"2045486":1}}';
-setVars($genericed,$genericedv);
+Everything::Settings->save($genericed,$genericedv);
 $DB->updateNode($genericed, -1);
 
 print STDERR "Promoting genericdev to be a developer\n";
@@ -108,10 +108,10 @@ if ($DB->sqlSelect('COUNT(*)', 'nodegroup', "nodegroup_id=$dev->{node_id} AND no
   $DB->removeFromNodegroup($dev, $root_in_edev, -1);
   $DB->updateNode($dev, -1);
 }
-my $genericdevv = getVars($genericdev);
+my $genericdevv = Everything::Settings->of($genericdev);
 $genericdevv->{nodelets} = "1687135,262,2044453,170070,91,263,1157024,165437,1689202,1930708,836984";
 $genericdevv->{settings} = '{"notifications":{"2045486":1}}';
-setVars($genericdev,$genericdevv);
+Everything::Settings->save($genericdev,$genericdevv);
 $DB->updateNode($genericdev, -1);
 
 print STDERR "Adding genericdev to clientdev usergroup\n";
@@ -136,10 +136,10 @@ if (!$already_docs) {
   $DB->insertIntoNodegroup($e2docs, $DB->getNode("root","user"), $genericdocs);
   $DB->updateNode($e2docs, -1);
 }
-my $genericdocsv = getVars($genericdocs);
+my $genericdocsv = Everything::Settings->of($genericdocs);
 $genericdocsv->{nodelets} = "1687135,262,2044453,170070,91,263,1157024,165437,1689202,1930708";
 $genericdocsv->{settings} = '{"notifications":{"2045486":1}}';
-setVars($genericdocs, $genericdocsv);
+Everything::Settings->save($genericdocs, $genericdocsv);
 $DB->updateNode($genericdocs, -1);
 
 print STDERR "Promoting genericchanop to be a channel operator\n";
@@ -151,10 +151,10 @@ if (!$already_chanop) {
   $DB->insertIntoNodegroup($chanops, $DB->getNode("root","user"), $genericchanop);
   $DB->updateNode($chanops, -1);
 }
-my $genericchanopv = getVars($genericchanop);
+my $genericchanopv = Everything::Settings->of($genericchanop);
 $genericchanopv->{nodelets} = "1687135,262,2044453,170070,91,263,1157024,165437,1689202,1930708";
 $genericchanopv->{settings} = '{"notifications":{"2045486":1}}';
-setVars($genericchanop, $genericchanopv);
+Everything::Settings->save($genericchanop, $genericchanopv);
 $DB->updateNode($genericchanop, -1);
 
 print STDERR "Creating c_e user with message forward to Content Editors\n";
@@ -344,9 +344,9 @@ if (!$e2e_user) {
   $DB->updateNode($e2e_user, -1);
 }
 # Configure nodelets for e2e_user (required for t/031_settings_api.t)
-my $e2e_userv = getVars($e2e_user);
+my $e2e_userv = Everything::Settings->of($e2e_user);
 $e2e_userv->{nodelets} = "1687135,262,2044453,170070,91,263,1157024,165437,1689202,1930708";
-setVars($e2e_user, $e2e_userv);
+Everything::Settings->save($e2e_user, $e2e_userv);
 $DB->updateNode($e2e_user, -1);
 
 # E2E User with space in username
@@ -2456,10 +2456,10 @@ if ($legacy_user) {
   });
 
   # Set up user vars (no hasRecalculated flag = eligible)
-  my $legacy_vars = getVars($legacy_user);
+  my $legacy_vars = Everything::Settings->of($legacy_user);
   # Explicitly ensure hasRecalculated is NOT set
   delete $legacy_vars->{hasRecalculated};
-  setVars($legacy_user, $legacy_vars);
+  Everything::Settings->save($legacy_user, $legacy_vars);
   $DB->updateNode($legacy_user, -1);
 
   print STDERR "XP Recalculation test data complete:\n";

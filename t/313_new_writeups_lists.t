@@ -51,9 +51,9 @@ subtest 'New Writeups fills up to its limit (#4185)' => sub {
 subtest 'New Logs shows logs that are hidden from New Writeups (#3350)' => sub {
     @recent = (wu('a thing'), wu('hidden log', log => 1, hidden => 1), wu('plain log', log => 1),
         wu('junk log', log => 1, junk => 1), wu('hated log', log => 1, by => $hated), wu('hidden thing', hidden => 1));
-    my $vars = $APP->getVars($member);
+    my $vars = Everything::Settings->of($member);
     $vars->{unfavoriteusers} = "$hated";
-    Everything::setVars($member, $vars);
+    Everything::Settings->save($member, $vars);
 
     is_deeply(titles(user($member)->new_logs), ['hidden log', 'plain log'], 'a member');
     is_deeply(titles(user($editor)->new_logs), ['hidden log', 'plain log', 'junk log', 'hated log'], 'an editor');

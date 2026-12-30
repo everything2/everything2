@@ -35,8 +35,8 @@ END {
     if ($DB) {
         for my $setting ( 'outlaws', 'bounties', 'bounty comments' ) {
             my $n = $DB->getNode( $setting, 'setting' ) or next;
-            my $v = $APP->getVars($n);
-            if ( $sheriff_title && exists $v->{$sheriff_title} ) { delete $v->{$sheriff_title}; Everything::setVars( $n, $v ); }
+            my $v = Everything::Settings->of($n);
+            if ( $sheriff_title && exists $v->{$sheriff_title} ) { delete $v->{$sheriff_title}; Everything::Settings->save( $n, $v ); }
         }
         $DB->nukeNode( $DB->getNodeById( $_, 'force' ), -1, 0, 1 ) for grep { $_ } @nodes;
         TestSeed::cleanup($DB);
@@ -71,7 +71,7 @@ sub page_data {
     my ( $code, $r ) = post_json( $sheriff, '/api/bounties', { outlaw => $outlaw, reward => 0, comment => 'fill me' } );
     is( $code, 200, 'posting a bounty answers 200' );
     ok( $r->{success}, 'a bounty on a title with & and a quote is posted' ) or diag explain $r;
-    my $outlaws = $APP->getVars( $DB->getNode( 'outlaws', 'setting', 'force' ) );
+    my $outlaws = Everything::Settings->of( $DB->getNode( 'outlaws', 'setting', 'force' ) );
     is( $outlaws->{$sheriff_title}, "[$outlaw]", '  and the board links the title as written' );
 
     ( $code, $r ) = post_json( $sheriff, '/api/bounties/remove', {} );

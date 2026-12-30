@@ -64,14 +64,14 @@ my $gift_recipient = TestSeed::make_user($DB, $APP, label => 'giftee', experienc
 my $original_experience = $test_user->{experience};
 
 # Also need to set numwriteups in user vars for level calculation
-my $original_vars = $APP->getVars($test_user);
+my $original_vars = Everything::Settings->of($test_user);
 my $original_numwriteups = $original_vars->{numwriteups};
 
 # Helper to ensure test user is at the right level for tests
 sub boost_test_user_level {
-  my $vars = $APP->getVars($test_user);
+  my $vars = Everything::Settings->of($test_user);
   $vars->{numwriteups} = 100;
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
   # Boost to level 12+ (experience ~50000, numwriteups >= 60)
@@ -89,9 +89,9 @@ boost_test_user_level();
 END {
   if ($test_user && defined $original_experience && $DB) {
     $DB->sqlUpdate("user", {experience => $original_experience}, "user_id = $test_user->{node_id}");
-    my $vars = $APP->getVars($test_user);
+    my $vars = Everything::Settings->of($test_user);
     $vars->{numwriteups} = $original_numwriteups;
-    Everything::setVars($test_user, $vars);
+    Everything::Settings->save($test_user, $vars);
     $DB->updateNode($test_user, -1);
     $DB->{cache}->removeNode($test_user) if $DB->{cache};
   }
@@ -320,9 +320,9 @@ subtest "Set topic - empty topic" => sub {
   plan tests => 2;
 
   # Set tokens in the user's vars
-  my $vars = $APP->getVars($test_user);
+  my $vars = Everything::Settings->of($test_user);
   $vars->{tokens} = 5;
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
   my $user = $APP->get_blessed_node($test_user);
@@ -340,7 +340,7 @@ subtest "Set topic - empty topic" => sub {
 
   # Cleanup tokens
   delete $vars->{tokens};
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 };
 
@@ -352,13 +352,13 @@ subtest "Set topic - success returns newTopic" => sub {
 
   # Save original room topic for restoration
   my $settingsnode = $DB->getNode('Room Topics', 'setting');
-  my $original_topics = $APP->getVars($settingsnode);
+  my $original_topics = Everything::Settings->of($settingsnode);
   my $original_topic = $original_topics->{0};
 
   # Set tokens in the user's vars
-  my $vars = $APP->getVars($test_user);
+  my $vars = Everything::Settings->of($test_user);
   $vars->{tokens} = 5;
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
   my $user = $APP->get_blessed_node($test_user);
@@ -380,7 +380,7 @@ subtest "Set topic - success returns newTopic" => sub {
 
   # Cleanup: restore tokens
   delete $vars->{tokens};
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
   # Cleanup: restore original room topic
@@ -389,7 +389,7 @@ subtest "Set topic - success returns newTopic" => sub {
   } else {
     delete $original_topics->{0};
   }
-  Everything::setVars($settingsnode, $original_topics);
+  Everything::Settings->save($settingsnode, $original_topics);
 };
 
 #############################################################################
@@ -424,9 +424,9 @@ subtest "GPoptout blocks purchases" => sub {
   $DB->updateNode($test_user, -1);
 
   # Set GPoptout
-  my $vars = $APP->getVars($test_user);
+  my $vars = Everything::Settings->of($test_user);
   $vars->{GPoptout} = 1;
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
   my $user = $APP->get_blessed_node($test_user);
@@ -443,7 +443,7 @@ subtest "GPoptout blocks purchases" => sub {
 
   # Restore GPoptout setting
   delete $vars->{GPoptout};
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 };
 
@@ -525,9 +525,9 @@ subtest "Eddie message - give ching" => sub {
   boost_test_user_level();
 
   # Give test_user a C!
-  my $vars = $APP->getVars($test_user);
+  my $vars = Everything::Settings->of($test_user);
   $vars->{cools} = 3;
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
   my $user = $APP->get_blessed_node($test_user);
@@ -593,9 +593,9 @@ subtest "Eddie message - give star" => sub {
   $test_user->{GP} = 100;
   $DB->updateNode($test_user, -1);
 
-  my $vars = $APP->getVars($test_user);
+  my $vars = Everything::Settings->of($test_user);
   delete $vars->{GPoptout};
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
   my $user = $APP->get_blessed_node($test_user);
@@ -655,9 +655,9 @@ subtest "Eddie message - give egg" => sub {
   boost_test_user_level();
 
   # Give test_user an egg
-  my $vars = $APP->getVars($test_user);
+  my $vars = Everything::Settings->of($test_user);
   $vars->{easter_eggs} = 3;
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
   my $user = $APP->get_blessed_node($test_user);

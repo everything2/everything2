@@ -5,6 +5,7 @@ class Everything::API::usergroups :isa(Everything::API::nodes);
 use namespace::autoclean;
 use Everything::Achievements;
 use Everything::Guard;
+use Everything::Settings;
 
 sub CREATE_ALLOWED { return 1 }
 
@@ -486,9 +487,9 @@ sub weblogify
   }
 
   # Get current settings and update
-  my $wSettings = $self->APP->getVars($wl);
+  my $wSettings = Everything::Settings->of($wl);
   $wSettings->{$group_id} = $ify_display;
-  Everything::setVars($wl, $wSettings);
+  Everything::Settings->save($wl, $wSettings);
 
   # Update each member of the usergroup to add this group to their can_weblog
   my $members = $group->NODEDATA->{group} || [];
@@ -496,7 +497,7 @@ sub weblogify
     my $member = $self->DB->getNodeById($member_id);
     next unless $member;
 
-    my $member_vars = $self->APP->getVars($member);
+    my $member_vars = Everything::Settings->of($member);
     next unless $member_vars;
 
     # Skip if already has this group in can_weblog
@@ -510,7 +511,7 @@ sub weblogify
       $member_vars->{can_weblog} = $can_weblog . ',' . $group_id;
     }
 
-    Everything::setVars($member, $member_vars);
+    Everything::Settings->save($member, $member_vars);
   }
 
   return [$self->HTTP_OK, {
@@ -533,9 +534,9 @@ sub remove_weblogify
   }
 
   # Remove this group from webloggables
-  my $wSettings = $self->APP->getVars($wl);
+  my $wSettings = Everything::Settings->of($wl);
   delete $wSettings->{$group_id};
-  Everything::setVars($wl, $wSettings);
+  Everything::Settings->save($wl, $wSettings);
 
   # Remove this group from each member's can_weblog
   my $members = $group->NODEDATA->{group} || [];
@@ -543,7 +544,7 @@ sub remove_weblogify
     my $member = $self->DB->getNodeById($member_id);
     next unless $member;
 
-    my $member_vars = $self->APP->getVars($member);
+    my $member_vars = Everything::Settings->of($member);
     next unless $member_vars;
 
     my $can_weblog = $member_vars->{can_weblog} || '';
@@ -554,7 +555,7 @@ sub remove_weblogify
     @groups = grep { $_ != $group_id } @groups;
     $member_vars->{can_weblog} = join(',', @groups);
 
-    Everything::setVars($member, $member_vars);
+    Everything::Settings->save($member, $member_vars);
   }
 
   return [$self->HTTP_OK, {

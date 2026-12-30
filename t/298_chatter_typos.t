@@ -67,9 +67,9 @@ my $to_friend = sub {
 my $set_typo_check_off = sub {
     my ($off) = @_;
     my $node = $DB->getNodeById($uid, 'force');
-    my $v = Everything::getVars($node);
+    my $v = Everything::Settings->of($node);
     if ($off) { $v->{noTypoCheck} = 1 } else { delete $v->{noTypoCheck} }
-    Everything::setVars($node, $v);
+    Everything::Settings->save($node, $v);
 };
 
 subtest '/msg? and /tell? are delivered privately' => sub {

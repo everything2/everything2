@@ -88,17 +88,17 @@ subtest '/topic sets the room topic, chanop/admin only' => sub {
     my $settingsnode = $DB->getNode('Room Topics', 'setting');
   SKIP: {
         skip "'Room topics' setting not present", 3 unless $settingsnode;
-        my %restore = %{ $APP->getVars($settingsnode) };
+        my %restore = %{ Everything::Settings->of($settingsnode) };
 
         my $r = typed($admin, "/topic Test Topic 106");
         ok($r && $r->{success}, '/topic succeeds for admin');
-        is($APP->getVars($DB->getNode('Room Topics', 'setting'))->{0},
+        is(Everything::Settings->named('Room Topics')->{0},
             'Test Topic 106', "outside-room topic written to 'Room topics' setting");
 
         my $denied = typed($plain, "/topic nope");
         is($denied->{success}, 0, '/topic denied for non-chanop');
 
-        Everything::setVars($DB->getNode('Room Topics', 'setting'), \%restore);
+        Everything::Settings->save($DB->getNode('Room Topics', 'setting'), \%restore);
     }
 };
 
@@ -147,9 +147,9 @@ subtest 'borg stores a timestamp and expires on schedule' => sub {
     my $tnode = $DB->getNodeById($tid);
 
     # clean any prior borg state on the target
-    my $pre = $APP->getVars($tnode);
+    my $pre = Everything::Settings->of($tnode);
     delete $pre->{borged}; delete $pre->{lastborg};
-    Everything::setVars($tnode, $pre);
+    Everything::Settings->save($tnode, $pre);
 
     my $nb_before = $pre->{numborged} || 0;
 
@@ -159,7 +159,7 @@ subtest 'borg stores a timestamp and expires on schedule' => sub {
     ok($r, '/borg ran');
     is($DB->sqlSelect('COUNT(*)', 'message', "message_id > $newest AND for_user=0 AND msgtext LIKE " . $DB->quote("%$TNAME%")), 0,
         'nothing is said in the room (#4949)');
-    my $tvars = $APP->getVars($DB->getNodeById($tid));
+    my $tvars = Everything::Settings->of($DB->getNodeById($tid));
     ok($tvars->{borged} && $tvars->{borged} > (time - 60) && $tvars->{borged} > 1,
         'borged is a recent timestamp, not a 1 flag');
     is(($tvars->{numborged} || 0), $nb_before + 1, 'numborged incremented (borg escalation)');
@@ -182,7 +182,7 @@ subtest 'borg stores a timestamp and expires on schedule' => sub {
 
     # restore
     delete $tvars->{borged}; delete $tvars->{lastborg}; delete $tvars->{numborged};
-    Everything::setVars($DB->getNodeById($tid), $tvars);
+    Everything::Settings->save($DB->getNodeById($tid), $tvars);
 };
 
 # -- teardown --------------------------------------------------------------

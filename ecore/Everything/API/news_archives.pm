@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::news_archives :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -34,7 +35,7 @@ sub list {
 
     my $webloggables_node = $DB->getNode('webloggables', 'setting');
     return [$self->HTTP_OK, { success => 0, state => 'no_config' }] unless $webloggables_node;
-    my $webloggables = $APP->getVars($webloggables_node);
+    my $webloggables = Everything::Settings->of($webloggables_node);
 
     my $view_weblog = $REQUEST->param('view_weblog') || 0;
     $view_weblog =~ s/\D//g;

@@ -13,9 +13,9 @@ use warnings;
 #  1. "use diagnostics" anywhere in the app turns warnings on for every library, and
 #     the ones Starman has inside it were reported as ours.
 #
-#  2. Application::getVars -- its "vars field does not exist" diagnostic used to
+#  2. Everything::Settings->of -- its "vars field does not exist" diagnostic used to
 #     concatenate an undef getId() (warning in its own right when called on an
-#     incomplete node). It now guards the id, so getVars on a vars-less node
+#     incomplete node). It now guards the id, so a vars-less node
 #     returns {} without itself emitting an uninitialized-value warning.
 #############################################################################
 
@@ -37,7 +37,7 @@ ok($APP, 'Application object created');
 ok( !$INC{"$_.pm"}, "$_ isn't loaded" ) for qw(diagnostics DateTime Devel/Caller);
 
 #############################################################################
-# 2. getVars on an incomplete node: returns {} and emits no uninitialized warning
+# 2. The settings of an incomplete node: returns {} and emits no uninitialized warning
 #############################################################################
 {
     my @warns;
@@ -45,11 +45,11 @@ ok( !$INC{"$_.pm"}, "$_ isn't loaded" ) for qw(diagnostics DateTime Devel/Caller
 
     # A bare hashref with neither node_id nor vars -- exercises the guarded
     # diagnostic path. Should not die and should not warn "uninitialized".
-    my $vars = $APP->getVars({});
-    is_deeply( $vars, {}, 'getVars on a vars-less node returns an empty hashref' );
+    my $vars = Everything::Settings->of({});
+    is_deeply( $vars, {}, 'a vars-less node returns an empty hashref' );
 
     my @uninit = grep { /uninitialized value/ } @warns;
-    is( scalar(@uninit), 0, 'getVars on an incomplete node emits no uninitialized-value warning' )
+    is( scalar(@uninit), 0, 'an incomplete node emits no uninitialized-value warning' )
         or diag("unexpected: @uninit");
 }
 

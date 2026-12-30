@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::show_user_vars :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -43,7 +44,7 @@ sub show {
     my $username = $REQUEST->param('username');
     $inspect = $self->DB->getNode($username, 'user') || $inspect if $is_admin && $username;
 
-    my $vars = $APP->getVars($inspect) || {};
+    my $vars = Everything::Settings->of($inspect) || {};
     my @keys = $is_admin ? keys %$vars : (@DEVELOPER_KEYS, grep { /\Ahide_weblog_[0-9]+\z/ } keys %$vars);
 
     # The user record is for admins only, and never its login details or anything that isn't plain text

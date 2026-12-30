@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::DataStash::uservarsstats :isa(Everything::DataStash);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 sub manual { return 1 }
 
@@ -16,7 +17,7 @@ sub generate
   while (my $row = $csr->fetchrow_arrayref)
   {
     my $u = $this->DB->getNodeById($row->[0]);
-    my $v = Everything::getVars($u);
+    my $v = Everything::Settings->of($u);
 
     foreach my $key (keys %$v)
     {

@@ -42,7 +42,7 @@ subtest 'in and out' => sub {
 
 subtest 'what the list says about them' => sub {
     my $user = $person->();
-    Everything::setVars( $user->NODEDATA, { borged => 1, visible => 1 } );
+    Everything::Settings->save( $user->NODEDATA, { borged => 1, visible => 1 } );
     $user = $APP->node_by_id( $user->node_id );
     $user->list_in_room($id);
     is_deeply( [ @{ $listed->($user) }{qw(borgd visible op)} ], [ 1, 1, 0 ], 'borged and cloaked' );

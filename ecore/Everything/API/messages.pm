@@ -6,6 +6,7 @@ use namespace::autoclean;
 use JSON;
 use Everything::Guard;
 use Everything::Messages;
+use Everything::Settings;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -114,7 +115,7 @@ sub _bot_inboxes
   return [] unless $REQUEST->user->is_editor;
 
   my $setting = $DB->getNode('bot inboxes', 'setting') or return [];
-  my $groups  = Everything::getVars($setting) || {};
+  my $groups  = Everything::Settings->of($setting) || {};
 
   my @bots;
   foreach my $name (sort { lc($a) cmp lc($b) } keys %$groups)
@@ -400,7 +401,7 @@ sub _can_access_bot_inbox
   my $bot_setting = $self->DB->getNode('bot inboxes', 'setting');
   return 0 unless $bot_setting;
 
-  my $bot_config = Everything::getVars($bot_setting);
+  my $bot_config = Everything::Settings->of($bot_setting);
   return 0 unless $bot_config;
 
   # Find the bot user

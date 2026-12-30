@@ -41,7 +41,7 @@ my $outlaw_id = $DB->insertNode($outlaw_title, 'e2node', $root, { title => $outl
 my $sv = sub {
     $DB->{cache}->flushCache() if $DB->{cache};
     my $n = $APP->node_by_name($_[0], 'setting');
-    return $n ? $APP->getVars($n->NODEDATA) : {};
+    return $n ? Everything::Settings->of($n->NODEDATA) : {};
 };
 my $req = sub {
     $DB->{cache}->flushCache() if $DB->{cache};
@@ -68,7 +68,7 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
     is($gp->($sheriff->{node_id}), $before - 10, 'sheriff GP reduced by the staked reward');
     is($sv->('outlaws')->{$sheriff_title}, "[$outlaw_title]", 'outlaw recorded for sheriff');
     is($sv->('bounties')->{$sheriff_title}, 10, 'reward recorded for sheriff');
-    ok($APP->getVars($DB->getNode($sheriff->{node_id}))->{Bounty}, 'sheriff Bounty var set');
+    ok(Everything::Settings->of($DB->getNode($sheriff->{node_id}))->{Bounty}, 'sheriff Bounty var set');
 }
 
 # ---- reward: pay the GP bounty to the winner, record justice ----
@@ -78,7 +78,7 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
     my $r = $api->reward_bounty($req->(user => $sheriff, post => { winner => $winner->{title} }));
     is($r->[1]{success}, 1, 'reward paid') or diag($r->[1]{error});
     is($gp->($winner->{node_id}), $wbefore + 10, 'winner GP increased by the reward');
-    ok(!$APP->getVars($DB->getNode($sheriff->{node_id}))->{Bounty}, 'sheriff Bounty cleared after reward');
+    ok(!Everything::Settings->of($DB->getNode($sheriff->{node_id}))->{Bounty}, 'sheriff Bounty cleared after reward');
     cmp_ok(($sv->('bounty number')->{justice} || 0), '>', $jbefore, 'a justice citation was recorded');
 }
 
@@ -89,7 +89,7 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
     my $r = $api->remove_bounty($req->(user => $sheriff));
     is($r->[1]{success}, 1, 'own bounty removed');
     is($gp->($sheriff->{node_id}), $before + 15, 'staked GP refunded on remove');
-    ok(!$APP->getVars($DB->getNode($sheriff->{node_id}))->{Bounty}, 'Bounty cleared after remove');
+    ok(!Everything::Settings->of($DB->getNode($sheriff->{node_id}))->{Bounty}, 'Bounty cleared after remove');
 }
 
 # ---- award: custom prize + GP portion ----
@@ -215,9 +215,9 @@ my $post = sub {
 my $opt_out = sub {
     my ($who, $out) = @_;
     my $u = $DB->getNodeById($who->{node_id}, 'force');
-    my $v = $APP->getVars($u);
+    my $v = Everything::Settings->of($u);
     if ($out) { $v->{GPoptout} = 1 } else { delete $v->{GPoptout} }
-    Everything::setVars($u, $v);
+    Everything::Settings->save($u, $v);
 };
 {
     my $before = $gp->($sheriff->{node_id});
@@ -227,7 +227,7 @@ my $opt_out = sub {
     my $r = $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 10 }));
     is($r->[1]{success}, 0, 'an opted-out sheriff cannot post a GP bounty');
     like($r->[1]{error} // '', qr/opted out/, 'and is told why');
-    ok(!$APP->getVars($DB->getNodeById($sheriff->{node_id}, 'force'))->{Bounty}, 'no bounty is posted');
+    ok(!Everything::Settings->of($DB->getNodeById($sheriff->{node_id}, 'force'))->{Bounty}, 'no bounty is posted');
     $api->remove_bounty($req->(user => $sheriff));
     $post->(0);
     pass('they can post one with no GP');
@@ -279,8 +279,8 @@ SKIP: {
 for my $setting ('outlaws', 'bounties', 'bounty comments') {
     my $n = $APP->node_by_name($setting, 'setting');
     next unless $n;
-    my $v = $APP->getVars($n->NODEDATA);
-    if (exists $v->{$sheriff_title}) { delete $v->{$sheriff_title}; Everything::setVars($n->NODEDATA, $v); }
+    my $v = Everything::Settings->of($n->NODEDATA);
+    if (exists $v->{$sheriff_title}) { delete $v->{$sheriff_title}; Everything::Settings->save($n->NODEDATA, $v); }
 }
 $DB->nukeNode($DB->getNodeById($outlaw_id), -1) if $outlaw_id;
 TestSeed::cleanup($DB);

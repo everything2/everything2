@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::noding_speedometer :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -91,8 +92,8 @@ sub list {
 
     my $avg_xp = (($actual_count * 5) + ($total_cools * 20) + $total_upvotes) / $actual_count;
 
-    my $level_wu_vars = $APP->getVars($DB->getNode('level writeups', 'setting'));
-    my $level_xp_vars = $APP->getVars($DB->getNode('level experience', 'setting'));
+    my $level_wu_vars = Everything::Settings->named('level writeups');
+    my $level_xp_vars = Everything::Settings->named('level experience');
     my $current_level = $APP->get_blessed_node($target_user)->level;
     my $current_xp    = $target_user->{experience};
 

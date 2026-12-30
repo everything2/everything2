@@ -20,8 +20,8 @@ test('a member hides who created an e2node, then shows it again', async ({ brows
   const perl = (code) =>
     `docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e '${code}'`
   const resetVar =
-    'my $u = $DB->getNodeById($DB->getNode("normaluser24", "user")->{node_id}, "force"); my $v = Everything::getVars($u); ' +
-    '$v->{hideauthore2node} = 0; Everything::setVars($u, $v); $DB->updateNode($u, -1);'
+    'my $u = $DB->getNodeById($DB->getNode("normaluser24", "user")->{node_id}, "force"); my $v = Everything::Settings->of($u); ' +
+    '$v->{hideauthore2node} = 0; Everything::Settings->save($u, $v); $DB->updateNode($u, -1);'
 
   const createdBy = (page) => page.locator('.page-header__createdby')
   const heading = (page) => page.locator('h1.page-header__title', { hasText: title })

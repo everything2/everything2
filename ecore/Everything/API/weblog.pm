@@ -4,6 +4,7 @@ class Everything::API::weblog :isa(Everything::API);
 
 use namespace::autoclean;
 use JSON;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -78,8 +79,7 @@ sub get_available_groups {
     }
 
     # Get webloggables setting for ify display names
-    my $webloggables_node = $DB->getNode('webloggables', 'setting');
-    my $webloggables = $webloggables_node ? $APP->getVars($webloggables_node) : {};
+    my $webloggables = Everything::Settings->named('webloggables');
 
     # Build available groups list
     foreach my $gid (@weblog_ids) {

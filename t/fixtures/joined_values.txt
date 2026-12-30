@@ -1,5 +1,4 @@
 # Queries with values joined into the SQL, by file: see t/513_joined_values.t
-1 ecore/Everything.pm
 3 ecore/Everything/API/admin.pm
 9 ecore/Everything/API/category.pm
 7 ecore/Everything/API/cool.pm

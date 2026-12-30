@@ -32,7 +32,7 @@ my $tomato = $APP->node_by_name('tomato', 'e2node') || $APP->node_by_id($t->node
 sub someone {
     my ($name, $settings, %row) = @_;
     my $row = { %{ $person{$name}->NODEDATA }, level => undef, in_room => 0, %row };
-    $row->{vars} = $APP->getVarStringFromHash({ nodelets => '262', %{ $settings || {} } }) unless $name eq 'Guest User';
+    $row->{vars} = Everything::Settings->to_text({ nodelets => '262', %{ $settings || {} } }) unless $name eq 'Guest User';
     return $APP->get_blessed_node($row);
 }
 sub state_of {
@@ -227,7 +227,7 @@ subtest 'news, and what is wanted' => sub {
     my (%stash, %setting);
     no warnings 'redefine';
     local *Everything::PageState::_stash   = sub { return $stash{ $_[1] } };
-    local *Everything::PageState::_setting = sub { return $setting{ $_[1] } || {} };
+    local *Everything::Settings::named  = sub { return $setting{ $_[1] } || {} };
 
     $stash{frontpagenews} = [ map { { to_node => $_ } } $tomato->node_id, $draft, 999999999 ];
     $stash{coolnodes}     = [ $tomato->node_id, 999999999, { coolwriteups_id => 1 } ];

@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::oracle :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 # POST /api/oracle/setvar -- admin-only raw user-var editor (#4405). Replaces the
 # legacy render-time mutation in Everything::Page::the_oracle, which wrote ANOTHER
@@ -46,7 +47,7 @@ sub list_user_vars {
     my $target = $DB->getNode($name, 'user');
     return [$self->HTTP_OK, {success => 0, error => "User not found: $name"}] unless $target;
 
-    my $vars = $self->APP->getVars($target);
+    my $vars = Everything::Settings->of($target);
     my @list;
     foreach my $key (sort keys %$vars) {
         next if $NEVER_LISTED{$key};
@@ -111,7 +112,7 @@ sub show_user_var {
         success  => 1,
         username => $target->{title},
         var_name => $var,
-        value    => $self->APP->getVars($target)->{$var} // '',
+        value    => Everything::Settings->of($target)->{$var} // '',
     }];
 }
 
@@ -137,11 +138,11 @@ sub set_user_var {
     return [$self->HTTP_OK, {success => 0, error => "User not found: $target"}]
         unless $target_user;
 
-    # Read-modify-write so only the one key changes (a bare setVars of a single
+    # Read-modify-write so only the one key changes (saving a single
     # key would wipe the rest of the user's vars).
-    my $vars = $self->APP->getVars($target_user);
+    my $vars = Everything::Settings->of($target_user);
     $vars->{$var} = $value;
-    Everything::setVars($target_user, $vars);
+    Everything::Settings->save($target_user, $vars);
     $self->DB->updateNode($target_user, -1);
 
     # Audit the write (admin + var + target) to the dev log. Deliberately not a

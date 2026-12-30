@@ -42,9 +42,9 @@ sub person { my ($label, %opts) = @_; return $who{$label} = TestSeed::make_user(
 sub set_vars {
     my ($person, %set) = @_;
     my $user = $DB->getNodeById($person->{node_id}, 'force');
-    my $vars = $APP->getVars($user);
+    my $vars = Everything::Settings->of($user);
     @$vars{ keys %set } = values %set;
-    Everything::setVars($user, $vars);
+    Everything::Settings->save($user, $vars);
     $DB->updateNode($user, -1);
     return;
 }
@@ -127,7 +127,7 @@ subtest 'rooms' => sub {
 };
 
 subtest 'bad spellings' => sub {
-    my $words = $APP->getVars($DB->getNode('bad spellings en-US', 'setting'));
+    my $words = Everything::Settings->named('bad spellings en-US');
     my $r     = ask(guest => '/api/bad_spellings_listing');
     my @words = grep { !/\A_/ && $_ ne 'nwing' } sort keys %$words;
     is_deeply([ map { $_->{invalid} } @{ $r->{spellings} } ], [ map { tr/_/ /r } @words ], 'every misspelling, and nothing that is only a setting');
@@ -271,7 +271,7 @@ subtest 'iron noders' => sub {
 };
 
 subtest 'html tags and clients' => sub {
-    is_deeply(ask(guest => '/api/list_html_tags')->{approvedTags}, $APP->getVars($DB->getNode('approved html tags', 'setting')), 'the approved tags, as set');
+    is_deeply(ask(guest => '/api/list_html_tags')->{approvedTags}, Everything::Settings->named('approved html tags'), 'the approved tags, as set');
     my $clients = ask(guest => '/api/clientdev_home/clients')->{clients};
     is(scalar @$clients, $DB->sqlSelect('COUNT(*)', 'node', 'type_nodetype=' . $DB->getType('e2client')->{node_id}), 'every client');
 };

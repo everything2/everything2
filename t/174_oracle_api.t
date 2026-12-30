@@ -1,7 +1,7 @@
 #!/usr/bin/perl -w
 # Everything::API::oracle -- POST /api/oracle/setvar (#4405). The admin "set an
 # arbitrary var on an arbitrary user" action used to run as a side effect in
-# The Oracle's page (query params -> setVars on
+# The Oracle's page (query params -> saving the settings of
 # ANOTHER user during render). It now lives here, admin-gated. Tests the gate,
 # validation, user-not-found, and the actual var write (with cleanup).
 use strict;
@@ -68,10 +68,10 @@ SKIP: {
     skip "$TARGET seed user not present", 4 unless $tnode;
 
     # Seed an unrelated var so we can prove we don't clobber the rest.
-    my $pre = Everything::getVars($tnode);
+    my $pre = Everything::Settings->of($tnode);
     $pre->{oracle_keepme} = 'intact';
     delete $pre->{oracle_test_var};
-    Everything::setVars($tnode, $pre);
+    Everything::Settings->save($tnode, $pre);
 
     my $ok = MockRequest->new(
         node_id => 113, is_admin_flag => 1,
@@ -81,15 +81,15 @@ SKIP: {
     is($r->[1]{success}, 1, 'admin set succeeds');
     is($r->[1]{var}, 'oracle_test_var', 'echoes the var name');
 
-    my $after = Everything::getVars($DB->getNode($TARGET, 'user'));
+    my $after = Everything::Settings->of($DB->getNode($TARGET, 'user'));
     is($after->{oracle_test_var}, 'oraclehello', 'target var was written');
     is($after->{oracle_keepme}, 'intact', 'other vars left untouched');
 
     # Cleanup: remove the test vars.
-    my $clean = Everything::getVars($DB->getNode($TARGET, 'user'));
+    my $clean = Everything::Settings->of($DB->getNode($TARGET, 'user'));
     delete $clean->{oracle_test_var};
     delete $clean->{oracle_keepme};
-    Everything::setVars($DB->getNode($TARGET, 'user'), $clean);
+    Everything::Settings->save($DB->getNode($TARGET, 'user'), $clean);
 }
 
 done_testing;

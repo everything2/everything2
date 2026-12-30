@@ -50,7 +50,7 @@ my $root = $DB->getNode('root', 'user');
     $DB->sqlInsert('newwriteup', { node_id => $wu_id });
 
     my $exp_before = $DB->sqlSelect('experience', 'user', "user_id=$author->{node_id}");
-    my $nw_before  = $APP->getVars($DB->getNodeById($author->{node_id}, 'force'))->{numwriteups} // 0;
+    my $nw_before  = Everything::Settings->of($DB->getNodeById($author->{node_id}, 'force'))->{numwriteups} // 0;
 
     my $writeup = $DB->getNodeById($wu_id, 'force');
     my $ret = $APP->get_blessed_node($writeup)->unpublish($APP->node_by_id($author->{node_id}), 'test removal');
@@ -71,7 +71,7 @@ my $root = $DB->getNode('root', 'user');
     is($exp_after, $exp_before - 5, 'author XP docked by 5');
     # numwriteups is a vars string field; 0 round-trips as '' which == 0 numerically
     # (faithful to the legacy htmlcode), so compare numerically not stringwise.
-    my $nw_after = $APP->getVars($DB->getNodeById($author->{node_id}, 'force'))->{numwriteups} || 0;
+    my $nw_after = Everything::Settings->of($DB->getNodeById($author->{node_id}, 'force'))->{numwriteups} || 0;
     cmp_ok($nw_after, '==', $nw_before - 1, 'author numwriteups decremented by 1');
 
     my $note = $DB->sqlSelect('COUNT(*)', 'nodenote', "nodenote_nodeid=$wu_id AND notetext LIKE '%Removed by%'");

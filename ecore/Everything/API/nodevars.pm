@@ -4,6 +4,7 @@ class Everything::API::nodevars :isa(Everything::API);
 
 use namespace::autoclean;
 use Everything::Guard;
+use Everything::Settings;
 
 use JSON;
 
@@ -52,7 +53,7 @@ sub get_vars {
     }
 
     # Get vars for this node
-    my $vars = Everything::getVars($node) || {};
+    my $vars = Everything::Settings->of($node) || {};
 
     # Build sorted list of key-value pairs for display
     my @vars_list;
@@ -139,7 +140,7 @@ sub set_var {
     }
 
     # Get current vars
-    my $vars = Everything::getVars($node) || {};
+    my $vars = Everything::Settings->of($node) || {};
 
     # Set the value (allow empty string, but undefined deletes)
     if (defined $value) {
@@ -149,7 +150,7 @@ sub set_var {
     }
 
     # Save vars
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
 
     return [$self->HTTP_OK, {
         success => 1,
@@ -209,7 +210,7 @@ sub delete_var {
     }
 
     # Get current vars
-    my $vars = Everything::getVars($node) || {};
+    my $vars = Everything::Settings->of($node) || {};
 
     # Check if key exists
     unless (exists $vars->{$key}) {
@@ -223,7 +224,7 @@ sub delete_var {
     delete $vars->{$key};
 
     # Save vars
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
 
     return [$self->HTTP_OK, {
         success => 1,
@@ -273,7 +274,7 @@ sub bulk_update {
     }
 
     # Get current vars
-    my $vars = Everything::getVars($node) || {};
+    my $vars = Everything::Settings->of($node) || {};
 
     my @updated;
     my @deleted;
@@ -302,7 +303,7 @@ sub bulk_update {
     }
 
     # Save vars
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
 
     return [$self->HTTP_OK, {
         success => 1,

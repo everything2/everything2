@@ -15,6 +15,7 @@ use Everything::Node::null;
 use Everything::XML;
 
 use Everything::Globals;
+use Everything::Settings;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -549,7 +550,7 @@ sub to_xml
       push @parts, $self->_group_to_xml($field, $N->{$field}, \%attr, $XMLGEN);
     } elsif ($field eq 'vars') {
       # Handle vars hash
-      push @parts, $self->_vars_to_xml($field, Everything::getVars($N), \%attr, $XMLGEN);
+      push @parts, $self->_vars_to_xml($field, Everything::Settings->of($N), \%attr, $XMLGEN);
     } elsif ($field =~ /_\w+$/ and defined($N->{$field}) and $N->{$field} =~ /^\d+$/) {
       # Handle node references (fields ending with underscore+word that contain numeric IDs)
       push @parts, $self->_noderef_to_xml($field, $N->{$field}, \%attr, $XMLGEN);

@@ -34,9 +34,9 @@ test('a member uses the fixed pages', async ({ browser }) => {
   const cleanup = async () => {
     await demo.shell(visitor,
       `${PERL} 'initEverything("everything"); ` +
-      (jar === null ? '' : `my $j = $DB->getNode("penny jar", "setting"); my $v = $APP->getVars($j); $v->{1} = ${jar}; Everything::setVars($j, $v); $DB->updateNode($j, -1); `) +
-      `for my $s ("outlaws", "bounties", "bounty comments", "bounty order") { my $n = $DB->getNode($s, "setting") or next; my $v = $APP->getVars($n); ` +
-      `my @k = grep { $_ eq "${member}" || ($v->{$_} // "") eq "${member}" } keys %$v; next unless @k; delete @$v{@k}; Everything::setVars($n, $v); $DB->updateNode($n, -1) } ` +
+      (jar === null ? '' : `my $j = $DB->getNode("penny jar", "setting"); my $v = Everything::Settings->of($j); $v->{1} = ${jar}; Everything::Settings->save($j, $v); $DB->updateNode($j, -1); `) +
+      `for my $s ("outlaws", "bounties", "bounty comments", "bounty order") { my $n = $DB->getNode($s, "setting") or next; my $v = Everything::Settings->of($n); ` +
+      `my @k = grep { $_ eq "${member}" || ($v->{$_} // "") eq "${member}" } keys %$v; next unless @k; delete @$v{@k}; Everything::Settings->save($n, $v); $DB->updateNode($n, -1) } ` +
       `my $e = $DB->getNode(${outlawPerl}, "e2node"); $DB->nukeNode($e, -1, 0, 1) if $e; ` +
       `for my $t ("${member}", "${newbie}") { my $u = $DB->getNode($t, "user") or next; ` +
       `$DB->sqlDelete("message", "author_user=$u->{node_id} OR for_user=$u->{node_id}"); $DB->sqlDelete("room", "member_user=$u->{node_id}"); ` +
@@ -50,7 +50,7 @@ test('a member uses the fixed pages', async ({ browser }) => {
       `TestSeed::make_user($DB, $APP, title => "${member}", password => "blah", experience => 50000, numwriteups => 100, GP => 500); ` +
       `TestSeed::make_user($DB, $APP, title => "${newbie}", password => "blah"); ` +
       `$DB->insertNode(${outlawPerl}, "e2node", $DB->getNode("root", "user"), {}, 1); ` +
-      `my $j = $DB->getNode("penny jar", "setting"); my $v = $APP->getVars($j); print int($v->{1} || 0); $v->{1} = 0; Everything::setVars($j, $v); $DB->updateNode($j, -1)'`,
+      `my $j = $DB->getNode("penny jar", "setting"); my $v = Everything::Settings->of($j); print int($v->{1} || 0); $v->{1} = 0; Everything::Settings->save($j, $v); $DB->updateNode($j, -1)'`,
       'makes a member and a new member, an e2node to post a bounty on, and empties the penny jar',
       { result: (o) => `the jar had ${o.trim()} pennies; now empty` })).trim())
 

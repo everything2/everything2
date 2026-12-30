@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Node::room :isa(Everything::Node);
 
 use Everything::Markup;
+use Everything::Settings;
 
 # "Outside" is where someone is when they're in no room. It has the id 0 and no node, so what works for
 # it too is a class method that takes a room's id.
@@ -80,9 +81,8 @@ sub name_and_topic
     $about{roomName} = $room->{title};
   }
 
-  my $settings = $class->DB->getNode('Room Topics', 'setting');
-  my $topics = $settings ? $class->APP->getVars($settings) : undef;
-  $about{roomTopic} = $topics->{$room_id} if $topics && defined $topics->{$room_id};
+  my $topic = Everything::Settings->named('Room Topics')->{$room_id};
+  $about{roomTopic} = $topic if defined $topic;
 
   return \%about;
 }
@@ -95,9 +95,9 @@ sub set_topic
   return if $topic eq '' || $topic =~ /^No information/i;
 
   my $settings = $class->DB->getNode('Room Topics', 'setting');
-  my $topics = $class->APP->getVars($settings);
+  my $topics = Everything::Settings->of($settings);
   $topics->{$room_id} = $topic;
-  Everything::setVars($settings, $topics);
+  Everything::Settings->save($settings, $topics);
   return $topic;
 }
 

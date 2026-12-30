@@ -5,6 +5,7 @@ class Everything::API::cool :isa(Everything::API);
 use namespace::autoclean;
 use Everything::Achievements;
 use Everything::Guard;
+use Everything::Settings;
 
 # API endpoints for cool-related actions
 # POST /api/cool/writeup/:id - Award C! to a writeup
@@ -85,7 +86,7 @@ sub award_cool {
     my $eddie = $self->APP->node_by_name('Cool Man Eddie', 'user');
     my $parent = $writeup->parent;
     if ($eddie && $parent) {
-        my $author_vars = $self->APP->getVars(
+        my $author_vars = Everything::Settings->of(
             $self->DB->getNodeById($writeup->author_user));
         unless ($author_vars && $author_vars->{no_coolnotification}) {
             $eddie->send_message(
@@ -236,7 +237,7 @@ sub _tell_authors_of_edcool
   my @authors = grep { !$seen{$_}++ }
     map { my $wu = $DB->getNodeById($_); $wu ? $wu->{author_user} : () } @{ $NODE->{group} || [] };
   @authors = grep {
-    my $vars = $self->APP->getVars($DB->getNodeById($_));
+    my $vars = Everything::Settings->of($DB->getNodeById($_));
     !($vars && $vars->{no_coolnotification});
   } @authors;
   return unless @authors;

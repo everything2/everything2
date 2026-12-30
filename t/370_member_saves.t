@@ -37,12 +37,12 @@ my $older_copy = sub {
 };
 
 my $user = $older_copy->();
-my $vars = $APP->getVars($user);
+my $vars = Everything::Settings->of($user);
 $vars->{t370} = 1;
-Everything::setVars($user, $vars);
+Everything::Settings->save($user, $vars);
 my $now = $row->();
 is_deeply([@$now{qw(GP experience votesleft)}], [100, 50, 7], 'saving settings keeps the balances');
-is($APP->getVars($DB->getNodeById($id, 'force'))->{t370}, 1, '...and saves the settings');
+is(Everything::Settings->of($DB->getNodeById($id, 'force'))->{t370}, 1, '...and saves the settings');
 
 $user = $older_copy->();
 $user->{sanctity} = 3;
@@ -99,9 +99,9 @@ my $member = sub { return $APP->get_blessed_node($DB->getNodeById($id, 'force'))
 $DB->sqlUpdate('user', { votesleft => 0, experience => 50000 }, "user_id=$id");
 $user = $DB->getNodeById($id, 'force');
 $user->{lasttime} = '2026-12-01 10:00:00';
-$vars = $APP->getVars($user);
+$vars = Everything::Settings->of($user);
 $vars->{numwriteups} = 100;    # with the experience, enough for a level that has votes
-Everything::setVars($user, $vars);
+Everything::Settings->save($user, $vars);
 $user->{votesleft} = 0;
 $APP->get_blessed_node($user)->refill_votes_and_cools;
 cmp_ok($user->{votesleft}, '>', 0, 'a new day refills the votes');
@@ -115,7 +115,7 @@ SKIP: {
     my $daily = int(TestSeed::make_user($DB, $APP, label => 'daily', password => 'blah', experience => 50000)->{node_id});
     my $left  = sub { return $DB->sqlSelect('votesleft', 'user', "user_id=$daily") };
     my $stored = $DB->getNodeById($daily, 'force');
-    Everything::setVars($stored, { %{ $APP->getVars($stored) }, numwriteups => 100 });
+    Everything::Settings->save($stored, { %{ Everything::Settings->of($stored) }, numwriteups => 100 });
     $DB->sqlUpdate('user', { votesleft => 0 }, "user_id=$daily");
     $route->_send($daily, HTTP::Request::Common::HEAD('/'));
     cmp_ok($left->(), '>', 0, 'the first request of the day refills the votes');

@@ -25,7 +25,7 @@ my $gods    = $DB->getNode( 'gods', 'usergroup' );
 my $setting = $DB->getNode( 'bot inboxes', 'setting' );
 plan skip_all => 'no gods group or bot inboxes setting' unless $gods && $setting;
 
-my $bot_config = Everything::getVars($setting) || {};
+my $bot_config = Everything::Settings->of($setting) || {};
 my ($bot) = grep { $_ && $_->{title} ne 'Guest User' }
     map { $DB->getNode( $_, 'user' ) } sort keys %$bot_config;
 plan skip_all => 'no configured bot account' unless $bot;

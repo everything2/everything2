@@ -29,9 +29,9 @@ ok( $hider && $shower && $member, 'some members' );
 
 {
     my $n = $DB->getNodeById( $hider->{node_id}, 'force' );
-    my $v = $APP->getVars($n);
+    my $v = Everything::Settings->of($n);
     $v->{hidelastseen} = 1;
-    Everything::setVars( $n, $v );
+    Everything::Settings->save( $n, $v );
     $DB->updateNode( $n, -1 );
 }
 

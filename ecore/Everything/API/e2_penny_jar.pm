@@ -4,6 +4,7 @@ class Everything::API::e2_penny_jar :isa(Everything::API);
 
 use namespace::autoclean;
 use Everything::Guard;
+use Everything::Settings;
 
 # POST /api/e2_penny_jar/give | /take -- the community "penny jar", a shared GP pot
 # (#4451-stacked, Refs #4298). Any logged-in, non-GP-opted-out user gives a penny (1 GP)
@@ -25,8 +26,7 @@ sub count_pennies {
     return [$self->HTTP_OK, {success => 0, error => 'You must be logged in to touch the pennies.'}]
         if $REQUEST->user->is_guest;
 
-    my $jar = $self->DB->getNode('penny jar', 'setting');
-    return [$self->HTTP_OK, {success => 1, pennies_in_jar => $jar ? int($self->APP->getVars($jar)->{1} || 0) : 0}];
+    return [$self->HTTP_OK, {success => 1, pennies_in_jar => int(Everything::Settings->named('penny jar')->{1} || 0)}];
 }
 
 sub give_penny { my ($self, $REQUEST) = @_; return $self->_touch_penny($REQUEST, 'give'); }
@@ -63,7 +63,7 @@ sub _touch_penny {
 
 sub _move_penny {
     my ($self, $action, $user, $pennynode) = @_;
-    my $pennies = $self->APP->getVars($pennynode);
+    my $pennies = Everything::Settings->of($pennynode);
     my $count   = $pennies->{1} || 0;
     my $user_gp = $user->GP;
 
@@ -82,8 +82,8 @@ sub _move_penny {
         $pennies->{1} = $count - 1;
     }
 
-    # Read-modify-write the whole vars hash (a bare setVars of one key wipes the rest).
-    Everything::setVars($pennynode, $pennies);
+    # Read-modify-write the whole vars hash (saving one key alone wipes the rest).
+    Everything::Settings->save($pennynode, $pennies);
     $self->DB->updateNode($pennynode, -1);
     $user->add_gp($action eq 'give' ? -1 : 1);
 

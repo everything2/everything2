@@ -329,6 +329,7 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | who else is here (Other Users) | not a node type: ✅ `Everything::OtherUsers`, #5090. Which rooms someone may enter is in the room class |
 | the security log: writing it, and what the Security Monitor lists | not a node type: ✅ `Everything::SecurityLog` |
 | the address a request comes from, and the IP blacklist | not a node type: ✅ `Everything::ClientAddress` |
+| settings: how they're written, reading and saving them | users and setting nodes, by row or by title: ✅ `Everything::Settings`. The object has `VARS` and `set_vars` |
 | logs, and reporting errors | not a node type: ✅ `Everything::Log` |
 | the email the site sends | not a node type: ✅ `Everything::Mail` |
 | the HTML members write: what they may use, paragraphs, tables, escaping | not a node type: ✅ `Everything::Markup` |
@@ -344,8 +345,8 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | a node's parameters, and whether it can be bookmarked or cooled | ✅ `Everything::Node` (`parameter`, `set_parameter`, `remove_parameter`, `allows`), with the rules in `Everything::Parameters`; a usergroup's owner and archive in its class, #5088 |
 
 **The shortcuts `use Everything` exports.** `Everything.pm` used to export about 45 functions that only passed
-their arguments to `$DB` or `$APP`. What's left (#5061) is `getNode`, `getNodeById`, `getId`, `getType`,
-`getVars` and `setVars`, plus `printErr` by its full name. New code calls
+their arguments to `$DB` or `$APP`. What's left (#5061) is `getNode`, `getNodeById`, `getId` and `getType`,
+plus `printErr` by its full name. New code calls
 `$DB`/`$APP` or, better, the node object; the callers change as each file is next opened, and a shortcut goes
 with its last one.
 

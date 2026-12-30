@@ -2,7 +2,7 @@
 # The Universal Message JSON Ticker sends room topics, and public rooms' messages to guests (#4761).
 #
 # The page reads the "room topics" and "public rooms" settings as blessed nodes and passes them to
-# getVars. Before getVars learned to read blessed nodes (#4765) both came back empty, so every room's
+# their settings. Before those could be read from blessed nodes (#4765) both came back empty, so every room's
 # topic was blank and guests got no public-room messages. This checks the page itself, as a guest
 # and as a member: a public room's topic and recent messages reach a guest, a room that isn't
 # public doesn't, and a member gets any room's topic.
@@ -27,8 +27,8 @@ require HTTP::Request::Common;
 my $test = Plack::Test->create($app);
 
 my $topics_node = $DB->getNode( 'room topics',  'setting' );
-my $topics  = Everything::getVars($topics_node) || {};
-my $public  = Everything::getVars( $DB->getNode( 'public rooms', 'setting' ) ) || {};
+my $topics  = Everything::Settings->of($topics_node) || {};
+my $public  = Everything::Settings->named('public rooms');
 my $member  = $DB->getNode( 'normaluser3', 'user' );
 my $root    = $DB->getNode( 'root', 'user' );
 plan skip_all => 'needs a topic for outside, a public outside, and normaluser3'
@@ -39,7 +39,7 @@ my $stamp  = time() . int( rand 1000 );
 my $closed = $DB->insertNode( "ticker room $stamp", 'room', $root, {}, 1 );
 plan skip_all => 'could not make a room' unless $closed;
 $topics->{$closed} = "ticker topic $stamp";
-Everything::setVars( $topics_node, $topics );
+Everything::Settings->save( $topics_node, $topics );
 
 my @made;
 sub chatter {
@@ -102,9 +102,9 @@ END {
         TestSeed::cleanup($DB);
         $DB->sqlDelete( 'message', 'message_id IN (' . join( ',', map { int } @made ) . ')' ) if @made;
         if ($closed) {
-            my $vars = Everything::getVars( $DB->getNode( 'room topics', 'setting' ) ) || {};
+            my $vars = Everything::Settings->named('room topics');
             delete $vars->{$closed};
-            Everything::setVars( $DB->getNode( 'room topics', 'setting' ), $vars );
+            Everything::Settings->save( $DB->getNode( 'room topics', 'setting' ), $vars );
             my $room = $DB->getNodeById( $closed, 'force' );
             $DB->nukeNode( $room, -1, 1 ) if $room;
         }

@@ -83,9 +83,9 @@ package main;
 $DB->sqlDelete('message', 'for_user=0');
 
 # Ensure test user doesn't have publicchatteroff set (allows public chatter)
-my $test_user_vars = Everything::getVars($test_user);
+my $test_user_vars = Everything::Settings->of($test_user);
 delete $test_user_vars->{publicchatteroff};
-Everything::setVars($test_user, $test_user_vars);
+Everything::Settings->save($test_user, $test_user_vars);
 
 # Put the poster in the default room (0). Everything::Chat::recent is room-scoped, so a
 # stale non-zero in_room (left by other dev activity) would post under one room

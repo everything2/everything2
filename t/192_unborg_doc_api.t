@@ -40,12 +40,12 @@ like($r->[1]{message}, qr/stay in there/i, 'easter-egg brush-off message');
     my $admin = TestSeed::make_user($DB, $APP, label => 'unborg');
     no warnings 'redefine';
     local *Everything::Node::user::is_admin = sub { return 1 };    # rather than put them in gods
-    my $vars  = $APP->getVars($admin);
+    my $vars  = Everything::Settings->of($admin);
 
     # Borg the user (borged = a timestamp).
     my $when = time();
     $vars->{borged} = $when;
-    Everything::setVars($admin, $vars);
+    Everything::Settings->save($admin, $vars);
     $DB->updateNode($admin, -1);
 
     $r = $api->unborg_self(MockRequest->new(
@@ -53,7 +53,7 @@ like($r->[1]{message}, qr/stay in there/i, 'easter-egg brush-off message');
     is($r->[1]{success}, 1, 'admin unborg succeeds');
     like($r->[1]{message}, qr/unborged/i, 'unborged message');
 
-    my $after = $APP->getVars($DB->getNodeById($admin->{node_id}, 'force'));
+    my $after = Everything::Settings->of($DB->getNodeById($admin->{node_id}, 'force'));
     ok(!$after->{borged}, 'borged var cleared');
     is($after->{lastborg}, $when, 'lastborg records the cleared borging');
 }

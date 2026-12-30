@@ -9,6 +9,7 @@ use Everything::Log;
 use Scalar::Util ();
 use Everything::ClientAddress;
 use Everything::SecurityLog qw(SECLOG_EMAIL_CHANGE);
+use Everything::Settings;
 
 sub route {
   my ($self, $REQUEST, $extra) = @_;
@@ -800,7 +801,7 @@ sub cure_infection {
   }
 
   # Check if user is actually infected
-  my $target_vars = Everything::getVars($target_user);
+  my $target_vars = Everything::Settings->of($target_user);
   unless ($target_vars->{infected}) {
     return [$self->HTTP_OK, {
       success => 0,
@@ -810,7 +811,7 @@ sub cure_infection {
 
   # Cure the infection
   $target_vars->{infected} = 0;
-  Everything::setVars($target_user, $target_vars);
+  Everything::Settings->save($target_user, $target_vars);
 
   # Log the action
   $self->devLog("Admin " . $user->title . " cured infection for user " . $target_user->{title});

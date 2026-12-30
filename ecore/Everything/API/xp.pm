@@ -7,6 +7,7 @@ use Everything::Guard;
 
 use Readonly;
 use Everything::SecurityLog qw(:events);
+use Everything::Settings;
 Readonly my $WRITEUP_BONUS => 5;
 Readonly my $COOL_BONUS => 20;
 Readonly my $CUTOFF_NODE_ID => 1960662;  # October 29, 2008
@@ -64,7 +65,7 @@ sub get_stats {
     }
 
     my $uid = $target_user->{node_id};
-    my $vars = $self->APP->getVars($target_user);
+    my $vars = Everything::Settings->of($target_user);
 
     # Check eligibility
     my $can_recalculate = 1;
@@ -118,7 +119,7 @@ sub recalculate {
         $target_user = $DB->getNode($target_username, 'user');
         return [$self->HTTP_OK, {success => 0, error => "User '$target_username' not found"}]
             unless $target_user;
-        $target_vars = $APP->getVars($target_user);
+        $target_vars = Everything::Settings->of($target_user);
     } else {
         $target_user = $user->NODEDATA;
         $target_vars = $user->VARS;
@@ -160,11 +161,11 @@ sub recalculate {
     }
 
     # Save vars to the target user
-    # For admin recalculating another user, use Everything::setVars
+    # For admin recalculating another user, use Everything::Settings->save
     # For self-recalculation, use the user object's set_vars
     if ($target_username && $user->is_admin && $target_username ne $user->title) {
         # Admin recalculating another user
-        Everything::setVars($target_user, $target_vars);
+        Everything::Settings->save($target_user, $target_vars);
         $DB->update_node_except_balances($target_user, -1);
     } else {
         # Self recalculation - target_vars is user's VARS, save via set_vars

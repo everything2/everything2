@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Controller::usergroup :isa(Everything::Controller);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 # Controller for usergroup nodes
 # Migrated from Everything::Delegation::htmlpage::usergroup_display_page
@@ -93,7 +94,7 @@ sub display {
     if ( $user->is_admin ) {
         my $weblog_node = $self->DB->getNode( 'webloggables', 'setting' );
         if ($weblog_node) {
-            my $vars = $self->APP->getVars($weblog_node);
+            my $vars = Everything::Settings->of($weblog_node);
             $weblog_setting = $vars->{ $node->node_id } if $vars;
         }
     }

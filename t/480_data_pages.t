@@ -48,9 +48,9 @@ sub row { my ($table, $column, %row) = @_; $DB->sqlInsert($table, \%row); push @
 sub set_vars {
     my ($person, %set) = @_;
     my $user = $DB->getNodeById($person->{node_id}, 'force');
-    my $vars = $APP->getVars($user);
+    my $vars = Everything::Settings->of($user);
     @$vars{ keys %set } = values %set;
-    Everything::setVars($user, $vars);
+    Everything::Settings->save($user, $vars);
     $DB->updateNode($user, -1);
     return;
 }
@@ -206,7 +206,7 @@ subtest 'your own numbers' => sub {
     is_deeply([ @$r{qw(vote_count upvote_count downvote_count percent_upvotes)} ], [ 3, 2, 1, '66.667' ], 'three votes, two up');
     ok($r->{percent_of_all_votes} > 0 && $r->{percent_of_all_votes} <= 100 && $r->{percent_writeups_voted} > 0, '  and what share they are');
 
-    my $jar = $APP->getVars($DB->getNode('penny jar', 'setting'))->{1} || 0;
+    my $jar = Everything::Settings->named('penny jar')->{1} || 0;
     like(ask(member => '/api/e2_penny_jar')->{pennies_in_jar}, qr/\A\d+\z/, "pennies in the jar (about $jar)");
 };
 

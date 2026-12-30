@@ -9,6 +9,7 @@ use Everything::Links;
 use Everything::Node::notification ();
 use Everything::Search;
 use Everything::SecurityLog qw(:events);
+use Everything::Settings;
 
 sub json_display
 {
@@ -322,9 +323,7 @@ sub remove_vote
 # How likely a new vote is to earn the voter a GP, from 0 to 1
 sub vote_gp_chance
 {
-  my ($self) = @_;
-  my $settings = $self->APP->node_by_name('vote settings', 'setting');
-  return $settings ? $settings->VARS->{voterExpChance} || 0 : 0;
+  return Everything::Settings->named('vote settings')->{voterExpChance} || 0;
 }
 
 # C! it: that uses up one of theirs, and earns its author 20 XP. Whether they may is for the caller to have

@@ -31,8 +31,8 @@ test('a member sees the prize from the spin that uses up their GP', async ({ bro
     if (startingGP === undefined) return
     await demo.shell(member,
       `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${USER}", "user"); ` +
-      `$u->{GP} = ${startingGP}; $DB->updateNode($u, -1); my $v = $APP->getVars($u); ` +
-      `delete @$v{qw(spin_wheel easter_eggs easter_eggs_bought tokens tokens_bought)}; Everything::setVars($u, $v); print "restored"'`,
+      `$u->{GP} = ${startingGP}; $DB->updateNode($u, -1); my $v = Everything::Settings->of($u); ` +
+      `delete @$v{qw(spin_wheel easter_eggs easter_eggs_bought tokens tokens_bought)}; Everything::Settings->save($u, $v); print "restored"'`,
       `puts ${USER}'s GP and prizes back`, { result: (o) => o.trim() })
   }
 

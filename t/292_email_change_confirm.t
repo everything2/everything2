@@ -45,9 +45,9 @@ my $root = $DB->getNode( 'root', 'user' );
 
 my $spam_domain = "spam$stamp.example.net";
 my $spam_setting = $DB->getNode( 'known spam domains', 'setting' );
-my $spam_vars = Everything::getVars($spam_setting) || {};
+my $spam_vars = Everything::Settings->of($spam_setting) || {};
 $spam_vars->{$spam_domain} = 1;
-Everything::setVars( $spam_setting, $spam_vars );
+Everything::Settings->save( $spam_setting, $spam_vars );
 
 sub cookie_for {
     my ($id) = @_;
@@ -191,9 +191,9 @@ subtest 'an expired link does not work' => sub {
     ok( change_to($later)->{success}, 'another change is asked for' );
     my $token = token_in( mail_to($later) );
     my $u = $DB->getNodeById( $member_id, 'force' );
-    my $vars = Everything::getVars($u);
+    my $vars = Everything::Settings->of($u);
     $vars->{pending_email_expiry} = time() - 60;
-    Everything::setVars( $u, $vars );
+    Everything::Settings->save( $u, $vars );
     ok( !pending_now(), 'an expired change is not shown as waiting' );
     my $r = confirm($token);
     is( $r->{state}, 'expired', 'its link says it expired' );
@@ -205,15 +205,15 @@ subtest 'the address is checked again when the link is followed' => sub {
     my $address = "z$stamp\@$late_spam";
     ok( change_to($address)->{success}, 'a change to a domain not yet on the spam list is accepted' );
     my $token = token_in( mail_to($address) );
-    my $vars = Everything::getVars($spam_setting);
+    my $vars = Everything::Settings->of($spam_setting);
     $vars->{$late_spam} = 1;
-    Everything::setVars( $spam_setting, $vars );
+    Everything::Settings->save( $spam_setting, $vars );
     my $r = confirm($token);
     is( $r->{state}, 'refused', 'after the domain is listed, its link is refused' );
     is( email_now(), $new_address, 'and the address is unchanged' );
     ok( !pending_now(), 'and the change is dropped' );
     delete $vars->{$late_spam};
-    Everything::setVars( $spam_setting, $vars );
+    Everything::Settings->save( $spam_setting, $vars );
 };
 
 subtest 'a waiting change can be cancelled' => sub {
@@ -248,9 +248,9 @@ subtest 'Settings shows the waiting address' => sub {
 END {
     if ($DB) {
         if ($spam_setting) {
-            my $vars = Everything::getVars($spam_setting) || {};
+            my $vars = Everything::Settings->of($spam_setting) || {};
             delete @$vars{ grep { /\Q$stamp\E\.example\.net\z/ } keys %$vars };
-            Everything::setVars( $spam_setting, $vars );
+            Everything::Settings->save( $spam_setting, $vars );
         }
         $DB->sqlDelete( 'seclog', 'seclog_id > ' . int($max_seclog) . ' AND seclog_event = ' . SECLOG_EMAIL_CHANGE
               . ' AND seclog_subject = ' . int( $member_id // 0 ) ) if $member_id;

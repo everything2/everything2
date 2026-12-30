@@ -21,9 +21,9 @@ my $person = sub { return $APP->node_by_name($_[0], 'user') };
 my $follow = sub {    # somebody new, with these turned on
   my ($label, @names) = @_;
   my $row = TestSeed::make_user($DB, $APP, label => $label);
-  my $vars = $APP->getVars($row);
+  my $vars = Everything::Settings->of($row);
   $vars->{settings} = JSON::to_json({ notifications => { map { $kind->($_)->node_id => 1 } @names } });
-  Everything::setVars($row, $vars);
+  Everything::Settings->save($row, $vars);
   $DB->updateNode($row, -1);
   return $APP->node_by_id($row->{node_id});
 };

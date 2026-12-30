@@ -28,8 +28,8 @@ test('a member hides their usergroups, categories and daily votes from their hom
   const perl = (code) =>
     `docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e '${code}'`
   const resetVars =
-    'my $u = $DB->getNodeById($DB->getNode("normaluser22", "user")->{node_id}, "force"); my $v = Everything::getVars($u); ' +
-    `$v->{$_} = 0 for qw(${SETTINGS.join(' ')}); Everything::setVars($u, $v); $DB->updateNode($u, -1);`
+    'my $u = $DB->getNodeById($DB->getNode("normaluser22", "user")->{node_id}, "force"); my $v = Everything::Settings->of($u); ' +
+    `$v->{$_} = 0 for qw(${SETTINGS.join(' ')}); Everything::Settings->save($u, $v); $DB->updateNode($u, -1);`
 
   const memberOf = (page) => page.locator('dt:has-text("member of") + dd')
   const categories = (page) => page.locator('dt:has-text("categories maintained") + dd')
@@ -52,7 +52,7 @@ test('a member hides their usergroups, categories and daily votes from their hom
       member,
       perl(
         'initEverything("development-docker"); ' + resetVars + ' ' +
-          '$v->{nwriteupsupdate} = 1; Everything::setVars($u, $v); ' +
+          '$v->{nwriteupsupdate} = 1; Everything::Settings->save($u, $v); ' +
           'my $root = $DB->getNode("root", "user"); my $me = $DB->getNode("normaluser22", "user"); ' +
           `my $g = $DB->insertNode("${group}", "usergroup", $root, {}, "skip maintenance"); ` +
           '$DB->insertIntoNodegroup($DB->getNodeById($g, "force"), -1, $me->{node_id}); ' +

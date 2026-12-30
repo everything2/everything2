@@ -42,7 +42,7 @@ my $guest_user = $DB->getNode("guest user", "user");
 ok($guest_user, "Got guest user");
 
 # Store original easter_eggs count for cleanup
-my $original_eggs = $APP->getVars($target_user)->{easter_eggs} || 0;
+my $original_eggs = Everything::Settings->of($target_user)->{easter_eggs} || 0;
 
 #############################################################################
 # Test: Basic routes check

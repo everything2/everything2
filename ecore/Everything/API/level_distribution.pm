@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::level_distribution :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -32,7 +33,7 @@ sub list {
     });
     $sth->execute();
 
-    my $lvlttl = $APP->getVars($DB->getNode('level titles', 'setting'));
+    my $lvlttl = Everything::Settings->named('level titles');
 
     my %levels;
     while (my $row = $sth->fetchrow_hashref()) {

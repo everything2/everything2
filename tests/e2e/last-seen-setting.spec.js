@@ -21,7 +21,7 @@ test('a member hides when they were last here', async ({ browser }) => {
     `docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e '${code}'`
   const resetVar =
     'initEverything("development-docker"); my $u = $DB->getNodeById($DB->getNode("normaluser19", "user")->{node_id}, "force"); ' +
-    'my $v = Everything::getVars($u); $v->{hidelastseen} = 0; Everything::setVars($u, $v); $DB->updateNode($u, -1); print "off"'
+    'my $v = Everything::Settings->of($u); $v->{hidelastseen} = 0; Everything::Settings->save($u, $v); $DB->updateNode($u, -1); print "off"'
 
   const lastSeen = (page) => page.locator('dt', { hasText: 'last seen' })
   const userSince = (page) => page.locator('dt', { hasText: 'user since' })

@@ -40,13 +40,13 @@ my $say = sub {
     my $user = $APP->node_by_id($uid);
     return $api->create(T283::Request->new(user => $user, data => { message => $text }));
 };
-my $vars_of = sub { return Everything::getVars($DB->getNodeById($uid, 'force')) };
+my $vars_of = sub { return Everything::Settings->of($DB->getNodeById($uid, 'force')) };
 my $set_vars = sub {
     my ($change) = @_;
     my $node = $DB->getNodeById($uid, 'force');
-    my $v = Everything::getVars($node);
+    my $v = Everything::Settings->of($node);
     $change->($v);
-    Everything::setVars($node, $v);
+    Everything::Settings->save($node, $v);
 };
 my $chatterbox = sub {
     my $user = $APP->get_blessed_node($DB->getNodeById($uid, 'force'));

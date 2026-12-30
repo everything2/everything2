@@ -71,9 +71,9 @@ my $mk_user = sub {
   $DB->getNodeById($uid, 'force');
   my $n = $DB->getNode($uid);
   if ($o{numwriteups}) {
-    my $v = $APP->getVars($n);
+    my $v = Everything::Settings->of($n);
     $v->{numwriteups} = $o{numwriteups};
-    Everything::setVars($n, $v);
+    Everything::Settings->save($n, $v);
     $DB->updateNode($n, -1);
   }
   return $DB->getNode($n->{node_id});
@@ -88,10 +88,10 @@ my $test_user = $mk_user->('sanctifier', GP => 100, experience => 50000, numwrit
 
 # Re-assert the sanctifier's level between subtests (idempotent).
 sub boost_test_user_level {
-  my $vars = $APP->getVars($test_user);
+  my $vars = Everything::Settings->of($test_user);
   $vars->{numwriteups} = 100;
   delete $vars->{GPoptout};
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
   $DB->sqlUpdate("user", {experience => 50000}, "user_id = $test_user->{node_id}");
@@ -281,9 +281,9 @@ subtest "GPoptout blocks sanctification" => sub {
   $DB->updateNode($test_user, -1);
 
   # Set GPoptout
-  my $vars = $APP->getVars($test_user);
+  my $vars = Everything::Settings->of($test_user);
   $vars->{GPoptout} = 1;
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 
   my $user = $APP->get_blessed_node($test_user);
@@ -301,7 +301,7 @@ subtest "GPoptout blocks sanctification" => sub {
 
   # Restore GPoptout setting
   delete $vars->{GPoptout};
-  Everything::setVars($test_user, $vars);
+  Everything::Settings->save($test_user, $vars);
   $DB->updateNode($test_user, -1);
 };
 
@@ -316,9 +316,9 @@ subtest "An opted-out member can't be sanctified" => sub {
   $DB->updateNode($test_user, -1);
 
   my $recipient = $DB->getNode($recipient_title, 'user');
-  my $vars = $APP->getVars($recipient);
+  my $vars = Everything::Settings->of($recipient);
   $vars->{GPoptout} = 1;
-  Everything::setVars($recipient, $vars);
+  Everything::Settings->save($recipient, $vars);
   my $balances = sub {
     join ',', map { $DB->sqlSelect('CONCAT(GP, "/", sanctity)', 'user', "user_id=$_->{node_id}") } $test_user, $recipient
   };
@@ -334,7 +334,7 @@ subtest "An opted-out member can't be sanctified" => sub {
   is($balances->(), $before, 'nobody\'s GP or sanctity changes');
 
   delete $vars->{GPoptout};
-  Everything::setVars($recipient, $vars);
+  Everything::Settings->save($recipient, $vars);
 };
 
 #############################################################################

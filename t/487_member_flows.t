@@ -74,7 +74,7 @@ subtest 'the room someone is in' => sub {
 };
 
 subtest "a bot's sent messages" => sub {
-    my $bots = $APP->getVars($DB->getNode('bot inboxes', 'setting'));
+    my $bots = Everything::Settings->named('bot inboxes');
     my ($bot) = grep { $_ } map { $DB->getNode($_, 'user') } sort keys %$bots;
     plan skip_all => 'no bots here' unless $bot;
     my $sent = sub {

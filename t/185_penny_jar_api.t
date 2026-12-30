@@ -48,17 +48,17 @@ SKIP: {
     skip 'penny jar setting / test user not present', 1 unless ($penny && $nu1);
 
     # ---- capture originals ---------------------------------------------------
-    my $pvars       = $APP->getVars($penny);
+    my $pvars       = Everything::Settings->of($penny);
     my $orig_jar    = $pvars->{1} || 0;
     my $orig_gp     = $nu1->{GP}  || 0;
-    my $uvars       = $APP->getVars($nu1);
+    my $uvars       = Everything::Settings->of($nu1);
     my $orig_optout = $uvars->{GPoptout};
 
     my $set_jar = sub {
         my $n = shift;
-        my $v = $APP->getVars($penny);
+        my $v = Everything::Settings->of($penny);
         $v->{1} = $n;
-        Everything::setVars($penny, $v);
+        Everything::Settings->save($penny, $v);
         $DB->updateNode($penny, -1);
     };
     my $set_gp = sub {
@@ -68,10 +68,10 @@ SKIP: {
     };
     my $set_optout = sub {
         my $on = shift;
-        my $v = $APP->getVars($nu1);
+        my $v = Everything::Settings->of($nu1);
         if   ($on) { $v->{GPoptout} = 1 }
         else       { delete $v->{GPoptout} }
-        Everything::setVars($nu1, $v);
+        Everything::Settings->save($nu1, $v);
         $DB->updateNode($nu1, -1);
     };
 

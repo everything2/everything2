@@ -61,7 +61,7 @@ subtest 'chat rooms' => sub {
 };
 
 subtest 'clearing a custom style' => sub {
-    my $style = sub { $APP->getVars($DB->getNodeById($member->{node_id}, 'force'))->{customstyle} };
+    my $style = sub { Everything::Settings->of($DB->getNodeById($member->{node_id}, 'force'))->{customstyle} };
     ok($route->post($member, '/api/preferences/set', { customstyle => 'body { color: red }' }), 'they have one');
     my $had = $style->();
     ok($had, '  stored');
@@ -87,7 +87,7 @@ subtest 'recalculating XP' => sub {
     is(number('GP', $other), 20 + $r->{gpBonus}, 'their GP goes up by the bonus');
     is($r->{newGP}, number('GP', $other), '  as the answer says');
     is(number('experience', $other), $r->{newXP}, 'and their XP is the new number');
-    is($APP->getVars($DB->getNodeById($other->{node_id}, 'force'))->{hasRecalculated}, 1, 'it is marked as done');
+    is(Everything::Settings->of($DB->getNodeById($other->{node_id}, 'force'))->{hasRecalculated}, 1, 'it is marked as done');
 };
 
 done_testing();

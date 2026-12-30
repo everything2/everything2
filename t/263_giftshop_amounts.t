@@ -39,7 +39,7 @@ sub shop {
 }
 
 sub user_col { my ( $who, $col ) = @_; ( $DB->sqlSelect( $col, 'user', "user_id=$who->{node_id}" ) // 0 ) + 0 }
-sub eggs     { ( $APP->getVars( $DB->getNodeById( $shopper->{node_id}, 'force' ) )->{easter_eggs} || 0 ) + 0 }
+sub eggs     { ( Everything::Settings->of( $DB->getNodeById( $shopper->{node_id}, 'force' ) )->{easter_eggs} || 0 ) + 0 }
 
 sub balances {
     return join ',', user_col( $shopper, 'GP' ), user_col( $shopper, 'votesleft' ),
@@ -84,7 +84,7 @@ ok( $r->{success}, 'buying 5 eggs works' ) or diag explain $r;
 is( eggs(), 6, 'six eggs in all' );
 
 # Gifts of votes, C!s and eggs go to another member
-sub vars_of { $APP->getVars( $DB->getNodeById( $_[0]{node_id}, 'force' ) ) }
+sub vars_of { Everything::Settings->of( $DB->getNodeById( $_[0]{node_id}, 'force' ) ) }
 sub holdings {
     my ($who) = @_;
     my $v = vars_of($who);
@@ -92,7 +92,7 @@ sub holdings {
 }
 {
     my $giver = $DB->getNodeById( $shopper->{node_id}, 'force' );
-    Everything::setVars( $giver, { %{ $APP->getVars($giver) }, cools => 5 } );
+    Everything::Settings->save( $giver, { %{ Everything::Settings->of($giver) }, cools => 5 } );
 }
 is( holdings($shopper), '21,5,6,0', 'the shopper has votes, C!s and eggs to give' );
 for my $name ( $shopper->{title}, uc $shopper->{title} ) {

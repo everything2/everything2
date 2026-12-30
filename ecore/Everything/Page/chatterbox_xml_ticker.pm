@@ -4,6 +4,7 @@ class Everything::Page::chatterbox_xml_ticker :isa(Everything::Page);
 
 use namespace::autoclean;
 use Everything::XML;
+use Everything::Settings;
 
 sub mimetype { return 'application/xml' }
 
@@ -54,7 +55,7 @@ sub display {
         push @msgs, $MSG;
     }
 
-    my $V = Everything::getVars($self->DB->getNode('Room Topics','setting'));
+    my $V = Everything::Settings->named('Room Topics');
     my $topic = '';
     if (exists $V->{$room}) {
         $topic = $V->{$room};

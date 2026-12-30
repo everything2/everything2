@@ -58,9 +58,9 @@ my $newbie  = TestSeed::make_user($DB, $APP, label => 'sf-n', password => 'blah'
 my $target  = TestSeed::make_user($DB, $APP, label => 'sf-t', GP => 0, lasttime => $long_ago);
 my $optout  = TestSeed::make_user($DB, $APP, label => 'sf-o', GP => 0);
 {
-    my $v = $APP->getVars($optout);
+    my $v = Everything::Settings->of($optout);
     $v->{GPoptout} = 1;
-    Everything::setVars($optout, $v);
+    Everything::Settings->save($optout, $v);
 }
 my $eddie = $DB->getNode('Cool Man Eddie', 'user');
 my $max_seclog = int($DB->sqlSelect('MAX(seclog_id)', 'seclog') || 0);
@@ -89,13 +89,13 @@ my $chat = sub { my ($user, $text) = @_; return $request->($user, '/api/chatter/
 my $row  = sub { my ($u) = @_; return $DB->sqlSelectHashref('GP, lasttime', 'user', "user_id=$u->{node_id}") };
 my $gp   = sub { return int($row->(@_)->{GP} || 0) };
 my $sanctity = sub { my ($u) = @_; return int($DB->getNodeById($u->{node_id}, 'force')->{sanctity} || 0) };
-my $eggs = sub { my ($u) = @_; return int($APP->getVars($DB->getNodeById($u->{node_id}, 'force'))->{easter_eggs} || 0) };
+my $eggs = sub { my ($u) = @_; return int(Everything::Settings->of($DB->getNodeById($u->{node_id}, 'force'))->{easter_eggs} || 0) };
 my $set_eggs = sub {
     my ($u, $n) = @_;
     my $fresh = $DB->getNodeById($u->{node_id}, 'force');
-    my $v = $APP->getVars($fresh);
+    my $v = Everything::Settings->of($fresh);
     $v->{easter_eggs} = $n;
-    Everything::setVars($fresh, $v);
+    Everything::Settings->save($fresh, $v);
 };
 my $private_to = sub {
     my ($u, $like) = @_;

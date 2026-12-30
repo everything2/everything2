@@ -44,9 +44,9 @@ sub ask { my ($role, $path) = @_; return $route->get($who{$role}, $path); }
 sub set_vars {
     my ($person, %set) = @_;
     my $user = $DB->getNodeById($person->{node_id}, 'force');
-    my $vars = $APP->getVars($user);
+    my $vars = Everything::Settings->of($user);
     @$vars{ keys %set } = values %set;
-    Everything::setVars($user, $vars);
+    Everything::Settings->save($user, $vars);
     $DB->updateNode($user, -1);
     return;
 }
@@ -201,7 +201,7 @@ subtest 'list nodes of type' => sub {
     my @refused = grep { !ask(developer => "/api/list_nodes/list?type_id=$types{developer}{$_}")->{success} } sort keys %{ $types{developer} };
     is_deeply(\@refused, [], 'and every type offered can be listed');
 
-    my $vars = $APP->getVars($DB->getNodeById($who{developer}{node_id}, 'force'));
+    my $vars = Everything::Settings->of($DB->getNodeById($who{developer}{node_id}, 'force'));
     my $had = $vars->{ListNodesOfType_Type};
     push @at_end, sub { set_vars($who{developer}, ListNodesOfType_Type => $had // '') };
     for my $case ([ 'the one they chose last', $types{developer}{nodelet}, $types{developer}{nodelet} ], [ 'none yet', '', 0 ],
@@ -216,7 +216,7 @@ subtest 'server telemetry, and the rest' => sub {
     is(join(' ', sort keys %$r), 'apache_count app_workers cron_status health_check memory_analysis success worker_count', 'every report');
     like($r->{cron_status}, qr/\ACron (?:subsystem|status)/, '  on cron');
     like($r->{memory_analysis}, qr/PID\s+RSS/, '  on memory');
-    is(ask(root => '/api/sqlprompt')->{formatStyle}, int($APP->getVars($DB->getNodeById($who{root}{node_id}))->{sqlprompt_wrap} || 0), 'the console opens with the format they chose');
+    is(ask(root => '/api/sqlprompt')->{formatStyle}, int(Everything::Settings->of($DB->getNodeById($who{root}{node_id}))->{sqlprompt_wrap} || 0), 'the console opens with the format they chose');
     ok(ask(guest => '/api/ipfrom')->{ip}, 'a guest comes from somewhere');
 };
 

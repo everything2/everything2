@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::renunciation :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 # POST /api/renunciation/{transfer,nodes} -- editors and admins (#4414; editors
 # have had Renunciation Chainsaw, an oppressor_superdoc, since 2012: #4874). Replaces the
@@ -113,12 +114,12 @@ sub transfer_writeups {
     # Keep both users' numwriteups in sync with the move.
     if (@reparented) {
         my $count     = scalar(@reparented);
-        my $from_vars = $APP->getVars($from_user);
-        my $to_vars   = $APP->getVars($to_user);
+        my $from_vars = Everything::Settings->of($from_user);
+        my $to_vars   = Everything::Settings->of($to_user);
         $from_vars->{numwriteups} = int($from_vars->{numwriteups} || 0) - $count;
         $to_vars->{numwriteups}   = int($to_vars->{numwriteups}   || 0) + $count;
-        Everything::setVars($from_user, $from_vars);
-        Everything::setVars($to_user, $to_vars);
+        Everything::Settings->save($from_user, $from_vars);
+        Everything::Settings->save($to_user, $to_vars);
         $DB->updateNode($from_user, -1);
         $DB->updateNode($to_user, -1);
 

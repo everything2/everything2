@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::what_does_what :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -27,7 +28,7 @@ sub list {
     return [$self->HTTP_OK, { success => 0, error => 'Editors only' }] unless $user->is_editor;
 
     my $setting       = $DB->getNode('superdoc documentation', 'setting');
-    my $documentation = ($setting && $self->APP->getVars($setting)) || {};
+    my $documentation = $setting ? Everything::Settings->of($setting) : {};
 
     my @sections;
     foreach my $name (qw(superdoc oppressor_superdoc), $user->is_admin ? qw(restricted_superdoc setting) : ()) {

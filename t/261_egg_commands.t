@@ -27,7 +27,7 @@ my $other  = TestSeed::make_user( $DB, $APP, label => 'eggother', GP => 0 );
 END { TestSeed::cleanup($DB) if $DB }
 ok( $sender && $target && $other, 'a sender and two targets' );
 
-Everything::setVars( $sender, { easter_eggs => 2 } );
+Everything::Settings->save( $sender, { easter_eggs => 2 } );
 
 my $sender_row = $DB->getNodeById( $sender->{node_id}, 'force' );
 my $cookie = $Everything::CONF->cookiepass . '=' . uri_escape_utf8("$sender_row->{title}|$sender_row->{passwd}");
@@ -39,7 +39,7 @@ sub hug {
         Content => encode_json( { message => "/hug $who->{title}" } ) ) );
     return eval { decode_json( $res->content ) } || {};
 }
-sub eggs_left { ( $APP->getVars( $DB->getNodeById( $sender->{node_id}, 'force' ) )->{easter_eggs} || 0 ) + 0 }
+sub eggs_left { ( Everything::Settings->of( $DB->getNodeById( $sender->{node_id}, 'force' ) )->{easter_eggs} || 0 ) + 0 }
 sub gp_of { my ($who) = @_; ( $DB->sqlSelect( 'GP', 'user', "user_id=$who->{node_id}" ) || 0 ) + 0 }
 
 is( eggs_left(), 2, 'the sender starts with two eggs' );

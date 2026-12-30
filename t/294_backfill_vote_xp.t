@@ -30,6 +30,7 @@ use Test::More;
 use Everything;
 use Everything::Application;
 use TestSeed;
+use Everything::Settings;
 
 $SIG{__WARN__} = sub {
     my $w = shift;
@@ -165,17 +166,15 @@ subtest 'a second apply is refused' => sub {
 };
 
 sub marker {
-    my %vars = $APP->getVarHashFromStringFast(
-        $DB->sqlSelect('vars', 'setting', "setting_id=$settings->{node_id}") // '');
-    return $vars{$MARKER};
+    return Everything::Settings->from_text(scalar $DB->sqlSelect('vars', 'setting', "setting_id=$settings->{node_id}"))->{$MARKER};
 }
 
 sub clear_marker {
     my $node = $DB->getNodeById($settings->{node_id}, 'force');
-    my $vars = Everything::getVars($node) || {};
+    my $vars = Everything::Settings->of($node) || {};
     return unless exists $vars->{$MARKER};
     delete $vars->{$MARKER};
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
 }
 
 END {

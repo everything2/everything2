@@ -10,6 +10,7 @@ use Everything::ClientAddress;
 use Everything::Dates;
 use Everything::Mail;
 use Everything::SecurityLog qw(:events);
+use Everything::Settings;
 use Carp ();
 use Digest::MD5;
 use Digest::SHA ();
@@ -892,8 +893,7 @@ sub leveltitle
 sub _level_setting
 {
   my ($self, $kind) = @_;
-  my $setting = $self->APP->node_by_name("level $kind", 'setting');
-  return ($setting ? $setting->VARS : undef) || {};
+  return Everything::Settings->named("level $kind");
 }
 
 # Votes or C!s a day at their level. Undef if the level doesn't say.
@@ -1027,7 +1027,7 @@ sub level_factor
   return 1 if ($row->{numwriteups} || 0) < 25;
   return $row->{HRLF} if $row->{HRLF};
 
-  my $everyone = $self->APP->node_by_name('hrstats', 'setting')->VARS;
+  my $everyone = Everything::Settings->named('hrstats');
   return 1 unless $row->{merit} > $everyone->{mean};
   return 1 / (2 - exp(-(($row->{merit} - $everyone->{mean})**2) / (2 * $everyone->{stddev}**2)));
 }
@@ -1835,8 +1835,7 @@ sub spam_email_domain
   my $domain = lc($email // '');
   $domain =~ s/.*?@//g;
   return '' unless length $domain;
-  my ($spam, $good) = map { my $setting = $class->APP->node_by_name($_, 'setting'); $setting ? $setting->VARS : {} }
-    'known spam domains', 'known good domains';
+  my ($spam, $good) = map { Everything::Settings->named($_) } 'known spam domains', 'known good domains';
   return (exists $spam->{$domain} && !exists $good->{$domain}) ? $domain : '';
 }
 

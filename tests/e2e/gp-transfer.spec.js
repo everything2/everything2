@@ -24,21 +24,21 @@ test('an admin gives GP, and the member is told and can spend it', async ({ brow
   let before
 
   const perl = (code, what) => demo.shell(member,
-    `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${MEMBER}", "user", "force"); my $v = Everything::getVars($u); ${code}'`,
+    `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${MEMBER}", "user", "force"); my $v = Everything::Settings->of($u); ${code}'`,
     what, { result: (o) => o.replace(/had=\S+ /, '').trim() })
 
   const cleanup = async () => {
     if (!before) return
     // What a spin can win goes back too
-    await perl(`@$u{qw(GP karma experience)} = (${before.balances.join(', ')}); $DB->updateNode($u, -1); $v = Everything::getVars($u); ` +
-      `my %was = map { pack "H*", $_ } split /[.]/, "${before.vars}", -1; %$v = %was; Everything::setVars($u, $v); print "put back"`,
+    await perl(`@$u{qw(GP karma experience)} = (${before.balances.join(', ')}); $DB->updateNode($u, -1); $v = Everything::Settings->of($u); ` +
+      `my %was = map { pack "H*", $_ } split /[.]/, "${before.vars}", -1; %$v = %was; Everything::Settings->save($u, $v); print "put back"`,
     `puts ${MEMBER}'s balances back`)
   }
 
   await demo.scenario('gp-transfer', [admin, member], async () => {
     await Promise.all([loginAsE2EAdmin(admin.page), loginAs(member.page, MEMBER, 'blah')])
     const out = await perl('print "had=", join(":", map { int($u->{$_} || 0) } qw(GP karma experience)), "/", join(".", map { unpack "H*", $_ // "" } %$v), " "; ' +
-      '$u->{GP} = 0; $DB->updateNode($u, -1); delete $v->{GPoptout}; Everything::setVars($u, $v); print "0 GP"', `starts ${MEMBER} at 0 GP`)
+      '$u->{GP} = 0; $DB->updateNode($u, -1); delete $v->{GPoptout}; Everything::Settings->save($u, $v); print "0 GP"', `starts ${MEMBER} at 0 GP`)
     const [, balances, vars] = out.match(/had=([^/]+)\/(\S*)/)
     before = { balances: balances.split(':'), vars }
     await member.page.goto('/title/Settings') // the site now remembers 0 GP

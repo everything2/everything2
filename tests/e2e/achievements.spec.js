@@ -49,8 +49,8 @@ test('votes and My Achievements award achievements', async ({ browser }) => {
       `my $ach = $DB->getNode("achievement", "notification"); ` +
       `${FORGET_XP_ACHIEVEMENTS} ` +
       `$DB->sqlDelete("notified", "user_id=$w->{node_id} AND notification_id=$ach->{node_id}"); ` +
-      `my $v = Everything::getVars($w); my $s = ${JSON.stringify(made.settings)}; ` +
-      `if (length $s) { $v->{settings} = $s } else { delete $v->{settings} } Everything::setVars($w, $v); ` +
+      `my $v = Everything::Settings->of($w); my $s = ${JSON.stringify(made.settings)}; ` +
+      `if (length $s) { $v->{settings} = $s } else { delete $v->{settings} } Everything::Settings->save($w, $v); ` +
       `$w->{experience} = ${made.xp}; $DB->updateNode($w, -1); $r->{votesleft} = ${made.votes}; $DB->updateNode($r, -1); ` +
       `print "put back"'`,
       'removes the writeup and achievements, and puts both members back', { result: (o) => o.trim() })
@@ -82,9 +82,9 @@ test('votes and My Achievements award achievements', async ({ browser }) => {
       `my $thing = $DB->getNode("thing", "writeuptype"); my $e = $DB->insertNode("${title}", "e2node", $w, {}, 1); ` +
       `my $wu = $DB->insertNode("${title} (thing)", "writeup", $w, { parent_e2node => $e, wrtype_writeuptype => $thing->{node_id}, doctext => "<p>Worth a vote.</p>" }, 1); ` +
       `$DB->insertIntoNodegroup($DB->getNodeById($e), -1, $wu); ` +
-      `my $v = Everything::getVars($w); my $old = $v->{settings} // ""; ` +
+      `my $v = Everything::Settings->of($w); my $old = $v->{settings} // ""; ` +
       `print "made=$e:$wu:$w->{experience}:$r->{votesleft}:", encode_json([$old]); ` +
-      `my $ach = $DB->getNode("achievement", "notification"); $v->{settings} = encode_json({ notifications => { $ach->{node_id} => 1 } }); Everything::setVars($w, $v); ` +
+      `my $ach = $DB->getNode("achievement", "notification"); $v->{settings} = encode_json({ notifications => { $ach->{node_id} => 1 } }); Everything::Settings->save($w, $v); ` +
       // the daily job (t/279 runs it) may have awarded them already (#4913)
       `${FORGET_XP_ACHIEVEMENTS} ` +
       `$w->{experience} = 999; $DB->updateNode($w, -1); $r->{votesleft} = 10; $DB->updateNode($r, -1)'`,

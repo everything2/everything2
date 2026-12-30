@@ -5,7 +5,8 @@ class Everything::API::usergroup_message_archive :isa(Everything::API);
 use namespace::autoclean;
 use Everything::Links;
 use Everything::Markup;
-use Everything qw(getId getNode getNodeById setVars);
+use Everything qw(getId getNode getNodeById);
+use Everything::Settings;
 
 # GET  /api/usergroup_message_archive       -- the read view (list, #4541)
 # POST /api/usergroup_message_archive/copy  -- the copy mutation (#4472, Refs #4298)
@@ -50,7 +51,7 @@ sub list {
         unless $APP->get_blessed_node($UG)->keeps_messages;
 
     my $ugID = getId($UG);
-    my $VARS = $APP->getVars($USER);
+    my $VARS = Everything::Settings->of($USER);
 
     my $LIMITS = "for_user=$ugID AND for_usergroup=$ugID";   # $ugID is an int -> injection-safe
     my ($numMsg) = $DB->sqlSelect('COUNT(*)', 'message', $LIMITS);
@@ -134,9 +135,9 @@ sub copy_messages {
 
     # Persist the reset-time preference (checkbox state travels with the submit).
     my $reset_time = $data->{reset_time} ? 1 : 0;
-    my $VARS = $self->APP->getVars($USER);
+    my $VARS = Everything::Settings->of($USER);
     $VARS->{ugma_resettime} = $reset_time;
-    setVars($USER, $VARS);
+    Everything::Settings->save($USER, $VARS);
     $self->DB->update_node_except_balances($USER, -1);
 
     # Copy each selected message that genuinely belongs to this group's archive.

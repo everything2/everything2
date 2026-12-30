@@ -27,9 +27,9 @@ my $holder = TestSeed::make_user( $DB, $APP, label => 'set-holder', password => 
 END { TestSeed::cleanup($DB) if $DB }
 {
     my $n = $DB->getNodeById( $holder->{node_id}, 'force' );
-    my $v = $APP->getVars($n);
+    my $v = Everything::Settings->of($n);
     $v->{nodelets} = '262,1687135,2068913';
-    Everything::setVars( $n, $v );
+    Everything::Settings->save( $n, $v );
     $DB->updateNode( $n, -1 );
 }
 

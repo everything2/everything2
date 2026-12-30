@@ -60,9 +60,9 @@ is( robots( '/title/Message%20Inbox', $member ), 'index,follow', 'a signed-in me
 # ---- log noise ----
 # A request installs the app's own warning handler, so these are checked directly.
 my $row  = $DB->getNodeById( $member->{node_id}, 'force' );
-my $vars = $APP->getVars($row);
+my $vars = Everything::Settings->of($row);
 $vars->{HideNewWriteups} = 'off';
-Everything::setVars( $row, $vars );
+Everything::Settings->save( $row, $vars );
 $DB->updateNode( $row, -1 );
 my $res = $test->request( HTTP::Request::Common::GET( '/api/settings', Cookie => cookie_for($member) ) );
 my $prefs = ( eval { decode_json( $res->content ) } || {} )->{advancedPreferences} || {};

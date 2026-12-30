@@ -19,6 +19,7 @@ use Everything::Log;
 use Encode;
 use HTML::Entities ();
 use Everything::Response;
+use Everything::Settings;
 
 ## no critic (ProhibitAutomaticExportation)
 
@@ -240,7 +241,7 @@ sub displayPage
 	# (unimplemented pages get a friendly error via React)
 	$page = '';
 	$Everything::ROUTER->route_node($NODE, $displaytype || 'display', $REQUEST);
-	setVars($USER, $VARS) unless $APP->isGuest($USER);
+	Everything::Settings->save($USER, $VARS) unless $APP->isGuest($USER);
 
 	return;
 }
@@ -875,7 +876,7 @@ sub processVarsSet {
 	return unless $USER && $$USER{node_id};
 
 	if ($$updated_node{node_id} == $$USER{node_id}) {
-		$VARS = getVars($updated_node);
+		$VARS = Everything::Settings->of($updated_node);
 	}
 
 	return;

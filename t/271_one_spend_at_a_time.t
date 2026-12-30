@@ -44,11 +44,11 @@ END {
 sub set_vars {
     my ( $user, %v ) = @_;
     my $u = $DB->getNodeById( $user->{node_id}, 'force' );
-    my $vars = $APP->getVars($u);
+    my $vars = Everything::Settings->of($u);
     @$vars{ keys %v } = values %v;
-    Everything::setVars( $u, $vars );
+    Everything::Settings->save( $u, $vars );
 }
-sub vars_of { return $APP->getVars( $DB->getNodeById( $_[0]->{node_id}, 'force' ) ) || {} }
+sub vars_of { return Everything::Settings->of( $DB->getNodeById( $_[0]->{node_id}, 'force' ) ) || {} }
 
 my $row = $DB->getNodeById( $member->{node_id}, 'force' );
 my $cookie = $Everything::CONF->cookiepass . '=' . uri_escape_utf8("$row->{title}|$row->{passwd}");

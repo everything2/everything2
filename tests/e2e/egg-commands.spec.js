@@ -15,7 +15,7 @@ const demo = require('./fixtures/demo')
 const PERL = 'docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e'
 const setEggs = (n) =>
   `${PERL} 'initEverything("everything"); my $u = $DB->getNode("normaluser30", "user"); ` +
-  `Everything::setVars($u, { easter_eggs => ${n} }); print "eggs: ${n}"'`
+  `Everything::Settings->save($u, { easter_eggs => ${n} }); print "eggs: ${n}"'`
 // Chat skips a line the same user said in the last few minutes, so start from a clean slate.
 const clearChatter =
   `${PERL} 'initEverything("everything"); my $u = $DB->getNode("normaluser30", "user"); ` +

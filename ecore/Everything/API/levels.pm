@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::levels :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 Everything::API::levels
 
@@ -73,11 +74,11 @@ sub get_levels
     }
 
     # Get level settings from database
-    my $EXP = $APP->getVars($DB->getNode('level experience', 'setting'));
-    my $WRP = $APP->getVars($DB->getNode('level writeups', 'setting'));
-    my $VTS = $APP->getVars($DB->getNode('level votes', 'setting'));
-    my $C = $APP->getVars($DB->getNode('level cools', 'setting'));
-    my $TTL = $APP->getVars($DB->getNode('level titles', 'setting'));
+    my $EXP = Everything::Settings->named('level experience');
+    my $WRP = Everything::Settings->named('level writeups');
+    my $VTS = Everything::Settings->named('level votes');
+    my $C = Everything::Settings->named('level cools');
+    my $TTL = Everything::Settings->named('level titles');
 
     my $userLevel = $REQUEST->user->level;
 

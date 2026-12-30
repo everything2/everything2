@@ -4008,7 +4008,7 @@ curl -X POST https://everything2.com/api/nodevars/123456/bulk \
 
 - All endpoints require admin permissions (`is_admin`)
 - Key validation allows letters, digits, underscores and hyphens (a hyphen can't be the first character)
-- Uses `Everything::getVars()` and `Everything::setVars()` for persistence
+- Reads and saves with `Everything::Settings`
 - Bulk operations validate each key individually; invalid keys are skipped and reported in errors
 - The API is used by the Setting and UserEditVars React components
 
@@ -4315,7 +4315,7 @@ Errors: `{ "success": 0, "error": "Login required" }` (guest), `"Admins only"` (
 
 **Test Coverage: ✅** (t/174_oracle_api.t)
 
-**Admin-only.** Sets a single VAR on an arbitrary user — the Oracle's raw var editor. Replaces the render-time `setVars`-on-another-user that ran off query params in The Oracle's page (#4405). Read-modify-write (only the named key changes); the write is `devLog`-audited.
+**Admin-only.** Sets a single VAR on an arbitrary user — the Oracle's raw var editor. Replaces the render-time save on another user that ran off query params in The Oracle's page (#4405). Read-modify-write (only the named key changes); the write is `devLog`-audited.
 
 **Request body (JSON):**
 ```json

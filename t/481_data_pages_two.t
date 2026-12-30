@@ -18,6 +18,7 @@ use Everything::API::xp;
 use MockRequest;
 use TestRoute;
 use TestSeed;
+use Everything::Settings;
 
 initEverything 'everything';
 my $route = TestRoute->new($DB) or plan skip_all => 'app.psgi unavailable';
@@ -42,9 +43,9 @@ sub person { my ($label, %opts) = @_; return $who{$label} = TestSeed::make_user(
 sub set_vars {
     my ($person, %set) = @_;
     my $user = $DB->getNodeById($person->{node_id}, 'force');
-    my $vars = $APP->getVars($user);
+    my $vars = Everything::Settings->of($user);
     @$vars{ keys %set } = values %set;
-    Everything::setVars($user, $vars);
+    Everything::Settings->save($user, $vars);
     $DB->updateNode($user, -1);
     return;
 }
@@ -177,17 +178,17 @@ subtest 'recalculate xp: who may, and why not' => sub {
 
 subtest 'super mailbox: the boxes a group may read' => sub {
     my $setting = $DB->getNode('bot inboxes', 'setting');
-    my $boxes   = $APP->getVars($setting);
+    my $boxes   = Everything::Settings->of($setting);
     my @known   = sort { lc($a) cmp lc($b) } grep { $DB->getNode($_, 'user') } keys %$boxes;
     is_deeply([ map { $_->{username} } @{ ask(editor => '/api/super_mailbox')->{bots} } ], \@known, 'an editor sees them all');
 
     # The same setting, as if every box but the first were the chanops'
     my ($staff, @theirs) = @known;
-    my $getVars = \&Everything::Application::getVars;
+    my $of = \&Everything::Settings::of;
     no warnings 'redefine';
-    local *Everything::Application::getVars = sub {
+    local *Everything::Settings::of = sub {
         return { $staff => 'gods', map { $_ => 'chanops' } @theirs } if ref $_[1] && ($_[1]{node_id} // 0) == $setting->{node_id};
-        goto &$getVars;
+        goto &$of;
     };
     my $r = ask(chanop => '/api/super_mailbox');
     is_deeply([ map { $_->{username} } @{ $r->{bots} } ], \@theirs, "someone in a box's group sees that box, and no other");
@@ -247,7 +248,7 @@ subtest 'weblog menu' => sub {
     is_deeply([ map { "$_->{node_id} $_->{staticTitle} " . ($_->{hidden} ? 'hidden' : 'shown') } @{ $r->{weblogs} } ], [ '165580 News shown', "$gods gods hidden" ],
         'theirs, less one that is gone');
     ok($r->{nameifyWeblogs}, '  under their -ify names');
-    my $names = $APP->getVars($DB->getNode('webloggables', 'setting'));
+    my $names = Everything::Settings->named('webloggables');
     is_deeply([ map { $_->{dynamicTitle} } @{ $r->{weblogs} } ], [ $names->{165580} || 'News', $names->{$gods} || 'gods' ], '  which come from the setting');
 };
 

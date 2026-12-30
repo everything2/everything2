@@ -46,7 +46,7 @@ SKIP: {
     };
 
     # capture + later restore root's reset-time pref (the copy persists it)
-    my $orig_reset = $APP->getVars($root)->{ugma_resettime};
+    my $orig_reset = Everything::Settings->of($root)->{ugma_resettime};
 
     # bad group
     $r = $api->copy_messages($admin->({group => 'no_such_group_xyz123'}));
@@ -63,7 +63,7 @@ SKIP: {
     is($r->[1]{success}, 1, 'copy succeeds');
     is($r->[1]{copied_count}, 1, 'one message copied');
     is($r->[1]{reset_time}, 1, 'reset_time preference echoed');
-    is($APP->getVars($DB->getNode('root', 'user'))->{ugma_resettime}, 1, 'reset_time pref persisted');
+    is(Everything::Settings->of($DB->getNode('root', 'user'))->{ugma_resettime}, 1, 'reset_time pref persisted');
 
     my $copy_id = $DB->sqlSelect('message_id', 'message',
         "for_user=$rootid AND msgtext=" . $DB->quote('t193 archive test') . " AND message_id != $mid");
@@ -78,9 +78,9 @@ SKIP: {
 
     # cleanup: test messages + restore pref
     $DB->sqlDelete('message', 'msgtext LIKE ' . $DB->quote('t193%'));
-    my $rv = $APP->getVars($DB->getNode('root', 'user'));
+    my $rv = Everything::Settings->of($DB->getNode('root', 'user'));
     if (defined $orig_reset) { $rv->{ugma_resettime} = $orig_reset } else { delete $rv->{ugma_resettime} }
-    Everything::setVars($DB->getNode('root', 'user'), $rv);
+    Everything::Settings->save($DB->getNode('root', 'user'), $rv);
     $DB->updateNode($DB->getNode('root', 'user'), -1);
 }
 

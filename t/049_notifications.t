@@ -59,7 +59,7 @@ package main;
 
 subtest 'Subscribe root to node note notifications' => sub {
   plan tests => 5;
-  my $VARS = $APP->getVars($root);
+  my $VARS = Everything::Settings->of($root);
   ok($VARS, 'Got root VARS');
   my $settings = {};
   if ($VARS->{settings}) {
@@ -68,8 +68,8 @@ subtest 'Subscribe root to node note notifications' => sub {
   $settings->{notifications} = $settings->{notifications} || {};
   $settings->{notifications}->{$nodenote_notification->{node_id}} = 1;
   $VARS->{settings} = encode_json($settings);
-  Everything::setVars($root, $VARS);
-  my $updated_VARS = $APP->getVars($root);
+  Everything::Settings->save($root, $VARS);
+  my $updated_VARS = Everything::Settings->of($root);
   ok($updated_VARS->{settings}, 'Settings saved to VARS');
   my $updated_settings = decode_json($updated_VARS->{settings});
   ok($updated_settings->{notifications}, 'Notifications hash exists');
@@ -175,26 +175,26 @@ subtest 'Direct notification isolation - User A cannot see User B notifications'
     ok($inserted_id, "Created direct notification for genericdev (notified_id: $inserted_id)");
 
     # Verify genericdev CAN see this notification
-    my $genericdev_VARS = $APP->getVars($genericdev);
+    my $genericdev_VARS = Everything::Settings->of($genericdev);
     # Subscribe genericdev to voting notifications
     my $gd_settings = $genericdev_VARS->{settings} ? decode_json($genericdev_VARS->{settings}) : {};
     $gd_settings->{notifications} ||= {};
     $gd_settings->{notifications}->{$voting_notification->{node_id}} = 1;
     $genericdev_VARS->{settings} = encode_json($gd_settings);
-    Everything::setVars($genericdev, $genericdev_VARS);
+    Everything::Settings->save($genericdev, $genericdev_VARS);
 
     my $genericdev_notifications = $APP->get_blessed_node($genericdev)->notifications;
     my $gd_has_notification = grep { $_->{notified_id} == $inserted_id } @$genericdev_notifications;
     ok($gd_has_notification, "genericdev CAN see their own direct notification");
 
     # Verify e2e_user CANNOT see genericdev's notification
-    my $e2e_VARS = $APP->getVars($e2e_user);
+    my $e2e_VARS = Everything::Settings->of($e2e_user);
     # Subscribe e2e_user to voting notifications too
     my $e2e_settings = $e2e_VARS->{settings} ? decode_json($e2e_VARS->{settings}) : {};
     $e2e_settings->{notifications} ||= {};
     $e2e_settings->{notifications}->{$voting_notification->{node_id}} = 1;
     $e2e_VARS->{settings} = encode_json($e2e_settings);
-    Everything::setVars($e2e_user, $e2e_VARS);
+    Everything::Settings->save($e2e_user, $e2e_VARS);
 
     my $e2e_notifications = $APP->get_blessed_node($e2e_user)->notifications;
     my $e2e_has_notification = grep { $_->{notified_id} == $inserted_id } @$e2e_notifications;
@@ -206,11 +206,11 @@ subtest 'Direct notification isolation - User A cannot see User B notifications'
     # Restore original settings
     delete $gd_settings->{notifications}->{$voting_notification->{node_id}};
     $genericdev_VARS->{settings} = encode_json($gd_settings);
-    Everything::setVars($genericdev, $genericdev_VARS);
+    Everything::Settings->save($genericdev, $genericdev_VARS);
 
     delete $e2e_settings->{notifications}->{$voting_notification->{node_id}};
     $e2e_VARS->{settings} = encode_json($e2e_settings);
-    Everything::setVars($e2e_user, $e2e_VARS);
+    Everything::Settings->save($e2e_user, $e2e_VARS);
   }
 };
 
@@ -240,12 +240,12 @@ subtest 'Broadcast notification - only subscribers see it' => sub {
     ok($inserted_id, "Created broadcast notification (notified_id: $inserted_id)");
 
     # Subscribe root to nodenote (root is an editor, so can see nodenote)
-    my $root_VARS = $APP->getVars($root);
+    my $root_VARS = Everything::Settings->of($root);
     my $root_settings = $root_VARS->{settings} ? decode_json($root_VARS->{settings}) : {};
     $root_settings->{notifications} ||= {};
     $root_settings->{notifications}->{$nodenote_notification->{node_id}} = 1;
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
 
     # Root should see the broadcast notification
     my $root_notifications = $APP->get_blessed_node($root)->notifications;
@@ -255,7 +255,7 @@ subtest 'Broadcast notification - only subscribers see it' => sub {
     # Unsubscribe root from nodenote
     delete $root_settings->{notifications}->{$nodenote_notification->{node_id}};
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
 
     # Root should NOT see the broadcast notification when unsubscribed
     my $root_notifications_after = $APP->get_blessed_node($root)->notifications;
@@ -294,12 +294,12 @@ subtest 'Broadcast notification - non-editor cannot see editor-only notification
     ok($inserted_id, "Created editor-only broadcast notification (notified_id: $inserted_id)");
 
     # Subscribe e2e_user to nodenote (e2e_user is NOT an editor)
-    my $e2e_VARS = $APP->getVars($e2e_user);
+    my $e2e_VARS = Everything::Settings->of($e2e_user);
     my $e2e_settings = $e2e_VARS->{settings} ? decode_json($e2e_VARS->{settings}) : {};
     $e2e_settings->{notifications} ||= {};
     $e2e_settings->{notifications}->{$nodenote_notification->{node_id}} = 1;
     $e2e_VARS->{settings} = encode_json($e2e_settings);
-    Everything::setVars($e2e_user, $e2e_VARS);
+    Everything::Settings->save($e2e_user, $e2e_VARS);
 
     # e2e_user should NOT see the notification (not an editor)
     my $e2e_notifications = $APP->get_blessed_node($e2e_user)->notifications;
@@ -311,7 +311,7 @@ subtest 'Broadcast notification - non-editor cannot see editor-only notification
     $DB->sqlDelete('nodenote', "nodenote_id = $real_nodenote_id") if $real_nodenote_id;
     delete $e2e_settings->{notifications}->{$nodenote_notification->{node_id}};
     $e2e_VARS->{settings} = encode_json($e2e_settings);
-    Everything::setVars($e2e_user, $e2e_VARS);
+    Everything::Settings->save($e2e_user, $e2e_VARS);
   }
 };
 
@@ -341,19 +341,19 @@ subtest 'Multiple users with same subscription - each sees broadcast independent
     ok($inserted_id, "Created e2poll broadcast notification (notified_id: $inserted_id)");
 
     # Subscribe both root and genericdev to e2poll
-    my $root_VARS = $APP->getVars($root);
+    my $root_VARS = Everything::Settings->of($root);
     my $root_settings = $root_VARS->{settings} ? decode_json($root_VARS->{settings}) : {};
     $root_settings->{notifications} ||= {};
     $root_settings->{notifications}->{$e2poll_notification->{node_id}} = 1;
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
 
-    my $gd_VARS = $APP->getVars($genericdev);
+    my $gd_VARS = Everything::Settings->of($genericdev);
     my $gd_settings = $gd_VARS->{settings} ? decode_json($gd_VARS->{settings}) : {};
     $gd_settings->{notifications} ||= {};
     $gd_settings->{notifications}->{$e2poll_notification->{node_id}} = 1;
     $gd_VARS->{settings} = encode_json($gd_settings);
-    Everything::setVars($genericdev, $gd_VARS);
+    Everything::Settings->save($genericdev, $gd_VARS);
 
     # Both users should see the same notification
     my $root_notifications = $APP->get_blessed_node($root)->notifications;
@@ -392,11 +392,11 @@ subtest 'Multiple users with same subscription - each sees broadcast independent
 
     delete $root_settings->{notifications}->{$e2poll_notification->{node_id}};
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
 
     delete $gd_settings->{notifications}->{$e2poll_notification->{node_id}};
     $gd_VARS->{settings} = encode_json($gd_settings);
-    Everything::setVars($genericdev, $gd_VARS);
+    Everything::Settings->save($genericdev, $gd_VARS);
   }
 };
 
@@ -427,19 +427,19 @@ subtest 'Direct notification - dismiss only affects owner' => sub {
     ok($root_inserted_id && $gd_inserted_id, "Created two separate direct notifications");
 
     # Subscribe both to voting
-    my $root_VARS = $APP->getVars($root);
+    my $root_VARS = Everything::Settings->of($root);
     my $root_settings = $root_VARS->{settings} ? decode_json($root_VARS->{settings}) : {};
     $root_settings->{notifications} ||= {};
     $root_settings->{notifications}->{$voting_notification->{node_id}} = 1;
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
 
-    my $gd_VARS = $APP->getVars($genericdev);
+    my $gd_VARS = Everything::Settings->of($genericdev);
     my $gd_settings = $gd_VARS->{settings} ? decode_json($gd_VARS->{settings}) : {};
     $gd_settings->{notifications} ||= {};
     $gd_settings->{notifications}->{$voting_notification->{node_id}} = 1;
     $gd_VARS->{settings} = encode_json($gd_settings);
-    Everything::setVars($genericdev, $gd_VARS);
+    Everything::Settings->save($genericdev, $gd_VARS);
 
     # Root should see ONLY their notification
     my $root_notifications = $APP->get_blessed_node($root)->notifications;
@@ -461,11 +461,11 @@ subtest 'Direct notification - dismiss only affects owner' => sub {
 
     delete $root_settings->{notifications}->{$voting_notification->{node_id}};
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
 
     delete $gd_settings->{notifications}->{$voting_notification->{node_id}};
     $gd_VARS->{settings} = encode_json($gd_settings);
-    Everything::setVars($genericdev, $gd_VARS);
+    Everything::Settings->save($genericdev, $gd_VARS);
   }
 };
 
@@ -492,12 +492,12 @@ subtest 'Validity check - voting notification for deleted node is filtered' => s
     ok($inserted_id, "Created voting notification for non-existent node (notified_id: $inserted_id)");
 
     # Subscribe root to voting notifications
-    my $root_VARS = $APP->getVars($root);
+    my $root_VARS = Everything::Settings->of($root);
     my $root_settings = $root_VARS->{settings} ? decode_json($root_VARS->{settings}) : {};
     $root_settings->{notifications} ||= {};
     $root_settings->{notifications}->{$voting_notification->{node_id}} = 1;
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
 
     # Get notifications - the invalid one should be filtered out
     my $notifications = $APP->get_blessed_node($root)->notifications;
@@ -508,7 +508,7 @@ subtest 'Validity check - voting notification for deleted node is filtered' => s
     $DB->sqlDelete('notified', "notified_id = $inserted_id");
     delete $root_settings->{notifications}->{$voting_notification->{node_id}};
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
   }
 };
 
@@ -530,12 +530,12 @@ subtest 'Validity check - nodenote notification for deleted note is filtered' =>
     ok($inserted_id, "Created nodenote notification for non-existent note (notified_id: $inserted_id)");
 
     # Subscribe root to nodenote notifications (root is an editor)
-    my $root_VARS = $APP->getVars($root);
+    my $root_VARS = Everything::Settings->of($root);
     my $root_settings = $root_VARS->{settings} ? decode_json($root_VARS->{settings}) : {};
     $root_settings->{notifications} ||= {};
     $root_settings->{notifications}->{$nodenote_notification->{node_id}} = 1;
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
 
     # Get notifications - the invalid one should be filtered out
     my $notifications = $APP->get_blessed_node($root)->notifications;
@@ -546,7 +546,7 @@ subtest 'Validity check - nodenote notification for deleted note is filtered' =>
     $DB->sqlDelete('notified', "notified_id = $inserted_id");
     delete $root_settings->{notifications}->{$nodenote_notification->{node_id}};
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
   }
 };
 
@@ -567,12 +567,12 @@ subtest 'Validity check - valid notification IS shown' => sub {
     ok($inserted_id, "Created voting notification for existing node (notified_id: $inserted_id)");
 
     # Subscribe root to voting notifications
-    my $root_VARS = $APP->getVars($root);
+    my $root_VARS = Everything::Settings->of($root);
     my $root_settings = $root_VARS->{settings} ? decode_json($root_VARS->{settings}) : {};
     $root_settings->{notifications} ||= {};
     $root_settings->{notifications}->{$voting_notification->{node_id}} = 1;
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
 
     # Get notifications - the valid one SHOULD be shown
     my $notifications = $APP->get_blessed_node($root)->notifications;
@@ -583,17 +583,17 @@ subtest 'Validity check - valid notification IS shown' => sub {
     $DB->sqlDelete('notified', "notified_id = $inserted_id");
     delete $root_settings->{notifications}->{$voting_notification->{node_id}};
     $root_VARS->{settings} = encode_json($root_settings);
-    Everything::setVars($root, $root_VARS);
+    Everything::Settings->save($root, $root_VARS);
   }
 };
 
 # Cleanup
-my $VARS = $APP->getVars($root);
+my $VARS = Everything::Settings->of($root);
 if ($VARS->{settings}) {
   my $settings = decode_json($VARS->{settings});
   delete $settings->{notifications}->{$nodenote_notification->{node_id}} if $settings->{notifications};
   $VARS->{settings} = encode_json($settings);
-  Everything::setVars($root, $VARS);
+  Everything::Settings->save($root, $VARS);
 }
 for my $id (grep { $_ } $made_writeup_id, $test_e2node_id) {
   my $n = $DB->getNodeById($id, 'force') or next;

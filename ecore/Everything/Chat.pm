@@ -6,6 +6,7 @@ use Everything::Dates;
 use Everything::Globals;
 use Everything::Messages;
 use Everything::SecurityLog qw(:events);
+use Everything::Settings;
 use HTML::Entities ();
 
 =head1 NAME
@@ -344,7 +345,7 @@ method _help
   my ($topic) = @_;
 
   my $settings = $self->DB->getNode('help topics', 'setting');
-  my $topics = $settings ? $self->APP->getVars($settings) : undef;
+  my $topics = $settings ? Everything::Settings->of($settings) : undef;
   return { success => 0, error => 'Help system unavailable' } unless $topics;
 
   $topic =~ s/^\s+|\s+$//g;
@@ -479,14 +480,12 @@ method _egg
 {
   my ($message) = @_;
 
-  my $settings = $self->DB->getNode('egg commands', 'setting');
-  my $eggs = $settings ? $self->APP->getVars($settings) : undef;
+  my $eggs = Everything::Settings->named('egg commands');
 
   my ($word, $name) = $message =~ /^\/(\S+)(?:\s+(.+?))?\s*$/ or return $self->_unknown($message);
 
   # A plural will do
-  my $action;
-  $action = $eggs->{$word} || $eggs->{ substr($word, 0, -1) } if $eggs;
+  my $action = $eggs->{$word} || $eggs->{ substr($word, 0, -1) };
   return $self->_unknown($message) unless $action;
 
   # An egg needs somebody to throw it at

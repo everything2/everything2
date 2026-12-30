@@ -406,7 +406,7 @@ sub cleanup_blocks {
     my ($blocker, $blocked) = @_;
 
     # Remove from unfavoriteusers VARS
-    my $VARS = $APP->getVars($blocker);
+    my $VARS = Everything::Settings->of($blocker);
     if ($VARS->{unfavoriteusers}) {
         my @current = split(/,/, $VARS->{unfavoriteusers});
         my @filtered = grep { $_ ne $blocked->{node_id} } @current;

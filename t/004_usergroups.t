@@ -681,7 +681,7 @@ like($result->[1]{message}, qr/Weblog display set/i, "Success message indicates 
 # Verify in the webloggables setting
 my $wl = $DB->getNode('webloggables', 'setting');
 ok($wl, "webloggables setting node exists");
-my $wSettings = $APP->getVars($wl);
+my $wSettings = Everything::Settings->of($wl);
 is($wSettings->{$weblog_group_id}, $ify_display, "Webloggables setting updated in database");
 
 #############################################################################
@@ -798,7 +798,7 @@ is($result->[0], 200, "Set weblogify on remove test group");
 
 # Verify it was set
 $wl = $DB->getNode('webloggables', 'setting');
-$wSettings = $APP->getVars($wl);
+$wSettings = Everything::Settings->of($wl);
 is($wSettings->{$remove_weblog_group_id}, "RemoveTestify", "Weblogify was set before removal test");
 
 # Now test remove_weblogify
@@ -810,7 +810,7 @@ like($result->[1]{message}, qr/removed/i, "Success message indicates removal");
 
 # Verify it was removed from webloggables
 $wl = $DB->getNode('webloggables', 'setting', 'force');
-$wSettings = $APP->getVars($wl);
+$wSettings = Everything::Settings->of($wl);
 ok(!exists $wSettings->{$remove_weblog_group_id}, "Weblogify setting removed from webloggables");
 
 # Cleanup this test group
@@ -860,7 +860,7 @@ ok($result->[1]{success}, "POST weblogify was successful");
 
 # Verify it was set
 $wl = $DB->getNode('webloggables', 'setting', 'force');
-$wSettings = $APP->getVars($wl);
+$wSettings = Everything::Settings->of($wl);
 is($wSettings->{$delete_test_group_id}, "DeleteTestify", "Weblogify was set");
 
 # Now test DELETE method - this tests request_method accessor works correctly
@@ -881,7 +881,7 @@ like($result->[1]{message}, qr/removed/i, "DELETE response indicates removal");
 
 # Verify it was removed
 $wl = $DB->getNode('webloggables', 'setting', 'force');
-$wSettings = $APP->getVars($wl);
+$wSettings = Everything::Settings->of($wl);
 ok(!exists $wSettings->{$delete_test_group_id}, "Weblogify removed via DELETE");
 
 # Cleanup
@@ -1013,10 +1013,10 @@ $DB->nukeNode($usergroup_node, $root_user) if $usergroup_node;
 # this test touched so the suite leaves no junk VARS on them (visible in The Oracle).
 for my $uname (qw(normaluser1 normaluser2 normaluser3)) {
   my $u = $DB->getNode($uname, 'user') or next;
-  my $uvars = $APP->getVars($u);
+  my $uvars = Everything::Settings->of($u);
   next unless $uvars && exists $uvars->{can_weblog};
   delete $uvars->{can_weblog};
-  Everything::setVars($u, $uvars);
+  Everything::Settings->save($u, $uvars);
 }
 
 #############################################################################

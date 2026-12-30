@@ -7,6 +7,7 @@ use XML::Simple;
 use Everything::Links;
 use Everything::Markup;
 use Everything::HTML;
+use Everything::Settings;
 
 sub mimetype { return 'application/xml' }
 
@@ -72,10 +73,10 @@ sub display {
     {
         if (Everything::Node::room->new($recip)->admits($REQUEST->user)
             and ((!$REQUEST->user->is_guest)
-            or Everything::getVars($self->DB->getNode("public rooms", "setting"))->{$recip->{node_id}})
+            or Everything::Settings->named("public rooms")->{$recip->{node_id}})
             )
         {
-            $room = Everything::getVars($self->DB->getNode("Room Topics", "setting"));
+            $room = Everything::Settings->named("Room Topics");
             my $topic = $room->{$recip->{node_id}};
             unless ($lnp == 1)
             {
