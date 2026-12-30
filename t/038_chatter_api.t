@@ -10,6 +10,7 @@ use warnings;
 use FindBin;
 use lib "$FindBin::Bin/../ecore";
 use lib "/var/libraries/lib/perl5";
+use lib "$FindBin::Bin/lib";
 
 use Test::More;
 use Everything;
@@ -55,8 +56,8 @@ ok($test_user, "Got test user");
 
 # Mock CGI object for testing query parameters
 package MockCGI {
-    use Moose;
-    has '_params' => (is => 'rw', default => sub { {} });
+    use MockClass;
+    has '_params' => (default => sub { {} });
     sub param {
         my ($self, $key) = @_;
         return $self->_params->{$key};
@@ -65,10 +66,10 @@ package MockCGI {
 
 # Mock REQUEST object for testing
 package MockRequest {
-    use Moose;
-    has 'user' => (is => 'rw');
-    has '_postdata' => (is => 'rw', default => sub { {} });
-    has '_cgi' => (is => 'rw', isa => 'MockCGI', default => sub { MockCGI->new() });
+    use MockClass;
+    has 'user';
+    has '_postdata' => (default => sub { {} });
+    has '_cgi' => (default => sub { MockCGI->new() });
     sub JSON_POSTDATA { return shift->_postdata; }
     sub cgi { return shift->_cgi; }
     sub is_guest { return shift->user->is_guest; }

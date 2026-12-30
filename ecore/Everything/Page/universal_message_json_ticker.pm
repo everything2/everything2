@@ -1,204 +1,25 @@
 use Object::Pad;
 
-class Everything::Page::universal_message_json_ticker :isa(Everything::Page);
+class Everything::Page::universal_message_json_ticker :isa(Everything::Page) :does(Everything::MessageTicker);
 
 use namespace::autoclean;
-use Everything::Links;
-use Everything::Markup;
-use Everything::Settings;
 
 sub mimetype { return 'application/json' }
 
 =head1 NAME
 
-Everything::Page::universal_message_json_ticker - Universal Message JSON API
+Everything::Page::universal_message_json_ticker - Universal Message JSON Ticker
 
 =head1 DESCRIPTION
 
-Returns JSON feed of chat messages for rooms and private messages.
-
-Supports query parameters:
-- for_node: Node ID or "me" (default: 0 = outside)
-- msglimit: Only return messages with ID > this value (default: 0)
-- backtime: Time window in minutes - 5 or 10 (default: 5)
-- nosort: If 1, don't sort by message_id (default: 0)
-- links_noparse: If 1, don't parse [square bracket] links (default: 0)
-- do_the_right_thing: If 1, escape angle brackets in room topics (default: 0)
-
-=head1 METHODS
-
-=head2 display($REQUEST, $node)
-
-Returns JSON feed of messages based on query parameters.
+A room's messages, or the member's own, in JSON. What can be asked for is in L<Everything::MessageTicker>.
 
 =cut
 
-sub display {
-    my ($self, $REQUEST, $node) = @_;
-
-    my $DB = $self->DB;
-    my $APP = $self->APP;
-    my $USER = $REQUEST->user;
-    my $query = $REQUEST->cgi;
-
-    # Sanitize msglimit to prevent SQL injection
-    my $msglimit = $REQUEST->int_param('msglimit', 0);
-    if ($msglimit !~ /^[0-9]*$/) {
-        $msglimit = 0;
-    }
-
-    my $for_node = $query->param("for_node") || 0;
-    my $backtime = $query->param("backtime") || 0;
-    my $nosort = $query->param("nosort") || 0;
-    my $lnp = $query->param("links_noparse") || 0;
-
-    # Handle "me" as for_node
-    $for_node = $USER->node_id if ($for_node eq "me");
-
-    # Sanitize parameters
-    $nosort ||= 0;
-    $for_node ||= 0;
-    $msglimit ||= 0;
-    $backtime = 0 if $backtime !~ /\A\d{1,6}\z/;
-
-    my $recip = $for_node ? $DB->getNodeById($for_node) : undef;
-
-    # Default to "outside" room if for_node is 0
-    if ($for_node == 0) {
-        my $room_type = $DB->getType('room');
-        $recip = {
-            type_nodetype => $room_type->{node_id},
-            node_id => 0,
-            title => "outside",
-            criteria => "1;"
-        };
-    }
-
-    my $limits = "";
-    my $secs;
-    my $messages = {};
-
-    # Handle room messages
-    if ($recip->{type_nodetype} == $DB->getType('room')->{node_id}) {
-        my $hasAccess = Everything::Node::room->new($recip)->admits($USER);
-
-        if ($hasAccess
-            && (!$USER->is_guest
-            || $self->is_public_room($recip->{node_id}))
-            ) {
-            my $topic = Everything::Settings->named('Room Topics')->{$recip->{node_id}} || '';
-
-            unless ($lnp == 1) {
-                if ($query->param('do_the_right_thing')) {
-                    $topic = Everything::Markup->escape_outside_links($topic);
-                }
-                $topic = Everything::Links->in_text($topic);
-            }
-
-            $messages->{room} = {
-                room_id => $recip->{node_id},
-                content => $recip->{title}
-            };
-
-            $messages->{topic} = {content => $topic};
-
-            # Validate backtime (only 5 and 10 are allowed)
-            if ($backtime != 5 && $backtime != 10) {
-                $backtime = 5;
-            }
-
-            $secs = $backtime * 60;
-
-            if ($USER->in_room == $recip->{node_id} || $USER->is_guest) {
-                # Use interval here to avoid a table scan
-                $limits = "message_id > $msglimit AND room='$recip->{node_id}' AND for_user='0'"
-                        . " AND tstamp >= date_sub(now(), interval $secs second)";
-            } else {
-                $limits = "";
-            }
-        }
-    }
-    # Handle private messages
-    elsif ($recip->{type_nodetype} == $DB->getType('user')->{node_id}) {
-        $secs = $backtime * 60;
-
-        if ($USER->node_id == $recip->{node_id}) {
-            $limits = "message_id > $msglimit AND for_user='" . $USER->node_id . "' AND room='0'";
-            # Avoid a table scan here, too
-            $limits.= " AND tstamp >= date_sub(now(), interval $secs second)" if($secs > 0);
-        } else {
-            $limits = "";
-        }
-    }
-
-    $limits .=" ORDER BY message_id" unless($nosort == 1 || $limits eq "");
-    $limits = " message_id is NULL LIMIT 0" if($limits eq "");
-    my $csr = $DB->sqlSelectMany("*", "message use index(foruser_tstamp)", $limits);
-
-    my $username;
-    my $msglist = [];
-
-    unless ($recip->{node_id} == $self->CONF->guest_user) {
-        while (my $row = $csr->fetchrow_hashref()) {
-            my $msg = {};
-            $msg->{msg_id} = $row->{message_id};
-            $msg->{msg_time} = $row->{tstamp};
-            $msg->{archive} = 1 if($row->{archive} == 1);
-
-            my $frm = $DB->getNodeById($row->{author_user});
-            my $grp = $DB->getNodeById($row->{for_usergroup});
-            $username = $frm ? $frm->{title} : '';
-
-            if($frm) {
-                my $frmdata = [{
-                    node_id => $frm->{node_id},
-                    content => $username
-                }];
-                $msg->{from} = $frmdata;
-            }
-
-            if($grp) {
-                $msg->{grp} = {
-                    type    => $grp->{type}{title},
-                    e2link  => {
-                        node_id => $grp->{node_id},
-                        content => $grp->{title}
-                    }
-                };
-            }
-
-            my $txt = $row->{msgtext};
-            if($lnp != 1) {
-                $txt = Everything::Links->in_text($txt);
-            }
-
-            $msg->{txt} = {content => $txt};
-            push @$msglist, $msg;
-        }
-    }
-
-    $messages->{msglist} = {msg => $msglist};
-
-    # Return data structure - Router will handle JSON encoding
-    return [$self->HTTP_OK, {messages => $messages}, {type => $self->mimetype}];
-}
-
-=head2 is_public_room($room_id)
-
-Checks if a room is accessible to guest users.
-
-=cut
-
-sub is_public_room {
-    my ($self, $room_id) = @_;
-
-    return Everything::Settings->named('public rooms')->{$room_id} ? 1 : 0;
+sub display
+{
+  my ($self, $REQUEST) = @_;
+  return [$self->HTTP_OK, { messages => $self->messages_asked_for($REQUEST) }, { type => $self->mimetype }];
 }
 
 1;
-
-=head1 SEE ALSO
-
-L<Everything::Page>
-
-=cut

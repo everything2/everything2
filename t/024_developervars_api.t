@@ -9,6 +9,7 @@ use warnings;
 use FindBin;
 use lib "$FindBin::Bin/../ecore";
 use lib "/var/libraries/lib/perl5";
+use lib "$FindBin::Bin/lib";
 
 use Test::More;
 use Everything;
@@ -63,21 +64,21 @@ diag("Normal user ID: " . ($normal_user ? $normal_user->{node_id} : "NONE")) if 
 
 # Mock User object for testing
 package MockUser {
-    use Moose;
-    has 'NODEDATA' => (is => 'rw', default => sub { {} });
-    has 'node_id' => (is => 'rw');
-    has 'title' => (is => 'rw');
-    has 'VARS' => (is => 'rw', default => sub { {} });
-    has 'is_developer_flag' => (is => 'rw', default => 0);
-    has 'is_admin_flag' => (is => 'rw', default => 0);
+    use MockClass;
+    has 'NODEDATA' => (default => sub { {} });
+    has 'node_id';
+    has 'title';
+    has 'VARS' => (default => sub { {} });
+    has 'is_developer_flag' => (default => 0);
+    has 'is_admin_flag' => (default => 0);
     sub is_developer { return shift->is_developer_flag; }
     sub is_admin { return shift->is_admin_flag; }
 }
 
 # Mock REQUEST object for testing
 package MockRequest {
-    use Moose;
-    has 'user' => (is => 'rw', isa => 'MockUser');
+    use MockClass;
+    has 'user';
 }
 package main;
 

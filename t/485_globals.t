@@ -16,8 +16,9 @@ use Everything::API;
 use Everything::Page;
 
 { package Plain; use Everything::Globals; use Everything::HTTP; sub new { return bless {}, shift } sub say_so { my ($self) = @_; $self->devLog('from here'); return __LINE__ } }
-{ package Tidied; use Moose; use namespace::autoclean; use Everything::Globals; use Everything::HTTP; __PACKAGE__->meta->make_immutable; }
-{ package Under; use Moose; extends 'Tidied'; }
+use Object::Pad;
+class Tidied { use namespace::autoclean; use Everything::Globals; use Everything::HTTP; }
+class Under :isa(Tidied) { }
 
 initEverything 'everything';
 

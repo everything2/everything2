@@ -1,7 +1,7 @@
 #!/usr/bin/perl
 # NYTProf request-handling profiler for the PSGI app. Profiles ONLY the measured
 # request loop (app load + warmup are excluded via DB::disable/enable_profile),
-# so the report reflects per-request hot subs, not one-time Moose compilation.
+# so the report reflects per-request hot subs, not one-time compilation.
 #
 #   # -d:NYTProf loads at startup, BEFORE this script's `use lib`, so NYTProf must
 #   # already be on @INC -- prepend the vendored lib via PERL5LIB or it won't be found:

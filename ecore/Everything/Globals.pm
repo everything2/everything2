@@ -18,8 +18,8 @@ Everything::Globals - the process's shared services, as methods
 
 =head1 DESCRIPTION
 
-C<use Everything::Globals> gives a class these methods, whatever kind of class it is (Moose, Object::Pad
-or plain):
+C<use Everything::Globals> gives a class these methods, whatever kind of class it is (Object::Pad or
+plain):
 
   DB        the database (Everything::NodeBase)
   APP       the application (Everything::Application)

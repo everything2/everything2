@@ -44,14 +44,14 @@ ok($APP, "Application object created");
 
 # A request from a real user
 package MockRequest {
-    use Moose;
-    has 'user' => (is => 'rw');
-    has 'cgi' => (is => 'rw');
+    use MockClass;
+    has 'user';
+    has 'cgi';
 }
 
 package MockCGI {
-    use Moose;
-    has '_params' => (is => 'rw', default => sub { {} });
+    use MockClass;
+    has '_params' => (default => sub { {} });
     sub param {
         my ($self, $key, $value) = @_;
         return $self->_params->{$key} if @_ == 2;

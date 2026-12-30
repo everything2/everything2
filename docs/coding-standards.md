@@ -84,9 +84,8 @@ some 60 queries a page). `t/492` checks the names written in the code.
 
 ### Classes: Object::Pad
 
-Every class in `ecore/` that isn't plain Perl is an Object::Pad class (2026-12-27). Moose is still installed,
-because Paws (the AWS library) is built on it, but don't write new classes with it; `t/489` fails if one
-appears. `Everything::NodeBase`, `Everything::Application` and `Everything::Configuration` are plain classes
+Every class in `ecore/` that isn't plain Perl is an Object::Pad class (2026-12-27). Moose isn't installed: `t/489`
+fails if something uses it. A test that needs a stand-in class has `t/lib/MockClass.pm`. `Everything::NodeBase`, `Everything::Application` and `Everything::Configuration` are plain classes
 holding a hash.
 
 ```perl

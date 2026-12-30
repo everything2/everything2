@@ -9,6 +9,7 @@ use warnings;
 use FindBin;
 use lib "$FindBin::Bin/../ecore";
 use lib "/var/libraries/lib/perl5";
+use lib "$FindBin::Bin/lib";
 
 use Test::More;
 use Everything;
@@ -90,21 +91,21 @@ sub cleanup_node {
 
 # Mock User object for testing
 package MockUser {
-    use Moose;
-    has 'NODEDATA' => (is => 'rw', default => sub { {} });
-    has 'node_id' => (is => 'rw');
-    has 'title' => (is => 'rw');
-    has 'is_editor_flag' => (is => 'rw', default => 1);
-    has 'is_admin_flag' => (is => 'rw', default => 0);
+    use MockClass;
+    has 'NODEDATA' => (default => sub { {} });
+    has 'node_id';
+    has 'title';
+    has 'is_editor_flag' => (default => 1);
+    has 'is_admin_flag' => (default => 0);
     sub is_editor { return shift->is_editor_flag; }
     sub is_admin { return shift->is_admin_flag; }
 }
 
 # Mock REQUEST object for testing
 package MockRequest {
-    use Moose;
-    has 'user' => (is => 'rw', isa => 'MockUser');
-    has '_postdata' => (is => 'rw', default => sub { {} });
+    use MockClass;
+    has 'user';
+    has '_postdata' => (default => sub { {} });
     sub JSON_POSTDATA { return shift->_postdata; }
 }
 package main;
