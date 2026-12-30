@@ -25,7 +25,7 @@ const Epicenter = (props) => {
     )
   }
 
-  // Get votes and cools from user object (set in Application.pm buildNodeInfoStructure)
+  // Get votes and cools from user object (set in Everything::PageState)
   const coolsLeft = props.user?.coolsleft || 0
   const votesLeft = props.user?.votesleft || 0
 

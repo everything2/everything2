@@ -22,7 +22,7 @@ The Random Nodes nodelet shows a list of random e2nodes that have at least one w
 | `random()` | `ecore/Everything/Node/e2node.pm` | Random node selection algorithm |
 | `cron_datastash.pl` | `cron/cron_datastash.pl` | Scheduled regeneration trigger |
 | `Everything::Cron::Schedule` | `ecore/Everything/Cron/Schedule.pm` | In-webhead cron sidecar schedule (runs `datastash` every 120s) |
-| `_build_stash()` / `cached_stash()` | `ecore/Everything/PageState.pm`, `ecore/Everything/NodeBase.pm` | Request-path read with per-worker decode cache |
+| `_random_nodes` / `cached_stash()` | `ecore/Everything/PageState.pm`, `ecore/Everything/NodeBase.pm` | Request-path read with per-worker decode cache |
 
 ### Data Flow
 
@@ -51,10 +51,10 @@ The Random Nodes nodelet shows a list of random e2nodes that have at least one w
 │  Page Request                                                   │
 │       │                                                         │
 │       ▼                                                         │
-│  Application->buildNodeInfoStructure() checks nodelet 457857    │
+│  Everything::PageState: is nodelet 457857 in the sidebar?       │
 │       │                                                         │
 │       ▼                                                         │
-│  PageState->_build_stash → DB->cached_stash("randomnodes")      │
+│  _random_nodes → DB->cached_stash("randomnodes")               │
 │       │                                                         │
 │       ▼                                                         │
 │  e2.randomNodes sent to frontend                                │
@@ -193,16 +193,13 @@ Regenerates all DataStash caches based on their intervals:
 
 ### Data Injection
 
-In `Application.pm:buildNodeInfoStructure()`:
+In `Everything::PageState`:
 
 ```perl
-# Random Nodes (nodelet ID 457857)
-if ($nodelets =~ /457857/) {
-  $e2->{randomNodes} = Everything::PageState->_build_stash($this->{db}, "randomnodes");
-}
+method _random_nodes { return (randomNodes => $self->_stash('randomnodes')) }
 ```
 
-`_build_stash` calls `NodeBase::cached_stash`, a per-worker decode cache keyed on the stash's `last_update` nodeparam (self-tuning window, 30s grace; #4385/#4392). `randomNodes` is part of the page-state chrome partition (`Everything::PageState`), so it is also eligible for guest chrome caching (#4257).
+It calls `NodeBase::cached_stash`, a per-worker decode cache keyed on the stash's `last_update` nodeparam (self-tuning window, 30s grace; #4385/#4392). `randomNodes` is part of the page-state chrome partition (`Everything::PageState`), so it is also eligible for guest chrome caching (#4257).
 
 ### React Component
 
@@ -315,8 +312,7 @@ Same structure as stored - array of `{node_id, title}` objects.
 | `ecore/Everything/DataStash/randomnodes.pm` | Data generator |
 | `ecore/Everything/DataStash.pm` | Base DataStash class |
 | `ecore/Everything/Node/e2node.pm` | `random()` |
-| `ecore/Everything/Application.pm` | `buildNodeInfoStructure()` |
-| `ecore/Everything/PageState.pm` | `_build_stash()` |
+| `ecore/Everything/PageState.pm` | `_random_nodes` |
 | `ecore/Everything/NodeBase.pm` | `stashData()` storage, `cached_stash()` read cache |
 | `cron/cron_datastash.pl` | Regeneration script |
 | `ecore/Everything/Cron/Schedule.pm` | Sidecar schedule |

@@ -32,8 +32,7 @@ sub _build_page_table
   foreach my $name (keys %$gates)
   {
     next if exists $table->{$name};
-    # buildNodeInfoStructure auto-adds type => $name; mirror that here so page_class sees the same
-    # contentData shape the client will (type defaults to the page name, registry payload overrides).
+    # Everything::PageState adds the same type, for a page whose content names none
     my $class = Everything::PureGatePage->with_security(Everything::PureGates::security($name));
     $table->{$name} = $class->new(content => { type => $name, %{$gates->{$name}} });
   }
@@ -134,8 +133,8 @@ sub basicedit
 }
 
 # Every controller's React page: the page data for $node with $content_data as its contentData, in the
-# page shell. Without $content_data the page keeps the contentData buildNodeInfoStructure found for it
-# (a Page module's buildReactData, or a PureGates entry). %layout is anything else for layout().
+# page shell. Without $content_data it's a page of the site, which has its own (a Page module's
+# buildReactData, or a PureGates entry). %layout is anything else for layout().
 sub render_react_page
 {
   my ($self, $REQUEST, $node, $content_data, %layout) = @_;
@@ -143,14 +142,7 @@ sub render_react_page
   # Page modules read the node from the request
   $REQUEST->node($node);
 
-  my $user = $REQUEST->user;
-  my $e2 = $self->APP->buildNodeInfoStructure($node->NODEDATA, $user->NODEDATA, $user->VARS, $REQUEST->cgi, $REQUEST);
-  if ($content_data)
-  {
-    $e2->{contentData} = $content_data;
-    $e2->{reactPageMode} = \1;
-  }
-
+  my $e2 = Everything::PageState->new(request => $REQUEST, node => $node)->data($content_data);
   my $html = $self->layout(%layout, e2 => $e2, REQUEST => $REQUEST, node => $node);
   return [$self->HTTP_OK, $html];
 }
@@ -214,48 +206,8 @@ sub layout
   }
   $body_class .= $type_title;
 
-  # Build nodeletorder for React sidebar
-  # For guest users, always use guest_nodelets config
-  my $user_nodelets;
-  if ($REQUEST->user->is_guest) {
-    my $guest_nodelet_ids = $self->CONF->guest_nodelets || [];
-    $user_nodelets = [];
-    foreach my $nid (@$guest_nodelet_ids) {
-      my $nodelet = $self->APP->node_by_id($nid);
-      push @$user_nodelets, $nodelet if $nodelet;
-    }
-  } else {
-    $user_nodelets = $REQUEST->user->nodelets || [];
-  }
-
-  my @nodeletorder = ();
-  foreach my $nodelet (@$user_nodelets) {
-    my $title = lc($nodelet->title);
-    $title =~ s/ /_/g;
-    push @nodeletorder, $title;
-  }
-
   my $e2 = $params->{e2};
   $e2->{lastnode_id} = $params->{lastnode_id};
-  $e2->{nodeletorder} = \@nodeletorder;
-
-  # Pass collapsedNodelets from user preferences to frontend
-  $e2->{collapsedNodelets} = $REQUEST->VARS->{collapsedNodelets} if $REQUEST->VARS->{collapsedNodelets};
-  $e2->{collapsedNodelets} =~ s/\bsignin\b// if defined $e2->{collapsedNodelets} && $e2->{collapsedNodelets};
-
-  # Developer nodelet for edev members
-  my $nodelets_var = ($REQUEST->user->VARS && $REQUEST->user->VARS->{nodelets}) // '';
-  if($e2->{user}->{developer} and $nodelets_var =~ /836984/)
-  {
-    my $edev = $self->APP->node_by_name("edev","usergroup");
-    # htmlpages retired (#4361) -- the source map no longer references a display htmlpage.
-    my $sourceMap = $self->APP->buildSourceMap($node->NODEDATA, undef);
-    $e2->{developerNodelet} = {
-      page => {},
-      news => {weblog_id => $edev->node_id, weblogs => [ map { $self->_news_item($_) } @{$edev->weblog($REQUEST->user, 10)} ]},
-      sourceMap => $sourceMap
-    };
-  }
 
   # Build shell parameters - controllers can override via $params->{shell_overrides}
   # Extract method calls to scalar context to avoid list context issues in hash assignment
@@ -317,7 +269,7 @@ sub layout
 
   my $output = $shell->render();
 
-  # Persist VARS changes made during buildNodeInfoStructure (oldGP, oldexp, etc.)
+  # Save the settings that looking at a page changes (see Everything::PageState)
   unless ($REQUEST->is_guest) {
     my $USER = $REQUEST->user->NODEDATA;
     my $VARS = $REQUEST->user->VARS;
@@ -325,19 +277,6 @@ sub layout
   }
 
   return $output;
-}
-
-# One of edev's latest, for the Developer nodelet
-sub _news_item
-{
-  my ($self, $post) = @_;
-  my ($node, $linker) = @$post{qw(node linkedby)};
-  my $reference = sub { return { node_id => $_[0]->node_id, title => $_[0]->title, type => $_[0]->type->title } };
-  return {
-    %{$reference->($node)},
-    linkedtime    => $post->{linkedtime},
-    linkedby_user => $linker ? $reference->($linker) : { node_id => 0, title => 'Deleted user', type => 'deleteduser' },
-  };
 }
 
 =head2 build_writeup_viewer_data($user)
@@ -374,17 +313,6 @@ sub build_writeup_viewer_data
     coolsafety           => int( $VARS->{coolsafety} || 0 ),
     info_authorsince_off => int( $VARS->{info_authorsince_off} || 0 ),
   };
-}
-
-sub title_to_page
-{
-  my ($self, $title) = @_;
-
-  $title = lc($title);
-  $title =~ s/[\s\/\:\?\'\-\!\.]/_/g;
-  $title =~ s/_+/_/g;
-  $title =~ s/_$//g;
-  return $title;
 }
 
 1;

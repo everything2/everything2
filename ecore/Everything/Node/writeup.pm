@@ -231,6 +231,18 @@ sub path
     author => $author->is_null ? undef : $author->title);
 }
 
+# The way to its e2node, saying how many others are there, and that e2node's firmlinks
+sub page_header
+{
+  my ($self) = @_;
+  my $parent = $self->parent;
+  return {} if $parent->is_null;
+  return {
+    parentLink => { node_id => $parent->node_id, title => $parent->title, otherWriteupCount => @{$parent->NODEDATA->{group} || []} - 1 },
+    $parent->isa('Everything::Node::e2node') ? $parent->header_firmlinks : (),
+  };
+}
+
 sub parent
 {
   my ($self) = @_;

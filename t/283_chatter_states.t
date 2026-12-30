@@ -49,11 +49,8 @@ my $set_vars = sub {
     Everything::setVars($node, $v);
 };
 my $chatterbox = sub {
-    my $USER = $DB->getNodeById($uid, 'force');
-    my $NODE = $DB->getNode('tomato', 'e2node') || $USER;
-    my $req = Everything::Request->new(user => $APP->node_by_id($uid), node => $APP->node_by_id($NODE->{node_id}));
-    my $blob = $APP->buildNodeInfoStructure($NODE, $USER, Everything::getVars($USER), $req->cgi, $req);
-    return $blob->{chatterbox};
+    my $user = $APP->get_blessed_node($DB->getNodeById($uid, 'force'));
+    return Everything::PageState->new(request => Everything::Request->new(user => $user, node => $user), node => $user)->viewer_data->{chatterbox};
 };
 
 subtest 'the page data carries the chat state' => sub {

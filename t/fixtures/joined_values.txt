@@ -47,13 +47,11 @@
 1 ecore/Everything/API/who_is_doing_what.pm
 2 ecore/Everything/API/who_killed_what.pm
 7 ecore/Everything/API/xp.pm
-3 ecore/Everything/Application.pm
 1 ecore/Everything/Chat.pm
 2 ecore/Everything/Controller/category.pm
 2 ecore/Everything/Controller/debatecomment.pm
 2 ecore/Everything/Controller/e2client.pm
 2 ecore/Everything/Controller/e2node.pm
-1 ecore/Everything/Controller/e2poll.pm
 2 ecore/Everything/Controller/podcast.pm
 2 ecore/Everything/Controller/registry.pm
 5 ecore/Everything/Controller/user.pm
@@ -92,7 +90,6 @@
 1 ecore/Everything/Page/user_search_xml_ticker_ii.pm
 1 ecore/Everything/Page/welcome_to_everything.pm
 1 ecore/Everything/PageMetadata.pm
-3 ecore/Everything/PageState.pm
 1 ecore/Everything/Roles/Bestow.pm
 1 ecore/Everything/Roles/IPBlacklist.pm
 6 ecore/Everything/Roles/NodeTrackerStats.pm

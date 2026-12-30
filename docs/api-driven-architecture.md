@@ -2,7 +2,7 @@
 
 > **Status (verified 2026-12-23):** living direction doc. Steps 0 and 1 are **done** (CGI removed #4244;
 > return-based controllers + capture deleted #4483). Step 2 is **partial** (guest chrome cached via
-> #4371; the structural `PageState` split is #4257, open). Step 3 is **well along**: 217 pages are pure
+> #4371; the structural `PageState` split is #4257, done). Step 3 is **well along**: 217 pages are pure
 > gates in `Everything::PureGates` (#4513), mutations are API-only (#4298), and only the feeds, the
 > short-link redirect and the three search pages still read params. Steps 4–5 (React-owned routing,
 > delete page-render machinery) are **not started**: the client router is built but switched off ([client-router.md](client-router.md)).
@@ -51,7 +51,7 @@ This is already *most* of the API shape — `Everything::API::*` controllers ret
 | Emission | ✅ controllers **return** an `Everything::Response`; app.psgi `finalize`s it — capture deleted (#4483) | unchanged |
 | API controllers | return `[status, body, headers]`; router prints | return `[status, body, signals]`; router builds `Everything::Response` |
 | Page controllers | 🟡 return `buildReactData` content; 217 are pure gates (`{type}` only); HTML shell still server-rendered | return content data; shell + data served via the API |
-| Page data (`e2` blob) | 🟡 `buildNodeInfoStructure` (~575 lines, Dec 2026) still builds it; guest chrome comes from the guestchrome datastash (#4371) | `PageState` → `/api/pagestate` (chrome) + `/api/nodes/:id` (content) |
+| Page data (`e2` blob) | ✅ `Everything::PageState` makes it (#4257), and guests get the half that's the same for all of them from the guestchrome datastash (#4371) | `PageState` → `/api/pagestate` (chrome) + `/api/nodes/:id` (content) |
 | Routing | ⬜ server decides page vs API; renders HTML per page | React owns routing; server serves a static shell + JSON |
 
 The end state: **the server serves a thin, cacheable React shell plus JSON from the same API the
@@ -80,8 +80,7 @@ become the same code path (fetch pagestate + node content).
    *(This is "moving HTTP out of controllers" — the first real step of Jay's ask. As-built notes at
    the bottom of this doc.)*
 
-2. **`PageState` extraction (the `e2` blob → an API seam).** 🟡 *partial — guest chrome cached (#4371),
-   structural split open (#4257).* Pull `buildNodeInfoStructure` out of
+2. **`PageState` extraction (the `e2` blob → an API seam).** ✅ *done (#4371, #4257).* Pull `buildNodeInfoStructure` out of
    the `Application.pm` god-module into `Everything::PageState`, split **chrome** (page-independent
    per-user shell: nodelets, identity, messages, system — cacheable) from **content** (per-node).
    Chrome becomes `/api/pagestate`; content is `/api/nodes/:id`. (Design: the deferred

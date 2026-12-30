@@ -417,7 +417,7 @@ thing deleted. This is why the response epoch is sequenced **after** the request
 
 ## Appendix C — `PageState` extraction (the e2 blob, out of the god module) — **PLANNED**
 
-> **Status (2026-12-19):** still forward-looking (#4257, open). `Everything::PageState` has
+> **Status (2026-12-29):** done (#4257); see [pagestate-design.md](pagestate-design.md). On 2026-12-19: `Everything::PageState` has
 > `normalize_types`, `from_blob` (chrome/content partition, used by the guest-chrome datastash #4371)
 > and 13 `_build_*` builders that `Application.pm::buildNodeInfoStructure` (~575 lines) now calls for
 > individual keys; the gates and the rest of the assembly still live in `Application.pm`. The

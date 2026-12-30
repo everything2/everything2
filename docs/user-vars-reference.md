@@ -45,14 +45,14 @@ $user->set_vars($VARS);                      # wraps Everything::setVars($self->
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `nodelets` | CSV node_ids | Enabled nodelet node IDs. If Epicenter is absent, its functions go in the page header. | `default_nodelets` (conf) | Application.pm, Controller.pm, Node/user.pm |
+| `nodelets` | CSV node_ids | Enabled nodelet node IDs. If Epicenter is absent, its functions go in the page header. | `default_nodelets` (conf) | PageState.pm, Node/user.pm |
 | `personal_nodelet` | `<br>`-separated titles | Personal Links nodelet list (not HTML) | Empty | PageState.pm, API/personallinks.pm |
 | `collapsedNodelets` | String of `name!` tokens | Which nodelets are collapsed | Empty | Controller.pm, E2ReactRoot.js **(pref)** |
 | `nodeletusergroup` | String | Usergroup shown in Usergroup Writeups nodelet | Default group | Application.pm **(pref)** |
-| `vit_hide{nodeinfo,maintenance,nodeutil,list,misc}` | Boolean | Hide Vitals nodelet sections | 0 | `Application::display_preferences` → E2ReactRoot.js **(pref)** |
+| `vit_hide{nodeinfo,maintenance,nodeutil,list,misc}` | Boolean | Hide Vitals nodelet sections | 0 | `PageState::display_prefs` → E2ReactRoot.js **(pref)** |
 | `edn_hide{edev,util}` | Boolean | Hide Everything Developer nodelet sections | 0 | same **(pref)** |
 | `rtn_hide{cwu,edc,nws}` | Boolean | Hide ReadThis nodelet sections | 0 | same **(pref)** |
-| `epi_hideces`, `epi_hideadmins` | Boolean | Hide Master Control CE / admin sections | 0 | PageState.pm (`_build_masterControl`) |
+| `epi_hideces`, `epi_hideadmins` | Boolean | Hide Master Control CE / admin sections | 0 | PageState.pm (`_master_control`) |
 | `hidenodenotes` | Boolean | Hide node notes in Master Control | 0 | PageState.pm **(pref)** |
 
 ### Display Preferences
@@ -62,11 +62,11 @@ $user->set_vars($VARS);                      # wraps Everything::setVars($self->
 | `userstyle` | node_id | Stylesheet selection | System default | Node/user.pm, the_catwalk.pm, theme_nirvana.pm **(pref)** |
 | `customstyle` | CSS | User custom CSS | Empty | Node/user.pm, the_catwalk/theme_nirvana, API/customstyle.pm **(pref)** |
 | `repThreshold` | integer (usually negative) or 'none' | Leave writeups at or below this reputation out of e2node pages ("N writeups hidden" line; own writeups never) | unset = site default `writeuplowrepthreshold` (-8, guests too) | Node/e2node.pm (`writeup_hide_rules`), API/settings.pm, Settings.js **(pref)** |
-| `num_newwus` | 1-40 | Number of new writeups to show | 20 | Application.pm (`display_preferences`), Node/user.pm **(pref)** |
-| `nw_nojunk` | Boolean | Hide junk in New Writeups | 0 | Application.pm, E2ReactRoot.js **(pref)** |
+| `num_newwus` | 1-40 | Number of new writeups to show | 20 | PageState.pm (`display_prefs`), Node/user.pm **(pref)** |
+| `nw_nojunk` | Boolean | Hide junk in New Writeups | 0 | PageState.pm, E2ReactRoot.js **(pref)** |
 | `noSoftLinks` | Boolean | Hide softlinks on e2node/writeup pages | 0 | Controller/e2node.pm, Node/e2node.pm **(pref)** |
 | `hidenodeshells` | Boolean | Hide nodeshells in search/softlinks | 0 | **(pref)** — no reader found outside the settings UI |
-| `hideauthore2node` | Boolean (inverse) | Hide who created an e2node: the page header leaves out "created by" for you | 0 (show) | Application.pm `display_preferences` → `e2.display_prefs` → PageHeader **(pref)** |
+| `hideauthore2node` | Boolean (inverse) | Hide who created an e2node: the page header leaves out "created by" for you | 0 (show) | PageState.pm `display_prefs` → `e2.display_prefs` → PageHeader **(pref)** |
 
 ### Voting & Interactions
 
@@ -75,7 +75,7 @@ $user->set_vars($VARS);                      # wraps Everything::setVars($self->
 | `votesafety` | Boolean | Confirm before voting | 0 | Controller.pm, PageState.pm (`e2.user`), WriteupDisplay.js **(pref)** |
 | `coolsafety` | Boolean | Confirm before C!ing | 0 (set to 1 at signup) | same **(pref)** |
 | `anonymousvote` | 0/1/2 | Anti-bias voting display | 0 | **(pref)** — no reader found outside the settings UI |
-| `cools` | Integer | C!s remaining (→ `e2.user.coolsleft`) | 0 | PageState.pm, Application.pm, Node/user.pm |
+| `cools` | Integer | C!s remaining (→ `e2.user.coolsleft`) | 0 | PageState.pm, Node/user.pm |
 | `votetime`, `votesrefreshed` | Timestamp / Integer | Daily vote-refresh bookkeeping | - | Application.pm |
 
 ### Writeup Display Format
@@ -131,7 +131,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `localTimeUse` | Boolean | Enable timezone offset | 0 | Application.pm, PageState.pm, Epicenter.js |
+| `localTimeUse` | Boolean | Enable timezone offset | 0 | PageState.pm, Epicenter.js |
 | `localTimeOffset` | Integer | Seconds offset (-43200..+46800) | 0 | Application.pm, API/nodebackup.pm |
 | `localTimeDST` | Boolean | +1 hour DST | 0 | Application.pm, API/nodebackup.pm |
 | `localTime12hr` | Boolean | 12-hour format | 0 | Application.pm |
@@ -140,9 +140,9 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `oldGP` | Integer | Last-seen GP (Epicenter gain display) | - | PageState.pm (`_build_epicenter`), Node/user.pm |
+| `oldGP` | Integer | Last-seen GP (Epicenter gain display) | - | PageState.pm (`_epicenter`), Node/user.pm |
 | `oldexp` | Integer | Last-seen XP | - | PageState.pm, Node/user.pm |
-| `numwriteups` | Integer | Cached writeup count | - | Application.pm, Controller/user.pm, PageState.pm |
+| `numwriteups` | Integer | Cached writeup count | - | Controller/user.pm, PageState.pm |
 | `hasRecalculated` | Boolean | XP→GP recalculation done | - | API/xp.pm |
 | `ipaddy` | String | Last-seen IP (IP logging also writes `iplog`) | - | Application.pm, API/admin.pm |
 | `recaptcha_score` | Float | Signup reCAPTCHA score | - | Application.pm |
@@ -153,7 +153,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `easter_eggs` | Integer | Easter Egg count | 0 | Chat.pm, Application.pm, PageState.pm, API/giftshop.pm |
+| `easter_eggs` | Integer | Easter Egg count | 0 | Chat.pm, PageState.pm, API/giftshop.pm |
 | `easter_eggs_bought` | Integer | Lifetime eggs acquired | 0 | API/giftshop.pm, API/wheel.pm, Achievements.pm |
 | `tokens` | Integer | Tokens | 0 | API/giftshop.pm, API/wheel.pm, API/the_tokenator.pm |
 | `tokens_bought` | Integer | Lifetime tokens acquired | 0 | API/giftshop.pm, API/wheel.pm, Achievements.pm |
@@ -172,7 +172,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 | `lockedin` | Timestamp | Locked in until | - | API/chatroom.pm (`go_outside`) |
 | `infected` | Boolean | Infection flag | 0 | Application.pm, API/user.pm, API/signup.pm, Controller/user.pm |
 | `visible` | Boolean | Cloaked in Other Users (`1` = cloaked) | 0 | Node/user.pm (`set_cloaked`) |
-| `publicchatteroff` | Boolean | Public chatter suppressed | 0 | Chat.pm, Application.pm |
+| `publicchatteroff` | Boolean | Public chatter suppressed | 0 | Chat.pm, PageState.pm |
 | `noTypoCheck` | Boolean | Post mistyped /msg and unknown /commands as typed instead of holding them back (Settings → Chatterbox) | 0 | Chat.pm (`_looks_like_mistyped_msg`, `_unknown`) |
 | `infravision` | Boolean | See cloaked users in Other Users (editors/chanops implicitly) | 0 | Application.pm, Node/user.pm |
 
@@ -207,7 +207,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `nodetrail` | CSV node_ids | Recently visited nodes (Recent Nodes nodelet) | - | PageState.pm (`_build_recentNodes`), Application.pm |
+| `nodetrail` | CSV node_ids | Recently visited nodes (Recent Nodes nodelet) | - | PageState.pm (`_recent_nodes`) |
 | `unfavoriteusers` | CSV user_ids | Authors hidden in New Writeups and left out of e2node pages ("N writeups hidden" line) | - | Application.pm, Node/e2node.pm, API/userinteractions.pm |
 | `can_weblog` | CSV node_ids | Weblog destinations | - | Node.pm, Node/user.pm, API/weblog.pm, API/weblogmenu.pm |
 | `nameifyweblogs`, `hidden_weblog` | Boolean | Weblog menu display prefs | 0 | API/weblogmenu.pm |

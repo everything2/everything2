@@ -125,8 +125,7 @@ CGI.pm removed from the entire application across two threads:
 
 Controllers become pure `(request data) → (response data)`; HTTP lives only in the response layer.
 ✅ return-based responses (#4483, STDOUT capture deleted) · ✅ #3981 identity de-dup · ✅ #4152
-int-as-string normalization · ✅ guest chrome cache (#4371). ⬜ `PageState` structural split (#4257 —
-`buildNodeInfoStructure` is still ~575 lines in `Application.pm`) · ⬜ React-owned routing.
+int-as-string normalization · ✅ guest chrome cache (#4371). ✅ `PageState` structural split (#4257) · ⬜ React-owned routing.
 **ALB-cost constraint:** deliver bundled (one request/page); the split is a server-assembly +
 client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-architecture.md](api-driven-architecture.md).
 
@@ -221,7 +220,7 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
   - ✅ #4300 / #4358 — htmlcode burndown; `Delegation/htmlcode.pm` has zero subs.
   - ✅ #4272 — security-log decoupling.
   - ⬜ #4301 — API-wide CSRF guard (belt-and-suspenders Origin/header check). Baseline browser headers + report-only script policy shipped separately (#4858).
-  - ⬜ #4257 — structural PageState split · #4129 — mod_rewrite title hacks · #4355 — login-sensitive pages redirect-to-login.
+  - ✅ #4257 — structural PageState split · #4129 — mod_rewrite title hacks · #4355 — login-sensitive pages redirect-to-login.
   - ✅ #4498 · 🔶 #4463 — permission consolidation: `Everything::Security` says who each permission lets in, and API handlers name theirs with `guard` (2026-12-27). A page someone may not see shows Permission Denied at its own address. Left: the checks still written out in API handlers.
   - ✅ #4775 one `render_react_page` helper · ✅ #4776 per-entry security role in PureGates · ✅ #4781 display strings moved into React · ✅ #4789 Voting/Experience System page and 27 others read their URL in React · #4779 mutation tests for render-only Documents.
   - ⬜ Client router itself — no issue yet; the groundwork is in the roadmap's Wave 1.

@@ -1,5 +1,5 @@
 use Object::Pad;
 
-class Everything::Node::fullpage :isa(Everything::Node::document);
+class Everything::Node::fullpage :isa(Everything::Node::superdoc);
 
 1;

@@ -39,27 +39,12 @@ sub _build_chrome {
     my ($this) = @_;
 
     my $chrome = eval {
-        my $db    = $this->DB;
-        my $guest = $db->getNode( 'Guest User', 'user' )
+        my $guest = $this->APP->node_by_id( $this->CONF->guest_user )
           or die "Guest User not found\n";
 
-        my $guest_node = $this->APP->node_by_id( $guest->{node_id} );
-        my $vars       = $this->APP->getVars($guest);
-
-        # buildNodeInfoStructure self-builds a minimal Everything::Request from the synthetic
-        # guest when there's no live $REQUEST (cron context). Keep only the chrome half.
-        my $request = Everything::Request->new(
-            user => $guest_node,
-            node => $guest_node,
-        );
-        my $query = $request->cgi;
-
-        # skip_guest_cache => the guest fast-path (#4371) would otherwise recurse here:
-        # current_or_build -> generate -> _build_chrome -> buildNodeInfoStructure -> cache.
-        my $e2 = $this->APP->buildNodeInfoStructure(
-            $guest, $guest, $vars, $query, $request, { skip_guest_cache => 1 } );
-
-        Everything::PageState->from_blob($e2)->{chrome};
+        # viewer_data doesn't depend on the page; any node will do
+        my $request = Everything::Request->new( user => $guest, node => $guest );
+        Everything::PageState->new( request => $request, node => $guest )->viewer_data;
     };
 
     if ( my $err = $@ ) {

@@ -25,7 +25,7 @@ This replaces the legacy "view code" pages that showed raw Perl source in the br
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
-| `buildSourceMap()` | `ecore/Everything/Application.pm` | Generates source map data |
+| `Everything::SourceMap->of($node)` | `ecore/Everything/SourceMap.pm` | Generates source map data |
 | `Developer` nodelet | `react/components/Nodelets/Developer.js` | UI with "View Source Map" button |
 | `SourceMapModal` | `react/components/Developer/SourceMapModal.js` | Modal wrapper |
 | `SourceMapDisplay` | `react/components/Developer/SourceMapDisplay.js` | Shared list renderer (icons, GitHub links); also used inline by system-node Documents (`Achievement`, `Container`, `Htmlcode`, `Maintenance`, `Nodelet`, `Nodetype`, `Notification`, `Schema`, `Stylesheet`) |
@@ -33,7 +33,7 @@ This replaces the legacy "view code" pages that showed raw Perl source in the br
 
 ### Data Flow
 
-1. **Server**: `Everything::Controller` calls `buildSourceMap($node->NODEDATA, undef)` (the `$page` arg is unused since htmlpages were retired, #4361)
+1. **Server**: `Everything::PageState` calls `Everything::SourceMap->of($node)` for the Developer nodelet
 2. **Data**: Source map passed via `developerNodelet.sourceMap` in page data
 3. **React**: Developer nodelet renders "View Source Map" button
 4. **Modal**: SourceMapModal → SourceMapDisplay renders components with GitHub links
@@ -83,7 +83,7 @@ Unknown types (e.g. `css_file`, emitted by `Controller/stylesheet.pm`) fall back
 
 ## Node Type Detection
 
-`buildSourceMap()` detects the node type and generates appropriate source links:
+`Everything::SourceMap` goes by the node type:
 
 ### Nodelets
 
@@ -93,17 +93,14 @@ For `nodelet` nodes:
 
 ### React Documents (superdocs)
 
-For `superdoc`, `superdocnolinks`, `restricted_superdoc`, `oppressor_superdoc` and `fullpage` nodes with a Page class that has `buildReactData`:
-- Page class: `ecore/Everything/Page/{page_name}.pm`
-- React component: `react/components/Documents/{ComponentName}.js`
-
-### Legacy Documents
-
-For superdoc-family nodes with no Page class / no `buildReactData`, `buildSourceMap()` still emits a `delegation` entry pointing at `ecore/Everything/Delegation/document.pm` — **that file no longer exists**, so this link 404s on GitHub. (The htmlpage entry was removed with #4361.)
+For `superdoc`, `superdocnolinks`, `restricted_superdoc`, `oppressor_superdoc` and `fullpage` nodes:
+- Page class: `ecore/Everything/Page/{page_name}.pm`, or `ecore/Everything/PureGates.pm` if it has an entry there
+- React component: `react/components/Documents/{ComponentName}.js`, or the registry
+  (`react/components/DocumentComponent.js`) if there's no file of that name. A feed has none.
 
 ### System Nodes
 
-For `maintenance` and `htmlcode` nodes (the `nodelet` test in this branch is unreachable — nodelets match the first branch):
+For `maintenance` and `htmlcode` nodes:
 - Controller: `ecore/Everything/Controller/{nodetype}.pm`
 - React component: `react/components/Documents/SystemNode.js`
 - Database tables: `nodepack/dbtable/{table}.xml`
@@ -139,7 +136,7 @@ The modal displays:
 
 ## Access Control
 
-`Everything::Controller` builds `developerNodelet` (and thus the source map) only when the user has the `developer` flag (edev) **and** the Developer nodelet (node 836984) is in their `nodelets` var. The data is not a security boundary — it only contains public GitHub paths.
+`Everything::PageState` builds `developerNodelet` (and thus the source map) only when the user has the `developer` flag (edev) **and** the Developer nodelet (node 836984) is in their `nodelets` var. The data is not a security boundary — it only contains public GitHub paths.
 
 ---
 
@@ -163,20 +160,10 @@ https://github.com/everything2/everything2/edit/master/{path}
 
 ---
 
-## Helper Functions
+## Names
 
-### `titleToComponentName($title)`
-
-Converts node titles to PascalCase component names:
-- `"chatterbox"` → `"Chatterbox"`
-- `"other users"` → `"OtherUsers"`
-- `"wheel of surprise"` → `"WheelOfSurprise"`
-
-### `titleToPageFile($title)`
-
-Converts node titles to snake_case Page file names:
-- `"Cool Archive"` → `"cool_archive"`
-- `"E2 Editor Beta"` → `"e2_editor_beta"`
+A page's name is `page_name` in `Everything::Node::superdoc`: `"Cool Archive"` → `"cool_archive"`. Its React
+component's is made by `Everything::SourceMap`: `"wheel of surprise"` → `"WheelOfSurprise"`.
 
 ---
 
@@ -184,12 +171,12 @@ Converts node titles to snake_case Page file names:
 
 | File | Purpose |
 |------|---------|
-| `ecore/Everything/Application.pm` | `buildSourceMap()`, `titleToComponentName()`, `titleToPageFile()` (~lines 9160-9310) |
+| `ecore/Everything/SourceMap.pm` | Makes the map |
 | `react/components/Developer/SourceMapDisplay.js` | Shared renderer |
 | `react/components/Nodelets/Developer.js` | Developer nodelet with Source Map button |
 | `react/components/Developer/SourceMapModal.js` | Modal component |
 | `react/components/Developer/SourceMapModal.test.js` | Modal tests |
-| `ecore/Everything/Controller.pm` | Passes sourceMap to Developer nodelet (`layout`, ~line 262) |
+| `ecore/Everything/PageState.pm` | Passes it to the Developer nodelet |
 
 ---
 

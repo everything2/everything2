@@ -35,18 +35,8 @@ sub display {
     }
 
     # Check if current user has voted
-    # Use sqlSelectHashref instead of sqlSelect because sqlSelect returns 0
-    # (the count of an empty array) when no rows are found, which is
-    # indistinguishable from a vote for choice 0 (the first option).
-    my $user_vote = undef;
-    if (!$user->is_guest) {
-        my $vote_row = $DB->sqlSelectHashref(
-            'choice',
-            'pollvote',
-            "voter_user=" . $user->node_id . " AND pollvote_id=" . $node->node_id
-        );
-        $user_vote = $vote_row ? int($vote_row->{choice}) : undef;
-    }
+    my $user_vote = $user->is_guest ? undef : $node->vote_of($user);
+    $user_vote = int($user_vote) if defined $user_vote;
 
     # Get author info
     my $author_node = $node_data->{poll_author}

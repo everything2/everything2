@@ -1,5 +1,5 @@
 use Object::Pad;
 
-class Everything::Node::superdocnolinks :isa(Everything::Node::document);
+class Everything::Node::superdocnolinks :isa(Everything::Node::superdoc);
 
 1;

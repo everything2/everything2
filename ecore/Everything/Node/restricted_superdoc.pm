@@ -1,5 +1,5 @@
 use Object::Pad;
 
-class Everything::Node::restricted_superdoc :isa(Everything::Node::document);
+class Everything::Node::restricted_superdoc :isa(Everything::Node::superdoc);
 
 1;

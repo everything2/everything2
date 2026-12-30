@@ -332,6 +332,50 @@ sub firmlinks
   return $links;
 }
 
+# Who made it (for members), its firmlinks, and what else has the same title
+sub page_header
+{
+  my ($self, $viewer) = @_;
+  my %header = $self->header_firmlinks;
+
+  my $creator = $viewer->is_guest ? undef : $self->APP->node_by_id($self->createdby_user || $self->author_user);
+  $header{createdby} = { node_id => $creator->node_id, title => $creator->title, createtime => $self->createtime || '' } if $creator;
+
+  my $namesakes = $self->_namesakes($viewer);
+  $header{isAlso} = $namesakes if @$namesakes;
+  return \%header;
+}
+
+# (firmlinks => [ { node_id, title, note } ]) by title, or nothing if it has none
+sub header_firmlinks
+{
+  my ($self) = @_;
+  my @links = map { { node_id => $_->{node_id}, title => $_->{title}, note => $_->{note_text} // '' } } @{$self->firmlinks};
+  return @links ? (firmlinks => [ sort { lc $a->{title} cmp lc $b->{title} } @links ]) : ();
+}
+
+# Other nodes with its title that they may see: { node_id, type }, and forwardTo with who gets messages sent to that name
+sub _namesakes
+{
+  my ($self, $viewer) = @_;
+  my $ids = $self->DB->{dbh}->selectcol_arrayref('SELECT node_id FROM node WHERE title = ? AND node_id <> ? ORDER BY node_id',
+    undef, $self->title, $self->node_id) || [];
+
+  my @found;
+  foreach my $node (map { $self->APP->node_by_id($_) || () } @$ids)
+  {
+    my $type = $node->type->title;
+    next if $type eq 'draft' || !$node->can_read_node($viewer);
+    my $forward = $type eq 'user' ? $self->APP->node_by_id($node->NODEDATA->{message_forward_to} || 0) : undef;
+    push @found, {
+      node_id => $node->node_id,
+      type    => $type,
+      $forward ? (forwardTo => { node_id => $forward->node_id, title => $forward->title }) : (),
+    };
+  }
+  return \@found;
+}
+
 sub softlinks
 {
   my ($self, $user) = @_;

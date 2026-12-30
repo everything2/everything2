@@ -8,6 +8,9 @@ use Everything::Dates;
 use Everything::Search;
 use Everything::SecurityLog qw(:events);
 
+# It may be meant for an e2node, but it isn't in one
+sub page_header { return {} }
+
 # Who a draft is open to depends on its publication status:
 #
 #   private            its collaborators may read it
