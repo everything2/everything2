@@ -27,7 +27,7 @@ use Everything::OtherUsers;
 use TestSeed;
 
 initEverything 'everything';
-plan skip_all => 'Not in the development environment' unless $APP->inDevEnvironment();
+plan skip_all => 'Not in the development environment' unless $Everything::CONF->is_development;
 
 my $old  = '2001-01-01 00:00:00';
 my %who  = map { $_ => TestSeed::make_user($DB, $APP, label => "ou$_", createtime => $old) } qw(viewer plain cloaked borged ignored newcomer away);

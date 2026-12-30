@@ -43,15 +43,8 @@ is($DB->getId($guest_h),  $guest_id, 'getId(hashref)');
 is($DB->getId($guest_b),  $guest_id, 'getId(blessed)');
 is($DB->getId($root_b), $root_h->{node_id}, 'getId(blessed root)');
 
-#############################################################################
-# isGuest agrees across shapes
-#############################################################################
-ok($APP->isGuest($guest_id), 'isGuest(scalar id) is true for the guest user');
-ok($APP->isGuest($guest_h),  'isGuest(hashref) is true for the guest user');
-ok($APP->isGuest($guest_b),  'isGuest(blessed) is true for the guest user');
-
-ok(!$APP->isGuest($root_h), 'isGuest(hashref) is false for root');
-ok(!$APP->isGuest($root_b), 'isGuest(blessed) is false for root');
+ok($guest_b->is_guest, 'the guest account is a guest');
+ok(!$root_b->is_guest, 'and root is not');
 
 #############################################################################
 # isApproved: the group check that emptied the publications list

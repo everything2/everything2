@@ -173,7 +173,7 @@ sub add_entry {
 
     # Get the target node; a node the poster can't read can't go on a weblog
     my $target = $DB->getNodeById($to_node);
-    unless ($target && $APP->can_read_node_as($to_node, $user)) {
+    unless ($target && $user->may_read($to_node)) {
         return [$self->HTTP_OK, {
             success => 0,
             error => 'Target node not found'
@@ -288,7 +288,7 @@ sub list_entries {
         # Skip if node doesn't exist, is a draft (unpublished) or the viewer can't read it
         next unless $linked_node;
         next if $linked_node->{type}{title} eq 'draft';
-        next unless $APP->can_read_node_as($row->{to_node}, $user);
+        next unless $user->may_read($row->{to_node});
 
         my $linker = $DB->getNodeById($row->{linkedby_user});
         my $author = $linked_node->{author_user}

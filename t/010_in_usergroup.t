@@ -6,7 +6,7 @@ use Test::More;
 use Everything;
 
 initEverything 'everything';
-unless($APP->inDevEnvironment())
+unless($Everything::CONF->is_development)
 {
 	plan skip_all => "Not in the development environment";
 	exit;
@@ -78,9 +78,5 @@ ok($DB->updateNode($debuggers, -1));
 ok($eddie->in_group('debuggers'), 'still there after the group is saved');
 ok($DB->removeFromNodegroup($debuggers, $cme, -1));
 ok(!$eddie->in_group('debuggers'), 'left');
-
-# What the older methods are handed comes out as the same person
-is($APP->_user($_)->title, 'root', 'root from ' . (ref $_ || 'an id')) foreach ($root, $root->{node_id}, $who{root}, { node_id => $root->{node_id} });
-ok($APP->_user($_)->is_guest, 'the guest account when it is no one') foreach (undef, -1, 0, $edev);
 
 done_testing();

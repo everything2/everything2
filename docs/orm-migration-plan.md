@@ -5,8 +5,8 @@
 > **DECISION** section; everything from "Ground truth" down is the May 2026 evaluation, kept as the record,
 > and its DBIC "recommendations"/"next steps" are superseded. **Step 1 (#4178, Globals) is done, and so is
 > step 2: `Everything::API`, `Everything::Page`, `Everything::Controller` and their subclasses are Object::Pad
-> classes (2026-12-27). So are the classes of step 3, the nodes. What's
-> left of it is moving each type's logic out of `Application.pm` into them.**
+> classes (2026-12-27). So are the classes of step 3, the nodes, and
+> each type's logic is out of `Application.pm` (2026-12-29). What's left is the maintenance hooks.**
 
 **Created**: 2025-12-06 (original)
 **Rewritten**: 2026-05-24 (this revision)
@@ -44,7 +44,7 @@ And we needn't build a node abstraction, because **we already have one: `Everyth
 Convert settled surfaces, not moving ones. The mutation thread had to finish first, and it has.
 1. **`Everything::Globals` / Configuration (#4178)** — *first, and load-bearing.* Scope its "done" to the milestone **"the controller bases no longer consume a Moose role."** Moose-roles → Pad is the one genuinely non-mechanical part of this migration; doing Globals first dissolves it before it reaches the API base. ✅ **Done 2026-12-27.** `use Everything::Globals` and `use Everything::HTTP` give any class (Moose, Object::Pad or plain) the methods directly; the API and Page bases take no role. The services stay one per process: a Starman worker serves one request at a time, so moving them to a per-request object would change every signature and fix nothing. What depends on the request is already on `Everything::Request`. The rule for what goes in Constants, Configuration and Globals is at the top of `Globals.pm`.
 2. **Controllers (`Everything::API` + `Everything::Page`)** — mechanical once the role's gone (`class … :isa(...)` + `method`), every one `t/`-guarded; the mutation thread is already thinning the Pages. ✅ **Done (2026-12-27).** `Everything::Guard` (#4463) took the place of every `around` first, then the base, its subclasses and the `Everything::Roles::*` roles they use became Object::Pad together, because a Moose class can't extend an Object::Pad one. Handlers are still `sub`s taking `$self`, which works in both kinds of class: only what reads a `field` needs `method`, so turn a handler into a `method` when you're changing it anyway. The pages, the per-nodetype controllers and the `Everything::Security::*` and `Everything::XMLTicker` roles followed the same way.
-3. **`Everything::Node::*`** — last. ✅ **The classes are Object::Pad (2026-12-27).** Only five places reached inside a node object, far fewer than expected here: the raw access in `Application.pm` is to rows (`NODEDATA` hashrefs), which are still plain hashes. A node object used as a hash finds nothing, as before, and writes `A node object was used as a hash at …` to the log, so any place that was missed shows itself. What's left is the point of it all: moving each type's logic out of `Application.pm`. *The plan as written:* Object::Pad fields aren't hash-accessible, so converting a Node class breaks every `$obj->{slot}` poker; the earlier phases pull most call sites into clean blessed-method style first, concentrating the remaining pokes into the real long pole — **`Application.pm`** (raw hashref access by design), *not* the mostly-clean subclasses (59 as of Nov 2026).
+3. **`Everything::Node::*`** — last. ✅ **The classes are Object::Pad (2026-12-27).** Only five places reached inside a node object, far fewer than expected here: the raw access is to rows (`NODEDATA` hashrefs), which are still plain hashes. A node object used as a hash finds nothing, as before, and writes `A node object was used as a hash at …` to the log, so any place that was missed shows itself. What's left is the point of it all: moving each type's logic out of `Application.pm`. *The plan as written:* Object::Pad fields aren't hash-accessible, so converting a Node class breaks every `$obj->{slot}` poker; the earlier phases pull most call sites into clean blessed-method style first, concentrating the remaining pokes into the real long pole — **`Application.pm`** (raw hashref access by design), *not* the mostly-clean subclasses (59 as of Nov 2026).
 4. **PluginFactory teardown** (#4261) — the payoff: once controllers are plain classes, the Moose-flavored factory loses its reason to exist; swap it for a plain dispatch table. *(2026-12-27: `PluginFactory` is Object::Pad now and 80 lines. The issue also asks for classes to load when first used; under Starman that would cost memory, since what the parent loads before it forks is shared by every worker.)*
 5. **The rest** — ✅ done 2026-12-27: the routers, `Request`, `Response`, `HTMLShell`, the datastashes, cron, preferences and permission results. `Configuration` became a plain class instead, so tests can change a setting with `local`. Moose is still loaded, by Paws: the AWS calls would need a smaller client before it could go.
 
@@ -298,15 +298,16 @@ This is a Path-1-flavored change (modernize the domain layer in place) — `Node
 
 ### Moving a type's logic out of `Application.pm`
 
-One type per branch, with nothing changing for members. How the first one, rooms (#5058), went:
+✅ **Done 2026-12-29.** It had 9,200 lines, and has about 90: `node_by_id`, `node_by_name` and `get_blessed_node`.
+The rules it went by, which still hold for new code:
 
 - What asks about one node or changes it is an ordinary method on its class: `$room->admits($user)`,
   `$user->change_room($room_id)`. The thing being changed owns the method, so moving someone between rooms is
   the user's.
 - What isn't about one node (every room, or "outside", which has no node) is a class method:
   `Everything::Node::room->delete_unused`. `DB`, `APP` and `CONF` work on the class too.
-- Methods take node objects or ids, never rows. Code in `Application.pm` that has a row makes an object of it
-  with `get_blessed_node`: the object works on the same row, so a change shows in both.
+- Methods take node objects or ids, never rows. Code that has a row makes an object of it with
+  `get_blessed_node`: the object works on the same row, so a change shows in both.
 - The old function goes in the same branch, with every caller changed. Nothing forwards to the new one.
 
 | Type | State |
@@ -330,6 +331,7 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | the security log: writing it, and what the Security Monitor lists | not a node type: ✅ `Everything::SecurityLog` |
 | the address a request comes from, and the IP blacklist | not a node type: ✅ `Everything::ClientAddress` |
 | settings: how they're written, reading and saving them | users and setting nodes, by row or by title: ✅ `Everything::Settings`. The object has `VARS` and `set_vars` |
+| whether someone may read a node, given only its id | ✅ `$user->may_read` |
 | logs, and reporting errors | not a node type: ✅ `Everything::Log` |
 | the email the site sends | not a node type: ✅ `Everything::Mail` |
 | the HTML members write: what they may use, paragraphs, tables, escaping | not a node type: ✅ `Everything::Markup` |
@@ -360,8 +362,8 @@ questions in one function:
 - `$user->in_group('chanops')`: are they a member? Being an admin doesn't count. For badges and lists of who is what.
 
 `is_admin`, `is_editor` and `is_chanop` are short for `has_role`; `is_developer` and `is_clientdev` for `in_group`.
-What's still in `Application.pm` gets a row, so it asks through `$this->_user($row)`, which goes when the last of
-those methods moves. `$APP->isGuest` is still there and is next. Under it all are `NodeBase`'s `isGod` and
+`$user->is_guest` is whether it's the guest account. Whether someone may read a node is asked of them too,
+with the node or its id: `$user->may_read($node)`. Under it all are `NodeBase`'s `isGod` and
 `isApproved`, which the storage layer needs for who may read and write a node.
 
 ### Node deletion: the same split

@@ -23,7 +23,7 @@ use Everything::SecurityLog qw(SECLOG_PARAMETER_CHANGE);
 use TestSeed;
 
 initEverything 'everything';
-plan skip_all => 'Not in the development environment' unless $APP->inDevEnvironment();
+plan skip_all => 'Not in the development environment' unless $Everything::CONF->is_development;
 
 my $user  = $APP->node_by_id(TestSeed::make_user($DB, $APP, label => 'params')->{node_id});
 my $name  = $user->title;

@@ -255,7 +255,7 @@ sub create_account {
 
   # Send the activation email. In development it stays in the dev mail spool
   # (tools/test-password-reset.pl --sent shows it); other environments send nothing.
-  if ($CONF->is_production || $APP->inDevEnvironment) {
+  if ($CONF->is_production || $CONF->is_development) {
     my $params = $new_user->password_link($password, 'activate', time() + $new_user->days_to_activate * 86400);
     my $link = Everything::Markup->escape(
       Everything::Links->with_query($APP->node_by_name('Confirm password', 'superdoc')->path, $params));

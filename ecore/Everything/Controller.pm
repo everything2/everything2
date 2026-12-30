@@ -23,7 +23,7 @@ method PAGE_TABLE { return $page_table //= $self->_build_page_table }
 sub _build_page_table
 {
   my ($self) = @_;
-  my $table = $self->APP->plugin_table("page");
+  my $table = $Everything::FACTORY->{page}->instances;
 
   # Fall-through pure gates (#4513): a whitelisted skinny page that just emits a static React
   # payload gets a generic Everything::PureGatePage instance instead of a dedicated

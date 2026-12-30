@@ -148,7 +148,8 @@ bless $node, 'Everything::Node::user';
 | ...as a member of this group? | `$user->has_role($group)` (its node or its row) |
 | Are they a member? | `$user->in_group('chanops')` (a title, node or row) |
 | Are they in edev, or in clientdev? | `$user->is_developer`, `is_clientdev` |
-| Is it the guest account? | `$user->is_guest`, or `$APP->isGuest($row)` |
+| Is it the guest account? | `$user->is_guest` |
+| May they read a node? | `$user->may_read($node)`, with the object or its id |
 | What level are they? | `$user->level` |
 | Give or take XP, GP or votes | `$user->add_xp(5)`, `add_gp(-1)`, `add_votes`, `add_cools`, `add_karma`, `add_sanctity` |
 
@@ -275,7 +276,7 @@ sub create_room {
   my $title = shift;
 
   # Hashref access
-  if ($APP->isGuest($USER)) {
+  if ($APP->get_blessed_node($USER)->is_guest) {
     return "Guests cannot create rooms";
   }
 
@@ -478,7 +479,7 @@ my $writeups = $user->writeups->search(
 
 1. ✅ `Everything::Globals` / Configuration off Moose roles (#4178, 2026-12-27)
 2. ✅ Controllers (`Everything::API`, `Everything::Page`, `Everything::Controller`) to Object::Pad (2026-12-27)
-3. ✅ `Everything::Node::*` to Object::Pad (2026-12-27). Next: each type's logic out of `Application.pm` and into its class
+3. ✅ `Everything::Node::*` to Object::Pad (2026-12-27). ✅ Each type's logic out of `Application.pm` and into its class (2026-12-29)
 4. ✅ Everything else that was a Moose class (2026-12-27)
 5. Retire `PluginFactory` for a plain dispatch table, if it's still worth it (#4261)
 
@@ -506,10 +507,10 @@ my $writeups = $user->writeups->search(
 ### Medium Priority
 
 4. **Migrate Business Logic to Node Methods**
-   - ⬜ Move user permission checks from Application.pm to user.pm
+   - ✅ Move user permission checks from Application.pm to user.pm
    - ⬜ Move writeup operations from htmlcodes to writeup.pm
-   - ⬜ Move room operations from Application.pm to room.pm
-   - ⬜ Create node method equivalents for common $APP operations
+   - ✅ Move room operations from Application.pm to room.pm
+   - ✅ Create node method equivalents for common $APP operations
 
 5. **Retire Remaining Delegation Modules** (`maintenance`, `notification`, `room`; `htmlcode` is down to zero subs, #4259/#4358 closed; `achievement` was retired in the achievements refactor, #4866)
    - Move logic into tested `Everything::Application` / `Node::*` methods rather than widening delegation signatures

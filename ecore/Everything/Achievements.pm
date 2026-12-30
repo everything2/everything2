@@ -268,7 +268,7 @@ sub check {
     next unless $added && $added > 0;
 
     push @awarded, $achievement->{node_id};
-    _notify( $APP, $user, $achievement ) unless defined $opts{notify} && !$opts{notify};
+    _notify( $APP, $member, $achievement ) unless defined $opts{notify} && !$opts{notify};
   }
 
   return \@awarded;
@@ -288,10 +288,10 @@ sub _passes {
 }
 
 sub _notify {
-  my ( $APP, $user, $achievement ) = @_;
+  my ( $APP, $member, $achievement ) = @_;
   my $notification = $APP->node_by_name( 'achievement', 'notification' ) or return;
-  return unless $APP->_user($user)->wants_notification( $notification->node_id );
-  $notification->send_to( $user->{node_id}, { achievement_id => $achievement->{node_id} } );
+  return unless $member->wants_notification( $notification->node_id );
+  $notification->send_to( $member->node_id, { achievement_id => $achievement->{node_id} } );
   return;
 }
 
