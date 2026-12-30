@@ -18,7 +18,7 @@ Everything2 is a user-submitted content website emphasizing writing and connecti
 3. Wait for database initialization and tests to complete (~2-5 minutes first time)
 4. Visit http://localhost:9080
 
-The build script automatically detects if the database container exists. On subsequent runs, it will only rebuild the application container unless you use `--db-only` or `--clean` flags.
+The build script automatically detects if the database container exists. On subsequent runs, it will only rebuild the application container unless you use `--db-only` or `--clean` flags. The database's own settings, which trade safety for fewer disk writes, are in `docker/e2db/zz-dev.cnf`: a container made before a change to them keeps the old ones.
 
 **Source files are not volume-mounted** into the container. After editing code, run `./docker/devbuild.sh --skip-tests` (or the full build) to apply the change.
 
