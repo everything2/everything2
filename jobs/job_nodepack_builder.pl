@@ -5,12 +5,11 @@ use lib qw(/var/libraries/lib/perl5);
 use lib qw(/var/everything/ecore);
 use Everything;
 use JSON;
-use Paws;
+use Everything::AWS;
 use File::Find;
 
 initEverything 'everything';
 print "Starting nodepack update job\n";
-my $s3 = Paws->service('S3', 'region' => $Everything::CONF->current_region);
 
 my $nodepack_bucket = "nodepack.everything2.com";
 my $tmpdir = "/tmp/nodepack-$$";
@@ -44,7 +43,7 @@ foreach my $file(@$files)
   }
   my $relative_file = $file;
   $relative_file =~ s/^$tmpdir\/nodepack\///g;
-  $s3->PutObject("Bucket" => $nodepack_bucket, "Key" => $relative_file, "Body" => $filedata);
+  Everything::AWS->put_object($nodepack_bucket, $relative_file, $filedata);
   print "Uploaded $relative_file\n";
 }
 
@@ -53,12 +52,7 @@ foreach my $file(@$files)
 # (ops/nodepack-refresh.rb routes that prefix to the repo root). Wrapped so ANY
 # failure (generation or upload) logs and continues -- it must never leave the
 # nodepack unpublished (an earlier ordering bug did exactly that). Read :raw so the
-# bundle ships as bytes (:raw). CRITICAL: scope `local $/ = undef` to JUST the slurp
-# so $/ is restored to "\n" BEFORE PutObject. Paws auto-fills the Content-MD5 header
-# and chomps the base64 (RestXmlCaller _to_header_params), but chomp honors $/ -- a
-# leaked $/=undef makes it a no-op, leaving a trailing newline S3 rejects ("Invalid
-# HTTP header field value (Content-MD5): ...==\n"). The XML loop above is fine
-# because its local $/ is scoped to the read, not the upload.
+# bundle ships as bytes.
 eval {
   print `cd $tmpdir && /usr/bin/perl -I/var/everything/ecore -I/var/libraries/lib/perl5 /var/everything/ecoretool/ecoretool.pl hydrate --database everything --output $tmpdir/hydration/hydration_cache.json 2>&1`;
   die "hydrate exited non-zero (".($? >> 8).")\n" if $? != 0;
@@ -69,7 +63,7 @@ eval {
     $hdata = <$hfh>;
     close($hfh);
   }
-  $s3->PutObject("Bucket" => $nodepack_bucket, "Key" => "hydration/hydration_cache.json", "Body" => $hdata);
+  Everything::AWS->put_object($nodepack_bucket, "hydration/hydration_cache.json", $hdata);
   print "Uploaded hydration/hydration_cache.json\n";
   1;
 } or do {

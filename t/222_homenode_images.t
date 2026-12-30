@@ -171,9 +171,9 @@ is( $HI->detect_format('short'),                   undef,  'too short to tell: r
 # --- S3 write failures are reported, not just written to a file in the container ---------------
 {
     require Everything::S3;
-    my $s3 = bless { bucket => 'test-bucket', s3 => bless( {}, 'FailingS3' ) }, 'Everything::S3';
-    no warnings 'once';
-    *FailingS3::PutObject = sub { die "simulated failure\n" };
+    my $s3 = bless { bucket => 'test-bucket' }, 'Everything::S3';
+    no warnings 'redefine';
+    local *Everything::AWS::put_object = sub { die "simulated failure\n" };
     my @warnings;
     local $SIG{__WARN__} = sub { push @warnings, @_ };
     ok( !$s3->upload_data( 'somekey', 'data', { content_type => 'image/png' } ), 'a failed S3 write returns false' );

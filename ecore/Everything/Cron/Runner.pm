@@ -9,6 +9,7 @@ use Time::HiRes ();
 
 use Everything::Globals;
 
+use Everything::AWS;
 use Everything::Cron::Schedule;
 use Everything::Cron::State;
 use Everything::Cron::Health;
@@ -279,12 +280,10 @@ sub _emit_metric {
     my ( $self, $value ) = @_;
     return if $self->CONF->environment eq 'development';
     eval {
-        require Paws;
-        my $cw = Paws->service( 'CloudWatch', region => $self->CONF->current_region );
-        $cw->PutMetricData(
+        Everything::AWS->call( monitoring => 'PutMetricData', {
             Namespace  => 'E2/Cron',
             MetricData => [ { MetricName => 'UnhealthyJobs', Value => $value + 0, Unit => 'Count' } ],
-        );
+        } );
         1;
     } or $self->_log( 'CloudWatch metric emit failed: ' . ( $@ || 'unknown' ) );
     return;
