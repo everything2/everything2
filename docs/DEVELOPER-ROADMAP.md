@@ -357,8 +357,8 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 ### Phase 10 — Bot defense modernization (Cloudflare or AWS WAF)
 - **Status (2026-07):** the July 2026 datacenter bot floods were judged revenue-safe and cache-absorbed; AWS WAF was rejected on cost. Cloudflare is still unevaluated.
 - **Window:** anytime independent — opportunistic
-- **Why here:** mod_evasive (the current bot defender) drove a 30× AdSense RPM improvement in early 2026 by filtering bot traffic. Future-proofing this is real revenue protection — but the work has no forcing function so it slots in whenever there's bandwidth.
-- **Scope:** evaluate Cloudflare (free tier covers bot management at this scale; replaces mod_evasive AND offloads ALB LCUs) vs AWS WAF rate-based rules (stays AWS-native; costs ~$5-10/mo). Decision largely about "one more vendor or not."
+- **Why here:** mod_evasive (the bot defender then; mod_qos now) drove a 30× AdSense RPM improvement in early 2026 by filtering bot traffic. Future-proofing this is real revenue protection — but the work has no forcing function so it slots in whenever there's bandwidth.
+- **Scope:** evaluate Cloudflare (free tier covers bot management at this scale; replaces mod_qos AND offloads ALB LCUs) vs AWS WAF rate-based rules (stays AWS-native; costs ~$5-10/mo). Decision largely about "one more vendor or not."
 - **Constraint:** CloudFront was rejected at this scale (see memory) — Cloudflare's free egress is the key differentiator
 
 ### Phase 11 — Traffic-driving round 🟡 SEO basics shipped (#4963–#4968)

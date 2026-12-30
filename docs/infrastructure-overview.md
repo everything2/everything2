@@ -172,7 +172,7 @@ One Dockerfile, `docker/e2app/Dockerfile`, base `ubuntu:26.04`. Entrypoint is `d
 
 **Key Components:**
 - Apache (mpm_event) reverse proxy in front of Starman/PSGI (`app.psgi`); mod_perl removed
-- Apache modules: deflate, brotli, rewrite, proxy, proxy_http, status, evasive, remoteip, headers
+- Apache modules: deflate, brotli, rewrite, proxy, proxy_http, status, qos, remoteip, headers
 - Webpack output: `www/react/[name].bundle.js` (dev); prod assets in S3 under `<sha>/`
 
 ## Database
@@ -231,6 +231,8 @@ One Dockerfile, `docker/e2app/Dockerfile`, base `ubuntu:26.04`. Entrypoint is `d
 - `E2_DBSERV` - Database host
 - `E2_STOP_ON_QUERY_ERROR` - Not set normally. `0` makes a failed query log its error and carry on, as
   production did before #5095, instead of stopping the request or job
+- `E2_ADDRESS_LIMIT` - Not set normally. `0` leaves out the limit on how much one address can ask for at a time
+  ([apache-configuration.md](spec/apache-configuration.md#client-ip-mod_remoteip-and-rate-limiting))
 - `E2_DOCKER=development` - Dev mode (dev container only)
 - `STARMAN_WORKERS` (prod 10, default 14), `STARMAN_MAX_REQUESTS` (1000) - Starman sizing
 - `E2_CRON_ENABLED`, `E2_CRON_LIVE` - Start the cron sidecar and let it run jobs (both `1` in prod). The wrapper reads these, so don't remove them as unused.
@@ -304,7 +306,7 @@ what changes is the image digest. Each ECS deployment records the digest it reso
 | `/aws/fargate/fargate-cron-awslogs` | Sitemap task and on-demand `e2cron-family` runs |
 | `/aws/fargate/fargate-heavyjob-awslogs` | `e2heavyjob-family` runs |
 | `/aws/fargate/e2-health-check` | Written by `tools/container-health-check.pl` (Server Telemetry page) |
-| `/aws/e2/client-errors`, `/aws/e2/rate-limit-blocks` | Browser-reported JS errors; mod_evasive blocks |
+| `/aws/e2/client-errors`, `/aws/e2/rate-limit-blocks` | Browser-reported JS errors; nothing now (was mod_evasive) |
 | `/aws/rds/instance/everything2vpc/{error,slowquery}` | RDS logs |
 | `/aws/codebuild/dockerbuild` | Build logs |
 

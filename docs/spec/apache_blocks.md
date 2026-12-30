@@ -62,7 +62,7 @@ Array of IP address prefixes to block entire subnets. These use regex pattern ma
 4. **Template rendering:** `etc/templates/apache2.conf.erb` reads the JSON file from `/var/everything/etc/apache_blocks.json` and generates Apache directives inside the vhost:
    - `SetEnvIf Remote_Addr "^IP$" denyip` for individual IPs
    - `SetEnvIf Remote_Addr "^BLOCK\." denyip` for IP blocks
-   - `Remote_Addr` is the client address after `mod_remoteip` (see [apache-configuration.md](apache-configuration.md#rate-limiting-mod_evasive-and-client-ip-mod_remoteip)), not the raw header
+   - `Remote_Addr` is the client address after `mod_remoteip` (see [apache-configuration.md](apache-configuration.md#client-ip-mod_remoteip-and-rate-limiting)), not the raw header
    - `BrowserMatchNoCase "UA" denyip` for user agents
 5. **Request blocking:** `deny from env=denyip` in both `<Location />` (proxied dynamic requests) and `<Directory /var/everything/www/>` (static files), so banned clients get a 403 before reaching Starman
 
@@ -157,7 +157,7 @@ Before committing changes, validate the JSON file:
 - `etc/test_apache_config_generation.rb` - Configuration generation test
 - `tools/bot-spike-analysis.rb` - Tool for analyzing bot traffic
 - `tools/download-elb-logs.sh` - Tool for downloading ELB logs from S3 (`elblogs.everything2.com`)
-- [apache-configuration.md](apache-configuration.md) - The rest of the Apache config, including mod_evasive rate limiting
+- [apache-configuration.md](apache-configuration.md) - The rest of the Apache config, including rate limiting
 
 ## Security Note
 

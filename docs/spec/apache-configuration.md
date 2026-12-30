@@ -22,7 +22,7 @@ The virtual host lives in the same template: the `<VirtualHost _default_:80>` bl
 
 ### Enabled modules
 
-Set in `docker/e2app/Dockerfile`: deflate, brotli, rewrite, authz_core, proxy, proxy_http, mpm_event, status, evasive, remoteip, headers. The `final` image stage removes mod_perl's `perl.load`.
+Set in `docker/e2app/Dockerfile`: deflate, brotli, rewrite, authz_core, proxy, proxy_http, mpm_event, status, qos, remoteip, headers. The `final` image stage removes mod_perl's `perl.load`.
 
 ## Production Settings
 
@@ -304,11 +304,16 @@ AccessFileName .htaccess
 
 **Post-PSGI, Apache is not the concurrency constraint.** The old "MaxRequestWorkers = available memory / 150MB per mod_perl worker" formula no longer applies — Apache proxy threads are lightweight and hold no Perl interpreter or application memory. Real application concurrency is governed by the number of **Starman workers** (`STARMAN_WORKERS`) at the `127.0.0.1:5000` backend; size that against container CPU/RAM and database connection budget. Apache's `MaxRequestWorkers` (100 in prod) is generous connection headroom in front of that backend.
 
-### Rate Limiting (mod_evasive) and Client IP (mod_remoteip)
+### Client IP (mod_remoteip) and Rate Limiting
 
-- `mod_remoteip` takes the client IP from `X-Forwarded-For` set by the ALB, so mod_evasive and the IP bans see real client IPs. Only our own hops are trusted proxies (10/8, 172.16/12, 192.168/16, 127.0.0.1): the ALB appends the address it received the request from, so the client is the rightmost entry outside those ranges.
+- `mod_remoteip` takes the client IP from `X-Forwarded-For` set by the ALB, so the access log and the IP bans see real client IPs. Only our own hops are trusted proxies (10/8, 172.16/12, 192.168/16, 127.0.0.1): the ALB appends the address it received the request from, so the client is the rightmost entry outside those ranges.
 - The app resolves the client the same way: `Everything::ClientAddress->current` returns the rightmost address in `X-Forwarded-For` + `REMOTE_ADDR` that isn't a private/loopback/link-local hop (`is_ours`), and every IP consumer (IP log, signup and blacklist checks, reCAPTCHA, rate limits, "I like it") uses it.
-- `mod_evasive` (prod settings in the template) blocks clients that exceed per-page or per-site request rates. Each block runs `tools/log-rate-limit-block.sh`, which logs to `/aws/e2/rate-limit-blocks`. Dev uses thresholds high enough never to trigger. `tools/clear-mod-evasive.sh` clears blocks.
+- `mod_qos` limits how much one address can ask for at a time: 7 requests being answered at once, and 100 in ten seconds, for each container (its Apache processes share the counts). Over that the answer is a 429 with `Retry-After`, until the address is under both again. Nobody is blocked for longer.
+  - Refusals aren't in Apache's error log (`LogLevel qos:crit`), but the access log and the load balancer's logs have every 429.
+  - Private addresses have no limit, so development and the health checks don't. To try it in development, send an `X-Forwarded-For` with a public address, as `t/515_address_limit.t` does.
+  - `E2_ADDRESS_LIMIT=0` in the task definition leaves it out. `QS_LogOnly on` in the template would only log.
+  - The numbers come from six days of load balancer logs (December 2026): readers and the search engines' own crawlers were never over them. The first has to be below the number of workers a container has (`STARMAN_WORKERS`, 10), or one address can take them all.
+  - It can't do anything about a flood from thousands of addresses that ask for a page each.
 - Static IP / user-agent bans come from `etc/apache_blocks.json`; see [apache_blocks.md](apache_blocks.md).
 
 ### Monitoring Recommendations
@@ -467,7 +472,7 @@ Ruby container entrypoint:
    - Monitor failed requests in logs
 
 5. **Resource Limits:**
-   - Rate limiting by mod_evasive (above); no WAF tier
+   - Rate limiting by mod_qos (above); no WAF tier
 
 ## Future Improvements
 

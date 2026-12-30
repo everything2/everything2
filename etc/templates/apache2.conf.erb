@@ -90,7 +90,7 @@ Include mods-enabled/*.load
 Include mods-enabled/*.conf
 
 # mod_remoteip - Use X-Forwarded-For header as client IP
-# Required for mod_evasive and the IP bans to see the real client IP (not the ALB's).
+# Required for the IP bans to see the real client IP (not the ALB's).
 # Only our own hops are trusted: the ALB (private VPC address), Docker and localhost.
 # The ALB appends the address it received the request from, so the client is the
 # rightmost entry outside these ranges; anything to its left came from the client.
@@ -102,35 +102,22 @@ Include mods-enabled/*.conf
 	RemoteIPTrustedProxy 127.0.0.1
 </IfModule>
 
-# mod_evasive rate limiting configuration
-# Protects against DoS attacks and aggressive scrapers
-<IfModule mod_evasive20.c>
-<% if node["override_configuration"].eql? "development" %>
-	# Development: Very high thresholds to avoid test interference
-	DOSHashTableSize 3097
-	DOSPageCount 99999
-	DOSPageInterval 1
-	DOSSiteCount 99999
-	DOSSiteInterval 1
-	DOSBlockingPeriod 1
-<% else %>
-	# Production: Reasonable rate limits
-	DOSHashTableSize 3097
-	DOSPageCount 999
-	DOSPageInterval 1
-	DOSSiteCount 50
-	DOSSiteInterval 10
-	DOSBlockingPeriod 300
-	DOSLogDir /var/log/apache2
-	DOSSystemCommand "/var/everything/tools/log-rate-limit-block.sh %s"
-	DOSWhitelist 127.0.0.1
-	DOSWhitelist 10.*.*.*
-	DOSWhitelist 172.16.*.*
-	DOSWhitelist 192.168.*.*
+<% unless ENV['E2_ADDRESS_LIMIT'].eql? "0" %>
+# mod_qos - how much one address can ask for at a time, so that it can't take every worker: 7 requests being
+# answered at once, and 100 in 10 seconds. Our own addresses (health checks, all of development) have no limit.
+# There's no <IfModule>, so that Apache doesn't start without it. See docs/spec/apache-configuration.md.
+QS_ClientIpFromHeader #USERAGENT_IP
+SetEnvIf Request_URI "^" QS_EventRequest=yes QS_Limit=yes
+SetEnvIf Remote_Addr "^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|::1$)" !QS_EventRequest !QS_Limit
+QS_ClientEventRequestLimit 7
+QS_ClientEventLimitCount 100 10
+QS_ErrorResponseCode 429
+ErrorDocument 429 "Too many requests from your address at once. Please try again in a few seconds."
+Header always set Retry-After 10 "expr=%{REQUEST_STATUS} == 429"
 <% end %>
-</IfModule>
 
-LogLevel warn
+# mod_qos would log every request it refuses, which the load balancer's logs have already
+LogLevel warn qos:crit
 LogFormat "{\"time\":\"%{%Y-%m-%d}tT%{%T}t.%{msec_frac}tZ\",\"process\":\"%D\",\"filename\":\"%f\",\"remoteIP\":\"%a\",\"host\":\"%V\",\"request\":\"%U\",\"query\":\"%q\",\"method\":\"%m\",\"status\":\"%>s\",\"userAgent\":\"%{User-agent}i\",\"referer\":\"%{Referer}i\"}" cloudwatch
 
 BrowserMatch "^ELB-HealthChecker" loghealthcheck
