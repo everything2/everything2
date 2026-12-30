@@ -25,6 +25,11 @@ Everything::AWS - the few calls the site makes to AWS
 A call dies if it can't be made, saying what AWS answered. One that fails for a moment (AWS is busy, or can't be
 reached) is tried again first.
 
+A call that fails, needs another try or takes over a second is a line in the server's log, as reporting it as an error
+would be another call:
+
+  E2EVENT {"action":"PutEvents","event":"aws_call","outcome":"failed","said":"503","seconds":3.1,"service":"events","tries":2,...}
+
 The calls are signed as whoever the environment says: the task's role, which the container gives keys for, or
 C<AWS_ACCESS_KEY_ID>, C<AWS_SECRET_ACCESS_KEY> and C<AWS_SESSION_TOKEN>. Without either, a call dies.
 
@@ -43,6 +48,7 @@ my %SERVICES = (
 my $TRIES        = 4;
 my $TIMEOUT      = 10;
 my $FILE_TIMEOUT = 60;
+my $SLOW         = 1;                         # seconds
 my $KEYS_FROM    = 'http://169.254.170.2';    # the container's own address for them
 my $KEYS_LEFT    = 240;                       # seconds they must still be good for
 
@@ -128,17 +134,51 @@ sub _ask
   my ($class, %call) = @_;
   utf8::downgrade($call{content}, 'or say so') or die "$call{what}: the content has to be bytes\n";
 
-  my $failure;
-  foreach my $try (1 .. $call{tries})
-  {
-    my $answer = $class->_send(%call, headers => { %{$call{headers}}, $class->_signature(%call, keys => $class->_keys, time => time) });
-    return $answer->{content} // '' if $answer->{success};
+  my $began = Time::HiRes::time();
+  my ($tries, $said) = (0);
+  my $answer = eval { $class->_try_until_answered(\%call, \$tries, \$said) };
+  my $failure = defined $answer ? undef : $@;
+  my $seconds = Time::HiRes::time() - $began;
+  _log(\%call, { outcome => $failure ? 'failed' : 'done', tries => $tries, seconds => 0 + sprintf('%.1f', $seconds), said => $failure // $said })
+    if $failure || $tries > 1 || $seconds > $SLOW;
 
-    $failure = _failure($answer);
-    last unless $answer->{status} =~ /^(?:429|5\d\d)$/ || $failure =~ /Throttl|TooManyRequests|LimitExceeded|SlowDown|RequestTimeout/;
-    $class->_wait($try) if $try < $call{tries};
+  die $failure if $failure;
+  return $answer;
+}
+
+# The answer. $tries and $said are how often it was asked, and what was wrong the last time.
+sub _try_until_answered
+{
+  my ($class, $call, $tries, $said) = @_;
+  while ($$tries < $call->{tries})
+  {
+    my $answer = $class->_send(%$call, headers => { %{$call->{headers}}, $class->_signature(%$call, keys => $class->_keys, time => time) });
+    $$tries++;
+    my $not_taken = $answer->{success} && _not_taken($answer->{content});
+    return $answer->{content} // '' if $answer->{success} && !$not_taken;
+
+    $$said = $not_taken || _failure($answer);
+    last unless $answer->{status} =~ /^(?:429|5\d\d)$/ || $$said =~ /Throttl|TooManyRequests|LimitExceeded|SlowDown|RequestTimeout/;
+    $class->_wait($$tries) if $$tries < $call->{tries};
   }
-  die "$call{what}: $failure\n";
+  die "$call->{what}: $$said\n";
+}
+
+# An event can be refused in an answer that says all went well
+sub _not_taken
+{
+  my ($content) = @_;
+  return unless ($content // '') =~ /"FailedEntryCount"\s*:\s*[1-9]/;
+  my ($entry) = grep { $_->{ErrorCode} } @{ JSON::decode_json($content)->{Entries} || [] };
+  return join ' ', 'not taken:', grep { defined } @{ $entry || {} }{qw(ErrorCode ErrorMessage)};
+}
+
+# To the server's own log, which takes no call. An address someone's mail was for stays out of it.
+sub _log
+{
+  my ($call, $fields) = @_;
+  $fields->{said} = $fields->{said} =~ s/\s+\z//r =~ s/[^\s<>"]+@[^\s<>"]+/(address)/gr if defined $fields->{said};
+  return eval { require Everything::Log; Everything::Log->event(aws_call => { service => $call->{service}, action => $call->{what}, %$fields }); 1 };
 }
 
 sub _send

@@ -289,6 +289,11 @@ aws logs tail /aws/fargate/fargate-app-awslogs --since 30m --region us-west-2
 # App errors (caught dies, warnings)
 ./tools/app-errors.rb --hours 1
 
+# AWS calls that failed, needed another try or took over a second. If these say PutEvents, the list above is
+# missing errors: they couldn't be sent.
+aws logs filter-log-events --log-group-name /aws/fargate/fargate-app-awslogs --region us-west-2 \
+  --filter-pattern '"aws_call"' --start-time $(date -d '1 hour ago' +%s000) --query 'events[].message' --output text
+
 # Dev
 docker exec e2devapp tail -100 /tmp/development.log
 ```
