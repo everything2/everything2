@@ -75,8 +75,14 @@ SKIP: {
         cmp_ok( scalar(@tags), '>=', 3, '... and script tags' );
         is( scalar( grep { !/ nonce="$nonce"/ } @tags ), 0, '... that all carry it' );
     }
-    my $reporting = grep { ( $ua->get('http://localhost/title/Login')->header('Content-Security-Policy-Report-Only') // '' ) =~ m{; report-uri /api/client_errors$} } 1 .. 80;
-    cmp_ok( $reporting, '>', 0, 'some page loads ask for reports' );
+    # One in ten, by chance
+    my ( $reporting, %answers );
+    for ( 1 .. 300 ) {
+        my $res = $ua->get('http://localhost/title/Login');
+        $answers{ $res->code }++;
+        last if $reporting = ( $res->header('Content-Security-Policy-Report-Only') // '' ) =~ m{; report-uri /api/client_errors$};
+    }
+    ok( $reporting, 'some page loads ask for reports' ) or diag( 'answers: ', explain( \%answers ) );
     cmp_ok( $reporting, '<', 40, '... but most do not' );
 
     is( $ua->get('http://localhost/api/sessions')->header('Content-Security-Policy-Report-Only'), undef, 'API replies have no script policy' );

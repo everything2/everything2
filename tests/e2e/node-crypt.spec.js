@@ -124,7 +124,7 @@ test('a deleted node whose type no longer exists is view-only in The Node Crypt'
       admin,
       perl(
         'initEverything; my $root = $DB->getNode("root", "user"); ' +
-          'my $id = $DB->sqlSelect("GREATEST(MAX(node_id), (SELECT MAX(node_id) FROM tomb))", "node") + 2000000 + int(rand(100000)) * 2; ' +
+          'my $id = 120000 + int(rand(20000)) * 2; ' + // there are no nodes between 310 and 165,437
           'my %row = (author_user => $root->{node_id}, killa_user => $root->{node_id}, createtime => "2009-05-13 12:52:11"); ' +
           `$DB->sqlInsert("tomb", { %row, node_id => $id + 1, type_nodetype => 1, title => "${typeName}", data => Dumper({ title => "${typeName}" }) }); ` +
           `$DB->sqlInsert("tomb", { %row, node_id => $id, type_nodetype => $id + 1, title => "${title}", data => Dumper({ title => "${title}", doctext => "${text}" }) }); ` +

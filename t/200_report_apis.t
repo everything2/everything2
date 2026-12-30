@@ -92,9 +92,9 @@ is($mbwl->list(MockRequest->new(title => 'root', is_guest_flag => 0, query_param
 is($mbwl->list(MockRequest->new(title => 'root', is_guest_flag => 0, query_params => { usersearch => 'Webster 1913' }))->[1]{state},
     'webster', 'mbwl: Webster 1913 -> webster state');
 
-# root looking at their own list: success, rep visible (is_me), writeups present
-my $root = $DB->getNode('root', 'user');
-my $own = $mbwl->list(MockRequest->new(node_id => $root->{node_id}, title => 'root'));
+# A member looking at their own list: success, rep visible (is_me), writeups present (the dev database comes with some)
+my $member = $DB->getNode('normaluser1', 'user');
+my $own = $mbwl->list(MockRequest->new(node_id => $member->{node_id}, title => 'normaluser1'));
 is($own->[1]{success}, 1, 'mbwl: own list succeeds');
 is($own->[1]{is_me}, 1, 'mbwl: is_me for own list');
 is($own->[1]{show_rep}, 1, 'mbwl: rep visible on own list');

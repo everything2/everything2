@@ -45,6 +45,12 @@ t/run.pl, with a comment saying why.
 
 =back
 
+=head2 What a test leaves behind
+
+With this module loaded, every node the test's process makes is deleted when it ends, unless the test has done so
+itself: leftovers add up in a development database, and other tests come across them. A day's log stays, and so does an
+e2node somebody else has written in meanwhile.
+
 =head2 make_user($DB, $APP, %opts)
 
 Creates a real, dedicated user node and returns its (hashref) node. Options:
@@ -75,6 +81,27 @@ doesn't securityLog the unset global USER) and clears side rows. Idempotent.
 
 my @CREATED;
 my $SEQ = 0;
+
+# Every node this process makes
+my ($PID, @MADE) = ($$);
+{
+    no warnings 'redefine';
+    my $insert = \&Everything::NodeBase::insertNode;
+    *Everything::NodeBase::insertNode = sub { my $id = $insert->(@_); push @MADE, $id if $id && $$ == $PID; return $id };
+}
+
+END {
+    my $DB = $Everything::DB;
+    if ($0 =~ /\.t\z/ && $$ == $PID && @MADE && $DB) {    # not for a browser test, which makes a user here and then signs in as them
+        local $?;    # it's the test's result
+        eval { cleanup($DB); 1 } or warn "TestSeed: $@";
+        foreach my $id (reverse @MADE) {
+            my $node = eval { $DB->getNodeById($id, 'force') } or next;
+            next if $node->{type}{title} eq 'e2node' && ($node->{title} =~ /^\w+ \d+, \d{4}$/ || $DB->sqlSelect('COUNT(*)', 'nodegroup', "nodegroup_id=$id"));
+            eval { $DB->nukeNode($node, -1, 1, 1); 1 } or warn "TestSeed: $node->{title} is still there: $@";
+        }
+    }
+}
 
 sub make_user {
     my ($DB, $APP, %o) = @_;

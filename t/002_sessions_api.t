@@ -16,11 +16,11 @@ use Everything;
 # Initialize database to reset test user password
 initEverything('development-docker');
 
-# Reset test user passwords to 'blah' before running tests
-# This ensures test idempotency even if passwords were changed by other tests
+# Make sure the test users' password is 'blah'. One that already is stays as it is: a new hash of the same
+# password signs out every other test that is using the account.
 for my $username ("normaluser1", "root") {
     my $test_user = $DB->getNode($username, "user");
-    if ($test_user) {
+    if ($test_user && !Everything::Password::matches($test_user, "blah")) {
         my ($pwhash, $salt) = Everything::Password::create("blah");
         $test_user->{passwd} = $pwhash;
         $test_user->{salt} = $salt;

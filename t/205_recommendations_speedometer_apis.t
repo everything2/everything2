@@ -114,13 +114,13 @@ is($spd->list($member->({ speedyuser => 'root', clocknodes => -5 }))->[1]{clock_
     'noding_speedometer: negative clocknodes -> 50');
 
 # root has plenty of writeups -> full speed calc
-my $root = $spd->list($member->({ speedyuser => 'root', clocknodes => 20 }));
+my $busy = $spd->list($member->({ speedyuser => 'root', clocknodes => 20 }));
 SKIP: {
-    skip 'root has no writeups in dev', 4 unless $root->[1]{success} && exists $root->[1]{speed};
-    like("$root->[1]{speed}", qr/^[\d.]+$/, 'noding_speedometer: speed is numeric');
-    ok($root->[1]{total_writeups} > 0, 'noding_speedometer: total_writeups counted');
-    ok(exists $root->[1]{level_data}{current_level}, 'noding_speedometer: level_data present');
-    unlike(JSON->new->encode($root->[1]), qr/"speed"\s*:\s*"/, 'noding_speedometer: speed serializes as a number (#4108)');
+    skip 'root has no writeups in dev', 4 unless $busy->[1]{success} && exists $busy->[1]{speed};
+    like("$busy->[1]{speed}", qr/^[\d.]+$/, 'noding_speedometer: speed is numeric');
+    ok($busy->[1]{total_writeups} > 0, 'noding_speedometer: total_writeups counted');
+    ok(exists $busy->[1]{level_data}{current_level}, 'noding_speedometer: level_data present');
+    unlike(JSON->new->encode($busy->[1]), qr/"speed"\s*:\s*"/, 'noding_speedometer: speed serializes as a number (#4108)');
 }
 
 done_testing();

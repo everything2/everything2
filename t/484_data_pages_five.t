@@ -145,7 +145,7 @@ subtest 'voting booth' => sub {
 
     my $voter = person('dg-voter2', votesleft => 7);
     my $id = $DB->sqlSelect('writeup_id', "writeup JOIN node ON node_id = writeup_id JOIN node e ON e.node_id = parent_e2node",
-        "node.author_user = $who{root}{node_id} AND wrtype_writeuptype != " . $DB->getNode('definition', 'writeuptype')->{node_id}, 'ORDER BY writeup_id LIMIT 1');
+        "node.author_user = $who{member}{node_id} AND wrtype_writeuptype != " . $DB->getNode('definition', 'writeuptype')->{node_id}, 'ORDER BY writeup_id LIMIT 1');
     no warnings 'redefine';
     local *Everything::API::blind_voting_booth::_between = sub { return $id };
     my $r = ask('dg-voter2' => '/api/blind_voting_booth');
@@ -158,7 +158,7 @@ subtest 'voting booth' => sub {
     push @at_end, sub { $DB->sqlDelete('vote', "voter_user=$voter->{node_id}") };
     is_deeply(ask('dg-voter2' => '/api/blind_voting_booth'), { success => 1, state => 'no_writeups' }, 'never one they have voted on');
 
-    is(Everything::API::blind_voting_booth->new->_random_unvoted($APP->get_blessed_node($who{root})), undef, 'nor their own');
+    is(Everything::API::blind_voting_booth->new->_random_unvoted($APP->get_blessed_node($who{member})), undef, 'nor their own');
 };
 
 subtest 'create category' => sub {
