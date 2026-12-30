@@ -1,0 +1,15 @@
+# The dev database only: it can be made again, so it needn't be as careful with the disk as a live one. If the machine
+# itself stops, the last second or so of changes can be lost.
+#
+# A database container made before this file can have the same until it's made again, with SET PERSIST for each of them.
+[mysqld]
+# Flush the logs once a second, not after every change
+innodb_flush_log_at_trx_commit = 2
+sync_binlog = 0
+
+# Room to change a page several times before it's written
+innodb_buffer_pool_size = 512M
+innodb_redo_log_capacity = 1G
+
+# The change log says who changed a row in a test run. A few days of it are enough (the default is 30).
+binlog_expire_logs_seconds = 259200
