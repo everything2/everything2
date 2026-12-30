@@ -6,7 +6,8 @@
 > and its DBIC "recommendations"/"next steps" are superseded. **Step 1 (#4178, Globals) is done, and so is
 > step 2: `Everything::API`, `Everything::Page`, `Everything::Controller` and their subclasses are Object::Pad
 > classes (2026-12-27). So are the classes of step 3, the nodes, and
-> each type's logic is out of `Application.pm` (2026-12-29). What's left is the maintenance hooks.**
+> each type's logic is out of `Application.pm` (2026-12-29). So are the maintenance
+> hooks: `NodeBase` calls `on_insert`, `on_save` and `on_delete` on the node.**
 
 **Created**: 2025-12-06 (original)
 **Rewritten**: 2026-05-24 (this revision)
@@ -294,7 +295,7 @@ Delegation: **yes**. Delegation target: **the model**, not a type-aware controll
 3. Repeat per type as the domain layer matures (writeup/e2node already carry controller-level logic wanting this).
 4. Optionally add the generic `/api/node/create` dispatcher once a couple of model creators exist.
 
-This is a Path-1-flavored change (modernize the domain layer in place) — `Node::<type>->create` is the right home now that persistence stays on NodeBase. **Status 2026-12-26 (#4688):** started. No maintenance hook reads the request any more, and what a room, podcast, node forward, database table or discussion needs when it's made is in its class's `created($user)`, which `/api/node/create`, the clone button and `/api/debatecomments` call after `insertNode`. The hooks left are the ones every save or delete of an e2node, writeup, draft or node forward needs, whoever does it; they go when those classes own their saves. `API::category::create` still holds the maintainer rule.
+This is a Path-1-flavored change (modernize the domain layer in place) — `Node::<type>->create` is the right home now that persistence stays on NodeBase. **Status 2026-12-26 (#4688):** started. No maintenance hook reads the request any more, and what a room, podcast, node forward, database table or discussion needs when it's made is in its class's `created($user)`, which `/api/node/create`, the clone button and `/api/debatecomments` call after `insertNode`. **2026-12-29:** what every save or delete of an e2node, writeup, draft or node forward needs is in its class too (`on_insert`, `on_save`, `on_delete`), and `Everything::Delegation` is gone. `NodeBase` calls them, so it doesn't matter who saves. `API::category::create` still holds the maintainer rule.
 
 ### Moving a type's logic out of `Application.pm`
 

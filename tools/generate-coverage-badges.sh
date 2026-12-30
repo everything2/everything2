@@ -163,7 +163,6 @@ PERLMD
 ### Coverage Goals
 - **API modules**: >80% (security-critical)
 - **Core business logic**: >60% (reliability)
-- **Legacy Delegation**: >40% (gradual improvement)
 - **Overall project**: >70% (target; full request-path coverage now reachable under PSGI/Starman)
 
 ### To Increase Coverage

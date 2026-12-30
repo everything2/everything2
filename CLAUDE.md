@@ -46,7 +46,7 @@ E2 is a 1999-vintage Perl/MySQL community writing site mid-modernization: PSGI/S
 
 **Don't ship circular hashrefs in JSON.** `$node->{type}` is itself a node hashref with circular references and will explode the JSON encoder. Extract: `$node->{type}{title}`.
 
-**Don't call `Everything::Delegation::*` from controllers.** Implement logic in `buildReactData()` / an API, or put it in the node's class. Only `Delegation::maintenance` is left: the work every save or delete of an e2node, writeup, draft or node forward needs, whoever does it (`NodeBase::nodeMaintenance`). It goes when those `Everything::Node` classes own their saves, so don't add to it; what a type needs when it's made or deleted goes in its class (`created`, `delete`).
+**What every save or delete needs goes in the node's class.** `NodeBase` calls `on_insert`, `on_save` and `on_delete` on the node's object whoever inserts, saves or deletes one (e2nodes, writeups, drafts and node forwards have them), unless it's told to skip maintenance. What a type needs only when it's made or deleted on purpose is `created` and `delete`, which the caller asks for. There's no `Everything::Delegation` any more.
 
 **Format dates through `react/utils/dateFormat.js`, not `toLocaleDateString` directly.** Server stores all timestamps in UTC (Apache runs `TZ='+0000'`), but JS `toLocaleDateString` defaults to the *viewer's* local timezone — so a UTC timestamp late in the day renders as the next day for viewers east of UTC. Use `formatDate(input)` (long form), `formatShortDate`, `formatDateTime`, or `formatTime`. All default to `timeZone: 'UTC'`. Issue #4056 was caused by ignoring this; same bug pattern existed in ~18 components before the cleanup.
 
@@ -71,7 +71,7 @@ The "Kernel Blue" palette is the design system: `#38495e` primary, `#4060b0` lin
 | Docs index | [docs/README.md](docs/README.md) — every doc with a one-line description. All of `docs/` was re-verified against code 2026-12-19 (each has a "Last verified" line); finished plans carry a status banner |
 | Project roadmap | [docs/DEVELOPER-ROADMAP.md](docs/DEVELOPER-ROADMAP.md) (starts with the current plan, "Next up"; "Where we are" verified 2026-12-27, still cross-check with `git log`) |
 | MySQL 8.4 migration | ✅ **done 2026-06-07** (#4226); [docs/mysql-migration-plan.md](docs/mysql-migration-plan.md) is now a tombstone, forward work in the dependency tree + #4225 |
-| Object-model plan | [docs/orm-migration-plan.md](docs/orm-migration-plan.md) — DBIx::Class was **rejected** (Jun 2026); the plan is to finish `Everything::Node::*` on Object::Pad. Globals (#4178) and every class are done, and no class of ours uses Moose; `Application.pm` only makes node objects now; the maintenance hooks are next |
+| Object-model plan | [docs/orm-migration-plan.md](docs/orm-migration-plan.md) — DBIx::Class was **rejected** (Jun 2026); the plan is to finish `Everything::Node::*` on Object::Pad. Globals (#4178) and every class are done, and no class of ours uses Moose; `Application.pm` only makes node objects now, and what a save or delete needs is in the classes (`on_save`) |
 | CSS architecture + theme backlog | [docs/stylesheet-system.md](docs/stylesheet-system.md), [docs/css-consistency-audit.md](docs/css-consistency-audit.md) (inline-styles refactor is resolved) |
 | Mobile audit | [docs/mobile-audit.md](docs/mobile-audit.md), `tools/mobile-layout-checker.js` |
 | Schema (current) | `nodepack/dbtable/*.xml` — CREATE TABLE statements, slated for migration to versioned SQL during MySQL work |
@@ -120,7 +120,7 @@ Shipped and off the board: PSGI (live), MySQL 8.4 (#4226), opcode→API (#4335),
 
 3. **Permissions + API hygiene alongside:** #4463 (who each permission lets in is in `Everything::Security`; an API names it with `guard StaffOnly => qw(handler)`, from `Everything::Guard`; the checks still inside handlers move as each file is next opened), #3768 (API status recut). The superdoc type encodes access (restricted→admin, oppressor→editor); re-assert it in every API that serves a page.
 
-4. **Object-model epoch — under way.** Finish `Everything::Node::*` on Object::Pad (not DBIC), #4178 (Globals) and every class are done; each type's logic is out of `Application.pm`; next are the maintenance hooks; sqitch is a parallel track that hasn't started. One type per branch, with no visible change. A node object isn't a hash: storing a value with `$node->{foo}` loses it, and logs where.
+4. **Object-model epoch — under way.** Finish `Everything::Node::*` on Object::Pad (not DBIC), #4178 (Globals) and every class are done; each type's logic is out of `Application.pm`, and so are the maintenance hooks; sqitch is a parallel track that hasn't started. One type per branch, with no visible change. A node object isn't a hash: storing a value with `$node->{foo}` loses it, and logs where.
 
 **ecoretool/nodepack retirement** remains a long-term direction that happens organically as each step above displaces a category (htmlcode/opcode nodes → deleted; templates → React). Not a standalone project.
 

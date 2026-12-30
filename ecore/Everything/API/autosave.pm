@@ -449,7 +449,7 @@ sub _is_own_draft {
 }
 
 # Save a draft's text through updateNode, which bumps the version so every worker reloads it.
-# Dies if it can't. No maintenance hook: only the text changes.
+# Dies if it can't. No on_save: only the text changes.
 #
 # updateNode writes every field where the node it's given differs from the stored one. Here the
 # two are read in one transaction, so they differ only in the text: a change that lands meanwhile

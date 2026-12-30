@@ -1136,7 +1136,7 @@ curl -X PUT https://everything2.com/api/drafts/2213271 \
 - Title updates check for duplicates and auto-append " (N)" if needed
 - Content updates trigger version history stashing
 - Multiple fields can be updated in a single request
-- All changed fields are saved with one `updateNode()` (bumping the draft's cache version), skipping the draft_update maintenance hook
+- All changed fields are saved with one `updateNode()` (bumping the draft's cache version), skipping the draft's `on_save`
 
 ### DELETE /api/drafts/:id
 

@@ -212,7 +212,7 @@ Most stylesheets follow this structure:
 **Problem** (much reduced since 2025): Mason2 templates are gone and most delegation HTML has been retired. Markup now comes mainly from:
 - React components (`react/components/**/*.js`) — the vast majority
 - Page controllers / HTML shell (`ecore/Everything/Controller.pm`, `ecore/Everything/HTMLShell.pm`)
-- Remaining legacy Perl HTML (residual `Everything::Delegation::*` / `Everything::HTML` paths; the htmlcode burndown #4259 is closed)
+- Remaining legacy Perl HTML (residual `Everything::HTML` paths; the htmlcode burndown #4259 is closed)
 
 **Impact**:
 - No single source of truth for CSS selectors

@@ -152,7 +152,6 @@ A text summary is displayed after each coverage run showing:
 |-------------|----------------|
 | Security & API modules | >80% |
 | Core business logic | >60% |
-| Legacy Delegation code | >40% |
 | Overall project | >70% |
 
 ### Priority Modules

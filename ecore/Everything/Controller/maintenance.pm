@@ -37,8 +37,10 @@ sub display
       : $node_data->{code};
   }
 
-  # Check if this maintenance is delegated
-  my $is_delegated = $self->_is_delegated($node->title);
+  # "writeup maintenance update" and the like: the code is a method of the type's class now
+  my ($type, $event) = $node->title =~ /\A(\w+) maintenance (create|update|delete)\z/;
+  my $class = $type && $Everything::FACTORY->{node}->available($type);
+  my $method = $event && { create => 'on_insert', update => 'on_save', delete => 'on_delete' }->{$event};
 
   # Build user data
   my $user_data = {
@@ -69,13 +71,12 @@ sub display
     ]
   };
 
-  # Add delegation module if this maintenance is delegated
-  if ($is_delegated) {
+  if ($class) {
     push @{$source_map->{components}}, {
-      type        => 'delegation',
-      name        => 'Everything::Delegation::maintenance',
-      path        => 'ecore/Everything/Delegation/maintenance.pm',
-      description => 'Delegated maintenance implementations'
+      type        => 'node_class',
+      name        => $class,
+      path        => "ecore/Everything/Node/$type.pm",
+      description => "Its code ($method)"
     };
   }
 
@@ -91,7 +92,7 @@ sub display
       maintain_nodetype_title => $maintain_nodetype_title,
       maintaintype => $node_data->{maintaintype},
       code_preview => $code_preview,
-      is_delegated => $is_delegated ? 1 : 0,
+      is_delegated => $class ? 1 : 0,
       createtime => $node_data->{createtime}
     },
     user      => $user_data,
@@ -99,18 +100,6 @@ sub display
   };
 
   return $self->render_react_page($REQUEST, $node, $content_data);
-}
-
-# Check if this maintenance node has a delegated implementation
-sub _is_delegated
-{
-  my ($self, $title) = @_;
-
-  my $sub_name = $title;
-  $sub_name =~ s/\s+/_/g;
-
-  # Check if the sub exists using can()
-  return Everything::Delegation::maintenance->can($sub_name) ? 1 : 0;
 }
 
 1;

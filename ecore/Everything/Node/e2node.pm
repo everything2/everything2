@@ -153,6 +153,46 @@ sub place_for
   return $place;
 }
 
+# Content Editors own every e2node, so they can edit it and whoever made it can't
+sub on_insert
+{
+  my ($self, $user) = @_;
+  my $row = $self->NODEDATA;
+  $row->{createdby_user} = $row->{author_user} || ($user ? $user->node_id : undef);
+  $row->{author_user} = $self->_content_editors;
+  $self->DB->updateNode($row, -1);
+  return;
+}
+
+sub on_save
+{
+  my ($self) = @_;
+  my $row = $self->NODEDATA;
+  if ($row->{author_user} != $self->_content_editors)
+  {
+    $row->{createdby_user} = $row->{author_user};
+    $row->{author_user} = $self->_content_editors;
+    $self->DB->updateNode($row, -1);
+  }
+  $self->repair('keep the order');
+  return;
+}
+
+# Its writeups become drafts again
+sub on_delete
+{
+  my ($self, $user) = @_;
+  return unless $user;
+  foreach my $id (@{$self->NODEDATA->{group} || []})
+  {
+    my $writeup = $self->APP->node_by_id($self->DB->getId($id)) or next;
+    $writeup->unpublish($user, 'parent node deleted') if $writeup->type->title eq 'writeup';
+  }
+  return;
+}
+
+sub _content_editors { return $_[0]->DB->getId($_[0]->DB->getNode('Content Editors', 'usergroup')) }
+
 # Put its group right: only writeups, each of them once, titled after it, pointing back to it, and with no
 # link left over from when they were drafts. They go in the usual order too, unless $keep_order is given or an
 # editor has locked the order.

@@ -43,7 +43,7 @@ The run to Christmas is done: everything it planned shipped except the parts lis
 | # | Work | Why | Done when |
 |---|---|---|---|
 | 1 | **Trial: writeup text in the HTML sent to guests** (#4969) | Until JavaScript runs, a guest's page has no text and no links. Google copes, many other crawlers don't | Page size, layout shift and flicker are measured in dev, and the maintainer decides whether it ships |
-| 2 | ✅ **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file was 9,200 lines and is about 90: it makes node objects and does nothing else. Where everything went: [orm-migration-plan.md](orm-migration-plan.md) | Still to do: the `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards go as their classes take over |
+| 2 | ✅ **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file was 9,200 lines and is about 90: it makes node objects and does nothing else. Where everything went: [orm-migration-plan.md](orm-migration-plan.md) | Done, with the `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards |
 
 ### Waiting for a decision
 
@@ -218,9 +218,8 @@ display-only text moves into React too. Controllers become pure gates.
 2. ✅ **Cacheable guest chrome** — shipped (#4371/#4419). Open follow-ups: #4257 (structural split),
    #4493 (post-deploy regen deadlock on the guestchrome datastash).
 3. ✅ **htmlpage cleanup (#4361) and the maintenance-hook `$query` sweep (#4688)** — `Everything::Delegation::maintenance`
-   is down to 9 hooks for writeups, e2nodes, drafts and node forwards, and none reads the request. They
-   stay until those `Everything::Node` classes take the work over in the object-model epoch, because anything
-   that calls `insertNode`, `updateNode` or `nukeNode` relies on them. The other Delegation modules are
+   is gone too: what every save or delete of a writeup, e2node, draft or node forward needs is in its class
+   (`on_insert`, `on_save`, `on_delete`), and `NodeBase` calls it. The other Delegation modules are
    gone (#4780): notifications are `Everything::Notifications`, room rules `Everything::Node::room::admits`,
    achievements `Everything::Achievements` (#4866).
 4. ✅ **Audit all Pages for mutation (#4298)** — closed.
@@ -260,7 +259,7 @@ the classes of step 3 are done** (2026-12-27). Cutover sequence:
    workers fork is what lets them share the memory.
 
 The routers, `Request`, `Response`, the datastashes and the cron classes followed on 2026-12-27, so no class of ours uses Moose.
-Plus the **deferred htmlcode/maintenance teardown** and **schema versioning (sqitch, Phase 9 — an
+Plus **taking out the htmlcode and maintenance nodetypes** and **schema versioning (sqitch, Phase 9 — an
 independent parallel track, not started)**.
 
 ---

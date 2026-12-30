@@ -102,7 +102,7 @@ blessed($user)  # returns 'Everything::Node::user'
 ```
 
 ### 2. Plain Hashrefs
-**Where**: Legacy code, `$DB->getNode()`, `Everything::Application` (raw hashrefs by design), remaining `Everything::Delegation::*` modules (`maintenance`, `notification`, `room`; `htmlcode.pm` survives as a module with zero subs)
+**Where**: Legacy code, `$DB->getNode()`, `Everything::NodeBase` (raw hashrefs by design)
 
 ```perl
 # Created by
@@ -512,8 +512,7 @@ my $writeups = $user->writeups->search(
    - ✅ Move room operations from Application.pm to room.pm
    - ✅ Create node method equivalents for common $APP operations
 
-5. **Retire Remaining Delegation Modules** (`maintenance`, `notification`, `room`; `htmlcode` is down to zero subs, #4259/#4358 closed; `achievement` was retired in the achievements refactor, #4866)
-   - Move logic into tested `Everything::Application` / `Node::*` methods rather than widening delegation signatures
+5. ✅ **Retire the Delegation modules** (2026-12-29)
 
 6. **Create NODEDATA Tests**
    - ⬜ Test that NODEDATA returns correct hashref structure
