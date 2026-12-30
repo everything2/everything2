@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Page::universal_message_json_ticker :isa(Everything::Page);
 
 use namespace::autoclean;
+use Everything::Links;
 use Everything::Markup;
 
 sub mimetype { return 'application/json' }
@@ -92,7 +93,7 @@ sub display {
                 if ($query->param('do_the_right_thing')) {
                     $topic = Everything::Markup->escape_outside_links($topic);
                 }
-                $topic = $self->parseLinks($topic);
+                $topic = Everything::Links->in_text($topic);
             }
 
             $messages->{room} = {
@@ -169,7 +170,7 @@ sub display {
 
             my $txt = $row->{msgtext};
             if($lnp != 1) {
-                $txt = $self->parseLinks($txt);
+                $txt = Everything::Links->in_text($txt);
             }
 
             $msg->{txt} = {content => $txt};
@@ -196,18 +197,6 @@ sub is_public_room {
     my $public_vars = $self->APP->getVars($public_rooms);
 
     return $public_vars->{$room_id} ? 1 : 0;
-}
-
-=head2 parseLinks($text)
-
-Parses [square bracket] E2 links into HTML.
-
-=cut
-
-sub parseLinks {
-    my ($self, $text) = @_;
-
-    return Everything::HTML::parseLinks($text);
 }
 
 1;

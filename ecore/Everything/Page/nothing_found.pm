@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Page::nothing_found :isa(Everything::Page);
 
 use namespace::autoclean;
+use Everything::Links;
 use Readonly;
 use List::Util qw(shuffle);
 
@@ -71,11 +72,11 @@ sub buildReactData {
     if ($is_admin && $REQUEST->param('type') eq 'writeup' && $REQUEST->param('author')) {
         $show_tin_opener = 1;
         if ($tinopener_active) {
-            my $author = $DB->getNode(scalar($REQUEST->param('author')), 'user');
+            my $author = $APP->node_by_name(scalar($REQUEST->param('author')), 'user');
             if (!$author) {
                 $tin_opener_message = 'User does not exist.';
-            } elsif ($author->{acctlock}) {
-                $tin_opener_message = $APP->linkNode($author) . "'s account is locked. The tin-opener doesn't work on locked users.";
+            } elsif ($author->NODEDATA->{acctlock}) {
+                $tin_opener_message = Everything::Links->to($author) . "'s account is locked. The tin-opener doesn't work on locked users.";
             } else {
                 $tin_opener_message = 'No draft here.';
             }

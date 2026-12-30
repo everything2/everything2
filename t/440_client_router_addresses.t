@@ -11,6 +11,7 @@ use Test::More;
 use JSON;
 use Plack::Request;
 use Everything;
+use Everything::Links;
 use Everything::HTML;
 use Everything::Request::PlackQuery;
 
@@ -143,7 +144,7 @@ subtest 'nodes' => sub {
         ok( $id, "$type \"$title\"" . ( $by ? " by $by" : '' ) ) or next;
 
         my ( $address, $api ) = map { defined ? s/\{id\}/$id/r : undef } @{$case}{qw(address api)};
-        is( $APP->canonical_path( $DB->getNodeById($id) ), $address, "  is at $address" );
+        is( $APP->node_by_id($id)->canonical_url, $address, "  is at $address" );
         is( node_from_api($api), $id, '  and its data at the api\'s address' ) if $api;
 
         # A draft is only shown to its author

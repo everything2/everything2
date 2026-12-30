@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::nodebackup :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Links;
 use Everything::Markup;
 use Everything::Random qw(random_hex);
 
@@ -113,7 +114,7 @@ sub create_backup {
                 type_nodetype => $wu_row->{type_nodetype},
                 suffix        => 'html',
                 doctext       => "<base href=\"https://everything2.com\">\n" .
-                    Everything::Markup->paragraphs($APP->parseLinks(Everything::Markup->tables(Everything::Markup->clean($wu_row->{doctext}))))
+                    Everything::Markup->paragraphs(Everything::Links->in_text(Everything::Markup->tables(Everything::Markup->clean($wu_row->{doctext}))))
             };
         }
     }
@@ -163,7 +164,7 @@ sub create_backup {
     $day = "0$day" if $day < 10;
     $month = "0$month" if $month < 10;
 
-    my $clean_user = $APP->rewriteCleanEscape($target_user->{title});
+    my $clean_user = Everything::Links->escape($target_user->{title});
     my $format_label = ('text', 'html', 'text-html')[$e2parse - 1];
 
     my $filename = backup_filename($APP, $clean_user, $format_label, "$year-$month-$day");

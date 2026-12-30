@@ -13,6 +13,7 @@ use warnings;
 use Everything;
 
 use Everything::Request;
+use Everything::Links;
 use Everything::Log;
 
 use Encode;
@@ -31,10 +32,6 @@ sub BEGIN {
               $NODE
               $VARS
               $query
-              parseLinks
-              urlGen
-              linkNode
-              linkNodeTitle
               nodeName
               displayPage
               gotoNode
@@ -75,24 +72,6 @@ my %NO_SIDE_EFFECT_PARAMS = (
 	, 'originalTitle' => 1
 	, 'should_redirect' => 'delete'
 );
-
-sub urlGen
-{
-  return $APP->urlGen(@_);
-}
-
-
-sub linkNode
-{
-  return $APP->linkNode(@_);
-}
-
-sub linkNodeTitle
-{
-  return $APP->linkNodeTitle(@_);
-}
-
-
 
 #############################################################################
 #	Sub
@@ -388,10 +367,8 @@ sub gotoNode
 		}
 
 		if ($safeToRedirect) {
-			my $noQuotes = 1;
-
 			# Generate relative URL without hostname/port for proper development environment support
-			my $url = urlGen(\%redir_params, $noQuotes, $NODE);
+			my $url = Everything::Links->with_query($APP->get_blessed_node($NODE)->path, \%redir_params);
 
 			# Return-based (#4483, Step 1): stash the canonical 303 as an
 			# Everything::Response on the request instead of printing header text into
@@ -500,11 +477,6 @@ sub updateLinks
 
 	return ($from_id, $to_id);
 }
-
-sub parseLinks {
-  return $APP->parseLinks(@_);
-}
-
 
 #############################################################################
 #	Sub
@@ -882,7 +854,7 @@ sub _double_encoded_target
 	my ($NODE) = $type eq 'writeup' ? @nodes : ((grep { $_->{type}{title} eq 'e2node' } @nodes), @nodes);
 	return unless $NODE;
 
-	return $APP->canonical_path($NODE);
+	return $APP->get_blessed_node($NODE)->canonical_url;
 }
 
 #####################

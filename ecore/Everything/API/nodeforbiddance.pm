@@ -3,7 +3,7 @@ use Object::Pad;
 class Everything::API::nodeforbiddance :isa(Everything::API);
 
 use namespace::autoclean;
-use Everything::HTML;
+use Everything::Links;
 
 # POST /api/nodeforbiddance/{forbid,unforbid} -- admin-only (#4408). Replaces the
 # render-time nodelock mutations in Everything::Page::node_forbiddance, where a
@@ -41,7 +41,7 @@ sub forbidden_users {
             user_title      => $lock->{title},
             forbidder_id    => $by ? int($by->{node_id}) : 0,
             forbidder_title => $by ? $by->{title} : 'unknown',
-            reason          => $lock->{nodelock_reason} ? parseLinks($lock->{nodelock_reason}) : '',
+            reason          => $lock->{nodelock_reason} ? Everything::Links->in_text($lock->{nodelock_reason}) : '',
         };
     }
 

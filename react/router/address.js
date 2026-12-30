@@ -10,7 +10,7 @@
  *   nodeAddress({ type: 'e2node', title: 'C++' })  // '/title/C%2B%2B'
  *
  * This mirrors Everything::HTML (_route_params_from_path, handleUserRequest) and
- * Everything::Application (canonical_path). tests/fixtures/addresses.json holds what both sides
+ * Everything::Links. tests/fixtures/addresses.json holds what both sides
  * must agree on: address.test.js checks this file, t/440 checks the Perl. Design:
  * docs/client-router.md.
  */
@@ -136,12 +136,12 @@ export const resolveAddress = (href, here = window.location.href) => {
   }
 }
 
-// Everything::Application::rewriteCleanEscape: a lone space between words is written '+'
+// Everything::Links->escape: a lone space between words is written '+'
 const encode = (text) => encodeURIComponent(text)
   .replace(/[!'()*]/g, (mark) => `%${mark.charCodeAt(0).toString(16).toUpperCase()}`)
   .replace(/(?:%20)+/g, (run, at, all) => (run === '%20' && at > 0 && at + 3 < all.length ? '+' : run))
 
-// A node's own address, as canonical_path gives it. The title is the stored one, entities and
+// A node's own address, as canonical_url gives it. The title is the stored one, entities and
 // all, and author is a username. The two front pages, which are '/', can't be told apart here.
 export const nodeAddress = ({ node_id: id, type, title, author }) => {
   // Browsers take a last part of "." or ".." for a folder, so those titles go by id

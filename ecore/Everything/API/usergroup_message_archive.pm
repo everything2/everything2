@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::usergroup_message_archive :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Links;
 use Everything::Markup;
 use Everything qw(getId getNode getNodeById setVars);
 
@@ -80,7 +81,7 @@ sub list {
         $text =~ s/</&lt;/g;
         $text =~ s/>/&gt;/g;
         $text =~ s/\s+\\n\s+/<br \/>/g;
-        $text = $APP->parseLinks($text);
+        $text = Everything::Links->in_text($text);
         $text =~ s/\[/&#91;/g;
 
         push @messages, {

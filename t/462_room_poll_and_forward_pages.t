@@ -16,6 +16,7 @@ use Test::More;
 use URI;
 use URI::Escape qw(uri_escape);
 use Everything;
+use Everything::Links;
 use PageTest;
 
 my $t = PageTest->new('visit') or plan skip_all => 'app.psgi unavailable';
@@ -110,7 +111,7 @@ subtest 'a node forward' => sub {
     my $target = $t->node('the real place', 'e2node', $author);
     my $forward = $t->node('salt & pepper', 'node_forward', undef, { doctext => $target });
     my $title = $t->title($forward);
-    my $address = $t->APP->urlGen({}, 'no escape', $t->fresh($target));
+    my $address = $t->APP->node_by_id($target)->path;
 
     for my $name (qw(guest member author editor admin)) {
         my ($path, $with) = sent_to($name, $forward);

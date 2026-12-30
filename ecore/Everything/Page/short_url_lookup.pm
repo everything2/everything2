@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Page::short_url_lookup :isa(Everything::Page);
 
 use namespace::autoclean;
+use Everything::Links;
 
 =head1 Everything::Page::short_url_lookup
 
@@ -15,41 +16,12 @@ If invalid, or the node doesn't exist or the viewer can't read it, redirects to 
 
 =cut
 
-# Character set for base-49 encoding (excludes similar-looking characters)
-my @ENCODE_CHARS = qw/
-    a   c d e f   h     k   m n o     r s t u   w x   z
-    A B C D E F G H   J K L M N   P Q R   T U V W X Y Z
-      2 3 4     7 8 9
-/;
-
-my %DECODE_CHARS;
-for my $i (0 .. $#ENCODE_CHARS) {
-    $DECODE_CHARS{$ENCODE_CHARS[$i]} = $i;
-}
-
-sub _decode_short_string {
-    my ($self, $short_string) = @_;
-
-    return unless defined $short_string && $short_string ne '';
-
-    my $base = scalar(@ENCODE_CHARS);
-    my $result = 0;
-
-    for my $char (split //, $short_string) {
-        my $char_value = $DECODE_CHARS{$char};
-        return unless defined $char_value;  # Invalid character
-        $result = $result * $base + $char_value;
-    }
-
-    return $result;
-}
-
 # Override display() to always return a redirect response
 sub display {
     my ($self, $REQUEST) = @_;
 
     my $short_string = $REQUEST->param('short_string') // '';
-    my $node_id = $self->_decode_short_string($short_string);
+    my $node_id = Everything::Links->from_short($short_string);
 
     if ($node_id) {
         my $target_node = $self->APP->node_by_id($node_id);

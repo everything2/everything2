@@ -301,8 +301,8 @@ Display text is HTML-escaped:
 
 ## Perl Reference
 
-The JavaScript implementation is based on the Perl `parseLinks()` function in:
-- `ecore/Everything/Application.pm` (`sub parseLinks`, ~line 3965; `Everything::HTML::parseLinks` is a thin wrapper). Internal links are resolved by `linkNodeTitle()`.
+The JavaScript implementation is based on the Perl one, in:
+- `ecore/Everything/Links.pm` (`in_text`)
 
 The Perl implementation uses these regex patterns:
 1. External pipelinks: `\[(https?://[^\]\|\[<>"]+)\|\s*([^\]\|\[]+)?\]`

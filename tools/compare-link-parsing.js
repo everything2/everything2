@@ -2,7 +2,7 @@
 /**
  * compare-link-parsing.js
  *
- * Compares server-side Perl parseLinks() output against client-side
+ * Compares the server's (Everything::Links) output against client-side
  * E2HtmlSanitizer.js parseE2Links() output to find edge cases.
  *
  * Usage:

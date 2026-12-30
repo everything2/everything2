@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Controller::node_forward :isa(Everything::Controller);
 
 use namespace::autoclean;
+use Everything::Links;
 
 # Controller for node_forward nodes
 # Handles HTTP redirects properly (headers before body)
@@ -12,50 +13,28 @@ sub display {
     my ($self, $REQUEST, $node) = @_;
 
     my $APP = $self->APP;
-    my $DB = $self->DB;
     my $CONF = $self->CONF;
     my $query = $REQUEST->cgi;
 
     my $origTitle = $query->param("originalTitle") // '';
     my $circularLink = ($origTitle eq $node->title);
 
-    my $targetNodeId = $node->NODEDATA->{doctext};
-    my $targetNode = undef;
-
-    if ($targetNodeId && $targetNodeId ne '') {
-        $targetNode = $DB->getNodeById($targetNodeId, 'light');
-    }
-
-    my $badLink = ($circularLink || !$targetNode);
+    my $target    = $APP->node_by_id($node->NODEDATA->{doctext} || 0);
+    my $bad_link  = $circularLink || !$target;
+    my $came_from = $query->param('lastnode_id');
     $origTitle ||= $node->title;
 
-    my $urlParams = {};
-
-    unless ($REQUEST->user->is_admin && $badLink) {
-        if (!$badLink) {
-            # For good links, forward all users
-            $urlParams = { 'originalTitle' => $origTitle };
-        } else {
-            # For circular or non-functional links, send non-gods to the search page
-            $urlParams = {
-                'node' => $node->title,
-                'match_all' => 1
-            };
-        }
-
-        $urlParams->{'lastnode_id'} = $query->param('lastnode_id')
-            if defined $query->param('lastnode_id');
+    my $redirect_url;
+    if ($bad_link && $REQUEST->user->is_admin) {
+        # An admin can mend it
+        $redirect_url = Everything::Links->with_query($node->path, { displaytype => 'edit', circularLink => $circularLink });
     } else {
-        # For circular or non-functional links, send gods directly to the edit page
-        $targetNode = $node->NODEDATA;
-        $urlParams = {
-            'displaytype' => 'edit',
-            'circularLink' => $circularLink
-        };
+        # Where it goes, or, when that's nowhere or itself, to what search finds by its name
+        my %params = $bad_link ? (match_all => 1) : (originalTitle => $origTitle);
+        $params{lastnode_id} = $came_from if $came_from;
+        my $path = $bad_link ? Everything::Links->path(type => 'e2node', title => $node->title) : $target->path;
+        $redirect_url = Everything::Links->with_query($path, \%params);
     }
-
-    # Generate redirect URL
-    my $redirect_url = $APP->urlGen($urlParams, 'no escape', $targetNode);
 
     # Build full URL for Location header
     my $protocol = ($CONF->environment eq "development") ? 'http://' : 'https://';

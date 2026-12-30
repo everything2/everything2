@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::e2node :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Links;
 use Everything::Guard;
 
 # API endpoints for e2node management operations
@@ -276,7 +277,7 @@ sub change_title {
                 success      => 0,
                 error        => 'An e2node with that title already exists',
                 existing_id  => $existing->{node_id},
-                existing_url => "/title/" . uri_escape($new_title)
+                existing_url => Everything::Links->path(type => 'e2node', title => $new_title)
             }
         ];
     }
@@ -306,7 +307,7 @@ sub change_title {
             success   => 1,
             message   => "Title changed from '$old_title' to '$new_title'",
             new_title => $new_title,
-            new_url   => "/title/" . uri_escape($new_title)
+            new_url   => Everything::Links->path(type => 'e2node', title => $new_title)
         }
     ];
 }
@@ -738,18 +739,6 @@ sub _get_softlinks {
     $cursor->finish;
 
     return \@softlinks;
-}
-
-# Helper function for URL escaping
-sub uri_escape {
-    my ($str) = @_;
-    return '' unless defined $str;
-    # UTF-8-encode wide strings first so ord() yields bytes (0-255), not raw
-    # codepoints -- otherwise a >255 char escapes to a bogus %XXXX. Matches
-    # Everything::Application::_uri_escape_e2 / CGI::escape semantics.
-    utf8::encode($str) if utf8::is_utf8($str);
-    $str =~ s/([^A-Za-z0-9\-._~])/sprintf("%%%02X", ord($1))/eg;
-    return $str;
 }
 
 guard \&_with_firmlink => qw(edit_firmlink_note remove_firmlink);

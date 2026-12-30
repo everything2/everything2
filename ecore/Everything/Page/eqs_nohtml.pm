@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Page::eqs_nohtml :isa(Everything::Page);
 
 use namespace::autoclean;
+use Everything::Links;
 
 =head1 NAME
 
@@ -17,7 +18,7 @@ without HTML formatting, suitable for embedding or API consumption.
 
 =head2 display($REQUEST, $node)
 
-Returns a random quote with parseLinks applied but minimal HTML formatting.
+Returns a random quote with its links made and minimal HTML formatting.
 
 =cut
 
@@ -618,7 +619,7 @@ But these hands - these [semen]-covered hands are just right.'<br><br>--[jessica
 );
 
     my $quote = $wit[int(rand(@wit))];
-    my $html = "<b><font size=3>" . $self->APP->parseLinks($quote) . "</font></b>";
+    my $html = "<b><font size=3>" . Everything::Links->in_text($quote) . "</font></b>";
 
     return [$self->HTTP_OK, $html];
 }

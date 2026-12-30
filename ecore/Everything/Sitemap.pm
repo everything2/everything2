@@ -4,6 +4,7 @@ use strict;
 use warnings;
 
 use Digest::MD5 qw(md5);
+use Everything::Links;
 use Everything::Globals;
 
 =head1 NAME
@@ -118,11 +119,11 @@ sub _edited {
 # [ address, XML ] for each of these that has something to say when it last changed, and for the home page
 sub _entries {
     my ($class, $ids, $edited) = @_;
-    my ($APP, $dbh) = ($class->APP, $class->DB->getDatabaseHandle);
+    my $dbh  = $class->DB->getDatabaseHandle;
     my $list = join ',', map { int } @$ids;
 
     my %row = %{ $dbh->selectall_hashref(
-        "SELECT n.node_id, n.title, n.type_nodetype, n.author_user, author.title AS author_title, DATE(n.createtime) AS made
+        "SELECT n.node_id, n.title, n.type_nodetype, author.title AS author_title, DATE(n.createtime) AS made
          FROM node n LEFT JOIN node author ON author.node_id = n.author_user WHERE n.node_id IN ($list)", 'node_id') || {} };
 
     # An e2node changed when one of its writeups did
@@ -148,9 +149,10 @@ sub _entries {
         my $row = $row{$id} or next;
         $row->{type} = $class->DB->getType($row->{type_nodetype}) or next;
         my $date = $row->{type}{title} eq 'writeup' ? $edited->{$id} || $row->{made} : $changed{$id};
-        next unless $date || $APP->is_front_page($id);
+        next unless $date || Everything::Links->is_front_page($id);
 
-        my $address = $APP->canonical_path($row);
+        my $address = Everything::Links->is_front_page($id) ? '/' : Everything::Links->path(
+            type => $row->{type}{title}, title => $row->{title}, node_id => $id, author => $row->{author_title}, by_title => $row->{type}{restrictdupes});
         my $loc = $site . $address =~ s/&/&amp;/gr =~ s/</&lt;/gr =~ s/>/&gt;/gr;
         push @entries, [ $address, "<url>\n  <loc>$loc</loc>\n" . ($date ? "  <lastmod>$date</lastmod>\n" : '') . "</url>\n" ];
     }

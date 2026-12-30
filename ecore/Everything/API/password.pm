@@ -3,6 +3,8 @@ use Object::Pad;
 class Everything::API::password :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Links;
+use Everything::Markup;
 use utf8;
 use Everything::Mail;
 use Everything::SecurityLog qw(SECLOG_ACCOUNT_LINK_REQUEST);
@@ -85,7 +87,6 @@ sub reset_request {
 sub _send_link {
     my ($self, $account, $password) = @_;
     my $APP = $self->APP;
-    my $DB = $self->DB;
 
     my $valid_for_minutes = 20;
     my ($action, $expiry, $mail_title, $blurb);
@@ -110,12 +111,12 @@ sub _send_link {
 
     # Generate token link
     my $params = $account->password_link($password, $action, $expiry);
-    my $confirm_page = $DB->getNode('Confirm password', 'superdoc');
+    my $confirm_page = $APP->node_by_name('Confirm password', 'superdoc');
 
     return [$self->HTTP_OK, {success => 0, error => 'System configuration error'}]
         unless $confirm_page;
 
-    my $link = $APP->urlGen($params, 'no quotes', $confirm_page);
+    my $link = Everything::Markup->escape(Everything::Links->with_query($confirm_page->path, $params));
 
     my $name = $account->NODEDATA->{realname} || $account->title;
     # The site's public host, from configuration. Not $ENV{SERVER_NAME}: under Starman that's

@@ -44,7 +44,7 @@ page is loaded and the server redirects to the right address.
 
 ### Keeping Perl and JavaScript the same
 
-The rules live in three places: `Everything::HTML` (reading), `Everything::Application::canonical_path`
+The rules live in three places: `Everything::HTML` (reading), `Everything::Links`
 (writing) and `address.js` (both). `LinkNode.js` writes its own, slightly different, form.
 `tests/fixtures/addresses.json` has one line per address:
 

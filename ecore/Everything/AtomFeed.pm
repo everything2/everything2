@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use POSIX ();
 
+use Everything::Links;
 use Everything::Markup;
 use Everything::Dates;
 use Everything::Globals;
@@ -64,7 +65,6 @@ A function that gives an entry's address, which is also its id. Left out, it's t
 sub xml
 {
   my ($class, %feed) = @_;
-  my $APP = $class->APP;
   my ($title, $id, $page, $self, $note) = map { Everything::Markup->escape($_ // '') } @feed{qw(title id page self note)};
   my $updated = $feed{updated} ? Everything::Dates->iso($feed{updated}) : POSIX::strftime('%Y-%m-%dT%H:%M:%SZ', gmtime);
 
@@ -95,7 +95,7 @@ sub by_user
   my @writeups = grep { $_ && $_->type->title eq 'writeup' } map { $APP->node_by_id($_->[0]) } @{$csr->fetchall_arrayref};
   return unless @writeups;
 
-  my $name = $APP->rewriteCleanEscape($user->title) =~ s/\+/%20/gr;   # as the ids have always had it
+  my $name = Everything::Links->escape($user->title) =~ s/\+/%20/gr;   # as the ids have always had it
   return $class->xml(
     title   => $user->title . q{'s New Writeups},
     id      => "http://everything2.com/?node=New%20Writeups%20Atom%20Feed&foruser=$name",
@@ -117,14 +117,13 @@ sub host { my ($class) = @_; return $ENV{HTTP_HOST} || $class->CONF->canonical_w
 sub _entry
 {
   my ($class, $node, $url_of) = @_;
-  my $APP = $class->APP;
   my ($row, $author) = ($node->NODEDATA, $node->author);
   my $host = 'http://' . $class->host;
 
-  my $url  = Everything::Markup->escape($url_of ? $url_of->($node) : $host . $APP->urlGen({}, 'noQuotes', $row));
+  my $url  = Everything::Markup->escape($url_of ? $url_of->($node) : $host . $node->path);
   my $when = Everything::Dates->iso($row->{publishtime} || $row->{createtime}) // '';
   my $by   = $author->is_null ? '<name>Unknown</name>'
-    : '<name>' . Everything::Markup->escape($author->title) . '</name><uri>' . Everything::Markup->escape('https://' . $class->host . $APP->urlGenNoParams($author->NODEDATA, 'noQuotes')) . '</uri>';
+    : '<name>' . Everything::Markup->escape($author->title) . '</name><uri>' . Everything::Markup->escape('https://' . $class->host . $author->path) . '</uri>';
 
   return '<entry><title>' . Everything::Markup->escape($node->title) . '</title>'
     . qq{<link rel="alternate" type="text/html" href="$url"/><id>$url</id><author>$by</author>}
@@ -136,7 +135,6 @@ sub _entry
 sub _text
 {
   my ($class, $text) = @_;
-  my $APP = $class->APP;
   $text = Everything::Markup->paragraphs($text);
 
   my $more = '';
@@ -148,7 +146,7 @@ sub _text
     $more = '&hellip;';
   }
 
-  $text = $APP->parseLinks(Everything::Markup->clean($text));
+  $text = Everything::Links->in_text(Everything::Markup->clean($text));
   $text =~ s/<a .*?(href=".*?").*?>/<a $1>/sg;   # only where it goes
   return $text . $more;
 }

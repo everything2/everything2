@@ -355,7 +355,7 @@ The **URL-pattern resolution lives in React's client router**, not here. React p
 * **`contentData.type`** — the **rendering key**: React's `DocumentComponent` maps it to the view component (e.g. `e2node`, `user`, `welcome_to_everything`, `collaborationEdit`). `None`/absent means the node has no React view for that displaytype.
 * **`meta`** — the page `<head>` metadata, so the React app can set the title / canonical / Open Graph / structured data on **client-side navigation** (where there's no server render to emit it). Produced by `Everything::PageMetadata` — the *same* producer `Everything::HTMLShell` renders the server `<head>` from, so the two never diverge. Shape:
   * `title` — the raw (entity-decoded) document title, e.g. `tea by dannye - Everything2` for a writeup or `Cool Archive - Everything2`; the consumer encodes. The heading on the page is the node's own title.
-  * `canonical` — absolute canonical URL, the same address the sitemap and our links use (`Everything::Application::canonical_path`); the site root for the front pages.
+  * `canonical` — absolute canonical URL, the same address the sitemap and our links use (`canonical_url` of the node); the site root for the front pages.
   * `description` — meta description.
   * `robots` — `index,follow`, or `noindex,follow` for the search results page, Permission Denied, e2nodes with no writeups and profiles of members who haven't written anything.
   * `og` — `{ type (`article`|`website`), url, title, description, site_name, image: { url, width, height, alt }, published_time? }`. Dates are ISO 8601, in UTC.

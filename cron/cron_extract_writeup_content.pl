@@ -6,7 +6,7 @@
 # Uploads JSON to S3 for retrieval and analysis.
 #
 # This job should be run periodically (weekly?) to provide fresh test data for
-# comparing server-side parseLinks() against client-side E2HtmlSanitizer.js
+# comparing the server's Everything::Links against client-side E2HtmlSanitizer.js
 #
 # Usage:
 #   cron_extract_writeup_content.pl               # Sample + recent only (default, memory-safe)
