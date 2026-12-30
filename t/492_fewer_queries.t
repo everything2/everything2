@@ -12,6 +12,7 @@ use Test::More;
 use Everything;
 use Everything::NodeBase;
 use TestSeed;
+use TestRoute;
 
 initEverything 'everything';
 my $APP    = $Everything::APP;
@@ -80,6 +81,63 @@ subtest 'New Writeups marks the ones you voted on' => sub {
     is_deeply($APP->get_blessed_node($member)->voted_on, {}, 'and no writeups means no votes');
 
     $DB->sqlDelete('vote', 'vote_id BETWEEN 900100001 AND 900100030');
+};
+
+# The statements $code runs, with what's in them. Some of DBI's calls run others of them, so only the outermost counts.
+our $counting = 0;
+my @ran;
+{
+    no warnings 'redefine';
+    no strict 'refs';    ## no critic (ProhibitNoStrict)
+    my $execute = DBI::st->can('execute');
+    *DBI::st::execute = sub { push @ran, join '|', map { $_ // 'NULL' } $_[0]{Statement}, @_[1 .. $#_] if $counting; goto &$execute };
+    foreach my $name (qw(selectall_arrayref selectrow_array selectrow_arrayref do)) {
+        my $call = DBI::db->can($name);
+        *{"DBI::db::$name"} = sub {
+            goto &$call if !$counting || ref $_[1];
+            push @ran, join '|', map { $_ // 'NULL' } @_[1, 3 .. $#_];
+            local $counting = 0;
+            return $call->(@_);
+        };
+    }
+}
+
+sub statements {
+    my ($code) = @_;
+    @ran = ();
+    local $counting = 1;
+    $code->();
+    return @ran;
+}
+
+subtest 'a page asks for nothing twice' => sub {
+    my $route = TestRoute->new($DB) or plan skip_all => 'app.psgi unavailable';
+    my $root  = $DB->getNode('root', 'user');
+    my $e2node = $DB->insertNode("Asked once $$", 'e2node', $root, {});
+    my $other  = $DB->insertNode("Asked once too $$", 'e2node', $root, {});
+    $DB->sqlInsert('links', { from_node => $e2node, to_node => $other, linktype => $DB->getNode('firmlink', 'linktype')->{node_id}, hits => 0, food => 0 });
+
+    foreach my $address ("/node/$e2node", "/node/$member->{node_id}", "/title/Asked+once+$$") {
+        $route->get(undef, $address) for 1 .. 3;
+        my %times;
+        # Another test can change a node meanwhile, and then its version is checked again
+        $times{$_}++ for grep { !/FROM version/ } statements(sub { $route->get(undef, $address) });
+        cmp_ok(scalar keys %times, '>', 1, "$address asks for something");
+        is_deeply([ grep { $times{$_} > 1 } sort keys %times ], [], '... and once each');
+    }
+    $DB->nukeNode($DB->getNodeById($_), -1, 1) for $e2node, $other;
+};
+
+subtest 'the parameters of a node' => sub {
+    my $node = $APP->get_blessed_node($member);
+    $DB->{cache}->resetCache;
+    is(scalar(statements(sub { $node->parameter($_) for qw(prevent_nuke disable_bookmark hide_chatterbox_staff_symbol prevent_nuke) })), 1, 'are read together');
+    $DB->setNodeParam($node->node_id, 'prevent_nuke', 1);
+    is($node->parameter('prevent_nuke'), 1, 'one that was just set is there');
+    is($node->parameter('Prevent_Nuke'), 1, '... in any case');
+    is_deeply($DB->getNodeParams($node->node_id), { prevent_nuke => 1 }, '... and in the list');
+    $DB->deleteNodeParam($node->node_id, 'prevent_nuke');
+    is($node->parameter('prevent_nuke'), undef, 'and gone when it is taken off');
 };
 
 TestSeed::cleanup($DB);

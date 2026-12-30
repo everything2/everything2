@@ -5,6 +5,8 @@ class Everything::Node::e2node :isa(Everything::Node) :does(Everything::Node::he
 use List::Util qw(shuffle);
 use Everything::SecurityLog qw(SECLOG_WRITEUP_REORDER);
 
+field $firmlinks;    # once they're read
+
 # Its writeups. Old groups can hold other things too.
 sub _shows_member
 {
@@ -347,7 +349,12 @@ sub createdby_user
 }
 
 # Where the e2node's firm links go, with the note beside each one if it has one
-sub firmlinks
+method firmlinks
+{
+  return $firmlinks //= $self->_read_firmlinks;
+}
+
+sub _read_firmlinks
 {
   my ($self) = @_;
   my $linktype = $self->APP->node_by_name("firmlink","linktype");

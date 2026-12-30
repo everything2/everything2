@@ -75,7 +75,7 @@
 20 ecore/Everything/Node/user.pm
 3 ecore/Everything/Node/usergroup.pm
 16 ecore/Everything/Node/writeup.pm
-25 ecore/Everything/NodeBase.pm
+22 ecore/Everything/NodeBase.pm
 1 ecore/Everything/NodeCache.pm
 2 ecore/Everything/Notifications.pm
 1 ecore/Everything/OtherUsers.pm

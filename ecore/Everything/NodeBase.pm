@@ -798,7 +798,7 @@ sub selectNodeWhere
 
 	$cursor = $this->getNodeCursor($WHERE, $TYPE, $orderby, $nodeTableOnly);
 
-	if((defined $cursor) && ($cursor->execute()))
+	if(defined $cursor)
 	{
 		while (($node_id) = $cursor->fetchrow) 
 		{
@@ -2994,56 +2994,27 @@ sub dropMysqlProcedure
 	return $this->{dbh}->do("DROP $type IF EXISTS $procname");
 }
 
+# These take a node's id or its row
 sub getNodeParam
 {
 	my ($this, $NODE, $paramname) = @_;
-	return unless defined($NODE);
-	return unless defined($paramname);
-
-	my $node_id;
-	# We want to avoid using getNode here, just go with the node_id if we have it;
-
-	if(ref $NODE eq '')
-	{
-		$node_id = $NODE;
-	}else{
-		$node_id = $NODE->{node_id};
-	}
-
-	return unless $node_id;
-
-	my $result = $this->{cache}->getCachedNodeParam($node_id, $paramname);
-
-	return $result if defined $result;
-	my ($paramvalue) = $this->sqlSelect('paramvalue','nodeparam','node_id='.$this->quote($node_id).' and paramkey='.$this->quote($paramname));
-	$this->{cache}->setCachedNodeParam($node_id, $paramname, $paramvalue);
-
-	return $paramvalue;
+	my $node_id = ref $NODE ? $NODE->{node_id} : $NODE;
+	return unless $node_id && defined $paramname;
+	return $this->{cache}->nodeParams($node_id)->{lc $paramname};
 }
 
+# All of them: { name => value }, or nothing if it has none
 sub getNodeParams
 {
 	my ($this, $NODE) = @_;
-	return unless defined($NODE);
-
-	my $node_id;
-	# We want to avoid using getNode here, just go with the node_id if we have it;
-
-	if(ref $NODE eq '')
-	{
-		$node_id = $NODE;
-	}else{
-		$node_id = $NODE->{node_id};
-	}
-
+	my $node_id = ref $NODE ? $NODE->{node_id} : $NODE;
 	return unless $node_id;
 
 	my $params;
-	my $csr = $this->sqlSelectMany('*','nodeparam','node_id='.$this->quote($node_id));
+	my $csr = $this->sqlSelectMany('paramkey, paramvalue', 'nodeparam', 'node_id=?', '', [ $node_id ]);
 	while(my $row = $csr->fetchrow_hashref())
 	{
 		$params->{$row->{paramkey}} = $row->{paramvalue};
-		$this->{cache}->setCachedNodeParam($node_id, $row->{paramkey}, $row->{paramvalue});
 	}
 
 	return $params;
@@ -3052,22 +3023,12 @@ sub getNodeParams
 sub setNodeParam
 {
 	my ($this, $NODE, $paramname, $paramvalue) = @_;
-	return unless defined($NODE);
-	return unless defined($paramname);
+	my $node_id = ref $NODE ? $NODE->{node_id} : $NODE;
+	return unless $node_id && defined $paramname;
 
-	my $node_id;
-	# We want to avoid using getNode here, just go with the node_id if we have it;
-
-	if(ref $NODE eq '')
-	{
-		$node_id = $NODE;
-	}else{
-		$node_id = $NODE->{node_id};
-	}
-
-	return unless $node_id;
 	$this->executeQuery('INSERT into nodeparam VALUES('.join(',',$this->quote($node_id),$this->quote($paramname),$this->quote($paramvalue)).') ON DUPLICATE KEY UPDATE paramvalue='.$this->quote($paramvalue));
-	return $this->{cache}->setCachedNodeParam($node_id, $paramname, $paramvalue);
+	$this->{cache}->forgetNodeParams($node_id);
+	return $paramvalue;
 }
 
 sub getNodesWithParam
@@ -3093,23 +3054,12 @@ sub getNodesWithParam
 sub deleteNodeParam
 {
 	my ($this, $NODE, $paramname) = @_;
-	return unless defined($NODE);
-	return unless defined($paramname);
+	my $node_id = ref $NODE ? $NODE->{node_id} : $NODE;
+	return unless $node_id && defined $paramname;
 
-	my $node_id;
-	# We want to avoid using getNode here, just go with the node_id if we have it;
-
-	if(ref $NODE eq '')
-	{
-		$node_id = $NODE;
-	}else{
-		$node_id = $NODE->{node_id};
-	}
-
-	return unless $node_id;
-
-	$this->sqlDelete('nodeparam','node_id='.$this->quote($node_id).' and paramkey='.$this->quote($paramname));
-	return $this->{cache}->deleteCachedNodeParam($node_id,$paramname);
+	$this->sqlDelete('nodeparam', 'node_id=? and paramkey=?', [ $node_id, $paramname ]);
+	$this->{cache}->forgetNodeParams($node_id);
+	return $paramname;
 }
 
 sub stashData

@@ -30,10 +30,12 @@ initEverything 'everything';
 plan skip_all => 'Not in the development environment' unless $Everything::CONF->is_development;
 
 my $old  = '2001-01-01 00:00:00';
-my %who  = map { $_ => TestSeed::make_user($DB, $APP, label => "ou$_", createtime => $old) } qw(viewer plain cloaked borged ignored newcomer away);
+# Online, or the job that drops whoever isn't from the rooms can do it in the middle of this
+my %who  = map { $_ => TestSeed::make_user($DB, $APP, label => "ou$_", createtime => $old, online => 1) } qw(viewer plain cloaked borged ignored newcomer away);
 my $id   = sub { return $who{$_[0]}{node_id} };
 my $room = $DB->insertNode("Other Users $$ " . time(), 'room', $DB->getNode('root', 'user'), {}, 1);
 
+$DB->sqlUpdate('user', { in_room => $room }, 'user_id=' . $id->('away'));
 $DB->sqlUpdate('node', { createtime => $old }, 'node_id=' . $id->($_)) for grep { $_ ne 'newcomer' } keys %who;
 $DB->sqlUpdate('node', { -createtime => 'NOW() - INTERVAL 2 DAY' }, 'node_id=' . $id->('newcomer'));
 $DB->sqlDelete('room', 'member_user=' . $id->($_)) for keys %who;
