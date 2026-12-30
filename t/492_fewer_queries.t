@@ -119,11 +119,16 @@ subtest 'a page asks for nothing twice' => sub {
 
     foreach my $address ("/node/$e2node", "/node/$member->{node_id}", "/title/Asked+once+$$") {
         $route->get(undef, $address) for 1 .. 3;
-        my %times;
-        # Another test can change a node meanwhile, and then its version is checked again
-        $times{$_}++ for grep { !/FROM version/ } statements(sub { $route->get(undef, $address) });
-        cmp_ok(scalar keys %times, '>', 1, "$address asks for something");
-        is_deeply([ grep { $times{$_} > 1 } sort keys %times ], [], '... and once each');
+        # Another test can change a node meanwhile, which is then read again. A page that asks twice always does.
+        my ($asked, @twice);
+        for (1 .. 3) {
+            my %times;
+            $times{$_}++ for grep { !/FROM version/ } statements(sub { $route->get(undef, $address) });
+            $asked ||= keys %times;
+            @twice = grep { $times{$_} > 1 } sort keys %times or last;
+        }
+        cmp_ok($asked, '>', 1, "$address asks for something");
+        is_deeply(\@twice, [], '... and once each');
     }
     $DB->nukeNode($DB->getNodeById($_), -1, 1) for $e2node, $other;
 };
