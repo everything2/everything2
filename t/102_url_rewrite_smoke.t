@@ -158,7 +158,7 @@ sub fetch_ok {
 #############################################################################
 # #4145 — redirect-to-canonical round-trip
 #
-# Direct-search hits trigger a 303 from urlGen using rewriteCleanEscape.
+# Direct-search hits trigger a 303 from the address Everything::Links makes.
 # If the encoder double-encodes or the helper mis-parses the result,
 # users infinite-loop between the canonical URL and the Findings page.
 #
@@ -170,7 +170,7 @@ sub fetch_ok {
 #
 # Each case checks four things:
 #   (a) the search form URL (?node=…) lands on the right node
-#   (b) the canonical URL (rewriteCleanEscape output) lands on the same
+#   (b) the canonical URL (Everything::Links->escape output) lands on the same
 #       node
 #   (c) the response is the node page, NOT Findings — which would mean
 #       the redirect mis-parsed
@@ -226,9 +226,9 @@ sub resolve_and_check {
 	unlike($body, qr/Here's the stuff we found when you searched/,
 		"'$title' lands on node page, not Findings (no bounce)");
 
-	# Now hit the canonical URL directly — rewriteCleanEscape output.
-	# This is the URL urlGen would generate for the redirect.
-	my $canonical = '/title/' . $APP->rewriteCleanEscape($title);
+	# Now hit the canonical URL directly — Everything::Links->escape output.
+	# This is the URL it would generate for the redirect.
+	my $canonical = '/title/' . Everything::Links->escape($title);
 	my ($r2, $chain2) = follow_chain($canonical,
 		"resolve '$title' from canonical URL ($canonical)");
 	ok($r2->is_success, "canonical URL for '$title' resolves with 2xx");
@@ -286,7 +286,7 @@ sub resolve_and_check {
 
 {
 	# Multi-space title — #3418 fixture. Verifies both that
-	# rewriteCleanEscape preserves the run (as %20%20) and that the helper
+	# Everything::Links->escape preserves the run (as %20%20) and that the helper
 	# decodes it back to a real double space.
 	my $ms = $DB->getNode(
 		'I was raised on red pepper and blood.  I am so hot if you strike me I will light like a match.',

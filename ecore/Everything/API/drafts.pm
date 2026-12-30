@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::drafts :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Links;
 
 use JSON;
 use Everything::Guard;
@@ -211,7 +212,6 @@ sub search_drafts {
     my $user    = $REQUEST->user;
     my $user_id = $user->node_id;
     my $DB      = $self->DB;
-    my $APP     = $self->APP;
 
     # Check if viewing another user's drafts
     my $other_user_param = $REQUEST->param('other_user');
@@ -1215,9 +1215,7 @@ sub render_preview {
 
     my $html = $data->{html} // '';
 
-    # Use E2's parseLinks to convert [link] syntax to actual links
-    my $APP      = $self->APP;
-    my $rendered = $APP->parseLinks($html);
+    my $rendered = Everything::Links->in_text($html);
 
     return [
         $self->HTTP_OK,

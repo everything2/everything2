@@ -1236,7 +1236,7 @@ print STDERR "Multi-space test fixture (#3418): '$ms_e2node->{title}'\n";
 # Apostrophe-titled e2node fixture -- #4145 (server-side double-encoding).
 # Clockmaker reported (2026-05-27) that searching for "Neiboku's Secret
 # Library" infinite-looped through the redirect-to-canonical path because
-# rewriteCleanEscape was double-encoding the apostrophe. Same title is used
+# the apostrophe was double-encoded. Same title is used
 # verbatim so the smoke test reproduces the exact reported case.
 my $apos_title = "Neiboku's Secret Library";
 my $apos_e2node = $DB->getNode($apos_title, "e2node");

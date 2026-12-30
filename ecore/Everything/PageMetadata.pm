@@ -2,6 +2,7 @@ use Object::Pad;
 
 class Everything::PageMetadata;
 
+use Everything::Links;
 use Everything::Dates;
 use Everything::Globals;
 
@@ -63,7 +64,7 @@ sub _is_article {
 sub head_title {
     my ($self) = @_;
     my $node = $self->node;
-    return $HOME_TITLE if $self->APP->is_front_page( $node->node_id );
+    return $HOME_TITLE if Everything::Links->is_front_page( $node->node_id );
 
     my $title = $self->pagetitle;
     if ( $self->_friendly_pagetype eq 'writeup' ) {
@@ -159,7 +160,7 @@ sub json_ld {
         '@type'      => 'WebPage',
         '@id'        => $canonical_url . '#webpage',
         'url'        => $canonical_url,
-        'name'       => $self->APP->is_front_page( $node->node_id ) ? $HOME_TITLE : $pagetitle,
+        'name'       => Everything::Links->is_front_page( $node->node_id ) ? $HOME_TITLE : $pagetitle,
         'description' => $metadescription,
         'isPartOf'   => { '@id' => 'https://everything2.com/#website' },
         'inLanguage' => 'en-US'
@@ -179,7 +180,7 @@ sub json_ld {
         if ( $ntypet eq 'writeup' ) {
             my $parent = $node->parent;
             if ( $parent && !UNIVERSAL::isa( $parent, "Everything::Node::null" ) ) {
-                my $parent_url = 'https://everything2.com/title/' . $self->APP->rewriteCleanEscape( $parent->title );
+                my $parent_url = 'https://everything2.com/title/' . Everything::Links->escape( $parent->title );
                 push @breadcrumb_items, {
                     '@type'    => 'ListItem',
                     'position' => 2,
@@ -211,7 +212,7 @@ sub json_ld {
     if ( $ntypet eq 'writeup' ) {
         my $author      = $node->author;
         my $author_name = $author ? $author->title : 'Anonymous';
-        my $author_url  = $author ? 'https://everything2.com/user/' . $self->APP->rewriteCleanEscape($author_name) : undef;
+        my $author_url  = $author ? 'https://everything2.com/user/' . Everything::Links->escape($author_name) : undef;
 
         my $article_schema = {
             '@type'      => 'Article',
@@ -247,7 +248,7 @@ sub json_ld {
     if ( $ntypet eq 'category' ) {
         my $author      = $node->author;
         my $author_name = $author ? $author->title : 'Everything2';
-        my $author_url  = $author ? 'https://everything2.com/user/' . $self->APP->rewriteCleanEscape($author_name) : undef;
+        my $author_url  = $author ? 'https://everything2.com/user/' . Everything::Links->escape($author_name) : undef;
 
         # Get member count from category
         my $category_linktype = $self->DB->getNode( 'category', 'linktype' );

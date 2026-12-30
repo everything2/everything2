@@ -3,6 +3,7 @@ package Everything::Notifications;
 use strict;
 use warnings;
 
+use Everything::Links;
 use Everything::Markup;
 use Everything::Achievements;
 
@@ -52,7 +53,7 @@ sub voting
         $args->{amount} = -1 * $args->{amount};
     }
 
-    $str .= $APP->bracketLink( $args->{node_id}) if $args->{node_id};
+    $str .= Everything::Links->as_text( $args->{node_id}) if $args->{node_id};
 
     return $str;
 }
@@ -68,8 +69,8 @@ sub newcomment
     my ($DB, $APP, $args) = @_;
 
     # Producer: tell_members in Everything::Node::debatecomment (#4661).
-    my $who   = $APP->bracketLink($args->{uid});
-    my $where = $APP->bracketLink($args->{root} || $args->{node_id});
+    my $who   = Everything::Links->as_text($args->{uid});
+    my $where = Everything::Links->as_text($args->{root} || $args->{node_id});
 
     my $str = $who ? "$who replied" : "New reply";
     $str .= " in $where" if $where;
@@ -126,7 +127,7 @@ sub cooled
     my ($DB, $APP, $args) = @_;
 
     my $str = "Your writeup ";
-    $str .= $APP->bracketLink( $args->{writeup_id}) if $args->{writeup_id};
+    $str .= Everything::Links->as_text( $args->{writeup_id}) if $args->{writeup_id};
     $str .= " was cooled!";
 
     return $str;
@@ -143,7 +144,7 @@ sub frontpage
     my ($DB, $APP, $args) = @_;
 
     my $str = "Your writeup ";
-    $str .= $APP->bracketLink( $args->{frontpage_item_id}) if $args->{frontpage_item_id};
+    $str .= Everything::Links->as_text( $args->{frontpage_item_id}) if $args->{frontpage_item_id};
     $str .= " made it to the front page!";
 
     return $str;
@@ -160,7 +161,7 @@ sub favorite
     my ($DB, $APP, $args) = @_;
 
     my $str = "Someone favorited ";
-    $str .= $APP->bracketLink( $args->{node_id}) if $args->{node_id};
+    $str .= Everything::Links->as_text( $args->{node_id}) if $args->{node_id};
 
     return $str;
 }
@@ -176,7 +177,7 @@ sub bookmark
     my ($DB, $APP, $args) = @_;
 
     my $str = "Someone bookmarked ";
-    $str .= $APP->bracketLink( $args->{writeup_id}) if $args->{writeup_id};
+    $str .= Everything::Links->as_text( $args->{writeup_id}) if $args->{writeup_id};
 
     return $str;
 }
@@ -192,7 +193,7 @@ sub mostwanted
     my ($DB, $APP, $args) = @_;
 
     my $str = "Your writeup ";
-    $str .= $APP->bracketLink( $args->{node_id}) if $args->{node_id};
+    $str .= Everything::Links->as_text( $args->{node_id}) if $args->{node_id};
     $str .= " is on the Most Wanted list";
 
     return $str;
@@ -233,7 +234,7 @@ sub writeupedit
     my $str = "";
     $str .= $args->{author} . " " if $args->{author};
     $str .= "edited ";
-    $str .= $APP->bracketLink( $args->{node_id}) if $args->{node_id};
+    $str .= Everything::Links->as_text( $args->{node_id}) if $args->{node_id};
 
     return $str;
 }
@@ -318,7 +319,7 @@ sub nodenote
     my ($DB, $APP, $args) = @_;
 
     my $str = "Node note added to ";
-    $str .= $APP->bracketLink( $args->{node_id}) if $args->{node_id};
+    $str .= Everything::Links->as_text( $args->{node_id}) if $args->{node_id};
     $str .= ": " . $args->{note} if $args->{note};
 
     return $str;
@@ -337,7 +338,7 @@ sub newbiewriteup
     my $str = "New user ";
     $str .= $args->{author} . " " if $args->{author};
     $str .= "published their first writeup: ";
-    $str .= $APP->bracketLink( $args->{node_id}) if $args->{node_id};
+    $str .= Everything::Links->as_text( $args->{node_id}) if $args->{node_id};
 
     return $str;
 }
@@ -353,7 +354,7 @@ sub newdiscussion
     my ($DB, $APP, $args) = @_;
 
     my $str = "New discussion post: ";
-    $str .= $APP->bracketLink( $args->{node_id}) if $args->{node_id};
+    $str .= Everything::Links->as_text( $args->{node_id}) if $args->{node_id};
 
     return $str;
 }
@@ -390,7 +391,7 @@ sub weblog
     my ($DB, $APP, $args) = @_;
 
     my $str = "New weblog entry: ";
-    $str .= $APP->bracketLink( $args->{writeup_id}) if $args->{writeup_id};
+    $str .= Everything::Links->as_text( $args->{writeup_id}) if $args->{writeup_id};
 
     return $str;
 }

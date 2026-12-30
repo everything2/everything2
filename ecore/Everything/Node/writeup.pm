@@ -4,6 +4,7 @@ class Everything::Node::writeup :isa(Everything::Node::document);
 
 use Everything::DataStash::newwriteups;
 use Everything::Dates;
+use Everything::Links;
 use Everything::Node::notification ();
 use Everything::Search;
 use Everything::SecurityLog qw(:events);
@@ -157,7 +158,7 @@ sub single_writeup_display
     unless($user_vars->{nosocialbookmarking})
     {
       # Generate short URL for social sharing
-      my $short_url = $self->APP->create_short_url($self->NODEDATA);
+      my $short_url = Everything::Links->short($self->node_id);
       my $share_title = $self->title;
       if($parent && !UNIVERSAL::isa($parent, "Everything::Node::null"))
       {
@@ -219,6 +220,14 @@ sub vote_count
 {
   my ($self, $direction) = @_;
   return $self->DB->sqlSelect("count(*)","vote","vote_id=".$self->node_id." and weight=$direction");
+}
+
+sub path
+{
+  my ($self) = @_;
+  my $author = $self->author;
+  return Everything::Links->path(type => $self->NODEDATA->{type}{title}, title => $self->title, node_id => $self->node_id,
+    author => $author->is_null ? undef : $author->title);
 }
 
 sub parent

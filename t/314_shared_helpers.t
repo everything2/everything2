@@ -10,6 +10,7 @@ use lib "$FindBin::Bin/../ecore", "$FindBin::Bin/lib", "/var/libraries/lib/perl5
 
 use Test::More;
 use Everything;
+use Everything::Links;
 use Everything::Markup;
 use TestSeed;
 use TestRoute;
@@ -26,12 +27,12 @@ subtest 'notification links say what they point at (#3916)' => sub {
     my $wu     = $DB->insertNode("$title (thing)", 'writeup', $root,
         { parent_e2node => $e2node, wrtype_writeuptype => $DB->getNode('thing', 'writeuptype')->{node_id} }, 1);
 
-    is($APP->bracketLink($e2node), "[$title]", 'an e2node goes by its title');
-    is($APP->bracketLink($doc), "[$title\[document]]", 'a document with the same title is told apart');
-    is($APP->bracketLink($root->{node_id}), '[root[user]]', 'so is a user');
-    is($APP->bracketLink($wu), "[$title\[by root]|$title (thing)]", 'a writeup goes by its e2node and author');
-    is($APP->bracketLink(0), '', 'nothing for no node');
-    is($APP->bracketLink(999_999_999), '', '... or one that is gone');
+    is(Everything::Links->as_text($e2node), "[$title]", 'an e2node goes by its title');
+    is(Everything::Links->as_text($doc), "[$title\[document]]", 'a document with the same title is told apart');
+    is(Everything::Links->as_text($root->{node_id}), '[root[user]]', 'so is a user');
+    is(Everything::Links->as_text($wu), "[$title\[by root]|$title (thing)]", 'a writeup goes by its e2node and author');
+    is(Everything::Links->as_text(0), '', 'nothing for no node');
+    is(Everything::Links->as_text(999_999_999), '', '... or one that is gone');
 
     $DB->nukeNode($DB->getNodeById($_, 'force'), -1, 1, 1) for $wu, $doc, $e2node;
 };

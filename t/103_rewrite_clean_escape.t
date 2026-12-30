@@ -2,7 +2,7 @@
 #
 # 103_rewrite_clean_escape.t
 #
-# Comprehensive unit tests for Everything::Application::rewriteCleanEscape
+# Comprehensive unit tests for Everything::Links->escape
 # and its round-trip with Everything::HTML::_recover_route_params_from_request_uri.
 #
 # Why so much: this function has been a load-bearing source of pain
@@ -33,13 +33,14 @@ use lib "/var/libraries/lib/perl5";
 use Test::More;
 binmode( Test::More->builder->$_, ':encoding(UTF-8)' ) for qw(output failure_output todo_output);
 use Everything;
+use Everything::Links;
 use Everything::Application;
 use Everything::HTML;
 
 initEverything('development-docker');
 ok($APP, 'application object available');
 
-sub encoded { return $APP->rewriteCleanEscape($_[0]); }
+sub encoded { return Everything::Links->escape($_[0]); }
 
 #############################################################################
 # Section 1 — Direct encoding contract
@@ -145,7 +146,7 @@ subtest 'no double-encoding in output for any tested title' => sub {
 #############################################################################
 # Section 3 — Round-trip integrity
 #
-# THIS is the load-bearing test. rewriteCleanEscape feeds the URL that
+# THIS is the load-bearing test. Everything::Links->escape feeds the URL that
 # Everything::HTML::_recover_route_params_from_request_uri then parses
 # server-side. The two MUST be inverses for every reachable title.
 #############################################################################
@@ -165,7 +166,7 @@ package main;
 sub roundtrip_through_route {
     my ($route_prefix, $title, $param_name) = @_;
     $param_name //= 'node';
-    my $uri = $route_prefix . $APP->rewriteCleanEscape($title);
+    my $uri = $route_prefix . Everything::Links->escape($title);
     local $ENV{REQUEST_URI} = $uri;
     my $q = FakeCGI->new;
     Everything::HTML::_recover_route_params_from_request_uri($q);
@@ -267,7 +268,7 @@ subtest 'round-trip via /e2node/ route preserves every title' => sub {
 
 subtest 'round-trip via /user/ route preserves usernames with edge chars' => sub {
     # Usernames are a narrower domain in practice (no '/' or '#' likely),
-    # but the helper has to handle whatever rewriteCleanEscape emits.
+    # but the helper has to handle whatever Everything::Links->escape emits.
     for my $t ('genericdev', 'user with space', "O'Brien", 'a+b',
                'café user', '日本ユーザー', 'a b c', ' lead', 'trail ') {
         my $rt = roundtrip_through_route('/user/', $t);
@@ -280,7 +281,7 @@ subtest 'round-trip via /node/<type>/<title> route' => sub {
     # first segment to be non-numeric word chars). Test it with a type
     # known to fit and a title with all the trouble characters.
     for my $t (@corpus) {
-        my $uri = '/node/e2node/' . $APP->rewriteCleanEscape($t);
+        my $uri = '/node/e2node/' . Everything::Links->escape($t);
         local $ENV{REQUEST_URI} = $uri;
         my $q = FakeCGI->new;
         Everything::HTML::_recover_route_params_from_request_uri($q);
@@ -300,8 +301,8 @@ subtest 'round-trip via /user/<author>/writeups/<title>' => sub {
     );
     for my $pair (@pairs) {
         my ($author, $title) = @$pair;
-        my $uri = '/user/' . $APP->rewriteCleanEscape($author) .
-                  '/writeups/' . $APP->rewriteCleanEscape($title);
+        my $uri = '/user/' . Everything::Links->escape($author) .
+                  '/writeups/' . Everything::Links->escape($title);
         local $ENV{REQUEST_URI} = $uri;
         my $q = FakeCGI->new;
         Everything::HTML::_recover_route_params_from_request_uri($q);
@@ -339,7 +340,7 @@ subtest '#3418 multi-space round-trip' => sub {
 #############################################################################
 # Section 5 — Anti-double-encoding cross-check
 #
-# For every title in the corpus, the URL produced by rewriteCleanEscape
+# For every title in the corpus, the URL produced by Everything::Links->escape
 # must NOT decode to "the title with literal %XX in it" — that's the
 # fingerprint of the double-encoding regression that caused #4145.
 #############################################################################

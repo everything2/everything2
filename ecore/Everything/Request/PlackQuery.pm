@@ -10,7 +10,7 @@ use namespace::autoclean;
 
 use Plack::Request;
 use Hash::MultiValue ();
-use URI::Escape qw(uri_escape);
+use Everything::Links;
 use Encode ();
 use Everything::Response;   # the response authority: cookie-gen.
                             # No CGI dependency remains in the request layer.
@@ -216,16 +216,7 @@ sub upload
 # UTIL
 #############################################################################
 
-sub escape   { my $self = shift; return _uri_escape_e2( $_[0] ); }
-
-# CGI::escape parity (UTF-8-encode wide strings only, then escape) -- see
-# Everything::Application::_uri_escape_e2 for why both shapes must be handled.
-sub _uri_escape_e2 {
-    my $s = shift;
-    return '' unless defined $s;
-    utf8::encode($s) if utf8::is_utf8($s);
-    return uri_escape($s);
-}
+sub escape   { my $self = shift; return Everything::Links->escape_value( $_[0] ); }
 
 # $query->print(...) wrote to the (selected) STDOUT, which under PSGI is the
 # capture. Mirror that.

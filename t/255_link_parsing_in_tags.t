@@ -9,6 +9,7 @@ use Test::More;
 use JSON;
 use URI::Escape qw(uri_escape_utf8);
 use Everything;
+use Everything::Links;
 
 initEverything 'everything';
 
@@ -22,21 +23,21 @@ subtest 'brackets inside a tag stay in the tag' => sub {
         '<abbr title="[http://example.com/a b]">t</abbr>',
         '<abbr title="see [tomato]">t</abbr>',
     ) {
-        my $out = $APP->parseLinks($in);
+        my $out = Everything::Links->in_text($in);
         ok( !tag_inside_attribute($out), "no link made inside the attribute of $in" ) or diag $out;
         like( $out, qr{^<abbr title="[^"<>]*">t</abbr>$}, 'the tag is unchanged apart from entities' ) or diag $out;
     }
 };
 
 subtest 'links in text are unchanged' => sub {
-    like( $APP->parseLinks('a [tomato] b'), qr{a <a href="/title/tomato"[^>]*>tomato</a> b}, 'an internal link' );
-    like( $APP->parseLinks('[http://example.com|a site]'),
+    like( Everything::Links->in_text('a [tomato] b'), qr{a <a href="/title/tomato"[^>]*>tomato</a> b}, 'an internal link' );
+    like( Everything::Links->in_text('[http://example.com|a site]'),
         qr{<a href="http://example.com" rel="nofollow" class="externalLink">a site</a>}, 'a pipelinked external link' );
-    like( $APP->parseLinks('[http://example.com]'),
+    like( Everything::Links->in_text('[http://example.com]'),
         qr{<a href="http://example.com" rel="nofollow" class="externalLink">http://example.com</a>}, 'a bare external link' );
-    like( $APP->parseLinks('[tomato|<abbr title="a fruit">red thing</abbr>]'),
+    like( Everything::Links->in_text('[tomato|<abbr title="a fruit">red thing</abbr>]'),
         qr{<a href="/title/tomato"[^>]*><abbr title="a fruit">red thing</abbr></a>}, 'a pipelink whose display has inline markup' );
-    like( $APP->parseLinks('<b>[tomato]</b>'), qr{<b><a href="/title/tomato"[^>]*>tomato</a></b>}, 'a link inside markup' );
+    like( Everything::Links->in_text('<b>[tomato]</b>'), qr{<b><a href="/title/tomato"[^>]*>tomato</a></b>}, 'a link inside markup' );
 };
 
 my $app = eval { do '/var/everything/app.psgi' };

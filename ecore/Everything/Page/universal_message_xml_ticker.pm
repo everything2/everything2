@@ -4,6 +4,7 @@ class Everything::Page::universal_message_xml_ticker :isa(Everything::Page);
 
 use namespace::autoclean;
 use XML::Simple;
+use Everything::Links;
 use Everything::Markup;
 use Everything::HTML;
 
@@ -82,7 +83,7 @@ sub display {
                 {
                     $topic = Everything::Markup->escape_outside_links($topic);
                 }
-                $topic = Everything::HTML::parseLinks($topic);
+                $topic = Everything::Links->in_text($topic);
             }
 
             $messages -> {room} = {room_id => $recip->{node_id},
@@ -181,7 +182,7 @@ sub display {
             my $txt = Everything::Markup->escape($row->{msgtext});
             unless ($lnp == 1)
             {
-                $txt = Everything::HTML::parseLinks($txt);
+                $txt = Everything::Links->in_text($txt);
             }
 
             $msg -> {txt} = {content => $txt};

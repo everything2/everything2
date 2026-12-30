@@ -4,6 +4,7 @@ class Everything::Page::podcast_rss_feed :isa(Everything::Page);
 
 use namespace::autoclean;
 use POSIX qw(strftime);
+use Everything::Links;
 use Everything::Markup;
 use Everything::XML;
 use utf8;
@@ -70,13 +71,13 @@ sub display {
             # Process description text
             my $text;
             if (length($$pod{description}) < 1024) {
-                $text = $self->APP->parseLinks(Everything::Markup->clean($$pod{description}));
+                $text = Everything::Links->in_text(Everything::Markup->clean($$pod{description}));
             } else {
                 $text = substr($$pod{description}, 0, 1024);
                 $text =~ s/\s+\w*$//gs;
                 # Remove any incomplete HTML tag at the end (truncation may cut mid-tag)
                 $text =~ s/<[^>]*$//;
-                $text = $self->APP->parseLinks(Everything::Markup->clean($text));
+                $text = Everything::Links->in_text(Everything::Markup->clean($text));
                 $text =~ s/\[.*?$//;
             }
 

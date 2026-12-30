@@ -6,6 +6,7 @@ use Carp ();
 use Encode ();
 use HTML::Entities qw(decode_entities);
 use Everything::Dates;
+use Everything::Links;
 use Everything::PageDescriptions;
 use Everything::Parameters;
 use Everything::SecurityLog qw(SECLOG_PARAMETER_CHANGE);
@@ -324,10 +325,19 @@ sub field_whitelist
   return [];
 }
 
+# The address to give search engines, and anyone who asks for the node some other way. The front pages have the site's
+# own; path() is where they are too.
 sub canonical_url
 {
   my ($self) = @_;
-  return $self->APP->canonical_path($self->NODEDATA);
+  return Everything::Links->is_front_page($self->node_id) ? '/' : $self->path;
+}
+
+sub path
+{
+  my ($self) = @_;
+  my $type = $self->NODEDATA->{type};
+  return Everything::Links->path(type => $type->{title}, title => $self->title, node_id => $self->node_id, by_title => $type->{restrictdupes});
 }
 
 # Text for <meta name="description"> (what search engines show as the excerpt), the JSON-LD

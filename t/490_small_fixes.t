@@ -20,6 +20,7 @@ use lib "$FindBin::Bin/../ecore", "$FindBin::Bin/lib", "/var/libraries/lib/perl5
 
 use Test::More;
 use Everything;
+use Everything::Links;
 use Everything::DataStash::guestchrome;
 use WriteTest;
 
@@ -68,7 +69,7 @@ subtest 'deleting accounts' => sub {
 };
 
 subtest 'titles that are only dots' => sub {
-    my $path = sub { my ($title, $type) = @_; return $APP->canonical_path({ node_id => 77, title => $title, type => { title => $type } }) };
+    my $path = sub { my ($title, $type) = @_; return Everything::Links->path(node_id => 77, title => $title, type => $type) };
     is_deeply([ map { $path->($_, 'e2node') } '.', '..', '...' ], [ '/node/77', '/node/77', '/title/...' ], 'browsers drop a last . or .., so those go by id');
     is($path->('..', 'user'), '/node/77', 'whatever they are');
 };

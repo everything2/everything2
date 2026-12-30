@@ -261,7 +261,8 @@ sub layout
   my $metadesc = $node->metadescription;
   my $react_bundle_url = $self->APP->asset_uri("react/main.bundle.js");
   my $favicon_url = $self->APP->asset_uri("static/favicon.ico");
-  my $basehref_val = ($REQUEST->is_guest) ? ($self->APP->basehref) : '';
+  # Not in development, where the site has other addresses
+  my $basehref_val = $REQUEST->is_guest && $self->CONF->is_production ? 'https://' . $self->CONF->canonical_web_server : '';
 
   my %shell_params = (
     node => $node,

@@ -26,6 +26,7 @@ use lib '/var/libraries/lib/perl5';
 use lib '/var/everything/ecore';
 
 use Everything;
+use Everything::Links;
 use Data::Dumper;
 
 initEverything();
@@ -74,12 +75,12 @@ print "-" x 60 . "\n\n";
 my $expiry_time = time() + ($valid_for_days * 86400);
 my $params = $user->password_link($password, 'activate', $expiry_time);
 
-my $confirm_password_node = $DB->getNode('Confirm password', 'superdoc');
+my $confirm_password_node = $APP->node_by_name('Confirm password', 'superdoc');
 unless ($confirm_password_node) {
     die "ERROR: Could not find 'Confirm password' superdoc\n";
 }
 
-my $link = $APP->urlGen($params, 'no quotes', $confirm_password_node);
+my $link = 'https://everything2.com' . Everything::Links->with_query($confirm_password_node->path, $params);
 
 # Use localhost for dev (docker/devbuild.sh --slot sets the port)
 my $port = $ENV{E2_DEV_PORT} || 9080;

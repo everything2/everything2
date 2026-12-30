@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Page::node_heaven_xml_ticker :isa(Everything::Page) :does(Everything::XMLTicker);
 
 use namespace::autoclean;
+use Everything::Links;
 use Everything::Serialization qw(safe_deserialize_dumper);
 
 sub mimetype { return 'application/xml' }
@@ -55,7 +56,7 @@ sub generate_xml {
                 my $data = safe_deserialize_dumper('my '.$$row{data});
                 if ($data) {
                     my $txt = $$data{doctext};
-                    $txt = $self->APP->parseLinks($txt) unless($query->param('links_noparse'));
+                    $txt = Everything::Links->in_text($txt) unless($query->param('links_noparse'));
                     $content = $txt;
                 }
             }

@@ -3,6 +3,8 @@ use Object::Pad;
 class Everything::API::signup :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Links;
+use Everything::Markup;
 use Everything::ClientAddress;
 use Everything::Mail;
 use Everything::SecurityLog qw(:events);
@@ -134,7 +136,7 @@ sub create_account {
   # Check if username taken
   my $olduser = Everything::Node::user->name_taken_by($username);
   if ($olduser) {
-    $self->security_log("Rejected username $username: matches " . $APP->linkNode($olduser->NODEDATA));
+    $self->security_log("Rejected username $username: matches " . Everything::Links->to($olduser));
     return [$self->HTTP_OK, {
       success => 0,
       error => 'username_taken',
@@ -174,7 +176,7 @@ sub create_account {
   # Check email in locked account
   my $lockedUser = Everything::Node::user->locked_with_email($email);
   if ($lockedUser) {
-    $self->security_log("Sign up rejected: email belongs to locked user " . $APP->linkNode($lockedUser->NODEDATA));
+    $self->security_log("Sign up rejected: email belongs to locked user " . Everything::Links->to($lockedUser));
     return [$self->HTTP_OK, {
       success => 0,
       error => 'email_locked',
@@ -247,7 +249,7 @@ sub create_account {
     }];
   }
 
-  $self->security_log("Created user " . $APP->linkNode($new_user->NODEDATA)
+  $self->security_log("Created user " . Everything::Links->to($new_user)
     . ($recaptcha_response ? ' (reCAPTCHA ' . $self->_recaptcha_summary($recaptcha_response) . ')' : ''),
     $new_user);
 
@@ -255,11 +257,8 @@ sub create_account {
   # (tools/test-password-reset.pl --sent shows it); other environments send nothing.
   if ($CONF->is_production || $APP->inDevEnvironment) {
     my $params = $new_user->password_link($password, 'activate', time() + $new_user->days_to_activate * 86400);
-    my $link = $APP->urlGen(
-      $params,
-      'no quotes',
-      $APP->node_by_name('Confirm password', 'superdoc')->NODEDATA
-    );
+    my $link = Everything::Markup->escape(
+      Everything::Links->with_query($APP->node_by_name('Confirm password', 'superdoc')->path, $params));
 
     # Public host from configuration, not $ENV{SERVER_NAME} (127.0.0.1 under Starman) (#4614).
     my $mail = Everything::Mail->from_template('Welcome to Everything2',

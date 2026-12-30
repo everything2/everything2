@@ -6,6 +6,7 @@ use lib qw(/var/everything/ecore /var/libraries/lib/perl5);
 use Test::More;
 use URI::Escape qw(uri_escape_utf8);
 use Everything;
+use Everything::Links;
 
 initEverything 'everything';
 
@@ -39,7 +40,7 @@ sub get_as {
 }
 
 subtest 'short URLs' => sub {
-    my $short = sub { ( $APP->create_short_url( $DB->getNodeById( $_[0] ) ) =~ m{(/s/[^/]+)$} )[0] };
+    my $short = sub { ( Everything::Links->short( $_[0] ) =~ m{(/s/[^/]+)$} )[0] };
     my $draft_s = $short->($draft);
     my $where = sub { get_as( $_[0], $draft_s )->header('Location') // '' };
 

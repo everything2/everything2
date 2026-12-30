@@ -376,7 +376,7 @@ export function sanitizeHtml(html, options = {}) {
 
   // Parse E2 links if requested. Link parsing builds markup from user text, so the
   // finished HTML goes through DOMPurify once more before it's returned.
-  // Links are made from text only, as on the server (Application::parseLinks): brackets inside a
+  // Links are made from text only, as on the server (Everything::Links): brackets inside a
   // tag (in an attribute value) are held as the raw-bracket placeholders, restored below.
   if (parseLinks) {
     const textOnly = sanitized.replace(/<[A-Za-z/](?:[^<>"']|"[^"]*"|'[^']*')*>/g, (tag) =>

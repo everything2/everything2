@@ -15,6 +15,7 @@ use Digest::SHA ();
 use Encode ();
 use JSON ();
 use Scalar::Util qw(blessed);
+use URI::Escape ();
 
 
 ## no critic (ProhibitBuiltinHomonyms)
@@ -1670,7 +1671,7 @@ sub password_cookie_matches
   # Very old cookies carried title|crypt(plaintext, title). They predate passwords beyond
   # Latin-1, which crypt() can't take anyway.
   return 1 if $form eq 'plaintext' && defined($raw_cookie) && $passwd !~ /[^\x00-\xFF]/
-    && $self->APP->urlDecode($raw_cookie) eq $title . '|' . crypt($passwd, $title);
+    && URI::Escape::uri_unescape($raw_cookie) eq $title . '|' . crypt($passwd, $title);
   return 0;
 }
 
