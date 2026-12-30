@@ -49,12 +49,13 @@ test('a feed reader can subscribe to the Atom feeds', async ({ browser }) => {
     expect(latest.entries).toBeGreaterThan(0)
     await demo.show(page.locator('body'))
 
-    await demo.step(page, "opens root's own New Writeups feed")
-    const mine = await readFeed(page, '/node/ticker/New+Writeups+Atom+Feed?foruser=root')
+    // Somebody tools/seeds.pl gives writeups to: root has none in a new database
+    await demo.step(page, "opens normaluser1's own New Writeups feed")
+    const mine = await readFeed(page, '/node/ticker/New+Writeups+Atom+Feed?foruser=normaluser1')
     expect(mine.error).toBeNull()
-    expect(mine.title).toBe("root's New Writeups")
+    expect(mine.title).toBe("normaluser1's New Writeups")
     expect(mine.entries).toBeGreaterThan(0)
-    expect(mine.authors.every((a) => a === 'root')).toBeTruthy()
+    expect(mine.authors.every((a) => a === 'normaluser1')).toBeTruthy()
     await demo.show(page.locator('body'))
 
     await demo.step(page, 'opens the Cool Archive feed')

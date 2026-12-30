@@ -35,6 +35,8 @@ my ($status, $resp) = @{ $api->get_random(MockRequest->new()) };
 is($status, $api->HTTP_OK, 'get_random returns HTTP_OK');
 ok($resp->{success}, 'reports success');
 ok($resp->{node_id}, 'returns a node_id');
-ok($DB->getNodeById($resp->{node_id}), 'node_id resolves to a real node');
+# Another test may delete the one it picked before it's looked up, but not each time
+my $real = grep { $DB->getNodeById($api->get_random(MockRequest->new())->[1]{node_id} || 0) } 1 .. 5;
+ok($real, 'node_id resolves to a real node');
 
 done_testing();

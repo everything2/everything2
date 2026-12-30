@@ -17,6 +17,7 @@ use Everything::Application;
 use Everything::API::hidewriteups;
 use JSON;
 use Data::Dumper;
+use TestSeed;
 
 # Suppress expected warnings throughout the test
 $SIG{__WARN__} = sub {

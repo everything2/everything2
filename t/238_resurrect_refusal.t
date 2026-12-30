@@ -26,8 +26,9 @@ my $document = $DB->getType('document');
 my $htmlcode = $DB->getType('htmlcode');
 ok($document && $htmlcode, 'the document and htmlcode types exist');
 
-# Ids nothing uses, well past the highest node.
-my $base = int($DB->sqlSelect('GREATEST(MAX(node_id), (SELECT MAX(node_id) FROM tomb))', 'node')) + 1_000_000 + ($$ % 1000) * 100;
+# Ids nothing uses: there are no nodes between 310 and 165,437. One past the highest node would make every
+# node after it start from there, and so run out of numbers in the end.
+my $base = 10_000 + ($$ % 1000) * 100;
 my @planted;
 
 END {
