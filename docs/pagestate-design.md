@@ -146,7 +146,8 @@ trivial primary-key SELECT on a two-int row — individually nothing. **The cost
 per render × every render × crawler-heavy traffic — tens of thousands of redundant SELECTs/hour
 against the RDS we're keeping off the buffer-pool/connection ceiling. This lands on **RDS QPS /
 connection pressure, not CPU** — the same load axis the PSGI connection cut addressed, aimed at read
-volume. So the lever is **not issuing** the checks, not making them faster.
+volume. So the lever is **not issuing** the checks, not making them faster. (Since 2026-12-29 the first check
+of a request covers all the nodes this worker is asked for often, `NodeCache::_versionNow`.)
 
 ### The mechanism: a pre-compiled, TTL guest-chrome region
 
