@@ -163,7 +163,7 @@ client-memory optimization, *not* per-endpoint fan-out. Design: [api-driven-arch
 - #1 — e2poll/node duplicate `totalvotes` column (schema cleanup; not 8.4-blocking)
 - #24 — `getNode(X,'nodetype')` ≠ `getType(X)` engine semantics (ties to retire-NodeBase)
 - #146 — retire old e2 mail nodes (see also #4916, build account emails in code) · #156 — remove dead jscript maintenance objects
-- ~~#159 — force valid salts / harden legacy password storage~~ ✅ closed (salted-password migration done; #4656 removes the pre-salt code)
+- ~~#159 — force valid salts / harden legacy password storage~~ ✅ closed (salted-password migration done; #4656 removed the pre-salt code)
 - Filed Nov–Dec 2026: #4780 retire the remaining `Everything::Delegation::*` modules · #4669 dead code from retired subsystems · #4919 stop referring to nodes by hardcoded id · #4660 settings that save but are never read · #4666/#4667 documents/homenode_inspector API permission alignment · #4668 drop the per-update typeversion SELECT in NodeCache · #4913 flaky achievements spec + t/221 · #4698 relink orphaned discussion replies
 - #224 — don't leak raw error on malformed JSON POST (API error handling)
 - #158 — emoji in node title: *verify-by-test* (encoding proven in t/103+t/038; needs title round-trip test, then close)

@@ -171,13 +171,19 @@ if (!$c_e_user) {
   print STDERR "c_e user already exists (updating)\n";
 }
 $c_e_user->{author_user} = $c_e_user->{node_id};
-$c_e_user->{passwd} = "blah";
+@{$c_e_user}{qw(passwd salt)} = Everything::Password::create("blah");
 $c_e_user->{message_forward_to} = $content_editors->{node_id};
 $DB->updateNode($c_e_user, -1);
 
 print STDERR "Adding root user to gods and e2gods usergroups for testing\n";
 my $gods = $DB->getNode("gods","usergroup");
 my $e2gods = $DB->getNode("e2gods","usergroup");
+# The nodepack has its accounts' passwords as text, and one only works when it's hashed. The guest account has none.
+foreach my $account (@{ $DB->{dbh}->selectall_arrayref("SELECT user_id, passwd FROM user WHERE passwd != '' AND (salt IS NULL OR salt = '') AND user_id != ?",
+  undef, $Everything::CONF->guest_user) }) {
+  $APP->node_by_id($account->[0])->change_password($account->[1]);
+}
+
 my $root_user = $DB->getNode("root","user");
 
 # Set imgsrc on root in dev so the dev-only stub (#4018) has a user to

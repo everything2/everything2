@@ -74,7 +74,7 @@ subtest 'recalculating XP' => sub {
     $old_id++ while $field->('COUNT(*)', 'node', "node_id=$old_id") || $field->('COUNT(*)', 'user', "user_id=$old_id");
     push @extra_users, $old_id;
     $DB->sqlInsert('node', { node_id => $old_id, title => "wa-old-$$", type_nodetype => $DB->getType('user')->{node_id}, author_user => $old_id, -createtime => 'NOW()' });
-    $DB->sqlInsert('user', { user_id => $old_id, passwd => 'x', experience => 900, GP => 5, lasttime => $AGES_AGO });
+    $DB->sqlInsert('user', { user_id => $old_id, passwd => 'x', salt => 'y', experience => 900, GP => 5, lasttime => $AGES_AGO });
     $DB->sqlInsert('setting', { setting_id => $old_id, vars => '' });
     my $money = sub { return join ',', $DB->sqlSelect('experience, GP', 'user', "user_id=$old_id") };
 
