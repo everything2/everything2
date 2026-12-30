@@ -15,9 +15,6 @@ initEverything 'everything';
 
 
 {
-    package t391::Events;
-    our @sent;
-    sub PutEvents { my ($self, %args) = @_; push @sent, @{ $args{Entries} }; return 1 }
     package t391::Unreadable;
     sub url              { return 'http://localhost/x' }
     sub request_method   { return 'POST' }
@@ -27,12 +24,13 @@ initEverything 'everything';
 subtest 'what production sends' => sub {
     no warnings 'redefine';
     local *Everything::Configuration::is_production = sub { return 1 };
-    local *Paws::service = sub { return bless {}, 't391::Events' };
+    my @sent;
+    local *Everything::AWS::call = sub { my ($class, $service, $action, $params) = @_; push @sent, @{ $params->{Entries} }; return {} };
 
     my $send = sub {
-        @t391::Events::sent = ();
+        @sent = ();
         ok(eval { Everything::Log->report('warning', 'something odd'); 1 }, 'reporting it works') or diag $@;
-        return @t391::Events::sent ? decode_json($t391::Events::sent[0]{Detail}) : {};
+        return @sent ? from_json($sent[0]{Detail}) : {};
     };
 
     local ($Everything::HTML::USER, $Everything::HTML::REQUEST, $Everything::HTML::NODE) = ('', undef, '');

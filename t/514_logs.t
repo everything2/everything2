@@ -7,7 +7,7 @@ use FindBin;
 use lib "$FindBin::Bin/../ecore", '/var/libraries/lib/perl5';
 
 use File::Temp qw(tempdir);
-use JSON qw(decode_json);
+use JSON qw(decode_json from_json);
 use Safe;
 use Test::More;
 use Everything;
@@ -69,8 +69,7 @@ subtest 'what perl passes on' => sub {
 subtest 'a report' => sub {
   my @sent;
   no warnings qw(redefine once);
-  local *Paws::service = sub { return bless {}, 'T514::Events' };
-  local *T514::Events::PutEvents = sub { my ($self, %args) = @_; push @sent, @{$args{Entries}}; return 1 };
+  local *Everything::AWS::call = sub { my ($class, $service, $action, $params) = @_; push @sent, @{$params->{Entries}}; return {} };
   local *Everything::Configuration::is_production = sub { return 0 };
   Everything::Log->report('error', 'broken');
   is(scalar @sent, 0, 'is only sent in production');
@@ -79,7 +78,7 @@ subtest 'a report' => sub {
   local ($Everything::HTML::USER, $Everything::HTML::REQUEST, $Everything::HTML::NODE);
   my $line = __LINE__; sub reporting { return Everything::Log->report(@_) } reporting('error', 'broken');
   is($sent[0]{EventBusName}, 'com.everything2.errors', 'goes to the errors');
-  my $detail = decode_json($sent[0]{Detail});
+  my $detail = from_json($sent[0]{Detail});
   is_deeply([ @$detail{qw(type message)} ], [ 'error', 'broken' ], '... saying what it is');
   like($detail->{callstack}[-1], qr/514_logs\.t:$line:/, '... and where it was, last in the calls');
 

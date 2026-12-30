@@ -112,12 +112,10 @@ subtest 'outside development' => sub {
     my ( $request, $answer, @warned );
     no warnings qw(redefine once);
     local *Everything::Configuration::environment = sub { return 'production' };
-    local *Everything::Mail::_ses = sub { return bless {}, 'T228::SES' };
-    local *T228::SES::SendEmail = sub { my ( $self, %email ) = @_; $request = \%email; return $answer->() };
-    local *T228::Answer::MessageId = sub { return 'an-id' };
+    local *Everything::AWS::call = sub { $request = $_[3]; return $answer->() };
     local $SIG{__WARN__} = sub { push @warned, @_ };
 
-    $answer = sub { return bless {}, 'T228::Answer' };
+    $answer = sub { return '<SendEmailResponse/>' };
     ok( Everything::Mail->send( 'someone@example.com', { subject => 'Hello', body => '<p>Hi</p>' } ), 'sent' );
     is_deeply( $request->{Destination}{ToAddresses}, ['someone@example.com'], '... to them' );
     is( $request->{Message}{Subject}{Data},    'Hello',     '... with its subject' );

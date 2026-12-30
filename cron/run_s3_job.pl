@@ -34,9 +34,8 @@ my $s3 = Everything::S3->new('jobs')
   or die "[run_s3_job] the 'jobs' S3 bucket is not configured (CONF->s3->{jobs})\n";
 
 my $body = $s3->get_key($key);
-defined($body) && length("$body")
+defined($body) && length($body)
   or die "[run_s3_job] could not fetch '$key' from the jobs bucket\n";
-$body = "$body";    # Paws Body -> scalar
 
 printf STDERR "[run_s3_job] key=%s bytes=%d sha256=%s\n", $key, length($body), sha256_hex($body);
 

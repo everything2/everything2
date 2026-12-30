@@ -3,7 +3,7 @@ package Everything::Log;
 use strict;
 use warnings;
 use JSON ();
-use Paws;
+use Everything::AWS;
 use POSIX ();
 
 =head1 NAME
@@ -140,7 +140,6 @@ sub report
 
   local $SIG{__DIE__} = 'DEFAULT';    # what goes wrong in here would come back here
   local $@ = undef;
-  my $events = eval { Paws->service('CloudWatchEvents', region => $CONF->current_region) } or return;
 
   my $detail = {
     type           => $kind,
@@ -165,12 +164,12 @@ sub report
     }
   }
 
-  return eval { $events->PutEvents(Entries => [{
+  return eval { Everything::AWS->call(events => 'PutEvents', { Entries => [{
     EventBusName => 'com.everything2.' . ($message =~ /^Use of uninitialized value/ ? 'uninitialized' : 'errors'),
     Source       => 'e2.webapp',
     DetailType   => 'E2 Application Error',
-    Detail       => JSON->new->utf8->encode($detail),
-  }]) };
+    Detail       => JSON->new->encode($detail),
+  }] }) };
 }
 
 # The calls that led to it, the first of them first, without the ones in here

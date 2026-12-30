@@ -3,8 +3,8 @@ package Everything::Mail;
 use strict;
 use warnings;
 use JSON ();
-use Paws;
 use Time::HiRes ();
+use Everything::AWS;
 use Everything::Globals;
 
 =head1 NAME
@@ -66,27 +66,21 @@ sub send    ## no critic (ProhibitBuiltinHomonyms)
   {
     local $SIG{__DIE__} = 'DEFAULT';    # what goes wrong inside is reported once, below
     local $@ = undef;
-    $sent = eval { $class->_ses->SendEmail(
+    $sent = eval { Everything::AWS->call(email => 'SendEmail', {
       Source      => $class->CONF->mail_from,
       Destination => { ToAddresses => [$address] },
       Message     => {
         Subject => { Charset => 'UTF-8', Data => $mail->{subject} },
         Body    => { Html => { Charset => 'UTF-8', Data => $mail->{body} } },
       },
-    ) };
+    }) };
     $error = $@;
   }
-  return $sent->MessageId || 1 if $sent;
+  return $sent =~ m{<MessageId>(.*?)</MessageId>} ? $1 : 1 if defined $sent;
 
   $error =~ s/[^\s<>"']+@[^\s<>"']+/(address)/g;
   warn "Could not send the email '$mail->{subject}': $error\n";
   return;
-}
-
-sub _ses
-{
-  my ($class) = @_;
-  return Paws->service('SES', region => $class->CONF->current_region);
 }
 
 sub _spool

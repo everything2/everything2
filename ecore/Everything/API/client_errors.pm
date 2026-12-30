@@ -4,7 +4,8 @@ class Everything::API::client_errors :isa(Everything::API);
 
 use namespace::autoclean;
 use JSON;
-use Paws;
+use POSIX ();
+use Everything::AWS;
 use Try::Tiny;
 use Readonly;
 
@@ -279,56 +280,19 @@ sub _log_to_cloudwatch {
     my ($self, $log_entry) = @_;
 
     try {
-        # Suppress DIE handler for Paws calls - internal eval errors shouldn't trigger global handler
-        local $SIG{__DIE__} = sub { };
-
-        my $logs = Paws->service('CloudWatchLogs', region => $self->CONF->current_region);
-
-        # Use date-based log stream name
-        my ($sec, $min, $hour, $mday, $mon, $year) = gmtime();
-        my $stream_name = sprintf("%s%04d-%02d-%02d",
-            $LOG_STREAM_PREFIX, $year + 1900, $mon + 1, $mday);
-
-        # Ensure log stream exists (create if not)
-        try {
-            $logs->CreateLogStream(
-                LogGroupName => $LOG_GROUP_NAME,
-                LogStreamName => $stream_name
-            );
-        } catch {
-            # Stream already exists - that's fine
+        # A stream for each day, made by the first error of the day
+        my %stream = (logGroupName => $LOG_GROUP_NAME, logStreamName => $LOG_STREAM_PREFIX . POSIX::strftime('%Y-%m-%d', gmtime));
+        my $put = sub {
+            return Everything::AWS->call(logs => 'PutLogEvents', { %stream,
+                logEvents => [{ timestamp => $log_entry->{timestamp} + 0, message => JSON->new->encode($log_entry) }] });
         };
-
-        # Get sequence token for the stream
-        my $streams = $logs->DescribeLogStreams(
-            LogGroupName => $LOG_GROUP_NAME,
-            LogStreamNamePrefix => $stream_name,
-            Limit => 1
-        );
-
-        my $sequence_token;
-        # Paws uses CamelCase accessors (LogStreams, UploadSequenceToken)
-        if ($streams->LogStreams && @{$streams->LogStreams}) {
-            $sequence_token = $streams->LogStreams->[0]->UploadSequenceToken;
-        }
-
-        # Put log event
-        my $log_message = JSON::encode_json($log_entry);
-
-        my %put_params = (
-            LogGroupName => $LOG_GROUP_NAME,
-            LogStreamName => $stream_name,
-            LogEvents => [{
-                Timestamp => $log_entry->{timestamp},
-                Message => $log_message
-            }]
-        );
-
-        # Include sequence token if we have one
-        $put_params{SequenceToken} = $sequence_token if $sequence_token;
-
-        $logs->PutLogEvents(%put_params);
-
+        try {
+            $put->();
+        } catch {
+            die $_ unless /ResourceNotFound/;
+            eval { Everything::AWS->call(logs => 'CreateLogStream', \%stream) } || 1;    # another worker may have just made it
+            $put->();
+        };
     } catch {
         # Log failure to devLog as fallback
         $self->devLog("Failed to write client error to CloudWatch: $_");
