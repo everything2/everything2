@@ -23,7 +23,7 @@ ok($DB, 'DB connection established');
 my $root = $DB->getNode('root', 'user');
 
 my $guest  = sub { MockRequest->new(user => $APP->node_by_name('Guest User', 'user'), query_params => { %{$_[0] || {}} }) };
-my $member = sub { MockRequest->new(is_guest_flag => 0, node_id => 1, title => 'mockmember', query_params => { %{$_[0] || {}} }) };
+my $member = sub { MockRequest->new(user => $APP->node_by_name('normaluser1', 'user'), query_params => { %{$_[0] || {}} }) };
 my $admin  = sub { MockRequest->new(user => $APP->get_blessed_node($root), query_params => { %{$_[0] || {}} }) };
 
 #############################################################################

@@ -90,7 +90,7 @@ sub change_room {
   }
 
   # Check if user is suspended from changing rooms
-  if (my $message = $self->_locked_here($USER)) {
+  if (my $message = $self->_locked_here($USER_BLESSED)) {
     return [$self->HTTP_FORBIDDEN, { error => $message }];
   }
 
@@ -124,9 +124,9 @@ sub change_room {
 
 # What to tell someone suspended from changing rooms; nothing for anyone else
 sub _locked_here {
-  my ($self, $USER) = @_;
+  my ($self, $user) = @_;
 
-  my $suspension = $self->APP->_user($USER)->is_suspended('changeroom') or return;
+  my $suspension = $user->is_suspended('changeroom') or return;
   return 'You are locked here indefinitely' unless $suspension->{ends} && Everything::Dates->epoch($suspension->{ends});
   my $seconds = Everything::Dates->epoch($suspension->{ends}) - time();
   return "You are locked here for $seconds seconds";
@@ -154,7 +154,7 @@ sub go_outside {
     }];
   }
 
-  if (my $message = $self->_locked_here($USER)) {
+  if (my $message = $self->_locked_here($user)) {
     return [$self->HTTP_OK, { success => 0, locked_in => 1, error => $message }];
   }
 

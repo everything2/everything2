@@ -192,7 +192,7 @@ sub _favorite_users {
 sub _bookmarks {
     my ($self, $user) = @_;
     my %open_to_all = map { $self->DB->getType($_)->{node_id} => 1 } qw(writeup e2node user);
-    return _references([ grep { $open_to_all{ $_->[2] } || $self->APP->can_read_node_as($_->[0], $user) } @{ $self->_linked($user, 'bookmark') } ]);
+    return _references([ grep { $open_to_all{ $_->[2] } || $user->may_read($_->[0]) } @{ $self->_linked($user, 'bookmark') } ]);
 }
 
 # What the viewer has linked to in one way, by title: [node id, title, type]

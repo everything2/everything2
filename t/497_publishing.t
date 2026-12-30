@@ -11,7 +11,7 @@ use Everything;
 use TestSeed;
 
 initEverything 'everything';
-plan skip_all => 'dev only' unless $APP->inDevEnvironment;
+plan skip_all => 'dev only' unless $Everything::CONF->is_development;
 
 my $root = $DB->getNode('root', 'user');
 my (@nodes, $made);

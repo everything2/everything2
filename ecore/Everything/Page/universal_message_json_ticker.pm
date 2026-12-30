@@ -138,7 +138,7 @@ sub display {
     my $username;
     my $msglist = [];
 
-    unless ($APP->isGuest($recip->{node_id})) {
+    unless ($recip->{node_id} == $self->CONF->guest_user) {
         while (my $row = $csr->fetchrow_hashref()) {
             my $msg = {};
             $msg->{msg_id} = $row->{message_id};

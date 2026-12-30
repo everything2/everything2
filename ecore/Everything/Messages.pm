@@ -177,12 +177,11 @@ method _say_who_to
 sub json
 {
   my ($class, $row) = @_;
-  my $APP = $class->APP;
   return {
     message_id  => int($row->{message_id}),
-    author_user => $APP->node_json_reference($row->{author_user}),
-    for_user    => $APP->node_json_reference($row->{for_user}),
-    ($row->{for_usergroup} ? (for_usergroup => $APP->node_json_reference($row->{for_usergroup})) : ()),
+    author_user => Everything::Node->reference_to($row->{author_user}),
+    for_user    => Everything::Node->reference_to($row->{for_user}),
+    ($row->{for_usergroup} ? (for_usergroup => Everything::Node->reference_to($row->{for_usergroup})) : ()),
     msgtext     => $row->{msgtext},
     timestamp   => Everything::Dates->iso($row->{tstamp}),
     archive     => int($row->{archive}),

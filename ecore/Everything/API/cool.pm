@@ -318,7 +318,7 @@ sub toggle_bookmark
     }];
   } else {
     # A member can bookmark what they can read; removing one never needs that check.
-    unless ($APP->can_read_node_as($node, $user)) {
+    unless ($user->may_read($node)) {
       return [$self->HTTP_OK, {
         success => 0,
         error => 'Node not found',

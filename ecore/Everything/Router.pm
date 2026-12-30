@@ -22,7 +22,7 @@ method CONTROLLER_TABLE { return $controller_table //= $self->_build_controller_
 sub _build_controller_table
 {
   my ($self, $plugin_type) = @_;
-  return $self->APP->plugin_table($plugin_type || $self->CONTROLLER_TYPE);
+  return $Everything::FACTORY->{lc($plugin_type || $self->CONTROLLER_TYPE)}->instances;
 }
 
 sub dispatcher

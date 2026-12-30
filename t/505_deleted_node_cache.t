@@ -9,7 +9,7 @@ use Test::More;
 use Everything;
 
 initEverything('everything');
-plan skip_all => 'development only' unless $APP->inDevEnvironment;
+plan skip_all => 'development only' unless $Everything::CONF->is_development;
 
 my $root = $DB->getNode('root', 'user');
 my $id = $DB->insertNode("deleted while it is read $$", 'document', $root, {});

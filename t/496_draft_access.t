@@ -11,7 +11,7 @@ use Everything::Node::draft;
 use TestSeed;
 
 initEverything 'everything';
-plan skip_all => 'dev only' unless $APP->inDevEnvironment;
+plan skip_all => 'dev only' unless $Everything::CONF->is_development;
 
 my $author = TestSeed::make_user($DB, $APP, label => 'drauth');
 END { TestSeed::cleanup($DB) if $DB }

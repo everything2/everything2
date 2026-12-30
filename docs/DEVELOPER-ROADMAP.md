@@ -43,7 +43,7 @@ The run to Christmas is done: everything it planned shipped except the parts lis
 | # | Work | Why | Done when |
 |---|---|---|---|
 | 1 | **Trial: writeup text in the HTML sent to guests** (#4969) | Until JavaScript runs, a guest's page has no text and no links. Google copes, many other crawlers don't | Page size, layout shift and flicker are measured in dev, and the maintainer decides whether it ships |
-| 2 | **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file is 9,200 lines and knows about nearly every type. Rooms are done (#5058); how, and what is next: [orm-migration-plan.md](orm-migration-plan.md) | One type per branch, no visible change. The `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards go as their classes take over |
+| 2 | ✅ **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file was 9,200 lines and is about 90: it makes node objects and does nothing else. Where everything went: [orm-migration-plan.md](orm-migration-plan.md) | Still to do: the `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards go as their classes take over |
 
 ### Waiting for a decision
 
@@ -254,8 +254,8 @@ the classes of step 3 are done** (2026-12-27). Cutover sequence:
 1. ✅ **`Everything::Globals` / Configuration (#4178)** — done 2026-12-27: the controller bases take no Moose role.
 2. **Controllers (`Everything::API` + `Everything::Page`)** — ✅ done 2026-12-27: the APIs, the pages, the
    per-nodetype controllers and their roles are Object::Pad.
-3. **`Everything::Node::*`** — ✅ the classes are Object::Pad (2026-12-27). What's left is moving each type's logic
-   out of `Application.pm` (~9.4K lines, on raw rows by design) and into them.
+3. **`Everything::Node::*`** — ✅ the classes are Object::Pad (2026-12-27). Each type's logic is out of
+   `Application.pm` too, which only makes node objects now.
 4. **PluginFactory teardown (#4261)** — reconsider first: it's 80 lines now, and loading every class before the
    workers fork is what lets them share the memory.
 
@@ -400,7 +400,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 | 7 | (no dedicated doc yet — small) | Right-size done; commit TBD |
 | 8 | [docs/react-19-migration.md](react-19-migration.md) | Stale; needs refresh before Phase 8 |
 | 9 | [docs/sqitch-migration-plan.md](sqitch-migration-plan.md) | Plan only; not started |
-| Object-model epoch | [docs/orm-migration-plan.md](orm-migration-plan.md) | Decided 2026-06-29 (no DBIC; Node:: + Object::Pad); Every class is on Object::Pad; moving logic out of `Application.pm` is next |
+| Object-model epoch | [docs/orm-migration-plan.md](orm-migration-plan.md) | Decided 2026-06-29 (no DBIC; Node:: + Object::Pad); Every class is on Object::Pad; `Application.pm` only makes node objects now |
 | React routing | [controller-rationalization-inventory.md](controller-rationalization-inventory.md), [test-coverage-worklist.md](test-coverage-worklist.md), [api-driven-architecture.md](api-driven-architecture.md) | Router built and switched off; waiting for decisions |
 | 10 | (no dedicated doc yet) | — |
 | 11 | (no dedicated doc yet) | — |

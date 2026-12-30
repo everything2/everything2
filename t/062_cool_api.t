@@ -27,40 +27,13 @@ my $editor_user = TestSeed::make_user($DB, $APP, label => 'cooler', experience =
 my $regular_user = TestSeed::make_user($DB, $APP, label => 'author', experience => 1000);
 my $admin_user = $DB->getNode('root', 'user');
 
-# Create mock request and user objects
-{
-  package MockUser;
-  sub new {
-    my ($class, %args) = @_;
-    return bless {
-      node_id => $args{node_id} // 0,
-      title => $args{title} // 'test',
-      is_admin_flag => $args{is_admin_flag} // 0,
-      is_editor_flag => $args{is_editor_flag} // 0,
-      is_guest_flag => $args{is_guest_flag} // 0,
-      _nodedata => $args{nodedata} // {},
-      _vars => $args{vars} // {},
-      _coolsleft => $args{coolsleft} // 10,
-      _votesleft => $args{votesleft} // 10,
-    }, $class;
-  }
-  sub is_admin { return shift->{is_admin_flag}; }
-  sub is_editor { return shift->{is_editor_flag}; }
-  sub is_guest { return shift->{is_guest_flag}; }
-  sub node_id { shift->{node_id} }
-  sub title { shift->{title} }
-  sub NODEDATA { shift->{_nodedata} }
-  sub VARS { return shift->{_vars}; }
-  sub coolsleft { return shift->{_coolsleft}; }
-  sub votesleft { return shift->{_votesleft}; }
-}
-
+# A request from one of them
 {
   package MockRequest;
   sub new {
     my ($class, %args) = @_;
     return bless {
-      user => $args{user} || MockUser->new(%args),
+      user => $args{user},
       postdata => $args{postdata},
     }, $class;
   }
@@ -77,32 +50,9 @@ my $admin_user = $DB->getNode('root', 'user');
 my $api = Everything::API::cool->new();
 
 # Create test requests
-my $editor_request = MockRequest->new(
-  node_id => $editor_user->{node_id},
-  title => $editor_user->{title},
-  nodedata => $editor_user,
-  is_admin_flag => 0,
-  is_editor_flag => 1,
-  is_guest_flag => 0
-);
-
-my $regular_request = MockRequest->new(
-  node_id => $regular_user->{node_id},
-  title => $regular_user->{title},
-  nodedata => $regular_user,
-  is_admin_flag => 0,
-  is_editor_flag => 0,
-  is_guest_flag => 0
-);
-
-my $guest_request = MockRequest->new(
-  node_id => 0,
-  title => 'Guest User',
-  nodedata => {},
-  is_admin_flag => 0,
-  is_editor_flag => 0,
-  is_guest_flag => 1
-);
+my $editor_request = MockRequest->new(user => $APP->node_by_name('genericeditor', 'user'));
+my $regular_request = MockRequest->new(user => $APP->get_blessed_node($regular_user));
+my $guest_request = MockRequest->new(user => $APP->node_by_id($Everything::CONF->guest_user));
 
 # Test 1: Editor request has is_editor = true
 ok($editor_request->user->is_editor, 'Editor request has is_editor = true');
@@ -358,15 +308,7 @@ SKIP: {
   # Test 36-37: User with no C!s remaining gets proper error
   {
     # Create a user with 0 cools
-    my $no_cools_request = MockRequest->new(
-      node_id => $editor_user->{node_id},
-      title => $editor_user->{title},
-      nodedata => $editor_user,
-      is_admin_flag => 0,
-      is_editor_flag => 1,
-      is_guest_flag => 0,
-      coolsleft => 0
-    );
+    my $no_cools_request = MockRequest->new(user => $APP->get_blessed_node({ %{ $DB->getNodeById($editor_user->{node_id}) }, vars => '' }));
 
     my $result = $api->award_cool($no_cools_request, $writeup_id);
     is($result->[0], $api->HTTP_OK, 'No cools API returns HTTP 200');

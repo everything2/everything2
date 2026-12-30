@@ -273,7 +273,7 @@ sub _pay_out {
 
     return $self->_fail("You must name a winner.") unless length $winner;
     my $found = $DB->getNode($winner, 'user');
-    return $self->_fail("The user '$winner' doesn't exist!") if !$found || $APP->isGuest($found);
+    return $self->_fail("The user '$winner' doesn't exist!") if !$found || $found->{node_id} == $self->CONF->guest_user;
     return $self->_fail('You cannot reward yourself!') if $found->{node_id} == $user->node_id;
 
     return $self->_one_at_a_time(sub {

@@ -68,7 +68,7 @@ sub list {
     while (my $ref = $csr->fetchrow_hashref) {
         my $N = $DB->getNodeById($ref->{to_node});
         unless ($N) { $skipped++; next; }
-        next unless $APP->can_read_node_as($N->{node_id}, $user);
+        next unless $user->may_read($N->{node_id});
         my $linker = $DB->getNodeById($ref->{linkedby_user});
         push @entries, {
             node_id     => int($ref->{to_node}),

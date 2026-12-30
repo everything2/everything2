@@ -35,7 +35,7 @@ for my $class (qw(Plain Tidied Under Everything::API Everything::Page)) {
 }
 
 SKIP: {
-    skip 'devLog only writes in development', 1 unless $APP->inDevEnvironment;
+    skip 'devLog only writes in development', 1 unless $Everything::CONF->is_development;
     local $ENV{E2_DEV_LOG} = tempdir(CLEANUP => 1) . '/log';
     my $line = Plain->new->say_so;
     open my $log, '<', $ENV{E2_DEV_LOG} or die $!;

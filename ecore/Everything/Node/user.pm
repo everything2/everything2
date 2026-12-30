@@ -270,7 +270,16 @@ sub numcools
 sub is_guest
 {
   my ($self) = @_;
-  return $self->APP->isGuest($self->NODEDATA) || 0;
+  return $self->node_id == $self->CONF->guest_user ? 1 : 0;
+}
+
+# Whether they may read a node, given as the object or its id: what its type's readers may, and what its own class
+# says of it (drafts, discussions, collaborations)
+sub may_read
+{
+  my ($self, $node) = @_;
+  $node = $self->APP->node_by_id($node // 0) unless blessed $node;
+  return $node && $node->can_read_node($self) ? 1 : 0;
 }
 
 # The usergroup whose members have each role
@@ -415,7 +424,7 @@ sub bookmarks
   my $linktype = $self->APP->node_by_name('bookmark', 'linktype') or return [];
   my $ids = $self->DB->{dbh}->selectcol_arrayref('SELECT to_node FROM links JOIN node ON node_id = to_node
     WHERE from_node = ? AND linktype = ? ORDER BY food, title', undef, $self->node_id, $linktype->node_id) || [];
-  return [ map { $self->APP->node_json_reference($_) } @$ids ];
+  return [ map { $self->reference_to($_) } @$ids ];
 }
 
 # Where their homenode picture is, or an empty string. imgsrc is "/name", or "/name?v=<upload time>" since
@@ -1189,7 +1198,7 @@ sub set_message_ignore
       return $struct;
     }else{
       $self->DB->sqlInsert('messageignore',{'messageignore_id' => $self->node_id, "ignore_node" => $ignore->{node_id}});
-      return $self->APP->node_json_reference($ignore);
+      return $self->reference_to($ignore->{node_id});
     }
   }else{
     $self->DB->sqlDelete('messageignore','messageignore_id='.$self->node_id." and ignore_node=$ignore->{node_id}");

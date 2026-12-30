@@ -546,5 +546,5 @@ sub buildNodeInfoStructure {
   change, level-up …) — defines whether `/api/pagestate` is cacheable in practice.
 - **`layout`/React shell** still takes the whole `e2`; once chrome/content are split, does the
   shell mount with both, or fetch chrome separately? (Ties to the routing epoch.)
-- **Nodelet builder registry:** reuse the existing `plugin_table`/PAGE_TABLE machinery, or a new
-  `nodelet` plugin type? (42 controllers already use `plugin_table("page")`.)
+- **Nodelet builder registry:** reuse the existing `PluginFactory->instances`/PAGE_TABLE machinery, or a new
+  `nodelet` plugin type? (42 controllers already share PAGE_TABLE.)

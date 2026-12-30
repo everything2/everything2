@@ -42,7 +42,7 @@ my $built;
     };
 }
 
-my $generators = $APP->plugin_table('DataStash');
+my $generators = $FACTORY->{datastash}->instances;
 cmp_ok(scalar(keys %$generators), '>', 15, 'the generators are found');
 
 # What the pages read from each: a list, unless named here

@@ -520,7 +520,7 @@ my %OWN_READERS = map { $_ => 1 } qw(debate debatecomment collaboration);
 
 sub _only_readable {
     my ($self, $user, @results) = @_;
-    return grep { !$OWN_READERS{ $_->{type} } || $self->APP->can_read_node_as($_->{node_id}, $user) } @results;
+    return grep { !$OWN_READERS{ $_->{type} } || $user->may_read($_->{node_id}) } @results;
 }
 
 # Words the database leaves out of its index of titles (information_schema.INNODB_FT_DEFAULT_STOPWORD), as it does ones

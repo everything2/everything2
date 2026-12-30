@@ -563,7 +563,7 @@ sub add_member {
 
   # Get the target node
   my $target_node = $APP->node_by_id($node_id);
-  unless ($target_node && $APP->can_read_node_as($target_node, $user)) {
+  unless ($user->may_read($target_node)) {
     return [$self->HTTP_OK, { success => 0, error => 'Target node not found' }];
   }
 

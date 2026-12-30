@@ -9,7 +9,7 @@ use Everything::Settings;
 
 initEverything 'everything';
 
-unless($APP->inDevEnvironment())
+unless($Everything::CONF->is_development)
 {
   plan skip_all => "Not in the development environment";
   exit;

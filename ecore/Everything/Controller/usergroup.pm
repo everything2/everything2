@@ -37,7 +37,7 @@ sub _fetch_weblog_entries {
         # Skip if node doesn't exist, is a draft (unpublished) or the viewer can't read it
         next unless $linked_node;
         next if $linked_node->{type}{title} eq 'draft';
-        next unless $APP->can_read_node_as($row->{to_node}, $user);
+        next unless $user->may_read($row->{to_node});
 
         my $linker = $DB->getNodeById($row->{linkedby_user});
         my $author = $linked_node->{author_user}

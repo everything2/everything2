@@ -141,7 +141,7 @@ sub nodeName
 		foreach (@{ $select_group}) {
 			$DB->getRef($_);
 			my $node_type = $$_{type}{title} // '';
-			next unless $APP->can_read_node_as($_, $USER);
+			next unless _viewer()->may_read($_->{node_id});
 			$draftCount++ if $node_type eq 'draft';
 			$e2node = $_ if $node_type eq 'e2node';
 			$node_forward = $_ if $node_type eq 'node_forward';
@@ -228,20 +228,12 @@ sub displayPage
 		return;
 	}
 
-	my $isGuest = 0;
-	my $page = "";
-	$isGuest = 1 if $APP->isGuest($user_id);
-
-
-	my $type = $NODE->{type}->{title};
-
 	my $displaytype = $query->param('displaytype');
 
 	# All routing is handled by HTMLRouter - it always succeeds
 	# (unimplemented pages get a friendly error via React)
-	$page = '';
 	$Everything::ROUTER->route_node($NODE, $displaytype || 'display', $REQUEST);
-	Everything::Settings->save($USER, $VARS) unless $APP->isGuest($USER);
+	Everything::Settings->save($USER, $VARS) unless _viewer()->is_guest;
 
 	return;
 }
@@ -292,14 +284,15 @@ sub gotoNode
 		}
 	}
 
-        if($NODE->{type}->{title} eq "draft" && !$APP->can_read_node_as($NODE, $user_id))
+        my $viewer = _viewer();
+        if($NODE->{type}->{title} eq "draft" && !$viewer->may_read($NODE->{node_id}))
         {
                 # if you can't see a draft, you don't need/want to know it's there
                 $NODE = getNodeById($Everything::CONF->not_found_node);
         }
 
 	# The node's own read rule (Everything::Node::*::can_read_node), not just its type's readers
-	unless ($APP->can_read_node_as($NODE, $user_id)) {
+	unless ($viewer->may_read($NODE->{node_id})) {
 		$NODE = getNodeById($Everything::CONF->permission_denied);
 	}
 
@@ -334,7 +327,7 @@ sub gotoNode
 	# Create softlinks -- a linktype of 0 is the default
 	my $linktype = 0;
 	$linktype = getNodeById($Everything::CONF->guest_link)
-		if $APP->isGuest($USER);
+		if $viewer->is_guest;
 
 	# Where the member came from: a link's ?lastnode_id (0 means "make no softlink"), or else
 	# the lastnode_id cookie the page sets when a link in the main body is clicked. The next
@@ -342,7 +335,7 @@ sub gotoNode
 	my $lastnode = $query->param('lastnode_id');
 	$lastnode = $query->cookie('lastnode_id') unless defined $lastnode;
 	my ($fromNodeLinked, $toNodeLinked) =
-		updateLinks($NODE, $lastnode, $linktype, $APP->isGuest($USER) ? undef : $$USER{user_id});
+		updateLinks($NODE, $lastnode, $linktype, $viewer->is_guest ? undef : $$USER{user_id});
 
 	my $shouldRedirect = $query->param("should_redirect");
 	# Redirect to URL without lastnode_id if this is a GET request and we only
@@ -388,7 +381,7 @@ sub gotoNode
 
 	# So we can cache even linked pages, remove lastnode_id
 	# unless it's a superdoc (so Findings: still gets the param)
-	if ($APP->isGuest($USER) && $$NODE{type}{title} ne 'superdoc') {
+	if ($viewer->is_guest && $$NODE{type}{title} ne 'superdoc') {
 		$query->delete('lastnode_id');
 	}
 
@@ -396,7 +389,7 @@ sub gotoNode
 	#  and pass that node_id through. Only a softlink made in the last minute can be
 	#  that one: following a link without a redirect leaves its row unshown.
 	#  Only members have these: a guest's page doesn't say where they came from.
-	if (!$fromNodeLinked && !$APP->isGuest($USER)) {
+	if (!$fromNodeLinked && !$viewer->is_guest) {
 		my $made = $DB->sqlSelectHashref('softlink_creation_id, from_node', 'softlink_creation',
 			'creater_user_id=' . int($$USER{node_id}) . ' AND to_node=' . int($$NODE{node_id})
 			. ' AND displayed=0 AND create_time > NOW() - INTERVAL 1 MINUTE',
@@ -478,6 +471,9 @@ sub updateLinks
 	return ($from_id, $to_id);
 }
 
+# Who is looking, as an object: $USER is their row
+sub _viewer { return $APP->get_blessed_node($USER) }
+
 #############################################################################
 #	Sub
 #		handleUserRequest
@@ -499,7 +495,7 @@ sub handleUserRequest{
 
   my $defaultNode = $Everything::CONF->default_node;
 
-  if ( $APP->isGuest($USER) ){
+  if ( _viewer()->is_guest ){
     $defaultNode = $Everything::CONF->default_guest_node;
   }
 
@@ -849,7 +845,7 @@ sub _double_encoded_target
 		@found = @{ $DB->selectNodeWhere(\%where) || [] };
 	}
 
-	my @nodes = grep { $_ && $_->{type}{title} ne 'draft' && $APP->can_read_node_as($_, $USER) }
+	my @nodes = grep { $_ && $_->{type}{title} ne 'draft' && _viewer()->may_read($_->{node_id}) }
 		map { ref $_ ? $_ : scalar $DB->getNodeById($_) } @found;
 	my ($NODE) = $type eq 'writeup' ? @nodes : ((grep { $_->{type}{title} eq 'e2node' } @nodes), @nodes);
 	return unless $NODE;

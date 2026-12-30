@@ -14,7 +14,7 @@ use Everything;
 use Everything::Node::notification;
 
 initEverything('everything');
-plan skip_all => 'development only' unless $APP->inDevEnvironment;
+plan skip_all => 'development only' unless $Everything::CONF->is_development;
 
 my $kind   = sub { return $APP->node_by_name($_[0], 'notification') };
 my $person = sub { return $APP->node_by_name($_[0], 'user') };

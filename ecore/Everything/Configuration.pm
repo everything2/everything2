@@ -582,6 +582,12 @@ sub is_production
   return $self->environment eq 'production';
 }
 
+sub is_development
+{
+  my ($self) = @_;
+  return $self->environment eq 'development';
+}
+
 sub _build_architecture
 {
   my ($self) = @_;

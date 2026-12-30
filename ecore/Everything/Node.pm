@@ -201,7 +201,16 @@ sub can_delete_node
 sub json_reference
 {
   my ($self) = @_;
-  return $self->APP->node_json_reference($self->NODEDATA);
+  return $self->reference_to($self->node_id);
+}
+
+# The same for an id, which may be of nothing
+sub reference_to
+{
+  my ($class, $id) = @_;
+  my $node = $class->DB->getNodeById($id);
+  return $node ? { node_id => int($node->{node_id}), title => $node->{title}, type => $node->{type}{title} }
+    : { node_id => 0, title => '(unknown)', type => '(unknown)' };
 }
 
 sub json_display

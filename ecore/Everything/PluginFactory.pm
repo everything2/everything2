@@ -78,4 +78,11 @@ sub all
   return [keys %{$self->plugins}];
 }
 
+# { name => an object of its class }
+sub instances
+{
+  my ($self) = @_;
+  return { map { $_ => $self->plugins->{$_}->new } keys %{$self->plugins} };
+}
+
 1;

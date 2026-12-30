@@ -38,7 +38,7 @@ initEverything();
 
 my $APP = $Everything::APP;
 my $DB  = $APP->{db};
-die "ERROR: development only\n" unless $APP->inDevEnvironment;
+die "ERROR: development only\n" unless $Everything::CONF->is_development;
 
 my $sent_only = @ARGV && $ARGV[0] eq '--sent' ? shift(@ARGV) : 0;
 my ( $username, $new_password ) = @ARGV;

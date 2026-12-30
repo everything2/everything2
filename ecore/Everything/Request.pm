@@ -408,7 +408,7 @@ sub get_current_user
     }
   }
 
-  $user->list_in_room($user->in_room) if($force_room_insert || $seconds_since_last > $TIMEOUT_SECONDS || $self->APP->inDevEnvironment);
+  $user->list_in_room($user->in_room) if($force_room_insert || $seconds_since_last > $TIMEOUT_SECONDS || $self->CONF->is_development);
   if($ENV{HTTP_USER_AGENT})
   {
     $user->VARS->{browser} = $ENV{HTTP_USER_AGENT};
