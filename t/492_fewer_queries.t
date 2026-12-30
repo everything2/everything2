@@ -48,6 +48,15 @@ subtest 'a node looked up by a fixed name is asked for by its exact title' => su
     is_deeply(\@wrong, [], 'each as it is spelled');
 };
 
+subtest 'loading a node' => sub {
+    my $id = $member->{node_id};
+    my $node;
+    is(selects(sub { $node = $DB->getNodeById($id, 'force') }), 2, 'takes one query for the node and its version, and one for the rest');
+    ok(!exists $node->{version_read}, '... which is not part of the node');
+    my $version = $DB->sqlSelect('version', 'version', 'version_id = ?', undef, [$id]);
+    is($DB->{cache}{version}{$id}, $version, 'it is kept with its version');
+};
+
 subtest 'whether someone is an editor' => sub {
     my %is = (genericeditor => 1, root => 1, normaluser1 => 0, 'Guest User' => 0);
     foreach my $name (sort keys %is) {

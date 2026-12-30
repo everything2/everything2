@@ -75,7 +75,7 @@
 20 ecore/Everything/Node/user.pm
 3 ecore/Everything/Node/usergroup.pm
 16 ecore/Everything/Node/writeup.pm
-22 ecore/Everything/NodeBase.pm
+21 ecore/Everything/NodeBase.pm
 1 ecore/Everything/NodeCache.pm
 2 ecore/Everything/Notifications.pm
 1 ecore/Everything/OtherUsers.pm
@@ -99,7 +99,6 @@
 2 jobs/job_reconcile_rep_and_cools.pl
 2 tools/add_poll_data.pl
 18 tools/e2e-member.pl
-1 tools/genRDF.pl
 4 tools/generate-volume-writeups.pl
 1 tools/jobs/repair_writeup_order.pl
 2 tools/jobs/seclog_subjects.pl
