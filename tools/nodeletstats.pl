@@ -26,7 +26,7 @@ while(my $row = $csr->fetchrow_hashref())
 		print "Strange data mismatch with stuff from user: '$$N{node_id}'\n";
 		next;
 	}
-	my $v = getVars($N);
+	my $v = Everything::Settings->of($N);
 
 	next unless $v->{nodelets};
         my $currentnodelets = [split(",", $v->{nodelets})];
@@ -60,7 +60,7 @@ while(my $row = $csr->fetchrow_hashref())
 #	{
 #		print qq|$N->{title} ($N->{node_id}) nodelets have changed: old: "$v->{nodelets}" new: "$newnodeletstring"\n|;
 #		$v->{nodelets} = $newnodeletstring;
-#       	setVars($N,$v);
+#       	Everything::Settings->save($N, $v);
 #	      	$DB->updateNode($N,-1);
 #	}
 }

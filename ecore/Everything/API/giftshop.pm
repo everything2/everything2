@@ -8,6 +8,7 @@ use POSIX qw(floor);
 use Time::Local qw(timelocal);
 use Everything::SecurityLog qw(:events);
 use Everything::Guard;
+use Everything::Settings;
 
 =head1 Everything::API::giftshop
 
@@ -680,9 +681,9 @@ sub give_egg {
   $VARS->{easter_eggs}--;
   $user->set_vars($VARS);
 
-  my $recipient_vars = $APP->getVars($recipient);
+  my $recipient_vars = Everything::Settings->of($recipient);
   $recipient_vars->{easter_eggs} = ($recipient_vars->{easter_eggs} || 0) + 1;
-  Everything::setVars($recipient, $recipient_vars);
+  Everything::Settings->save($recipient, $recipient_vars);
 
   # Log the action
   Everything::SecurityLog->record(SECLOG_EGGS_GIVEN, $USER->{node_id}, "$USER->{title} gave an easter egg to $recipient->{title} at the [E2 Gift Shop].", $recipient->{node_id});

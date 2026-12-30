@@ -384,10 +384,10 @@ SKIP: {
     });
 
     # Set up the editor user with a known number of C!s
-    my $editor_vars = $APP->getVars($editor_user);
+    my $editor_vars = Everything::Settings->of($editor_user);
     my $original_cools = $editor_vars->{cools} || 0;
     $editor_vars->{cools} = 5;  # Set to known value
-    Everything::setVars($editor_user, $editor_vars);
+    Everything::Settings->save($editor_user, $editor_vars);
 
     my $real_editor_request = MockRequest->new(user => $APP->get_blessed_node($editor_user));
 
@@ -400,12 +400,12 @@ SKIP: {
     is($result->[1]->{cools_remaining}, 4, 'C! decrement test: cools_remaining is decremented in response');
 
     # Verify the actual database was updated
-    my $updated_vars = $APP->getVars($editor_user);
+    my $updated_vars = Everything::Settings->of($editor_user);
     is($updated_vars->{cools}, 4, 'C! decrement test: cools in database was decremented from 5 to 4');
 
     # Cleanup
     $editor_vars->{cools} = $original_cools;  # Restore original cools
-    Everything::setVars($editor_user, $editor_vars);
+    Everything::Settings->save($editor_user, $editor_vars);
     $DB->sqlDelete('coolwriteups', "coolwriteups_id=$decrement_writeup_id");
     $DB->sqlDelete('node', "node_id=$decrement_writeup_id");
     $DB->sqlDelete('document', "document_id=$decrement_writeup_id");

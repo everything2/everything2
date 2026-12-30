@@ -7,6 +7,7 @@ use Everything::Guard;
 
 use Everything::Preference::List;
 use Everything::Preference::String;
+use Everything::Settings;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
@@ -111,12 +112,12 @@ my %ALLOWED_PREFERENCES = (
   'EDD_Sort' => Everything::Preference::String->new(default_value => '0', allowed_values => qr/^(0|idA|idD|nameA|nameD|authorA|authorD|createA|createD)\z/),
 
   # list_nodes_of_type selected-type pref (#4416). A type node_id, or empty. Was
-  # persisted by a render-time setVars from ?setvars_ListNodesOfType_Type in the
+  # saved while rendering, from ?setvars_ListNodesOfType_Type in the
   # controller AND the React was POSTing to a dead /api/preferences/update route
   # -- both replaced by this allowlisted /set key.
   'ListNodesOfType_Type' => Everything::Preference::String->new(default_value => '', allowed_values => qr/^\d*\z/),
 
-  # style_defacer custom CSS (#4416). Was a render-time setVars from a ?vandalism
+  # style_defacer custom CSS (#4416). Was saved while rendering, from a ?vandalism
   # POST param. Length-capped at 50000 chars -- clears every existing prod value
   # (199 users, max ~32KB encoded; the decoded value the API validates is <=
   # encoded) with headroom while bounding abuse. /s so `.` spans newlines (CSS is
@@ -293,7 +294,7 @@ sub set_notification_preferences
 
   # Get current settings or create new
   my $user_node = $user->NODEDATA;
-  my $VARS = Everything::getVars($user_node);
+  my $VARS = Everything::Settings->of($user_node);
   my $settings = {};
 
   if ($VARS->{settings}) {
@@ -305,12 +306,12 @@ sub set_notification_preferences
   $settings->{notifications} = $notifications;
 
   # Save back to VARS - IMPORTANT: must pass ALL vars, not just settings,
-  # because setVars() deletes any var not in the passed hash.
+  # because Everything::Settings->save deletes any var not in the passed hash.
   # Re-read VARS fresh from database to get any changes made since we started.
   # This prevents race conditions where other preference changes would be lost.
-  my $fresh_vars = Everything::getVars($user_node);
+  my $fresh_vars = Everything::Settings->of($user_node);
   $fresh_vars->{settings} = JSON::encode_json($settings);
-  Everything::setVars($user_node, $fresh_vars);
+  Everything::Settings->save($user_node, $fresh_vars);
 
   # Update the node
   my $update_ok = eval {

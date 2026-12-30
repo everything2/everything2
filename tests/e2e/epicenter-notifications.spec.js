@@ -29,7 +29,7 @@ test('the Epicenter reports gains once, and never a loss', async ({ browser }) =
 
   // $u is the member as a node, $v their settings
   const perl = (code, what) => demo.shell(member,
-    `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${MEMBER}", "user", "force"); my $v = Everything::getVars($u); ${code}'`,
+    `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${MEMBER}", "user", "force"); my $v = Everything::Settings->of($u); ${code}'`,
     what, { result: (o) => o.trim() })
   const change = (balances, what) => perl(
     `${Object.entries(balances).map(([field, by]) => `$u->{${field}} += ${by};`).join(' ')} $DB->updateNode($u, -1); print "done"`, what)
@@ -42,8 +42,8 @@ test('the Epicenter reports gains once, and never a loss', async ({ browser }) =
     if (!before) return
     const [GP, experience, votesleft, cools, optout] = before
     await perl(`@$u{qw(GP experience votesleft)} = (${GP}, ${experience}, ${votesleft}); $DB->updateNode($u, -1); ` +
-      `$v = Everything::getVars($u); $v->{cools} = ${cools}; ${optout === '1' ? '$v->{GPoptout} = 1' : 'delete $v->{GPoptout}'}; ` +
-      `delete @$v{qw(oldGP oldexp)}; Everything::setVars($u, $v); print "put back"`, 'puts the balances back')
+      `$v = Everything::Settings->of($u); $v->{cools} = ${cools}; ${optout === '1' ? '$v->{GPoptout} = 1' : 'delete $v->{GPoptout}'}; ` +
+      `delete @$v{qw(oldGP oldexp)}; Everything::Settings->save($u, $v); print "put back"`, 'puts the balances back')
   }
 
   await demo.scenario('epicenter-notifications', [member], async () => {
@@ -52,7 +52,7 @@ test('the Epicenter reports gains once, and never a loss', async ({ browser }) =
     const out = await perl('print "had=", join(":", (map { int($u->{$_} || 0) } qw(GP experience votesleft)), int($v->{cools} || 0), $v->{GPoptout} ? 1 : 0)', 'notes the balances')
     before = out.match(/had=(\S+)/)[1].split(':')
 
-    await perl('@$u{qw(GP experience votesleft)} = (500, 500, 7); $DB->updateNode($u, -1); $v->{cools} = 2; delete $v->{GPoptout}; Everything::setVars($u, $v); print "done"',
+    await perl('@$u{qw(GP experience votesleft)} = (500, 500, 7); $DB->updateNode($u, -1); $v->{cools} = 2; delete $v->{GPoptout}; Everything::Settings->save($u, $v); print "done"',
       'gives them 500 GP, 500 XP, 7 votes and 2 C!s')
     await visit() // from here on the site remembers 500 of each
     await visit()
@@ -88,7 +88,7 @@ test('the Epicenter reports gains once, and never a loss', async ({ browser }) =
     await expect(xp).toContainText('1 experience point!')
     await demo.show(epicenter)
 
-    await perl('$v->{GPoptout} = 1; Everything::setVars($u, $v); print "done"', 'they opt out of GP')
+    await perl('$v->{GPoptout} = 1; Everything::Settings->save($u, $v); print "done"', 'they opt out of GP')
     await change({ GP: 5, experience: 5 }, 'their balances go up again')
     await demo.step(page, 'opted out of GP: only the XP is mentioned')
     await visit()

@@ -32,17 +32,17 @@ my $made = TestSeed::make_user($DB, $APP, label => 'savesonce');
 my $id   = int($made->{node_id});
 my $user = $DB->getNodeById($id, 'force');
 my $seen = $DB->sqlSelect('lasttime', 'user', "user_id=$id");
-my $vars = $APP->getVars($user);
+my $vars = Everything::Settings->of($user);
 $vars->{t366} = 'kept';
 {
     my $writes = 0;
     my $update = \&Everything::NodeBase::updateNode;
     no warnings 'redefine';
     local *Everything::NodeBase::updateNode = sub { $writes++; return $update->(@_) };
-    Everything::setVars($user, $vars);
+    Everything::Settings->save($user, $vars);
     is($writes, 1, 'a settings save writes once');
 }
-is($APP->getVars($DB->getNodeById($id, 'force'))->{t366}, 'kept', 'the setting is saved');
+is(Everything::Settings->of($DB->getNodeById($id, 'force'))->{t366}, 'kept', 'the setting is saved');
 is($DB->sqlSelect('lasttime', 'user', "user_id=$id"), $seen, 'the last sign-in time is untouched');
 
 done_testing();

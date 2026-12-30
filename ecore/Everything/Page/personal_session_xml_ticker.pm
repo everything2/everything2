@@ -4,6 +4,7 @@ class Everything::Page::personal_session_xml_ticker :isa(Everything::Page) :does
 
 use namespace::autoclean;
 use POSIX qw(asctime);
+use Everything::Settings;
 
 
 sub mimetype { return 'application/xml' }
@@ -34,7 +35,7 @@ Generates XML with complete session state for the current user.
 sub generate_xml {
     my ($self, $REQUEST, $node) = @_;
     my $USER = $REQUEST->user->NODEDATA;
-    my $VARS = $self->APP->getVars($USER);
+    my $VARS = Everything::Settings->of($USER);
     my $XG = $self->xml_generator;
 
     my $currenttime = time;
@@ -73,10 +74,8 @@ sub generate_xml {
     if ($newexp) {
 
         my $lvl = $REQUEST->user->level + 1;
-        my $level_exp_node = $self->DB->getNode('level experience', 'setting');
-        my $level_wrp_node = $self->DB->getNode('level writeups', 'setting');
-        my $LVLS = $self->APP->getVars($level_exp_node);
-        my $WRPS = $self->APP->getVars($level_wrp_node);
+        my $LVLS = Everything::Settings->named('level experience');
+        my $WRPS = Everything::Settings->named('level writeups');
 
         my $expleft = (exists $$LVLS{$lvl}) ? ($$LVLS{$lvl} - $$USER{experience}) : 0;
         my $numwu = $$VARS{numwriteups} || 0;

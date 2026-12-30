@@ -50,14 +50,14 @@ ok($test_user, "Got test user (dedicated)");
 # A fresh dedicated user has no nodelet order (seed users carry one); seed a valid
 # one from real core nodelet node_ids so the reorder/restore tests have a baseline.
 {
-    my $seed = Everything::getVars($test_user);
+    my $seed = Everything::Settings->of($test_user);
     $seed->{nodelets} = '262,263,91,165437,170070';  # Epicenter,New Writeups,Other Users,Vitals,Chatterbox
-    Everything::setVars($test_user, $seed);
+    Everything::Settings->save($test_user, $seed);
     $test_user = $DB->getNodeById($test_user->{node_id}, 'force');
 }
 
 # Get original nodelet order
-my $VARS = Everything::getVars($test_user);
+my $VARS = Everything::Settings->of($test_user);
 my $original_order = $VARS->{nodelets};
 ok($original_order, "User has nodelet order configured");
 diag("Original nodelet order: $original_order") if $ENV{TEST_VERBOSE};
@@ -86,7 +86,7 @@ package MockUser {
             is_admin => 0  # Not needed for nodelet tests
         );
         # Load VARS from database
-        $user->_VARS(Everything::getVars($node));
+        $user->_VARS(Everything::Settings->of($node));
         return $user;
     }
 
@@ -99,7 +99,7 @@ package MockUser {
         my ($self, $vars) = @_;
         $self->_VARS($vars);
         # Save to database like the real User object does
-        Everything::setVars($self->NODEDATA, $vars);
+        Everything::Settings->save($self->NODEDATA, $vars);
         $Everything::DB->updateNode($self->NODEDATA, -1);
     }
 }
@@ -172,7 +172,7 @@ package main;
 
     # Verify the order was updated in the database
     my $updated_user = $DB->getNode($test_user->{node_id});
-    my $updated_VARS = Everything::getVars($updated_user);
+    my $updated_VARS = Everything::Settings->of($updated_user);
     my $new_order = $updated_VARS->{nodelets};
     my $expected_order = join(',', @reversed_ids);
 
@@ -181,12 +181,12 @@ package main;
     diag("Updated nodelet order: $new_order") if $ENV{TEST_VERBOSE};
 
     # Restore original order
-    Everything::setVars($test_user, { nodelets => $original_order });
+    Everything::Settings->save($test_user, { nodelets => $original_order });
     $DB->updateNode($test_user, -1);
 
     # Verify restoration
     my $restored_user = $DB->getNode($test_user->{node_id});
-    my $restored_VARS = Everything::getVars($restored_user);
+    my $restored_VARS = Everything::Settings->of($restored_user);
     is($restored_VARS->{nodelets}, $original_order, 'Original nodelet order restored');
 }
 

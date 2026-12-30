@@ -102,7 +102,7 @@ test('borged and chat-suspended members can still /msg from the chatterbox', asy
     }
 
     // 5. A chat suspension instead of the borg: /msg still works.
-    await demo.shell(member, perl(names.member, `my $v = Everything::getVars($u); delete $v->{borged}; Everything::setVars($u, $v); ` +
+    await demo.shell(member, perl(names.member, `my $v = Everything::Settings->of($u); delete $v->{borged}; Everything::Settings->save($u, $v); ` +
       `my $s = $DB->getNode("chat", "sustype"); $DB->sqlInsert("suspension", { suspension_user => $u->{node_id}, suspension_sustype => $s->{node_id} }); print "suspended"`),
       `ends the borg and suspends ${names.member} from public chat`, { result: (o) => o.trim() })
     await demo.step(member.page, 'reloads the page')

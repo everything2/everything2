@@ -119,9 +119,9 @@ subtest 'Online-only messages create outbox with OnO prefix' => sub {
     $DB->sqlDelete('message_outbox', "author_user=$sender->{user_id}");
 
     # Set recipient to accept offline ONO messages
-    my $recip_vars = $APP->getVars($recipient);
+    my $recip_vars = Everything::Settings->of($recipient);
     $recip_vars->{getofflinemsgs} = 1;
-    Everything::setVars($recipient, $recip_vars);
+    Everything::Settings->save($recipient, $recip_vars);
 
     # Send online-only message
     my $result = $APP->get_blessed_node($sender)->send_message($recipient->{title}, 'Online-only test', online_only => 1);

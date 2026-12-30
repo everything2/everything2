@@ -18,6 +18,7 @@ use Everything::Application;
 use Everything::Configuration;
 use Everything::Log;
 use Everything::PluginFactory;
+use Everything::Settings;
 
 ## no critic (ProhibitAutomaticExportation)
 
@@ -34,8 +35,6 @@ sub BEGIN
             getNode
             getNodeById
             getType
-            getVars
-            setVars
             initEverything
             );
 
@@ -69,11 +68,6 @@ sub printErr {
   return;
 }
 
-sub getVars
-{
-  return $APP->getVars(@_);
-}
-
 #############################################################################
 #	Sub
 #		getId
@@ -92,78 +86,6 @@ sub getId
 	return $DB->getId(@_);
 }
 
-
-#############################################################################
-#	Sub
-#		setVars
-#
-#	Purpose
-#		This takes a hash of variables and assigns it to the 'vars' of the
-#		given node.  If the new vars are different, we will update the
-#		node.
-#
-#	Parameters
-#		$NODE - a node id or hash of a node that joins on the
-#		"settings" table which has a "vars" field to assign the vars to.
-#		$varsref - the hashref to get the vars from
-#
-#	Returns
-#		Nothing
-#
-sub setVars
-{
-	my ($NODE, $varsref) = @_;
-
-	$DB->getRef($NODE);
-
-	unless (exists $NODE->{vars}) {
-		warn ("setVars:\t'vars' field does not exist for node ".getId($NODE)."
-		perhaps it doesn't join on the settings table?\n");
-	}
-
-	# Compare and merge the vars as they'll be stored (undefined and false values become " ", as
-	# getVarStringFromHash writes them), on a copy: the caller's hash keeps its own values (#4751).
-	$varsref = { map { $_ => ($varsref->{$_} || ' ') } keys %{ $varsref || {} } };
-
-	my $newVarsStr = $APP->getVarStringFromHash($varsref);
-	my $currentVars = $$NODE{vars} // '';
-	unless ($newVarsStr ne $currentVars)
-        {
-          return;
-        }
-
-	# Create a list of the vars-as-loaded
-	my %originalVars = $APP->getVarHashFromStringFast($$NODE{vars});
-
-	# Record just the modified vars
-	my %modifiedVars = ();
-	my @allVarNames = (keys %originalVars, keys %{$varsref});
-	foreach my $newVar (@allVarNames) {
-		$modifiedVars{$newVar} = $varsref->{$newVar}
-			if defined($$varsref{$newVar}) and (!defined($originalVars{$newVar}) || $$varsref{$newVar} ne $originalVars{$newVar});
-	}
-
-	# Now lock the node's row in the DB, read its vars as they are now,
-	#  poke in the modified vars, and then finally write it down
-	# This way we avoid race conditions with vars being updated in multiple
-	#  ways at once.  (No more infinite C!s.  q.q)
-	my $updateSub = sub {
-		my $currentVarString = $DB->sqlSelect('vars', 'setting', "setting_id = $$NODE{node_id}") || "";
-		my %currentVars = $APP->getVarHashFromStringFast($currentVarString);
-		map { $currentVars{$_} = $modifiedVars{$_}; } keys %modifiedVars;
-		map { delete $currentVars{$_} if !defined $$varsref{$_}; } keys %currentVars;
-		$NODE->{vars} = $APP->getVarStringFromHash(\%currentVars);
-		my $superuser = -1;
-		$DB->updateNode($NODE, $superuser, 1);
-	};
-
-	$DB->transactionWrap($updateSub);
-	if(UNIVERSAL::can('Everything::HTML','processVarsSet'))
-	{
-		Everything::HTML::processVarsSet($NODE);
-	}
-	return;
-}
 
 #############################################################################
 #	Sub

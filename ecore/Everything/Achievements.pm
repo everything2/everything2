@@ -3,6 +3,7 @@ package Everything::Achievements;
 use strict;
 use warnings;
 use Everything::Globals;
+use Everything::Settings;
 
 #############################################################################
 #
@@ -309,8 +310,7 @@ sub _writeup_type {
 sub _var {
   my ( $APP, $uid, $key ) = @_;
   my $vars = $APP->{db}->sqlSelect( 'vars', 'setting', 'setting_id=?', '', [$uid] ) // '';
-  my %vars = $APP->getVarHashFromStringFast($vars);
-  my $value = $vars{$key} // 0;
+  my $value = Everything::Settings->from_text($vars)->{$key} // 0;
   return $value =~ /^\s*(-?\d+)/ ? $1 : 0;
 }
 

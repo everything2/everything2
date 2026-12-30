@@ -201,17 +201,16 @@ exit($authors_done == @plan ? 0 : 1);
 # The marker as stored now (not a cached copy).
 sub current_marker {
     my $vars = $DB->sqlSelect('vars', 'setting', 'setting_id=' . int($settings->{node_id})) // '';
-    my %vars = $APP->getVarHashFromStringFast($vars);
-    my $value = $vars{$MARKER_KEY};
+    my $value = Everything::Settings->from_text($vars)->{$MARKER_KEY};
     return (defined $value && $value =~ /\S/) ? $value : undef;
 }
 
 sub set_marker {
     my ($value) = @_;
     my $node = $DB->getNodeById($settings->{node_id}, 'force');
-    my $vars = Everything::getVars($node) || {};
+    my $vars = Everything::Settings->of($node) || {};
     $vars->{$MARKER_KEY} = $value;
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
     die "Could not record the '$MARKER_KEY' marker; stopping\n"
         unless current_marker();
     return;

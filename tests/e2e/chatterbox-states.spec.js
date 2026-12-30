@@ -22,7 +22,7 @@ test.setTimeout(demo.DEMO ? 180000 : 60000)
 const MEMBER = 'normaluser9'
 const PERL = 'docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e'
 const perl = (code) => `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${MEMBER}", "user"); ${code}'`
-const setVars = (code) => perl(`my $v = Everything::getVars($u); ${code}; Everything::setVars($u, $v); print "done"`)
+const setVars = (code) => perl(`my $v = Everything::Settings->of($u); ${code}; Everything::Settings->save($u, $v); print "done"`)
 
 /** The chatterbox controls for this actor's device. */
 function chat(actor) {
@@ -56,7 +56,7 @@ test('the chatterbox shows chatter off, a chat suspension and a borg', async ({ 
   const token = `chatstate${Date.now()}`
 
   const cleanup = async () => {
-    await demo.shell(member, perl(`my $v = Everything::getVars($u); delete @$v{qw(publicchatteroff borged numborged)}; Everything::setVars($u, $v); ` +
+    await demo.shell(member, perl(`my $v = Everything::Settings->of($u); delete @$v{qw(publicchatteroff borged numborged)}; Everything::Settings->save($u, $v); ` +
       `$DB->sqlDelete("suspension", "suspension_user=$u->{node_id}"); $DB->sqlDelete("message", "for_user=$u->{node_id}"); $DB->sqlDelete("message", "msgtext LIKE \\"%${token}%\\""); print "put back"`),
       'turns chatter back on and removes the suspension and borg', { result: (o) => o.trim() })
   }

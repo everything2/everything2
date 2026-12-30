@@ -229,7 +229,7 @@ subtest 'favorites and blocking' => sub {
     is($links->(), 0, '... for good');
 
     my $ignores = sub { return $field->('COUNT(*)', 'messageignore', "messageignore_id=$alice AND ignore_node=$bob") };
-    my $hidden = sub { my $v = Everything::getVars($DB->getNodeById($alice, 'force')); return $v->{unfavoriteusers} // '' };
+    my $hidden = sub { my $v = Everything::Settings->of($DB->getNodeById($alice, 'force')); return $v->{unfavoriteusers} // '' };
     is($route->post($alice, '/api/userinteractions/create', { username => $title_of->($bob), hide_writeups => 1, block_messages => 1 })->{success}, 1, 'a member blocks another');
     is($ignores->(), 1, 'their messages');
     is($hidden->(), $bob, '... and writeups');

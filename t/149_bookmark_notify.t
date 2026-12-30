@@ -91,9 +91,9 @@ my $named = "bookmarked by [$bm_title\[user]]";
 sub set_bookmarker_var {
   my ($key, $value) = @_;
   my $u = $DB->getNodeById($bookmarker->{node_id}, 'force');
-  my $v = Everything::getVars($u);
+  my $v = Everything::Settings->of($u);
   $v->{$key} = $value;
-  Everything::setVars($u, $v);
+  Everything::Settings->save($u, $v);
   $DB->updateNode($u, -1);
 }
 

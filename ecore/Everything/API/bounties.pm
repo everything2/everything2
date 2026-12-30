@@ -4,8 +4,9 @@ class Everything::API::bounties :isa(Everything::API);
 
 use namespace::autoclean;
 use Everything::Markup;
-use Everything qw(getVars setVars getNode);
+use Everything qw(getNode);
 use Everything::Guard;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -60,7 +61,7 @@ sub build_state {
     my ($DB, $APP, $user) = @_;
 
     my $USER = $user->NODEDATA;
-    my $vars = $APP->getVars($USER);
+    my $vars = Everything::Settings->of($USER);
 
     my $user_level = $user->level;
     my $is_sheriff = $user->has_role('sheriff');
@@ -69,18 +70,8 @@ sub build_state {
 
     my $has_bounty = $vars->{Bounty} ? 1 : 0;
 
-    my $order_node    = $APP->node_by_name('bounty order', 'setting');
-    my $outlaws_node  = $APP->node_by_name('outlaws', 'setting');
-    my $bounties_node = $APP->node_by_name('bounties', 'setting');
-    my $comments_node = $APP->node_by_name('bounty comments', 'setting');
-    my $max_node      = $APP->node_by_name('bounty number', 'setting');
-    my $justice_node  = $APP->node_by_name('justice served', 'setting');
-
-    my $REQ = $order_node    ? $APP->getVars($order_node->NODEDATA)    : {};
-    my $OUT = $outlaws_node  ? $APP->getVars($outlaws_node->NODEDATA)  : {};
-    my $REW = $bounties_node ? $APP->getVars($bounties_node->NODEDATA) : {};
-    my $COM = $comments_node ? $APP->getVars($comments_node->NODEDATA) : {};
-    my $MAX = $max_node      ? $APP->getVars($max_node->NODEDATA)      : {};
+    my ($REQ, $OUT, $REW, $COM, $MAX, $justice_vars) = map { Everything::Settings->named($_) }
+        'bounty order', 'outlaws', 'bounties', 'bounty comments', 'bounty number', 'justice served';
 
     my $current_bounty;
     if ($has_bounty) {
@@ -104,7 +95,6 @@ sub build_state {
         };
     }
 
-    my $justice_vars = $justice_node ? $APP->getVars($justice_node->NODEDATA) : {};
     my $justice_max  = $MAX->{justice} || 0;
     my @justice_served;
     for my $i (reverse($justice_max - 4 .. $justice_max)) {
@@ -185,7 +175,7 @@ sub _create_bounty {
         my $sheriff = $USER->{title};
 
         return $self->_fail('You already have a bounty posted. Remove it before posting another.')
-            if $APP->getVars($USER)->{Bounty};
+            if Everything::Settings->of($USER)->{Bounty};
 
         my $bounty_limit = int(($USER->{GP} || 0) / 10);
         return $self->_fail('Your bounty is too high! Bounties cannot be greater than 10% of your total GP.')
@@ -203,31 +193,31 @@ sub _create_bounty {
         return $self->_fail('You have opted out of the GP system, so you can only post a bounty of 0 GP.')
             if $reward > 0 && !$APP->get_blessed_node($USER)->add_gp(-$reward);
 
-        my $ORDER = $APP->getVars($order_node) || {};
-        my $MAX   = $APP->getVars($max_node)   || {};
+        my $ORDER = Everything::Settings->of($order_node) || {};
+        my $MAX   = Everything::Settings->of($max_node)   || {};
 
         my $bounty_num = ($MAX->{1} || 0) + 1;
         $MAX->{1} = $bounty_num;
         $ORDER->{$bounty_num} = $sheriff;
-        setVars($order_node, $ORDER);
-        setVars($max_node, $MAX);
+        Everything::Settings->save($order_node, $ORDER);
+        Everything::Settings->save($max_node, $MAX);
 
-        my $vars = $APP->getVars($USER);
+        my $vars = Everything::Settings->of($USER);
         $vars->{Bounty}       = 1;
         $vars->{BountyNumber} = $bounty_num;
-        setVars($USER, $vars);
+        Everything::Settings->save($USER, $vars);
 
-        my $REW = $APP->getVars($bounties_node) || {};
+        my $REW = Everything::Settings->of($bounties_node) || {};
         $REW->{$sheriff} = $reward || 'N/A';
-        setVars($bounties_node, $REW);
+        Everything::Settings->save($bounties_node, $REW);
 
-        my $OUT = $APP->getVars($outlaws_node) || {};
+        my $OUT = Everything::Settings->of($outlaws_node) || {};
         $OUT->{$sheriff} = "[$outlaw]";
-        setVars($outlaws_node, $OUT);
+        Everything::Settings->save($outlaws_node, $OUT);
 
-        my $COM = $APP->getVars($comments_node) || {};
+        my $COM = Everything::Settings->of($comments_node) || {};
         $COM->{$sheriff} = $comment;
-        setVars($comments_node, $COM);
+        Everything::Settings->save($comments_node, $COM);
 
         return $self->_ok('Your bounty has been posted!');
     });
@@ -243,7 +233,7 @@ sub remove_bounty {
 
     return $self->_one_at_a_time(sub {
         my $USER = $self->_fresh_user($user->node_id);
-        return $self->_fail("You don't have a bounty posted.") unless $APP->getVars($USER)->{Bounty};
+        return $self->_fail("You don't have a bounty posted.") unless Everything::Settings->of($USER)->{Bounty};
 
         my $reward = $self->_reward_for($USER->{title});
         $self->_refund($USER, $reward);
@@ -288,7 +278,7 @@ sub _pay_out {
 
     return $self->_one_at_a_time(sub {
         my $USER = $self->_fresh_user($user->node_id);
-        return $self->_fail("You don't have a bounty posted.") unless $APP->getVars($USER)->{Bounty};
+        return $self->_fail("You don't have a bounty posted.") unless Everything::Settings->of($USER)->{Bounty};
 
         my $sheriff = $USER->{title};
         my $target  = $self->_fresh_user($found->{node_id});
@@ -296,7 +286,7 @@ sub _pay_out {
 
         my $reward = $self->_reward_for($sheriff);
         my $outlaws_node = $self->_fresh_setting('outlaws');
-        my $outlaw = ($outlaws_node ? $APP->getVars($outlaws_node)->{$sheriff} : '') || 'unknown';
+        my $outlaw = ($outlaws_node ? Everything::Settings->of($outlaws_node)->{$sheriff} : '') || 'unknown';
 
         return $self->_fail("$winner has opted out of the GP system, so they can't be paid the $reward GP.")
             if $reward > 0 && !$APP->get_blessed_node($target)->add_gp($reward);
@@ -342,7 +332,7 @@ sub yank_bounty {
     return $self->_one_at_a_time(sub {
         my $target = $self->_fresh_user($found->{node_id});
         $removee = $target->{title};
-        return $self->_fail("[$removee] doesn't have a bounty posted.") unless $APP->getVars($target)->{Bounty};
+        return $self->_fail("[$removee] doesn't have a bounty posted.") unless Everything::Settings->of($target)->{Bounty};
 
         my $refund = $self->_reward_for($target->{title});
         $self->_refund($target, $refund);
@@ -405,22 +395,22 @@ sub _clear_bounty {
     my $APP   = $self->APP;
     my $title = $USER->{title};
 
-    my $vars = $APP->getVars($USER);
+    my $vars = Everything::Settings->of($USER);
     $vars->{Bounty} = 0;
-    setVars($USER, $vars);
+    Everything::Settings->save($USER, $vars);
 
     if (my $order_node = $self->_fresh_setting('bounty order')) {
-        my $ORDER = $APP->getVars($order_node) || {};
+        my $ORDER = Everything::Settings->of($order_node) || {};
         delete @{$ORDER}{ grep { ($ORDER->{$_} // '') eq $title } keys %$ORDER };
-        setVars($order_node, $ORDER);
+        Everything::Settings->save($order_node, $ORDER);
     }
 
     for my $name ('bounties', 'outlaws', 'bounty comments') {
         my $node = $self->_fresh_setting($name) or next;
-        my $V = $APP->getVars($node) || {};
+        my $V = Everything::Settings->of($node) || {};
         next unless exists $V->{$title};
         delete $V->{$title};
-        setVars($node, $V);
+        Everything::Settings->save($node, $V);
     }
     return;
 }
@@ -429,7 +419,7 @@ sub _clear_bounty {
 sub _reward_for {
     my ($self, $sheriff) = @_;
     my $node = $self->_fresh_setting('bounties');
-    my $REW  = $node ? $self->APP->getVars($node) : {};
+    my $REW  = $node ? Everything::Settings->of($node) : {};
     my $reward = $REW->{$sheriff} // '';
     return $reward =~ /\A[0-9]+\z/ ? int($reward) : 0;
 }
@@ -442,14 +432,14 @@ sub _record_justice {
     my $number_node  = $self->_fresh_setting('bounty number');
     return unless $justice_node && $number_node;
 
-    my $JUST = $APP->getVars($justice_node) || {};
-    my $NUM  = $APP->getVars($number_node)  || {};
+    my $JUST = Everything::Settings->of($justice_node) || {};
+    my $NUM  = Everything::Settings->of($number_node)  || {};
 
     my $cites_num = ($NUM->{justice} || 0) + 1;
     $JUST->{$cites_num} = $citation;
     $NUM->{justice} = $cites_num;
-    setVars($justice_node, $JUST);
-    setVars($number_node, $NUM);
+    Everything::Settings->save($justice_node, $JUST);
+    Everything::Settings->save($number_node, $NUM);
     return;
 }
 

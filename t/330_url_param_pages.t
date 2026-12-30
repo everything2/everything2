@@ -187,9 +187,9 @@ subtest "a member's stored settings" => sub {
 subtest 'the oracle' => sub {
     my $target = TestSeed::make_user($DB, $APP, label => 'urlpo');
     my $node   = $DB->getNodeById($target->{node_id}, 'force');
-    my $vars   = $APP->getVars($node);
+    my $vars   = Everything::Settings->of($node);
     @$vars{qw(easter_eggs ipaddy noteletRaw userstyle)} = (7, '192.0.2.9', 'private note', $who{admin}{node_id});
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
     $DB->updateNode($node, -1);
 
     my $seen = sub {

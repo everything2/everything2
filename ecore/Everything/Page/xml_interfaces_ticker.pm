@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Page::xml_interfaces_ticker :isa(Everything::Page) :does(Everything::XMLTicker);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 sub mimetype { return 'application/xml' }
 
@@ -34,8 +35,7 @@ sub generate_xml {
     );
 
     # Get all XML export interfaces from settings
-    my $xml_exports = $self->DB->getNode("XML exports", "setting");
-    my $ifaces = $self->APP->getVars($xml_exports);
+    my $ifaces = Everything::Settings->named('XML exports');
 
     my @exports;
     foreach my $iface_key (keys %$ifaces)

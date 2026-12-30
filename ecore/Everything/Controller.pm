@@ -14,6 +14,7 @@ use Everything::HTMLShell;
 use Everything::PageState;
 use Everything::PureGates;
 use Everything::PureGatePage;
+use Everything::Settings;
 
 # { page name => page object }, built the first time it's needed and then kept
 field $page_table;
@@ -273,7 +274,7 @@ sub layout
   unless ($REQUEST->is_guest) {
     my $USER = $REQUEST->user->NODEDATA;
     my $VARS = $REQUEST->user->VARS;
-    Everything::setVars($USER, $VARS);
+    Everything::Settings->save($USER, $VARS);
   }
 
   return $output;

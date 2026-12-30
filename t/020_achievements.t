@@ -54,9 +54,9 @@ my $notices = sub {
 my $opt_in = sub {
     my ($uid) = @_;
     my $u = $DB->getNodeById( $uid, 'force' );
-    my $v = $APP->getVars($u);
+    my $v = Everything::Settings->of($u);
     $v->{settings} = to_json( { notifications => { $notification->{node_id} => 1 } } );
-    Everything::setVars( $u, $v );
+    Everything::Settings->save( $u, $v );
 };
 
 my @made;
@@ -187,9 +187,9 @@ subtest 'an upvote checks the author' => sub {
 subtest 'a C! checks the author' => sub {
     my $cooler = $user->('ach-cooler');
     my $u = $DB->getNodeById( $cooler, 'force' );
-    my $v = $APP->getVars($u);
+    my $v = Everything::Settings->of($u);
     $v->{cools} = 3;
-    Everything::setVars( $u, $v );
+    Everything::Settings->save( $u, $v );
     $set->( $author, experience => 9980 );
     my $r = Everything::API::cool->new->award_cool( AchRequest->new( user => $APP->node_by_id($cooler) ), $writeups[1] )->[1];
     is( $r->{success}, 1, 'the C! counts' ) or diag explain $r;

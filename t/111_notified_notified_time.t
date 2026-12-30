@@ -108,12 +108,12 @@ $DB->sqlDelete('notified', "user_id=$uid");   # clean any prior run
         my $broadcast_id = $DB->sqlSelect('LAST_INSERT_ID()');
 
         # Subscribe root to that notification type so the dismiss is permitted.
-        my $vars = Everything::getVars($root);
+        my $vars = Everything::Settings->of($root);
         my $orig_settings = $vars->{settings};
         my $settings = $orig_settings ? decode_json($orig_settings) : {};
         $settings->{notifications}{ $nodenote->{node_id} } = 1;
         $vars->{settings} = encode_json($settings);
-        Everything::setVars($root, $vars);
+        Everything::Settings->save($root, $vars);
 
         # Drive the REAL dismiss action through the API.
         my $api = Everything::API::notifications->new();
@@ -138,7 +138,7 @@ $DB->sqlDelete('notified', "user_id=$uid");   # clean any prior run
         $DB->sqlDelete('notified', "notified_id = $broadcast_id");
         if (defined $orig_settings) { $vars->{settings} = $orig_settings }
         else { delete $vars->{settings} }
-        Everything::setVars($root, $vars);
+        Everything::Settings->save($root, $vars);
     }
 }
 

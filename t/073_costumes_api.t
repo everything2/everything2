@@ -176,9 +176,9 @@ $normal_user->{GP} = 100;
 $DB->updateNode($normal_user, -1);
 
 # Clear any existing costume
-my $vars = $APP->getVars($normal_user);
+my $vars = Everything::Settings->of($normal_user);
 delete $vars->{costume};
-Everything::setVars($normal_user, $vars);
+Everything::Settings->save($normal_user, $vars);
 $DB->updateNode($normal_user, -1);
 
 $normal_request = MockRequest->new(
@@ -196,9 +196,9 @@ ok(defined $result->[1]{newGP}, "Response includes newGP");
 is($result->[1]{newGP}, 70, "GP was deducted (100 - 30 = 70)");
 
 # Clean up costume
-$vars = $APP->getVars($normal_user);
+$vars = Everything::Settings->of($normal_user);
 delete $vars->{costume};
-Everything::setVars($normal_user, $vars);
+Everything::Settings->save($normal_user, $vars);
 $DB->updateNode($normal_user, -1);
 
 #############################################################################

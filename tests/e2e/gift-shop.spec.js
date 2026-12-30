@@ -34,9 +34,9 @@ test('a member buys votes and an easter egg at the Gift Shop, and gives a friend
     await demo.shell([member, friend],
       `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${USER}", "user"); ` +
       `@$u{qw(experience GP votesleft)} = (${exp}, ${gp}, ${votes}); $DB->updateNode($u, -1); ` +
-      `my $v = $APP->getVars($u); delete @$v{qw(numwriteups easter_eggs easter_eggs_bought)}; Everything::setVars($u, $v); ` +
+      `my $v = Everything::Settings->of($u); delete @$v{qw(numwriteups easter_eggs easter_eggs_bought)}; Everything::Settings->save($u, $v); ` +
       `my $f = $DB->getNode("${FRIEND}", "user"); @$f{qw(votesleft sanctity)} = (${friendVotes}, ${friendSanctity}); $DB->updateNode($f, -1); ` +
-      `my $fv = $APP->getVars($f); if (${friendEggs}) { $fv->{easter_eggs} = ${friendEggs} } else { delete $fv->{easter_eggs} } Everything::setVars($f, $fv); ` +
+      `my $fv = Everything::Settings->of($f); if (${friendEggs}) { $fv->{easter_eggs} = ${friendEggs} } else { delete $fv->{easter_eggs} } Everything::Settings->save($f, $fv); ` +
       `$DB->sqlDelete("message", "for_user=$f->{node_id} AND message_id > ${lastMessage}"); ` +
       `print "restored"'`,
       'puts both users\' balances back and removes the message', { result: (o) => o.trim() })
@@ -49,9 +49,9 @@ test('a member buys votes and an easter egg at the Gift Shop, and gives a friend
     const out = await demo.shell([member, friend],
       `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${USER}", "user"); ` +
       `my $f = $DB->getNode("${FRIEND}", "user"); ` +
-      `print "was=", join(",", @$u{qw(experience GP votesleft)}, map({ $_ || 0 } @$f{qw(votesleft sanctity)}), $APP->getVars($f)->{easter_eggs} || 0, $DB->sqlSelect("MAX(message_id)", "message") || 0), " "; ` +
+      `print "was=", join(",", @$u{qw(experience GP votesleft)}, map({ $_ || 0 } @$f{qw(votesleft sanctity)}), Everything::Settings->of($f)->{easter_eggs} || 0, $DB->sqlSelect("MAX(message_id)", "message") || 0), " "; ` +
       `@$u{qw(experience GP votesleft)} = (50000, 500, 10); $DB->updateNode($u, -1); ` +
-      `my $v = $APP->getVars($u); $v->{numwriteups} = 100; delete $v->{easter_eggs}; Everything::setVars($u, $v); ` +
+      `my $v = Everything::Settings->of($u); $v->{numwriteups} = 100; delete $v->{easter_eggs}; Everything::Settings->save($u, $v); ` +
       `print "now level ", $APP->get_blessed_node($DB->getNode("${USER}", "user"))->level, " with 500 GP"'`,
       `raises ${USER} to a high level with 500 GP`, { result: (o) => o.replace(/was=\S+ /, '').trim() })
     const was = /was=(-?\d+),(-?\d+),(-?\d+),(-?\d+),(-?\d+),(\d+),(\d+)/.exec(out)

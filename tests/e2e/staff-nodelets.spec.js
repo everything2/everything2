@@ -26,8 +26,8 @@ test('a member who is not staff has a sidebar without the staff nodelets', async
   let saved
 
   const setNodelets = (list, why) => demo.shell(member,
-    `${PERL} 'initEverything("everything"); my $u = $DB->getNode("normaluser6", "user"); my $v = $APP->getVars($u); ` +
-    `print "was=", ($v->{nodelets} // ""), " "; $v->{nodelets} = "${list}"; Everything::setVars($u, $v); print "done"'`,
+    `${PERL} 'initEverything("everything"); my $u = $DB->getNode("normaluser6", "user"); my $v = Everything::Settings->of($u); ` +
+    `print "was=", ($v->{nodelets} // ""), " "; $v->{nodelets} = "${list}"; Everything::Settings->save($u, $v); print "done"'`,
     why, { result: (o) => o.replace(/was=\S* /, '').trim() })
   const cleanup = async () => {
     if (saved !== undefined) await setNodelets(saved, 'puts normaluser6\'s nodelets back')

@@ -5,6 +5,7 @@ class Everything::API::costumes :isa(Everything::API);
 use namespace::autoclean;
 use Everything::Dates;
 use Everything::Guard;
+use Everything::Settings;
 
 sub routes {
     return {
@@ -129,7 +130,7 @@ sub remove_costume {
     return [$self->HTTP_OK, {success => 0, error => "User '$username' not found"}]
         unless $target_user;
 
-    my $target_vars = $APP->getVars($target_user);
+    my $target_vars = Everything::Settings->of($target_user);
 
     # Check if they have a costume
     return [$self->HTTP_OK, {success => 0, error => "User '$username' is not wearing a costume"}]
@@ -139,7 +140,7 @@ sub remove_costume {
 
     # Remove the costume
     delete $target_vars->{costume};
-    Everything::setVars($target_user, $target_vars);
+    Everything::Settings->save($target_user, $target_vars);
     $DB->update_node_except_balances($target_user, -1);
 
     # Send a notification message from Klaproth

@@ -59,14 +59,14 @@ like($r->[1]{results}[0]{message}, qr/find/i, 'bogus user "couldn\'t find" messa
 #############################################################################
 {
     my $target = TestSeed::make_user($DB, $APP, label => 'tokenator');
-    my $before = $APP->getVars($target)->{tokens} || 0;
+    my $before = Everything::Settings->of($target)->{tokens} || 0;
 
     $r = $api->give_tokens(MockRequest->new(is_admin_flag => 1,
         postdata => {users => [$target->{title}]}));
     is($r->[1]{success}, 1, 'admin tokenation succeeds');
     is($r->[1]{results}[0]{success}, 1, 'per-user tokenation succeeded');
 
-    my $after = $APP->getVars($DB->getNodeById($target->{node_id}, 'force'))->{tokens} || 0;
+    my $after = Everything::Settings->of($DB->getNodeById($target->{node_id}, 'force'))->{tokens} || 0;
     is($after, $before + 1, 'recipient tokens var incremented by 1');
 }
 

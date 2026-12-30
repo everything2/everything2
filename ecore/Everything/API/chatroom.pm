@@ -7,6 +7,7 @@ use Everything::Dates;
 use Everything::Guard;
 use Everything::Node::room;
 use Everything::OtherUsers;
+use Everything::Settings;
 
 sub routes
 {
@@ -142,7 +143,7 @@ sub go_outside {
   return [$self->HTTP_OK, { success => 0, error => 'POST only' }] unless uc($REQUEST->request_method) eq 'POST';
 
   my $USER = $user->NODEDATA;
-  my $locked_in = $APP->getVars($USER)->{lockedin} || 0;
+  my $locked_in = Everything::Settings->of($USER)->{lockedin} || 0;
   if ($locked_in > time && !$user->is_editor && !$user->is_chanop) {
     my $minutes = int(($locked_in - time) / 60 + 0.5);
     return [$self->HTTP_OK, {

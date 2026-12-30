@@ -4,6 +4,7 @@ class Everything::API::superbless :isa(Everything::API) :does(Everything::Roles:
 
 use namespace::autoclean;
 use Everything::SecurityLog qw(:events);
+use Everything::Settings;
 
 
 
@@ -97,7 +98,7 @@ sub grant_gp
             $target_user = $USER;
         }
 
-        if ($APP->getVars($target_user)->{GPoptout}) {
+        if (Everything::Settings->of($target_user)->{GPoptout}) {
             push @results, { username => $target_user->{title}, success => 0, error => $self->gp_opted_out($target_user) };
             next;
         }

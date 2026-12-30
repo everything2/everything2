@@ -79,9 +79,9 @@ subtest 'each count, on real data' => sub {
     $DB->sqlInsert( 'vote', { vote_id => $fake + 200 + $_, voter_user => $uid, weight => 1 } ) for 1 .. 4;
 
     $DB->sqlUpdate( 'user', { experience => 1234, karma => 5 }, "user_id=$uid" );
-    my $v = $APP->getVars( $DB->getNodeById( $uid, 'force' ) );
+    my $v = Everything::Settings->of( $DB->getNodeById( $uid, 'force' ) );
     @$v{qw(easter_eggs_bought tokens_bought spin_wheel)} = ( 6, 7, 8 );
-    Everything::setVars( $DB->getNodeById($uid), $v );
+    Everything::Settings->save( $DB->getNodeById($uid), $v );
 
     my %expect = (
         writeups                => 3,

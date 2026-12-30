@@ -69,7 +69,7 @@ ok($DB, "Database connection established");
 
     my $vars = $plain->VARS;
     $vars->{infravision} = 1;
-    Everything::setVars($plain->NODEDATA, $vars);
+    Everything::Settings->save($plain->NODEDATA, $vars);
 
     # Re-fetch fresh so we exercise the accessor against persisted VARS.
     my $reloaded = $APP->node_by_id($plain->node_id, 'force');

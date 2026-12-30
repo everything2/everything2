@@ -22,15 +22,15 @@ test('a developer lists the nodes of a type', async ({ browser }) => {
   const cleanup = async () => {
     if (saved === undefined) return
     await demo.shell(dev,
-      `${PERL} 'initEverything("everything"); my $u = $DB->getNode("genericdev", "user"); my $v = $APP->getVars($u); ` +
+      `${PERL} 'initEverything("everything"); my $u = $DB->getNode("genericdev", "user"); my $v = Everything::Settings->of($u); ` +
       `if ("${saved}" eq "") { delete $v->{ListNodesOfType_Type} } else { $v->{ListNodesOfType_Type} = "${saved}" } ` +
-      `Everything::setVars($u, $v); print "restored"'`,
+      `Everything::Settings->save($u, $v); print "restored"'`,
       "puts genericdev's saved type back", { result: (o) => o.trim() })
   }
 
   await demo.scenario('list-nodes-of-type', [dev], async () => {
     const out = await demo.shell(dev,
-      `${PERL} 'initEverything("everything"); my $v = $APP->getVars($DB->getNode("genericdev", "user")); print "was=", ($v->{ListNodesOfType_Type} // ""), " "'`,
+      `${PERL} 'initEverything("everything"); my $v = Everything::Settings->of($DB->getNode("genericdev", "user")); print "was=", ($v->{ListNodesOfType_Type} // ""), " "'`,
       "notes genericdev's saved type", { result: () => 'noted' })
     saved = /was=(\S*) /.exec(out)[1]
 

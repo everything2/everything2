@@ -16,26 +16,24 @@ The `setting` table links to users via `setting_id = user.node_id`.
 
 The admin var editors (`API/nodevars.pm`, `Setting.js`, `UserEditVars.js`) accept keys matching `^[a-zA-Z0-9_][a-zA-Z0-9_.\-]*$`: dots are allowed so settings keyed by domain can grow (#4909); `&` and `=` would break the stored string.
 
-Encoding (`Application::getVarStringFromHash` / `getVarHashFromStringFast`): keys are sorted, values are URL-escaped; `undef` deletes a key; any **false** value (`0`, `''`) is stored as a single space and reads back as `''` — so a stored `0` comes back as empty string, not `"0"`. Both `getVarStringFromHash` and `setVars` work on a copy, so the caller's hash keeps its own values (before #4751 the space substitution leaked back and turned every false setting true for the rest of the request).
+Encoding (`Everything::Settings`, `to_text` and `from_text`; nothing else knows how it's written): keys are sorted, values are URL-escaped; `undef` deletes a key; any **false** value (`0`, `''`) is stored as a single space and reads back as `''` — so a stored `0` comes back as empty string, not `"0"`. `to_text` and `save` work on a copy, so the caller's hash keeps its own values (before #4751 the space substitution leaked back and turned every false setting true for the rest of the request).
 
 ## Access Methods
 
 ```perl
-# Hashref access (Application.pm, remaining Delegation modules)
-$VARS->{key_name}
-$$VARS{key_name}
-my $VARS = $APP->getVars($USER_hashref);   # also accepts a blessed Everything::Node (#4765)
-
-# Blessed object access (Controller/Page/API code) — Everything::Node::helper::setting
+# A member's or a setting node's, from the object — Everything::Node::helper::setting
 $REQUEST->user->VARS->{key_name}   # lazy, cached on the object
 $user->VARS->{key_name}
 
-# Setters
-Everything::setVars($USER_hashref, $VARS);   # merges against a fresh DB read, in a transaction
-$user->set_vars($VARS);                      # wraps Everything::setVars($self->NODEDATA, ...)
+$user->set_vars($VARS);            # merges against a fresh DB read, in a transaction
+
+# With only a row or an id, or just a setting's title
+my $VARS = Everything::Settings->of($USER_hashref);
+Everything::Settings->save($USER_hashref, $VARS);
+Everything::Settings->named('level titles')->{$level};
 ```
 
-`setVars` deletes keys absent from the passed hash, so always pass the full VARS hash. To remove a key, `delete` it from the hash: a key that is present with an `undef` value is stored as a blank (`setVars` maps undefined and false values to `" "` before writing, #4751). `Everything::Controller::layout` persists in-memory VARS changes at the end of a logged-in page render (e.g. `oldexp`/`oldGP`).
+Saving deletes keys absent from the passed hash, so always pass the full VARS hash. To remove a key, `delete` it from the hash: a key that is present with an `undef` value is stored as a blank (`save` maps undefined and false values to `" "` before writing, #4751). `Everything::Controller::layout` persists in-memory VARS changes at the end of a logged-in page render (e.g. `oldexp`/`oldGP`).
 
 ---
 
@@ -353,7 +351,7 @@ When migrating to JSON storage, the following cleanup should be performed:
 ### Phase 3: JSON Migration
 - [ ] Define JSON schema for settings
 - [ ] Create migration script to convert ampersand-separated to JSON
-- [ ] Update getVars/setVars to handle JSON
+- [ ] Update `Everything::Settings` to handle JSON (`from_text` and `to_text` are the whole change)
 - [ ] Deprecate ampersand format
 
 ---

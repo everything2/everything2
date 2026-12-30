@@ -90,8 +90,8 @@ SKIP: {
         notnew => 0, cooled => 0, feedback_policy_id => 0,
     });
 
-    my $av = Everything::getVars($A); $av->{numwriteups} = 5;  Everything::setVars($A, $av);
-    my $bv = Everything::getVars($B); $bv->{numwriteups} = 10; Everything::setVars($B, $bv);
+    my $av = Everything::Settings->of($A); $av->{numwriteups} = 5;  Everything::Settings->save($A, $av);
+    my $bv = Everything::Settings->of($B); $bv->{numwriteups} = 10; Everything::Settings->save($B, $bv);
 
     # transfer A -> B
     $r = $api->transfer_writeups(MockRequest->new(node_id => 113, is_admin_flag => 1, is_editor_flag => 1,
@@ -99,8 +99,8 @@ SKIP: {
     is($r->[1]{success}, 1, 'transfer A->B succeeds');
     is(scalar(@{$r->[1]{reparented}}), 1, 'one writeup reparented');
     is($DB->sqlSelect('author_user', 'node', "node_id=$wuid"), $B->{node_id}, 'writeup author_user is now B');
-    is(int(Everything::getVars($DB->getNodeById($A->{node_id}, 'force'))->{numwriteups}), 4,  'A numwriteups decremented');
-    is(int(Everything::getVars($DB->getNodeById($B->{node_id}, 'force'))->{numwriteups}), 11, 'B numwriteups incremented');
+    is(int(Everything::Settings->of($DB->getNodeById($A->{node_id}, 'force'))->{numwriteups}), 4,  'A numwriteups decremented');
+    is(int(Everything::Settings->of($DB->getNodeById($B->{node_id}, 'force'))->{numwriteups}), 11, 'B numwriteups incremented');
 
     # transfer back B -> A
     $api->transfer_writeups(MockRequest->new(node_id => 113, is_admin_flag => 1, is_editor_flag => 1,

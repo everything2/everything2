@@ -28,12 +28,12 @@ while(my $row = $csr->fetchrow_hashref())
 		print "Strange data mismatch with stuff from user: '$$N{node_id}'\n";
 		next;
 	}
-	my $v = getVars($N);
+	my $v = Everything::Settings->of($N);
 	print "Inspecting: $$N{title}\n";
 	next unless exists $v->{$tostrip};
 	print "$$N{title} has '$tostrip'\n";
 	delete $v->{$tostrip};
-	setVars($N,$v);
+	Everything::Settings->save($N,$v);
 	$DB->updateNode($N,-1);
 	#exit;
 }

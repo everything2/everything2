@@ -5,6 +5,7 @@ class Everything::Controller::user :isa(Everything::Controller);
 use namespace::autoclean;
 use Everything::ClientAddress;
 use Everything::Dates;
+use Everything::Settings;
 
 ## no critic (ProhibitConstantPragma)
 use constant SECONDS_PER_YEAR => 365 * 24 * 60 * 60;
@@ -308,7 +309,7 @@ sub _setup_user_vars {
         delete $user->VARS->{can_weblog};
         my $webloggables = $self->DB->getNode( 'webloggables', 'setting' );
         if ($webloggables) {
-            my $wls    = $self->APP->getVars($webloggables);
+            my $wls    = Everything::Settings->of($webloggables);
             my @canwl  = ();
             foreach my $wl_id ( keys %{ $wls || {} } ) {
                 my $wl_node = $self->APP->node_by_id($wl_id);
@@ -336,7 +337,7 @@ sub editvars {
     }
 
     # Get vars for this user
-    my $vars = Everything::getVars( $node->NODEDATA ) || {};
+    my $vars = Everything::Settings->of( $node->NODEDATA ) || {};
 
     # Build sorted list of key-value pairs for display
     my @vars_list;

@@ -274,9 +274,9 @@ subtest 'cool.pm: CME message forwards when author has message_forward_to' => su
 
 subtest 'cool.pm: CME suppressed when author has no_coolnotification' => sub {
     # Set the flag on plain_user
-    my $v = $APP->getVars($plain_user);
+    my $v = Everything::Settings->of($plain_user);
     $v->{no_coolnotification} = 1;
-    Everything::setVars($plain_user, $v);
+    Everything::Settings->save($plain_user, $v);
 
     my $before = max_msg_id();
     my ($result, $wu_id, $parent_id) = cool_one($plain_user, $cooler, 'suppress-cool');
@@ -287,7 +287,7 @@ subtest 'cool.pm: CME suppressed when author has no_coolnotification' => sub {
 
     # cleanup
     delete $v->{no_coolnotification};
-    Everything::setVars($plain_user, $v);
+    Everything::Settings->save($plain_user, $v);
     $DB->sqlDelete('coolwriteups', "coolwriteups_id=$wu_id");
     $DB->sqlDelete('node', "node_id IN ($wu_id, $parent_id)");
 };
@@ -383,9 +383,9 @@ subtest 'bookmark CME: forwards when author has message_forward_to (#4142)' => s
 };
 
 subtest 'bookmark CME: suppressed when author has no_bookmarkinformer' => sub {
-    my $v = $APP->getVars($plain_user);
+    my $v = Everything::Settings->of($plain_user);
     $v->{no_bookmarknotification} = 1;  # the AUTHOR's opt-out (no_bookmarkinformer is the bookmarker's, cool.pm:331 vs :365)
-    Everything::setVars($plain_user, $v);
+    Everything::Settings->save($plain_user, $v);
 
     my $before = max_msg_id();
     my ($result, $wu_id, $parent_id) = bookmark_one($plain_user, $cooler, 'suppress-bookmark');
@@ -396,7 +396,7 @@ subtest 'bookmark CME: suppressed when author has no_bookmarkinformer' => sub {
 
     # cleanup
     delete $v->{no_bookmarknotification};
-    Everything::setVars($plain_user, $v);
+    Everything::Settings->save($plain_user, $v);
     $DB->sqlDelete('links',
         "from_node=$cooler->{node_id} AND to_node=$wu_id");
     $DB->sqlDelete('node', "node_id IN ($wu_id, $parent_id)");

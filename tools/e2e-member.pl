@@ -71,7 +71,7 @@ sub create {
 
   $DB->setNodeParam( $user, 'level_override', $o{level} ) if $o{level};
 
-  my $vars = Everything::getVars($user) || {};
+  my $vars = Everything::Settings->of($user) || {};
   $vars->{votetime} = strftime( '%Y-%m-%d', gmtime );
   for ( @{ $o{var} } ) {
     my ( $k, $v ) = split /=/, $_, 2;
@@ -86,7 +86,7 @@ sub create {
     }
     $vars->{settings} = encode_json( { notifications => \%on } );
   }
-  Everything::setVars( $user, $vars );
+  Everything::Settings->save( $user, $vars );
 
   my %out = ( id => $id + 0, name => $name );
   my $thing = $DB->getNode( 'thing', 'writeuptype' );

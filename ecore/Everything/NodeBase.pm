@@ -37,7 +37,7 @@ our %UPDATE_NEVER_WRITES = ( user => { lasttime => 1 } );
 
 # A member's spendable numbers. Whatever spends or grants them writes them itself, one at a time
 # and from a fresh row (one_at_a_time, and add_gp and the like in Everything::Node::user). Every other save of a member works from
-# a copy read earlier, so it leaves these alone: see setVars and update_node_except_balances.
+# a copy read earlier, so it leaves these alone: see Everything::Settings->save and update_node_except_balances.
 our %BALANCES = ( user => { map { $_ => 1 } qw(GP experience votesleft) } );
 our $leave_balances = 0;
 
@@ -1084,7 +1084,7 @@ sub closeTransaction
 #		$NODE - the node to update
 #		$USER - the user attempting to update this node (used for
 #			authorization)
-#		$light - used by setVars(), don't update document table or a member's balances
+#		$light - used by Everything::Settings->save, don't update document table or a member's balances
 #
 #	Returns
 #		True if successful, false otherwise.

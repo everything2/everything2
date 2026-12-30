@@ -297,9 +297,9 @@ subtest 'the catwalk' => sub {
 
     $who{tailor} = $tailor;
     my $user = $DB->getNodeById($tailor->{node_id}, 'force');
-    my $vars = $APP->getVars($user);
+    my $vars = Everything::Settings->of($user);
     @$vars{qw(customstyle userstyle ListNodesOfType_Sort)} = ('body { color: red }', $made[-1], 'nameD');
-    Everything::setVars($user, $vars);
+    Everything::Settings->save($user, $vars);
     $DB->updateNode($user, -1);
     $r = ask(tailor => '/api/the_catwalk');
     ok($r->{has_custom_style}, 'a custom style is noticed');

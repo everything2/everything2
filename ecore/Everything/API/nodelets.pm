@@ -162,7 +162,7 @@ sub update_nodelets {
     my $nodelet_order = join(',', @validated_ids);
 
     # Update user VARS - get existing vars, modify just nodelets, then save
-    # (Using setVars with only one key would delete all other vars!)
+    # (Saving only one key would delete all other vars!)
     my $VARS = $user->VARS;
     $VARS->{nodelets} = $nodelet_order;
     $user->set_vars($VARS);

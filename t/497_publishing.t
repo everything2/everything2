@@ -128,7 +128,7 @@ subtest 'publishing' => sub {
     is_deeply(row('publication_status, collaborators', 'draft', $id), { publication_status => 0, collaborators => '' }, 'nobody else works on it now');
     is($DB->sqlSelect('notnew', 'newwriteup', "node_id=$id"), 0, 'in New Writeups');
     is(xp($writer), $before + 5, 'the author earns 5 XP');
-    is($APP->getVars($DB->getNodeById($writer->node_id, 'force'))->{lastnoded}, $id, "and it's the last thing they noded");
+    is(Everything::Settings->of($DB->getNodeById($writer->node_id, 'force'))->{lastnoded}, $id, "and it's the last thing they noded");
     ok($DB->sqlSelect('COUNT(*)', 'nodenote', 'nodenote_nodeid=' . $e2node->node_id . " AND notetext LIKE 'Published from draft%'"), 'the e2node has a note of it');
 
     my $second = draft($writer);

@@ -6,6 +6,7 @@ use namespace::autoclean;
 use Everything::Guard;
 
 use Everything qw(getNodeById);
+use Everything::Settings;
 
 # API for managing debatecomment nodes (usergroup discussions)
 # Provides endpoints for creating replies, editing comments, and deleting threads
@@ -216,7 +217,7 @@ sub reply {
     if ($parent_author_id && $parent_author_id != $user->node_id) {
         my $parent_author = $DB->getNodeById($parent_author_id);
         if ($parent_author) {
-            my $parent_vars = $self->APP->getVars($parent_author);
+            my $parent_vars = Everything::Settings->of($parent_author);
             unless ($parent_vars && $parent_vars->{no_discussionreplynotify}) {
                 my $root = $DB->getNodeById($root_id);
                 my $msg = "Attention, [" . $user->title . "[user]] just replied to "

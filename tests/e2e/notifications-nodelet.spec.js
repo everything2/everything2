@@ -31,7 +31,7 @@ test('an editor asks for node note notifications and gets one', async ({ browser
   let before
 
   const perl = (code, what) => demo.shell(reader,
-    `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${READER}", "user", "force"); my $v = Everything::getVars($u); ${code}'`,
+    `${PERL} 'initEverything("everything"); my $u = $DB->getNode("${READER}", "user", "force"); my $v = Everything::Settings->of($u); ${code}'`,
     what, { result: () => 'done' })
   const save = async () => {
     await demo.click(reader.page.getByRole('button', { name: 'Save Changes' }).first())
@@ -46,7 +46,7 @@ test('an editor asks for node note notifications and gets one', async ({ browser
     if (before) {
       await perl(`my ($n, $s) = map { pack "H*", $_ } split /:/, "${before}", -1; ` +
         `length $n ? ($v->{nodelets} = $n) : delete $v->{nodelets}; length $s ? ($v->{settings} = $s) : delete $v->{settings}; ` +
-        `Everything::setVars($u, $v); print "put back"`, 'puts the sidebar and notification choices back')
+        `Everything::Settings->save($u, $v); print "put back"`, 'puts the sidebar and notification choices back')
     }
     if (docId) await reader.page.request.post(`/api/nodes/${docId}/action/delete`).catch(() => {})
   }
@@ -59,7 +59,7 @@ test('an editor asks for node note notifications and gets one', async ({ browser
 
     const out = await perl('print "had=", unpack("H*", $v->{nodelets} // ""), ":", unpack("H*", $v->{settings} // ""), "\\n"; ' +
       'my $id = $DB->getNode("Notifications", "nodelet")->{node_id}; my $list = $v->{nodelets} || join(",", @{$Everything::CONF->default_nodelets}); ' +
-      '$v->{nodelets} = join(",", grep { $_ != $id } split /,/, $list); delete $v->{settings}; Everything::setVars($u, $v)',
+      '$v->{nodelets} = join(",", grep { $_ != $id } split /,/, $list); delete $v->{settings}; Everything::Settings->save($u, $v)',
       `takes Notifications out of ${READER}'s sidebar`)
     before = out.match(/had=(\S*)/)[1]
 

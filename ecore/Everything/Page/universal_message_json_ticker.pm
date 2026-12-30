@@ -5,6 +5,7 @@ class Everything::Page::universal_message_json_ticker :isa(Everything::Page);
 use namespace::autoclean;
 use Everything::Links;
 use Everything::Markup;
+use Everything::Settings;
 
 sub mimetype { return 'application/json' }
 
@@ -85,9 +86,7 @@ sub display {
             && (!$USER->is_guest
             || $self->is_public_room($recip->{node_id}))
             ) {
-            my $room_topics = $APP->node_by_name("Room Topics", "setting");
-            my $room_vars = $APP->getVars($room_topics);
-            my $topic = $room_vars->{$recip->{node_id}} || '';
+            my $topic = Everything::Settings->named('Room Topics')->{$recip->{node_id}} || '';
 
             unless ($lnp == 1) {
                 if ($query->param('do_the_right_thing')) {
@@ -193,10 +192,7 @@ Checks if a room is accessible to guest users.
 sub is_public_room {
     my ($self, $room_id) = @_;
 
-    my $public_rooms = $self->APP->node_by_name("public rooms", "setting");
-    my $public_vars = $self->APP->getVars($public_rooms);
-
-    return $public_vars->{$room_id} ? 1 : 0;
+    return Everything::Settings->named('public rooms')->{$room_id} ? 1 : 0;
 }
 
 1;

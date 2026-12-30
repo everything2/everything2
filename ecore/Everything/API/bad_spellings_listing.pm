@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::bad_spellings_listing :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -24,7 +25,7 @@ sub show {
 
     my $setting = $self->DB->getNode('bad spellings en-US', 'setting')
         or return [$self->HTTP_OK, { success => 0, error => 'Error: unable to get spelling setting.' }];
-    my $words = $self->APP->getVars($setting)
+    my $words = Everything::Settings->of($setting)
         or return [$self->HTTP_OK, { success => 0, error => 'Error: unable to get spelling information.' }];
 
     my @spellings;

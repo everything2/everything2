@@ -2,7 +2,7 @@
 # Everything::API::borgclinic -- POST /api/borgclinic/setborg (#4449, Refs #4298).
 #
 # The admin "set a user's borg count" action used to run inside
-# Everything::Page::the_borg_clinic's buildReactData (setVars(numborged) off query
+# Everything::Page::the_borg_clinic's buildReactData (saving numborged off query
 # params, during render). It now lives here, admin-gated. Tests the gate, validation
 # (missing user, non-integer count), user-not-found, and the actual numborged write
 # (read-modify-write, negatives allowed, with cleanup).
@@ -59,7 +59,7 @@ like($r->[1]{error}, qr/not found/i, 'user-not-found error');
 #############################################################################
 # A DEDICATED user, not the shared normaluser1 seed: this section does a VARS
 # read-modify-write and then asserts an unrelated var ('borg_keepme') survived.
-# getVars/setVars rewrite the whole VARS blob, so any other test concurrently
+# saving a member's settings rewrites them all, so any other test concurrently
 # mutating the same user's VARS under `prove -j` would clobber borg_keepme
 # between our set and re-read. A per-process throwaway user (auto-nuked by
 # TestSeed) can't be raced. #4267-style isolation.
@@ -68,17 +68,17 @@ my $TARGET = $tnode ? $tnode->{title} : 'normaluser1';
 SKIP: {
     skip "could not create target user", 6 unless $tnode;
 
-    my $pre = Everything::getVars($tnode);
+    my $pre = Everything::Settings->of($tnode);
     $pre->{borg_keepme} = 'intact';
     $pre->{numborged}   = 0;
-    Everything::setVars($tnode, $pre);
+    Everything::Settings->save($tnode, $pre);
 
     $r = $api->set_borg_count(MockRequest->new(
         is_admin_flag => 1, postdata => {user => $TARGET, count => 42}));
     is($r->[1]{success}, 1, 'admin set succeeds');
     is($r->[1]{borg_count}, 42, 'echoes the new borg count as an int');
 
-    my $after = Everything::getVars($DB->getNode($TARGET, 'user'));
+    my $after = Everything::Settings->of($DB->getNode($TARGET, 'user'));
     is($after->{numborged}, 42, 'numborged was written');
     is($after->{borg_keepme}, 'intact', 'other vars left untouched');
 
@@ -88,10 +88,10 @@ SKIP: {
     is($r->[1]{success}, 1, 'negative count accepted');
     is($r->[1]{borg_count}, -1, 'negative borg count (insurance) echoed');
 
-    my $clean = Everything::getVars($DB->getNode($TARGET, 'user'));
+    my $clean = Everything::Settings->of($DB->getNode($TARGET, 'user'));
     delete $clean->{borg_keepme};
     $clean->{numborged} = 0;
-    Everything::setVars($DB->getNode($TARGET, 'user'), $clean);
+    Everything::Settings->save($DB->getNode($TARGET, 'user'), $clean);
 }
 
 # Remove the throwaway member (every run used to leave one behind)

@@ -24,9 +24,9 @@ my ($me, $them) = @seeded;
 my $settings = sub {
     my (%set) = @_;
     my $user = $DB->getNodeById($me, 'force');
-    my $vars = $APP->getVars($user);
+    my $vars = Everything::Settings->of($user);
     @{$vars}{keys %set} = values %set;
-    Everything::setVars($user, $vars);
+    Everything::Settings->save($user, $vars);
     $DB->updateNode($user, -1);
     return;
 };
@@ -101,7 +101,7 @@ ok(length($told->($me) // ''), 'as a private message');
 like($type->("/help nothing $$")->{error}, qr/^Unknown help topic: nothing_$$\. Try/, 'unless there is none on that');
 
 # Easter eggs
-my $eggs = $APP->getVars($DB->getNode('egg commands', 'setting'));
+my $eggs = Everything::Settings->named('egg commands');
 my ($word) = grep { !/s$/ && $eggs->{$_} =~ /\S/ } sort keys %$eggs;
 SKIP: {
     skip 'no egg commands here', 9 unless $word;
@@ -115,7 +115,7 @@ SKIP: {
     is($said->(), "/me $expect", '...and the room sees what it did');
     is($type->("/${word}s $friend->{title}")->{success}, 0, 'a plural is the same egg, so this is a repeat');
     my $fresh = $DB->getNodeById($me, 'force');
-    is($APP->getVars($fresh)->{easter_eggs}, 2, 'it cost one egg, and the repeat none');
+    is(Everything::Settings->of($fresh)->{easter_eggs}, 2, 'it cost one egg, and the repeat none');
     is($DB->getNodeById($them, 'force')->{GP}, 13, 'and gave them 3 GP');
     is($type->("/$word")->{error}, "Nothing was posted. Usage: /$word <user>", 'with nobody named it says how to throw it');
 }

@@ -89,11 +89,11 @@ my $login = do {
 my $set_vars = sub {
     my (%kv) = @_;
     my $u = $DB->getNodeById($viewer->{node_id}, 'force');
-    my $v = $APP->getVars($u);
+    my $v = Everything::Settings->of($u);
     for my $k (keys %kv) {
         if (defined $kv{$k}) { $v->{$k} = $kv{$k} } else { delete $v->{$k} }
     }
-    Everything::setVars($u, $v);
+    Everything::Settings->save($u, $v);
 };
 
 # { wu key => 1 hidden / 0 shown } as the page sends it; also no reason is ever sent
@@ -195,7 +195,7 @@ subtest 'the threshold saves through /api/preferences/set' => sub {
             Cookie => $login, 'Content-Type' => 'application/json', Content => encode_json({ repThreshold => $value }));
         return eval { decode_json($test->request($req)->content) } || {};
     };
-    my $stored = sub { $APP->getVars($DB->getNodeById($viewer->{node_id}, 'force'))->{repThreshold} };
+    my $stored = sub { Everything::Settings->of($DB->getNodeById($viewer->{node_id}, 'force'))->{repThreshold} };
 
     is($save->('-5')->{repThreshold}, '-5', 'a negative threshold is accepted');
     is($stored->(), '-5', '... and stored');

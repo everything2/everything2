@@ -15,6 +15,7 @@ use Everything::OtherUsers;
 use Everything::PureGatePage;
 use Everything::PureGates;
 use Everything::SourceMap;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -346,7 +347,7 @@ method _statistics
   return if $user->is_guest;
   my $row = $user->NODEDATA;
   my ($xp, $writeups, $merit) = ($user->experience, $user->numwriteups, $row->{merit} || 0);
-  my $everyone = $self->_setting('hrstats');
+  my $everyone = Everything::Settings->named('hrstats');
 
   # What the next level takes: XP first, and then writeups
   my $xp_needed = $user->xp_to_level;
@@ -377,12 +378,6 @@ method _statistics
       meritStddev => $everyone->{stddev} || 0,
     },
   });
-}
-
-method _setting
-{
-  my $setting = $self->APP->node_by_name($_[0], 'setting');
-  return $setting ? $setting->VARS : {};
 }
 
 # The latest writeups by their favorite noders
@@ -425,7 +420,7 @@ method _current_poll
 # wants and pays by name, and under 1 the last number given
 method _most_wanted
 {
-  my ($order, $wanted, $reward, $last) = map { $self->_setting($_) } 'bounty order', 'outlaws', 'bounties', 'bounty number';
+  my ($order, $wanted, $reward, $last) = map { Everything::Settings->named($_) } 'bounty order', 'outlaws', 'bounties', 'bounty number';
 
   my @bounties;
   for (my $number = $last->{1} // 0; $number > 0 && @bounties < 5; $number--)

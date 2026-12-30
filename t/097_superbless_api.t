@@ -274,16 +274,16 @@ subtest 'grant_cools self-bestow preserves vars and saves cools' => sub {
     ok($admin, "Got fresh admin node");
 
     # Get current vars and cools count
-    my $vars_before = Everything::getVars($admin);
+    my $vars_before = Everything::Settings->of($admin);
     my $cools_before = $vars_before->{cools} || 0;
 
     # Set a distinctive preference that should be preserved
     $vars_before->{test_superbless_marker} = 'should_survive';
-    Everything::setVars($admin, $vars_before);
+    Everything::Settings->save($admin, $vars_before);
 
     # Verify marker was set
     $admin = $DB->getNode("root", "user", 'force');
-    my $vars_check = Everything::getVars($admin);
+    my $vars_check = Everything::Settings->of($admin);
     is($vars_check->{test_superbless_marker}, 'should_survive', "Marker preference was set");
 
     # Now self-bestow cools
@@ -297,23 +297,23 @@ subtest 'grant_cools self-bestow preserves vars and saves cools' => sub {
 
     # CRITICAL: Verify cools were actually saved
     $admin = $DB->getNode("root", "user", 'force');
-    my $vars_after = Everything::getVars($admin);
+    my $vars_after = Everything::Settings->of($admin);
     my $cools_after = $vars_after->{cools} || 0;
 
     is($cools_after, $cools_before + 3, "CRITICAL: Cools were saved ($cools_before -> $cools_after)");
 
-    # CRITICAL: Verify marker preference was preserved (not wiped by setVars)
+    # CRITICAL: Verify marker preference was preserved (not wiped by the save)
     is($vars_after->{test_superbless_marker}, 'should_survive',
         "CRITICAL: Other vars preserved after self-bestow");
 
     # Cleanup: remove the test marker and revert cools
     delete $vars_after->{test_superbless_marker};
     $vars_after->{cools} = $cools_before;
-    Everything::setVars($admin, $vars_after);
+    Everything::Settings->save($admin, $vars_after);
 
     # Verify cleanup
     $admin = $DB->getNode("root", "user", 'force');
-    my $vars_final = Everything::getVars($admin);
+    my $vars_final = Everything::Settings->of($admin);
     ok(!exists $vars_final->{test_superbless_marker}, "Cleanup: marker removed");
 };
 
@@ -329,10 +329,10 @@ subtest 'grant_cools to other user preserves their vars' => sub {
     ok($target, "Got target user");
 
     # Get current vars and set a marker
-    my $target_vars = Everything::getVars($target);
+    my $target_vars = Everything::Settings->of($target);
     my $cools_before = $target_vars->{cools} || 0;
     $target_vars->{test_bestow_marker} = 'target_marker';
-    Everything::setVars($target, $target_vars);
+    Everything::Settings->save($target, $target_vars);
 
     # Admin bestows cools to target
     my $admin = $DB->getNode("root", "user", 'force');
@@ -344,7 +344,7 @@ subtest 'grant_cools to other user preserves their vars' => sub {
 
     # CRITICAL: Verify cools were saved on target
     $target = $DB->getNodeById($bless_target->{node_id}, 'force');
-    my $target_vars_after = Everything::getVars($target);
+    my $target_vars_after = Everything::Settings->of($target);
     my $cools_after = $target_vars_after->{cools} || 0;
 
     is($cools_after, $cools_before + 2, "CRITICAL: Target cools were saved");
@@ -356,11 +356,11 @@ subtest 'grant_cools to other user preserves their vars' => sub {
     # Cleanup
     delete $target_vars_after->{test_bestow_marker};
     $target_vars_after->{cools} = $cools_before;
-    Everything::setVars($target, $target_vars_after);
+    Everything::Settings->save($target, $target_vars_after);
 
     # Verify cleanup
     $target = $DB->getNodeById($bless_target->{node_id}, 'force');
-    my $final_vars = Everything::getVars($target);
+    my $final_vars = Everything::Settings->of($target);
     ok(!exists $final_vars->{test_bestow_marker}, "Cleanup: target marker removed");
     is($final_vars->{cools} || 0, $cools_before, "Cleanup: target cools reverted");
 };

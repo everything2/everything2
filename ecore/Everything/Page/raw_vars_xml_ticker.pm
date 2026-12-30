@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Page::raw_vars_xml_ticker :isa(Everything::Page) :does(Everything::XMLTicker);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 sub mimetype { return 'application/xml' }
 
@@ -26,13 +27,12 @@ Generates XML listing user's exportable variable settings.
 sub generate_xml {
     my ($self, $REQUEST, $node) = @_;
     my $USER = $REQUEST->user->NODEDATA;
-    my $VARS = $self->APP->getVars($USER);
+    my $VARS = Everything::Settings->of($USER);
     my $XG = $self->xml_generator;
 
     my @keys;
     unless($REQUEST->user->is_guest) {
-        my $exportable_vars = $self->DB->getNode("exportable vars", "setting");
-        my $ev = $self->APP->getVars($exportable_vars);
+        my $ev = Everything::Settings->named('exportable vars');
 
         foreach(keys %$ev) {
             next unless $$VARS{$_};

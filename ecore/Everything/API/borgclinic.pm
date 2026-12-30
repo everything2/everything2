@@ -3,9 +3,10 @@ use Object::Pad;
 class Everything::API::borgclinic :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 # POST /api/borgclinic/setborg -- admin-only borg-count setter (#4449, Refs #4298).
-# Replaces the render-time setVars(numborged) in Everything::Page::the_borg_clinic,
+# Replaces the render-time saving of numborged in Everything::Page::the_borg_clinic,
 # which wrote a user's vars off query params during buildReactData. A user stays
 # borged 4 + 2*numborged minutes; negatives are "borg insurance" (instant unborg).
 
@@ -33,7 +34,7 @@ sub show {
         success    => 1,
         user       => $target->{title},
         user_id    => int($target->{node_id}),
-        borg_count => int($self->APP->getVars($target)->{numborged} || 0),
+        borg_count => int(Everything::Settings->of($target)->{numborged} || 0),
     }];
 }
 
@@ -59,11 +60,11 @@ sub set_borg_count {
     return [$self->HTTP_OK, {success => 0, error => "User not found: $target"}]
         unless $target_user;
 
-    # Read-modify-write so only numborged changes (a bare setVars of a single key
+    # Read-modify-write so only numborged changes (saving a single key alone
     # would wipe the rest of the user's vars).
-    my $vars = $self->APP->getVars($target_user);
+    my $vars = Everything::Settings->of($target_user);
     $vars->{numborged} = int($count);
-    Everything::setVars($target_user, $vars);
+    Everything::Settings->save($target_user, $vars);
     $self->DB->updateNode($target_user, -1);
 
     $self->devLog(

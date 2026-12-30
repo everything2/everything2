@@ -69,10 +69,10 @@ is_deeply([map { $_->{node_id} } @{ $route->get($reader, '/api/nodelets')->{node
 my $trail = sub {
     my ($user, @ids) = @_;
     my $fresh = $DB->getNodeById($user->{node_id}, 'force');
-    my $vars  = $APP->getVars($fresh);
+    my $vars  = Everything::Settings->of($fresh);
     $vars->{nodetrail} = join(',', @ids);
     $vars->{nodelets}  = $nodelet;
-    Everything::setVars($fresh, $vars);
+    Everything::Settings->save($fresh, $vars);
     my $page = $route->get($user, "/api/pagestate?node_id=$nodelet");
     return [map { $_->{node_id} } @{ $page->{recentNodes} || ($page->{e2} || {})->{recentNodes} || [] }];
 };

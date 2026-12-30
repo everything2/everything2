@@ -42,10 +42,10 @@ $DB->sqlUpdate('user', { salt => $s, passwd => $p }, "user_id=$uid");
 # Poison VARS with the bad value, and a fresh nwriteupsupdate so the recompute
 # branch is skipped and the value flows straight to the int column.
 my $uref = $DB->getNodeById($uid, 'force');
-my $vars = $APP->getVars($uref);
+my $vars = Everything::Settings->of($uref);
 $vars->{numwriteups}     = ' ';
 $vars->{nwriteupsupdate} = time();
-Everything::setVars($uref, $vars);
+Everything::Settings->save($uref, $vars);
 $DB->updateNode($uref, -1);
 $DB->{cache}->flushCache() if $DB->{cache};
 

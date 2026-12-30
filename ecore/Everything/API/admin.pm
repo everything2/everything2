@@ -5,9 +5,10 @@ class Everything::API::admin :isa(Everything::API);
 use namespace::autoclean;
 use Everything::Markup;
 use Everything::SecurityLog qw(:events);
-use Everything qw(setVars);
+
 
 use Everything::Guard;
+use Everything::Settings;
 
 # Admin API for system node management
 #
@@ -1124,8 +1125,8 @@ $input_table
           my $SPAMMER = $spammer->NODEDATA;
           $SPAMMER->{doctext} = '';
           $DB->updateNode($SPAMMER, -1);
-          my $uservars = $APP->getVars($SPAMMER);
-          setVars($SPAMMER, { ipaddy => $uservars->{ipaddy} });
+          my $uservars = Everything::Settings->of($SPAMMER);
+          Everything::Settings->save($SPAMMER, { ipaddy => $uservars->{ipaddy} });
           push @reasons, "Blanked homenode";
 
           # Audit note. Faithful to the old smite: noter_user 0, no notification.

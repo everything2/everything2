@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::list_html_tags :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -22,7 +23,7 @@ sub show {
     my ($self, $REQUEST) = @_;
     return [$self->HTTP_OK, {
         success      => 1,
-        approvedTags => $self->APP->node_by_name('approved html tags', 'setting')->VARS,
+        approvedTags => Everything::Settings->named('approved html tags'),
     }];
 }
 

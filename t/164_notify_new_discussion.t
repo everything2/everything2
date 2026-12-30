@@ -37,12 +37,12 @@ my $ND   = $DB->getNode('newdiscussion', 'notification')->{node_id};
 sub set_notif_pref {
     my ($u, $val) = @_;   # $val: 0/1, or undef to leave notifications absent
     my $node = $DB->getNodeById($u->{node_id}, 'force');
-    my $vars = $APP->getVars($node);
+    my $vars = Everything::Settings->of($node);
     my $settings = ($vars->{settings} && $vars->{settings} =~ /\{/) ? eval { from_json($vars->{settings}) } : {};
     $settings = {} unless ref $settings eq 'HASH';
     $settings->{notifications}{$ND} = $val if defined $val;
     $vars->{settings} = to_json($settings);
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
 }
 sub notified_count {
     my ($u) = @_;

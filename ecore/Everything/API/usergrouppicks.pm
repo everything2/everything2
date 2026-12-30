@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::usergrouppicks :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -44,7 +45,7 @@ sub list {
         unless $webloggables_node;
 
     my @groups;
-    foreach my $id (keys %{ $APP->getVars($webloggables_node) }) {
+    foreach my $id (keys %{ Everything::Settings->of($webloggables_node) }) {
         next if $UNLISTED{$id};
         my $group = $DB->getNodeById($id) or next;
         my ($count) = $DB->sqlSelect('count(*)', 'weblog', "weblog_id='$id' AND removedby_user=''");

@@ -48,9 +48,9 @@ sub ask { my ($role, $path) = @_; return $route->get($who{$role}, $path); }
 sub set_vars {
     my ($person, %set) = @_;
     my $user = $DB->getNodeById($person->{node_id}, 'force');
-    my $vars = $APP->getVars($user);
+    my $vars = Everything::Settings->of($user);
     @$vars{ keys %set } = values %set;
-    Everything::setVars($user, $vars);
+    Everything::Settings->save($user, $vars);
     $DB->updateNode($user, -1);
     return;
 }
@@ -229,7 +229,7 @@ subtest 'mailbox' => sub {
 };
 
 subtest "bots' inboxes, and usergroups" => sub {
-    my $config = $APP->getVars($DB->getNode('bot inboxes', 'setting'));
+    my $config = Everything::Settings->named('bot inboxes');
     my @bots   = sort { lc $a cmp lc $b } grep { $DB->getNode($_, 'user') } keys %$config;
     is_deeply(titles(ask(admin => '/api/messages/mailbox')->{bots}), \@bots, 'an admin has them all');
     my $theirs = [ grep { my $g = $DB->getNode($config->{$_}, 'usergroup'); $g && $DB->isApproved($who{editor}, $g) } @bots ];
@@ -265,7 +265,7 @@ subtest 'odds and ends' => sub {
 
     my $help = ask(guest => '/api/chatterbox_help_topics');
     is($help->{helpuser}{title}, 'Virgil', 'Virgil answers /help');
-    is_deeply($help->{helptopics}, $APP->getVars($DB->getNode('help topics', 'setting')), '  with these');
+    is_deeply($help->{helptopics}, Everything::Settings->named('help topics'), '  with these');
 
     person('df-pic', email => 'df-pic@example.com');
     my $pics = ask('df-pic' => '/api/your_gravatar')->{gravatars};

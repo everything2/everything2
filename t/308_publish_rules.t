@@ -196,9 +196,9 @@ subtest 'a draft that was a writeup before' => sub {
     ok($publish->($writer, $draft, $new_e2node->())->{success}, 'it is published again');
     is(int($DB->sqlSelect('cooled', 'writeup', "writeup_id=$draft")), 2, '... with the two C!s it had');
 
-    my $vars = $APP->getVars($DB->getNodeById($writer->{node_id}, 'force'));
+    my $vars = Everything::Settings->of($DB->getNodeById($writer->{node_id}, 'force'));
     $vars->{HideNewWriteups} = 1;
-    Everything::setVars($DB->getNodeById($writer->{node_id}, 'force'), $vars);
+    Everything::Settings->save($DB->getNodeById($writer->{node_id}, 'force'), $vars);
     is($hide->($writer, ''), 1, 'the "Hide your new writeups by default" setting ticks it for everything');
 };
 

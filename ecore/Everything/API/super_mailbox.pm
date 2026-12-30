@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::super_mailbox :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -25,7 +26,7 @@ sub list {
 
     my $setting = $DB->getNode('bot inboxes', 'setting')
         or return [$self->HTTP_OK, { success => 0, error => 'Configuration error: bot inboxes setting not found' }];
-    my $group_for = $self->APP->getVars($setting);
+    my $group_for = Everything::Settings->of($setting);
 
     my @bots;
     foreach my $name (sort { lc($a) cmp lc($b) } keys %$group_for) {

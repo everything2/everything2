@@ -47,9 +47,9 @@ ok($wearer && $plain && $viewer, 'made a member in costume, one without, and a v
 
 {
     my $node = $DB->getNodeById($wearer->{node_id}, 'force');
-    my $vars = $APP->getVars($node);
+    my $vars = Everything::Settings->of($node);
     $vars->{costume} = $COSTUME;
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
 }
 
 my @made;

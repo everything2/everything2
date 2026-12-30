@@ -1,6 +1,6 @@
 #!/usr/bin/perl -w
 #
-# Saving a node's settings (setVars) must leave the caller's hash as it was. The settings string
+# Saving a node's settings (Everything::Settings->save) must leave the caller's hash as it was. The settings string
 # stores a false value as " ", and " " is true in Perl: if saving rewrote the caller's hash, every
 # setting that's off would read as on for the rest of the request (#4751). The homenode shows it:
 # the request that refreshes a member's writeup count (hourly) saves their settings, then reads
@@ -13,6 +13,7 @@ use Test::More;
 use Everything;
 use Everything::Controller::user;
 use TestSeed;
+use Everything::Settings;
 
 initEverything 'everything';
 my $DB  = $Everything::DB;
@@ -29,7 +30,7 @@ END {
 
 subtest 'turning settings into the stored string' => sub {
     my %vars = (off => 0, blank => '', on => 1, gone => undef);
-    my $string = $APP->getVarStringFromHash(\%vars);
+    my $string = Everything::Settings->to_text(\%vars);
     is($string, 'blank=%20&gone=%20&off=%20&on=1', 'false and undefined values are stored as a space');
     is_deeply(\%vars, { off => 0, blank => '', on => 1, gone => undef }, "and the caller's hash is left as it was");
 };
@@ -37,11 +38,11 @@ subtest 'turning settings into the stored string' => sub {
 subtest 'saving settings' => sub {
     my $member = TestSeed::make_user($DB, $APP, label => 'varsfalse');
     my $node = $DB->getNodeById($member->{node_id}, 'force');
-    my $vars = $APP->getVars($node);
+    my $vars = Everything::Settings->of($node);
     @$vars{qw(hidelastseen hidehomenodeUG keepme dropme)} = (0, '', 'yes', 'x');
-    Everything::setVars($node, $vars);
+    Everything::Settings->save($node, $vars);
 
-    $vars = $APP->getVars($DB->getNodeById($member->{node_id}, 'force'));
+    $vars = Everything::Settings->of($DB->getNodeById($member->{node_id}, 'force'));
     is($vars->{keepme}, 'yes', 'saved');
     is($vars->{hidelastseen}, '', 'an off setting reads back as false');
 
@@ -49,7 +50,7 @@ subtest 'saving settings' => sub {
     $vars->{dropme} = undef;
     $vars->{keepme} = 'still';
     my %before = %$vars;
-    Everything::setVars($DB->getNodeById($member->{node_id}, 'force'), $vars);
+    Everything::Settings->save($DB->getNodeById($member->{node_id}, 'force'), $vars);
     is_deeply($vars, \%before, "the caller's hash is left as it was");
     ok(!$vars->{hidelastseen} && !$vars->{hidehomenodeUG}, 'so its off settings still read as off');
 
@@ -71,15 +72,15 @@ subtest "the homenode request that refreshes a member's writeup count" => sub {
 
     # Everything off, and the writeup count due for its hourly refresh.
     my $u = $DB->getNodeById($owner->{node_id}, 'force');
-    my $v = $APP->getVars($u);
+    my $v = Everything::Settings->of($u);
     @$v{qw(hidehomenodeUG hidehomenodeUC hidelastseen nwriteupsupdate)} = (0, 0, 0, 1);
-    Everything::setVars($u, $v);
+    Everything::Settings->save($u, $v);
 
     $DB->{cache}->resetCache;
     my $node = $APP->node_by_id($owner->{node_id});
     my $as   = $APP->node_by_id($viewer->{node_id});
     Everything::Controller::user->new->_setup_user_vars($node, $as, 0);
-    cmp_ok($APP->getVars($DB->getNodeById($owner->{node_id}, 'force'))->{nwriteupsupdate}, '>', 1, 'the writeup count was refreshed');
+    cmp_ok(Everything::Settings->of($DB->getNodeById($owner->{node_id}, 'force'))->{nwriteupsupdate}, '>', 1, 'the writeup count was refreshed');
 
     # What the homenode then shows this viewer, read as Controller::user::display does.
     my @groups = map { $_->node_id } @{ $node->usergroups_visible_to($as) };
@@ -97,13 +98,13 @@ subtest 'text in any alphabet' => sub {
         kanji  => "\x{65e5}\x{672c}",
         plain  => "it's a=b&c %20",
     );
-    is_deeply({ $APP->getVarHashFromStringFast($APP->getVarStringFromHash(\%text)) }, \%text, 'reads back as it was');
-    is($APP->getVarStringFromHash({ a => "it's 5%" }), 'a=it%27s%205%25', 'ordinary text is stored as before');
+    is_deeply(Everything::Settings->from_text(Everything::Settings->to_text(\%text)), \%text, 'reads back as it was');
+    is(Everything::Settings->to_text({ a => "it's 5%" }), 'a=it%27s%205%25', 'ordinary text is stored as before');
 
     my $member = TestSeed::make_user($DB, $APP, label => 'varstext');
     my $node = $DB->getNodeById($member->{node_id}, 'force');
-    Everything::setVars($node, { %{ $APP->getVars($node) }, %text });
-    my $saved = $APP->getVars($DB->getNodeById($member->{node_id}, 'force'));
+    Everything::Settings->save($node, { %{ Everything::Settings->of($node) }, %text });
+    my $saved = Everything::Settings->of($DB->getNodeById($member->{node_id}, 'force'));
     is($saved->{$_}, $text{$_}, "$_ is saved in the database unchanged") for sort keys %text;
 };
 

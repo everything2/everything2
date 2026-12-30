@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::chatterbox_help_topics :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -28,7 +29,7 @@ sub show {
     return [$self->HTTP_OK, {
         success    => 1,
         helpuser   => $helpuser ? { node_id => int($helpuser->{node_id}), title => $helpuser->{title} } : undef,
-        helptopics => $self->APP->getVars($topics) || {},
+        helptopics => Everything::Settings->of($topics) || {},
     }];
 }
 

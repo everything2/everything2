@@ -49,9 +49,9 @@ my $quiet   = TestSeed::make_user($DB, $APP, label => 'ec-q');
 my $member  = TestSeed::make_user($DB, $APP, label => 'ec-m');
 ok($APP->get_blessed_node($cooler)->is_editor && $APP->get_blessed_node($other)->is_editor && !$APP->get_blessed_node($member)->is_editor, 'two editors and a member');
 {
-    my $vars = $APP->getVars($quiet);
+    my $vars = Everything::Settings->of($quiet);
     $vars->{no_coolnotification} = 1;
-    Everything::setVars($quiet, $vars);
+    Everything::Settings->save($quiet, $vars);
     $DB->updateNode($quiet, -1);
 }
 

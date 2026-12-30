@@ -89,10 +89,10 @@ subtest "GP opt-out user blocked" => sub {
     $DB->updateNode($test_user, -1);
 
     # Set GP opt-out in VARS
-    my $vars = $APP->getVars($test_user);
+    my $vars = Everything::Settings->of($test_user);
     my $original_optout = $vars->{GPoptout};
     $vars->{GPoptout} = 1;
-    Everything::setVars($test_user, $vars);
+    Everything::Settings->save($test_user, $vars);
     $DB->updateNode($test_user, -1);
 
     my $user = $APP->get_blessed_node($test_user);
@@ -106,7 +106,7 @@ subtest "GP opt-out user blocked" => sub {
 
     # Restore original opt-out setting and GP
     $vars->{GPoptout} = $original_optout;
-    Everything::setVars($test_user, $vars);
+    Everything::Settings->save($test_user, $vars);
     $test_user->{GP} = $original_gp;
     $DB->updateNode($test_user, -1);
 };
@@ -148,9 +148,9 @@ subtest "Successful spin" => sub {
     $DB->updateNode($test_user, -1);
 
     # Clear any GP opt-out
-    my $vars = $APP->getVars($test_user);
+    my $vars = Everything::Settings->of($test_user);
     delete $vars->{GPoptout};
-    Everything::setVars($test_user, $vars);
+    Everything::Settings->save($test_user, $vars);
     $DB->updateNode($test_user, -1);
 
     my $user = $APP->get_blessed_node($test_user);
@@ -198,7 +198,7 @@ subtest "Spin counter increments" => sub {
     $test_user->{GP} = 100;
     $DB->updateNode($test_user, -1);
 
-    my $vars = $APP->getVars($test_user);
+    my $vars = Everything::Settings->of($test_user);
     my $original_spin_count = $vars->{spin_wheel} || 0;
 
     my $user = $APP->get_blessed_node($test_user);

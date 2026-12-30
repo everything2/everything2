@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::everything_s_best_users :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Settings;
 use Time::Local ();
 
 
@@ -37,7 +38,7 @@ sub list {
 
     my $skip = { map { $_ => 1 } ('dbrown', 'nate', 'Webster 1913', 'ShadowLost', 'EDB') };
 
-    my $lvlttl = $APP->getVars($DB->getNode('level titles', 'setting'));
+    my $lvlttl = Everything::Settings->named('level titles');
 
     my $limit = 200;   # fetch extra for filtering/sorting; hardcoded (no injection)
     my $two_years = 2 * 365 * 24 * 60 * 60;
@@ -59,7 +60,7 @@ sub list {
     while (my $row = $sth->fetchrow_hashref()) {
         next if exists $skip->{ $row->{title} };
 
-        my $vars = $APP->getVars($row);
+        my $vars = Everything::Settings->of($row);
         my $writeup_count = $vars->{numwriteups} || $row->{numwriteups} || 0;
 
         if ($showNewUsers) {

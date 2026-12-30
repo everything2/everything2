@@ -115,7 +115,7 @@ subtest "the voter's chance at a GP" => sub {
     is( $col->( 'GP', $voter_id ), $gp + 1, 'a vote that misses the roll earns nothing' );
 
     my $opted_out = TestSeed::make_user( $DB, $APP, label => 'vr-nogp', votesleft => 5, GP => 10, experience => 1000 );
-    Everything::setVars( $opted_out, { GPoptout => 1 } );
+    Everything::Settings->save( $opted_out, { GPoptout => 1 } );
     $DB->updateNode( $opted_out, -1 );
     $chance = 1;
     my $xp = $col->( 'experience', $author_id );
@@ -159,7 +159,7 @@ subtest 'writeups with no account to reward' => sub {
 subtest 'the chance comes from the vote settings' => sub {
     my $real = Everything::Node::writeup->can('vote_gp_chance_for_real');
     ok( $real, 'there is a setting reader' ) or return;
-    my $setting = Everything::getVars( $DB->getNode( 'vote settings', 'setting' ) )->{voterExpChance};
+    my $setting = Everything::Settings->named('vote settings')->{voterExpChance};
     cmp_ok( $real->('Everything::Node::writeup'), '==', $setting, 'voterExpChance' );
 };
 

@@ -20,7 +20,7 @@ const CHANOP = 'genericchanop'
 const ROOM = 'Noders Nursery'
 const PERL = 'docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e'
 const SETUP = `initEverything("everything"); my $u = $DB->getNode("${CHANOP}", "user"); my $r = $DB->getNode("${ROOM}", "room"); ` +
-  'my $s = $DB->getNode("Room topics", "setting"); my $t = $APP->getVars($s);'
+  'my $s = $DB->getNode("Room topics", "setting"); my $t = Everything::Settings->of($s);'
 
 test('a room topic reads as it was typed', async ({ browser }) => {
   const chanop = await demo.actor(browser, `${CHANOP} (chanop)`, '#38495e')
@@ -30,7 +30,7 @@ test('a room topic reads as it was typed', async ({ browser }) => {
   let old
 
   const setTopic = (value, what) => demo.shell(chanop, `${PERL} '${SETUP} $t->{$r->{node_id}} = pack("H*", "${Buffer.from(value).toString('hex')}"); ` +
-    `Everything::setVars($s, $t); print "saved"'`, what, { result: (o) => o.trim() })
+    `Everything::Settings->save($s, $t); print "saved"'`, what, { result: (o) => o.trim() })
   const cleanup = async () => {
     await demo.shell(chanop, `${PERL} '${SETUP} $APP->get_blessed_node($u)->change_room(0, 1); print "outside"'`, 'moves the chanop back outside', { result: (o) => o.trim() })
     if (old !== undefined) await setTopic(old, "puts the room's topic back")

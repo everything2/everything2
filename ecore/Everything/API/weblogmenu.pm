@@ -4,6 +4,7 @@ class Everything::API::weblogmenu :isa(Everything::API);
 
 use namespace::autoclean;
 use Everything::Guard;
+use Everything::Settings;
 
 sub routes {
     return {
@@ -20,8 +21,7 @@ sub settings {
     return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $REQUEST->user->is_guest;
 
     my $VARS         = $REQUEST->user->VARS;
-    my $setting      = $DB->getNode('webloggables', 'setting');
-    my $webloggables = ($setting && $self->APP->getVars($setting)) || {};
+    my $webloggables = Everything::Settings->named('webloggables');
 
     my @weblogs;
     foreach my $id (grep { $_ } split /,/, $VARS->{can_weblog} || '') {

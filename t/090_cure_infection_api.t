@@ -171,9 +171,9 @@ subtest "User not infected" => sub {
     plan tests => 3;
 
     # First ensure test_user is NOT infected
-    my $vars = Everything::getVars($test_user);
+    my $vars = Everything::Settings->of($test_user);
     delete $vars->{infected};
-    Everything::setVars($test_user, $vars);
+    Everything::Settings->save($test_user, $vars);
 
     my $request = MockRequest->new(
         node_id => $root->{node_id},
@@ -198,12 +198,12 @@ subtest "Successful cure operation" => sub {
     plan tests => 5;
 
     # First, infect the test_user
-    my $vars = Everything::getVars($test_user);
+    my $vars = Everything::Settings->of($test_user);
     $vars->{infected} = 1;
-    Everything::setVars($test_user, $vars);
+    Everything::Settings->save($test_user, $vars);
 
     # Verify infection was set
-    $vars = Everything::getVars($test_user);
+    $vars = Everything::Settings->of($test_user);
     is($vars->{infected}, 1, "Test user is now infected");
 
     my $request = MockRequest->new(
@@ -225,7 +225,7 @@ subtest "Successful cure operation" => sub {
     # Need to refresh the node from DB
     $DB->{cache}->removeNode($test_user) if $DB->{cache};
     $test_user = $DB->getNode($test_user->{node_id});
-    $vars = Everything::getVars($test_user);
+    $vars = Everything::Settings->of($test_user);
     ok(!$vars->{infected}, "Test user is no longer infected");
 };
 
@@ -233,9 +233,9 @@ subtest "Successful cure operation" => sub {
 # Cleanup: Ensure test_user is not infected after tests
 #############################################################################
 {
-    my $vars = Everything::getVars($test_user);
+    my $vars = Everything::Settings->of($test_user);
     delete $vars->{infected};
-    Everything::setVars($test_user, $vars);
+    Everything::Settings->save($test_user, $vars);
 }
 
 TestSeed::cleanup($DB);

@@ -25,15 +25,15 @@ test('an editor sees neglected drafts in their sidebar', async ({ browser }) => 
     if (saved === undefined) return
     await demo.shell(editor,
       `${PERL} 'initEverything("everything"); my $u = $DB->getNode("genericeditor", "user"); ` +
-      `my $v = $APP->getVars($u); $v->{nodelets} = "${saved}"; Everything::setVars($u, $v); print "restored"'`,
+      `my $v = Everything::Settings->of($u); $v->{nodelets} = "${saved}"; Everything::Settings->save($u, $v); print "restored"'`,
       'puts genericeditor\'s nodelets back', { result: (o) => o.trim() })
   }
 
   await demo.scenario('neglected-drafts', [editor], async () => {
     const out = await demo.shell(editor,
-      `${PERL} 'initEverything("everything"); my $u = $DB->getNode("genericeditor", "user"); my $v = $APP->getVars($u); ` +
+      `${PERL} 'initEverything("everything"); my $u = $DB->getNode("genericeditor", "user"); my $v = Everything::Settings->of($u); ` +
       `print "was=", ($v->{nodelets} // ""), " "; $v->{nodelets} = join(",", grep { $_ && $_ != ${NEGLECTED_DRAFTS} } split /,/, ($v->{nodelets} // "")) . ",${NEGLECTED_DRAFTS}"; ` +
-      `Everything::setVars($u, $v); print "added Neglected Drafts"'`,
+      `Everything::Settings->save($u, $v); print "added Neglected Drafts"'`,
       'adds Neglected Drafts to genericeditor\'s sidebar', { result: (o) => o.replace(/was=\S* /, '').trim() })
     const was = /was=(\S*) /.exec(out)
     expect(was, 'the harness read the starting nodelets').toBeTruthy()

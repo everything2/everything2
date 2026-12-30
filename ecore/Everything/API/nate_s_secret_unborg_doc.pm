@@ -3,7 +3,8 @@ use Object::Pad;
 class Everything::API::nate_s_secret_unborg_doc :isa(Everything::API);
 
 use namespace::autoclean;
-use Everything qw(setVars);
+use Everything::Settings;
+
 
 # POST /api/nate_s_secret_unborg_doc/unborg -- admin-only (#4468, Refs #4298). The "secret
 # escape hatch": instantly un-borgs the requesting admin regardless of the borg timer, by
@@ -25,10 +26,10 @@ sub unborg_self {
         unless $user->is_admin;
 
     my $USER = $user->NODEDATA;
-    my $vars = $self->APP->getVars($USER);
+    my $vars = Everything::Settings->of($USER);
 
     $user->unborg($vars);
-    setVars($USER, $vars);
+    Everything::Settings->save($USER, $vars);
     $self->DB->updateNode($USER, -1);
 
     return [$self->HTTP_OK, {success => 1, message => "you're unborged"}];

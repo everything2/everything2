@@ -98,9 +98,9 @@ my $bless = sub { return $route->post($root, '/api/superbless/grant_gp', { users
 my $set = sub {
     my ($key, $value) = @_;
     my $user = $DB->getNodeById($member->{node_id}, 'force');
-    my $vars = $APP->getVars($user);
+    my $vars = Everything::Settings->of($user);
     $vars->{$key} = $value;
-    Everything::setVars($user, $vars);
+    Everything::Settings->save($user, $vars);
 };
 $set->(GPoptout => 1);
 my $before = $row->();

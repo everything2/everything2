@@ -22,8 +22,8 @@ my $id   = int($made->{node_id});
 sub save {
     my ($value) = @_;
     my $user = $DB->getNodeById($id, 'force');
-    Everything::setVars($user, { %{ $APP->getVars($user) }, t390 => $value });
-    return $APP->getVars($DB->getNodeById($id, 'force'))->{t390};
+    Everything::Settings->save($user, { %{ Everything::Settings->of($user) }, t390 => $value });
+    return Everything::Settings->of($DB->getNodeById($id, 'force'))->{t390};
 }
 
 my @warnings;

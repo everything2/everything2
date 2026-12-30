@@ -27,7 +27,7 @@ test('a member bookmarks a node, then bookmarks it anonymously', async ({ browse
     `docker exec e2devapp perl -I/var/everything/ecore -I/var/libraries/lib/perl5 -MEverything -e '${code}'`
   const resetVars =
     'for my $n ("normaluser28", "normaluser29") { my $u = $DB->getNodeById($DB->getNode($n, "user")->{node_id}, "force"); ' +
-    `my $v = Everything::getVars($u); $v->{$_} = 0 for qw(${VARS.join(' ')}); Everything::setVars($u, $v); $DB->updateNode($u, -1) }`
+    `my $v = Everything::Settings->of($u); $v->{$_} = 0 for qw(${VARS.join(' ')}); Everything::Settings->save($u, $v); $DB->updateNode($u, -1) }`
 
   const inboxItems = (page) => page.locator('.message-inbox .message-list-content', { hasText: title })
   const bookmarkButton = (page) => page.locator('.e2-action-chip', { hasText: /^Bookmark/ }).first()

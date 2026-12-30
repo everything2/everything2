@@ -3,6 +3,7 @@ package TestSeed;
 use strict;
 use warnings;
 use Everything;
+use Everything::Settings;
 
 =head1 NAME
 
@@ -34,7 +35,7 @@ Rules of thumb (t/run.pl runs most tests in parallel against one database):
 experience, votes, VARS, passwords, rooms, locks. Pass the throwaway's C<title> where
 an API takes a username.
 
-=item * Never write back a whole shared node (C<updateNode>/C<setVars> on root or a
+=item * Never write back a whole shared node (C<updateNode>/C<< Everything::Settings->save >> on root or a
 seed user): the stale copy overwrites other tests' changes. Use a targeted
 C<sqlUpdate> on the one column if a shared user really must change.
 
@@ -115,9 +116,9 @@ sub make_user {
     my $n = $DB->getNode($uid);
 
     if ($o{numwriteups}) {
-        my $v = $APP->getVars($n);
+        my $v = Everything::Settings->of($n);
         $v->{numwriteups} = $o{numwriteups};
-        Everything::setVars($n, $v);
+        Everything::Settings->save($n, $v);
         $DB->updateNode($n, -1);
     }
 

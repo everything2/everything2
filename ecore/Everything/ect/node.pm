@@ -5,6 +5,8 @@ use warnings;
 use XML::Simple qw(:strict);
 use Clone qw(clone);
 package Everything::ect::node;
+
+use Everything::Settings;
 use utf8;
 
 sub new
@@ -56,7 +58,7 @@ sub node_to_xml
 	my $vars_out;
 	if(exists($NODE->{vars}) and $NODE->{type_nodetype} != 2117441) #Don't do this for datastash objects
 	{
-		$vars_out = {$Everything::APP->getVarHashFromStringFast($NODE->{vars})};
+		$vars_out = Everything::Settings->from_text($NODE->{vars});
 		$NODE->{vars} = [];
 		foreach my $key(sort {$a cmp $b} keys %$vars_out)
 		{
@@ -135,7 +137,7 @@ sub _repack_node_vars
 	}
 	$vars_in ||= {};
 
-	$NODE->{vars} = $Everything::APP->getVarStringFromHash($vars_in);
+	$NODE->{vars} = Everything::Settings->to_text($vars_in);
 
 	return $NODE;
 }

@@ -3,7 +3,8 @@ use Object::Pad;
 class Everything::API::the_tokenator :isa(Everything::API);
 
 use namespace::autoclean;
-use Everything qw(setVars);
+use Everything::Settings;
+
 
 # POST /api/the_tokenator/tokenate -- admin-only (#4455, Refs #4298). Gives users a
 # "token" (usable to reset the chatterbox topic): per user, sends a Cool Man Eddie
@@ -47,9 +48,9 @@ sub give_tokens {
         }
 
         # +1 token in the user's vars.
-        my $v = $self->APP->getVars($target);
+        my $v = Everything::Settings->of($target);
         $v->{tokens} = ($v->{tokens} || 0) + 1;
-        setVars($target, $v);
+        Everything::Settings->save($target, $v);
 
         push @results, {success => 1, username => $target->{title},
             message => "User $target->{title} was given one token"};

@@ -703,7 +703,7 @@ subtest 'a domain added to "known spam domains" through the API stops sign ups f
 
     $result = $api->delete_var(admin_request({ key => $domain }), $spam->{node_id});
     is($result->[1]{success}, 1, 'the test domain is taken out again');
-    ok(!exists Everything::getVars($DB->getNode('known spam domains', 'setting'))->{$domain}, '... and is gone');
+    ok(!exists Everything::Settings->named('known spam domains')->{$domain}, '... and is gone');
 };
 
 #############################################################################

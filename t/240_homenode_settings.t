@@ -28,13 +28,13 @@ my $edev      = $DB->getNode('edev', 'usergroup');
 ok($owner_ref && $other_ref && $root_ref && $edev, 'test users and edev exist');
 
 my $owner_id = $owner_ref->{node_id};
-my %saved_vars = %{ Everything::getVars($owner_ref) || {} };
+my %saved_vars = %{ Everything::Settings->of($owner_ref) || {} };
 my ($group_id, $category_id, $added_to_edev);
 
 END {
     return unless $DB;
     if (my $u = $DB->getNodeById($owner_id, 'force')) {
-        Everything::setVars($u, { %saved_vars });
+        Everything::Settings->save($u, { %saved_vars });
         $DB->updateNode($u, -1);
     }
     $DB->removeFromNodegroup($DB->getNodeById($edev->{node_id}, 'force'), $DB->getNodeById($owner_id, 'force'), -1)
@@ -59,9 +59,9 @@ ok($group_id && $category_id, 'planted a usergroup and a category');
 sub set_owner_vars {
     my (%vars) = @_;
     my $u = $DB->getNodeById($owner_id, 'force');
-    my $v = Everything::getVars($u);
+    my $v = Everything::Settings->of($u);
     $v->{$_} = $vars{$_} for keys %vars;
-    Everything::setVars($u, $v);
+    Everything::Settings->save($u, $v);
     $DB->updateNode($u, -1);
 }
 
