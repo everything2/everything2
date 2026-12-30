@@ -23,18 +23,14 @@ salt C<$6$...>, passwd = hash(password, salt). The normal form.
 
 =item legacy
 
-salt C<$6$...>, passwd = LEGACY_PREFIX . hash(old stored value, salt): a migrated pre-salt password.
+salt C<$6$...>, passwd = LEGACY_PREFIX . hash(old stored value, salt): a password from before there were salts.
 Those sign-ins compared only the first 10 characters, so the first 10 typed characters (or all of them) are
 accepted, and a successful sign-in stores the full password in the normal form.
 
 =item none
 
-NO_PASSWORD, empty or NULL: no usable password. Nothing authenticates against it; a password reset still sets
+NO_PASSWORD, empty or NULL, or no salt: no usable password. Nothing authenticates against it; a password reset still sets
 one. (A stand-in until "locked / no password" is part of the user model.)
-
-=item plaintext
-
-no salt: pre-salt storage not yet migrated.
 
 =back
 
@@ -76,13 +72,13 @@ sub create
   return (hash($cleartext, $salt), $salt);
 }
 
-# hashed, legacy, none or plaintext
+# hashed, legacy or none
 sub form
 {
   my ($stored) = @_;
   my $passwd = $stored->{passwd};
   return 'none' if !defined($passwd) || $passwd eq '' || $passwd eq NO_PASSWORD();
-  return 'plaintext' unless defined($stored->{salt}) && length($stored->{salt});
+  return 'none' unless defined($stored->{salt}) && length($stored->{salt});
   return 'legacy' if index($passwd, LEGACY_PREFIX()) == 0;
   return 'hashed';
 }
@@ -97,15 +93,7 @@ sub matches
   return 0 if $form eq 'none';
 
   my ($passwd, $salt) = ($stored->{passwd}, $stored->{salt});
-  my @candidates = (substr($cleartext, 0, 10), $cleartext);
-  if ($form eq 'plaintext')
-  {
-    return (grep { $_ eq $passwd } @candidates) ? 1 : 0;
-  }
-  if ($form eq 'legacy')
-  {
-    return (grep { LEGACY_PREFIX() . hash($_, $salt) eq $passwd } @candidates) ? 1 : 0;
-  }
+  return (grep { LEGACY_PREFIX() . hash($_, $salt) eq $passwd } substr($cleartext, 0, 10), $cleartext) ? 1 : 0 if $form eq 'legacy';
   return hash($cleartext, $salt) eq $passwd ? 1 : 0;
 }
 
@@ -113,21 +101,7 @@ sub matches
 sub is_old_form
 {
   my ($stored) = @_;
-  my $form = form($stored);
-  return ($form eq 'plaintext' || $form eq 'legacy') ? 1 : 0;
-}
-
-# What a pre-salt account's (passwd, salt) become: a legacy hash of the stored password, or NO_PASSWORD when
-# there is none. Nothing for an account that has a salt. It always gives one, so nothing later mistakes the
-# account for unmigrated.
-sub salted
-{
-  my ($stored) = @_;
-  return if defined($stored->{salt}) && length($stored->{salt});
-
-  my $salt = new_salt();
-  return (NO_PASSWORD(), $salt) if form($stored) eq 'none';
-  return (LEGACY_PREFIX() . hash($stored->{passwd}, $salt), $salt);
+  return form($stored) eq 'legacy' ? 1 : 0;
 }
 
 # What proves that an emailed link is ours: it's made from the account's salt, and works for one password, one

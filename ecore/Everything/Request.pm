@@ -327,7 +327,7 @@ sub get_current_user
         # The password rules (formats, legacy and no-password accounts) are in Everything::Password.
         if($cookie)
         {
-          $user = undef unless $user->password_cookie_matches($pass, $cookie);
+          $user = undef unless $user->password_cookie_matches($pass);
         }
         elsif($user->password_matches($originalpass))
         {

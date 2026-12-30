@@ -17,7 +17,6 @@ use Digest::SHA ();
 use Encode ();
 use JSON ();
 use Scalar::Util qw(blessed);
-use URI::Escape ();
 
 
 ## no critic (ProhibitBuiltinHomonyms)
@@ -1679,21 +1678,12 @@ sub password_matches
   return Everything::Password::matches($self->NODEDATA, $cleartext);
 }
 
-# Does a sign-in cookie ("title|<passwd column>") belong to it? $cookie_pass is the second part, $raw_cookie all of it.
+# Does a sign-in cookie ("title|<passwd column>") belong to it? $cookie_pass is the second part.
 sub password_cookie_matches
 {
-  my ($self, $cookie_pass, $raw_cookie) = @_;
-
-  my $form = Everything::Password::form($self->NODEDATA);
-  my ($title, $passwd) = ($self->title, $self->passwd);
-  return 0 if $form eq 'none';
-  return 1 if defined($cookie_pass) && length($cookie_pass) && $cookie_pass eq $passwd;
-
-  # Very old cookies carried title|crypt(plaintext, title). They predate passwords beyond
-  # Latin-1, which crypt() can't take anyway.
-  return 1 if $form eq 'plaintext' && defined($raw_cookie) && $passwd !~ /[^\x00-\xFF]/
-    && URI::Escape::uri_unescape($raw_cookie) eq $title . '|' . crypt($passwd, $title);
-  return 0;
+  my ($self, $cookie_pass) = @_;
+  return 0 if Everything::Password::form($self->NODEDATA) eq 'none';
+  return defined $cookie_pass && length $cookie_pass && $cookie_pass eq $self->passwd ? 1 : 0;
 }
 
 # On this copy only, for a caller that goes on to save the whole user
@@ -1731,15 +1721,12 @@ sub _store_password
 }
 
 # The parameters of an emailed link that sets its password to $cleartext, until $expiry: to 'activate' a new account
-# or 'reset' the password of one. A link is made from the salt, so an account from before those gets one first:
-# never a hash of its stored value as if that were a password, which for an account with no password would make the
-# no-password marker itself work as one.
+# or 'reset' the password of one. A link is made from the salt, so an account without one gets it first.
 sub password_link
 {
   my ($self, $cleartext, $action, $expiry) = @_;
 
-  my @salted = Everything::Password::salted($self->NODEDATA);
-  $self->_store_password(@salted) if @salted;
+  $self->_store_password(Everything::Password::NO_PASSWORD(), Everything::Password::new_salt()) unless length($self->salt // '');
 
   return {
     user   => $self->title,
