@@ -49,6 +49,10 @@ use Everything::NodeBase;
 
 ## no critic (ProhibitAutomaticExportation)
 
+# How many versions one query reads at most, and for how many requests a node counts as asked for
+my $MOST_VERSIONS    = 200;
+my $REQUESTS_COUNTED = 32;
+
 sub BEGIN
 {
 	use Exporter();
@@ -103,6 +107,11 @@ sub new
 	$this->{version} = {};
 	$this->{verified} = {};
         $this->{groupCache} = {};
+
+	# How often each node's version was asked for lately, and the versions this request has read (_versionNow)
+	$this->{asked} = {};
+	$this->{versionsNow} = undef;
+	$this->{requests} = 0;
 
 	# node_ids loaded from the committed hydration bundle (#4423): permanent +
 	# version-exempt (isSameVersion short-circuits, so they never hit the version table).
@@ -324,6 +333,7 @@ sub cacheNode
 	# Store hash keys for its "name" and numeric Id, and set the version.
 	$this->{typeCache}{$type}{$title} = $data;
 	$this->{idCache}{$$NODE{node_id}} = $data;
+	delete $this->{versionsNow}{$$NODE{node_id}} if $this->{versionsNow};
 	$this->{version}{$$NODE{node_id}} = defined $version ? ($version || -1) : $this->getGlobalVersion($NODE);
 
 	$this->purgeCache();
@@ -801,7 +811,7 @@ sub isSameVersion
 
 	return 1 if(exists $$this{verified}{$$NODE{node_id}});
 
-	my $ver = $this->getGlobalVersion($NODE);
+	my $ver = $this->_versionNow($NODE);
 
 	if($ver == $this->{version}{$$NODE{node_id}}) {
 		$$this{verified}{$$NODE{node_id}} = 1;
@@ -813,6 +823,43 @@ sub isSameVersion
 	delete $this->{groupCache}{$$NODE{node_id}};
 
 	return 0;
+}
+
+#############################################################################
+#	Sub
+#		_versionNow
+#
+#	Purpose
+#		The node's version, for isSameVersion. Most nodes a request checks are the ones nearly every
+#		request does (the groups, the settings, whoever is about). So the first check of a request
+#		reads the versions of all the nodes this worker was asked for more than once lately, in one
+#		query, and the rest of them come from that. Any other node is read by itself.
+#
+sub _versionNow
+{
+	my ($this, $NODE) = @_;
+	my $node_id = $$NODE{node_id};
+	my $asked = $this->{asked};
+	$asked->{$node_id}++;
+
+	if(!$this->{versionsNow})
+	{
+		my @often = grep { $asked->{$_} > 1 && defined $this->{idCache}{$_} } keys %$asked;
+		if(@often > $MOST_VERSIONS)
+		{
+			@often = (sort { $asked->{$b} <=> $asked->{$a} } @often)[0 .. $MOST_VERSIONS - 1];
+		}
+		my %now;
+		if(@often)
+		{
+			my $rows = $this->{nodeBase}->{dbh}->selectall_arrayref('SELECT version_id, version FROM version WHERE version_id IN ('
+				. join(',', map { int } @often) . ')');
+			%now = map { $$_[0] => $$_[1] } @{ $rows || [] };
+		}
+		$this->{versionsNow} = \%now;
+	}
+
+	return $this->{versionsNow}{$node_id} || $this->getGlobalVersion($NODE);
 }
 
 
@@ -843,6 +890,7 @@ sub incrementGlobalVersion
 	$this->{nodeBase}->sqlInsert('version',
 		{ version_id => $$NODE{node_id}, version => 1 },
 		{ -version => 'version + 1' });
+	delete $this->{versionsNow}{$$NODE{node_id}} if $this->{versionsNow};
 	return;
 }
 
@@ -943,6 +991,18 @@ sub resetCache
 
   $this->{paramcache} = {};
   $this->{verified} = {};
+  $this->{versionsNow} = undef;
+
+  # What it was asked for a while ago counts for less and less
+  if (++$this->{requests} >= $REQUESTS_COUNTED)
+  {
+    $this->{requests} = 0;
+    my $asked = $this->{asked};
+    foreach my $node_id (keys %$asked)
+    {
+      delete $asked->{$node_id} unless $asked->{$node_id} = int($asked->{$node_id} / 2);
+    }
+  }
 
   return;
 }

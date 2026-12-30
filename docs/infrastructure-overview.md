@@ -428,7 +428,7 @@ The previously-flagged SQL injection vulnerabilities and eval'd-in-database code
 
 **Bottlenecks:**
 - RDS instance size (buffer pool RAM), not connection count
-- Cache version checks (DB query per cache hit)
+- Cache version checks (one query per request for the nodes a worker is asked for often, then one each for the rest)
 - No shared cache between workers (by design)
 
 ## Cost Optimization Opportunities
