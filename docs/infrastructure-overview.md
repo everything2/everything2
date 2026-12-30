@@ -98,6 +98,7 @@ The CodeBuild project has no GitHub webhook, so nothing deploys on push. A FAILE
   - The instance sits in the subnet group `e2-app-db-subnet-group`, not the template's `e2-app-db-subnet-group-2` (same two subnets; the template's group was replaced in 2021 and the database never moved). Don't delete the old group.
 - S3 buckets have ACLs disabled (`BucketOwnerEnforced`, #4730); public reads go through bucket policies in the template (`assets`, `hnimagew`, `sitemap`, `deployed`, `podcast`), and `assets`/`hnimagew`/`sitemap` are S3 static websites (HTTP; Route53 aliases to `s3-website-us-west-2`). Nothing that writes to S3 sends an object ACL; keep it that way, since an ACL header is rejected. `cloudformation.everything2.com` blocks all public access.
 - S3 buckets (main ones): `deployed.everything2.com` (built JS/CSS), `hnimagew.everything2.com` (homenode images), `sitemap.everything2.com`, `nodebackup.everything2.com`, `elblogs.everything2.com` (ALB access logs), `secrets.everything2.com`, `e2-maintenance-jobs`, `nodepack.everything2.com`. See the template for the full list.
+- Requests to the five public buckets (`deployed`, `hnimagew`, `sitemap`, `assets`, `podcast`) are logged to `e2-s3-access-logs`, one folder each, and kept 14 days. S3 delivers them within a few hours and may miss some. They hold visitors' addresses, so the bucket is private.
 
 **Networking:**
 - Application Load Balancer (ALB) — terminates client TLS (TLS 1.2+ policy) and forwards HTTP to port 80
