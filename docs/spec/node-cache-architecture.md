@@ -172,8 +172,8 @@ CREATE TABLE version (
 
 **How it works:**
 1. When a node is cached, its global version is stored locally as its stamp. A node loaded from the
-   database is stamped with the version read **before** its rows (`peekGlobalVersion`, passed to
-   `cacheNode`; by title, `getNode` looks up the id first so it can do the same). Reading it after
+   database is stamped with the version read **before** its rows, or with the `node` row in one query
+   (`getNodeById`), and passed to `cacheNode`; by title, `getNode` looks up the id first so it can do the same. Reading it after
    the rows would let a change committed between the two reads stamp the old rows with the new
    version, and this worker would serve them as current (#4735). A node with no version row yet is
    stamped -1, so its first check reloads it (the check creates the row): code that creates a node

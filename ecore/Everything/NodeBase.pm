@@ -619,12 +619,18 @@ sub getNodeById
 		return $cachedNode unless ($selectop eq 'force' or not $cachedNode);
 	}
 
-	# Read the version before the rows, for the cache stamp (see NodeCache::cacheNode).
+	# For the cache stamp, the version is from the same moment as the node's row, and from before its other tables'
+	# (see NodeCache::cacheNode).
 	my $version;
-	$version = $this->{cache}->peekGlobalVersion($N) if $selectop ne 'nocache' and $selectop ne 'light';
-
-	$NODE = $this->sqlSelectHashref('*', 'node', "node_id=$N");
-	return if(not defined $NODE);
+	if($selectop eq 'nocache' or $selectop eq 'light')
+	{
+		$NODE = $this->sqlSelectHashref('*', 'node', 'node_id=?', '', [$N]);
+		return if(not defined $NODE);
+	}else{
+		$NODE = $this->sqlSelectHashref('node.*, version.version AS version_read', 'node LEFT JOIN version ON version_id=node_id', 'node_id=?', '', [$N]);
+		return if(not defined $NODE);
+		$version = delete($$NODE{version_read}) || 0;
+	}
 
 	$NODETYPE = $this->getType($$NODE{type_nodetype});
 	if (not defined $NODETYPE or $NODETYPE == -1) {
