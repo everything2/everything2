@@ -24,18 +24,8 @@ node-router / Apache forms (/title/X, /node/:type/:title, /user/X, /user/X/write
 e2node when no type is implied). This API only needs id or type/title. Everything accepts
 ?displaytype= (display | edit | editvars | replyto | useredit | ...).
 
-Step 2a of the API-driven architecture (docs/pagestate-design.md): a FACADE. It builds the
-existing e2 blob via Everything::Application::buildNodeInfoStructure and returns it (the
-client coerces ids to numbers, in react/utils/normalizeE2.js). No assembly logic has moved
-yet -- 2b migrates each key's assembly into PageState. The chrome/content partition
-(from_blob) is retained for the future cache + ?lite= subset, not as the endpoint boundary.
-
-Caveats (facade-only, resolved in 2b):
-  * It builds the FULL blob (content included) and discards the content half -- wasted
-    work, and it runs buildNodeInfoStructure's content-side effects (e.g. the nodetrail
-    bump). Latent today (no consumer yet); 2b separates chrome assembly from those.
-  * A couple of "chrome" keys are still node-derived (masterControl actions,
-    quickRefSearchTerm). They reflect the context node; empty/irrelevant for guests.
+The payload is the one L<Everything::PageState> makes, as the page's controller asks for it, so it's the same
+as the one in the page itself. (The client makes its ids numbers, in react/utils/normalizeE2.js.)
 
 =cut
 
@@ -149,19 +139,8 @@ sub _render_pagestate {
         return [ $self->HTTP_OK, $e2 ];
     }
 
-    # Fallback: the node didn't render through Controller::layout (e.g. a non-React view).
-    # Build the blob directly -- already normalized at the source (buildNodeInfoStructure).
-    my $e2b = $self->APP->buildNodeInfoStructure(
-        $node->NODEDATA,
-        $REQUEST->user->NODEDATA,
-        $REQUEST->user->VARS,
-        $REQUEST->cgi,
-        $REQUEST,
-    );
-
-    # ?lite= -- documented future seam: Everything::PageState->from_blob($e2b)->{chrome} for a
-    # chrome-only subset once a consumer needs it. See docs/pagestate-design.md.
-    return [ $self->HTTP_OK, $e2b ];
+    # A page that isn't for React (a feed)
+    return [ $self->HTTP_OK, Everything::PageState->new( request => $REQUEST, node => $node )->data ];
 }
 
 sub _readable_node {

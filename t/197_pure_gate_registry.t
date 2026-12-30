@@ -3,7 +3,7 @@
 #
 # Skinny controllers that just emit a static React payload no longer need a dedicated
 # Everything::Page::* module: they live in the PureGates whitelist and Everything::Controller's
-# PAGE_TABLE + Everything::Application::buildNodeInfoStructure serve them via a generic
+# PAGE_TABLE + Everything::PageState serve them via a generic
 # PureGatePage. This test pins the registry contract, proves the generic gate emits the payload,
 # and asserts the folded-in modules are really gone (so the registry -- not a stale .pm -- serves them).
 

@@ -336,6 +336,8 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | where stylesheets and scripts are | not a node type: ✅ `Everything::Assets` |
 | what a title may have in it | every node: ✅ `clean_title` |
 | the notelet | not a node type: ✅ `Everything::Notelet` |
+| what React is given to draw a page | not a node type: ✅ `Everything::PageState`, #4257. The files a page is made of: ✅ `Everything::SourceMap`. A page's name: ✅ `Everything::Node::superdoc`. What's above a node's text: ✅ its class (`page_header`) |
+| the poll that's open, and how somebody voted | ✅ `Everything::Node::e2poll` |
 | the addresses of nodes, `[links]` | the address: ✅ every node (`path`, `canonical_url`); the rest ✅ `Everything::Links` |
 | dates: as they are in the database, as ISO 8601, in words | not a node type: ✅ `Everything::Dates` |
 | the Atom feeds | not a node type: ✅ `Everything::AtomFeed`, #5089 |

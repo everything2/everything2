@@ -15,7 +15,7 @@ import { decodeHtmlEntities } from '../../utils/textUtils'
  * - "Is also a" (when title matches other node types)
  * - RSS feed icon (optional, when feedUrl is provided)
  *
- * Data comes from e2.pageheader (built by Application.pm buildPageheaderData)
+ * Data comes from e2.pageheader (page_header in ecore/Everything/Node)
  */
 const PageHeader = ({ node, pageheader, feedUrl, hideCreatedBy = false, children }) => {
   if (!node) return null

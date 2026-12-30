@@ -20,17 +20,16 @@ Two consumers read this registry:
 =item * L<Everything::Controller>'s C<_build_page_table> -- slots a generic L<Everything::PureGatePage>
 instance into the PAGE_TABLE for each entry, so C<page_class> resolves it (permission + display).
 
-=item * L<Everything::Application>'s C<buildNodeInfoStructure> -- emits the payload as C<contentData>
-when there is no C<Everything::Page::$name> module.
+=item * L<Everything::PageState> -- emits the payload as C<contentData> when there is no
+C<Everything::Page::$name> module.
 
 =back
 
-This is a leaf data module with no dependencies on purpose, so both consumers (one of which is core
-C<Application>) can read it without a circular use.
+This is a leaf data module with no dependencies on purpose, so anything can read it.
 
-Keys are the normalized page name (see L<Everything::Controller/title_to_page>: lowercase, non-word
-runs collapsed to single underscores). Values are the static contentData. C<buildNodeInfoStructure>
-auto-adds C<type =E<gt> $page_name>, so an entry only needs C<type> when it differs from the name
+Keys are the normalized page name (C<page_name> in L<Everything::Node::superdoc>: lowercase, non-word
+runs collapsed to single underscores). Values are the static contentData. C<Everything::PageState>
+adds C<type =E<gt> $page_name>, so an entry only needs C<type> when it differs from the name
 (e.g. the horizontal reputation graph reuses the C<reputation_graph> component with a layout flag),
 and may be C<{}> when the name IS the type.
 
@@ -66,7 +65,7 @@ my %REGISTRY = (
 
     # JS-only toys / static pages (#4517): the whole page is a client-side widget or a static
     # document -- the server has nothing to add. The name IS the type, so the payload is empty
-    # ({} -> buildNodeInfoStructure auto-adds type => the page name).
+    # ({} -> Everything::PageState adds type => the page name).
     e2_color_toy              => {},
     wharfinger_s_linebreaker  => {},
     text_formatter            => {},

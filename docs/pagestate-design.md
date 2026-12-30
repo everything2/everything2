@@ -1,30 +1,21 @@
 # PageState — extracting the `e2` blob into a cacheable chrome/content seam
 
-**Status:** Phase 2a BUILT (#4255); Phase 2b in progress (key builders moving into
-`Everything::PageState`, #4257/#4367); guest-chrome caching BUILT as a DataStash (#4369/#4371).
-Originally a spike/proposal (2026-06-10). This is **Step 2** of
-[api-driven-architecture.md](api-driven-architecture.md).
-**Last verified: 2026-12-19** against `Everything::Application::buildNodeInfoStructure`,
-`Everything::PageState`, `Everything::API::pagestate`, `Everything::Controller::layout`,
-`Everything::DataStash::guestchrome`.
+**Status:** done, 2026-12-29 (#4257). What follows is the proposal from June 2026 and its phases, kept for the
+reasoning; the names in it (`buildNodeInfoStructure`, `from_blob`, `_build_*`, `normalize_types`) are gone.
+This was **Step 2** of [api-driven-architecture.md](api-driven-architecture.md).
 
-> **Where it landed vs. this proposal (read first):**
-> - The blob is still assembled by `buildNodeInfoStructure` (`Application.pm` ~L8449, now ~575 lines,
->   down from 946). Builders moved to `PageState` so far: `_build_news`, `_build_statistics`,
->   `_build_stash`, `_build_recentNodes`, `_build_favoriteWriteups`, `_build_personalLinks`,
->   `_build_currentPoll`, `_build_epicenter`, `_build_masterControl`, `_build_user`,
->   `_build_quickRefSearchTerm`, `_build_bounties`, `_build_recaptcha`. Gating stays in the orchestrator.
-> - `/api/pagestate` returns the **whole blob** (not chrome-only); `from_blob` is retained as a seam.
-> - Guest chrome caching was built as **`Everything::DataStash::guestchrome`** (a build-id-keyed
->   datastash refreshed by the datastash cron, `interval` 60s), **not** as a TTL region in
->   `NodeCache`. `buildNodeInfoStructure` has a guest fast-path that hydrates chrome from it and builds
->   only the per-node keys (`_build_guest_content`); it is bypassed for `%GUEST_CACHE_REACT_TYPES`
->   (superdoc family, fullpage, maintenance, nodelet).
-> - Server-side `normalize_types` is **no longer called**: int coercion moved client-side to
->   `react/utils/normalizeE2.js` (#4381 interim; undo tracked in #4383). `PageState::normalize_types`
->   still exists but has no callers.
-> - `NodeBase::cached_stash` (per-worker TTL decode cache) replaced the per-read `stashData` JSON decode
->   on the request path (see [pagestate-key-tiers.md](pagestate-key-tiers.md)).
+> **What there is now:**
+> - `Everything::PageState->new(request => $REQUEST, node => $node)->data($content)` makes all of it, in two
+>   halves: `viewer_data` depends on who is looking and not on the page, and `page_data` is what's different
+>   from page to page. Each nodelet has a method, and a table says which nodelet needs which.
+> - Guests get `viewer_data` from a datastash (`Everything::DataStash::guestchrome`, keyed by the build, made
+>   again by the cron job every 60 seconds or so), on every page. Only `page_data` is made for them.
+> - `/api/pagestate` returns both halves, as the page itself does.
+> - What's above a node's text (`pageheader`) is `page_header` in its class, and the files a page is made of are
+>   `Everything::SourceMap`.
+> - Ids become numbers in the browser (`react/utils/normalizeE2.js`, #4381; #4383 would do it at the source).
+> - The cron job's lists are read with `NodeBase::cached_stash`
+>   (see [pagestate-key-tiers.md](pagestate-key-tiers.md)).
 
 ---
 

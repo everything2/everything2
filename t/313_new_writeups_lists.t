@@ -86,15 +86,16 @@ subtest 'what each writeup says' => sub {
 
 subtest 'on the page' => sub {
     @recent = (wu('hidden log', log => 1, hidden => 1));
-    my $node = $DB->getNode('root', 'user');
-    my $vars = $APP->getVars($member);
+    my $page_with = sub {
+        my $user = $APP->node_by_id($member->{node_id});
+        $user->VARS->{nodelets} = $_[0];
+        return Everything::PageState->new(request => Everything::Request->new(user => $user, node => $user), node => $user)->viewer_data;
+    };
 
-    $vars->{nodelets} = '1923735';
-    my $e2 = $APP->buildNodeInfoStructure($node, $DB->getNodeById($member->{node_id}), $vars, Everything::Request->new);
+    my $e2 = $page_with->('1923735');
     is_deeply(titles($e2->{newLogs}), ['hidden log'], 'a member with the nodelet gets the list');
 
-    $vars->{nodelets} = '262';
-    $e2 = $APP->buildNodeInfoStructure($node, $DB->getNodeById($member->{node_id}), $vars, Everything::Request->new);
+    $e2 = $page_with->('262');
     ok(!exists $e2->{newLogs}, '... and one without it does not');
 };
 

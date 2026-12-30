@@ -66,10 +66,13 @@ sub _editor_notes_sql
     . join(',', map { int } $self->node_id, @other_nodes) . ') ORDER BY nodenote_nodeid, timestamp, nodenote_id';
 }
 
-# The categories it's in, by title, each with what comes before and after it there
+# What's above its text besides its title, for this viewer. See the ones that have something: e2node and writeup.
+sub page_header { return {} }
+
+# The categories it's in, by title, each with what comes before and after it there (unless without_places)
 sub categories
 {
-  my ($self) = @_;
+  my ($self, %how) = @_;
   my $linktype = $self->APP->node_by_name('category', 'linktype') or return [];
   my $ids = $self->DB->{dbh}->selectcol_arrayref('SELECT from_node FROM links JOIN node ON node_id = from_node
     WHERE to_node = ? AND linktype = ? ORDER BY title', undef, $self->node_id, $linktype->node_id) || [];
@@ -85,7 +88,7 @@ sub categories
       author_user     => $category->author_user,
       author_username => $maintainer ? $maintainer->title : undef,
       is_public       => $category->is_public,
-      %{$category->place_of($self)},
+      $how{without_places} ? () : %{$category->place_of($self)},
     };
   }
   return \@categories;

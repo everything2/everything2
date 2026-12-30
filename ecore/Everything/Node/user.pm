@@ -1389,6 +1389,17 @@ sub usergroup_writeups
   };
 }
 
+# The latest writeups by the noders they've made favorites of
+sub favorite_writeups
+{
+  my ($self, $limit) = @_;
+  my ($favorite, $writeup) = ($self->APP->node_by_name('favorite', 'linktype'), $self->DB->getType('writeup'));
+  my $ids = $self->DB->{dbh}->selectcol_arrayref('SELECT node_id FROM links JOIN node ON author_user = to_node
+    WHERE linktype = ? AND from_node = ? AND type_nodetype = ? ORDER BY node_id DESC LIMIT ' . int($limit),
+    undef, $favorite->node_id, $self->node_id, $writeup->{node_id}) || [];
+  return [ map { $self->APP->node_by_id($_) || () } @$ids ];
+}
+
 sub usergroup_memberships
 {
   my ($self) = @_;

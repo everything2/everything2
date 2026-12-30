@@ -62,7 +62,7 @@ sub node_id {
     for my $file ( '/var/everything/ecore/Everything/Controller.pm', glob '/var/everything/ecore/Everything/Controller/*.pm' ) {
         open my $fh, '<', $file or die "$file: $!";
         my $source = do { local $/; <$fh> };
-        push @builders, $file =~ s{.*/Everything/}{}r for $source =~ /->(?:buildNodeInfoStructure|layout)\(/g;
+        push @builders, $file =~ s{.*/Everything/}{}r for $source =~ /(?:Everything::PageState->new|->layout)\(/g;
     }
     is_deeply( \@builders, [ 'Controller.pm', 'Controller.pm' ],
         'only Controller.pm builds the page data and the shell around it, once each' );

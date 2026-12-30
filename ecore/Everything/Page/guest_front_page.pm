@@ -13,17 +13,6 @@ sub buildReactData {
     my ($self, $REQUEST) = @_;
 
     my $DB = $self->DB;
-    my $VARS = $REQUEST->user->VARS;
-
-    # Side effect (affects the CHROME, not the cached contentData): ensure guests have
-    # nodelets configured for proper e2 config generation. Runs every request. Guests only: a
-    # member's VARS are saved, so this would become their own sidebar.
-    if ($REQUEST->user->is_guest && !$VARS->{nodelets}) {
-        my $guest_nodelets = $Everything::CONF->guest_nodelets;
-        if ($guest_nodelets && ref($guest_nodelets) eq 'ARRAY' && @$guest_nodelets) {
-            $VARS->{nodelets} = join(',', @$guest_nodelets);
-        }
-    }
 
     # The guest front page is identical for every guest and changes only when its two source
     # feeds' CONTENT changes. Cache the ~40-70-query contentData assembly per-worker, keyed on

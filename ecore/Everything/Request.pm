@@ -85,7 +85,7 @@ sub add_response_cookie
 # Everything::API::pagestate drives the real render path (route_node) and reads this off
 # the request, so the facade serves the IDENTICAL payload the inline page emits -- for
 # controller-class nodes (user/e2node/category/*_edit) whose contentData is built inside
-# the controller, not by buildNodeInfoStructure. The render's HTML is discarded; only the
+# the controller, not by Everything::PageState. The render's HTML is discarded; only the
 # blob is wanted. See docs/pagestate-design.md (2a).
 field $pagestate_e2;
 

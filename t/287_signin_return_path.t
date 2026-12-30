@@ -171,8 +171,8 @@ for my $title ( 'Message Inbox', 'Noding speedometer', 'Settings' ) {
     my $guest = $APP->node_by_id( $Everything::CONF->guest_user );
     my $node  = $APP->node_by_name( 'Message Inbox', 'superdoc' );
     my $req   = Everything::Request->new( user => $guest, node => $node );
-    my $e2    = $APP->buildNodeInfoStructure( $node->NODEDATA, $guest->NODEDATA, {}, undef, $req, { skip_guest_cache => 1 } );
-    is_deeply( [ sort keys %{ $e2->{contentData} || {} } ], ['type'], 'buildNodeInfoStructure builds no inbox data for a guest' );
+    my $e2    = Everything::PageState->new( request => $req, node => $node )->data;
+    is_deeply( [ sort keys %{ $e2->{contentData} || {} } ], ['type'], 'no inbox data is made for a guest' );
 }
 
 # ---- the login page ----

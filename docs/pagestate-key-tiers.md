@@ -1,7 +1,7 @@
 # PageState key tiers — data-dependency classification
 
 **Status:** working spec for the chrome/content cache split (#4257); de-duplication home **#3981** (which also owns the React-side `is_admin`-vs-`e2.user.admin` dedup).
-**Last verified: 2026-12-19** against `Everything::Application::buildNodeInfoStructure` (~L8449), `Everything::PageState`, `NodeBase::cached_stash`. Line numbers in older notes below were from June 2026 and have drifted; builders are now referenced by name.
+**Last verified: 2026-12-29** against `Everything::PageState`, which now makes every key. Its `viewer_data` is the build-constant, global and per-user tiers, and `page_data` the per-node one, so the misclassifications listed below are gone. The notes from June 2026 further down name the old code (`buildNodeInfoStructure`, `@CHROME_KEYS`).
 **Method:** every key in the `e2` blob classified by *what its value actually depends on*, not by the legacy `@CHROME_KEYS`/`@CONTENT_KEYS` cut (which was "page frame vs node content" and is wrong on ~6 keys — see Misclassifications).
 
 ## The four tiers
@@ -23,42 +23,43 @@ The whole point: **a key's tier is the cache it belongs in.** `@CHROME_KEYS` fus
 | `lastCommit` | `$conf->last_commit` (`/etc/everything/last_commit`) | **is** the JS asset-path SHA — already lives in the HTML shell (it's where the JS is loaded from). Only re-surfaced as a key for `masterControl`'s "did it land?" check → derive it from the embedded asset path, no separate blob key |
 | `architecture` | `$conf->architecture` | developer-nodelet only (was the aarch64-transition visual aid) → low-value; fold into the dev nodelet's own source or drop |
 | `assets_location`, `use_local_assets` | `$conf->*` | asset-base config → belongs in the shell |
-| `recaptcha` | `_build_recaptcha` (config site key) | guest signup modal; guest-gated → static/shell config |
+| `recaptcha` | `_recaptcha` (config site key) | guest signup modal; guest-gated → static/shell config |
 
 > `lastCommit` and `architecture` aren't dropped outright — their *value* relocates: `lastCommit` to the asset path it already drives (read it back from there for Master Control), `architecture` into the developer nodelet that's its only consumer. Neither needs to be a top-level per-request key.
 
 ### global — one site-wide cache, read by every request
 | key | source | notes |
 |---|---|---|
-| `news` | `_build_news($DB)` | |
-| `recentNodes` | `_build_recentNodes` (stash) | |
-| `randomNodes` | `_build_stash` | |
-| `daylogLinks` | `_build_stash` | |
-| `neglectedDrafts` | `_build_stash("neglecteddrafts")` | |
-| `currentPoll` | `_build_currentPoll` | |
-| `bounties` | `_build_bounties` | code marks AMBIGUOUS; data is global |
-| `coolnodes` | assembler loop `foreach qw/coolnodes staffpicks/` → `cached_stash` (gated: guest, or Recommended Reading 2027508 / ReadThis 1157024 nodelet) | global; also read by front-page controllers (one decode per window via `cached_stash`) |
-| `staffpicks` | same loop | same |
+| `news` | `_read_this` | |
+| `randomNodes` | `_random_nodes` | |
+| `daylogLinks` | `_new_logs` | |
+| `neglectedDrafts` | `_neglected_drafts` | editors only |
+| `currentPoll` | `_current_poll` | with the viewer's own vote |
+| `bounties` | `_most_wanted` | |
+| `coolnodes` | `_recommended_reading` (the Recommended Reading and ReadThis nodelets; guests have the first) | global; also read by front-page controllers (one decode per window via `cached_stash`) |
+| `staffpicks` | same | same |
 | `newWriteups` | `$user->new_writeups` | **hybrid**: global recent-writeups *list* + per-user hide-filter; built unconditionally (mobile nav) |
 
 ### per-user — per-user; guests = one shared Guest-User entry
 | key | source | notes |
 |---|---|---|
-| `guest` | `isGuest` | |
-| `user` | `_build_user($viewer,$VARS)` | identity + role flags + (logged-in) gp/xp/level/votes |
-| `currentUserId` | `$USER->{node_id}` | only set for editors (inside the Master Control gate) |
-| `statistics` | `_build_statistics` | **per-user** (XP/writeups/level/GP of the viewer); gated on Statistics nodelet (838296) + non-guest. Earlier drafts listed it as global — wrong |
+| `guest` | `is_guest` | |
+| `user` | `_user` | identity + role flags + (logged-in) gp/xp/level/votes |
+| `currentUserId` | the viewer | only for editors; in `page_data`, beside Master Control |
+| `statistics` | `_statistics` | **per-user** (XP/writeups/level/GP of the viewer); gated on Statistics nodelet (838296) + non-guest. Earlier drafts listed it as global — wrong |
 | `display_prefs` | user VARS | |
-| `noquickvote` `nonodeletcollapser` `hasMessagesNodelet` `developerNodelet` | user VARS/flags | |
+| `noquickvote` `nonodeletcollapser` `hasMessagesNodelet` `nodeletorder` `collapsedNodelets` | user VARS | |
 | `messagesData` | `Everything::Messages`, `inbox` | empty for guests |
-| `notificationsData` | the user's `notifications` | empty for guests |
-| `personalLinks` | `_build_personalLinks` | |
-| `favoriteWriteups` | `_build_favoriteWriteups` | |
-| `epicenter` | `_build_epicenter` | user control nodelet |
-| `forReviewData` | `buildForReviewData($USER)` | per-role (editors); empty otherwise |
-| `otherUsersData` | `Everything::OtherUsers` | code marks AMBIGUOUS |
-| `chatterbox` | inline `$e2->{chatterbox}->{...}` | **hybrid**: room (per-room) + miniMessages/borged/numborged/publicChatterOff/chatSuspended/easterEggs (per-user). Room build is skipped for guests (#4419) |
-| `masterControl` | `_build_masterControl` (editor/admin gate) | ⚠ **really per-node + role-gate**, not chrome — see Misclassifications |
+| `notificationsData` | the user's `notifications` | in `page_data`: its link to the settings isn't shown on the settings page |
+| `recentNodes` | `_recent_nodes` | in `page_data`: the page goes on the list |
+| `personalLinks` | `_personal_links` | in `page_data`, with the page's title |
+| `favoriteWriteups` | `_favorite_noders` | |
+| `epicenter` | `_epicenter` | user control nodelet |
+| `forReviewData` | `_for_review` | per-role (editors); empty otherwise |
+| `otherUsersData` | `Everything::OtherUsers` | |
+| `usergroupData` | `$user->usergroup_writeups` | the usergroup they chose, not the one they're looking at |
+| `noteletData` | `Everything::Notelet` | |
+| `chatterbox` | `_chatterbox` | **hybrid**: room (per-room) + miniMessages/borged/numborged/publicChatterOff/chatSuspended/easterEggs (per-user). Room build is skipped for guests (#4419) |
 
 ### per-node — fresh per request / node-cache
 | key | source | notes |
@@ -67,14 +68,14 @@ The whole point: **a key's tier is the cache it belongs in.** `@CHROME_KEYS` fus
 | `node` | node stub `{title,type,node_id,createtime,can_bookmark}` | **duplicates** node_id/title/nodetype |
 | `currentNodeId` `currentNodeTitle` | `$NODE` | **duplicates** node_id/title |
 | `contentData` | Page-class `buildReactData` | document/Page types only |
-| `nodeCategories` | per-node | |
-| `usergroupData` | per-node (viewed usergroup) | |
-| `noteletData` | per-node | |
-| `pageheader` | `buildPageheaderData($NODE)` | built for every page, for guests too |
-| `quickRefSearchTerm` | `$NODE->{title}` / search query | ⚠ declared CHROME, is per-node |
-| `reactPageMode` | `\1` iff document-type | ⚠ declared CHROME; **≡ `contentData != null`** — redundant, delete candidate |
+| `nodeCategories` | `$node->categories` | |
+| `developerNodelet` | `_developer`, `Everything::SourceMap` | edev; the files the page is made of |
+| `masterControl` | `_master_control` | editors |
+| `pageheader` | `$node->page_header($user)` | built for every page, for guests too |
+| `quickRefSearchTerm` | `$NODE->{title}` / search query | |
+| `reactPageMode` | `\1` iff document-type | **≡ `contentData != null`** — redundant, delete candidate |
 
-## Misclassifications in `@CHROME_KEYS` (the keys that "lie")
+## Misclassifications in `@CHROME_KEYS` (the keys that "lie"): fixed by #4257
 These sit in the cacheable-chrome partition but are **not node-invariant**, so caching them generically serves the wrong page's value. Latent today only because the guest stash builds with `node => guest_node` and these are empty/overridden on the node-API render path — but they **break the moment we cache chrome for document types** (the front page):
 
 - ~~`pageheader`~~ → per-node; in `@CONTENT_KEYS` since #5048. While it was filed as chrome, guests' pages had an empty header
@@ -121,7 +122,7 @@ Cross-controller sweep (Page/Controller/API). **No `Controller/*.pm` writes the 
 | `news` (`frontpagenews`) | `PageState::_build_news` (reads `cached_stash("frontpagenews")`) | `welcome_to_everything.pm:116`, `guest_front_page.pm:146` |
 | `daylogLinks`, `creamofthecool` | `_build_stash` | `welcome_to_everything.pm` (28–148) |
 
-So a guest front-page hit read `frontpagenews`/`coolnodes`/`staffpicks` **twice** — and because node 124/2030780's types (superdocnolinks/fullpage) are in `%GUEST_CACHE_REACT_TYPES`, the blob *also* bypasses the guest chrome cache (still true 2026-12). The double *decode* is resolved by `cached_stash` (below); the double read/assembly remains.
+So a guest front-page hit read `frontpagenews`/`coolnodes`/`staffpicks` **twice** — and because node 124/2030780's types (superdocnolinks/fullpage) are in `%GUEST_CACHE_REACT_TYPES`, the blob *also* bypasses the guest chrome cache (until #4257). The double *decode* is resolved by `cached_stash` (below); the double read/assembly remains.
 
 **Nodelet-vs-pagenodelet double-gate inside `buildNodeInfoStructure`.** *(2026-12-27: only `messagesData` still has a second gate, for the full-screen chat pages in `Everything::PureGates`; it uses `//=`.)* Three keys were gated twice — once on the user's sidebar `$nodelets`, once on a page's `pagenodelets` — and the second call silently overwrites the first, so the first call's query is pure waste whenever both fire (a fullpage/superdoc whose `pagenodelets` overlaps the user's sidebar):
 | key | gate 1 | gate 2 |
@@ -158,5 +159,5 @@ The surface framing ("controllers should consume the chrome") doesn't directly a
 
 **Perf (dev, 2026-06-27):** memory **negligible** — 1.9 KB json / ~6–11 KB decoded per worker vs ~270 MB. Decode **~97% cheaper** per read. Front-page end-to-end **~8–21% faster** (container-noisy; dev's tiny stashes + local DB *understate* prod, where each skipped `getNode` is an RDS round-trip and the site is I/O-bound). Never slower.
 
-**Deferred:** `newwriteups`/`reviewdrafts` reads (audit `new_writeups`/`forReviewData` for in-place mutation first); the remaining read sites (tickers, `/api/*`); dropping the `GUEST_CACHE_REACT_TYPES` bypass; the cosmetic React `e2.*` feed reads.
+**Deferred:** `newwriteups`/`reviewdrafts` reads (audit `new_writeups`/`forReviewData` for in-place mutation first); the remaining read sites (tickers, `/api/*`); the cosmetic React `e2.*` feed reads.
 

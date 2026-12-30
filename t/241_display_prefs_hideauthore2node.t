@@ -14,19 +14,19 @@ use lib "/var/libraries/lib/perl5";
 use Test::More;
 use JSON;
 use Everything;
+use Everything::PageState;
 
 initEverything('development-docker');
-my $APP = $Everything::APP;
 
 my $json = JSON->new->canonical;
-sub pref { return $json->decode($json->encode($APP->display_preferences($_[0])))->{hideauthore2node} }
+sub pref { return $json->decode($json->encode(Everything::PageState->display_prefs($_[0])))->{hideauthore2node} }
 
 ok(defined pref({ hideauthore2node => 1 }), 'display_prefs carries hideauthore2node');
 ok(pref({ hideauthore2node => 1 }), 'true when the viewer hides who created an e2node');
 ok(!pref({ hideauthore2node => 0 }), 'false when they show it');
 ok(!pref({}), 'false by default');
 ok(!pref({ hideauthore2node => '' }), 'false for an unset (blank) value');
-is($json->encode({ v => $APP->display_preferences({ hideauthore2node => 1 })->{hideauthore2node} }), '{"v":true}',
+is($json->encode({ v => Everything::PageState->display_prefs({ hideauthore2node => 1 })->{hideauthore2node} }), '{"v":true}',
     'encoded as a JSON boolean, not a number React could render as "1"');
 
 done_testing();

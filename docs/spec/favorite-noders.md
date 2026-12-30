@@ -56,10 +56,10 @@ Everything::API::favorites
 links table INSERT/DELETE
        │
        ▼
-Application::buildNodeInfoStructure (on page load, gate 1876005 + non-guest)
+Everything::PageState (on page load, nodelet 1876005 + non-guest)
        │
        ▼
-Everything::PageState::_build_favoriteWriteups — queries links table (LIMIT 5)
+favorite_writeups in Everything::Node::user — queries links table (LIMIT 5)
        │
        ▼
 FavoriteNoders React component
@@ -97,8 +97,8 @@ sub favorite {
 - Favoriting an already-favorited user is idempotent (returns `is_favorited => 1`)
 
 #### 2. Data Population for Nodelet
-**Gate:** `Application::buildNodeInfoStructure` (`$nodelets =~ /1876005/` and not guest)
-**Assembly:** `Everything::PageState::_build_favoriteWriteups` (moved there in #4257 Phase 2b)
+**Gate:** `Everything::PageState` (nodelet 1876005 in their sidebar, and not a guest)
+**Assembly:** `Everything::PageState::_favorite_noders`, from `favorite_writeups` in `Everything::Node::user`
 
 ```perl
 my $wuLimit = 5;   # hard cap, matches the React display limit (#3765)
@@ -200,7 +200,7 @@ use constant NODELET_FAVORITENODERS => 1876005;
 ## Known Issues
 
 ### Hard-coded 5 writeup limit
-(Originally noted under #3765, which closed when the favorites API shipped; the limit itself is unchanged.) Both the server query (`LIMIT 5` in `_build_favoriteWriteups`) and the React component (`slice(0, 5)`) cap at 5. The `favorite_limit` VARS key is ignored.
+(Originally noted under #3765, which closed when the favorites API shipped; the limit itself is unchanged.) Both the server query (`favorite_writeups(5)`) and the React component (`slice(0, 5)`) cap at 5. The `favorite_limit` VARS key is ignored.
 
 ### Confusing Terminology
 - "Favorite" = follow (positive action)

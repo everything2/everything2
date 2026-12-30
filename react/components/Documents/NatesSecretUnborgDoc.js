@@ -6,7 +6,7 @@ import React, { useState } from 'react'
  *
  * The unborg moved to POST /api/nate_s_secret_unborg_doc/unborg (was a GET-mutation).
  * On success the page is reloaded: the borg state that gates the chrome (Chatterbox
- * countdown, chat input) is baked into e2.node by buildNodeInfoStructure at load time, so
+ * countdown, chat input) is baked into e2.node by the server at load time, so
  * only a fresh load re-enables chat.
  */
 const NatesSecretUnborgDoc = ({ user }) => {
@@ -33,7 +33,7 @@ const NatesSecretUnborgDoc = ({ user }) => {
       })
       const json = res.ok ? await res.json() : null
       if (json && json.success) {
-        // Reload so buildNodeInfoStructure rebuilds e2.node and chat re-enables.
+        // Reload so the server rebuilds e2.node and chat re-enables.
         window.location.reload()
       } else {
         setMessage((json && json.message) || 'Unborg failed.')

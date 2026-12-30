@@ -100,7 +100,7 @@ Perl, React and browser suites first. A user-facing change comes with a recordin
 - ✅ **Return-based controllers** (#4483) — both request paths return an `Everything::Response`; the
   app.psgi STDOUT capture is deleted.
 - ✅ **Guest chrome cache** — shipped as `Everything::DataStash::guestchrome` (#4371) plus the guest-request
-  diet (#4419). #4257 stays open but is now only the structural `buildNodeInfoStructure` → `PageState` move.
+  diet (#4419). The structural half (`buildNodeInfoStructure` → `Everything::PageState`) is done too (#4257).
 - ✅ **Pure-gate controllers** (#4513 onward) — 217 pages are now registry entries in `Everything::PureGates`
   (no Page module); display text and URL params moved into React for those pages. The login page joined
   them in #4895. An entry's `security` field names the `Everything::Security` role that decides who may see

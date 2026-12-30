@@ -3,13 +3,13 @@
 This document defines the global `window.e2` object that is available on every page load. Controllers and Page classes should use this data rather than duplicating it in `contentData`.
 
 **Generated**: 2025-01-10
-**Last verified: 2026-12-19** against `Everything::Application::buildNodeInfoStructure` (~L8449), the `Everything::PageState::_build_*` builders, and `Everything::Controller::layout`. See also [pagestate-key-tiers.md](../pagestate-key-tiers.md) (cache tiers) and [pagestate-design.md](../pagestate-design.md).
+**Last verified: 2026-12-29** against `Everything::PageState` and `Everything::Controller::layout`. See also [pagestate-key-tiers.md](../pagestate-key-tiers.md) (cache tiers) and [pagestate-design.md](../pagestate-design.md).
 
 ---
 
 ## Overview
 
-The `e2` global object is built by `Everything::Application::buildNodeInfoStructure()` (many keys now assembled by `Everything::PageState::_build_*` helpers it calls), augmented in `Everything::Controller::layout` (`lastnode_id`, `nodeletorder`, `collapsedNodelets`, `developerNodelet`), and serialized into the page by `Everything::HTMLShell`. The same blob is served by `GET /api/pagestate` (plus a `meta` key for `<head>` data). It contains user state, current node info, and nodelet-specific data.
+The `e2` global object is made by `Everything::PageState` (`lastnode_id` is added in `Everything::Controller::layout`), and serialized into the page by `Everything::HTMLShell`. The same blob is served by `GET /api/pagestate` (plus a `meta` key for `<head>` data). It contains user state, current node info, and nodelet-specific data.
 
 **Guests:** for non-document node types, guests get a cached chrome copy from `Everything::DataStash::guestchrome` plus per-node keys (`node_id`, `title`, `nodetype`, `node`); see pagestate-design.md.
 
@@ -89,7 +89,7 @@ These are available on every page load for all users.
 |----------|------|-------------|
 | `e2.contentData` | object | Page/controller payload; `contentData.type` selects the view in `DocumentComponent.js` |
 | `e2.reactPageMode` | boolean | Set when `contentData` is present (redundant with it) |
-| `e2.pageheader` | object | Page header data (e.g. e2node `createdby`) from `buildPageheaderData` |
+| `e2.pageheader` | object | Page header data (e.g. e2node `createdby`) from `page_header` in its class |
 | `e2.lastnode_id` | int | Previous node (for softlink tracking), set by `layout` |
 | `e2.lastnode_title` | string | Title of the e2node whose link or search led here; the search box starts with it. Absent for guests and when the member came any other way |
 

@@ -14,7 +14,7 @@ field $unimplemented_page = Everything::Page::_unimplemented->new;
 method page_class
 {
   my ($node) = @_;
-  return $self->PAGE_TABLE->{$self->title_to_page($node->title)} || $unimplemented_page;
+  return $self->PAGE_TABLE->{$node->page_name} || $unimplemented_page;
 }
 
 sub display
@@ -29,7 +29,7 @@ sub display
   my $output = $page->display($REQUEST, $node);
   return $output if ref($output) eq 'ARRAY';
 
-  # buildNodeInfoStructure calls buildReactData on this same instance, so a page can carry state
+  # Everything::PageState calls buildReactData on this same instance, so a page can carry state
   # from its display() to its buildReactData()
   $REQUEST->page_class_instance($page);
 

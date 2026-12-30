@@ -24,7 +24,7 @@ Categories are special nodes that group related e2nodes and writeups into curate
 
 ### Data Flow
 
-1. **Nodelet display**: `buildNodeInfoStructure()` in `Application.pm` (gated on nodelet 1935779) queries the categories that *contain* the current node → `e2.nodeCategories` (+ `e2.currentNodeId`)
+1. **Nodelet display**: `Everything::PageState` (for those with nodelet 1935779) queries the categories that *contain* the current node → `e2.nodeCategories` (+ `e2.currentNodeId`)
 2. **Adding to category**: the nodelet's modal (or `AddToCategoryModal`) lazy-loads choices from `GET /api/category/list?node_id=X`, then `POST /api/category/add_member`
 3. **Removing**: `POST /api/category/remove_member` (shown when `can_remove`)
 4. **Creating category**: React form → `POST /api/category/create` (replaced `op=new`, #4340)
@@ -109,7 +109,7 @@ The `author_user` field stores the maintainer's node_id:
 // e2.currentNodeId: current page's node_id
 ```
 
-### Query (`Application::buildNodeInfoStructure`)
+### Query (`categories` in `Everything::Node`)
 
 ```sql
 SELECT c.node_id, c.title, c.author_user, u.title AS author_username
@@ -228,7 +228,7 @@ The user profile (`Everything::Controller::user`) lists categories from `Everyth
 | `ecore/Everything/Controller/category.pm` | Category page display/edit |
 | `ecore/Everything/API/category.pm` | Category REST backend (add/remove/list/reorder/meta) |
 | `ecore/Everything/Node/user.pm` | `editable_categories` / `maintained_categories` |
-| `ecore/Everything/Application.pm` (`buildNodeInfoStructure`) | Categories nodelet data |
+| `ecore/Everything/PageState.pm` (`_categories`) | Categories nodelet data |
 | `nodepack/nodetype/category.xml` | Node type definition |
 | `nodepack/linktype/category.xml` | Link type definition |
 

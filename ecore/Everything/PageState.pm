@@ -3,613 +3,615 @@ use Object::Pad;
 class Everything::PageState;
 
 use namespace::autoclean;
+
+use Everything::Assets;
+use Everything::Chat;
+use Everything::Constants;
 use Everything::Dates;
+use Everything::Globals;
 use Everything::Messages;
+use Everything::Notelet;
+use Everything::OtherUsers;
+use Everything::PureGatePage;
+use Everything::PureGates;
+use Everything::SourceMap;
 
-# Everything::PageState -- SPIKE skeleton (docs/pagestate-design.md, branch pagestate-spike).
-#
-# Step 2 of the API-driven architecture: split the 44-key `e2` blob that
-# Everything::Application::buildNodeInfoStructure assembles into a per-user CHROME
-# partition (cacheable, page-independent: nodelets, identity, messages) and a
-# per-node CONTENT partition (the node, its body, its categories).
-#
-# Phase 2a (this skeleton) is a non-invasive FACADE: it does NOT move any assembly
-# logic. buildNodeInfoStructure still builds the whole blob; PageState->from_blob
-# just PARTITIONS the result by the manifest below. That alone yields two API
-# resources (/api/pagestate = chrome, /api/nodes/:id = content) and a caching seam,
-# at zero behavioural risk. Phase 2b migrates each key's assembly into focused
-# builders here until buildNodeInfoStructure is empty.
-#
-# The manifest is the contract. `unclassified_keys` is the migration safety net:
-# a newly-added blob key that nobody classified shows up there (and fails the test),
-# rather than silently landing in the wrong resource.
+=head1 NAME
 
-# Per-user / session chrome -- identical regardless of which node is viewed.
-our @CHROME_KEYS = qw(
-    guest user currentUserId
-    display_prefs use_local_assets assets_location architecture
-    noquickvote nonodeletcollapser hasMessagesNodelet
-    recaptcha lastCommit reactPageMode quickRefSearchTerm
-    epicenter messagesData notificationsData personalLinks favoriteWriteups
-    chatterbox developerNodelet
-    masterControl neglectedDrafts forReviewData
-    newWriteups news randomNodes recentNodes statistics daylogLinks newLogs currentPoll
-    coolnodes staffpicks
+Everything::PageState - what React is given to draw a page from (C<window.e2>)
+
+=head1 SYNOPSIS
+
+  my $e2 = Everything::PageState->new(request => $REQUEST, node => $node)->data($content);
+
+=head1 DESCRIPTION
+
+It has two halves. C<viewer_data> depends on who is looking and not on the page: who they are, their settings,
+and what's in most of their sidebar. It's the same for every guest, so guests get it from a cache
+(L<Everything::DataStash::guestchrome>). C<page_data> is what's different from page to page.
+
+Looking at a page changes some of a member's settings, which L<Everything::Controller> saves once the page is
+made: C<borged> goes when their time is up, C<oldexp> and C<oldGP> are what their XP and GP were last time,
+and C<nodetrail> is where they've been. C<viewer_data> comes first, as a page's own code may read them.
+
+docs/spec/e2-global-state.md describes each key.
+
+=cut
+
+field $request :param;
+field $node    :param;
+field $user = $request->user;
+field $settings = $user->VARS;
+
+# The nodelets in their sidebar, and { nodelet id => 1 }
+field @nodelets = @{$user->nodelets};
+field %shown = map { $_->node_id => 1 } @nodelets;
+
+# The method that finds each nodelet's data, for those that need any. A nodelet's own page shows it, so its data is
+# there too. The ones in the second list depend on the page.
+my %FOR_VIEWER = (
+  Everything::Constants->NODELET_CURRENTUSERPOLL    => '_current_poll',
+  Everything::Constants->NODELET_FAVORITENODERS     => '_favorite_noders',
+  Everything::Constants->NODELET_FORREVIEW          => '_for_review',
+  Everything::Constants->NODELET_MESSAGES           => '_messages',
+  Everything::Constants->NODELET_MOSTWANTED         => '_most_wanted',
+  Everything::Constants->NODELET_NEGLECTEDDRAFTS    => '_neglected_drafts',
+  Everything::Constants->NODELET_NEWLOGS            => '_new_logs',
+  Everything::Constants->NODELET_NOTELET            => '_notelet',
+  Everything::Constants->NODELET_OTHERUSERS         => '_other_users',
+  Everything::Constants->NODELET_RANDOMNODES        => '_random_nodes',
+  Everything::Constants->NODELET_READTHIS           => '_read_this',
+  Everything::Constants->NODELET_RECOMMENDEDREADING => '_recommended_reading',
+  Everything::Constants->NODELET_STATISTICS         => '_statistics',
+  Everything::Constants->NODELET_USERGROUPWRITEUPS  => '_usergroup_writeups',
+);
+my %FOR_PAGE = (
+  Everything::Constants->NODELET_CATEGORIES          => '_categories',
+  Everything::Constants->NODELET_EVERYTHINGDEVELOPER => '_developer',
+  Everything::Constants->NODELET_NOTIFICATIONS       => '_notifications',
+  Everything::Constants->NODELET_PERSONALLINKS       => '_personal_links',
+  Everything::Constants->NODELET_QUICKREFERENCE      => '_quick_reference',
+  Everything::Constants->NODELET_RECENTNODES         => '_recent_nodes',
 );
 
-# Per-node content -- varies with the viewed node.
-our @CONTENT_KEYS = qw(
-    node_id title currentNodeId currentNodeTitle node nodetype
-    contentData pageheader nodeCategories usergroupData noteletData
-);
+=head1 METHODS
 
-# Not yet settled (see docs/pagestate-design.md "open questions"). Held apart so the
-# classification is HONEST -- these are knowingly-undecided, not silently defaulted.
-our @AMBIGUOUS_KEYS = qw(
-    bounties otherUsersData
-);
+=head2 data($content)
 
-sub chrome_keys    { return @CHROME_KEYS }
-sub content_keys   { return @CONTENT_KEYS }
-sub ambiguous_keys { return @AMBIGUOUS_KEYS }
+All of it. $content is what the page itself shows (C<contentData>), from its controller. A page of the site
+(a superdoc or one of its relatives) finds its own if there's none.
 
-# Partition an existing e2 blob into { chrome => {...}, content => {...} }.
-# Ambiguous keys are (for now) carried in BOTH so nothing is lost while their home
-# is decided -- deliberately conservative; tighten once classified.
-sub from_blob {
-    my ( $self, $e2 ) = @_;
-    $e2 ||= {};
+=cut
 
-    my %chrome    = map { exists $e2->{$_} ? ( $_ => $e2->{$_} ) : () } @CHROME_KEYS;
-    my %content   = map { exists $e2->{$_} ? ( $_ => $e2->{$_} ) : () } @CONTENT_KEYS;
-    my %ambiguous = map { exists $e2->{$_} ? ( $_ => $e2->{$_} ) : () } @AMBIGUOUS_KEYS;
-
-    # Until the ambiguous three are placed, expose them in both partitions so no
-    # consumer breaks during the migration.
-    %chrome  = ( %chrome,  %ambiguous );
-    %content = ( %content, %ambiguous );
-
-    return { chrome => \%chrome, content => \%content };
+method data
+{
+  my ($content) = @_;
+  my $viewer_data = $self->_kept_for_guests || $self->viewer_data;
+  return { %$viewer_data, %{$self->page_data($content)} };
 }
 
-#############################################################################
-# Phase 2b builders (docs/pagestate-design.md). Each migrates ONE e2-blob key's
-# assembly out of Everything::Application::buildNodeInfoStructure into a focused,
-# independently-testable builder. The orchestrator still decides WHETHER a key is
-# present (nodelet gating, guest checks); the builder only does the assembly.
-# Same value, new home -- the move is verified byte-identical by t/141.
-#############################################################################
+method _kept_for_guests
+{
+  return unless $user->is_guest;
+  require Everything::DataStash::guestchrome;
+  return Everything::DataStash::guestchrome->new->current_or_build;
+}
 
-# news: the ReadThis nodelet's front-page "News" list. Reads the cron-cached
-# `frontpagenews` datastash (weblog entries from the "News" usergroup), resolves
-# each entry to its node, and drops removed/draft entries (parity with the old
-# show_content_frontpage). Returns an arrayref of { node_id, title }.
-#
-# Gated by the caller on the ReadThis nodelet (1157024) -- this builder is only
-# invoked when that nodelet is installed, so $e2->{news} is absent otherwise.
-sub _build_news {
-    my ( $class, $db ) = @_;
+=head2 viewer_data()
 
-    my $fpnews = $db->cached_stash("frontpagenews");
-    $fpnews = [] unless defined($fpnews) && UNIVERSAL::isa( $fpnews, "ARRAY" );
+What depends only on who is looking.
 
-    my $news = [];
-    for my $entry (@$fpnews) {
-        my $n = $db->getNodeById( $entry->{to_node} );
-        next unless $n && $n->{type}{title} ne 'draft';
-        push @$news, { node_id => $n->{node_id}, title => $n->{title} };
+=cut
+
+method viewer_data
+{
+  my $local_assets = $self->CONF->use_local_assets;
+
+  # First, as it can put them out of a room that's gone
+  my $chatterbox = $self->_chatterbox;
+
+  my %data = (
+    guest              => $user->is_guest ? 1 : 0,
+    user               => $self->_user,
+    chatterbox         => $chatterbox,
+    display_prefs      => $self->display_prefs($settings),
+    hasMessagesNodelet => $shown{Everything::Constants->NODELET_MESSAGES} ? 1 : 0,
+    nodeletorder       => [ map { lc($_->title) =~ tr/ /_/r } @nodelets ],
+    use_local_assets   => $local_assets,
+    assets_location    => $local_assets ? '' : $self->CONF->assets_location,
+    lastCommit         => $self->CONF->last_commit,
+    architecture       => $self->CONF->architecture,
+    developerNodelet   => {},
+  );
+  $data{$_} = 1 foreach grep { $settings->{$_} } qw(noquickvote nonodeletcollapser);
+  $data{collapsedNodelets} = $settings->{collapsedNodelets} =~ s/\bsignin\b//r if $settings->{collapsedNodelets};
+
+  # On every page, whatever is in the sidebar: phones have New Writeups at the bottom of the screen
+  $data{newWriteups} = $user->new_writeups;
+  if ($user->is_guest) { $data{recaptcha} = $self->_recaptcha }
+  else                 { $data{epicenter} = $self->_epicenter }
+
+  return { %data, $self->_nodelets(%FOR_VIEWER) };
+}
+
+=head2 page_data($content)
+
+What depends on the page.
+
+=cut
+
+method page_data
+{
+  my ($content) = @_;
+  my $type = $node->type->title;
+
+  my %data = (
+    node_id       => $node->node_id,
+    title         => $node->title,
+    nodetype      => $type,
+    softlink_from => $self->_softlink_from,
+    pageheader    => $node->page_header($user),
+    node          => {
+      node_id      => $node->node_id,
+      title        => $node->title,
+      type         => $type,
+      createtime   => Everything::Dates->epoch($node->NODEDATA->{createtime}),
+      can_bookmark => _flag($node->allows('bookmark')),
+    },
+    $self->_came_from,
+    $self->_nodelets(%FOR_PAGE),
+  );
+  %data = (%data, masterControl => $self->_master_control, currentUserId => $user->node_id) if $user->is_editor;
+
+  %data = (%data, $content ? (contentData => $content) : $self->_page_content);
+  $data{reactPageMode} = \1 if $data{contentData};
+  return \%data;
+}
+
+=head2 display_prefs(\%settings)
+
+The settings React reads for how things are shown.
+
+=cut
+
+my @HIDDEN_SECTIONS = ((map { "vit_hide$_" } qw(nodeinfo maintenance nodeutil list misc)),
+  (map { "edn_hide$_" } qw(edev util)), (map { "rtn_hide$_" } qw(cwu edc nws)));
+
+sub display_prefs
+{
+  my ($class, $vars) = @_;
+  return {
+    (map { $_ => $vars->{$_} || 0 } @HIDDEN_SECTIONS),
+    num_newwus       => $vars->{num_newwus} || 20,
+    nw_nojunk        => _flag($vars->{nw_nojunk}),
+    # The page header leaves out who created an e2node for a viewer who hides it (#4733).
+    hideauthore2node => _flag($vars->{hideauthore2node}),
+  };
+}
+
+# True or false in JSON. A number would be drawn: {0 && ...} is "0" in React.
+sub _flag { return $_[0] ? \1 : \0 }
+
+method _nodelets
+{
+  my %method = @_;
+  my @wanted = grep { $shown{$_} || $_ == $node->node_id } sort { $a <=> $b } keys %method;
+  return map { my $find = $method{$_}; $self->$find } @wanted;
+}
+
+# --- About the viewer ---
+
+method _user
+{
+  my $row = $user->NODEDATA;
+  my %data = (
+    node_id   => $row->{node_id},
+    title     => $row->{title},
+    admin     => _flag($user->is_admin),
+    editor    => _flag($user->is_editor),
+    chanop    => _flag($user->is_chanop),
+    developer => _flag($user->has_role('developer')),
+    guest     => _flag($user->is_guest),
+    in_room   => $row->{in_room},
+  );
+  return \%data if $user->is_guest;
+
+  return {
+    %data,
+    gp             => $row->{GP} || 0,
+    gpOptOut       => _flag($settings->{GPoptout}),
+    experience     => $row->{experience} || 0,
+    level          => $user->level,
+    votesleft      => $row->{votesleft} || 0,
+    coolsleft      => int($settings->{cools} || 0),
+    # Whether they want to be asked before a C! or a vote
+    coolsafety     => int($settings->{coolsafety} || 0),
+    votesafety     => int($settings->{votesafety} || 0),
+    unreadMessages => Everything::Messages->new(user => $user)->count('inbox'),
+  };
+}
+
+# borged is when they were borged, for the countdown. Guests can't chat, so there's no more for them.
+method _chatterbox
+{
+  $user->end_borg_if_over($settings);
+  my %data = (borged => int($settings->{borged} || 0), numborged => int($settings->{numborged} || 1));
+  return \%data if $user->is_guest;
+
+  if ($user->in_room)
+  {
+    my $room = $self->APP->node_by_id($user->in_room);
+    $user->change_room(0, 'force') unless $room && $room->isa('Everything::Node::room');
+  }
+
+  my $messages_elsewhere = $shown{Everything::Constants->NODELET_MESSAGES};
+  %data = (
+    %data,
+    publicChatterOff         => _flag($settings->{publicchatteroff}),
+    chatSuspended            => _flag($user->is_suspended('chat')),
+    easterEggs               => int($settings->{easter_eggs} || 0),
+    messages                 => Everything::Chat->recent(room => $user->in_room, viewer => $user),
+    showMessagesInChatterbox => $messages_elsewhere ? 0 : 1,
+    %{Everything::Node::room->name_and_topic($user->in_room)},
+  );
+  $data{miniMessages} = Everything::Messages->new(user => $user)->inbox(limit => 5) unless $messages_elsewhere;
+  return \%data;
+}
+
+# For the sign-up form
+method _recaptcha
+{
+  my $on = $self->CONF->is_production || ($ENV{HTTP_HOST} // '') =~ /^development\.everything2\.com/;
+  return { enabled => _flag($on), publicKey => $self->CONF->recaptcha_v3_public_key // '' };
+}
+
+# Sent to every member: without the nodelet it's a bar at the top of the page
+method _epicenter
+{
+  my %data = (
+    showEpicenterZen => _flag(!$shown{Everything::Constants->NODELET_EPICENTER}),
+    localTimeUse     => _flag($settings->{localTimeUse}),
+    userSettingsId   => $self->CONF->user_settings,
+    helpPage         => $user->level < 2 ? 'E2 Quick Start' : 'Everything2 Help',
+  );
+
+  # What they've gained since the last page, which this remembers for the next. They aren't told of a loss.
+  my $gained = $user->remembered_change($settings, 'oldexp', $user->experience);
+  $data{experienceGain} = $gained if $gained > 0;
+  $gained = $settings->{GPoptout} ? 0 : $user->remembered_change($settings, 'oldGP', $user->gp);
+  $data{gpGain} = $gained if $gained > 0;
+
+  my $now = time;
+  $data{serverTime} = Everything::Dates->in_words($now, { localTime12hr => $settings->{localTime12hr} });
+  $data{localTime}  = Everything::Dates->in_words($now, $settings) if $settings->{localTimeUse};
+  return \%data;
+}
+
+# --- The nodelets that don't depend on the page ---
+
+sub _reference { my ($node) = @_; return { node_id => $node->node_id, title => $node->title } }
+
+# A list the cron job keeps ready
+method _stash { return $self->DB->cached_stash($_[0]) }
+method _stash_list { my $list = $self->_stash(@_); return ref $list eq 'ARRAY' ? $list : [] }
+
+method _random_nodes { return (randomNodes => $self->_stash('randomnodes')) }
+method _new_logs     { return (daylogLinks => $self->_stash('dayloglinks'), newLogs => $user->new_logs) }
+method _messages     { return (messagesData => Everything::Messages->new(user => $user)->inbox(limit => 10)) }
+method _other_users  { return (otherUsersData => Everything::OtherUsers->new(viewer => $user)->data) }
+
+method _notelet { return $user->is_guest ? () : (noteletData => Everything::Notelet->for_sidebar($user, $settings)) }
+
+# Drafts up for review, and those that have waited too long, are for editors
+method _neglected_drafts { return $user->is_editor ? (neglectedDrafts => $self->_stash('neglecteddrafts')) : () }
+
+method _for_review
+{
+  return (forReviewData => { isEditor => 0 }) unless $user->is_editor;
+  return (forReviewData => { isEditor => 1, drafts => $self->DB->stashData('reviewdrafts') });
+}
+
+method _usergroup_writeups
+{
+  my $writeups = $user->usergroup_writeups;
+  return $writeups ? (usergroupData => $writeups) : ();
+}
+
+# Cool writeups and staff picks. An entry is what React needs, or a node's id.
+method _recommended_reading
+{
+  my %data = (coolnodes => [], staffpicks => []);
+  foreach my $list (keys %data)
+  {
+    foreach my $entry (@{$self->_stash_list($list)})
+    {
+      my $id = $entry =~ /^\d+$/ ? $entry : undef;
+      my $found = $id ? $self->APP->node_by_id($id) : undef;
+      next if $id && !$found;
+      push @{$data{$list}}, $found ? $found->json_reference : $entry;
     }
-    return $news;
+  }
+  return %data;
 }
 
-# statistics: the Statistics nodelet -- the viewing user's own progression numbers
-# (XP/writeups/level/GP, the "fun" trinkets, and the legacy merit/devotion block).
-# PER-USER, not shareable: every value is $USER/$VARS data. The only site-wide inputs
-# are the level-threshold settings ('level experience'/'level writeups') and the
-# 'hrstats' mean/stddev -- and those just feed per-user math, so the output is per-user.
-# The caller gates on the Statistics nodelet (838296) AND non-guest, so this is absent
-# for guests entirely and for users without the nodelet. Takes the user object.
-sub _build_statistics {
-    my ( $class, $viewer, $VARS ) = @_;
+# The same, with the site's news. Something unpublished since isn't news.
+method _read_this
+{
+  my @news = grep { $_ && $_->type->title ne 'draft' } map { scalar $self->APP->node_by_id($_->{to_node}) } @{$self->_stash_list('frontpagenews')};
+  return ($self->_recommended_reading, news => [ map { _reference($_) } @news ]);
+}
 
-    my $stats = {};
-    my $USER  = $viewer->NODEDATA;
-    my $level = $viewer->level;
+method _statistics
+{
+  return if $user->is_guest;
+  my $row = $user->NODEDATA;
+  my ($xp, $writeups, $merit) = ($user->experience, $user->numwriteups, $row->{merit} || 0);
+  my $everyone = $self->_setting('hrstats');
 
-    # Personal section
-    my $numwriteups = $VARS->{numwriteups} || 0;
-    my $xp          = $USER->{experience} || 0;
-    my $lvl         = $level + 1;
-    my $LVLS = Everything::getVars( Everything::getNode( 'level experience', 'setting' ) );
-    my $WRPS = Everything::getVars( Everything::getNode( 'level writeups',  'setting' ) );
+  # What the next level takes: XP first, and then writeups
+  my $xp_needed = $user->xp_to_level;
 
-    my $expleft = 0;
-    $expleft = $$LVLS{$lvl} - $xp if exists $$LVLS{$lvl};
-    my $wrpleft = 0;
-    $wrpleft = $$WRPS{$lvl} - $numwriteups if exists $$WRPS{$lvl};
+  return (statistics => {
+    personal => {
+      xp        => $xp,
+      writeups  => $writeups,
+      level     => $user->level,
+      xpNeeded  => $xp_needed || undef,
+      wusNeeded => $xp_needed ? undef : $user->writeups_to_level || undef,
+      gp        => $user->gp,
+      gpOptout  => $settings->{GPoptout} ? 1 : 0,
+    },
+    fun => {
+      nodeFu         => $writeups > 0 ? sprintf('%.1f', $xp / $writeups) : '0.0',
+      goldenTrinkets => $row->{karma} || 0,
+      silverTrinkets => $row->{sanctity} || 0,
+      stars          => $row->{stars} || 0,
+      easterEggs     => $settings->{easter_eggs} || 0,
+      tokens         => $settings->{tokens} || 0,
+    },
+    advancement => {
+      merit       => sprintf('%.2f', $merit),
+      lf          => sprintf('%.4f', $user->level_factor || 0),
+      devotion    => int($writeups * $merit + .5),
+      meritMean   => $everyone->{mean} || 0,
+      meritStddev => $everyone->{stddev} || 0,
+    },
+  });
+}
 
-    $stats->{personal} = {
-        xp        => $xp,
-        writeups  => $numwriteups,
-        level     => $level,
-        xpNeeded  => $expleft > 0 ? $expleft : undef,
-        wusNeeded => ( $expleft <= 0 && $wrpleft ) ? $wrpleft : undef,
-        gp        => $USER->{GP} || 0,
-        gpOptout  => $VARS->{GPoptout} ? 1 : 0
+method _setting
+{
+  my $setting = $self->APP->node_by_name($_[0], 'setting');
+  return $setting ? $setting->VARS : {};
+}
+
+# The latest writeups by their favorite noders
+method _favorite_noders
+{
+  return if $user->is_guest;
+  my @latest;
+  foreach my $writeup (@{$user->favorite_writeups(5)})
+  {
+    my $parent = $writeup->parent;
+    push @latest, {
+      %{_reference($writeup)},
+      parent      => $parent->is_null ? undef : _reference($parent),
+      author      => { node_id => int($writeup->author_user), title => $writeup->author->is_null ? 'Unknown' : $writeup->author->title },
+      writeuptype => $writeup->writeuptype // '',
     };
+  }
+  return (favoriteWriteups => \@latest);
+}
 
-    # Fun Stats section
-    my $nodeFu = ( $numwriteups > 0 ) ? sprintf( '%.1f', $xp / $numwriteups ) : '0.0';
-    $stats->{fun} = {
-        nodeFu         => $nodeFu,
-        goldenTrinkets => $USER->{karma}    || 0,
-        silverTrinkets => $USER->{sanctity} || 0,
-        stars          => $USER->{stars}    || 0,
-        easterEggs     => $VARS->{easter_eggs} || 0,
-        tokens         => $VARS->{tokens}      || 0
+method _current_poll
+{
+  my $poll = Everything::Node::e2poll->current or return;
+  my $row = $poll->NODEDATA;
+  my $author = $self->APP->node_by_id($row->{poll_author});
+  return (currentPoll => {
+    %{_reference($poll)},
+    poll_author    => $row->{poll_author},
+    author_name    => $author ? $author->title : 'Unknown',
+    question       => $row->{question},
+    options        => [ split /\s*\n\s*/, $row->{doctext} ],
+    poll_status    => $row->{poll_status},
+    e2poll_results => [ split /,/, $row->{e2poll_results} || '' ],
+    totalvotes     => $row->{totalvotes} || 0,
+    userVote       => $poll->vote_of($user) // -1,
+  });
+}
+
+# The five latest bounties, from four settings: { number => name } in the order they were posted, what each one
+# wants and pays by name, and under 1 the last number given
+method _most_wanted
+{
+  my ($order, $wanted, $reward, $last) = map { $self->_setting($_) } 'bounty order', 'outlaws', 'bounties', 'bounty number';
+
+  my @bounties;
+  for (my $number = $last->{1} // 0; $number > 0 && @bounties < 5; $number--)
+  {
+    my $name = $order->{$number} // next;
+    my $requester = $self->APP->node_by_name($name, 'user');
+    push @bounties, {
+      requester_id     => $requester ? $requester->node_id : undef,
+      requester_name   => $name,
+      outlaw_nodeshell => $wanted->{$name} || '',
+      reward           => $reward->{$name} || '',
     };
-
-    # Old Merit System (advancement) section
-    my $hv = Everything::getVars( Everything::getNode( "hrstats", "setting" ) );
-    my $merit    = ( $USER->{merit} ) ? $USER->{merit} : 0;
-    my $lf       = $viewer->level_factor || 0;
-    my $devotion = int( ( $numwriteups * $merit ) + .5 );
-
-    $stats->{advancement} = {
-        merit       => sprintf( '%.2f', $merit ),
-        lf          => sprintf( '%.4f', $lf ),
-        devotion    => $devotion,
-        meritMean   => $$hv{mean}   || 0,
-        meritStddev => $$hv{stddev} || 0
-    };
-
-    return $stats;
+  }
+  return (bounties => \@bounties);
 }
 
-# _build_stash: shared builder for the cron-cached datastash passthroughs -- the chrome
-# keys that are nothing but `stashData($key)` behind a nodelet gate. SITE-WIDE, shareable
-# chrome (not per-user). Returns the stash value verbatim (an arrayref, or undef on a
-# cache miss), preserving the original inline behaviour exactly. Used for:
-#   daylogLinks -> "dayloglinks"   (New Logs nodelet 1923735)
-#   randomNodes -> "randomnodes"   (Random Nodes nodelet 457857)
-#   neglectedDrafts -> "neglecteddrafts" (Neglected Drafts nodelet 2051342)
-sub _build_stash {
-    my ( $class, $db, $key ) = @_;
-    return $db->cached_stash($key);
+# --- About the page ---
+
+# The e2node a softlink from this page starts at: the e2node itself, or a writeup's. 0 elsewhere, so following
+# a link from any other page makes no softlink.
+method _softlink_from
+{
+  return 0 if $user->is_guest;
+  return int $node->node_id if $node->isa('Everything::Node::e2node');
+  return $node->type->title eq 'writeup' ? int($node->NODEDATA->{parent_e2node} || 0) : 0;
 }
 
-# recentNodes: the Recent Nodes nodelet -- the user's breadcrumb trail. PER-USER, and the
-# one builder in this batch with a SIDE EFFECT: it rewrites $VARS->{nodetrail} in place
-# (current node to the front, then the de-duped recent visits, capped). Mutates the passed
-# $VARS hashref exactly as the inline code did -- this is the "nodetrail bump" page side
-# effect #4257 flags as the route-through-render cost to retire later. Returns the recent
-# list as an arrayref of { node_id, title }.
-sub _build_recentNodes {
-    my ( $class, $app, $NODE, $VARS, $USER ) = @_;
-
-    $VARS->{nodetrail} ||= "";
-    my @trail_ids = split( ",", $VARS->{nodetrail} );
-
-    # Current node goes to the front of the trail for the next page load.
-    $VARS->{nodetrail} = $NODE->{node_id} . ',';
-
-    my @recent_nodes = ();
-    my $count = 0;
-    my %seen = ( $NODE->{node_id} => 1 );
-
-    foreach my $nid (@trail_ids) {
-        next unless $nid =~ /\A[1-9]\d*\z/;
-        # Skip if already in our updated trail (avoids dupes)
-        next if $seen{$nid}++;
-
-        my $node = $app->{db}->getNodeById($nid);
-        if ( $node && $node->{node_id} && $app->can_read_node_as( $node, $USER ) ) {
-            push @recent_nodes, {
-                node_id => $node->{node_id},
-                title   => $node->{title}
-            };
-
-            $VARS->{nodetrail} .= $nid . ',';
-            $count++;
-            last if $count > 8;
-        }
-    }
-
-    return \@recent_nodes;
+# The e2node whose link or search led here (gotoNode sets softlinkedFrom). The search box starts with its title,
+# so going back to it softlinks the other way too.
+method _came_from
+{
+  my $from = $user->is_guest ? undef : $request->param('softlinkedFrom');
+  return unless $from && $from =~ /\A\d+\z/;
+  my $e2node = $self->APP->node_by_id($from);
+  return $e2node && $e2node->isa('Everything::Node::e2node') ? (lastnode_title => $e2node->title) : ();
 }
 
-# favoriteWriteups: the Favorite Noders nodelet -- the latest writeups by the authors this
-# user has favorited. PER-USER (keyed on $USER->{user_id}). Resolves each writeup to its
-# author/parent/writeuptype, capped at 5 (#3765). Takes the db handle ($app->{db}) for the
-# raw query + node hydration; linktype/type lookups go through Everything:: directly.
-sub _build_favoriteWriteups {
-    my ( $class, $db, $USER ) = @_;
+# What a page of the site shows. One that turns this user away never builds its data, whichever way it was
+# asked for: the controller checks first, but /api/pagestate can come straight here (#4895).
+method _page_content
+{
+  return unless $node->isa('Everything::Node::superdoc');
+  my $name = $node->page_name;
+  my $page = $request->page_class_instance || $self->_page($name) or return;
+  my $allowed = $page->check_permission($request, $node)->allowed;
+  my %content = (type => $name, %{($allowed ? $page->buildReactData($request) : undef) || {}});
+  return (contentData => \%content) unless $allowed && $content{pagenodelets} && $page->isa('Everything::PureGatePage');
 
-    # Hard cap at 5 to match the React nodelet's display limit (#3765).
-    my $wuLimit = 5;
-
-    # No 'favorite' linktype (degenerate) -> undef so the caller leaves the key absent,
-    # matching the original (which only set it inside the `if($linktypeFavorite)` block).
-    # An EXISTING linktype with no favorites still returns [] (key present), as before.
-    my $linktypeFavorite = Everything::getNode( 'favorite', 'linktype' );
-    return unless $linktypeFavorite;   # scalar caller -> undef -> key left absent
-
-    my $linktypeIdFavorite = $linktypeFavorite->{node_id};
-    my $typeIdWriteup      = Everything::getType('writeup')->{node_id};
-
-    my $sql = "SELECT node.node_id, node.author_user
-        FROM links
-        JOIN node ON links.to_node = node.author_user
-        WHERE links.linktype = $linktypeIdFavorite
-          AND links.from_node = $USER->{user_id}
-          AND node.type_nodetype = $typeIdWriteup
-        ORDER BY node.node_id DESC
-        LIMIT $wuLimit";
-
-    my $writeuplist = $db->{dbh}->selectall_arrayref($sql);
-    my @fav_writeups = ();
-
-    foreach my $row (@$writeuplist) {
-        my $node = $db->getNodeById( $row->[0] );
-        next unless $node && $node->{node_id};
-
-        my $author = $db->getNodeById( $node->{author_user} );
-        my $parent = $db->getNodeById( $node->{parent_e2node} );
-
-        # Get writeup type from the writeuptype table
-        my $writeuptype_name = '';
-        if ( $node->{wrtype_writeuptype} ) {
-            my $wutype = $db->getNodeById( $node->{wrtype_writeuptype} );
-            $writeuptype_name = $wutype->{title} if $wutype;
-        }
-
-        push @fav_writeups, {
-            node_id => $node->{node_id},
-            title   => $node->{title},
-            parent  => $parent ? { node_id => $parent->{node_id}, title => $parent->{title} } : undef,
-            author  => { node_id => int( $node->{author_user} ), title => ( $author ? $author->{title} : 'Unknown' ) },
-            writeuptype => $writeuptype_name
-        };
-    }
-
-    return \@fav_writeups;
+  # The full-screen chat pages show the inbox even if the sidebar doesn't, and the notifications only if it does
+  my ($notifications, $messages) = (Everything::Constants->NODELET_NOTIFICATIONS, Everything::Constants->NODELET_MESSAGES);
+  $content{pagenodelets} = [ grep { $_ != $notifications || $shown{$_} } @{$content{pagenodelets}} ];
+  return (contentData => \%content, $shown{$messages} ? () : $self->_messages);
 }
 
-# personalLinks: the Personal Links nodelet -- the user's own list of node titles parsed
-# from $VARS->{personal_nodelet}, capped at 20 items / 1000 chars. PER-USER, pure ($VARS
-# only). NOTE: the caller still sets currentNodeTitle/currentNodeId alongside this (those
-# are separate keys with their own logic); this builder returns just the links arrayref.
-sub _build_personalLinks {
-    my ( $class, $VARS ) = @_;
-
-    my $item_limit = 20;
-    my $char_limit = 1000;
-
-    my $personal_nodelet_str = $VARS->{personal_nodelet} || '';
-    my @nodes = split( '<br>', $personal_nodelet_str );
-    my @links = ();
-    my $total_chars = 0;
-
-    foreach my $title (@nodes) {
-        next unless $title && $title !~ /^\s*$/;
-        my $title_length = length($title);
-
-        # Stop if we would exceed either limit
-        last if scalar(@links) >= $item_limit;
-        last if ( $total_chars + $title_length ) > $char_limit;
-
-        push @links, $title;
-        $total_chars += $title_length;
-    }
-
-    return \@links;
+# A feed has a page class too, but nothing for React
+method _page
+{
+  my ($name) = @_;
+  my $class = "Everything::Page::$name";
+  return $class->new if $class->can('buildReactData');
+  my $content = Everything::PureGates->registry->{$name} or return;
+  return Everything::PureGatePage->with_security(Everything::PureGates::security($name))->new(content => $content);
 }
 
-# currentPoll: the Current User Poll nodelet. The poll itself is site-wide, but userVote is
-# PER-USER (this user's choice on the active poll). Returns the poll hashref, or undef when
-# there is no active poll -- the caller then leaves the key ABSENT, matching the original.
-sub _build_currentPoll {
-    my ( $class, $db, $USER ) = @_;
+# The Master Control nodelet, which editors always have
+method _master_control
+{
+  my ($id, $title, $type) = ($node->node_id, $node->title, $node->type->title);
+  my ($month, $year) = (localtime)[4, 5];
+  my %data = (
+    adminSearchForm => {
+      nodeId     => $id || '',
+      nodeType   => $type,
+      nodeTitle  => $title,
+      serverName => $self->CONF->server_hostname,
+      scriptName => $request->script_name,
+    },
+    ceSection => {
+      currentMonth => $month,
+      currentYear  => $year + 1900,
+      isUserNode   => $type eq 'user',
+      nodeId       => $id,
+      nodeTitle    => $title,
+      showSection  => ($settings->{epi_hideces} // 0) != 1,
+    },
+  );
 
-    my @POLL = $db->getNodeWhere( { poll_status => 'current' }, 'e2poll' );
-    return unless @POLL;   # scalar caller -> undef -> key left absent
+  unless ($settings->{hidenodenotes})
+  {
+    my $notes = $node->editor_notes;
+    $data{nodeNotesData} = { node_id => $id, node_title => $title, node_type => $type, notes => $notes, count => scalar @$notes };
+  }
+  return \%data unless $user->is_admin;
 
-    my $POLL = $POLL[0];
-    my $vote = (
-        $db->sqlSelect(
-            'choice', 'pollvote',
-            "voter_user=" . $USER->{node_id} . " AND pollvote_id=" . $POLL->{node_id}
-        )
-    )[0];
-    $vote = -1 unless defined $vote;
-
-    # Parse options + results from the poll node
-    my @options = split /\s*\n\s*/, $POLL->{doctext};
-    my @results = split ',', $POLL->{e2poll_results} || '';
-
-    my $author = $db->getNodeById( $POLL->{poll_author} );
-    my $author_name = $author ? $author->{title} : 'Unknown';
-
-    return {
-        node_id        => $POLL->{node_id},
-        title          => $POLL->{title},
-        poll_author    => $POLL->{poll_author},
-        author_name    => $author_name,
-        question       => $POLL->{question},
-        options        => \@options,
-        poll_status    => $POLL->{poll_status},
-        e2poll_results => \@results,
-        totalvotes     => $POLL->{totalvotes} || 0,
-        userVote       => int($vote)
-    };
+  $data{nodeToolsetData} = {
+    nodeId         => $id,
+    nodeTitle      => $title,
+    nodeType       => $type,
+    canDelete      => _flag($node->can_delete_node($user) && $type ne 'draft' && $type ne 'user'),
+    currentDisplay => $request->param('displaytype') || 'display',
+    hasHelp        => _flag($self->DB->sqlSelect('COUNT(*)', 'nodehelp', 'nodehelp_id=' . int $id)),
+    isWriteup      => _flag($type eq 'writeup'),
+    preventNuke    => _flag($node->parameter('prevent_nuke')),
+  };
+  $data{adminSection} = { isBorged => _flag($settings->{borged}), showSection => ($settings->{epi_hideadmins} // 0) != 1 };
+  return \%data;
 }
 
-# epicenter: the Epicenter nodelet -- per-user identity/progression header. PER-USER, and
-# carries SIDE EFFECTS: it advances $VARS->{oldexp} / $VARS->{oldGP} (the XP/GP "since last
-# page" deltas), mutating the passed $VARS in place exactly as the inline code did. Cross-deps
-# passed in by the caller: $has_epicenter_nodelet (whether the user actually has nodelet 262,
-# computed in the orchestrator from the effective nodelet list) and $user_level (== the
-# already-built $e2->{user}{level}, used to pick the help page). Takes $app for conf.
-# Gated by the caller on non-guest.
-sub _build_epicenter {
-    my ( $class, $app, $USER, $VARS, $has_epicenter_nodelet, $user_level ) = @_;
+# --- The nodelets that depend on the page ---
 
-    my $epicenter = {};
-
-    # Show EpicenterZen header bar if the user doesn't have the Epicenter nodelet
-    $epicenter->{showEpicenterZen} = $has_epicenter_nodelet ? \0 : \1;
-
-    # Core settings
-    $epicenter->{localTimeUse}   = $VARS->{localTimeUse} ? \1 : \0;
-    $epicenter->{userSettingsId} = $app->{conf}->user_settings;
-    $epicenter->{helpPage}       = ( $user_level < 2 ) ? 'E2 Quick Start' : 'Everything2 Help';
-
-    # Experience change (SIDE EFFECT: advances $VARS->{oldexp}); only a gain is reported
-    my $expChange = Everything::Node::user->remembered_change( $VARS, 'oldexp', $USER->{experience} );
-    $epicenter->{experienceGain} = $expChange if $expChange > 0;
-
-    # GP change (SIDE EFFECT: advances $VARS->{oldGP}), unless the user opted out
-    unless ( $VARS->{GPoptout} ) {
-        my $gpChange = Everything::Node::user->remembered_change( $VARS, 'oldGP', $USER->{GP} );
-        $epicenter->{gpGain} = $gpChange if $gpChange > 0;
-    }
-
-    # Server time (formatted strings for the React component)
-    my $NOW = time;
-    $epicenter->{serverTime} = Everything::Dates->in_words( $NOW, { localTime12hr => $VARS->{localTime12hr} } );
-    $epicenter->{localTime}  = Everything::Dates->in_words( $NOW, $VARS ) if $VARS->{localTimeUse};
-
-    return $epicenter;
+# The categories this is in. Whoever may edit one may take things out of it.
+method _categories
+{
+  my $categories = $node->categories(without_places => 1);
+  $_->{can_remove} = $self->APP->node_by_id($_->{node_id})->can_edit($user) ? 1 : 0 foreach @$categories;
+  return (currentNodeId => $node->node_id, nodeCategories => $categories);
 }
 
-# masterControl: the Master Control nodelet -- editor/admin tooling. Built only for editors
-# (and the admin sub-section only for admins). Per-user. The caller gates on isEditor||isAdmin
-# and separately sets $e2->{currentUserId} (a distinct key, kept in the orchestrator). Takes
-# $app for db, plus $NODE/$VARS/$query and the user object.
-sub _build_masterControl {
-    my ( $class, $app, $NODE, $VARS, $query, $user ) = @_;
-
-    my $mc = {};
-
-    if ( $user->is_editor ) {
-        # Admin search form data
-        $mc->{adminSearchForm} = {
-            nodeId     => $$NODE{node_id} || '',
-            nodeType   => $$NODE{type}{title},
-            nodeTitle  => $$NODE{title},
-            serverName => $Everything::CONF->server_hostname,
-            scriptName => $query->script_name
-        };
-
-        # CE Section data
-        my ( undef, undef, undef, $mday, $mon, $year ) = localtime(time);
-        $year += 1900;
-        $mc->{ceSection} = {
-            currentMonth => $mon,
-            currentYear  => $year,
-            isUserNode   => ( $$NODE{type}{title} eq 'user' ),
-            nodeId       => $$NODE{node_id},
-            nodeTitle    => $$NODE{title},
-            showSection  => ( ( $VARS->{epi_hideces} // 0 ) != 1 )
-        };
-
-        # NodeNote data, unless the hidenodenotes preference is set
-        unless ( $VARS->{hidenodenotes} ) {
-            my $notes = $app->get_blessed_node($NODE)->editor_notes;
-            $mc->{nodeNotesData} = {
-                node_id    => $NODE->{node_id},
-                node_title => $NODE->{title},
-                node_type  => $NODE->{type}{title},
-                notes      => $notes,
-                count      => scalar(@$notes),
-            };
-        }
-
-        if ( $user->is_admin ) {
-            # Node Toolset data (React nuke-confirmation modal)
-            my $currentDisplay = $query->param("displaytype") || "display";
-            my $nodeType       = $NODE->{type}{title};
-            my $canDelete = $app->{db}->canDeleteNode( $user->NODEDATA, $NODE )
-                && $nodeType ne 'draft' && $nodeType ne 'user';
-            my $hasHelp = $app->{db}->sqlSelectHashref( "*", "nodehelp", "nodehelp_id=$$NODE{node_id}" ) ? \1 : \0;
-            my $preventNuke = $app->get_blessed_node($NODE)->parameter('prevent_nuke') ? \1 : \0;
-
-            $mc->{nodeToolsetData} = {
-                nodeId         => $NODE->{node_id},
-                nodeTitle      => $NODE->{title},
-                nodeType       => $nodeType,
-                canDelete      => $canDelete ? \1 : \0,
-                currentDisplay => $currentDisplay,
-                hasHelp        => $hasHelp,
-                isWriteup      => ( $nodeType eq 'writeup' ) ? \1 : \0,
-                preventNuke    => $preventNuke,
-            };
-
-            # Admin Section data
-            $mc->{adminSection} = {
-                isBorged    => $$VARS{borged} ? \1 : \0,
-                showSection => ( ( $VARS->{epi_hideadmins} // 0 ) != 1 )
-            };
-        }
-    }
-
-    return $mc;
+# The files this page is made of, and edev's latest
+method _developer
+{
+  return unless $user->has_role('developer');
+  my $edev = $self->APP->node_by_name('edev', 'usergroup');
+  return (developerNodelet => {
+    page      => {},
+    news      => { weblog_id => $edev->node_id, weblogs => [ map { $self->_news_item($_) } @{$edev->weblog($user, 10)} ] },
+    sourceMap => Everything::SourceMap->of($node),
+  });
 }
 
-# user: the global user-identity object -- node_id/title, role flags, and (for logged-in
-# users) gp/xp/level/votes/cools/safety prefs/unread-message count. CHROME, always present.
-# `developer` counts admins.
-sub _build_user {
-    my ( $class, $viewer, $VARS ) = @_;
-
-    my $USER = $viewer->NODEDATA;
-    my $user = {};
-    $user->{node_id}   = $USER->{node_id};
-    $user->{title}     = $USER->{title};
-    $user->{admin}     = $viewer->is_admin  ? \1 : \0;
-    $user->{editor}    = $viewer->is_editor ? \1 : \0;
-    $user->{chanop}    = $viewer->is_chanop ? \1 : \0;
-    $user->{developer} = $viewer->has_role('developer') ? \1 : \0;
-    $user->{guest}     = $viewer->is_guest  ? \1 : \0;
-    $user->{in_room}   = $USER->{in_room};
-
-    # Core user properties (logged-in only)
-    unless ( $viewer->is_guest ) {
-        $user->{gp}            = $USER->{GP} || 0;
-        $user->{gpOptOut}      = $VARS->{GPoptout} ? \1 : \0;
-        $user->{experience}    = $USER->{experience} || 0;
-        $user->{level}         = $viewer->level;
-        $user->{votesleft}     = $USER->{votesleft} || 0;
-        $user->{coolsleft}     = int( $VARS->{cools} || 0 );
-        # Confirm-before-acting prefs (#4052 cool / #3613 vote) read off the global user object
-        $user->{coolsafety}    = int( $VARS->{coolsafety} || 0 );
-        $user->{votesafety}    = int( $VARS->{votesafety} || 0 );
-        $user->{unreadMessages} = Everything::Messages->new(user => $viewer)->count('inbox');
-    }
-
-    return $user;
+method _news_item
+{
+  my ($post) = @_;
+  my ($posted, $by) = @$post{qw(node linkedby)};
+  return {
+    %{_reference($posted)},
+    type          => $posted->type->title,
+    linkedtime    => $post->{linkedtime},
+    linkedby_user => $by ? { %{_reference($by)}, type => $by->type->title } : { node_id => 0, title => 'Deleted user', type => 'deleteduser' },
+  };
 }
 
-# quickRefSearchTerm: the Quick Reference nodelet's lookup term -- the node title, or the
-# parent e2node title for a writeup, or (on Findings:/Nothing Found) the searched-for term
-# from the query. Node-derived but classified chrome. Caller gates on nodelet 2146276.
-sub _build_quickRefSearchTerm {
-    my ( $class, $app, $NODE, $query ) = @_;
-
-    my $lookfor = $NODE->{title};
-    if ( $$NODE{type}{title} eq 'writeup' ) {
-        # Use the e2node title rather than the writeup title w/ type annotation
-        $lookfor = $app->{db}->getNodeById( $NODE->{parent_e2node} )->{title};
-    }
-    else {
-        if ( ( $NODE->{title} eq 'Findings:' ) || ( $NODE->{title} eq 'Nothing Found' ) ) {
-            # Special-case findings: look up what was searched
-            $lookfor = $query->param('node');
-        }
-    }
-    return $lookfor;
+# With a link to its settings, except where those are
+method _notifications
+{
+  my $here = $node->title eq 'Nodelet Settings' && $node->type->title eq 'superdoc';
+  return (notificationsData => { notifications => $user->notifications, showSettings => $settings->{settings} || $here ? 0 : 1 });
 }
 
-# bounties: the Most Wanted nodelet -- the top open bounties from the bounty-order/outlaws/
-# bounties/bounty-number settings, highest rank first, capped at $MAX. Caller gates on 1986723.
-# The descending loop is bounded by `$i > 0` (#4367): the original lacked that bound and would
-# spin forever whenever fewer than $MAX bounties existed (or $bountyTot was undef). $bountyTot
-# defaults to 0 so an absent 'bounty number' setting yields an empty list rather than a warning.
-sub _build_bounties {
-    my ( $class, $app ) = @_;
-
-    my $REQ  = Everything::getVars( Everything::getNode( 'bounty order',  'setting' ) );
-    my $OUT  = Everything::getVars( Everything::getNode( 'outlaws',       'setting' ) );
-    my $REW  = Everything::getVars( Everything::getNode( 'bounties',      'setting' ) );
-    my $HIGH = Everything::getVars( Everything::getNode( 'bounty number', 'setting' ) );
-    my $MAX  = 5;
-
-    my $bountyTot   = $$HIGH{1} // 0;
-    my $numberShown = 0;
-    my @bounties    = ();
-
-    for ( my $i = $bountyTot; $numberShown < $MAX && $i > 0; $i-- ) {
-        if ( exists $$REQ{$i} ) {
-            $numberShown++;
-            my $requesterName = $$REQ{$i};
-            my $requesterNode = $app->{db}->getNode( $requesterName, 'user' );
-            my $outlawStr     = $$OUT{$requesterName} || '';
-            my $reward        = $$REW{$requesterName} || '';
-
-            push @bounties, {
-                requester_id     => $requesterNode->{node_id},
-                requester_name   => $requesterName,
-                outlaw_nodeshell => $outlawStr,
-                reward           => $reward
-            };
-        }
-    }
-
-    return \@bounties;
+# The titles they saved, up to 20 and 1000 letters. React works out whether this page can be added.
+method _personal_links
+{
+  return if $user->is_guest;
+  my ($letters, @links) = (0);
+  foreach my $title (grep { /\S/ } split /<br>/, $settings->{personal_nodelet} || '')
+  {
+    $letters += length $title;
+    last if @links >= 20 || $letters > 1000;
+    push @links, $title;
+  }
+  return (personalLinks => \@links, currentNodeId => $node->node_id, currentNodeTitle => $node->title =~ s/(\S{16})/$1 /gr);
 }
 
-# recaptcha: the global reCAPTCHA config for the guest signup modal. Caller gates on guest.
-# Enabled in production (or on development.everything2.com via the request host).
-sub _build_recaptcha {
-    my ( $class, $app ) = @_;
-
-    my $conf          = $app->{conf};
-    my $use_recaptcha = 0;
-    if ( $conf->is_production || ( $ENV{HTTP_HOST} // '' ) =~ /^development\.everything2\.com/ ) {
-        $use_recaptcha = 1;
-    }
-    return {
-        enabled   => $use_recaptcha ? \1 : \0,
-        publicKey => $conf->recaptcha_v3_public_key // ''
-    };
+# What to look up elsewhere: this title, a writeup's e2node, or what was searched for
+method _quick_reference
+{
+  my $title = $node->title;
+  $title = $node->parent->title if $node->type->title eq 'writeup';
+  $title = $request->param('node') if $title eq 'Findings:' || $title eq 'Nothing Found';
+  return (quickRefSearchTerm => $title);
 }
 
-# Keys whose values are conceptually integers but sometimes serialize as strings
-# (the #4152 class -- e.g. newWriteups[].node_id comes back as "1234567"). React uses
-# these as list keys (key={node_id}) and in truthy guards ({x && <JSX/>}), where a
-# string "0" is truthy and a string id breaks key identity. normalize_types coerces
-# them to real integers recursively so the /api/pagestate contract is correctly typed.
-# Conservative set -- IDs/counts/flags only; the deeper source-level coercion (in the
-# stash generators) is the 2b fix. Extend as that catches up.
-my %INT_KEYS = map { $_ => 1 } qw(
-    node_id user_id parent_e2node author_user type_nodetype lastnode_id
-    to_node from_node reputation numwriteups use_local_assets
-);
-
-sub normalize_types {
-    my ( $self, $data ) = @_;
-    _coerce_ints($data);
-    return $data;
-}
-
-# Recursively coerce integer-valued strings under INT_KEYS to real integers (mutates
-# in place). int() forces an IV so JSON encodes a number, not a quoted string.
-sub _coerce_ints {
-    my ($v) = @_;
-    if ( ref $v eq 'HASH' ) {
-        for my $k ( keys %$v ) {
-            if ( $INT_KEYS{$k} && defined $v->{$k} && !ref $v->{$k} && $v->{$k} =~ /\A-?\d+\z/ ) {
-                $v->{$k} = int( $v->{$k} );
-            }
-            else {
-                _coerce_ints( $v->{$k} );
-            }
-        }
-    }
-    elsif ( ref $v eq 'ARRAY' ) {
-        _coerce_ints($_) for @$v;
-    }
-    return;
-}
-
-# The migration safety net: blob keys present in $e2 that no manifest classifies.
-# Should always be empty; the test asserts it against a live blob so a new key in
-# buildNodeInfoStructure forces a conscious classification decision.
-sub unclassified_keys {
-    my ( $self, $e2 ) = @_;
-    $e2 ||= {};
-    my %known = map { $_ => 1 } @CHROME_KEYS, @CONTENT_KEYS, @AMBIGUOUS_KEYS;
-    return [ sort grep { !$known{$_} } keys %$e2 ];
+# Where they've been: up to nine pages, the latest first, and this one is on the list from the next page on
+method _recent_nodes
+{
+  my %seen = ($node->node_id => 1);
+  my @visited;
+  foreach my $id (grep { /\A[1-9]\d*\z/ && !$seen{$_}++ } split /,/, $settings->{nodetrail} || '')
+  {
+    my $visited = $self->APP->node_by_id($id);
+    next unless $visited && $visited->can_read_node($user);
+    push @visited, $visited;
+    last if @visited > 8;
+  }
+  $settings->{nodetrail} = join('', map { $_->node_id . ',' } $node, @visited);
+  return (recentNodes => [ map { _reference($_) } @visited ]);
 }
 
 1;
