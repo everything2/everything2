@@ -4,6 +4,7 @@ class Everything::Page::universal_message_xml_ticker :isa(Everything::Page);
 
 use namespace::autoclean;
 use XML::Simple;
+use Everything::Markup;
 use Everything::HTML;
 
 sub mimetype { return 'application/xml' }
@@ -79,7 +80,7 @@ sub display {
             {
                 if ($query->param('do_the_right_thing'))
                 {
-                    $topic = $self->APP->escapeAngleBrackets($topic);
+                    $topic = Everything::Markup->escape_outside_links($topic);
                 }
                 $topic = Everything::HTML::parseLinks($topic);
             }
@@ -177,7 +178,7 @@ sub display {
                             };
             }
 
-            my $txt = Everything::HTML::encodeHTML($row->{msgtext});
+            my $txt = Everything::Markup->escape($row->{msgtext});
             unless ($lnp == 1)
             {
                 $txt = Everything::HTML::parseLinks($txt);

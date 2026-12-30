@@ -3,6 +3,7 @@ package Everything::Notifications;
 use strict;
 use warnings;
 
+use Everything::Markup;
 use Everything::Achievements;
 
 #############################################################################
@@ -502,7 +503,7 @@ sub blankedwriteup_is_valid
     return 0 if $writeup->{type}{title} eq 'draft';
 
     # Check if it's still blank (less than 20 characters of text)
-    return $APP->visible_text_length($writeup->{doctext}) < 20 ? 1 : 0;
+    return Everything::Markup->visible_length($writeup->{doctext}) < 20 ? 1 : 0;
 }
 
 #############################################################################

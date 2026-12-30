@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::nodebackup :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Markup;
 use Everything::Random qw(random_hex);
 
 # IO::Compress::Zip is required lazily in create_backup (below), not here: it is
@@ -85,10 +86,6 @@ sub create_backup {
 
     my $type_where = join(' OR ', @type_conditions);
 
-    # Get approved HTML tags for rendering
-    my $TAGNODE = $DB->getNode('approved html tags', 'setting');
-    my $TAGS = $APP->getVars($TAGNODE);
-
     # Fetch documents
     my $csr = $DB->sqlSelectMany(
         'title, doctext, type_nodetype, node_id',
@@ -116,7 +113,7 @@ sub create_backup {
                 type_nodetype => $wu_row->{type_nodetype},
                 suffix        => 'html',
                 doctext       => "<base href=\"https://everything2.com\">\n" .
-                    $APP->breakTags($APP->parseLinks($APP->screenTable($APP->htmlScreen($wu_row->{doctext}, $TAGS))))
+                    Everything::Markup->paragraphs($APP->parseLinks(Everything::Markup->tables(Everything::Markup->clean($wu_row->{doctext}))))
             };
         }
     }

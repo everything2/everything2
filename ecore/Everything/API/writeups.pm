@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::writeups :isa(Everything::API::nodes);
 
 use namespace::autoclean;
+use Everything::Markup;
 use Everything::Node::notification ();
 
 # Writeups are made by publishing a draft (POST /api/drafts/:id/publish), never created here
@@ -87,9 +88,9 @@ sub update
     my $writeup = $self->APP->node_by_id(int($id));
     if($writeup and $writeup->type and $writeup->type->title eq "writeup" and $writeup->can_update_node($REQUEST->user))
     {
-      my $length = $self->APP->visible_text_length($postdata->{doctext});
+      my $length = Everything::Markup->visible_length($postdata->{doctext});
       return $self->_unpublish_blanked($REQUEST->user, $writeup) unless $length;
-      $just_blanked = ($length < 20 and $self->APP->visible_text_length($writeup->NODEDATA->{doctext}) >= 20);
+      $just_blanked = ($length < 20 and Everything::Markup->visible_length($writeup->NODEDATA->{doctext}) >= 20);
     }
   }
 

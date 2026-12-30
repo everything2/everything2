@@ -2,6 +2,8 @@ use Object::Pad;
 
 class Everything::Node::room :isa(Everything::Node);
 
+use Everything::Markup;
+
 # "Outside" is where someone is when they're in no room. It has the id 0 and no node, so what works for
 # it too is a class method that takes a room's id.
 
@@ -89,7 +91,7 @@ sub name_and_topic
 sub set_topic
 {
   my ($class, $room_id, $topic) = @_;
-  $topic = $class->APP->htmlScreen($topic);
+  $topic = Everything::Markup->clean($topic);
   return if $topic eq '' || $topic =~ /^No information/i;
 
   my $settings = $class->DB->getNode('Room Topics', 'setting');

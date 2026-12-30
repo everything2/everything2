@@ -161,7 +161,7 @@ export function escapeHtml(text) {
 /**
  * Convert plain text newlines to HTML paragraphs and line breaks
  *
- * This replicates the Perl breakTags() function from Application.pm.
+ * The same as `paragraphs` in Everything/Markup.pm.
  * It only activates for content that doesn't already have <p> or <br> tags,
  * which indicates legacy plain-text writeups.
  *

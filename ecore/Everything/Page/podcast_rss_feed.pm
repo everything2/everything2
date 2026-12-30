@@ -4,6 +4,7 @@ class Everything::Page::podcast_rss_feed :isa(Everything::Page);
 
 use namespace::autoclean;
 use POSIX qw(strftime);
+use Everything::Markup;
 use Everything::XML;
 use utf8;
 
@@ -65,23 +66,19 @@ sub display {
     # Build items
     my $items = '';
     if ($csr->rows) {
-        my $approved_html = $self->DB->getNode('approved html tags', 'setting');
-        my $HTML = $self->APP->getVars($approved_html);
-
         while (my $pod = $csr->fetchrow_hashref) {
             # Process description text
             my $text;
             if (length($$pod{description}) < 1024) {
-                $text = $self->APP->parseLinks($self->APP->htmlScreen($$pod{description}, $HTML));
+                $text = $self->APP->parseLinks(Everything::Markup->clean($$pod{description}));
             } else {
                 $text = substr($$pod{description}, 0, 1024);
                 $text =~ s/\s+\w*$//gs;
                 # Remove any incomplete HTML tag at the end (truncation may cut mid-tag)
                 $text =~ s/<[^>]*$//;
-                $text = $self->APP->parseLinks($self->APP->htmlScreen($text, $HTML));
+                $text = $self->APP->parseLinks(Everything::Markup->clean($text));
                 $text =~ s/\[.*?$//;
             }
-            # XML::Generator auto-escapes, no need for encodeHTML
 
             # stored in UTC as YYYY-MM-DD HH:MM:SS
             my ($year, $month, $day, $hour, $minute, $second) = split /[^0-9]/, $$pod{pubdate};

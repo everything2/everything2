@@ -10,6 +10,7 @@ use lib "$FindBin::Bin/../ecore", "$FindBin::Bin/lib", "/var/libraries/lib/perl5
 
 use Test::More;
 use Everything;
+use Everything::Markup;
 use TestSeed;
 use TestRoute;
 use MockRequest;
@@ -43,7 +44,7 @@ subtest 'tables (#933)' => sub {
         'thead and tbody'        => '<table><thead><tr><th>a</th></tr></thead><tbody><tr><td>b</td></tr></tbody></table>',
         'no table at all'        => '<p>text</p>',
     );
-    ok(($APP->tableWellFormed($good{$_}))[0], $_) for sort keys %good;
+    is(Everything::Markup->table_problem($good{$_}), '', $_) for sort keys %good;
 
     my %bad = (
         'an unclosed table'      => '<table><tr><td>a</td></tr>',
@@ -54,7 +55,7 @@ subtest 'tables (#933)' => sub {
     );
     my @warned;
     local $SIG{__WARN__} = sub { push @warned, @_ };
-    ok(!($APP->tableWellFormed($bad{$_}))[0], "refused: $_") for sort keys %bad;
+    ok(Everything::Markup->table_problem($bad{$_}), "refused: $_") for sort keys %bad;
     is_deeply(\@warned, [], 'without warnings');
 };
 

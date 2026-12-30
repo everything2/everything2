@@ -180,11 +180,11 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 
 | Key | Type | Description | Default | Files |
 |-----|------|-------------|---------|-------|
-| `noteletRaw` | HTML | Raw notelet content (max 32,768 chars) | Empty | Roles/Notelet.pm, Application.pm |
-| `noteletScreened` | HTML | Screened notelet for display | Empty | Application.pm (`screen_notelet`), Roles/Notelet.pm |
+| `noteletRaw` | HTML | Raw notelet content (max 32,768 chars) | Empty | Notelet.pm |
+| `noteletScreened` | HTML | Screened notelet for display | Empty | Notelet.pm |
 | `noteletLocked` | Boolean | Prevent notelet editing | 0 | Application.pm |
 | `lockCustomHTML` | Boolean | Prevent custom HTML editing | 0 | Application.pm |
-| `noteletKeepComments` | Boolean | Keep HTML comments in the notelet. `Roles/Notelet.pm` now writes the key `Application::screen_notelet` reads and deletes the old misspelled `nodeletKeepComments` on save (#4662) | 0 | Roles/Notelet.pm, Application.pm |
+| `noteletKeepComments` | Boolean | Keep HTML comments in the notelet. `Notelet.pm` deletes the old misspelled `nodeletKeepComments` on save (#4662) | 0 | Notelet.pm |
 
 ### Chat & Messaging
 
@@ -320,7 +320,7 @@ both during the JSON conversion** — nothing reads them anymore.
 
 | Key | Status | Notes |
 |-----|--------|-------|
-| `personalRaw` | **DEPRECATED** | Migrated to `noteletRaw` on notelet save (`Roles/Notelet.pm`) |
+| `personalRaw` | **DEPRECATED** | Migrated to `noteletRaw` on notelet save (`Notelet.pm`) |
 | `personalScreened` | **DEPRECATED** | Migrated to `noteletScreened` |
 | `editsize` | **DEPRECATED** | Replaced by `textareaSize` |
 | `ebu_showmerit` | **DEPRECATED** | Merit stat display disabled |
@@ -347,7 +347,7 @@ When migrating to JSON storage, the following cleanup should be performed:
 - [ ] Drop deprecated keys from the `API/preferences.pm` whitelist and `API/settings.pm` payload (list above)
 
 ### Phase 2: Consolidate Similar Keys
-- [~] Merge `personalRaw`/`personalScreened` into `noteletRaw`/`noteletScreened` (on-save migration exists in `Roles/Notelet.pm`)
+- [~] Merge `personalRaw`/`personalScreened` into `noteletRaw`/`noteletScreened` (on-save migration exists in `Notelet.pm`)
 - [ ] Standardize boolean values (some use 0/1, others use presence/absence)
 
 ### Phase 3: JSON Migration

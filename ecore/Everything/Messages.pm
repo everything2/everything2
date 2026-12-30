@@ -2,6 +2,7 @@ use Object::Pad;
 
 class Everything::Messages;
 
+use Everything::Markup;
 use Everything::Dates;
 use Everything::Globals;
 
@@ -109,7 +110,7 @@ method _sent_to_where
   my $link = sub {    # legacy HTML link text, raw or HTML-escaped
     my ($title) = @_;
     my %seen;
-    my @forms = grep { !$seen{$_}++ } ($title, $self->APP->encodeHTML($title));
+    my @forms = grep { !$seen{$_}++ } ($title, Everything::Markup->escape($title));
     return '(' . join(' OR ', map { $has->(">$_</a>") } @forms) . ')';
   };
   my $same_text = sub {    # plain text: the recipient's copy has the same

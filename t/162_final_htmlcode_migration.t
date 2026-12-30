@@ -9,7 +9,7 @@ use warnings;
 # 162_final_htmlcode_migration.t
 #
 # Covers the final htmlcode tranche migrated into Everything::Application (#4358):
-#   * screen_notelet  (was the screenNotelet htmlcode)
+#   * Everything::Notelet->screen  (was the screenNotelet htmlcode)
 #   * Everything::AtomFeed (was atomiseNode and userAtomFeed)
 # addNotification was a pass-through to the existing add_notification; urlToNode
 # was dead.
@@ -24,6 +24,7 @@ use Test::More;
 use Everything;
 use TestSeed;
 use Everything::AtomFeed;
+use Everything::Notelet;
 
 initEverything('development-docker');
 ok($DB,  'DB connection');
@@ -32,27 +33,28 @@ ok($APP, 'APP object');
 my $root = $DB->getNode('root', 'user');
 
 #############################################################################
-# screen_notelet: length-limits by level, strips comments + <script>, writes
+# Everything::Notelet->screen: length-limits by level, strips comments + <script>, writes
 # $vars->{noteletScreened} (or clears it when empty). Mutates $vars in place.
 #############################################################################
 {
     my $u = TestSeed::make_user($DB, $APP, label => 'notelet');
+    my $member = $APP->node_by_id($u->{node_id});
 
     my $vars = { noteletRaw => '<b>keep me</b><script>evil()</script><!-- secret -->' };
-    $APP->screen_notelet($u, $vars);
-    ok($vars->{noteletScreened}, 'screen_notelet sets noteletScreened');
+    Everything::Notelet->screen($member, $vars);
+    ok($vars->{noteletScreened}, 'it sets noteletScreened');
     unlike($vars->{noteletScreened}, qr/<script/i, 'strips <script> tags');
     unlike($vars->{noteletScreened}, qr/secret/,    'strips HTML comments');
     like($vars->{noteletScreened},   qr/keep me/,   'keeps allowed content');
 
     # length cap (a low-level user caps at 500)
     my $big = { noteletRaw => ('a' x 600) };
-    $APP->screen_notelet($u, $big);
+    Everything::Notelet->screen($member, $big);
     is(length($big->{noteletScreened}), 500, 'length capped to 500 for a base-level user');
 
     # empty input clears noteletScreened
     my $empty = { noteletRaw => '' };
-    $APP->screen_notelet($u, $empty);
+    Everything::Notelet->screen($member, $empty);
     ok(!exists $empty->{noteletScreened}, 'empty raw clears noteletScreened');
 }
 

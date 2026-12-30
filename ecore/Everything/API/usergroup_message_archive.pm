@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::usergroup_message_archive :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Markup;
 use Everything qw(getId getNode getNodeById setVars);
 
 # GET  /api/usergroup_message_archive       -- the read view (list, #4541)
@@ -86,7 +87,7 @@ sub list {
             message_id   => int($row->{message_id}),
             number       => $msg_count,
             author_id    => $author ? int($author->{node_id}) : 0,
-            author_title => $APP->encodeHTML($author_name),
+            author_title => Everything::Markup->escape($author_name),
             timestamp    => $row->{tstamp},
             text         => $text,
         };

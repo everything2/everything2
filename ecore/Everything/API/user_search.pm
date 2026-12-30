@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::user_search :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Markup;
 
 sub routes {
     return {
@@ -23,7 +24,7 @@ sub search {
     }
 
     # Clean up username
-    $username = $self->APP->htmlScreen($username);
+    $username = Everything::Markup->clean($username);
 
     # Look up the user
     my $search_user = $self->DB->getNode( $username, 'user' );

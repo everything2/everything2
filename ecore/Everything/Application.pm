@@ -41,9 +41,8 @@ use Encode;
 use Everything::PageState;
 use Everything::PureGates;
 
-# For htmlScreen
-use HTML::Scrubber;
-use HTML::Defang;
+use Everything::Markup;
+use Everything::Notelet;
 
 sub new
 {
@@ -81,48 +80,6 @@ sub isGuest
 
   return 0 unless defined $userid;
   return ($this->{conf}->guest_user == $userid);
-}
-
-#############################################################################
-#	Sub
-#		encodeHTML
-#
-#	Purpose
-#		Convert the HTML markup characters (>, <, ", etc...) into encoded
-#		characters (&gt;, &lt;, &quot;, etc...).  This causes the HTML to be
-#		displayed as raw text in the browser.  This is useful for debugging
-#		and displaying the HTML.
-#
-#	Parameters
-#		$html - the HTML text that needs to be encoded.
-#		$adv - Advanced encoding.  Pass 1 if some non-HTML, but Everything
-#			specific characters should be encoded.
-#
-#	Returns
-#		The encoded string
-#
-sub encodeHTML
-{
-	my ($this, $html, $adv) = @_;
-
-	# Moved from Everything::HTML;
-	# Formerly the '&amp;' *had* to be done first.  Otherwise, it would convert
-	# the '&' of the other encodings. However, it is now designed not to encode &s that are part of entities.
-        #$html =~ s/&(?!\#(?>x[0-9a-fA-F]+|[0-9]+);)/&amp;/g;
-
-	$html ||= "";
-	$html =~ s/\&/\&amp\;/g;
-	$html =~ s/\</\&lt\;/g;
-	$html =~ s/\>/\&gt\;/g;
-	$html =~ s/\"/\&quot\;/g;
-
-	if($adv)
-	{
-		$html =~ s/\[/\&\#91\;/g;
-		$html =~ s/\]/\&\#93\;/g;
-	}
-
-	return $html;
 }
 
 sub isSpider
@@ -269,34 +226,6 @@ sub can_read_node_as
   return $N->can_read_node($U) ? 1 : 0;
 }
 
-#############################################################################
-# Sub
-#   escapeAngleBrackets
-#
-# Purpose
-#   Escapes angle brackets but *only* if they're not inside square
-#   brackets. This is intended for bits of user input that is not
-#   allowed to have any HTML but is allowed bracket [linking].
-#
-# Parameters
-#   $text - the text  to escape
-#
-# Returns
-#   The escaped text
-sub escapeAngleBrackets{
-  my ($this, $text) = @_;
-
-  #These two lines do regexp magic (man perlre, grep down to
-  #assertions) to escape < and > but only if they're not inside
-  #brackets. They're a bit inefficient, but since they text they're
-  #working on is usually small, it's all good. --[Swap]
-
-  $text =~ s/((?:\[(.*?)\])|>)/$1 eq ">" ? "&gt;" : "$1"/egs;
-  $text =~ s/((?:\[(.*?)\])|<)/$1 eq "<" ? "&lt;" : "$1"/egs;
-
-  return $text;
-}
-
 sub urlDecode
 {
   my $this = shift;
@@ -308,82 +237,6 @@ sub urlDecode
   }
 
   return $_[0];
-}
-
-#############################################################################
-#	sub
-#		htmlScreen
-#
-#	purpose
-#		screen out html tags from a chunk of text
-#		returns the text, sans any tags that aren't in get_html_rules
-#
-#	params
-#		text -- the text to filter
-#		approved_tags -- no longer used; callers still pass it
-#
-
-sub htmlScreen {
-	my ($this, $text, $approved_tags) = @_;
-
-  my $defang = HTML::Defang->new(
-    "fix_mismatched_tags" => 1,
-    "delete_defang_content" => 1
-  );
-
-  my $scrubber = HTML::Scrubber->new();
-  $scrubber->rules(%{$this->get_html_rules()});
-  return $defang->defang($scrubber->scrub($text));
-}
-
-
-#############################################################################
-#       sub
-#               breakTags
-#
-#       purpose
-#               Insert paragraph tags where none are found
-#
-
-sub breakTags
-{
-  my ($this,$text) = @_;
-
-  $text = "" unless(defined($text));
-  # Format if necessary - adapted from [call]'s code from his own ecore
-  unless ($text =~ /<\/?p[ >]/i || $text =~ /<br/i) {
-
-    # Replace all newlines in inappropriate elementswith placeholders
-    my @ignorenewlines = ("pre", "ol", "ul", "dl", "table");
-    foreach my $currenttag (@ignorenewlines) {
-      # match attributes in HTML tags by seeing everything up to the closing >
-
-      while ($text =~ /<$currenttag((.*?)\n(.*?))<\/$currenttag/si) {
-        my $temp = $1;
-        $temp =~ s%\n%<e2 newline placeholder>%g;
-        $text =~ s%<$currenttag((.*?)\n(.*?))</$currenttag%<$currenttag$temp</$currenttag%si;
-      }
-
-    }
-
-
-    # Replace all leftover \ns with BRs, and BRBR with P
-    $text =~ s%^\s*%%g;
-    $text =~ s%\s*$%%g;
-    $text =~ s%\n%<br>%g;
-    $text =~ s%\s*<br>\s*<br>%</p>\n\n<p>%g;
-    $text =~ s%\n\s*\n%</p>\n\n<p>%g;
-    $text = '<p>' . $text . '</p>';
-    my ($blocks) = "pre|center|li|ol|ul|h1|h2|h3|h4|h5|h6|blockquote|dd|dt|dl|p|table|td|tr|th|tbody|thead";
-    $text =~ s"<p><($blocks)"<$1"g;
-    $text =~ s"</($blocks)></p>"</$1>"g;
-    # Clean up by replacing newlines placeholders with proper \ns again.
-    #
-    $text =~ s"<e2 newline placeholder>"\n"g;
-
-  }
-
-  return $text;
 }
 
 sub rewriteCleanEscape {
@@ -480,87 +333,6 @@ sub urlGenNoParams {
   }
 
   return; # Make perlcritic happy
-}
-
-#############################################################################
-#       sub
-#               screenTable
-# 
-#       purpose
-#               screen out broken tables
-#               returns the HTML as it was for valid tables, otherwise helps to debug.
-#
-#       params
-#               text -- the text to filter
-#
-# By [call] - see [edev: Tables and HTML Validation]
-# Okay, in brief:
-# fast 'cause it's optimised to the 'common' cases:
-# Most writeups have no tables. Zoooom!
-# Writeups that have tables will mostly have valid tables:
-#   => Only a quick parse to validate.
-# We 'enforce' the validity of tables by outputting debug info
-#   for badly formed tables. This is UGLY so writeup authors will
-#   fix 'em quick.
-# In an HTMLcode, so compilation of this code is amortised.
-# [screenHTML] should still be used, and can be used to control
-#   attributes in the tags. Ideally this works on the output of
-#   screenHTML, but only because the 'debug' output uses <div>s
-#   with dashed outlines to help HTML writers find their oopsies.
-
-
-# Should be reasonably fast: scans through the HTML using a m''g, which
-# is about as fast as anything in perl can be. Stacks the tags (only
-# looks at table tags) and checks the structural validity by 
-# matching a two-level context descriptor (stack . tag) against
-# an RE describing valid contexts. (again, perl and RE => faster than
-# a bunch of ifs or whatever)
-sub tableWellFormed {
-    my $this = shift;
-    my @stack = ();
-    for ($_[0] =~ m{<(/?(?:table|tr|th|td|tbody|thead))[\s>]}ig) {
-        my $tag = lc $_;
-        my $top = @stack ? $stack[-1] : '';
-
-        if (substr($tag, 0, 1) eq '/') {
-            # Closing tag. Pop from stack and check that they match.
-            return (0, "$top closed with $tag")
-              if (pop @stack // '') ne substr($tag, 1);
-        } else {
-            # Opening tag. Push, and check context is valid.
-            push @stack, $tag;
-            return (0, "$tag inside $top") 
-                if (($top.$tag) !~ /^(table(tr|thead|tbody)?|(tbody|thead)tr|tr(td|th)|(td|th)(table))$/);
-        }
-    }
-    return (0, "Unclosed table elements: " . join ", ", @stack)
-        if ($#stack != -1);
-    return 1;
-}
-
-sub debugTag {
-    my ($this, $tag) = @_;
-    my $htmltag = $tag;
-    $htmltag = "<strong><small>&lt;" . $this->encodeHTML($htmltag) . "&gt;</small></strong>";
-
-    if (substr($tag, 0, 1) ne '/') {
-        return $htmltag . "<div style=\"margin-left: 16px; border: dashed 1px grey\">";
-    } else {
-        return "</div>". $htmltag;
-    }
-}
-
-sub debugTable {
-    my ($this, $error, $html) = @_;
-    $html =~ s{<((/?)(table|tr|td|th|thead|tbody)((\s[^>]*)|))>}{$this->debugTag($1)}ige;
-    return "<p><strong>Table formatting error: $error</strong></p>".$html;
-}
-
-sub screenTable {
-    my ($this, $text) = @_;
-    my ($valid, $error) = $this->tableWellFormed($text);
-    $text = $this->debugTable ($error, $text) if ! $valid;
-    return $text;
 }
 
 #############################################################################
@@ -854,71 +626,6 @@ sub parseLinks {
 	   # [\]|] tolerate forgetting either closing ']' or pipe
 	   # [^[\]]*) then any more text in the brackets
        return $text;
-}
-
-# Screen a user's notelet (the legacy screenNotelet htmlcode; #4358). Reads
-# $vars->{noteletRaw}/{personalRaw}, length-limits by user level, strips comments
-# (unless noteletKeepComments) and <script> tags, then writes the result to
-# $vars->{noteletScreened} (or deletes it when empty). Mutates $vars in place.
-sub screen_notelet {
-  my ($this, $user, $vars) = @_;
-
-  my $work = $vars->{noteletRaw} || $vars->{personalRaw};
-  delete $vars->{personalRaw};
-
-  unless ($vars->{noteletKeepComments}) {
-    $work =~ s/<!--.*?-->//gs;
-  }
-
-  # length is limited based on level
-  my $maxLen = ($this->_user($user)->level || 0) * 100;
-  $maxLen = 1000 if $maxLen > 1000;
-  $maxLen = 500  if $maxLen < 500;
-
-  # power has its privileges
-  my $who = $this->_user($user);
-  if ($who->is_admin) {
-    $maxLen = 32768;
-  } elsif ($who->is_editor) {
-    $maxLen += 100;
-  } elsif ($who->has_role('developer')) {
-    $maxLen = 16384;   # 16k ought to be enough for everyone --[Swap]
-  }
-
-  $work = substr($work, 0, $maxLen) if length($work) > $maxLen;
-
-  # an unclosed comment would otherwise block later editing (N-Wing, 2003)
-  if ($work =~ /^(.*)<!--(.+?)$/s) {
-    my ($pre, $post) = ($1, $2);
-    $work = $pre . '<code>&lt;!--</code>' . $post if $post !~ /-->/s;
-  }
-
-  delete $vars->{personalScreened};   # old way
-
-  # strip <script> so user scripts can't break React pages
-  $work =~ s/<script[^>]*>.*?<\/script>//gis;
-  $work =~ s/<script[^>]*>//gis;
-  $work =~ s/<\/script>//gis;
-
-  if (length($work)) {
-    $vars->{noteletScreened} = $work;
-  } else {
-    delete $vars->{noteletScreened};
-  }
-  return;
-}
-
-# How much of a writeup or draft a reader would see: its length without markup,
-# comments and surrounding or repeated whitespace. 0 = blank, whatever tags it holds.
-sub visible_text_length {
-  my ($this, $html) = @_;
-  my $text = $html // '';
-  $text =~ s/<!--.*?-->//gs;
-  $text =~ s/<[^>]*>//g;
-  $text =~ s/&nbsp;|&#160;|&#xa0;|\x{A0}/ /gi;
-  $text =~ s/\s+/ /g;
-  $text =~ s/^ | $//g;
-  return length $text;
 }
 
 # Check a member's achievements and award any they now qualify for. With no types, every
@@ -1574,29 +1281,7 @@ sub buildNodeInfoStructure
   # Notelet
   if($nodelets =~ /1290534/ and not $this->isGuest($USER))
   {
-    my $isLocked = (exists $VARS->{lockCustomHTML}) || (exists $VARS->{noteletLocked});
-    my $hasContent = (exists $VARS->{'noteletRaw'}) && length($VARS->{'noteletRaw'});
-    my $content = '';
-
-    if ($hasContent) {
-      # Call screenNotelet if needed
-      unless(exists $VARS->{'noteletScreened'}) {
-        $this->screen_notelet($USER, $VARS);
-      }
-      $content = $VARS->{'noteletScreened'} || '';
-
-      # Strip <script> tags from existing content (legacy cleanup)
-      $content =~ s/<script[^>]*>.*?<\/script>//gis;
-      $content =~ s/<script[^>]*>//gis;
-      $content =~ s/<\/script>//gis;
-    }
-
-    $e2->{noteletData} = {
-      isLocked => $isLocked ? 1 : 0,
-      hasContent => $hasContent ? 1 : 0,
-      content => $content,
-      isGuest => $this->isGuest($USER) ? 1 : 0
-    };
+    $e2->{noteletData} = Everything::Notelet->for_sidebar($user_node, $VARS);
   }
 
   # Categories nodelet - load categories the current node is in
@@ -2142,190 +1827,6 @@ sub titleToPageFile
   $filename =~ s/_$//g;               # Remove trailing underscore
 
   return $filename;
-}
-
-sub get_html_rules
-{
-  return {
-    'abbr' => {
-      'lang' => 1,
-      'title' => 1,
-      '*' => 0
-    },
-    'acronym' => {
-      'lang' => 1,
-      'title' => 1,
-      '*' => 0
-    },
-    'blockquote' => {
-      'cite' => 1,
-      '*' => 0
-    },
-    'ol' => {
-      'type' => 1,
-      'start' => 1,
-      '*' => 0
-    },
-    'p' => {
-      'align' => 1,
-      '*' => 0
-    },
-    'q' => {
-      'cite' => 1,
-      '*' => 0
-    },
-    'table' => {
-      'cellpadding' => 1,
-      'border' => 1,
-      'cellspacing' => 1,
-      'cols' => 1,
-      'frame' => 1,
-      'width' => 1,
-      '*' => 0
-    },
-    'td' => {
-      'rowspan' => 1,
-      'colspan' => 1,
-      'align' => 1,
-      'valign' => 1,
-      'height' => 1,
-      'width' => 1,
-      '*' => 0
-    },
-    'th' => {
-      'rowspan' => 1,
-      'colspan' => 1,
-      'align' => 1,
-      'valign' => 1,
-      'height' => 1,
-      'width' => 1,
-      '*' => 0
-    },
-    'tr' => {
-      'align' => 1,
-      'valign' => 1,
-      '*' => 0
-    },
-    'ul' => {
-      'type' => 1,
-      '*' => 0
-    },
-    'b' => {
-      '*' => 0
-    },
-    'big' => {
-      '*' => 0
-    },
-    'br' => {
-      '*' => 0
-    },
-    'hr' => {
-      'width' => 1,
-      '*' => 0
-    },
-    'caption' => {
-      '*' => 0
-    },
-    'center' => {
-      '*' => 0
-    },
-    'cite' => {
-      '*' => 0
-    },
-   'dd' => {
-      '*' => 0
-    },
-    'del' => {
-      '*' => 0
-    },
-    "dl" => {
-      '*' => 0
-    },
-    "dt" => {
-      '*' => 0
-    },
-    "em" => {
-      '*' => 0
-    },
-    "i" => {
-      '*' => 0
-    },
-    "ins" => {
-      '*' => 0
-    },
-    "kbd" => {
-      '*' => 0
-    },
-    "li" => {
-      "*" => 0
-    },
-    "s" => {
-      "*" => 0
-    },
-    "samp" => {
-      "*" => 0
-    },
-    "pre" => {
-      "*" => 0
-    },
-    "small" => {
-      "*" => 0
-    },
-    "strike" => {
-      "*" => 0
-    },
-    "strong" => {
-      "*" => 0
-    },
-    "sub" => {
-      "*" => 0
-    },
-    "sup" => {
-      "*" => 0
-    },
-    "tbody" => {
-      "*" => 0
-    },
-    "thead" => {
-      "*" => 0
-    },
-    "tt" => {
-      "*" => 0
-    },
-    "u" => {
-      "*" => 0
-    },
-    "var" => {
-      "*" => 0
-    },
-    "h1" => {
-      "align" => 1,
-      "*" => 0
-    },
-    "h2" => {
-      "align" => 1,
-      "*" => 0
-    },
-    "h3" => {
-      "align" => 1,
-      "*" => 0
-    },
-    "h4" => {
-      "align" => 1,
-      "*" => 0
-    },
-    "h5" => {
-      "align" => 1,
-      "*" => 0
-    },
-    "h6" => {
-      "align" => 1,
-      "*" => 0
-    },
-    "code" => {
-      "*" => 0
-    }
-  };
 }
 
 sub fisher_yates_shuffle

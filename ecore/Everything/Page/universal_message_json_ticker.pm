@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Page::universal_message_json_ticker :isa(Everything::Page);
 
 use namespace::autoclean;
+use Everything::Markup;
 
 sub mimetype { return 'application/json' }
 
@@ -89,7 +90,7 @@ sub display {
 
             unless ($lnp == 1) {
                 if ($query->param('do_the_right_thing')) {
-                    $topic = $APP->escapeAngleBrackets($topic);
+                    $topic = Everything::Markup->escape_outside_links($topic);
                 }
                 $topic = $self->parseLinks($topic);
             }

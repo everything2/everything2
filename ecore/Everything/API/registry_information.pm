@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::registry_information :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Markup;
 
 =head1 NAME
 
@@ -23,7 +24,6 @@ sub routes { return { "/" => "list" }; }
 sub list {
     my ($self, $REQUEST) = @_;
     my $DB   = $self->DB;
-    my $APP  = $self->APP;
     my $user = $REQUEST->user;
 
     return [$self->HTTP_OK, { success => 0, state => 'guest' }] if $user->is_guest;
@@ -37,8 +37,8 @@ sub list {
         next unless $registry;
         push @entries, {
             registry   => { node_id => int($registry->{node_id}), title => $registry->{title} },
-            data       => $APP->htmlScreen($ref->{data} || ''),
-            comments   => $APP->htmlScreen($ref->{comments} || ''),
+            data       => Everything::Markup->clean($ref->{data} || ''),
+            comments   => Everything::Markup->clean($ref->{comments} || ''),
             in_profile => $ref->{in_user_profile} ? \1 : \0,
         };
     }
