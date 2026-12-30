@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::personallinks :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Markup;
 use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
@@ -95,8 +96,8 @@ sub update_personal_links
     $clean =~ s/\[/\&\#91;/g;
     $clean =~ s/\]/\&\#93;/g;
 
-    # Apply htmlScreen for additional sanitization
-    $clean = $self->APP->htmlScreen($clean);
+    # And any HTML members may not use
+    $clean = Everything::Markup->clean($clean);
 
     push @clean_links, $clean;
     $total_chars += length($clean);
@@ -180,7 +181,7 @@ sub add_current_node
   my $clean_title = $title;
   $clean_title =~ s/\[/\&\#91;/g;
   $clean_title =~ s/\]/\&\#93;/g;
-  $clean_title = $self->APP->htmlScreen($clean_title);
+  $clean_title = Everything::Markup->clean($clean_title);
 
   my $new_title_length = length($clean_title);
 

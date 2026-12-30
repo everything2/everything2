@@ -3,8 +3,7 @@
 #
 # The notelet save/castrate writes used to run in Everything::Page::notelet_editor's
 # buildReactData off the ?makethechange / ?YesReallyCastrate query params. They now live here,
-# sharing the level-based cap + payload + write logic with the pure-render page via
-# Everything::Roles::Notelet.
+# and the work is in Everything::Notelet.
 use strict;
 use warnings;
 
@@ -16,6 +15,7 @@ use lib "$FindBin::Bin/lib";
 use Test::More;
 use Everything;
 use Everything::API::notelet;
+use Everything::Notelet;
 use MockRequest;
 use TestSeed;
 
@@ -124,7 +124,7 @@ for my $action (qw(save castrate)) {
     ok(!exists $strip->user->VARS->{noteletKeepComments}, 'keep_comments off: an existing setting is cleared');
 
     # A user who already has the setting sees it on when the editor loads.
-    my $payload = $api->notelet_payload(MockRequest->new(
+    my $payload = Everything::Notelet->for_editor(MockRequest->new(
         user => member_with(noteletKeepComments => 1, noteletRaw => $source),
     )->user);
     is($payload->{keep_comments}, 1, 'existing setting shows as on in the editor payload');

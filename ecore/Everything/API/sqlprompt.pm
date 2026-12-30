@@ -4,6 +4,7 @@ class Everything::API::sqlprompt :isa(Everything::API);
 
 use namespace::autoclean;
 use Time::HiRes qw(gettimeofday tv_interval);
+use Everything::Markup;
 use Everything::HTML;
 
 # The root-only SQL console (#4442, Refs #4298): GET /api/sqlprompt opens the page, POST
@@ -114,7 +115,7 @@ sub _run_sql {
             foreach my $col (@columns) {
                 my $value = $row->{$col};
                 if (defined $value) {
-                    $value = Everything::HTML::encodeHTML($value, 1);
+                    $value = Everything::Markup->escape($value, 1);
                     # Auto-linkify node ids (columns with an underscore + numeric value)
                     if ($col =~ /_/ && $value =~ /^\d+$/) {
                         $processed_row->{$col} = {value => $value, is_node_id => 1};

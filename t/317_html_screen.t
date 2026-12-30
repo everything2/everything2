@@ -3,7 +3,7 @@
 #############################################################################
 # 317_html_screen.t
 #
-# htmlScreen decides which HTML a member's text keeps (#4953). A table of what
+# Everything::Markup->clean decides which HTML a member's text keeps (#4953). A table of what
 # goes in and what comes out, so a change to the allowed tags is a visible one.
 #############################################################################
 use strict;
@@ -14,9 +14,10 @@ use lib "$FindBin::Bin/../ecore", "$FindBin::Bin/lib", "/var/libraries/lib/perl5
 
 use Test::More;
 use Everything;
+use Everything::Markup;
 
 initEverything('development-docker');
-my $screen = sub { return $APP->htmlScreen($_[0], {}) };
+my $screen = sub { return Everything::Markup->clean($_[0]) };
 
 # --- every tag writeups may use stays, bare ---------------------------------------
 my @allowed = qw(abbr acronym b big blockquote center cite code dd del dl dt em

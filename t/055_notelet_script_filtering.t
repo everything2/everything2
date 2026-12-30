@@ -5,18 +5,17 @@ use FindBin;
 use lib "$FindBin::Bin/../ecore";
 use Test::More;
 use Everything;
-use Everything::Roles::Notelet;
+use Everything::Notelet;
 
 # Test that script tags are stripped from notelet content at render time
 # This tests the fix for legacy notelets containing <script> tags that
 # break React pages
 
 # The filter the notelet editor and its API share
-{ use Object::Pad; class NoteletFilter :does(Everything::Roles::Notelet); }
 
 sub filter_notelet_content {
     my ($content) = @_;
-    return NoteletFilter->new->_strip_scripts($content);
+    return Everything::Notelet->without_scripts($content);
 }
 
 # Test 1: Simple script tag removal

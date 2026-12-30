@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Controller::e2node :isa(Everything::Controller);
 
 use namespace::autoclean;
+use Everything::Markup;
 use List::Util qw(shuffle);
 
 # Controller for e2node nodes
@@ -142,7 +143,6 @@ sub xml {
 sub softlinks {
     my ($self, $REQUEST, $node) = @_;
 
-    my $APP  = $self->APP;
     my $DB   = $self->DB;
     my $user = $REQUEST->user;
     my $NODE = $node->NODEDATA;
@@ -151,11 +151,11 @@ sub softlinks {
     my $node_id       = $NODE->{node_id};
     my $type_nodetype = $NODE->{type_nodetype};
     my $createtime    = $NODE->{publishtime} || $NODE->{createtime};
-    my $title         = $APP->encodeHTML($NODE->{title});
+    my $title         = Everything::Markup->escape($NODE->{title});
 
     # Get nodetype title
     my $ntype       = $DB->getNodeById($type_nodetype);
-    my $type_title  = $ntype ? $APP->encodeHTML($ntype->{title}) : '';
+    my $type_title  = $ntype ? Everything::Markup->escape($ntype->{title}) : '';
 
     # Build schema location
     my $schema_row = $DB->sqlSelect("schema_id", "xmlschema", "schema_extends=$type_nodetype");
@@ -180,7 +180,6 @@ sub softlinks {
 sub _build_softlinks_xml {
     my ($self, $node, $user) = @_;
 
-    my $APP  = $self->APP;
     my $DB   = $self->DB;
     my $VARS = $user->VARS;
 
@@ -243,7 +242,7 @@ sub _build_softlinks_xml {
         next unless $tn;
 
         my $filled = exists $fillednode_ids{$to_node} ? '1' : '0';
-        my $title  = $APP->encodeHTML($tn->{title});
+        my $title  = Everything::Markup->escape($tn->{title});
         my $weight = $link->{hits};
 
         $xml .= qq|<e2link node_id="$to_node" weight="$weight" filled="$filled">$title</e2link>\n|;

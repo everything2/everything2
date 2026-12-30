@@ -18,7 +18,7 @@ const withoutUnseen = (text) => text
 /**
  * RoomTopic - a chat room's topic, or a log line that quotes one.
  *
- * Topics are saved as HTML (Application::htmlScreen: "<" is "&lt;", simple tags are kept), so they're
+ * Topics are saved as HTML (Everything::Markup: "<" is "&lt;", simple tags are kept), so they're
  * shown as HTML, through the same cleaner as writeups. [links] work as they do there, or stay as typed
  * with links={false}.
  */

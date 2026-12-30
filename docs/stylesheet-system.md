@@ -82,7 +82,7 @@ Dev (`use_local_assets`) serves `/css/[node_id].css` directly.
 
 <!-- 3. Optional: User's custom CSS overrides -->
 <style type="text/css">
-  /* User's customstyle VARS content (passed through htmlScreen) */
+  /* User's customstyle VARS content (passed through Everything::Markup->clean) */
 </style>
 
 <!-- 4. Print stylesheet ("print", node 2004473) -->

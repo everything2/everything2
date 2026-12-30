@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::bounties :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Markup;
 use Everything qw(getVars setVars getNode);
 use Everything::Guard;
 
@@ -171,7 +172,7 @@ sub _create_bounty {
         unless $reward =~ /\A\s*[0-9]+(?:\.[0-9]*)?\s*\z/;
     $reward = int($reward);
 
-    my $comment = $APP->encodeHTML($data->{comment} // '');
+    my $comment = Everything::Markup->escape($data->{comment} // '');
     $comment = '&nbsp;' if $comment eq '';
 
     my $outlaw_node = $DB->getNode($outlaw, 'e2node');
@@ -278,7 +279,7 @@ sub _pay_out {
 
     my $winner = $data->{winner} // '';
     $winner =~ s/^\s+|\s+$//g;
-    my $prize  = $kind eq 'award' ? $APP->encodeHTML($data->{prize} // '') : '';
+    my $prize  = $kind eq 'award' ? Everything::Markup->escape($data->{prize} // '') : '';
 
     return $self->_fail("You must name a winner.") unless length $winner;
     my $found = $DB->getNode($winner, 'user');

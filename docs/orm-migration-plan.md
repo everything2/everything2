@@ -331,6 +331,8 @@ One type per branch, with nothing changing for members. How the first one, rooms
 | the address a request comes from, and the IP blacklist | not a node type: ✅ `Everything::ClientAddress` |
 | logs, and reporting errors | not a node type: ✅ `Everything::Log` |
 | the email the site sends | not a node type: ✅ `Everything::Mail` |
+| the HTML members write: what they may use, paragraphs, tables, escaping | not a node type: ✅ `Everything::Markup` |
+| the notelet | not a node type: ✅ `Everything::Notelet` |
 | dates: as they are in the database, as ISO 8601, in words | not a node type: ✅ `Everything::Dates` |
 | the Atom feeds | not a node type: ✅ `Everything::AtomFeed`, #5089 |
 | a node's parameters, and whether it can be bookmarked or cooled | ✅ `Everything::Node` (`parameter`, `set_parameter`, `remove_parameter`, `allows`), with the rules in `Everything::Parameters`; a usergroup's owner and archive in its class, #5088 |

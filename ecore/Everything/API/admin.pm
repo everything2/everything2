@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::API::admin :isa(Everything::API);
 
 use namespace::autoclean;
+use Everything::Markup;
 use Everything::SecurityLog qw(:events);
 use Everything qw(setVars);
 
@@ -919,7 +920,7 @@ sub _blacklist_ip
 
   return 'No IP given to blacklist' unless $ip;
   # IPv4 only (still waiting for IPv6...)
-  return "'" . $APP->encodeHTML($ip) . "' is not a valid IP address"
+  return "'" . Everything::Markup->escape($ip) . "' is not a valid IP address"
     unless $ip =~ /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 
   my $data = {
@@ -1059,7 +1060,7 @@ $input_table
   foreach my $ord (sort { $a <=> $b } keys %$users_to_nail)
   {
     my $target = $users_to_nail->{$ord};
-    my $target_name = $APP->encodeHTML($target->{input});
+    my $target_name = Everything::Markup->escape($target->{input});
     my $safe_to_whack = 1;
     my $safe_to_lock = 1;
     my @reasons = ();

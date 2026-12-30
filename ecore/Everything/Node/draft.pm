@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Node::draft :isa(Everything::Node::writeup);
 
 use POSIX;
+use Everything::Markup;
 use Everything::Dates;
 use Everything::Search;
 use Everything::SecurityLog qw(:events);
@@ -123,7 +124,7 @@ sub _attachment_linktype
 sub has_text
 {
   my ($self) = @_;
-  return $self->APP->visible_text_length($self->DB->sqlSelect('doctext', 'document', 'document_id=' . $self->node_id)) ? 1 : 0;
+  return Everything::Markup->visible_length($self->DB->sqlSelect('doctext', 'document', 'document_id=' . $self->node_id)) ? 1 : 0;
 }
 
 # Save changes to it, as a hash of its fields, and leave everything else as it is now, whatever this object says.

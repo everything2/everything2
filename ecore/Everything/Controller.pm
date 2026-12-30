@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Controller;
 
 use namespace::autoclean;
+use Everything::Markup;
 use Everything::Globals;
 use Everything::HTTP;
 
@@ -69,7 +70,7 @@ sub display
 
   # Add doctext if this nodetype has it (documents, etc.)
   if (exists $node->NODEDATA->{doctext} && $node->NODEDATA->{doctext}) {
-    $content_data->{doctext} = $self->APP->htmlScreen($node->NODEDATA->{doctext});
+    $content_data->{doctext} = Everything::Markup->clean($node->NODEDATA->{doctext});
   }
 
   return $self->render_react_page($REQUEST, $node, $content_data);
@@ -185,7 +186,7 @@ sub layout
 
   my $basesheet = $self->APP->node_by_name("basesheet","stylesheet");
   my $zensheet = $REQUEST->user->style;
-  my $customstyle = $self->APP->htmlScreen($REQUEST->user->customstyle);
+  my $customstyle = Everything::Markup->clean($REQUEST->user->customstyle);
   my $printsheet = $self->APP->node_by_name("print","stylesheet");
 
   my $canonical_url = "https://".$self->CONF->canonical_web_server.$params->{node}->canonical_url;

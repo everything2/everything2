@@ -38,7 +38,6 @@ sub BEGIN {
               nodeName
               displayPage
               gotoNode
-              encodeHTML
               processVarsSet
               mod_perlInit
               );
@@ -76,11 +75,6 @@ my %NO_SIDE_EFFECT_PARAMS = (
 	, 'originalTitle' => 1
 	, 'should_redirect' => 'delete'
 );
-
-sub encodeHTML
-{
-  return $APP->encodeHTML(@_);
-}
 
 sub urlGen
 {

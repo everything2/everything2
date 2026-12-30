@@ -2,6 +2,7 @@ use Object::Pad;
 
 class Everything::Node::user :isa(Everything::Node::document) :does(Everything::Node::helper::setting);
 
+use Everything::Markup;
 use Everything::Password ();
 use Everything::Random ();
 use Everything::ClientAddress;
@@ -512,7 +513,7 @@ sub request_email_change
 
   my $server = $self->CONF->canonical_web_server;
   my $link = "https://$server/title/Settings?confirm_email=$token#profile";
-  my $name = $self->APP->escapeAngleBrackets($account->title);
+  my $name = Everything::Markup->escape_outside_links($account->title);
   Everything::Mail->send($email, {
     subject => 'Confirm your new Everything2 email address',
     body => qq{<p>$name,</p>\n}
@@ -582,7 +583,7 @@ sub confirm_email_change
   if (length $old && lc($old) ne lc($email))
   {
     my $server = $self->CONF->canonical_web_server;
-    my $name = $self->APP->escapeAngleBrackets($account->title);
+    my $name = Everything::Markup->escape_outside_links($account->title);
     Everything::Mail->send($old, {
       subject => 'Your Everything2 email address was changed',
       body => qq{<p>$name,</p>\n}

@@ -3679,7 +3679,7 @@ JSON object with:
 * Total character count must not exceed 1000 characters
 * Empty strings and whitespace-only strings are automatically filtered out
 * Brackets in titles are escaped as HTML entities (`[` → `&#91;`, `]` → `&#93;`)
-* Additional sanitization via `htmlScreen()` for security
+* HTML members may not use is taken out (`Everything::Markup->clean`)
 
 **Error Responses:**
 
@@ -3740,7 +3740,7 @@ JSON object with:
 * `title` must be present and non-empty
 * User must not be at their link limit (returns error if at limit)
 * Brackets in title are escaped as HTML entities
-* Additional sanitization via `htmlScreen()` for security
+* HTML members may not use is taken out (`Everything::Markup->clean`)
 
 **Error Responses:**
 

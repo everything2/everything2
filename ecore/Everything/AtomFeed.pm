@@ -4,6 +4,7 @@ use strict;
 use warnings;
 use POSIX ();
 
+use Everything::Markup;
 use Everything::Dates;
 use Everything::Globals;
 
@@ -64,7 +65,7 @@ sub xml
 {
   my ($class, %feed) = @_;
   my $APP = $class->APP;
-  my ($title, $id, $page, $self, $note) = map { $APP->encodeHTML($_ // '') } @feed{qw(title id page self note)};
+  my ($title, $id, $page, $self, $note) = map { Everything::Markup->escape($_ // '') } @feed{qw(title id page self note)};
   my $updated = $feed{updated} ? Everything::Dates->iso($feed{updated}) : POSIX::strftime('%Y-%m-%dT%H:%M:%SZ', gmtime);
 
   return join '', qq{<?xml version="1.0" encoding="UTF-8"?>\n},
@@ -120,15 +121,15 @@ sub _entry
   my ($row, $author) = ($node->NODEDATA, $node->author);
   my $host = 'http://' . $class->host;
 
-  my $url  = $APP->encodeHTML($url_of ? $url_of->($node) : $host . $APP->urlGen({}, 'noQuotes', $row));
+  my $url  = Everything::Markup->escape($url_of ? $url_of->($node) : $host . $APP->urlGen({}, 'noQuotes', $row));
   my $when = Everything::Dates->iso($row->{publishtime} || $row->{createtime}) // '';
   my $by   = $author->is_null ? '<name>Unknown</name>'
-    : '<name>' . $APP->encodeHTML($author->title) . '</name><uri>' . $APP->encodeHTML('https://' . $class->host . $APP->urlGenNoParams($author->NODEDATA, 'noQuotes')) . '</uri>';
+    : '<name>' . Everything::Markup->escape($author->title) . '</name><uri>' . Everything::Markup->escape('https://' . $class->host . $APP->urlGenNoParams($author->NODEDATA, 'noQuotes')) . '</uri>';
 
-  return '<entry><title>' . $APP->encodeHTML($node->title) . '</title>'
+  return '<entry><title>' . Everything::Markup->escape($node->title) . '</title>'
     . qq{<link rel="alternate" type="text/html" href="$url"/><id>$url</id><author>$by</author>}
     . "<published>$when</published><updated>$when</updated>\n"
-    . '<content type="html">' . $APP->encodeHTML($class->_text($row->{doctext} // '')) . "</content>\n</entry>\n";
+    . '<content type="html">' . Everything::Markup->escape($class->_text($row->{doctext} // '')) . "</content>\n</entry>\n";
 }
 
 # The start of a text, as HTML
@@ -136,7 +137,7 @@ sub _text
 {
   my ($class, $text) = @_;
   my $APP = $class->APP;
-  $text = $APP->breakTags($text);
+  $text = Everything::Markup->paragraphs($text);
 
   my $more = '';
   if (length($text) > $LENGTH + $LEEWAY)
@@ -147,7 +148,7 @@ sub _text
     $more = '&hellip;';
   }
 
-  $text = $APP->parseLinks($APP->htmlScreen($text, $APP->getVars($class->DB->getNode('approved html tags', 'setting'))));
+  $text = $APP->parseLinks(Everything::Markup->clean($text));
   $text =~ s/<a .*?(href=".*?").*?>/<a $1>/sg;   # only where it goes
   return $text . $more;
 }

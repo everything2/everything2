@@ -132,7 +132,7 @@ filter_user,filter_user_not), `buffalo_generator`/`buffalo_haiku_generator` (onl
 ### A5. Mutation-leftover suspects — VERIFIED 2026-07-08
 
 **2 CONFIRMED escapees — ✅ MIGRATED 2026-07-08 (#4479, branch `issue/4479/mutation-leftovers`):**
-- ✅ **`notelet_editor`** — save/castrate writes moved to `POST /api/notelet/{save,castrate}` (NoGuest); page pure-render; shared logic in `Everything::Roles::Notelet` (max-length + payload + save/castrate). React fetch-driven; jest interaction (3) + `t/194_notelet_api.t` (guest gate + save + castrate).
+- ✅ **`notelet_editor`** — save/castrate writes moved to `POST /api/notelet/{save,castrate}` (NoGuest); page pure-render; shared logic in `Everything::Notelet` (max-length + payload + save/castrate). React fetch-driven; jest interaction (3) + `t/194_notelet_api.t` (guest gate + save + castrate).
 - ✅ **`usergroup_message_archive_manager`** — archive on/off write moved to `POST /api/usergroup_message_archive_manager/apply` (admin, batch); page pure-render; status and apply both in the API module (its role was folded in, #5088). React preserves the checkbox+dropdown guard, submits via fetch; jest interaction (3) + `t/195_..._api.t` (non-admin gate + empty-apply + real toggle w/ restore).
 
 This closes the mutation-leftover tail of #4298: no `buildReactData` writes-on-query-param remain among the audited set.
@@ -414,7 +414,7 @@ Params: filter/sort/date/toggle (`filter_*`, `orderby`, `y`/`m`/`year`, `days`, 
 ## Part D — SSR-role sharing plan (ORM prep)
 
 **Existing (the pattern):** `Everything::Roles::NodeTrackerStats`, `Everything::Roles::IPBlacklist`,
-`Everything::Roles::Notelet`, `Everything::Roles::Bestow` — each `requires qw(DB APP)`, consumed by both
+`Everything::Notelet`, `Everything::Roles::Bestow` — each `requires qw(DB APP)`, consumed by both
 the Page and the API twin via `with`. Replicate this shape.
 
 **New-role candidates (Page+API share genuine SSR logic):**
