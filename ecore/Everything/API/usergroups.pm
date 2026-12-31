@@ -5,6 +5,7 @@ class Everything::API::usergroups :isa(Everything::API::nodes);
 use namespace::autoclean;
 use Everything::Achievements;
 use Everything::Guard;
+use Everything::SecurityLog qw(SECLOG_USERGROUP_MEMBERS);
 use Everything::Settings;
 
 sub CREATE_ALLOWED { return 1 }
@@ -182,6 +183,14 @@ sub _group_operation_permissions
   return $self->$orig($user, $node, $data);
 }
 
+# Who added or removed whom goes in the security log, an entry for each. Leaving by yourself doesn't.
+sub _log_members
+{
+  my ($self, $user, $group, $what, @members) = @_;
+  Everything::SecurityLog->record(SECLOG_USERGROUP_MEMBERS, $user, "$what [" . $group->title . "[usergroup]]", $_) for @members;
+  return;
+}
+
 sub adduser
 {
   my ($self, $user, $group, $data) = @_;
@@ -206,6 +215,8 @@ sub adduser
 
   # Refresh and return updated group with enhanced member data
   $group->cache_refresh;
+  my %is_in = map { $_ => 1 } @{$group->NODEDATA->{group} || []};
+  $self->_log_members($user, $group, 'added to', grep { $is_in{$_} } map { $_->{node_id} } @to_add);
 
   # Some groups carry an achievement (the check skips anything that isn't a user)
   Everything::Achievements->check($_->{node_id}, 'usergroup') for @to_add;
@@ -229,12 +240,16 @@ sub removeuser
     }];
   }
 
+  my %was_in = map { $_ => 1 } @{$group->NODEDATA->{group} || []};
+  my @removed;
   foreach my $item_id (grep { $_ } map { $self->as_id($_) } @{$data}) {
+    push @removed, $item_id if delete $was_in{$item_id};
     $self->DB->removeFromNodegroup($group->NODEDATA, $item_id, -1);
   }
 
   # Refresh and return updated group with enhanced member data
   $group->cache_refresh;
+  $self->_log_members($user, $group, 'removed from', @removed);
 
   return [$self->HTTP_OK, { group => $self->_build_enhanced_group($group, $user) }];
 }
