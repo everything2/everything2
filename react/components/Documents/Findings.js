@@ -2,13 +2,19 @@ import React, { useState, useRef } from 'react';
 import AdminCreateNodeLink from '../AdminCreateNodeLink';
 import { decodeHtmlEntities } from '../../utils/textUtils';
 import { InContentAd } from '../Layout/GoogleAds';
+import { usePageData } from '../../hooks/usePageData';
 
 // Show an ad every N items in the findings list (for guests only)
 const AD_INTERVAL = 4;
 
 const Findings = ({ data, user }) => {
-  const { no_search_term, message, search_term, search_was_node_id, findings = [], lastnode_id } = data;
+  const { no_search_term, message, search_term, search_was_node_id, lastnode_id, ask_for_results } = data;
   const isGuest = !!user?.guest;
+
+  // A guest's page comes without the results (Everything::Page::findings says why). This is the same page's data with them.
+  const answer = usePageData(ask_for_results ? '/api/pagestate' : null, { title: 'Findings:', type: 'superdoc', node: search_term, searchy: 1 });
+  const results = ask_for_results ? answer.data?.contentData : data;
+  const findings = results?.findings || [];
 
   const [searchValue, setSearchValue] = useState(search_term || '');
   const [soundex, setSoundex] = useState(false);
@@ -48,14 +54,15 @@ const Findings = ({ data, user }) => {
     );
   }
 
+  const term = search_was_node_id ? `node ID ${search_term}` : `"${search_term}"`;
+  let heading = `We couldn't find anything for ${term}.`;
+  if (findings.length > 0) heading = `Here's the stuff we found when you searched for "${search_term}"`;
+  else if (!results) heading = answer.error ? `We couldn't look for ${term} just now. Please try again.` : `Looking for ${term}...`;
+
   return (
     <div className="findings-container">
-      <p className="findings-header">
-        {findings.length === 0
-          ? (search_was_node_id
-              ? <>We couldn't find anything for node ID {search_term}.</>
-              : <>We couldn't find anything for "{search_term}".</>)
-          : <>Here's the stuff we found when you searched for "{search_term}"</>}
+      <p className="findings-header" role="status">
+        {heading}
       </p>
 
       <ul className="findings-list">

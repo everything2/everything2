@@ -45,6 +45,19 @@ sub buildReactData {
         };
     }
 
+    # Most of what guests ask for by a title that isn't there is a crawler following a link to it, and searching for
+    # it is the dearest thing a page does. So the page asks for the results itself (with 'searchy', as the search
+    # forms do), once someone is looking at it.
+    if ($is_guest && !grep { $REQUEST->param($_) } qw(searchy soundex match_all)) {
+        return {
+            type => 'findings',
+            search_term => $title,
+            search_was_node_id => $REQUEST->param('not_found_by_id') ? 1 : 0,
+            lastnode_id => $lastnode_id,
+            ask_for_results => 1,
+        };
+    }
+
     my @found = grep { Everything::Search->may_show($_, $REQUEST->user) }
         @{ Everything::Search->titles($title, sounds_like => $REQUEST->param('soundex') ? 1 : 0) };
     my $writeups = $self->_writeup_counts([ map { $_->{node_id} } grep { $_->{type}{title} eq 'e2node' } @found ]);

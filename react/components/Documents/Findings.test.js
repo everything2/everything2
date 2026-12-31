@@ -33,6 +33,46 @@ describe('Findings', () => {
     expect(screen.queryByText(/Here's the stuff we found/)).not.toBeInTheDocument()
   })
 
+  describe('when the page comes without its results', () => {
+    const waiting = { search_term: 'tea & toast', lastnode_id: 0, ask_for_results: 1 }
+    const guest = { node_id: 779713, guest: true }
+    const answers = (contentData) => { global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ contentData }) }) }
+    afterEach(() => { delete global.fetch })
+
+    it('asks for them, and says so meanwhile', async () => {
+      answers({ findings: [{ node_id: 1, title: 'Tea and toast', type: 'e2node', excerpt: 'Butter first.' }] })
+      render(<Findings data={waiting} user={guest} />)
+      expect(screen.getByRole('status')).toHaveTextContent('Looking for "tea & toast"...')
+      expect(await screen.findByText('Tea and toast')).toBeInTheDocument()
+      expect(screen.getByText('Butter first.')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Here\'s the stuff we found when you searched for "tea & toast"')
+      const asked = new URL(global.fetch.mock.calls[0][0], 'http://x')
+      expect(asked.pathname).toBe('/api/pagestate')
+      expect(Object.fromEntries(asked.searchParams)).toEqual({ title: 'Findings:', type: 'superdoc', node: 'tea & toast', searchy: '1' })
+      expect(global.fetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('says when there are none', async () => {
+      answers({ findings: [] })
+      render(<Findings data={waiting} user={guest} />)
+      expect(await screen.findByText('We couldn\'t find anything for "tea & toast".')).toBeInTheDocument()
+    })
+
+    it('says when it could not ask', async () => {
+      global.fetch = jest.fn().mockRejectedValue(new Error('offline'))
+      render(<Findings data={waiting} user={guest} />)
+      expect(await screen.findByText('We couldn\'t look for "tea & toast" just now. Please try again.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'search' })).toBeInTheDocument()
+    })
+  })
+
+  it('asks for nothing when the results came with the page', () => {
+    global.fetch = jest.fn()
+    render(<Findings data={{ ...defaultProps.data, findings: [] }} user={defaultProps.user} />)
+    expect(global.fetch).not.toHaveBeenCalled()
+    delete global.fetch
+  })
+
   // When the not-found came from a node_id lookup (e.g. /node/5), say "node ID 5" so it's
   // clear we weren't searching for a title "5". (#4382 node_id fallback)
   it('frames the no-results term as a node ID when search_was_node_id is set', () => {

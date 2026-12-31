@@ -219,9 +219,10 @@ test.describe('Link construction → parse → click-through', () => {
       `/?node=${encodeURIComponent('definitely-not-a-real-node-xyz-12345')}`,
     )
     expect(response.ok()).toBe(true)
-    const body = await page.content()
-    expect(body).toMatch(
-      /We couldn't find anything for|Here's the stuff we found when you searched|Nothing Found|nothing_found/,
+    // The page looks for the title once it's there
+    await expect(page.locator('body')).toContainText(
+      /We couldn't find anything for|Here's the stuff we found when you searched|Nothing Found/,
+      { timeout: 10000 },
     )
   })
 })
