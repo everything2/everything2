@@ -280,19 +280,8 @@ sub _log_to_cloudwatch {
     my ($self, $log_entry) = @_;
 
     try {
-        # A stream for each day, made by the first error of the day
-        my %stream = (logGroupName => $LOG_GROUP_NAME, logStreamName => $LOG_STREAM_PREFIX . POSIX::strftime('%Y-%m-%d', gmtime));
-        my $put = sub {
-            return Everything::AWS->call(logs => 'PutLogEvents', { %stream,
-                logEvents => [{ timestamp => $log_entry->{timestamp} + 0, message => JSON->new->encode($log_entry) }] });
-        };
-        try {
-            $put->();
-        } catch {
-            die $_ unless /ResourceNotFound/;
-            eval { Everything::AWS->call(logs => 'CreateLogStream', \%stream) } || 1;    # another worker may have just made it
-            $put->();
-        };
+        # A stream for each day
+        Everything::AWS->write_log($LOG_GROUP_NAME, $LOG_STREAM_PREFIX . POSIX::strftime('%Y-%m-%d', gmtime), $log_entry, $log_entry->{timestamp});
     } catch {
         # Log failure to devLog as fallback
         $self->devLog("Failed to write client error to CloudWatch: $_");

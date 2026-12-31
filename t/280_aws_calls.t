@@ -9,6 +9,7 @@ use utf8;
 use lib qw(/var/everything/ecore /var/libraries/lib/perl5);
 use Test::More;
 use JSON qw(decode_json);
+use Time::HiRes ();
 use Everything;
 use Everything::AWS;
 use Everything::API::client_errors;
@@ -116,6 +117,21 @@ subtest 'visitors\' browser errors' => sub {
   is(JSON::from_json($sent->{logEvents}[0]{message})->{message}, 'café', 'what');
   is_deeply([ $put->({ status => 400, content => '{"__type":"ResourceNotFoundException","message":"The specified log stream does not exist."}' }, {}) ],
     [ qw(PutLogEvents CreateLogStream PutLogEvents) ], 'the first of the day makes its stream');
+};
+
+subtest 'a line in a log' => sub {
+  $answering->({});
+  my $before = int(Time::HiRes::time() * 1000);
+  ok($AWS->write_log('/a/group', 'a-stream', { b => 1, a => 'café' }), 'is sent');
+  my $sent = decode_json($asked[0]{content});
+  is_deeply([ @$sent{qw(logGroupName logStreamName)} ], [ '/a/group', 'a-stream' ], 'to its log');
+  is($sent->{logEvents}[0]{message}, '{"a":"café","b":1}', 'as JSON');
+  cmp_ok($sent->{logEvents}[0]{timestamp}, '>=', $before, 'with the time now');
+
+  $answering->({ status => 400, content => '{"__type":"AccessDeniedException","message":"no"}' });
+  ok(!eval { $AWS->write_log('/a/group', 'a-stream', {}) }, 'one that is refused');
+  like($@, qr/AccessDenied/, '... says so');
+  is(scalar @asked, 1, '... and no stream is made for it');
 };
 
 subtest 'the cron metric' => sub {

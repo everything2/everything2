@@ -13,7 +13,7 @@
 #   --no-db              Skip database connectivity test
 #   --timeout N          HTTP timeout in seconds (default: 5)
 #   --quiet              Only output on failure
-#   --debug-cloudwatch   Include AWS CloudWatch log command output for debugging
+#   --debug-cloudwatch   Include what is sent to CloudWatch, and any error, for debugging
 #   --help               Show this help
 #
 # Exit codes:
@@ -80,7 +80,7 @@ Options:
   --no-db              Skip database connectivity test
   --timeout N          HTTP timeout in seconds (default: 5)
   --quiet              Only output on failure
-  --debug-cloudwatch   Include AWS CloudWatch log command output for debugging
+  --debug-cloudwatch   Include what is sent to CloudWatch, and any error, for debugging
   --help               Show this help
 
 Exit codes:
@@ -389,68 +389,23 @@ if ($is_production || $debug_cloudwatch) {
             $log_event->{apache} = $response->{apache};
         }
 
-        my $log_message = JSON::encode_json($log_event);
-
-        # Add additional debug info for CloudWatch logging
         if ($debug_cloudwatch) {
             $response->{cloudwatch_debug}->{log_stream} = $log_stream;
-            $response->{cloudwatch_debug}->{hostname} = $hostname;
-            $response->{cloudwatch_debug}->{log_event_size} = length($log_message);
             $response->{cloudwatch_debug}->{will_send_logs} = $is_production ? 1 : 0;
+            $response->{cloudwatch_debug}->{log_event} = $log_event;
         }
 
-        # Create log stream if it doesn't exist (ignore errors if it already exists)
-        my $create_stream_cmd = "aws logs create-log-stream --log-group-name '$cloudwatch_log_group' --log-stream-name '$log_stream' 2>&1";
-
-        if ($debug_cloudwatch) {
-            $response->{cloudwatch_debug}->{create_stream_command} = $create_stream_cmd;
-            if ($is_production) {
-                my $create_stream_output = `$create_stream_cmd`;
-                my $create_stream_exit = $? >> 8;
-                $response->{cloudwatch_debug}->{create_stream_output} = $create_stream_output || '(no output)';
-                $response->{cloudwatch_debug}->{create_stream_exit_code} = $create_stream_exit;
-            } else {
-                $response->{cloudwatch_debug}->{create_stream_output} = '(skipped - not in production)';
-                $response->{cloudwatch_debug}->{create_stream_exit_code} = undef;
-            }
-        } elsif ($is_production) {
-            system("$create_stream_cmd >/dev/null 2>&1");
+        if ($is_production) {
+            require Everything;
+            require Everything::AWS;
+            Everything::AWS->write_log($cloudwatch_log_group, $log_stream, $log_event);
+            $response->{cloudwatch_debug}->{sent} = 1 if $debug_cloudwatch;
         }
-
-        # Put log events
-        my $timestamp_ms = int($response->{timestamp} * 1000);
-        my $log_events = JSON::encode_json([{
-            timestamp => $timestamp_ms,
-            message => $log_message
-        }]);
-
-        # Execute put-log-events command
-        my $put_log_cmd = "aws logs put-log-events --log-group-name '$cloudwatch_log_group' --log-stream-name '$log_stream' --log-events '$log_events' 2>&1";
-
-        if ($debug_cloudwatch) {
-            $response->{cloudwatch_debug}->{put_log_command} = $put_log_cmd;
-            $response->{cloudwatch_debug}->{log_events_payload} = $log_events;
-
-            if ($is_production) {
-                # In debug mode with production, run synchronously and capture output
-                my $put_log_output = `$put_log_cmd`;
-                my $put_log_exit = $? >> 8;
-                $response->{cloudwatch_debug}->{put_log_output} = $put_log_output || '(no output)';
-                $response->{cloudwatch_debug}->{put_log_exit_code} = $put_log_exit;
-            } else {
-                $response->{cloudwatch_debug}->{put_log_output} = '(skipped - not in production)';
-                $response->{cloudwatch_debug}->{put_log_exit_code} = undef;
-            }
-        } elsif ($is_production) {
-            # Use a background process to avoid blocking the health check response
-            system("$put_log_cmd >/dev/null 2>&1 &");
-        }
+        1;
+    } or do {
+        my $error = $@;
+        $response->{cloudwatch_debug}->{error} = substr($error, 0, 500) if $debug_cloudwatch;
     };
-
-    # In debug mode, include any eval errors
-    if ($@ && $debug_cloudwatch) {
-        $response->{cloudwatch_debug}->{error} = substr($@, 0, 500);
-    }
     # Silently ignore logging errors - don't fail health check due to logging issues
 }
 
