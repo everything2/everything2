@@ -431,8 +431,15 @@ sub _notify_bookmark
       push @named, $author_id;
     }
   }
-  $eddie->send_message(\@named, "Yo, $eddiemessage was bookmarked$by. Dig it, baby.") if @named;
-  $eddie->send_message(\@unnamed, "Yo, $eddiemessage was bookmarked. Dig it, baby.") if @unnamed;
+  # Once a day is enough, for a node that's bookmarked and let go and bookmarked again
+  my $tell = sub {
+    my ($text, @who) = @_;
+    @who = grep { !$self->DB->sqlSelect('COUNT(*)', 'message', 'for_user=? AND author_user=? AND msgtext=? AND tstamp > NOW() - INTERVAL 1 DAY', '',
+      [ $_, $eddie->node_id, $text =~ s/\s+/ /gr ]) } @who;
+    return @who && $eddie->send_message(\@who, $text);
+  };
+  $tell->("Yo, $eddiemessage was bookmarked$by. Dig it, baby.", @named);
+  $tell->("Yo, $eddiemessage was bookmarked. Dig it, baby.", @unnamed);
   return;
 }
 

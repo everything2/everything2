@@ -324,7 +324,7 @@ subtest 'an emailed link' => sub {
         [ 'an old reset link'       => 'reset',    $good->{title},   $before, { state => 'expired', renewLink => $page->('Reset password') } ],
         [ 'an old link for nobody'  => 'reset',    $nobody,          $before, { state => 'expired', renewLink => $page->('Reset password') } ],
         [ 'a link for nobody'       => 'activate', $nobody,          $later,  { state => 'no_user', signupLink => $page->('Sign up') } ],
-        [ 'activating a locked one' => 'activate', $locked->{title}, $later,  { state => 'locked' } ],
+        [ 'activating a locked one' => 'activate', $locked->{title}, $later,  { state => 'login_required' } ],
         [ 'resetting a locked one'  => 'reset',    $locked->{title}, $later,  { state => 'login_required' } ],
         [ 'no name'                 => 'reset',    '',               $later,  { state => 'missing_params' } ],
         [ 'no action'               => '',         $good->{title},   $later,  { state => 'missing_params' } ],

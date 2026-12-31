@@ -45,7 +45,7 @@ sub json_display
     $values->{acctlock} = $locker ? $locker->json_reference : { node_id => $self->NODEDATA->{acctlock} };
   }
 
-  my $bookmarks = $self->bookmarks;
+  my $bookmarks = $self->bookmarks($viewer);
   if(scalar @$bookmarks)
   {
     $values->{bookmarks} = $bookmarks;
@@ -419,13 +419,16 @@ sub ignores_messages_from
 }
 
 # What they've bookmarked, in the order they've put it, or else by title
+# The ones the viewer can open. Most are writeups, e2nodes and people, which anyone can.
 sub bookmarks
 {
-  my ($self) = @_;
+  my ($self, $viewer) = @_;
+  $viewer = $self->APP->node_by_id($self->CONF->guest_user) unless blessed($viewer) && $viewer->can('may_read');
   my $linktype = $self->APP->node_by_name('bookmark', 'linktype') or return [];
-  my $ids = $self->DB->{dbh}->selectcol_arrayref('SELECT to_node FROM links JOIN node ON node_id = to_node
+  my %open_to_all = map { $self->DB->getType($_)->{node_id} => 1 } qw(writeup e2node user);
+  my $rows = $self->DB->{dbh}->selectall_arrayref('SELECT to_node, type_nodetype FROM links JOIN node ON node_id = to_node
     WHERE from_node = ? AND linktype = ? ORDER BY food, title', undef, $self->node_id, $linktype->node_id) || [];
-  return [ map { $self->reference_to($_) } @$ids ];
+  return [ map { $self->reference_to($_->[0]) } grep { $open_to_all{$_->[1]} || $viewer->may_read($_->[0]) } @$rows ];
 }
 
 # Where their homenode picture is, or an empty string. imgsrc is "/name", or "/name?v=<upload time>" since
@@ -883,11 +886,18 @@ sub level
   my $given = $self->parameter('level_override');
   return $given if $given;
 
-  my ($xp, $writeups) = map { $self->_level_setting($_) } qw(experience writeups);
+  return $self->level_for($self->experience, $self->numwriteups);
+}
+
+# The level that so much XP and so many writeups make
+sub level_for
+{
+  my ($class, $has_xp, $has_writeups) = @_;
+  my ($xp, $writeups) = map { $class->_level_setting($_) } qw(experience writeups);
   my $level = 0;
   for (my $i = 1; exists $xp->{$i}; $i++)
   {
-    $level = $i if $self->experience >= $xp->{$i} && $self->numwriteups >= $writeups->{$i};
+    $level = $i if $has_xp >= $xp->{$i} && $has_writeups >= $writeups->{$i};
   }
   return $level;
 }
@@ -1743,8 +1753,8 @@ sub password_link
   };
 }
 
-# Somebody followed that link and typed $cleartext. True if the link is good, and then that's the password.
-sub use_password_link
+# Somebody followed that link and typed $cleartext: whether the link is good
+sub good_password_link
 {
   my ($self, $action, $expiry, $cleartext, $token) = @_;
   $_ //= '' foreach ($action, $expiry, $cleartext, $token);
@@ -1755,6 +1765,14 @@ sub use_password_link
   return 0 if !length($salt) || ref($cleartext) || ref($token);
   return 0 if $action ne 'activate' && $action ne 'reset';
   return 0 if Everything::Password::link_token($salt, $cleartext, $action, $expiry) ne $token;
+  return 1;
+}
+
+# The same, and then that's the password
+sub use_password_link
+{
+  my ($self, $action, $expiry, $cleartext, $token) = @_;
+  return 0 unless $self->good_password_link($action, $expiry, $cleartext, $token);
 
   $self->change_password($cleartext);
   Everything::SecurityLog->record($action eq 'activate' ? SECLOG_USER_SIGNUP : SECLOG_PASSWORD_RESET,

@@ -96,6 +96,9 @@ is($api->confirm(confirm_req(username => $uname, passwd => 'whatever',
     is($api->confirm(confirm_req(username => $uname, passwd => 'p',
             token => $token, action => 'activate', expiry => $expiry))->[1]{state},
         'locked', 'acctlocked activate -> locked');
+    is($api->confirm(confirm_req(username => $uname, passwd => 'q',
+            token => $token, action => 'activate', expiry => $expiry))->[1]{state},
+        'login_required', '... said to whoever has the link and its password');
     $DB->sqlUpdate('user', { acctlock => 0 }, "user_id=$uid");
     $DB->{cache}->flushCache() if $DB->{cache};
 }

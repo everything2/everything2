@@ -33,7 +33,12 @@ The other half is a room's messages, as class methods: C<recent>, C<clear> and C
 
 field $user :param;
 field $vars :param(settings) //= $user->VARS;    # tests give their own
+field $in_macro;
 field $not_said;    # why the last say() didn't go up, in words for the member
+
+# One /msg: how many names, and how long (as POST /api/messages/create has it)
+my $MOST_NAMES = 20;
+my $MOST_TEXT  = 1000;
 
 my $SAID_AGAIN = q|You just said that, so it wasn't posted again.|;
 
@@ -275,6 +280,8 @@ method _msg
   }
 
   return $self->_usage($USAGE{msg}) unless $message_text =~ /\S/;
+  return { success => 0, error => "Nothing was sent. /msg goes to $MOST_NAMES people at most, and a usergroup counts as one." } if @recipients > $MOST_NAMES;
+  return { success => 0, error => "Nothing was sent. A message can have $MOST_TEXT characters." } if length $message_text > $MOST_TEXT;
 
   my $result = $user->send_message(\@recipients, $message_text, online_only => $is_ono);
   my @errors = @{ $result->{errors} || [] };
@@ -659,6 +666,7 @@ method _macro
 {
   my ($args) = @_;
   return { success => 0, error => "Sorry, you aren't allowed to use macros yet." } unless $user->is_editor;
+  return { success => 0, error => "A macro can't run a macro." } if $in_macro;
 
   my ($name, $params) = $args =~ /^(\S+)\s*(.*)?$/;
   return { success => 0, error => 'Invalid macro syntax. Use: /macro name [params]' } unless $name;
@@ -678,7 +686,9 @@ method _macro
     next unless $line =~ /^\s*\/say\s+(.+)$/i;
     my $message = $self->_fill_in($1, @args) or next;
 
+    $in_macro = 1;
     my $result = $self->run($message);
+    $in_macro = 0;
     next unless ref($result) eq 'HASH';
     if ($result->{success}) { $sent++ }
     elsif ($result->{error}) { push @errors, $result->{error} }

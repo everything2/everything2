@@ -27,7 +27,7 @@ sub _link_problem
   my $user = $self->APP->node_by_name($username, 'user');
   return 'expired' if $expiry && time() > $expiry;
   return 'no_user' unless $user;
-  return 'locked' if $action eq 'activate' && $user->locked;
+  return ('locked', $user) if $action eq 'activate' && $user->locked;
 
   return (undef, $user);
 }
@@ -44,6 +44,7 @@ sub confirm_link
   return [$self->HTTP_OK, { success => 1, state => 'missing_params' }] unless $username && $action;
 
   my ($problem) = $self->_link_problem($username, $action, $expiry);
+  $problem = undef if ($problem // '') eq 'locked';    # confirm() says so, to whoever has the link
   my %answer = (success => 1, state => $problem || 'login_required');
 
   my $page_link = sub {
@@ -89,6 +90,7 @@ sub confirm
   }
 
   my ($problem, $user) = $self->_link_problem($username, $action, $expiry);
+  $problem = 'login_required' if ($problem // '') eq 'locked' && !$user->good_password_link($action, $expiry, $passwd, $token);
   return [$self->HTTP_OK, { success => 0, state => $problem }] if $problem;
 
   # Validate the token + finalize (sets the password, security-logs the action).

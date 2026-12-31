@@ -515,12 +515,12 @@ my %STOP_WORDS = map { $_ => 1 } qw(
     can will just should would could may might must
 );
 
-# Types whose nodes each have their own readers
-my %OWN_READERS = map { $_ => 1 } qw(debate debatecomment collaboration);
+# Types anyone can read. The rest are for some, or each node has its own readers.
+my %OPEN_TO_ALL = map { $_ => 1 } qw(writeup e2node user usergroup superdoc superdocnolinks document podcast fullpage category registry);
 
 sub _only_readable {
     my ($self, $user, @results) = @_;
-    return grep { !$OWN_READERS{ $_->{type} } || $user->may_read($_->{node_id}) } @results;
+    return grep { $OPEN_TO_ALL{ $_->{type} } || $user->may_read($_->{node_id}) } @results;
 }
 
 # Words the database leaves out of its index of titles (information_schema.INNODB_FT_DEFAULT_STOPWORD), as it does ones

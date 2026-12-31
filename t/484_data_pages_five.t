@@ -197,7 +197,7 @@ subtest 'list nodes of type' => sub {
     my %types = map { my $role = $_; $role => { map { $_->{title} => $_->{node_id} } @{ ask($role => '/api/list_nodes/types')->{node_types} } } } qw(developer editor admin);
     is_deeply([ grep { exists $types{admin}{$_} } qw(user e2node writeup draft) ], [], 'nobody is offered the types the list refuses');
     is_deeply([ sort grep { !exists $types{editor}{$_} } keys %{ $types{admin} } ], ['restricted_superdoc'], "editors aren't offered the admins'");
-    is_deeply([ sort grep { !exists $types{developer}{$_} } keys %{ $types{editor} } ], [qw(debate debatecomment oppressor_superdoc)], "nor developers the editors'");
+    is_deeply([ sort grep { !exists $types{developer}{$_} } keys %{ $types{editor} } ], [qw(debate debatecomment oppressor_document oppressor_superdoc)], "nor developers the editors'");
     my @refused = grep { !ask(developer => "/api/list_nodes/list?type_id=$types{developer}{$_}")->{success} } sort keys %{ $types{developer} };
     is_deeply(\@refused, [], 'and every type offered can be listed');
 

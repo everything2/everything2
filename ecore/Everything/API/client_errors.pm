@@ -144,6 +144,7 @@ sub report_error {
     $message = substr($message, 0, 2000);
 
     my $context = $data->{context} || {};
+    $context = { cut => substr(JSON->new->allow_nonref->encode($context), 0, 4000) } if length(JSON->new->allow_nonref->encode($context)) > 4000;
     my $stack = $data->{stack} || '';
     $stack = substr($stack, 0, 4000);
 
