@@ -1,9 +1,11 @@
 import React, { useState } from 'react'
 import { FaPen, FaCompass, FaComments, FaEnvelope, FaBell, FaUser } from 'react-icons/fa'
 import DiscoverMenu from './DiscoverMenu'
-import MobileInboxModal from './MobileInboxModal'
-import MobileChatModal from './MobileChatModal'
-import MobileNotificationsModal from './MobileNotificationsModal'
+import { lazyDialog } from '../../utils/lazyDialog'
+
+const MobileInboxModal = lazyDialog({ load: () => import('./MobileInboxModal'), action: 'opening the inbox' })
+const MobileChatModal = lazyDialog({ load: () => import('./MobileChatModal'), action: 'opening the chat' })
+const MobileNotificationsModal = lazyDialog({ load: () => import('./MobileNotificationsModal'), action: 'opening the notifications' })
 
 /**
  * Individual navigation item for the bottom nav bar

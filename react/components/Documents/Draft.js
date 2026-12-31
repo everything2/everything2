@@ -2,10 +2,12 @@ import React, { useState } from 'react'
 import WriteupDisplay from '../WriteupDisplay'
 import LazyWriteupEditor, { PreloadWriteupEditor } from '../LazyWriteupEditor'
 import PublishModal from './PublishModal'
-import DraftAdminModal from '../DraftAdminModal'
 import ConfirmActionModal from '../ConfirmActionModal'
 import LinkNode from '../LinkNode'
 import { FaEdit, FaTrash, FaPaperPlane, FaCheckCircle, FaSpinner } from 'react-icons/fa'
+import { lazyDialog } from '../../utils/lazyDialog'
+
+const DraftAdminModal = lazyDialog({ load: () => import('../DraftAdminModal'), action: 'opening the draft tools' })
 
 /**
  * Draft Document Component

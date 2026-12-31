@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import WriteupDisplay from './WriteupDisplay'
 import LinkNode from './LinkNode'
-import E2NodeToolsModal from './E2NodeToolsModal'
 import LazyWriteupEditor from './LazyWriteupEditor'
 import CategoryDisplay from './CategoryDisplay'
 import { InContentAd } from './Layout/GoogleAds'
 import { FaTools } from 'react-icons/fa'
 import { decodeHtmlEntities } from '../utils/textUtils'
 import { fetchAllWriteups, inOrder } from '../utils/e2nodeWriteups'
+import { lazyDialog } from '../utils/lazyDialog'
+
+const E2NodeToolsModal = lazyDialog({ load: () => import('./E2NodeToolsModal'), action: 'opening the e2node tools' })
 
 /**
  * HiddenWriteupsNote - one line below the writeups when the viewer's own settings

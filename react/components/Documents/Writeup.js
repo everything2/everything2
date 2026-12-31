@@ -1,11 +1,13 @@
 import React, { useState } from 'react'
 import WriteupDisplay from '../WriteupDisplay'
-import E2NodeToolsModal from '../E2NodeToolsModal'
 import LazyWriteupEditor, { PreloadWriteupEditor } from '../LazyWriteupEditor'
 import LinkNode from '../LinkNode'
 import CategoryDisplay from '../CategoryDisplay'
 import { FaTools, FaEdit } from 'react-icons/fa'
 import { urlParams, replaceParams } from '../../utils/urlParams'
+import { lazyDialog } from '../../utils/lazyDialog'
+
+const E2NodeToolsModal = lazyDialog({ load: () => import('../E2NodeToolsModal'), action: 'opening the e2node tools' })
 
 /**
  * Writeup Document Component
