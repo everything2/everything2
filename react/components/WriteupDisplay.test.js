@@ -558,7 +558,7 @@ describe('WriteupDisplay Component', () => {
   })
 
   describe('message modal', () => {
-    it('pre-populates message with "re: (parent title)" when clicking message button', () => {
+    it('pre-populates message with "re: (parent title)" when clicking message button', async () => {
       const writeupWithParent = {
         ...mockWriteup,
         parent: { title: 'My Test Node Title' }
@@ -574,7 +574,7 @@ describe('WriteupDisplay Component', () => {
       fireEvent.click(messageButton)
 
       // Check the MessageModal received the correct initialMessage
-      const modal = screen.getByTestId('message-modal')
+      const modal = await screen.findByTestId('message-modal')
       expect(modal).toHaveAttribute('data-initial-message', 're: My Test Node Title\n\n')
     })
 

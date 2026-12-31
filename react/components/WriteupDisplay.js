@@ -2,14 +2,16 @@ import React, { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { FaCaretUp, FaCaretDown, FaEnvelope, FaFacebookSquare, FaTwitterSquare, FaRedditSquare, FaChartLine } from 'react-icons/fa'
 import LinkNode from './LinkNode'
-import AdminModal from './AdminModal'
-import MessageModal from './MessageModal'
 import ConfirmActionModal from './ConfirmActionModal'
 import { renderE2Content } from './Editor/E2HtmlSanitizer'
 import { formatShortDate, formatDateTime } from '../utils/dateFormat'
 import useWeblogGroups from '../hooks/useWeblogGroups'
 import { sendMessage } from '../utils/sendMessage'
 import { pressable } from '../utils/pressable'
+import { lazyDialog } from '../utils/lazyDialog'
+
+const AdminModal = lazyDialog({ load: () => import('./AdminModal'), action: 'opening the admin tools' })
+const MessageModal = lazyDialog({ load: () => import('./MessageModal'), action: 'opening a message' })
 
 /**
  * CoolTooltip - Shows who C!ed a writeup on hover or click
