@@ -28,7 +28,6 @@ sub BEGIN {
 	use vars qw($DB $VERSION @ISA @EXPORT @EXPORT_OK %EXPORT_TAGS);
 	@ISA=qw(Exporter);
 	@EXPORT=qw(
-              %HEADER_PARAMS
               $DB
               $NODE
               $VARS
@@ -46,7 +45,6 @@ use vars qw($VARS);
 use vars qw($GNODE);
 use vars qw($USER);
 use vars qw($REQUEST);
-use vars qw(%HEADER_PARAMS);
 
 my $SITE_UNAVAILABLE = <<ENDPAGE;
 <html>
@@ -624,7 +622,6 @@ sub mod_perlInit
 		return Everything::Response->new->html($SITE_UNAVAILABLE, 503);
 	}
 
-	%HEADER_PARAMS = ( );
 
 	$query = $REQUEST->cgi;
 

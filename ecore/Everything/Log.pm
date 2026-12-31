@@ -121,14 +121,14 @@ so nothing's added: the request's form fields could be a password.
 sub server_error
 {
   my ($class, $line) = @_;
-  local ($Everything::HTML::USER, $Everything::HTML::REQUEST, $Everything::HTML::NODE) = (undef, undef, undef);
+  local ($Everything::HTML::USER, $Everything::HTML::REQUEST) = (undef, undef);
   $class->dev($line);
   return $class->report(error => $line);
 }
 
 =head2 report($kind, $message)
 
-Send an C<error> or a C<warning>, with the call stack, the build, and the request, member and page it happened to.
+Send an C<error> or a C<warning>, with the call stack, the build, and the request (its address says which page) and member it happened to.
 
 =cut
 
@@ -150,9 +150,8 @@ sub report
   };
 
   # These are empty strings until the request has loaded them
-  my ($USER, $REQUEST, $NODE) = ($Everything::HTML::USER, $Everything::HTML::REQUEST, $Everything::HTML::NODE);
+  my ($USER, $REQUEST) = ($Everything::HTML::USER, $Everything::HTML::REQUEST);
   $detail->{user} = $USER->{title} if ref $USER;
-  @$detail{qw(node_id title)} = @$NODE{qw(node_id title)} if ref $NODE;
   if (ref $REQUEST)
   {
     # What went wrong may be the request itself, so report without what can't be read from it

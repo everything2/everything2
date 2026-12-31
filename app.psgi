@@ -1,13 +1,7 @@
-# app.psgi -- PSGI wrapper SPIKE for Everything2 (PSGI migration, plan step 1).
+# app.psgi -- the site as a PSGI application
 #
-# E2 is CGI-style. Two entry points, both of which read %ENV + STDIN and PRINT a
-# CGI response (headers + body) to STDOUT:
-#   * pages : www/index.pl  -> Everything::HTML::mod_perlInit()
-#   * api   : www/api/index.pl -> initEverything + Everything::APIRouter->dispatcher
-# Apache routes /api/* to the second and everything else to the first; this
-# wrapper reproduces that split. The bridge ($env -> %ENV, psgi.input -> STDIN,
-# capture STDOUT, parse to a PSGI triple) is identical for both -- no ecore/
-# changes. SPIKE: validated under plackup + Starman; not production-hardened.
+# /api/* goes to Everything::APIRouter and everything else to Everything::HTML::mod_perlInit(), which read the
+# request from %ENV and STDIN as a CGI script would. This sets those up for each request.
 #
 #   /var/libraries/bin/starman --workers 2 --listen :5000 app.psgi
 #

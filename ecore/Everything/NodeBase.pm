@@ -938,59 +938,6 @@ sub constructNode
 
 #############################################################################
 #	Sub
-#		updateLockedNode
-#
-#	Purpose
-#		Get a fresh copy of a node from the database, locking it
-#		from updates, change some values, then update the node.
-#
-#	Parameters
-#		$NODE - the node to update
-#		$USER - the user attempting to update this node (used for
-#			authorization)
-#		$CODE - a coderef to the actions to perform on the $NODE
-#			where the node as read from the databsae is passed in
-#			as an argument
-#
-#	Returns
-#		True if successful, false otherwise.
-#
-sub updateLockedNode
-{
-	my ($this, $NODELIST, $USER, $CODE) = @_;
-	my @freshNodes;
-
-	if (ref $NODELIST ne 'ARRAY') {
-		$NODELIST = [ $NODELIST ];
-	}
-
-	my @node_id_list =
-		map { int $this->getId($_) } @$NODELIST;
-
-	my $updateSub = sub {
-		# Grab a fresh copy of each node, locking the nodes' DB rows.
-		@freshNodes = map { $this->getNodeById($_, 'force') } @node_id_list;
-		# Only proceed if we can update all locked nodes
-		return if grep { !$this->canUpdateNode($USER, $_) } @freshNodes;
-
-		&$CODE(@freshNodes);
-		map { $this->updateNode($_, $USER) } @freshNodes;
-		return 1;
-	};
-
-	my $success = $this->transactionWrap($updateSub);
-	return 1 if $success;
-	my $errorNodes =
-			join(', ', map { $_->{title} . '(' . $_->{node_id} . ')' } @freshNodes);
-	Everything::Log->to_file(
-		"Attempt to do a locked update on $errorNodes failed!\n$@"
-	);
-	return 0;
-
-}
-
-#############################################################################
-#	Sub
 #		transactionWrap
 #
 #	Purpose
@@ -1228,30 +1175,6 @@ sub update_node_except_balances
 	local $leave_balances = 1;
 	return $this->updateNode(@args);
 }
-
-############################################################################
-#	sub
-#		replaceNode
-#
-#	purpose
-#		given insertNode information, test whether or not the node is there
-#		if it is, update it, otherwise insert the node as new
-#
-sub replaceNode {
-	my ($this, $title, $TYPE, $USER, $NODEDATA, $skip_maintenance) = @_;
-
-	if (my $N = $this->getNode($title, $TYPE)) {
-		if ($this->canUpdateNode($USER,$N)) {
-			@$N{keys %$NODEDATA} = values %$NODEDATA if $NODEDATA;
-			$this->updateNode($N, $USER, undef, $skip_maintenance);
-		}
-	} else {
-		$this->insertNode($title, $TYPE, $USER, $NODEDATA, $skip_maintenance);
-	}
-
-	return;
-}
-
 
 #############################################################################
 #	Sub
@@ -2448,32 +2371,6 @@ sub getRef
 	}
 	
 	return ref $_[0];
-}
-
-
-#############################################################################
-#	Sub
-#		isNodetype
-#
-#	Purpose
-#		Checks to see if the given node is nodetype or not.
-#
-#	Parameters
-#		$NODE - the node to check
-#
-#	Returns
-#		true if the node is a nodetype, false otherwise.
-#
-sub isNodetype
-{
-	my ($this, $NODE) = @_;
-	$this->getRef($NODE);
-
-	return 0 if (not ref $NODE);
-
-	# If this node's type is a nodetype, its a nodetype.
-	my $TYPE = $this->getType('nodetype');
-	return ($$NODE{type_nodetype} == $$TYPE{node_id});
 }
 
 

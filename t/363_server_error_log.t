@@ -111,11 +111,11 @@ subtest 'the event sent in production has no request details added' => sub {
     my @seen;
     no warnings 'redefine';
     local *Everything::Log::report = sub {
-        @seen = ($Everything::HTML::REQUEST, $Everything::HTML::USER, $Everything::HTML::NODE); return;
+        @seen = ($Everything::HTML::REQUEST, $Everything::HTML::USER); return;
     };
     local $Everything::HTML::REQUEST = { form => 'fields' };
     wrapped(sub { [ 500, [], [ 'oops' ] ] });
-    is_deeply(\@seen, [ undef, undef, undef ], 'the last request is out of its reach');
+    is_deeply(\@seen, [ undef, undef ], 'the last request is out of its reach');
     is_deeply($Everything::HTML::REQUEST, { form => 'fields' }, 'and back afterwards');
 };
 
