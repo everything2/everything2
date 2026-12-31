@@ -148,7 +148,7 @@ sub delete_vote
     return [$self->HTTP_OK, { success => 0, error => 'voter_user must be a user id' }] unless $voter_id;
     # Delete vote for specific user
     my $where = 'voter_user=' . $voter_id . ' AND pollvote_id=' . int($poll->{node_id});
-    my $vote = $DB->sqlSelect('choice', 'pollvote', $where);
+    my ($vote) = $DB->sqlSelect('choice', 'pollvote', $where);
 
     if (defined $vote) {
       my $result = $DB->sqlDelete('pollvote', $where);

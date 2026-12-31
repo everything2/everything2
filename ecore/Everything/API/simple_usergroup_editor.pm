@@ -79,7 +79,8 @@ sub _editable_groups {
 
     my @groups;
     while (my $row = $csr->fetchrow_hashref) {
-        next if !$user->is_admin && $APP->node_by_id($row->{node_id})->is_staff;
+        my $group = $APP->node_by_id($row->{node_id}) or next;   # deleted since the list was read
+        next if !$user->is_admin && $group->is_staff;
         push @groups, { node_id => int($row->{node_id}), title => $row->{title} };
     }
     return @groups;

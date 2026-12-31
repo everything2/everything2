@@ -271,7 +271,8 @@ sub _get_writeups_since_last_year {
 sub _setup_user_vars {
     my ( $self, $node, $user, $is_own ) = @_;
 
-    my $settings = $node->VARS || {};
+    # Someone's own: the ones this request saves again when the page is made
+    my $settings = ( $is_own ? $user : $node )->VARS || {};
     my $now      = time();
 
     # Update numwriteups if cache is stale
@@ -293,7 +294,8 @@ sub _setup_user_vars {
         $settings->{numwriteups} = int( $writeups || 0 );
 
         # Persist updated settings
-        $node->set_vars($settings);
+        ( $is_own ? $user : $node )->set_vars($settings);
+        $node->clear_VARS;
     }
 
     # Update can_weblog permissions if viewing own profile
