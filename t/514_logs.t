@@ -75,7 +75,7 @@ subtest 'a report' => sub {
   is(scalar @sent, 0, 'is only sent in production');
 
   local *Everything::Configuration::is_production = sub { return 1 };
-  local ($Everything::HTML::USER, $Everything::HTML::REQUEST, $Everything::HTML::NODE);
+  local ($Everything::HTML::USER, $Everything::HTML::REQUEST);
   my $line = __LINE__; sub reporting { return Everything::Log->report(@_) } reporting('error', 'broken');
   is($sent[0]{EventBusName}, 'com.everything2.errors', 'goes to the errors');
   my $detail = from_json($sent[0]{Detail});

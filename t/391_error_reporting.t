@@ -33,18 +33,18 @@ subtest 'what production sends' => sub {
         return @sent ? from_json($sent[0]{Detail}) : {};
     };
 
-    local ($Everything::HTML::USER, $Everything::HTML::REQUEST, $Everything::HTML::NODE) = ('', undef, '');
+    local ($Everything::HTML::USER, $Everything::HTML::REQUEST) = ('', undef);
     my $sent = $send->();
     is($sent->{message}, 'something odd', 'before the request has loaded anything');
     ok(!exists $sent->{user}, 'with no user');
 
-    ($Everything::HTML::USER, $Everything::HTML::NODE) = ({ title => 'someone' }, { node_id => 7, title => 'a node' });
+    $Everything::HTML::USER = { title => 'someone' };
     $Everything::HTML::REQUEST = bless {}, 't391::Unreadable';
     $@ = 'the original';
     $sent = $send->();
     is($sent->{message}, 'something odd', 'when the request can\'t be read');
     is($sent->{params}, 'unreadable', 'which it says');
-    is_deeply([ @$sent{qw(user url request_method node_id title)} ], [ 'someone', 'http://localhost/x', 'POST', 7, 'a node' ], 'with the rest');
+    is_deeply([ @$sent{qw(user url request_method)} ], [ 'someone', 'http://localhost/x', 'POST' ], 'with the rest');
 };
 
 my $app = eval { do '/var/everything/app.psgi' };
