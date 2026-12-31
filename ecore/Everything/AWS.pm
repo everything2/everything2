@@ -58,17 +58,18 @@ sub _region { return $Everything::CONF->current_region }
 
 =head1 METHODS
 
-=head2 call($service, $action, \%params)
+=head2 call($service, $action, \%params, $expected)
 
-Returns what it answered: a hash from a service that's asked in JSON, or else the XML.
+Returns what it answered: a hash from a service that's asked in JSON, or else the XML. A refusal that matches
+C<$expected> still dies, but isn't logged as a failure.
 
 =cut
 
 sub call
 {
-  my ($class, $service, $action, $params) = @_;
+  my ($class, $service, $action, $params, $expected) = @_;
   my $how  = $SERVICES{$service} or die "there's no AWS service called '$service' here\n";
-  my %call = (what => $action, method => 'POST', service => $how->{signed_for} // $service,
+  my %call = (what => $action, expected => $expected, method => 'POST', service => $how->{signed_for} // $service,
     host => join('.', $service, _region(), 'amazonaws.com'), path => '/', timeout => $how->{timeout} // $TIMEOUT, tries => $how->{tries} // $TRIES);
 
   if ($how->{json})
@@ -95,11 +96,11 @@ sub write_log
   my ($class, $group, $stream, $entry, $time) = @_;
   my %stream = (logGroupName => $group, logStreamName => $stream);
   my %line   = (timestamp => int($time // Time::HiRes::time() * 1000), message => JSON->new->canonical->encode($entry));
-  my $put    = sub { return $class->call(logs => 'PutLogEvents', { %stream, logEvents => [ \%line ] }) };
+  my $put    = sub { return $class->call(logs => 'PutLogEvents', { %stream, logEvents => [ \%line ] }, @_) };
 
-  return 1 if eval { $put->() };
+  return 1 if eval { $put->(qr/ResourceNotFound/) };
   die $@ unless $@ =~ /ResourceNotFound/;
-  eval { $class->call(logs => 'CreateLogStream', \%stream) } || 1;    # someone else may have just made it
+  eval { $class->call(logs => 'CreateLogStream', \%stream, qr/ResourceAlreadyExists/) } || 1;    # someone else may have just made it
   $put->();
   return 1;
 }
@@ -160,8 +161,9 @@ sub _ask
   my $answer = eval { $class->_try_until_answered(\%call, \$tries, \$said) };
   my $failure = defined $answer ? undef : $@;
   my $seconds = Time::HiRes::time() - $began;
-  _log(\%call, { outcome => $failure ? 'failed' : 'done', tries => $tries, seconds => 0 + sprintf('%.1f', $seconds), said => $failure // $said })
-    if $failure || $tries > 1 || $seconds > $SLOW;
+  my $failed  = $failure && !($call{expected} && $failure =~ $call{expected});
+  _log(\%call, { outcome => $failed ? 'failed' : 'done', tries => $tries, seconds => 0 + sprintf('%.1f', $seconds), said => $failure // $said })
+    if $failed || $tries > 1 || $seconds > $SLOW;
 
   die $failure if $failure;
   return $answer;
