@@ -178,6 +178,12 @@ subtest 'what is logged' => sub {
   is_deeply($logged->($list, { status => 503, content => '' }, {}), [ { %line, outcome => 'done', tries => 2, said => '503' } ], 'one that needed another try');
   is_deeply($logged->($list, { status => 403, content => '{"__type":"AccessDenied"}' }), [ { %line, outcome => 'failed', tries => 1, said => 'ListSecrets: 403 AccessDenied' } ], 'one that failed');
 
+  my $write   = sub { eval { $AWS->write_log('/a/group', 'a-stream', {}) } };
+  my $missing = { status => 400, content => '{"__type":"ResourceNotFoundException"}' };
+  is_deeply($logged->($write, $missing, {}), [], 'nothing for the first line in a log, which makes its stream');
+  is_deeply($logged->($write, $missing, { status => 400, content => '{"__type":"ResourceAlreadyExistsException"}' }, {}), [], '... or finds that another server just did');
+  is_deeply([ map { "$_->{action} $_->{outcome}" } @{ $logged->($write, $missing, $missing, $missing) } ], [ 'CreateLogStream failed', 'PutLogEvents failed' ], 'one that never got there');
+
   my $now = 1000;
   { local *Time::HiRes::time = sub { return $now += 2 };
     is_deeply($logged->($list, {}), [ { %line, outcome => 'done', tries => 1, seconds => 2, said => undef } ], 'one that took two seconds'); }
