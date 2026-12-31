@@ -746,13 +746,12 @@ sub deliver_message
   # Handle message forwarding - if this user forwards messages to another,
   # recursively call deliver_message on the target
   if (my $forward_to = $self->message_forward_to) {
-    # Prevent infinite recursion
-    $messagedata->{recurse_counter} ||= 0;
-    $messagedata->{recurse_counter}++;
-    if ($messagedata->{recurse_counter} > 10) {
+    # Who and which groups it has been through on its way here, so it can't go round in a circle
+    my %through = (%{ $messagedata->{through} || {} }, $self->node_id => 1);
+    if ($through{$forward_to->node_id}) {
       return {"errors" => 1, "errortext" => ["Message forwarding recursion limit reached"]};
     }
-    return $forward_to->deliver_message($messagedata);
+    return $forward_to->deliver_message({ %$messagedata, through => \%through });
   }
 
   # Check if recipient is ignoring sender

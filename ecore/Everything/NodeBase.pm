@@ -1089,7 +1089,8 @@ sub closeTransaction
 #		$NODE - the node to update
 #		$USER - the user attempting to update this node (used for
 #			authorization)
-#		$light - used by Everything::Settings->save, don't update document table or a member's balances
+#		$light - used by Everything::Settings->save: write the settings (vars) and nothing else, as the
+#			rest of $NODE may have been read a while ago
 #
 #	Returns
 #		True if successful, false otherwise.
@@ -1121,7 +1122,7 @@ sub updateNode
 
 	foreach my $table (keys %$fieldHash)
 	{
-		next if $light and $table eq 'document';
+		next if $light and $table ne 'setting';
 
 		foreach my $ordinal (keys %{$fieldHash->{$table}})
 		{
@@ -1137,7 +1138,8 @@ sub updateNode
 				$NODE->{$field} = $ORIGINAL_NODE->{$field} if UNIVERSAL::isa($ORIGINAL_NODE, 'HASH');
 				next;
 			}
-			next if ($light || $leave_balances) && ($BALANCES{$table} || {})->{$field};
+			next if $light && $field ne 'vars';
+			next if $leave_balances && ($BALANCES{$table} || {})->{$field};
 			# don't write a value if we haven't changed it since we read the node
 			if(UNIVERSAL::isa($ORIGINAL_NODE,'HASH') and eq_deeply($ORIGINAL_NODE->{$field}, $NODE->{$field}))
 			{

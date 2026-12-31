@@ -163,7 +163,7 @@ method say
 
   $message = substr($message, 0, 512);
 
-  my $last = $self->DB->sqlSelect('trim(msgtext)', 'message',
+  my ($last) = $self->DB->sqlSelect('trim(msgtext)', 'message',
     'for_user=0 and tstamp >= date_sub(now(), interval 480 second) and author_user=' . int($user->node_id),
     'order by message_id desc limit 1');
   my $trimmed = $message;

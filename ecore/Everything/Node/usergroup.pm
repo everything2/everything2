@@ -124,12 +124,12 @@ sub deliver_message
 {
   my ($self, $messagedata) = @_;
 
-  $messagedata->{recurse_counter} ||= 0;
-  $messagedata->{recurse_counter}++;
-  if($messagedata->{recurse_counter} > 100)
+  # A group in a group in the first one: it has had this message
+  if($messagedata->{through}{$self->node_id})
   {
     return {"errors" => 1, "errortext" => ["Recursion limit reached"]};
   }
+  $messagedata = { %$messagedata, through => { %{$messagedata->{through} || {}}, $self->node_id => 1 } };
 
   # Check if sender is member of usergroup
   # Skip this check if for_usergroup is already set - this means we're being called

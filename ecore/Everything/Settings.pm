@@ -75,12 +75,14 @@ sub save
   return if $class->to_text(\%new) eq ($node->{vars} // '');
 
   my $before = $class->from_text($node->{vars});
-  my %changed = map { $_ => $new{$_} } grep { !defined $before->{$_} || $new{$_} ne $before->{$_} } keys %new;
+  my %changed = map { $_ => $new{$_} } grep { defined $before->{$_} ? $before->{$_} ne $new{$_} =~ s/\A \z//r : $new{$_} ne ' ' } keys %new;
+  my @gone    = grep { !exists $new{$_} } keys %$before;
 
   $DB->transactionWrap(sub {
-    my $now = $class->from_text(scalar $DB->sqlSelect('vars', 'setting', 'setting_id=?', '', [ $node->{node_id} ]));
-    my %merged = (%$now, %changed);
-    delete @merged{grep { !defined $new{$_} } keys %merged};
+    my $now = $class->from_text(scalar $DB->sqlSelect('vars', 'setting', 'setting_id=?', 'FOR UPDATE', [ $node->{node_id} ]));
+    # One that's new to us and off is only written where there's none
+    my %merged = (%new{grep { !defined $before->{$_} } keys %new}, %$now, %changed);
+    delete @merged{@gone};
     $node->{vars} = $class->to_text(\%merged);
     $DB->updateNode($node, -1, 1);
   });
