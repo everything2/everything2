@@ -165,16 +165,17 @@ One Dockerfile, `docker/e2app/Dockerfile`, base `ubuntu:26.04`. Entrypoint is `d
 ### Dockerfile Highlights
 
 **Stages:**
-1. `deps` — apt packages (Apache, ImageMagick, mysql-client, Ruby), bsdtar swap (#4544)
-2. `libraries` — Perl deps via `cpanm` from `vendor/cache`; only `/var/libraries` goes on
-3. `node` — Node from `NODE_VERSION`, `npm install`; for `dev` only, since nothing in the running site uses Node
-4. `app` — the application without `vendor/`
-5. `commit` — writes the commit id
-6. `final` — unloads mod_perl, removes Ghostscript, copies in the libraries and the app (all `COPY --link`)
-7. `dev` — `final` + Node + webpack + git commit id
+1. `build` — compilers, development files, the entrypoint's Ruby gems, bsdtar swap (#4544); nothing but the gems goes on
+2. `deps` — what the site runs on, without recommended packages: Apache, Perl, ImageMagick, Ruby, mysql-client
+3. `libraries` (from `build`) — Perl deps via `cpanm` from `vendor/cache`; only `/var/libraries` goes on. A library linked to a new system library needs that one in `deps`
+4. `node` (from `build`) — Node from `NODE_VERSION`, `npm install`; for `dev` only, since nothing in the running site uses Node
+5. `app` — the application without `vendor/`
+6. `commit` — writes the commit id
+7. `final` — `deps` with the gems, the libraries and the app copied in (all `COPY --link`)
+8. `dev` — `final` + Node + webpack + git commit id
 
 **Key Components:**
-- Apache (mpm_event) reverse proxy in front of Starman/PSGI (`app.psgi`); mod_perl removed
+- Apache (mpm_event) reverse proxy in front of Starman/PSGI (`app.psgi`); no mod_perl
 - Apache modules: deflate, brotli, rewrite, proxy, proxy_http, status, qos, remoteip, headers
 - Webpack output: `www/react/[name].bundle.js` (dev); prod assets in S3 under `<sha>/`
 
