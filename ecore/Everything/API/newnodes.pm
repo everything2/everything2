@@ -34,6 +34,7 @@ sub list {
     my $max_records = 1024;
     my $records = $REQUEST->int_param('records', 25);
     $records = 1            if $records < 1;
+    $max_records = 100      if $USER->is_guest;
     $records = $max_records if $records > $max_records;
 
     my $ids = $self->DB->{dbh}->selectcol_arrayref('SELECT writeup_id FROM writeup '

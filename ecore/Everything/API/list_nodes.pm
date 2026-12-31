@@ -36,7 +36,7 @@ sub hidden_types {
     my %hidden = map { $_ => 1 } qw(user e2node writeup draft);
     unless ( $user->is_admin ) {
         $hidden{restricted_superdoc} = 1;
-        $hidden{$_} = 1 for $user->is_editor ? () : qw(oppressor_superdoc debate debatecomment);
+        $hidden{$_} = 1 for $user->is_editor ? () : qw(oppressor_superdoc oppressor_document debate debatecomment);
     }
     return \%hidden;
 }

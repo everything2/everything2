@@ -43,6 +43,7 @@ sub create_poll {
         success => 0,
         error => 'You must be logged in to create polls'
     }] if $REQUEST->user->is_guest;
+    return [$self->HTTP_OK, { success => 0, error => 'You are forbidden from creating polls.' }] if $REQUEST->user->is_forbidden;
 
     # do NOT decode_utf8 - decode_json expects UTF-8 bytes
     my $postdata = $REQUEST->POSTDATA;

@@ -192,6 +192,10 @@ sub give_star {
     return [$self->HTTP_OK, { success => 0, error => 'You must specify a reason for giving the star.' }];
   }
 
+  if (length $color > 50 || length $reason > 255) {
+    return [$self->HTTP_OK, { success => 0, error => 'The color can have 50 characters and the reason 255.' }];
+  }
+
   my $recipient = $DB->getNode($recipient_name, 'user');
   unless ($recipient) {
     return [$self->HTTP_OK, { success => 0, error => "User '$recipient_name' not found." }];
@@ -223,7 +227,7 @@ sub give_star {
   $self->_send_eddie_message(
     $recipient->{user_id},
     "Sweet! [$USER->{title}] just awarded you $article [Star|$color Star], because \"$reason\""
-  );
+  ) unless $self->APP->get_blessed_node($recipient)->is_ignoring_messages($USER->{user_id});
 
   return [$self->HTTP_OK, {
     success => 1,

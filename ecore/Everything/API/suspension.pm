@@ -182,7 +182,7 @@ sub suspend_user
   my $existing = $DB->sqlSelectHashref(
     '*',
     'suspension',
-    "suspension_user = $target_user->{node_id} AND suspension_sustype = $sustype_id"
+    "suspension_user = $target_user->{node_id} AND suspension_sustype = $sustype->{node_id}"
   );
 
   if ($existing) {
@@ -195,7 +195,7 @@ sub suspend_user
   # Create suspension
   $DB->sqlInsert('suspension', {
     suspension_user => $target_user->{node_id},
-    suspension_sustype => $sustype_id,
+    suspension_sustype => $sustype->{node_id},
     suspendedby_user => $USER->{node_id}
   });
 
@@ -277,7 +277,7 @@ sub unsuspend_user
   # Delete suspension
   my $deleted = $DB->sqlDelete(
     'suspension',
-    "suspension_user = $target_user->{node_id} AND suspension_sustype = $sustype_id"
+    "suspension_user = $target_user->{node_id} AND suspension_sustype = $sustype->{node_id}"
   );
 
   # DBI answers a delete that matched nothing with "0E0", which is true

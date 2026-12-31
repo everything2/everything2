@@ -98,6 +98,7 @@ sub is_guest { return shift->{is_guest_flag}; }
 sub is_admin { return shift->{is_admin_flag}; }
 sub is_editor { return shift->{is_editor_flag}; }
 sub is_developer { return shift->{is_developer_flag}; }
+sub is_forbidden { return 0; }
 
 =head2 Core Accessors
 

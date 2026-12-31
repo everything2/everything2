@@ -48,6 +48,13 @@ sub eddie_msgs_to {
     . $DB->{dbh}->quote("%$like%"));
 }
 
+# The same words go to an author once a day at most
+sub a_day_later {
+  $DB->{dbh}->do('UPDATE message SET tstamp = tstamp - INTERVAL 1 DAY WHERE author_user=? AND for_user IN (?, ?)', undef,
+    $eddie->{user_id}, map { $_->{node_id} } $authorA, $authorB);
+  return;
+}
+
 # --- fixture: an e2node containing one writeup from each author ---
 my $e2_title  = "$mark node";
 my $e2node_id = $DB->insertNode($e2_title, 'e2node', $bookmarker, { title => $e2_title });
@@ -97,10 +104,12 @@ sub set_bookmarker_var {
   $DB->updateNode($u, -1);
 }
 
+a_day_later();
 my $bn = eddie_msgs_to($authorA->{node_id}, $named);
 $api->_notify_bookmark($APP->node_by_id($wuA), $APP->node_by_id($bookmarker->{node_id}));
 is(eddie_msgs_to($authorA->{node_id}, $named), $bn + 1, 'the message names the bookmarker');
 
+a_day_later();
 my $be = eddie_msgs_to($authorB->{node_id}, $named);
 $api->_notify_bookmark($APP->node_by_id($e2node_id), $APP->node_by_id($bookmarker->{node_id}));
 is(eddie_msgs_to($authorB->{node_id}, $named), $be + 1, 'so does the message for a whole e2node');
@@ -114,6 +123,7 @@ set_bookmarker_var(anonymous_bookmark => 0);
 
 # An author who ignores the bookmarker still hears about the bookmark, but not who made it.
 $DB->sqlInsert('messageignore', { messageignore_id => $authorA->{node_id}, ignore_node => $bookmarker->{node_id} });
+a_day_later();
 ($ba, $bna) = (eddie_msgs_to($authorA->{node_id}, $mark), eddie_msgs_to($authorA->{node_id}, $named));
 my $bnb = eddie_msgs_to($authorB->{node_id}, $named);
 $api->_notify_bookmark($APP->node_by_id($e2node_id), $APP->node_by_id($bookmarker->{node_id}));
@@ -123,6 +133,7 @@ is(eddie_msgs_to($authorB->{node_id}, $named), $bnb + 1, 'other authors of the e
 $DB->sqlDelete('messageignore', "messageignore_id=$authorA->{node_id} AND ignore_node=$bookmarker->{node_id}");
 
 set_bookmarker_var(no_bookmarkinformer => 1);
+a_day_later();
 ($ba) = eddie_msgs_to($authorA->{node_id}, $mark);
 $api->_notify_bookmark($APP->node_by_id($wuA), $APP->node_by_id($bookmarker->{node_id}));
 is(eddie_msgs_to($authorA->{node_id}, $mark), $ba, 'no message at all when the bookmarker opts out of telling');
