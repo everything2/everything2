@@ -165,10 +165,13 @@ One Dockerfile, `docker/e2app/Dockerfile`, base `ubuntu:26.04`. Entrypoint is `d
 ### Dockerfile Highlights
 
 **Stages:**
-1. `deps` — apt packages (Apache, ImageMagick, mysql-client, Ruby, AWS CLI), bsdtar swap (#4544), Perl deps via `cpanm` from `vendor/cache`, Node from `NODE_VERSION`, `npm install`
-2. `commit` — writes the commit id
-3. `final` — unloads mod_perl, removes Ghostscript, copies the app (all `COPY --link`)
-4. `dev` — `final` + webpack + git commit id
+1. `deps` — apt packages (Apache, ImageMagick, mysql-client, Ruby), bsdtar swap (#4544)
+2. `libraries` — Perl deps via `cpanm` from `vendor/cache`; only `/var/libraries` goes on
+3. `node` — Node from `NODE_VERSION`, `npm install`; for `dev` only, since nothing in the running site uses Node
+4. `app` — the application without `vendor/`
+5. `commit` — writes the commit id
+6. `final` — unloads mod_perl, removes Ghostscript, copies in the libraries and the app (all `COPY --link`)
+7. `dev` — `final` + Node + webpack + git commit id
 
 **Key Components:**
 - Apache (mpm_event) reverse proxy in front of Starman/PSGI (`app.psgi`); mod_perl removed

@@ -15,8 +15,7 @@ phases:
       - export BUILDKIT_PROGRESS=plain
       - export REPO_URI=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$ECR_REPOSITORY_NAME
       - echo Installing node elements
-      # Single source of truth: /.nvmrc. The image build reads the same value via
-      # --build-arg NODE_VERSION below, so host toolchain == image. Node 24 (Krypton LTS)
+      # Single source of truth: /.nvmrc, which devbuild.sh gives the dev image too. Node 24 (Krypton LTS)
       # ships npm 11.x in-box, so there is NO `npm install -g` step to float-break (#4488).
       - export NODE_VERSION="$(cat .nvmrc)"
       - n "$NODE_VERSION"
@@ -45,7 +44,6 @@ phases:
                 --cache-from type=registry,ref=$REPO_URI:buildcache \
                 --cache-to type=registry,ref=$REPO_URI:buildcache,mode=max,image-manifest=true,oci-mediatypes=true \
                 --target final -t $REPO_URI:$IMAGE_TAG \
-                --build-arg="ARCH=$NODEJS_ARCH" --build-arg="NODE_VERSION=$NODE_VERSION" \
                 --build-arg="CODEBUILD_RESOLVED_SOURCE_VERSION=$CODEBUILD_RESOLVED_SOURCE_VERSION" \
                 -f docker/e2app/Dockerfile . ; then
           echo "Built and pushed with the registry cache"
@@ -53,9 +51,9 @@ phases:
           echo "Registry-cache build failed; falling back to the inline-cache build"
           docker buildx use default || true
           docker pull $REPO_URI:deps || echo "No deps cache available"
-          docker build --pull=false --build-arg BUILDKIT_INLINE_CACHE=1 --target deps --cache-from $REPO_URI:deps -t $REPO_URI:deps --build-arg="ARCH=$NODEJS_ARCH" --build-arg="NODE_VERSION=$NODE_VERSION" -f docker/e2app/Dockerfile . \
+          docker build --pull=false --build-arg BUILDKIT_INLINE_CACHE=1 --target deps --cache-from $REPO_URI:deps -t $REPO_URI:deps -f docker/e2app/Dockerfile . \
             && { docker push $REPO_URI:deps || true; } \
-            && docker build --pull=false --build-arg BUILDKIT_INLINE_CACHE=1 --cache-from $REPO_URI:deps --target final -t $REPO_URI:$IMAGE_TAG --build-arg="ARCH=$NODEJS_ARCH" --build-arg="NODE_VERSION=$NODE_VERSION" --build-arg="CODEBUILD_RESOLVED_SOURCE_VERSION=$CODEBUILD_RESOLVED_SOURCE_VERSION" -f docker/e2app/Dockerfile . \
+            && docker build --pull=false --build-arg BUILDKIT_INLINE_CACHE=1 --cache-from $REPO_URI:deps --target final -t $REPO_URI:$IMAGE_TAG --build-arg="CODEBUILD_RESOLVED_SOURCE_VERSION=$CODEBUILD_RESOLVED_SOURCE_VERSION" -f docker/e2app/Dockerfile . \
             && docker push $REPO_URI:$IMAGE_TAG \
             || exit 1
         fi

@@ -1,13 +1,6 @@
 # Stage 1: Dependencies (cached separately)
 FROM ubuntu:26.04 AS deps
 
-ARG ARCH=x64
-# Single source of truth for the Node version is /.nvmrc; keep this default in sync with it.
-# buildspec.yml + devbuild.sh pass --build-arg NODE_VERSION="$(cat .nvmrc)" so the CodeBuild
-# host toolchain and this image always match. Node 24 is Active LTS (Krypton) and ships a
-# current npm (11.x) in-box -- no separate `npm install -g` step to float-break (#4488, was #4486).
-ARG NODE_VERSION=24.18.0
-
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y git wget curl vim build-essential libcrypt-dev libssl-dev zlib1g-dev libbrotli-dev libzstd-dev libexpat1-dev libmysqlclient-dev pkg-config libxml2-dev dnsutils tzdata perl apache2 libapache2-mod-perl2 libapache2-mod-qos mysql-client ruby ruby-dev xz-utils cpanminus perlmagick libheif-plugin-libde265 psmisc cmake unzip libarchive-tools && rm -rf /var/lib/apt/lists/*
 # Route tar extraction through bsdtar (libarchive), not GNU tar. Canonical rebuilt the
 # ubuntu:26.04 base on 2026-07-16; its GNU tar 1.35 + glibc 2.41 now set modes with
@@ -27,7 +20,7 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 RUN gem install --no-document aws-sdk-s3 aws-sdk-ecs aws-sdk-elasticloadbalancingv2 aws-sdk-cloudwatchlogs
 
 # Core Directories and Apache
-RUN mkdir -p /var/libraries /etc/everything /var/mason /var/log/everything /etc/apache2/logs /var/everything /var/bootstrap/cache
+RUN mkdir -p /var/libraries /etc/everything /var/mason /var/log/everything /etc/apache2/logs /var/everything
 RUN rm -rf /etc/apache2/sites-enabled /etc/apache2/sites-available /etc/apache2/ports.conf /etc/apache2/conf.d /etc/apache2/conf-enabled /etc/apache2/conf-available
 # PSGI: Apache is a pure reverse proxy -- no mod_perl, so no `perl` module and
 # mpm_event (the base-image default) instead of mpm_prefork. prefork was only
@@ -38,23 +31,37 @@ RUN chown root:root /etc/everything
 RUN chown www-data:www-data /var/mason /var/log/everything /etc/apache2/logs
 RUN chmod 0755 /var/mason
 
-# Perl dependencies (only changes when cpanfile or vendor/cache changes). What they were compiled in is several times
-# their size, so it goes in the same step: a later one couldn't make the image smaller.
+WORKDIR /var/everything
+
+# Perl dependencies (only changes when cpanfile or vendor/cache changes). Built apart, so that the image gets the
+# libraries without their sources and what they were compiled in.
+FROM deps AS libraries
 COPY ./vendor/cache/ /var/bootstrap/cache/
 COPY ./cpanfile /var/bootstrap
 RUN cpanm -L /var/libraries --from "/var/bootstrap/cache" --installdeps --notest --cpanfile=/var/bootstrap/cpanfile . && rm -rf /root/.cpanm
 
-# NodeJS / React. Use the npm bundled with Node (v24.18.0 ships npm 11.16.0) -- no floating
-# `npm install -g npm@latest`, which is what silently broke the build when npm 12 dropped Node 20 (#4486).
-RUN curl -L "https://nodejs.org/download/release/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-$ARCH.tar.xz" | xz -cd | tar xv --strip-components=1 -C /usr
-
-# Node dependencies (only changes when package.json/package-lock.json changes)
-WORKDIR /var/everything
+# Node and its packages, for the dev stage only: production's scripts are bundled on the CodeBuild host and served
+# from S3, and nothing in the running site uses Node.
+FROM deps AS node
+ARG ARCH=x64
+# Single source of truth for the Node version is /.nvmrc; keep this default in sync with it. devbuild.sh passes it, and
+# buildspec.yml installs the same one on the CodeBuild host. Node 24 is Active LTS (Krypton) and ships a current npm
+# (11.x) in-box -- no floating `npm install -g npm@latest`, which broke the build when npm 12 dropped Node 20
+# (#4488, was #4486).
+ARG NODE_VERSION=24.18.0
+RUN mkdir /opt/node && curl -L "https://nodejs.org/download/release/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-$ARCH.tar.xz" | xz -cd | tar xv --strip-components=1 -C /opt/node
+ENV PATH=/opt/node/bin:$PATH
+# Only changes when package.json/package-lock.json changes
 COPY package.json package-lock.json ./
 # puppeteer's postinstall downloads Chrome (~600 MB) into /root/.cache/puppeteer. Only the
 # developer tools in tools/ use it, and they run on the host, so keep it out of the image (#4601).
 ENV PUPPETEER_SKIP_DOWNLOAD=true
-RUN /usr/bin/npm install && rm -rf /root/.npm
+RUN npm install && rm -rf /root/.npm
+
+# The application, without what only the build needs. In a small stage of its own, for the same reason as the next one.
+FROM ubuntu:26.04 AS app
+COPY ./ /var/everything
+RUN rm -rf /var/everything/vendor
 
 # Commit id for /etc/everything/last_commit, written in a tiny separate stage so the final
 # stage needs no RUN after copying the application in (see below). Local builds overwrite it
@@ -80,10 +87,11 @@ RUN apt-get purge -y ghostscript libgs10 libgs10-common libgs-common
 # the filesystem underneath, so a fresh BuildKit builder working from the registry cache can
 # push them without downloading and unpacking the ~1 GB of cached deps layers (#4623).
 # local/ is kept out by .dockerignore rather than deleted here for the same reason.
+COPY --link --from=libraries /var/libraries /var/libraries
 COPY --link ./etc/templates/* /var/bootstrap/etc/
 COPY --link --chmod=755 docker/e2app/apache2_wrapper.rb /etc/everything/
 COPY --link docker/e2app/imagemagick-policy.xml /etc/ImageMagick-7/policy.xml
-COPY --link ./ /var/everything
+COPY --link --from=app /var/everything /var/everything
 COPY --link --from=commit /last_commit /etc/everything/last_commit
 
 EXPOSE 80
@@ -94,7 +102,9 @@ CMD ["/etc/everything/apache2_wrapper.rb"]
 # unchanged. CodeBuild builds the production bundles on the host and serves them from S3,
 # so only local builds run webpack here; a failure must fail the build (#4599).
 FROM final AS dev
-RUN /usr/bin/npx webpack --config etc/webpack.config.js --mode=development
+COPY --link --from=node /opt/node/ /usr/local/
+COPY --link --from=node /var/everything/node_modules/ /var/everything/node_modules/
+RUN npx webpack --config etc/webpack.config.js --mode=development
 # devbuild.sh passes the commit: in a git worktree, .git only points at the main checkout
 ARG GIT_COMMIT=""
 RUN echo "${GIT_COMMIT:-$(git -C /var/everything rev-parse HEAD)}" > /etc/everything/last_commit
