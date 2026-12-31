@@ -75,17 +75,10 @@ sub writeup_group_display
   my ($self, $user, $include_hidden) = @_;
 
   my $rules = $include_hidden ? undef : $self->writeup_hide_rules($user);
-  my ($group, $hidden) = ([], 0);
-  foreach my $writeup (@{$self->group || []})
-  {
-    if ($rules && $self->writeup_is_hidden($writeup, $user, $rules))
-    {
-      $hidden++;
-      next;
-    }
-    push @$group, $writeup->single_writeup_display($user);
-  }
-  return ($group, $hidden);
+  my @all = @{$self->group || []};
+  my @shown = grep { !$rules || !$self->writeup_is_hidden($_, $user, $rules) } @all;
+  my $cools = Everything::Node::writeup->cools_of(map { $_->node_id } @shown);
+  return ([ map { $_->single_writeup_display($user, $cools) } @shown ], @all - @shown);
 }
 
 # Which writeups the viewer has asked not to see on e2node pages: authors in their

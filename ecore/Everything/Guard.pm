@@ -117,6 +117,7 @@ sub _one_at_a_time
 
   my @result;
   my $ok = eval {
+    $self->DB->getCache->checkAgain;    # for whoever it's spent on
     $self->refresh_request_user($REQUEST);
     @result = wantarray ? $self->$handler($REQUEST, @args) : scalar $self->$handler($REQUEST, @args);
     1;

@@ -201,7 +201,8 @@ sub can_delete_node
 sub json_reference
 {
   my ($self) = @_;
-  return $self->reference_to($self->node_id);
+  my $row = $self->NODEDATA;
+  return { node_id => int($row->{node_id}), title => $row->{title}, type => $row->{type} ? $row->{type}{title} : $self->type->title };
 }
 
 # The same for an id, which may be of nothing

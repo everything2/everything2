@@ -45,4 +45,22 @@ SKIP: {
         'second read is a cache hit -- same ref, no re-decode (memoized)' );
 }
 
+# Saved only when it's different
+{
+    my $name = "stash of a test $$";
+    my $id = $DB->insertNode($name, 'datastash', $DB->getNode('root', 'user'), {}, 1);
+    my $version = sub { return $DB->sqlSelect('version', 'version', "version_id=$id") // 0 };
+    my %list = map { $_ => [1, { b => $_ }] } 'a' .. 'k';
+    $DB->stashData($name, \%list);
+    is_deeply( $DB->stashData($name), \%list, 'what is stashed can be read' );
+    my $saved = $version->();
+    is_deeply( $DB->stashData($name, { map { $_ => $list{$_} } reverse sort keys %list }), \%list, 'the same again' );
+    is( $version->(), $saved, "... isn't saved, so nobody loads it again" );
+    $list{a} = [2];
+    $DB->stashData($name, \%list);
+    cmp_ok( $version->(), '>', $saved, 'a change is' );
+    is_deeply( $DB->stashData($name), \%list, '... and read back' );
+    $DB->nukeNode($DB->getNodeById($id, 'force'), -1, 1);
+}
+
 done_testing;
