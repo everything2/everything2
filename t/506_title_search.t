@@ -91,8 +91,25 @@ ok($page, 'the page');
 
 sub listed {
     my ($user, %param) = @_;
-    return $page->buildReactData(MockRequest->new(user => $user, query_params => \%param));
+    return $page->buildReactData(MockRequest->new(user => $user, query_params => { searchy => 1, %param }));
 }
+
+subtest 'a guest who only opens an address' => sub {
+    my $w = word();
+    add_with_writeup("$w one", 'Something.');
+    my $asked = 0;
+    my $data = do {
+        my $titles = \&Everything::Search::titles;
+        no warnings 'redefine';
+        local *Everything::Search::titles = sub { $asked++; goto &$titles };
+        listed($guest, node => $w, searchy => undef);
+    };
+    is($asked, 0, 'nothing is searched for yet');
+    is_deeply($data, { type => 'findings', search_term => $w, search_was_node_id => 0, lastnode_id => 0, ask_for_results => 1 }, '...and the page is told to ask');
+    is(scalar @{ listed($guest, node => $w)->{findings} }, 1, 'then it is');
+    is(scalar @{ listed($guest, node => $w, searchy => undef, $_ => 1)->{findings} // [] }, 1, "and with $_") foreach qw(soundex match_all);
+    is(scalar @{ listed($member, node => $w, searchy => undef)->{findings} }, 1, 'a member has the results at once');
+};
 
 subtest 'who sees what' => sub {
     my $w      = word();
