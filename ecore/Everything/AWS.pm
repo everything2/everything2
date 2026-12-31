@@ -83,6 +83,27 @@ sub call
     headers => { 'Content-Type' => 'application/x-www-form-urlencoded' });
 }
 
+=head2 write_log($group, $stream, \%entry, $time)
+
+Puts a line in a CloudWatch log, as JSON, and makes the stream if it's the first one there. The time is in
+milliseconds, and now if it's left out.
+
+=cut
+
+sub write_log
+{
+  my ($class, $group, $stream, $entry, $time) = @_;
+  my %stream = (logGroupName => $group, logStreamName => $stream);
+  my %line   = (timestamp => int($time // Time::HiRes::time() * 1000), message => JSON->new->canonical->encode($entry));
+  my $put    = sub { return $class->call(logs => 'PutLogEvents', { %stream, logEvents => [ \%line ] }) };
+
+  return 1 if eval { $put->() };
+  die $@ unless $@ =~ /ResourceNotFound/;
+  eval { $class->call(logs => 'CreateLogStream', \%stream) } || 1;    # someone else may have just made it
+  $put->();
+  return 1;
+}
+
 =head2 put_object($bucket, $key, $bytes, \%headers)
 
 =head2 get_object($bucket, $key)
