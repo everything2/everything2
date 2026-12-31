@@ -1,7 +1,6 @@
-# Stage 1: Dependencies (cached separately)
-FROM ubuntu:26.04 AS deps
-
-RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y git wget curl vim build-essential libcrypt-dev libssl-dev zlib1g-dev libbrotli-dev libzstd-dev libexpat1-dev libmysqlclient-dev pkg-config libxml2-dev dnsutils tzdata perl apache2 libapache2-mod-perl2 libapache2-mod-qos mysql-client ruby ruby-dev xz-utils cpanminus perlmagick libheif-plugin-libde265 psmisc cmake unzip libarchive-tools && rm -rf /var/lib/apt/lists/*
+# What compiling needs: only the stages that build something start from here, so none of it is shipped
+FROM ubuntu:26.04 AS build
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl xz-utils libarchive-tools build-essential cmake pkg-config cpanminus ruby ruby-dev libcrypt-dev libssl-dev zlib1g-dev libbrotli-dev libzstd-dev libexpat1-dev libmysqlclient-dev && rm -rf /var/lib/apt/lists/*
 # Route tar extraction through bsdtar (libarchive), not GNU tar. Canonical rebuilt the
 # ubuntu:26.04 base on 2026-07-16; its GNU tar 1.35 + glibc 2.41 now set modes with
 # fchmodat2() -- Linux syscall #452, added in kernel 6.6 (Oct 2023) -- for which the old
@@ -14,10 +13,16 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y git wget
 # kernel. /usr/local/bin wins on PATH, so cpanm's `tar` and the bare `tar xv` below both
 # resolve to bsdtar; cpanm detects bsdtar via `tar --version` and adjusts flags. (#4544)
 RUN ln -sf /usr/bin/bsdtar /usr/local/bin/tar
+# The entrypoint reads its secrets from S3
+RUN gem install --no-document aws-sdk-s3
+WORKDIR /var/everything
+
+# What the site runs on: Apache, Perl with ImageMagick, Ruby for the entrypoint, the libraries that our Perl modules are
+# linked to, and a few tools for looking around in a running container.
+FROM ubuntu:26.04 AS deps
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates tzdata perl perlmagick libheif-plugin-libde265 libalgorithm-diff-perl apache2 libapache2-mod-qos ruby libmysqlclient24 libexpat1 libzstd1 libbrotli1 zlib1g curl vim dnsutils mysql-client procps psmisc && rm -rf /var/lib/apt/lists/*
 ENV TZ=Etc/UTC
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
-# Ruby
-RUN gem install --no-document aws-sdk-s3 aws-sdk-ecs aws-sdk-elasticloadbalancingv2 aws-sdk-cloudwatchlogs
 
 # Core Directories and Apache
 RUN mkdir -p /var/libraries /etc/everything /var/mason /var/log/everything /etc/apache2/logs /var/everything
@@ -35,14 +40,14 @@ WORKDIR /var/everything
 
 # Perl dependencies (only changes when cpanfile or vendor/cache changes). Built apart, so that the image gets the
 # libraries without their sources and what they were compiled in.
-FROM deps AS libraries
+FROM build AS libraries
 COPY ./vendor/cache/ /var/bootstrap/cache/
 COPY ./cpanfile /var/bootstrap
 RUN cpanm -L /var/libraries --from "/var/bootstrap/cache" --installdeps --notest --cpanfile=/var/bootstrap/cpanfile . && rm -rf /root/.cpanm
 
 # Node and its packages, for the dev stage only: production's scripts are bundled on the CodeBuild host and served
 # from S3, and nothing in the running site uses Node.
-FROM deps AS node
+FROM build AS node
 ARG ARCH=x64
 # Single source of truth for the Node version is /.nvmrc; keep this default in sync with it. devbuild.sh passes it, and
 # buildspec.yml installs the same one on the CodeBuild host. Node 24 is Active LTS (Krypton) and ships a current npm
@@ -73,23 +78,15 @@ RUN printf '%s\n' "${CODEBUILD_RESOLVED_SOURCE_VERSION:-unknown}" > /last_commit
 # Stage 2: Final image with application code. This is what CodeBuild ships (--target final).
 FROM deps AS final
 
-# mod_perl is enabled by default in the base image (libapache2-mod-perl2); under
-# PSGI Apache runs no Perl handlers, so unload it -- no redundant interpreter and
-# no thread-safety concern under mpm_event. (#4234)
-RUN rm -f /etc/apache2/mods-enabled/perl.load /etc/apache2/mods-enabled/perl.conf
-
-# ImageMagick only handles homenode image uploads. Ghostscript comes in as a mere Recommends of
-# libmagickcore and nothing uses it, so remove it; the policy below limits ImageMagick to the
-# image formats we accept. Done here, not in the deps stage, so the cached deps layers survive.
-RUN apt-get purge -y ghostscript libgs10 libgs10-common libgs-common
-
 # Everything below is COPY --link and nothing runs after it. --link layers don't depend on
 # the filesystem underneath, so a fresh BuildKit builder working from the registry cache can
-# push them without downloading and unpacking the ~1 GB of cached deps layers (#4623).
+# push them without downloading and unpacking the cached deps layers (#4623).
 # local/ is kept out by .dockerignore rather than deleted here for the same reason.
+COPY --link --from=build /var/lib/gems /var/lib/gems
 COPY --link --from=libraries /var/libraries /var/libraries
 COPY --link ./etc/templates/* /var/bootstrap/etc/
 COPY --link --chmod=755 docker/e2app/apache2_wrapper.rb /etc/everything/
+# Only homenode image uploads use ImageMagick: this limits it to the formats we accept
 COPY --link docker/e2app/imagemagick-policy.xml /etc/ImageMagick-7/policy.xml
 COPY --link --from=app /var/everything /var/everything
 COPY --link --from=commit /last_commit /etc/everything/last_commit
@@ -105,6 +102,6 @@ FROM final AS dev
 COPY --link --from=node /opt/node/ /usr/local/
 COPY --link --from=node /var/everything/node_modules/ /var/everything/node_modules/
 RUN npx webpack --config etc/webpack.config.js --mode=development
-# devbuild.sh passes the commit: in a git worktree, .git only points at the main checkout
-ARG GIT_COMMIT=""
-RUN echo "${GIT_COMMIT:-$(git -C /var/everything rev-parse HEAD)}" > /etc/everything/last_commit
+# devbuild.sh passes the commit
+ARG GIT_COMMIT=unknown
+RUN echo "$GIT_COMMIT" > /etc/everything/last_commit
