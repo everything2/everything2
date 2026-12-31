@@ -84,6 +84,7 @@ my @EVENTS = (
   { id => 39, key => 'FAILED_SIGNIN',         desc => 'Failed sign-ins',       group => 'accounts' },
   { id => 40, key => 'EMAIL_CHANGE',          desc => 'Email changes',         group => 'accounts' },
   { id => 41, key => 'WRITEUP_REORDER',       desc => 'Writeup reorderings',   group => 'content'  },
+  { id => 42, key => 'USERGROUP_MEMBERS',     desc => 'Usergroup members',     group => 'accounts' },
 );
 
 my (%BY_ID, %BY_KEY);

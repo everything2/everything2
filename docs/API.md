@@ -618,7 +618,7 @@ Allows a user to create a usergroup if the usergroup nodetype's create permissio
 
 Returns the usergroups/:id display function of the newly created usergroup
 
-Membership-management actions (adduser, removeuser, reorder, description) are allowed for admins, editors, and the group's owner (the `usergroup_owner` parameter). Staff groups (gods, e2gods, Content Editors) are managed by admins only.
+Membership-management actions (adduser, removeuser, reorder, description) are allowed for admins, editors, and the group's owner (the `usergroup_owner` parameter). Staff groups (gods, e2gods, Content Editors) are managed by admins only. Each member added or removed is written to the security log ("Usergroup members"), with who did it; leaving isn't.
 
 ### /api/usergroups/:id/action/adduser
 
