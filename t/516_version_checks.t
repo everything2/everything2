@@ -56,11 +56,25 @@ is(($request->(@ids, $rare))[-1], 444, '... for any node');
 
 # Within a request, a node changed here is read again
 $request->(@ids);
+$cache->removeNode($DB->getNodeById($rare));
+$request->($rare, $rare);
+is_deeply(\@asked, [], "one that was just loaded isn't checked: its version came with it");
+$elsewhere->($rare, 445);
+is(($request->($rare))[0], 445, '... and is by the next request');
+
+$request->(@ids);
 $cache->resetCache;
 $DB->getNodeById($ids[0]);
 $DB->{dbh}->do('UPDATE user SET experience=555 WHERE user_id=?', undef, $ids[5]);
 $cache->incrementGlobalVersion({ node_id => $ids[5] });
 is($DB->getNodeById($ids[5])->{experience}, 555, 'a change by this request is seen by it');
+
+$request->(@ids);
+$cache->resetCache;
+$DB->getNodeById($ids[0]);
+$elsewhere->($ids[6], 666);
+$cache->checkAgain;
+is($DB->getNodeById($ids[6])->{experience}, 666, "another worker's change is seen after a wait");
 
 # A node with no version yet
 $DB->{dbh}->do('DELETE FROM version WHERE version_id=?', undef, $ids[7]);

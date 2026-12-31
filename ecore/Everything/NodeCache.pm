@@ -336,6 +336,9 @@ sub cacheNode
 	delete $this->{versionsNow}{$$NODE{node_id}} if $this->{versionsNow};
 	$this->{version}{$$NODE{node_id}} = defined $version ? ($version || -1) : $this->getGlobalVersion($NODE);
 
+	# Its version was read with it, so this request needn't check it. Without one, the first check makes it.
+	$this->{verified}{$$NODE{node_id}} = 1 if $version;
+
 	$this->purgeCache();
 
 	return 1;
@@ -918,6 +921,16 @@ sub clearSessionCache
 
 
 
+# What this request has read may have changed while it waited, for a lock say: check each node again
+sub checkAgain
+{
+  my ($this) = @_;
+  $this->{paramcache} = {};
+  $this->{verified} = {};
+  $this->{versionsNow} = undef;
+  return;
+}
+
 #############################################################################
 #	Sub
 #		resetCache
@@ -932,9 +945,7 @@ sub resetCache
 {
   my ($this) = @_;
 
-  $this->{paramcache} = {};
-  $this->{verified} = {};
-  $this->{versionsNow} = undef;
+  $this->checkAgain;
 
   # What it was asked for a while ago counts for less and less
   if (++$this->{requests} >= $REQUESTS_COUNTED)

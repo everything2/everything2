@@ -26,17 +26,15 @@ sub json_display
   return $writeup;
 }
 
+# $cools is cools_of() for all the writeups that are shown together
 sub single_writeup_display
 {
-  my ($self, $user) = @_;
+  my ($self, $user, $cools) = @_;
 
   my $values = $self->SUPER::json_display;
 
-  my $cools = $self->cools;
-  if(scalar(@$cools) > 0)
-  {
-    $values->{cools} = $cools;
-  }
+  $cools //= $self->cools_of($self->node_id);
+  $values->{cools} = $cools->{$self->node_id} if $cools->{$self->node_id};
 
   $values->{writeuptype} = $self->writeuptype;
 
@@ -176,20 +174,18 @@ sub single_writeup_display
   return $values;
 }
 
-sub cools
+# Who C!ed each of these writeups, the first of them first: { writeup id => [short form of the user, ...] }
+sub cools_of
 {
-  my ($self) = @_;
-
-  my $csr = $self->DB->sqlSelectMany("*","coolwriteups","coolwriteups_id=".$self->node_id." ORDER BY tstamp");
-  my $cools = [];
-  while(my $row = $csr->fetchrow_hashref)
+  my ($class, @ids) = @_;
+  return {} unless @ids;
+  my %cools;
+  foreach my $row (@{ $class->DB->{dbh}->selectall_arrayref('SELECT coolwriteups_id, node_id, title FROM coolwriteups
+    JOIN node ON node_id = cooledby_user WHERE coolwriteups_id IN (' . join(',', map { int } @ids) . ') ORDER BY tstamp') || [] })
   {
-    my $cooledby = $self->APP->node_by_id($row->{cooledby_user});
-    next unless $cooledby;
-    push @$cools, $cooledby->json_reference;
+    push @{ $cools{$row->[0]} }, { node_id => int($row->[1]), title => $row->[2], type => 'user' };
   }
-
-  return $cools;
+  return \%cools;
 }
 
 sub user_has_voted
@@ -672,10 +668,8 @@ sub new_writeups_reference
 
   foreach my $key (qw|author parent|)
   {
-    unless(UNIVERSAL::isa($self->$key, "Everything::Node::null"))
-    {
-      $outdata->{$key} = $self->$key->json_reference;
-    }
+    my $node = $self->$key;
+    $outdata->{$key} = $node->json_reference unless UNIVERSAL::isa($node, "Everything::Node::null");
   }
 
   foreach my $key (qw|title notnew node_id is_junk is_log writeuptype|)

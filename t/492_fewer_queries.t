@@ -142,6 +142,21 @@ subtest 'a page asks for nothing twice' => sub {
     $DB->nukeNode($DB->getNodeById($_), -1, 1) for $e2node, $other;
 };
 
+subtest 'who C!ed the writeups of a page' => sub {
+    my $class = 'Everything::Node::writeup';
+    my ($one, $two, $none) = (900_200_001 .. 900_200_003);
+    my ($root, $editor) = map { $DB->getNode($_, 'user') } qw(root genericeditor);
+    $DB->sqlDelete('coolwriteups', "coolwriteups_id IN ($one, $two)");
+    $DB->sqlInsert('coolwriteups', { coolwriteups_id => $$_[0], cooledby_user => $$_[1], tstamp => $$_[2] })
+        for [$one, $root->{node_id}, '2020-01-02'], [$one, $editor->{node_id}, '2020-01-01'], [$two, $root->{node_id}, '2020-01-03'], [$two, 900_200_009, '2020-01-01'];
+    my $who = sub { return { node_id => $_[0]{node_id} + 0, title => $_[0]{title}, type => 'user' } };
+    my $cools;
+    is(scalar(statements(sub { $cools = $class->cools_of($one, $two, $none) })), 1, 'is asked for once');
+    is_deeply($cools, { $one => [ $who->($editor), $who->($root) ], $two => [ $who->($root) ] }, 'the first of them first, without accounts that are gone');
+    is_deeply($class->cools_of, {}, 'and no writeups means none');
+    $DB->sqlDelete('coolwriteups', "coolwriteups_id IN ($one, $two)");
+};
+
 subtest 'the parameters of a node' => sub {
     my $node = $APP->get_blessed_node($member);
     $DB->{cache}->resetCache;

@@ -3078,13 +3078,16 @@ sub stashData
   # cache" TODO). This raw read stays for the cron/write path, which wants the
   # live value to decide regeneration.
   my $stashnode = $this->getNode($stash_name, 'datastash');
+  $stashnode = $this->getNodeById($stashnode->{node_id}, 'force') if $stashnode && defined $stash_values;
   return unless $stashnode;
 
   my $json = JSON->new;
   if(defined($stash_values))
   {
-    # write operation
-    my $stash_text = $json->encode($stash_values);
+    # write operation. Most are made again every two minutes and come out the same: then there's nothing to save, and
+    # nothing for every worker to load again.
+    my $stash_text = $json->canonical->encode($stash_values);
+    return $stash_values if $stash_text eq ($stashnode->{vars} // '');
     $stashnode->{vars} = $stash_text;
     $this->updateNode($stashnode, -1);
     # Invalidate this worker's decode cache so a same-worker read sees the write

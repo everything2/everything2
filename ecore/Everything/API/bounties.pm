@@ -358,7 +358,7 @@ sub _one_at_a_time {
     return $self->_fail('The bounty board is busy. Please try again in a moment.') unless $got;
 
     my $result;
-    my $ok    = eval { $result = $code->(); 1 };
+    my $ok    = eval { $self->DB->getCache->checkAgain; $result = $code->(); 1 };
     my $error = $@;
     eval { $dbh->do('SELECT RELEASE_LOCK(?)', undef, $BOUNTY_LOCK); 1 }
         or warn "bounties: could not release the bounty lock: $@";
