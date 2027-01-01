@@ -9,8 +9,8 @@ import { usePageData } from '../../hooks/usePageData'
  * and fetches GET /api/everything_s_best_users (which runs the ranking). The toggle form navigates by
  * query param (full page load, bookmarkable); read back on mount. (Was a POST form before.)
  */
-export default function EverythingsBestUsers() {
-  const nodeId = (typeof window !== 'undefined' && window.e2 && window.e2.node_id) || ''
+export default function EverythingsBestUsers({ e2 }) {
+  const nodeId = e2?.node_id || ''
 
   const initial = useMemo(() => {
     const params = urlParams()

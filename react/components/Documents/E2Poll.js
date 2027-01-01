@@ -11,7 +11,7 @@ import { FaList, FaPoll, FaPlus, FaBook } from 'react-icons/fa'
  * - Links to poll directory, archive, and creator
  */
 const E2Poll = ({ data, user }) => {
-  const { poll, user: userData } = data || {}
+  const { poll } = data || {}
 
   // Local state for poll data (to update after voting)
   const [pollData, setPollData] = useState(poll)
@@ -84,8 +84,8 @@ const E2Poll = ({ data, user }) => {
 
   if (!pollData) return null
 
-  const isGuest = user?.guest || userData?.is_guest
-  const isAdmin = user?.admin || userData?.is_admin
+  const isGuest = !!user?.guest
+  const isAdmin = !!user?.admin
 
   const {
     poll_id,
@@ -179,7 +179,7 @@ const E2Poll = ({ data, user }) => {
           isOwnPage={true}
           canEdit={can_edit}
           isAdmin={isAdmin}
-          userId={userData?.node_id}
+          userId={user?.node_id}
           onVote={handleVote}
           onDeleteVote={handleDeleteVote}
         />

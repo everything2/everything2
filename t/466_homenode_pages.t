@@ -42,7 +42,7 @@ subtest 'who sees what' => sub {
     for my $name (qw(guest member chanop editor admin owner)) {    # the owner's own visit replaces their address, so last
         my ($private, $staff, $infected) = @{ $may{$name} };
         my %expect = ('user.title' => $t->title($owner), 'user.doctext' => 'I like [soup]', 'user.mission' => 'Soup', 'user.motto' => 'More soup', is_own => $name eq 'owner' ? 1 : 0,
-            is_infected => $infected, 'viewer.is_guest' => $name eq 'guest' ? 1 : 0, (map { $_ => $private ? $private{$_} : '(not sent)' } keys %private), (map { $_ => $staff ? $staff{$_} : '(not sent)' } keys %staff));
+            is_infected => $infected, (map { $_ => $private ? $private{$_} : '(not sent)' } keys %private), (map { $_ => $staff ? $staff{$_} : '(not sent)' } keys %staff));
         my $page = $t->data($name => $owner);
         $t->has($page, \%expect, "$name: " . join(', ', 'the profile', $private ? 'their name and email' : (), $staff ? 'where they last came from' : ()));
         my $json = encode_json($page);

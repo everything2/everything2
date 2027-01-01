@@ -15,8 +15,6 @@ sub display {
     my $APP = $self->APP;
 
     my $node_data = $node->NODEDATA;
-    my $is_guest = $user->is_guest ? 1 : 0;
-    my $is_admin = $user->is_admin ? 1 : 0;
 
     # Check if user can edit this recording
     my $can_edit = $DB->canUpdateNode($user->NODEDATA, $node->NODEDATA) ? 1 : 0;
@@ -77,8 +75,6 @@ sub display {
         type => 'recording',
         recording => $recording_data,
         can_edit => $can_edit,
-        is_guest => $is_guest,
-        is_admin => $is_admin,
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);
@@ -154,7 +150,6 @@ sub edit {
     my $content_data = {
         type => 'recording_edit',
         recording => $recording_data,
-        is_admin => $user->is_admin ? 1 : 0,
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);

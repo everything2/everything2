@@ -17,7 +17,6 @@ use namespace::autoclean;
 sub display {
     my ($self, $REQUEST, $node) = @_;
 
-    my $user = $REQUEST->user;
     my $APP = $self->APP;
     my $node_data = $node->NODEDATA;
 
@@ -40,15 +39,6 @@ sub display {
         node_id => int($extends_node->node_id),
         title   => $extends_node->title
     } : undef;
-
-    # Build user data
-    my $user_data = {
-        node_id   => $user->node_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest  ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0,
-        is_admin  => $user->is_admin  ? 1 : 0
-    };
 
     # Build source map for schema
     my $source_map = {
@@ -83,7 +73,6 @@ sub display {
             createtime    => $node_data->{createtime},
             type_nodetype => $node_data->{type_nodetype}
         },
-        user      => $user_data,
         sourceMap => $source_map
     };
 

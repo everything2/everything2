@@ -26,14 +26,6 @@ sub display {
         $can_edit = 1;
     }
 
-    # Build user data
-    my $user_data = {
-        node_id  => $user->node_id,
-        title    => $user->title,
-        is_guest => $user->is_guest ? 1 : 0,
-        is_admin => $user->is_admin ? 1 : 0,
-    };
-
     # Build contentData for React
     my $content_data = {
         type => 'mail',
@@ -48,7 +40,6 @@ sub display {
             } : undef,
         },
         can_edit => $can_edit,
-        user => $user_data,
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);

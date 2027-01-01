@@ -939,7 +939,7 @@ const E2GiftShop = ({ user }) => {
 
 const Shop = ({ data, user }) => {
   const [shopData, setShopData] = useState(data)
-  const viewer = user || window.e2?.user || {}
+  const viewer = user || {}
 
   const handleUpdate = useCallback((updates) => {
     setShopData(prev => ({ ...prev, ...updates }))

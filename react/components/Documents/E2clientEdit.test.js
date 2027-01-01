@@ -33,7 +33,6 @@ describe('E2clientEdit saving', () => {
   const doctext = '<p>Reads [Coffee] and &#91;brackets&#93;</p>'
   const data = {
     type: 'e2client_edit',
-    is_admin: 0,
     e2client: {
       node_id: 900,
       title: 'Old Client',

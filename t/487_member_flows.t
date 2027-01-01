@@ -103,7 +103,7 @@ subtest 'a hidden writeup' => sub {
     is($shown->($editor), 1, '  so can an editor, who can change it');
     is($shown->($who{bob}), undef, '  and nobody else is told');
     $DB->sqlUpdate('user', { votesleft => 3 }, "user_id=$who{bob}{node_id}");
-    is(($route->page($who{bob}, $writeup)->{user} || {})->{votesleft}, 3, 'the page knows how many votes the viewer has left');
+    is($route->get($who{bob}, "/api/pagestate?node_id=$writeup")->{user}{votesleft}, 3, 'the page knows how many votes the viewer has left');
 };
 
 subtest 'public categories' => sub {

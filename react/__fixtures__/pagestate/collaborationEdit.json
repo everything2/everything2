@@ -878,13 +878,6 @@
         },
         "is_locked": 1,
         "can_access": 1,
-        "user": {
-            "node_id": 113,
-            "is_editor": 1,
-            "title": "root",
-            "is_admin": 1,
-            "is_guest": 0
-        },
         "collaboration": {
             "doctext": "",
             "lockedby_user": 113,

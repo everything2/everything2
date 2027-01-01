@@ -23,13 +23,6 @@
     },
     "developerNodelet": {},
     "contentData": {
-        "viewer": {
-            "is_admin": 1,
-            "is_guest": 0,
-            "node_id": 113,
-            "title": "root",
-            "is_editor": 1
-        },
         "category": {
             "author": "Guest User",
             "author_id": 779713,

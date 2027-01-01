@@ -161,14 +161,7 @@ sub display {
         can_edit => $can_edit ? 1 : 0,
         is_locked => $is_locked,
         is_locked_by_me => $is_locked_by_me,
-        is_public => $is_public,
-        user => {
-            node_id => $user_id,
-            title => $user->title,
-            is_guest => $user->is_guest ? 1 : 0,
-            is_admin => $user->is_admin ? 1 : 0,
-            is_editor => $user->is_editor ? 1 : 0
-        }
+        is_public => $is_public
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);
@@ -241,14 +234,7 @@ sub useredit {
         can_edit => 1,
         can_manage_members => ($user->is_admin || $user->is_editor) ? 1 : 0,
         is_locked => 1,
-        is_locked_by_me => 1,
-        user => {
-            node_id => $user_id,
-            title => $user->title,
-            is_guest => $user->is_guest ? 1 : 0,
-            is_admin => $user->is_admin ? 1 : 0,
-            is_editor => $user->is_editor ? 1 : 0
-        }
+        is_locked_by_me => 1
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);

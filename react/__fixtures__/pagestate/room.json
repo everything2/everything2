@@ -670,7 +670,6 @@
     },
     "use_local_assets": 1,
     "contentData": {
-        "is_guest": 1,
         "room": {
             "doctext": "<p style=\"font-size:135%\">And we,</p>\n<p style=\"font-size:135%\">The dead,</p>\n<p style=\"font-size:135%\">We wait.</p>",
             "node_id": 545263,
@@ -680,7 +679,6 @@
         "go_outside_id": "1102338",
         "entered": 0,
         "type": "room",
-        "is_admin": 0,
         "can_enter": 0
     },
     "recaptcha": {

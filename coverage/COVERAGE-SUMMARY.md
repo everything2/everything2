@@ -1,17 +1,17 @@
 # Everything2 Code Coverage Summary
 
-**Last Updated**: 2026-12-23 12:59:26
+**Last Updated**: 2026-12-31 11:17:04
 
 ## Overall Coverage
 
 | Language | Coverage | Status |
 |----------|----------|--------|
-| ![Perl Coverage](badges/perl-coverage.svg) | 84.7% | ✅ Good |
-| ![React Coverage](badges/react-coverage.svg) | 69.58% | ✅ Good |
+| ![Perl Coverage](badges/perl-coverage.svg) | 94.3% | ✅ Good |
+| ![React Coverage](badges/react-coverage.svg) | 76.21% | ✅ Good |
 
 ## Perl Coverage Details
 
-**Total Statement Coverage**: 84.7%
+**Total Statement Coverage**: 94.3%
 
 Statements in `ecore/` run by the Perl test suite (test files not counted). See [code-coverage.md](../docs/code-coverage.md) for full details.
 
@@ -25,7 +25,7 @@ Statements in `ecore/` run by the Perl test suite (test files not counted). See 
 
 ## React Coverage Details
 
-**Total Line Coverage**: 69.58%
+**Total Line Coverage**: 76.21%
 
 Coverage data from Jest test suite.
 
@@ -40,8 +40,8 @@ npm test -- --coverage           # Run Jest with coverage
 ## Coverage Goals
 
 ### Current
-- Perl: 84.7%
-- React: 69.58%
+- Perl: 94.3%
+- React: 76.21%
 
 ### Targets
 - 🎯 Perl: 70% (full request-path coverage now reachable under PSGI/Starman)

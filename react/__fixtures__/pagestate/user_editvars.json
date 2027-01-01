@@ -172,13 +172,6 @@
     "currentUserId": "113",
     "use_local_assets": 1,
     "contentData": {
-        "viewer": {
-            "is_admin": 1,
-            "is_guest": 0,
-            "node_id": 113,
-            "title": "root",
-            "is_editor": 1
-        },
         "vars_count": 24,
         "vars": [
             {

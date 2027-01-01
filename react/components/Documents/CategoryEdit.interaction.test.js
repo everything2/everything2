@@ -16,7 +16,6 @@ const makeData = (o = {}) => ({
     author_id: 2,
     is_public: true,
   },
-  viewer: { node_id: 2, is_admin: true },
   members: [{ node_id: 11, title: 'a sub-node', type: 'e2node' }],
   can_edit_meta: true,
   can_manage_members: true,

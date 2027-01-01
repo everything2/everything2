@@ -45,7 +45,7 @@ const E2NodeToolsModal = ({ e2node, isOpen, onClose, user, onReorder }) => {
   const [firmlinks, setFirmlinks] = useState(e2node.firmlinks || [])
 
   // Only show for editors
-  if (!(user?.editor || user?.is_editor)) {
+  if (!user?.editor) {
     return null
   }
 

@@ -9,7 +9,7 @@ import { usePageData } from '../../hooks/usePageData'
  * Admin/Developer tool. Show User Vars asks for the member in ?username= (admins only,
  * otherwise the viewer); Viewvars is always the viewer.
  */
-const ShowUserVars = ({ data: pageData, user }) => {
+const ShowUserVars = ({ data: pageData, user, e2 }) => {
   const viewvars_mode = pageData?.viewvars_mode
   const { data, error: message } = usePageData('/api/show_user_vars', { username: viewvars_mode ? '' : urlParams().text('username') })
   const { inspect_user, vars_data = [], user_data = [] } = data || {}
@@ -31,7 +31,7 @@ const ShowUserVars = ({ data: pageData, user }) => {
     return <div className="show-user-vars"><p>Loading...</p></div>
   }
 
-  const nodeId = window.e2?.node_id || ''
+  const nodeId = e2?.node_id || ''
 
   return (
     <div className="show-user-vars">

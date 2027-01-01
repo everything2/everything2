@@ -14,7 +14,7 @@ import { usePageData } from '../../hooks/usePageData'
  *
  * Editor-only tool. ?author= and ?page= say whose writeups to list.
  */
-const AltarOfSacrifice = ({ user }) => {
+const AltarOfSacrifice = ({ user, e2 }) => {
   const isEditor = !!user?.editor
   const params = urlParams()
   const author = params.text('author')
@@ -24,7 +24,7 @@ const AltarOfSacrifice = ({ user }) => {
   })
 
   // Get current page node_id from global state instead of contentData
-  const nodeId = window.e2?.node_id
+  const nodeId = e2?.node_id
 
   const [reason, setReason] = useState('')
 

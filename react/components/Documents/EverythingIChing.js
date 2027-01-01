@@ -10,7 +10,7 @@ import { usePageData } from '../../hooks/usePageData'
  * Generates primary and secondary hexagrams using the coin method.
  * Displays hexagrams side-by-side with their corresponding writeup text.
  */
-const EverythingIChing = () => {
+const EverythingIChing = ({ e2 }) => {
   const { data, error } = usePageData('/api/everything_i_ching')
   if (error) return <div className="e2-iching"><div className="e2-iching__error">{error}</div></div>
   if (!data) return <div className="e2-iching"><p>Loading divination...</p></div>
@@ -64,12 +64,12 @@ const EverythingIChing = () => {
       <div className="e2-iching__footer">
         <p className="e2-iching__footer-text">
           <em>
-            The <LinkNode nodeId={window.e2?.node_id} title="Everything I Ching" /> is brought to
+            The <LinkNode nodeId={e2?.node_id} title="Everything I Ching" /> is brought to
             you by <LinkNode title="The Gilded Frame" /> and <LinkNode title="nate" />
           </em>
         </p>
         <p className="e2-iching__re-divine">
-          <a href={`?node_id=${window.e2?.node_id || ''}`} className="e2-iching__re-divine-link">
+          <a href={`?node_id=${e2?.node_id || ''}`} className="e2-iching__re-divine-link">
             re-divine
           </a>
         </p>
@@ -85,7 +85,7 @@ const EverythingIChing = () => {
 const Hexagram = ({ pattern }) => {
   // Reverse the pattern to draw from bottom to top
   const lines = pattern.split('').reverse()
-  const assetsBase = window.e2?.assets_location || ''
+  const assetsBase = e2?.assets_location || ''
 
   return (
     <table className="e2-iching__hex-table">

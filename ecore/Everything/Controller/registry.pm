@@ -96,8 +96,6 @@ sub display {
         registry => $registry_data,
         entries => $entries,
         user_entry => $user_entry,
-        is_guest => $is_guest,
-        is_admin => $is_admin,
         can_edit => ( !$is_guest && ( $is_admin || $node_data->{author_user} == $user->node_id ) ) ? 1 : 0
     };
 

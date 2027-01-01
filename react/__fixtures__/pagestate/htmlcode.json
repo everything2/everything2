@@ -688,12 +688,6 @@
             "githubRepo": "https://github.com/everything2/everything2",
             "branch": "master"
         },
-        "user": {
-            "is_guest": 1,
-            "is_editor": 0,
-            "title": "Guest User",
-            "node_id": 779713
-        },
         "htmlcode": {
             "node_id": 29,
             "createtime": "2026-06-09T20:14:59Z",

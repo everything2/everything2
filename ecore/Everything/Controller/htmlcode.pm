@@ -25,14 +25,6 @@ sub display {
     my $code_preview = $node_data->{code} ? substr($node_data->{code}, 0, 500) : '';
     $code_preview .= '...' if length($node_data->{code} || '') > 500;
 
-    # Build user data
-    my $user_data = {
-        node_id   => $user->node_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest  ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0
-    };
-
     # Build source map for htmlcode
     my $source_map = {
         githubRepo => 'https://github.com/everything2/everything2',
@@ -62,7 +54,6 @@ sub display {
             code_preview  => $code_preview,
             type_nodetype => $node_data->{type_nodetype}
         },
-        user      => $user_data,
         sourceMap => $source_map
     };
 

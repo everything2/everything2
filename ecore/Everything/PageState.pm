@@ -228,6 +228,8 @@ method _user
     # Whether they want to be asked before a C! or a vote
     coolsafety     => int($settings->{coolsafety} || 0),
     votesafety     => int($settings->{votesafety} || 0),
+    # Whether writeups leave out how long ago their author was here
+    info_authorsince_off => int($settings->{info_authorsince_off} || 0),
     unreadMessages => Everything::Messages->new(user => $user)->count('inbox'),
   };
 }

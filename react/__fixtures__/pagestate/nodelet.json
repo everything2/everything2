@@ -235,12 +235,6 @@
                 }
             ],
             "branch": "master"
-        },
-        "user": {
-            "is_guest": 0,
-            "node_id": 113,
-            "is_editor": 1,
-            "title": "root"
         }
     },
     "use_local_assets": 1,

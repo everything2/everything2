@@ -54,14 +54,6 @@ sub display {
         push @enhanced_members, $member_info;
     }
 
-    # Build user data
-    my $user_data = {
-        node_id  => $user->node_id,
-        title    => $user->title,
-        is_guest => $user->is_guest ? 1 : 0,
-        is_admin => $user->is_admin ? 1 : 0
-    };
-
     # Only admins can edit nodegroups
     my $can_edit = $user->is_admin ? 1 : 0;
 
@@ -75,7 +67,6 @@ sub display {
             group => \@enhanced_members,
             member_count => scalar(@enhanced_members)
         },
-        user => $user_data,
         can_edit => $can_edit
     };
 

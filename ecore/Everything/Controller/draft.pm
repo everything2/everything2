@@ -22,20 +22,10 @@ sub display {
     # Build draft data similar to writeup display
     my $draft_data = $self->_build_draft_data($node, $user);
 
-    # Build user permissions data
-    my $user_data = {
-        node_id   => $user->node_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest  ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0,
-        is_admin  => $user->is_admin  ? 1 : 0,
-    };
-
     # Build contentData for React
     my $content_data = {
         type  => 'draft',
         draft => $draft_data,
-        user  => $user_data
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);

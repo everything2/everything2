@@ -18,7 +18,6 @@ use namespace::autoclean;
 sub display {
     my ($self, $REQUEST, $node) = @_;
 
-    my $user = $REQUEST->user;
     my $node_data = $node->NODEDATA;
 
     # Get the CSS content from document table
@@ -40,15 +39,6 @@ sub display {
     # Get CSS size info
     my $css_length = length($doctext);
     my $css_lines = $doctext ? scalar(split(/\n/, $doctext)) : 0;
-
-    # Build user data
-    my $user_data = {
-        node_id   => $user->node_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest  ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0,
-        is_admin  => $user->is_admin  ? 1 : 0
-    };
 
     # Build source map for stylesheet
     my $source_map = {
@@ -98,7 +88,6 @@ sub display {
             css_lines     => $css_lines,
             type_nodetype => $node_data->{type_nodetype}
         },
-        user      => $user_data,
         sourceMap => $source_map
     };
 

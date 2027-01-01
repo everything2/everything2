@@ -14,8 +14,8 @@ const ERROR_COPY = {
  * fetches GET /api/homenode_inspector (which enforces the editor gate + runs the query). The filter
  * form + pagination navigate by query param (full page load, node preserved); read back on mount.
  */
-const HomenodeInspector = () => {
-  const nodeId = (typeof window !== 'undefined' && window.e2 && window.e2.node_id) || ''
+const HomenodeInspector = ({ e2 }) => {
+  const nodeId = e2?.node_id || ''
 
   const initial = useMemo(() => {
     const params = urlParams()

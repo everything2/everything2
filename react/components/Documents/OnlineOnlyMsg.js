@@ -9,7 +9,7 @@ import LinkNode from '../LinkNode'
 const OnlineOnlyMsg = ({ user }) => {
   // The option lives in the member's preferences, which aren't part of e2.user:
   // ask the preferences API (null until it answers, and for guests).
-  const isGuest = !user || user.guest || user.is_guest
+  const isGuest = !user || user.guest
   const [hasOfflineMsgs, setHasOfflineMsgs] = useState(null)
   useEffect(() => {
     if (isGuest) return undefined

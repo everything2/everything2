@@ -114,6 +114,26 @@ subtest 'the sidebar' => sub {
     is_deeply([ sort keys %{ $guest->{chatterbox} } ], [qw(borged numborged)], '... with no chatter (#4419)');
 };
 
+# Every page and component asks this one who is looking (#5218)
+subtest 'the viewer' => sub {
+    my $viewer = sub { return $json->decode($json->encode(viewer(@_)->{user})) };
+    my %all = %{ $viewer->(someone('normaluser1')) };
+    is_deeply([ sort keys %{ $viewer->(someone('Guest User')) } ], [qw(admin chanop developer editor guest in_room node_id title)], 'a guest has a name and no roles');
+    is_deeply([ @all{qw(title guest editor admin)} ], [ 'normaluser1', JSON::false, JSON::false, JSON::false ], 'a member');
+    is_deeply([ @{ $viewer->(someone('genericeditor')) }{qw(guest editor admin)} ], [ JSON::false, JSON::true, JSON::false ], 'an editor');
+    is_deeply([ @{ $viewer->(someone('root')) }{qw(guest editor admin)} ], [ JSON::false, JSON::true, JSON::true ], 'an admin');
+    is_deeply([ map { $viewer->(someone('normaluser1', { info_authorsince_off => $_ }))->{info_authorsince_off} } 0, 1 ], [ 0, 1 ],
+        'whether writeups leave out how long ago their author was here');
+
+    my %made;
+    foreach my $file (glob("$FindBin::Bin/../ecore/Everything/Controller.pm $FindBin::Bin/../ecore/Everything/{Controller,Page}/*.pm")) {
+        open(my $in, '<', $file) or die "$file: $!";
+        while (<$in>) { $made{$file} = $. if /^\s*(?:viewer|is_guest|is_editor|is_admin)\s*=>/ }
+        close($in);
+    }
+    is_deeply(\%made, {}, 'no page describes the viewer itself');
+};
+
 subtest 'a room that is gone' => sub {
     my $member = $t->member;
     $DB->sqlUpdate('user', { in_room => $tomato->node_id }, "user_id=$member");

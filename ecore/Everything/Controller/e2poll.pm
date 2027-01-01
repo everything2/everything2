@@ -20,7 +20,6 @@ sub display {
     my ($self, $REQUEST, $node) = @_;
 
     my $user = $REQUEST->user;
-    my $DB = $self->DB;
     my $node_data = $node->NODEDATA;
 
     # Get poll options from doctext (newline separated)
@@ -51,15 +50,6 @@ sub display {
     # Can the user edit this poll? The edit view is the raw fields, which only admins get.
     my $can_edit = ($node_data->{poll_status} // '') eq 'new' && $user->is_admin ? 1 : 0;
 
-    # Build user data
-    my $user_data = {
-        node_id   => $user->node_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest  ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0,
-        is_admin  => $user->is_admin  ? 1 : 0
-    };
-
     # Build contentData for React
     my $content_data = {
         type => 'e2poll',
@@ -78,7 +68,6 @@ sub display {
             createtime    => $node_data->{createtime},
             type_nodetype => $node_data->{type_nodetype}
         },
-        user => $user_data
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);

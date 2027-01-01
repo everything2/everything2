@@ -12,8 +12,8 @@ const ERROR_COPY = {
  * fetches GET /api/caja_de_arena (admin-gated + runs the query). The filter form + pagination
  * navigate by query param (full page load, node preserved); read back on mount.
  */
-const CajaDeArena = () => {
-  const nodeId = (typeof window !== 'undefined' && window.e2 && window.e2.node_id) || ''
+const CajaDeArena = ({ e2 }) => {
+  const nodeId = e2?.node_id || ''
 
   const initial = useMemo(() => {
     const params = urlParams()

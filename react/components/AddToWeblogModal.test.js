@@ -2,7 +2,7 @@ import React from 'react'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import AddToWeblogModal, { AddToWeblogButton } from './AddToWeblogModal'
 
-const member = { node_id: 5, title: 'normaluser1', is_guest: false }
+const member = { node_id: 5, title: 'normaluser1', guest: false }
 const groups = [
   { node_id: 101, title: 'edev', ify_display: '' },
   { node_id: 102, title: 'The Gods', ify_display: 'gods' },
@@ -88,7 +88,7 @@ describe('AddToWeblogModal', () => {
 
   it('is not offered to guests', () => {
     global.fetch = jest.fn()
-    render(<AddToWeblogButton nodeId={1} nodeTitle="A node" user={{ is_guest: true }} />)
+    render(<AddToWeblogButton nodeId={1} nodeTitle="A node" user={{ guest: true }} />)
     expect(screen.queryByRole('button', { name: /Add to Page/ })).not.toBeInTheDocument()
     expect(global.fetch).not.toHaveBeenCalled()
   })

@@ -599,7 +599,6 @@
     "use_local_assets": 1,
     "contentData": {
         "type": "recording_edit",
-        "is_admin": 1,
         "recording": {
             "node_id": 2214991,
             "title": "Test Recording",

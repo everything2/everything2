@@ -18,13 +18,13 @@ import { FaCode, FaCopy, FaCheck, FaEdit, FaProjectDiagram } from 'react-icons/f
  * - Source map for developers
  */
 const Schema = ({ data, user }) => {
-  const { schema, sourceMap, user: userData } = data || {}
+  const { schema, sourceMap } = data || {}
   const [copied, setCopied] = useState(false)
 
   if (!schema) return null
 
-  const isDeveloper = user?.developer || user?.editor || userData?.is_admin
-  const isAdmin = user?.admin || userData?.is_admin
+  const isDeveloper = user?.developer || user?.editor || user?.admin
+  const isAdmin = user?.admin
 
   const {
     node_id,

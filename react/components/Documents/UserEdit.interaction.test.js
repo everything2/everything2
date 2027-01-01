@@ -21,7 +21,6 @@ const makeData = (overrides = {}) => ({
     bookmarks: [],
     imgsrc: '',
   },
-  viewer: { node_id: 100, is_admin: false },
   can_have_image: true,
   ...overrides,
 })
@@ -45,13 +44,13 @@ describe('UserEdit', () => {
   })
 
   it('renders nothing without a user in the payload', () => {
-    const { container } = render(<UserEdit data={{}} />)
+    const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={{}} />)
     expect(container).toBeEmptyDOMElement()
   })
 
   it('posts the edited profile fields (with node_id + bio) to /api/user/edit and shows success', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-    const { container } = render(<UserEdit data={makeData()} />)
+    const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
 
     setField(container, 'realname', 'New Name')
     setField(container, 'email', 'new@example.com')
@@ -67,7 +66,7 @@ describe('UserEdit', () => {
 
   it('shows the API error when the edit is rejected', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: false, error: 'email already in use' }) })
-    const { container } = render(<UserEdit data={makeData()} />)
+    const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
     setField(container, 'realname', 'X')
     submit(container)
     await waitFor(() => expect(screen.getByText(/email already in use/i)).toBeInTheDocument())
@@ -75,7 +74,7 @@ describe('UserEdit', () => {
 
   it('uploads a selected image as multipart to /api/user/upload-image, and shows it', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, message: 'Image saved', imgsrc_url: 'https://pictures.example/me' }) })
-    const { container } = render(<UserEdit data={makeData()} />)
+    const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
     setField(container, 'realname', 'Not saved yet')
     const file = new File(['x'], 'avatar.png', { type: 'image/png' })
     fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [file] } })
@@ -93,7 +92,7 @@ describe('UserEdit', () => {
 
   it('rejects a non-image file client-side and does not upload', () => {
     global.fetch = jest.fn()
-    const { container } = render(<UserEdit data={makeData()} />)
+    const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
     const bad = new File(['x'], 'notes.txt', { type: 'text/plain' })
     fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [bad] } })
     // the rejection surfaces in the upload-status banner (same wording also appears as a static hint),
@@ -104,7 +103,7 @@ describe('UserEdit', () => {
 
   it('shows the current image from the URL the server builds', () => {
     const url = 'https://s3-us-west-2.amazonaws.com/hnimagew.everything2.com/tester?v=1731772640'
-    const { container } = render(<UserEdit data={makeData({ user: { ...makeData().user, title: 'tester', imgsrc: '/tester?v=1731772640', imgsrc_url: url } })} />)
+    const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData({ user: { ...makeData().user, title: 'tester', imgsrc: '/tester?v=1731772640', imgsrc_url: url } })} />)
     expect(container.querySelector('img.user-edit-image-preview')).toHaveAttribute('src', url)
   })
 
@@ -120,14 +119,14 @@ describe('UserEdit', () => {
     const uploadError = (container) => container.querySelector('.user-edit-upload-status--error')
 
     it('accepts a full-size phone photo (the old 800KB cap refused these)', () => {
-      const { container } = render(<UserEdit data={makeData()} />)
+      const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
       pick(container, sizedFile('IMG_1234.jpg', 'image/jpeg', 4 * 1024 * 1024))
       expect(uploadError(container)).toBeNull()
       expect(uploadButton()).not.toBeNull()
     })
 
     it('accepts WebP and HEIC, including HEIC reported with no type', () => {
-      const { container } = render(<UserEdit data={makeData()} />)
+      const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
       for (const file of [
         sizedFile('saved.webp', 'image/webp', 50000),
         sizedFile('IMG_1.HEIC', 'image/heic', 2000000),
@@ -141,7 +140,7 @@ describe('UserEdit', () => {
 
     it('refuses a file over the upload limit before uploading', () => {
       global.fetch = jest.fn()
-      const { container } = render(<UserEdit data={makeData()} />)
+      const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
       pick(container, sizedFile('huge.jpg', 'image/jpeg', MAX_UPLOAD_BYTES + 1))
       expect(uploadError(container)).toHaveTextContent(/maximum size is 12MB/i)
       expect(uploadButton()).toBeNull()
@@ -149,7 +148,7 @@ describe('UserEdit', () => {
     })
 
     it('tells people the real limits', () => {
-      render(<UserEdit data={makeData()} />)
+      render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
       expect(screen.getByText(/JPEG, PNG, GIF, WebP or HEIC, up to 12MB/)).toBeInTheDocument()
       expect(screen.queryByText(/800KB/)).toBeNull()
     })
@@ -158,7 +157,7 @@ describe('UserEdit', () => {
   describe('current password (#4637)', () => {
     it('is asked for in a modal only when the password or email changes', () => {
       global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-      const { container } = render(<UserEdit data={makeData()} />)
+      const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
       expect(container.querySelector('input[name="current_password"]')).toBeNull() // no inline field
 
       setField(container, 'email', 'new@example.com')
@@ -178,7 +177,7 @@ describe('UserEdit', () => {
 
     it('does not send an email change until it is confirmed', () => {
       global.fetch = jest.fn()
-      const { container } = render(<UserEdit data={makeData()} />)
+      const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
       setField(container, 'email', 'new@example.com')
       submit(container)
       fireEvent.click(screen.getByRole('button', { name: /cancel/i }))
@@ -190,7 +189,7 @@ describe('UserEdit', () => {
       global.fetch = jest.fn()
         .mockResolvedValueOnce({ ok: true, json: async () => ({ success: 0, code: 'current_password_incorrect', error: 'Your current password is incorrect.' }) })
         .mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) })
-      const { container } = render(<UserEdit data={makeData()} />)
+      const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
       setField(container, 'email', 'new@example.com')
       submit(container)
 
@@ -207,7 +206,7 @@ describe('UserEdit', () => {
 
     it('other API errors close the modal and show on the page', async () => {
       global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: false, error: 'email already in use' }) })
-      const { container } = render(<UserEdit data={makeData()} />)
+      const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
       setField(container, 'email', 'taken@example.com')
       submit(container)
       confirmWith('right-pass')
@@ -217,7 +216,7 @@ describe('UserEdit', () => {
 
     it('saves other fields without it', async () => {
       global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-      const { container } = render(<UserEdit data={makeData()} />)
+      const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
       setField(container, 'realname', 'Only The Name')
       submit(container)
       expect(dialog()).toBeNull()
@@ -235,7 +234,7 @@ describe('UserEdit', () => {
 
     it('is clean after a successful save, and dirty again after the next edit', async () => {
       global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-      const { container } = render(<UserEdit data={makeData()} />)
+      const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
 
       setField(container, 'realname', 'Saved Name')
       expect(leaveWarns()).toBe(true)
@@ -250,7 +249,7 @@ describe('UserEdit', () => {
 
     it('clears the password fields after saving a password change', async () => {
       global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-      const { container } = render(<UserEdit data={makeData()} />)
+      const { container } = render(<UserEdit user={{ node_id: 100, admin: false }} data={makeData()} />)
 
       setField(container, 'passwd', 'new-pass')
       fireEvent.change(screen.getByPlaceholderText(/re-enter new password/i), { target: { value: 'new-pass' } })

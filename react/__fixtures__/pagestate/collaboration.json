@@ -175,13 +175,6 @@
         "members": [],
         "type": "collaboration",
         "is_locked_by_me": 0,
-        "user": {
-            "title": "root",
-            "is_editor": 1,
-            "node_id": 113,
-            "is_guest": 0,
-            "is_admin": 1
-        },
         "collaboration": {
             "node_id": 2218258,
             "title": "Seed Collaboration for PageState",

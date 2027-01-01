@@ -14,13 +14,9 @@ sub buildReactData {
     my ($self, $REQUEST) = @_;
 
     my $DB = $self->DB;
-    my $VARS = $REQUEST->user->VARS;
-
-    my $is_guest = $REQUEST->user->is_guest;
 
     my $data = {
-        type => 'welcome_to_everything',
-        is_guest => $is_guest ? 1 : 0
+        type => 'welcome_to_everything'
     };
 
     # Load daylog links (Logs section)
@@ -55,7 +51,7 @@ sub buildReactData {
     }
 
     # Load staffpicks data (Staff Picks)
-    unless ($is_guest) {
+    unless ($REQUEST->user->is_guest) {
         my $staffpicks_data = $DB->cached_stash("staffpicks");
         if ($staffpicks_data && ref($staffpicks_data) eq 'ARRAY') {
             my @staffpicks;
@@ -111,7 +107,7 @@ sub buildReactData {
     }
 
     # Load News for Noders (frontpagenews)
-    unless ($is_guest) {
+    unless ($REQUEST->user->is_guest) {
         my $news_data = $DB->cached_stash("frontpagenews");
         if ($news_data) {
             $news_data = [$news_data] unless ref($news_data) eq 'ARRAY';

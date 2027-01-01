@@ -31,7 +31,7 @@ global.e2 = {
   user: {
     user_id: 0,
     username: 'Guest',
-    is_guest: true,
+    guest: true,
   },
   node: {
     node_id: 0,

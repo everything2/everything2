@@ -23,8 +23,8 @@ describe('Collaboration (collaboration real pagestate fixture)', () => {
 
 describe('deleting a collaboration', () => {
   const { collaboration } = fixture.contentData
-  const page = (is_admin) => (
-    <Collaboration data={{ ...fixture.contentData, can_access: true, can_edit: true, user: { ...fixture.contentData.user, is_admin } }} />
+  const page = (admin) => (
+    <Collaboration data={{ ...fixture.contentData, can_access: true, can_edit: true }} user={{ ...fixture.user, admin }} />
   )
   const openAndConfirm = () => {
     fireEvent.click(screen.getByRole('button', { name: 'delete' }))
@@ -70,7 +70,7 @@ describe('Collaboration unlocking', () => {
   }
   const unlock = (reply) => {
     global.fetch = jest.fn(reply)
-    render(<Collaboration data={locked} />)
+    render(<Collaboration data={locked} user={fixture.user} />)
     fireEvent.click(screen.getByRole('button', { name: 'unlock' }))
   }
   afterEach(() => { delete global.fetch })

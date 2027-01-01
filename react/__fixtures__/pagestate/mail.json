@@ -670,12 +670,6 @@
     },
     "contentData": {
         "type": "mail",
-        "user": {
-            "node_id": 779713,
-            "title": "Guest User",
-            "is_admin": 0,
-            "is_guest": 1
-        },
         "mail": {
             "recipient": {
                 "node_id": 113,

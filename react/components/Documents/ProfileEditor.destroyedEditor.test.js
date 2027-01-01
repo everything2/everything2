@@ -36,9 +36,8 @@ describe('profile editors with a destroyed TipTap instance', () => {
   })
 
   it('UserEdit still renders', () => {
-    render(<UserEdit data={{
+    render(<UserEdit user={{ node_id: 100, admin: false }} data={{
       user: { node_id: 100, ...profile, bookmarks: [], imgsrc: '' },
-      viewer: { node_id: 100, is_admin: false },
       can_have_image: true,
     }} />)
     expect(screen.getByDisplayValue('a@b.c')).toBeInTheDocument()

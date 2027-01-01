@@ -11,7 +11,6 @@ const makeData = (o = {}) => ({
   collaboration: { node_id: 800, title: 'Team Doc', public: 0, doctext: 'hello world' },
   members: [{ node_id: 11, title: 'alice', type: 'user' }],
   can_manage_members: true,
-  user: { is_admin: true },
   ...o,
 })
 
@@ -27,13 +26,13 @@ describe('CollaborationEdit interaction', () => {
   })
 
   it('renders nothing without data', () => {
-    const { container } = render(<CollaborationEdit data={null} />)
+    const { container } = render(<CollaborationEdit user={{ admin: true }} data={null} />)
     expect(container).toBeEmptyDOMElement()
   })
 
   it('saves content + the public flag to /action/save', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-    render(<CollaborationEdit data={makeData()} />)
+    render(<CollaborationEdit user={{ admin: true }} data={makeData()} />)
     fireEvent.click(screen.getByRole('checkbox')) // toggle public on
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }))
 
@@ -46,7 +45,7 @@ describe('CollaborationEdit interaction', () => {
 
   it('removes a member via /action/removemember', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-    render(<CollaborationEdit data={makeData()} />)
+    render(<CollaborationEdit user={{ admin: true }} data={makeData()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
 
     await waitFor(() =>
@@ -57,7 +56,7 @@ describe('CollaborationEdit interaction', () => {
 
   it('unlocks via /action/unlock', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-    render(<CollaborationEdit data={makeData()} />)
+    render(<CollaborationEdit user={{ admin: true }} data={makeData()} />)
     fireEvent.click(screen.getByRole('button', { name: /unlock/i }))
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith('/api/collaborations/800/action/unlock', expect.objectContaining({ method: 'POST' }))
@@ -66,7 +65,7 @@ describe('CollaborationEdit interaction', () => {
 
   it('deletes through the confirm modal via /action/delete (admin)', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) })
-    render(<CollaborationEdit data={makeData()} />)
+    render(<CollaborationEdit user={{ admin: true }} data={makeData()} />)
     // header trigger is lowercase "delete"; the modal's confirm button is "Delete"
     fireEvent.click(screen.getByRole('button', { name: 'delete' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))

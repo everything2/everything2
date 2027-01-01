@@ -33,7 +33,7 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
 
   // Fetch available categories when modal opens
   useEffect(() => {
-    if (!isOpen || user?.is_guest || user?.guest) return
+    if (!isOpen || user?.guest) return
 
     const fetchCategories = async () => {
       setIsLoading(true)
@@ -114,7 +114,7 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
   }
 
   const hasCategories = categories.your.length > 0 || categories.public.length > 0 || categories.other.length > 0
-  const isEditor = !!(user?.is_editor || user?.editor)
+  const isEditor = !!user?.editor
 
   return (
     <Modal
@@ -206,8 +206,8 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
  * to offer.
  */
 export const canAddToCategories = (user) => Boolean(
-  user && !user.is_guest && !user.guest &&
-  ((user.level || 0) >= 2 || user.is_editor || user.editor)
+  user && !user.guest &&
+  ((user.level || 0) >= 2 || user.editor)
 )
 
 /**

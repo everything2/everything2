@@ -17,7 +17,6 @@ const pages = {
   'a poll': [E2Poll, (off) => ({
     ...poll.contentData,
     poll: { ...poll.contentData.poll, can_edit: off },
-    user: { ...poll.contentData.user, is_admin: off },
   })],
   'a client': [E2client, (off) => ({ ...client.contentData, can_edit: off })],
   'a debate comment with a reply': [Debatecomment, (off) => ({

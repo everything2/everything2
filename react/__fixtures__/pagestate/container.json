@@ -104,12 +104,6 @@
         "roomTopic": "Test topic from gift shop test"
     },
     "contentData": {
-        "user": {
-            "node_id": 779713,
-            "is_editor": 0,
-            "title": "Guest User",
-            "is_guest": 1
-        },
         "sourceMap": {
             "commitHash": "c45169a62063acf7f5fdee953964d1adf974c152",
             "branch": "master",

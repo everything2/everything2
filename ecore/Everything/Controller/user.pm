@@ -131,16 +131,6 @@ sub display {
         }
     }
 
-    # Build viewing user data
-    my $viewer_data = {
-        node_id   => $user_id,
-        title     => $user->title,
-        is_guest  => $is_guest ? 1 : 0,
-        is_editor => $is_editor ? 1 : 0,
-        is_admin  => $is_admin ? 1 : 0,
-        is_chanop => $user->is_chanop ? 1 : 0
-    };
-
     # Check if user is "infected" (primitive bot detection flag)
     # Only visible to editors
     my $is_infected = 0;
@@ -173,7 +163,6 @@ sub display {
     my $content_data = {
         type          => 'user',
         user          => $profile,
-        viewer        => $viewer_data,
         is_own        => $is_own ? 1 : 0,
         is_ignored    => $is_ignored,
         is_favorited  => $is_favorited,
@@ -232,20 +221,10 @@ sub edit {
         }
     }
 
-    # Build viewer data
-    my $viewer_data = {
-        node_id   => $user_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0,
-        is_admin  => $user->is_admin ? 1 : 0
-    };
-
     # Build contentData for React
     my $content_data = {
         type           => 'user_edit',
         user           => $profile,
-        viewer         => $viewer_data,
         can_have_image => $can_have_image ? 1 : 0
     };
 
@@ -350,15 +329,6 @@ sub editvars {
         };
     }
 
-    # Build viewer data
-    my $viewer_data = {
-        node_id   => $user_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0,
-        is_admin  => $user->is_admin ? 1 : 0
-    };
-
     # Build contentData for React
     my $content_data = {
         type        => 'user_editvars',
@@ -368,7 +338,6 @@ sub editvars {
         },
         vars        => \@vars_list,
         vars_count  => scalar(@vars_list),
-        viewer      => $viewer_data,
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);

@@ -22,8 +22,8 @@ describe('Room (real pagestate fixture)', () => {
 
 // Admins lock a room with POST /api/chatroom/lock_room (#4779)
 describe('Room locking', () => {
-  const page = (o = {}, room = {}) => render(
-    <Room data={{ ...fixture.contentData, is_admin: 1, is_guest: 0, can_enter: 1, entered: 1, ...o, room: { ...fixture.contentData.room, ...room } }} />
+  const page = ({ admin = 1, ...o } = {}, room = {}) => render(
+    <Room data={{ ...fixture.contentData, can_enter: 1, entered: 1, ...o, room: { ...fixture.contentData.room, ...room } }} user={{ admin }} />
   )
   const answer = (status, body) => Promise.resolve({ ok: status === 200, status, json: async () => body })
   const id = fixture.contentData.room.node_id
@@ -71,11 +71,11 @@ describe('Room locking', () => {
   })
 
   it('shows only admins the lock, and says whether you got in', () => {
-    const { unmount } = page({ is_admin: 0 })
+    const { unmount } = page({ admin: 0 })
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.getByText('You walk into Valhalla')).toBeInTheDocument()
     unmount()
-    page({ is_admin: 0, entered: 0 })
+    page({ admin: 0, entered: 0 })
     expect(screen.getByText("You cannot go into Valhalla, I'm sorry.")).toBeInTheDocument()
   })
 })

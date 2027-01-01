@@ -31,22 +31,22 @@ describe('AdminModal', () => {
   const mockEditorUser = {
     node_id: 789,
     title: 'testeditor',
-    is_editor: true,
-    is_admin: false
+    editor: true,
+    admin: false
   }
 
   const mockAuthorUser = {
     node_id: 456,
     title: 'testauthor',
-    is_editor: false,
-    is_admin: false
+    editor: false,
+    admin: false
   }
 
   const mockAdminUser = {
     node_id: 999,
     title: 'testadmin',
-    is_editor: true,
-    is_admin: true
+    editor: true,
+    admin: true
   }
 
   const defaultProps = {
@@ -593,7 +593,7 @@ describe('AdminModal', () => {
     })
 
     it('does not show post to usergroup for guests', async () => {
-      const guestUser = { ...mockEditorUser, is_guest: true }
+      const guestUser = { ...mockEditorUser, guest: true }
 
       render(<AdminModal {...defaultProps} user={guestUser} />)
 

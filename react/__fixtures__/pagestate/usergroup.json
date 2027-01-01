@@ -711,13 +711,6 @@
             "has_more": 0
         },
         "type": "usergroup",
-        "user": {
-            "is_admin": 0,
-            "is_guest": 1,
-            "node_id": 779713,
-            "is_editor": 0,
-            "title": "Guest User"
-        },
         "message_count": 0,
         "simple_editor_id": null,
         "is_in_group": 0,

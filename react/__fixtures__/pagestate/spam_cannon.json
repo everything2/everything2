@@ -29,7 +29,6 @@
         }
     ],
     "contentData": {
-        "is_editor": 0,
         "username": "Guest User",
         "type": "spam_cannon",
         "max_recipients": 20

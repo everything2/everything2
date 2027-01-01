@@ -148,7 +148,7 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
   const lockUserTitle = e2node.lock_user_title
 
   // Show inline editor if logged in, doesn't have writeup yet, and node is not locked
-  // Note: user.guest is a boolean from e2.user, NOT user.is_guest (which is from contentData.user)
+  // user is the viewer, from e2.user
   const showInlineEditor = user && !user.guest && !userHasWriteup && !isLocked
 
   return (

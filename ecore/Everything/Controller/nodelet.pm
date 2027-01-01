@@ -38,14 +38,6 @@ sub display {
     $nlcode_preview .= '...' if length($node_data->{nlcode} || '') > 500;
     $nltext_preview .= '...' if length($node_data->{nltext} || '') > 500;
 
-    # Build user data
-    my $user_data = {
-        node_id   => $user->node_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest  ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0
-    };
-
     # Build source map for nodelet
     my $source_map = {
         githubRepo => 'https://github.com/everything2/everything2',
@@ -88,7 +80,6 @@ sub display {
             nltext_preview       => $nltext_preview,
             has_react_component  => $has_react_component
         },
-        user      => $user_data,
         sourceMap => $source_map
     };
 

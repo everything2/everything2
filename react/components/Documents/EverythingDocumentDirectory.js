@@ -86,7 +86,7 @@ const EverythingDocumentDirectory = ({ e2, user }) => {
   // Format timestamp to readable date
   const formatDate = (timestamp) => formatShortDate(timestamp) ?? '';
 
-  // is_admin / is_editor read from the global e2.user prop (#4390);
+  // admin and editor come from the user prop (#4390);
   // is_developer comes from the API (PageState user.developer is always-true).
   const isAdmin = !!user?.admin;
   const isEditor = !!user?.editor;

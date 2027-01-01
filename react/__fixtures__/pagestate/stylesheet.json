@@ -1,12 +1,5 @@
 {
     "contentData": {
-        "user": {
-            "is_guest": 1,
-            "is_admin": 0,
-            "is_editor": 0,
-            "title": "Guest User",
-            "node_id": 779713
-        },
         "sourceMap": {
             "commitHash": "c45169a62063acf7f5fdee953964d1adf974c152",
             "branch": "master",

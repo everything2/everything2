@@ -14,9 +14,8 @@ import NewWriteupsCard from '../NewWriteupsCard'
  *   - News for Noders across the full width
  * Narrow containers (phones, or a squeezed main column) stack everything.
  */
-const WelcomeToEverything = ({ data, e2 }) => {
+const WelcomeToEverything = ({ data, user = {}, e2 }) => {
   const {
-    is_guest = false,
     daylogs = [],
     coolnodes = [],
     staffpicks = [],
@@ -63,7 +62,7 @@ const WelcomeToEverything = ({ data, e2 }) => {
             }))}
           />
 
-          {!is_guest && (
+          {!user.guest && (
             <WelcomeLinkCard
               title="Staff Picks"
               moreHref="/title/Page%20of%20Cool"
@@ -98,7 +97,7 @@ const WelcomeToEverything = ({ data, e2 }) => {
         )}
       </div>
 
-      {!is_guest && news.length > 0 && (
+      {!user.guest && news.length > 0 && (
         <div className="welcome-news-section">
           <h2 className="welcome-news-title">
             <a href="/title/News%20for%20Noders.%20Stuff%20that%20matters.">

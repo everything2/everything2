@@ -77,13 +77,6 @@
     "title": "root",
     "use_local_assets": 1,
     "contentData": {
-        "viewer": {
-            "is_editor": 1,
-            "title": "root",
-            "node_id": 113,
-            "is_guest": 0,
-            "is_admin": 1
-        },
         "type": "user_edit",
         "can_have_image": 1,
         "user": {

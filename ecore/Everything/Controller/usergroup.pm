@@ -17,7 +17,6 @@ sub _fetch_weblog_entries {
     $offset ||= 0;
 
     my $DB  = $self->DB;
-    my $APP = $self->APP;
 
     # Query weblog entries
     my $sql = "SELECT to_node, linkedby_user, linkedtime
@@ -177,15 +176,6 @@ sub display {
         }
     }
 
-    # Build user data
-    my $user_data = {
-        node_id   => $user_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0,
-        is_admin  => $user->is_admin ? 1 : 0
-    };
-
     # Fetch initial weblog entries (first 3 for page load)
     my $weblog_entries = $self->_fetch_weblog_entries($node->node_id, $user, 3, 0);
     my $has_more_weblog = scalar(@$weblog_entries) >= 3 ? 1 : 0;
@@ -228,7 +218,6 @@ sub display {
             group => \@enhanced_members,    # Replace with enhanced member data
             owner => $owner_data
         },
-        user                => $user_data,
         is_in_group         => $is_in_group ? 1 : 0,
         discussions_node_id => $discussions_node_id,
         weblog_setting      => $weblog_setting,

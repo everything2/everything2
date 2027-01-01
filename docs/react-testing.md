@@ -443,14 +443,12 @@ describe('UserData', () => {
 });
 ```
 
-### Example 4: Testing with E2 Context
+### Example 4: Testing for Different Viewers
 
 ```javascript
 // components/UserGreeting.js
-export default function UserGreeting() {
-  const user = window.e2.user;
-
-  if (user.is_guest) {
+export default function UserGreeting({ user }) {
+  if (user.guest) {
     return <div>Welcome, Guest!</div>;
   }
 
@@ -458,27 +456,19 @@ export default function UserGreeting() {
 }
 
 // components/UserGreeting.test.js
-import { renderWithProviders, createMockUser, createMockGuest } from '../test-utils';
-import { screen } from '@testing-library/react';
+import { createMockUser, createMockGuest } from '../test-utils';
+import { render, screen } from '@testing-library/react';
 import UserGreeting from './UserGreeting';
 
 describe('UserGreeting', () => {
   it('displays guest greeting for guest users', () => {
-    renderWithProviders(<UserGreeting />, {
-      e2Override: {
-        user: createMockGuest()
-      }
-    });
+    render(<UserGreeting user={createMockGuest()} />);
 
     expect(screen.getByText('Welcome, Guest!')).toBeInTheDocument();
   });
 
   it('displays personalized greeting for logged-in users', () => {
-    renderWithProviders(<UserGreeting />, {
-      e2Override: {
-        user: createMockUser({ username: 'alice' })
-      }
-    });
+    render(<UserGreeting user={createMockUser({ username: 'alice' })} />);
 
     expect(screen.getByText('Welcome back, alice!')).toBeInTheDocument();
   });
