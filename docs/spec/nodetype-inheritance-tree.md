@@ -3,7 +3,7 @@
 This document maps the complete nodetype inheritance hierarchy (node IDs, `extends_nodetype`, and `sqltable`).
 
 **Last Updated**: 2026-12-19
-**Last verified: 2026-12-19** against `nodepack/nodetype/*.xml`, the dev DB `nodetype` table, and `ecore/Everything/Controller/*.pm`.
+**Last verified: 2026-12-19** against `db/fixtures/nodes/nodetype.json`, the dev DB `nodetype` table, and `ecore/Everything/Controller/*.pm`.
 
 > **Controller labels.** "Controller" means a class `Everything::Controller::<type>` exists in `ecore/Everything/Controller/`. Most extend `Everything::Controller` directly; exceptions are noted (e.g. `superdoc`/`fullpage` extend `Everything::Controller::page`, which dispatches by title to `Everything::Page::*`; `ticker`/`jsonexport` also dispatch by title to `Everything::Page::*`). Controller inheritance does **not** follow nodetype inheritance automatically. Re-derive from the directory if in doubt.
 >

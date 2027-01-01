@@ -13,7 +13,12 @@ if($Everything::CONF->environment ne "development")
 
 `echo "drop database everything" | mysql -u root`;
 `echo "create database everything DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci" | mysql -u root`;
-print `/var/everything/ecoretool/ecoretool.pl bootstrap --nodepack=/var/everything/nodepack`;
+# The tables, then the nodes every site starts with (docs/schema-and-fixtures.md)
+`echo "drop database if exists sqitch" | mysql -u root`;
+print `cd /var/everything/db/schema && sqitch deploy --verify db:mysql://root@/everything 2>&1`;
+die "The tables could not be made\n" if $?;
+print `perl /var/everything/tools/fixtures.pl load 2>&1`;
+die "The fixtures could not be loaded\n" if $?;
 print `/var/everything/tools/seeds.pl`;
 print `/var/everything/cron/cron_datastash.pl`;
 print `/var/everything/cron/cron_datastash.pl --lengthy`;

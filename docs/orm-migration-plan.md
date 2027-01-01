@@ -78,7 +78,7 @@ $DB->sqlSelectMany('title', 'node', "node_id IN ($marks)", '', \@ids);
 ```
 
 ### Schema (sqitch) is a parallel track, not part of this
-Independent of the OO work (schema, not objects). The `nodepack/dbtable/` XML is a jank **dev-bootstrap reference snapshot, not a managed schema applier** — so sqitch has *no* coexistence problem; it becomes the **first** real migration mechanism. Baseline from **prod's actual schema** (dumped — the XML has drifted). Dev-pipeline wiring is an afternoon; the care goes into prod-migration discipline (expand/contract, online DDL on big tables, `sqitch revert`). See Phase 9 + [docs/sqitch-migration-plan.md](sqitch-migration-plan.md).
+Independent of the OO work (schema, not objects). **The first part is done (#5219):** `db/schema/` is a sqitch project whose baseline is production's tables, and dev databases are made with it. Connecting production is next ([schema-and-fixtures.md](schema-and-fixtures.md)). As planned before that: The `nodepack/dbtable/` XML is a jank **dev-bootstrap reference snapshot, not a managed schema applier** — so sqitch has *no* coexistence problem; it becomes the **first** real migration mechanism. Baseline from **prod's actual schema** (dumped — the XML has drifted). Dev-pipeline wiring is an afternoon; the care goes into prod-migration discipline (expand/contract, online DDL on big tables, `sqitch revert`). See Phase 9 + [docs/schema-and-fixtures.md](schema-and-fixtures.md).
 
 ### What still holds from the evaluation below
 The blast-radius math is exactly why this is the answer. Re-counted **2026-06-29: ~680 wrapper calls + 66 raw `$dbh->prepare` ≈ 746** SQL sites bypassing Node (the May "~750" holds), with the **API layer now the largest single bucket (~203)** — concentrated by the API-ification but still *raw* SQL, not thin-over-model. That's why a full DBIC callsite migration (Paths 3/4) never penciled out for a solo maintainer, and why Path 1 ("modernize in place") was right. **This decision *is* Path 1, made concrete: the in-place modernization is Object::Pad, and the domain layer we're finishing is the ORM.**
@@ -125,7 +125,7 @@ This is the key fact the old plan understated:
 - **Zero DBIx::Class** anywhere in the codebase
 - **Zero abandoned ORM experiments** — this is a clean greenfield decision, no cruft
 - **No parameterized statements** (placeholders); everything is string-interpolation + `quote()`
-- **No schema migration framework** — schema lives in `nodepack/dbtable/*.xml` as literal CREATE TABLE strings
+- **No schema migration framework** in production; dev databases have one (`db/schema/`, #5219)
 
 ### Test coverage of the data layer
 
@@ -156,7 +156,7 @@ Before evaluating paths forward, here are the genuine problems with NodeBase as 
 1. **String-WHERE-clause SQL injection surface.** ~80% of SQL calls interpolate values into WHERE strings. Callers are *supposed* to `$dbh->quote()` first, but as the April 2026 audit found ([docs/modernization-priorities.md](modernization-priorities.md) Priority 3), this is observed in the breach. Real fixes have happened (the doc's claim of "~15 vulnerabilities" was stale by the time it was re-audited), but the *pattern* is still there for new code to perpetuate.
 2. **No relationship navigation.** Each Node subclass writes its own bespoke methods for relationships: `$user->writeups()`, `$writeup->author()`, etc., each a hand-written `sqlSelect`. DBIC's `has_many` / `belongs_to` would auto-generate these.
 3. **No query builder.** Complex queries are constructed by string concatenation. DBIC's `->search({ field => $val, other_field => { '>' => 100 } })` is safer.
-4. **No schema introspection.** You can't ask the codebase "what columns does the writeup table have." You have to read the XML in nodepack.
+4. **No schema introspection.** You can't ask the codebase "what columns does the writeup table have." You have to read `db/schema/`.
 5. **`Apache::DBI` dependency.** NodeBase assumes Apache::DBI is doing connection pooling. With PSGI/Plack migration coming, this assumption needs to change anyway. (Resolution: `DBI->connect_cached` works under PSGI; switch is one-line.)
 6. **No transaction abstraction.** Nothing in NodeBase exposes BEGIN/COMMIT cleanly; transactions are handled (when at all) by direct `$dbh->begin_work` calls scattered around.
 
@@ -179,7 +179,7 @@ But DBIC also brings costs:
 - Add a parameterized-query convenience: `$DB->sqlSelectParam('*', 'table', 'col = ?', [$value])` that auto-binds. Migrate existing call sites opportunistically.
 - Replace `Apache::DBI` with `DBI->connect_cached` as part of the PSGI migration.
 - Add a thin "Result row" wrapper around the hashref returns so callers can have light typing / accessors without a full ORM (`$DB->sqlSelectAsRow('Writeup', ...)`).
-- Adopt sqitch for schema migrations (separate concern — see [docs/sqitch-migration-plan.md](sqitch-migration-plan.md)).
+- Adopt sqitch for schema migrations (separate concern — see [docs/schema-and-fixtures.md](schema-and-fixtures.md)).
 - Leave Node domain layer untouched.
 
 **Effort:** 4-8 weeks total, spread out, low-risk. Opportunistic — every new SQL call uses the parameterized helper; old ones are migrated when touched for other reasons.
@@ -379,7 +379,7 @@ The right shape is `Node::<type>->delete($actor)`: the class owns who may delete
 
 ## References
 
-- [docs/sqitch-migration-plan.md](sqitch-migration-plan.md) — sqitch and schema-migration concerns (the other half of this story)
+- [docs/schema-and-fixtures.md](schema-and-fixtures.md) — sqitch and schema-migration concerns (the other half of this story)
 - [docs/mysql-migration-plan.md](mysql-migration-plan.md) — MySQL 8.4 migration (done, #4226)
 - PSGI migration — shipped and live in prod (2026-06-08); plan in git history
 - `ecore/Everything/NodeBase.pm` — the persistence layer in question

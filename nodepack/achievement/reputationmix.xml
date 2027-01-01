@@ -1,8 +1,0 @@
-<node>
-  <achievement_type>reputation</achievement_type>
-  <display>&lt;strong&gt;Tug of War&lt;/strong&gt;&lt;br /&gt;&lt;i&gt;Writeup with 30 votes and low reputation&lt;/i&gt;</display>
-  <node_id>1918325</node_id>
-  <subtype></subtype>
-  <title>reputationMix</title>
-  <type_nodetype>1917847</type_nodetype>
-</node>

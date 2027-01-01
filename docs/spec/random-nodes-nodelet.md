@@ -299,7 +299,7 @@ Same structure as stored - array of `{node_id, title}` objects.
 | Nodes per regeneration | 12 | `randomnodes.pm` (`generate`) |
 | Stash interval | 60 seconds | `randomnodes.pm` (`+interval`) |
 | Cron cadence (effective refresh) | 120 seconds | `Cron/Schedule.pm` (`datastash`) |
-| Nodelet ID | 457857 | `nodepack/nodelet/random_nodes.xml` |
+| Nodelet ID | 457857 | `db/fixtures/nodes/nodelet.json` |
 
 ---
 
@@ -316,8 +316,8 @@ Same structure as stored - array of `{node_id, title}` objects.
 | `ecore/Everything/NodeBase.pm` | `stashData()` storage, `cached_stash()` read cache |
 | `cron/cron_datastash.pl` | Regeneration script |
 | `ecore/Everything/Cron/Schedule.pm` | Sidecar schedule |
-| `nodepack/nodelet/random_nodes.xml` | Nodelet definition |
-| `nodepack/datastash/randomnodes.xml` | DataStash node definition |
+| `db/fixtures/nodes/nodelet.json` | Nodelet definition |
+| `db/fixtures/nodes/datastash.json` | DataStash node definition |
 
 ---
 

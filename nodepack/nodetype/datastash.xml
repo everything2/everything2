@@ -1,9 +1,0 @@
-<node>
-  <grouptable></grouptable>
-  <node_id>2117441</node_id>
-  <readers_user>838015</readers_user>
-  <restrictdupes>1</restrictdupes>
-  <sqltable>setting</sqltable>
-  <title>datastash</title>
-  <type_nodetype>1</type_nodetype>
-</node>

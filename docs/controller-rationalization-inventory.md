@@ -191,7 +191,7 @@ non-trivial SSR seam worth a shared role. **AdminBestowTool** backs websterbless
 **Two mechanisms today:**
 - **Page** — declarative `Everything::Security::*` mixin (enforced by `Controller/page.pm`, for
   every view of the page: html, xml and `/api/pagestate`) *and/or* inline `$user->is_*` checks in `buildReactData`, *and* the node-level
-  permission bits on the superdoc/document node itself (nodepack XML).
+  permission bits on the superdoc/document node itself.
 - **API** — `guard NoGuest => qw(save delete)` at the end of the module (`Everything::Guard`,
   2026-12-27), or an inline `$user->is_admin`/`is_editor`/`is_guest` in the handler. The guards replaced
   every Moose `around` in the API modules, 121 handlers in 40 of them, one for one. The inline checks
@@ -518,7 +518,7 @@ UX/disclosure gap, not escalation). Fixed in #4500. Full mixin consolidation gat
   re-architect. MISMATCH = an API-side bug (the real boundary).
 
 ## Open questions
-- Node-level permission bits (nodepack XML author/group/other) vs controller mixin, when they disagree:
+- Node-level permission bits (the node itself author/group/other) vs controller mixin, when they disagree:
   which is the oracle? (Working proposal: the controller mixin is authoritative for controller-backed
   pages; node bits only matter for nodes with no React controller. Confirm.)
 

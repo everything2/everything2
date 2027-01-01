@@ -1,0 +1,83 @@
+[
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Removes a person's votes immediately and forbids them from voting inside of the vote opcode. They cannot vote, and those votes won't regenerate until the next day after this curse has been lifted."
+  },
+  "node_id" : 1399994,
+  "title" : "vote",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Removes a person's ability to C! something. Any unspent cools the user has are destroyed, and won't regenerate until the day after this hex has been repealed."
+  },
+  "node_id" : 1399996,
+  "title" : "cool",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Removes a person's ability to upload or change their homenode pic, and hides it from view.  This gives us the ability to take it away from people per our threat in that level power's documentation."
+  },
+  "node_id" : 1400005,
+  "title" : "homenodepic",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "User will be unable to use topic tokens to set the topic in the [E2 Gift Shop]"
+  },
+  "node_id" : 1875017,
+  "title" : "topic",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Prevents publication of writeups by the suspended user.  User may still create drafts and request review.  Similar to [node forbiddance]."
+  },
+  "node_id" : 1877739,
+  "title" : "writeup",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Prevents user from talking in any room.  Unlike borging, there is no place to put a descriptive explanation, and this does not automatically expire.  However, the suspended user will still be able to send private messages, which borging prevents."
+  },
+  "node_id" : 1877740,
+  "title" : "chat",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p><em>Do not impose this suspension.</em>  It is obsolete.</p>\n\n<p>\nTo prevent spam, new accounts used to be created with an \"email suspension\" which prevented them from chatting in any room or posting writeups, but not from sending messages. The suspension was lifted when they proved they had a valid email address. Since November 7, 2012 it has no longer been possible to log in to a new account at all without activating the account with a link sent by email, so this is no longer needed.\n</p>"
+  },
+  "node_id" : 1948205,
+  "title" : "email",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Removes a person's ability to create a room.  Only effective against users who have the capability, at level 5 or greater.  Old rooms the user created will still be around."
+  },
+  "node_id" : 2051262,
+  "title" : "room",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Prevents a user from leaving a particular room for a period of time."
+  },
+  "node_id" : 2116318,
+  "title" : "changeroom",
+  "totalvotes" : 0
+ }
+]

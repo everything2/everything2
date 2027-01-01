@@ -1,0 +1,209 @@
+[
+ {
+  "author_user" : 113,
+  "node_id" : 2117445,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "newwriteups",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2117537,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "creamofthecool",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2117538,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "coolnodes",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2117544,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "randomnodes",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2117633,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "dayloglinks",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2117636,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "staffpicks",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2117640,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "frontpagenews",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2117649,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "altfrontpagecontent",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2117664,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "neglecteddrafts",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2117665,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "reviewdrafts",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2146708,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "editing_writeups_without_formatting",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2146716,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "editing_invalid_authors",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2146717,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "editing_null_node_titles",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2146718,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "editing_writeups_bad_types",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2146719,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "editing_writeups_broken_titles",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2146720,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "editing_writeups_invalid_parents",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2146721,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "editing_writeups_under_20_characters",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2146729,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "editing_writeups_linkless",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2147752,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "editing_e2nodes_with_duplicate_titles",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2204122,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "hrstats",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2205720,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "uservarsstats",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2213107,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "bestrecentnodes",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2213887,
+  "setting" : {
+   "vars" : "{}"
+  },
+  "title" : "guestchrome",
+  "totalvotes" : 0
+ }
+]

@@ -12,7 +12,7 @@ use warnings;
 # Guards the MySQL 8.4 zero-date fix on roomdata.lastused_date (#4087):
 #   lastused_date date NOT NULL DEFAULT (curdate())
 #
-# roomdata backs the `room` nodetype (nodepack/nodetype/room.xml sqltable).
+# roomdata backs the `room` nodetype (its sqltable).
 # When a room node is created, NodeBase::insertNode inserts the secondary-table
 # row with ONLY roomdata_id (NodeBase.pm:1193), so lastused_date relies on the
 # column default on every room creation. Under the old '0000-00-00' default that

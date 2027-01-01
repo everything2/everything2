@@ -93,9 +93,6 @@
 6 ecore/Everything/Roles/NodeTrackerStats.pm
 1 ecore/Everything/Search.pm
 3 ecore/Everything/Sitemap.pm
-1 ecore/Everything/dataprovider/links.pm
-1 ecore/Everything/dataprovider/nodegroup.pm
-1 ecore/Everything/dataprovider/nodeparam.pm
 2 jobs/job_reconcile_rep_and_cools.pl
 2 tools/add_poll_data.pl
 18 tools/e2e-member.pl

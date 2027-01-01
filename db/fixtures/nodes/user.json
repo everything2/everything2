@@ -1,0 +1,425 @@
+[
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "He's the god of [gods] &#8212; instant access. Unlimited power.\nGreat hair."
+  },
+  "node_id" : 113,
+  "setting" : {
+   "vars" : {
+    "employment" : "",
+    "group" : "",
+    "lastnode" : "",
+    "mission" : "",
+    "motto" : "",
+    "nodelets" : "1687135,262,170070,91,263,1157024,165437",
+    "nullvote" : "off",
+    "num_newwus" : "15",
+    "numwriteups" : "",
+    "nwriteups" : "",
+    "oldGP" : "",
+    "oldexp" : "-160",
+    "personal_nodelet" : "",
+    "preference_last_update_time" : "1330374419",
+    "specialties" : ""
+   }
+  },
+  "title" : "root",
+  "totalvotes" : 0,
+  "user" : {
+   "email" : "root@localhost",
+   "passwd" : "blah",
+   "realname" : "Super user"
+  }
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p>The [Project Gutenberg] Etext of Webster's Unabridged Dictionary*\nCopyright &copy; 1996 by [MICRA], Inc.  Plainfield, N.J.</p>\n\n<p>Please visit the [Project Gutenberg] website at [https://www.gutenberg.org]</p>\n\n\n<p>\nTHIS ETEXT IS OTHERWISE PROVIDED TO YOU \"AS-IS\".  NO OTHER\nWARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, ARE MADE TO YOU AS\nTO THE ETEXT OR ANY MEDIUM IT MAY BE ON, INCLUDING BUT NOT\nLIMITED TO WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A\nPARTICULAR PURPOSE.  Some states do not allow disclaimers of\nimplied warranties or the exclusion or limitation of\nconsequential damages, so the above disclaimers and exclusions\nmay not apply to you, and you may have other legal rights.</p>\n\n<hr>\n<p align=center>Webster now has a human logging in occasionally and correcting assorted errors in  his writeups.  Please msg him directly with suggestions and corrections.  Also adding [hard link]s.</p>\n<hr>\n<p><strong>Who is [Webster 1913]?</strong></p>\n\n<p>[Noah Webster] would have made a [wily] noder, but since he died in 1843, he kind of missed out on the whole Internet thing. [Webster 1913] is a special user account on Everything2 created by the site administrators shortly after E2 came online in late 1999. It was used to [autonoding|autonode] the entries in the <strong><a href=\"https://www.gutenberg.org\" target=\"_blank\">Project Gutenberg</a></strong> edition of the 1913 Webster's Unabridged Dictionary.</p>\n\n<p><strong>But 1913? Why not a more recent edition?</strong></p>\n\n<p>Believe it or not, all the various types of modern dictionaries are [copyright]ed by their publishers. However, almost all works published before 1923 are in the [public domain], as the intellectual property rights have legally expired. The 1913 edition of Webster was the last [revision] made before 1923, so it's free for anyone to use however they wish. <em>See [public domain guidelines chart] for a colorful diversion.</em></p>\n\n<p><strong>What should I do if I find a mistake or formatting problem in a Webster 1913 definition?</strong></p>\n\n<p><em>Don't panic.</em> There used to be many malformed or typo-ridden Webby definitions in the [nodegel], but these have been cleaned up (both by hand and by bot) pretty thoroughly over the years. Still, with over 98,000 writeups, there are bound to be some bugs left. You can post all the details of your findings under [Broken nodes], <em><strong>or</strong></em> since [Webster 1913]'s <tt>/msg</tt>s are checked from time to time, you can message him<small>(?)</small> directly about problems with definition writeups (just use the message box on the writeup).</p>\n\n<p><strong>I found some [words missing from Webster 1913]. What should I do?</strong></p>\n\n<p>Well, you could node the definitions yourself, but if they're as brief and concise it might annoy Mr. Webster. The odds are also fair that as soon as your new writeup is noticed by the administration, they might add the Webster definition to the node anyway, which could supersede yours (it <em>has</em> happened before, actually). If you know the definition to be a part of the 1913 Webster but find it missing on E2, let one of [the power structure of Everything2|the staff] know about it, and we'll do our best to fill in the gaps with Webster's own writeup.</p>\n\n\n<p><strong>Some interesting facts about Webster 1913</strong></p>\n\n<p>The [Webster 1913] account has many special [privilege]s in the [system] that many other people simply do not get. From a user perspective, some are \"better\" than others.</p>\n\n<ul>\n<li><b>You can't do a [user search] on Webster 1913</b>:  Because [Webby] has over 98,000 nodes, this makes him quite a [strain] on the [database] to give you even the top fifty of them or so.  It could really [strain] [everything] if a person wanted to see all of the Webster writeups, and thus, there is a special case for Webster in the [Everything User Search].  You'll notice that if you search out [EDB], there is a similar special case.</li>\n\n<li><b>Webby writeups are always last in the list on a node</b>: This is so that the user-generated [content] comes above everything else. This is also special-cased in to the code that generates the page; normally you'd see writeups listed in the [order] that they were [created].</li>\n\n<li><b>Webster 1913 writeups cannot be voted upon</b>: Webster writeups all have a special [writeuptype] known as [definition].  These writeups are not [votable], but you can still C! one if a definition from the turn of the previous [century] really [inspire]s you.  Some of them are downright funny (due to poor definitions, etc). Before this, Webster was a [vote dumping] ground, and now votes are [restricted] to nodes that are considered \"[content]\".</li>\n\n<li><b>Webster will never be one of [Everything's Best Users].</b> Webster is coded specially to be excluded from [EBU] consideration.  So even while [Webster 1913|he], [nate], and [dbrown] have an almost insurmountable pile of [XP], they are not among the ranks of the [mortals].</li>\n</ul>\n\n<p>Webster 1913's just a [bot]. He exists to fill [content] holes so that people can't go around submitting short writeups with the definitions of common [English] words. Sometimes dry, sometimes funny, and always an object of XP lust, Webby has earned his place here in our [database].</p>\n\n<p><strong>Webster 1913 is dreamy! How can I profess my love?</strong></p>\n\n<p>Plenty of noders have developed an affection for Webby since the dawn of E2, and more than a few have waxed poetic about him in writeups that are now many years old. We keep them around for [self-referential nostalgia of questionable historical value|nostalgic] reasons and because Mr. Webster thought they were flattering, but they aren't an example of the sort of thing we're looking for these days. Send him a [courteous] <tt>/msg</tt> if you must, but please refrain from [extol]ling his virtures in the nodegel.</p>\n\n\n<p><strong>What other sources are there for Webster 1913 definitions?</strong></p>\n\n<p>If you want or need to check a [Webster 1913] definition against the original source but don't want to [download] the whole thing from [Project Gutenberg] (<a href=\"https://www.gutenberg.org/\" target=\"_blank\">https://www.gutenberg.org</a>), you can search it at several sites on the Internet. Only two sources are listed here, though there are several different versions of the source available on the web due to updates to the Project Gutenberg file, and some versions are newer than what was used on [Everything2]. </p>\n\n<ul>\n<li>[ARTFL]: [http://humanities.uchicago.edu/forms_unrest/webster.form.html]</li>\n<li>[Bibliomania]: [http://www.bibliomania.com/2/3/257/frameset.html]</li>\n</ul>"
+  },
+  "node_id" : 176726,
+  "setting" : {
+   "vars" : {
+    "HideNewWriteups" : "1",
+    "IQM" : "",
+    "anonymous_bookmark" : "1",
+    "borged" : "1412245768",
+    "can_weblog" : "",
+    "ce_hidecelogs" : "1",
+    "ce_hidenewwu" : "1",
+    "chingbought" : "2007-04-02 23:42:56",
+    "cools" : "",
+    "coolsspent" : "<a href=\"/node/superdoc/Cool+Archive?cooluser=Webster%201913&amp;useraction=cooled\">1</a>",
+    "costume" : "iliterit basterd",
+    "easter_eggs" : "1",
+    "employment" : "",
+    "hasRecalculated" : "1",
+    "lastborg" : "1204224874",
+    "lastnoded" : "1959273",
+    "mission" : "",
+    "motto" : "",
+    "no_bookmarkinformer" : "1",
+    "no_bookmarknotification" : "1",
+    "no_coolnotification" : "1",
+    "no_notify_kill" : "1",
+    "nodelets" : "262,170070,91,263,457857,165437",
+    "nohints" : "1",
+    "nowhynovotes" : "1",
+    "nullvote" : "off",
+    "num_newwus" : "50",
+    "numborged" : "8",
+    "numwriteups" : "102404",
+    "nwriteups" : "102404 - <a href=\"/user/Webster+1913/writeups\">View Webster 1913's writeups</a>  <small>(<a href=\"/node/ticker/New+Writeups+Atom+Feed?foruser=Webster%201913\">feed</a>)</small>",
+    "oldGP" : "18",
+    "oldexp" : "148387",
+    "personal_nodelet" : "",
+    "pmsgDate" : "1",
+    "powersChatter" : "1",
+    "powersMsg" : "1",
+    "preference_last_update_time" : "1278018700",
+    "settings_useWriteupBonus" : "1",
+    "showmessages_replylink" : "1",
+    "specialties" : "",
+    "squawk_rooms" : "",
+    "squawk_talk" : "",
+    "tokens" : "1",
+    "visible" : "1",
+    "writeupbonus" : "120"
+   }
+  },
+  "title" : "Webster 1913",
+  "totalvotes" : 0,
+  "user" : {
+   "email" : "jay@bonci.net",
+   "imgsrc" : "images/userincoming/Webster_1913.jpeg",
+   "passwd" : "blah",
+   "realname" : "Webster 1913",
+   "sanctity" : 2,
+   "votesleft" : 25
+  }
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p align=\"center\"><big>[EDB reads his Message Inbox]</big></p>\n\n<p><small>Deep within the [nodegel], EDB waits, dreaming.</small></p>\n"
+  },
+  "node_id" : 373113,
+  "setting" : {
+   "vars" : {
+    "HideNewWriteups" : "",
+    "IQM" : "139",
+    "chatterbox_msgs_descend" : "",
+    "coolnotification" : "1",
+    "coolsafety" : "1",
+    "costume" : "CUTE KITTY CAT",
+    "employment" : "The Company",
+    "epi_hideces" : "1",
+    "hasRecalculated" : "",
+    "infravision" : "1",
+    "lastborg" : "1212496710",
+    "lastnoded" : "910468",
+    "mission" : "Moist Noder Flesh",
+    "motto" : "If you think being silenced in the chatterbox for five minutes is a big deal you probably should have been silenced for ten.",
+    "nodelets" : "262,91,170070",
+    "nogradlinks" : "",
+    "nohints" : "1",
+    "nullvote" : "off",
+    "numborged" : "115",
+    "numwriteups" : "1",
+    "nwriteups" : "1 - <a href=\"/user/EDB/writeups\">View EDB's writeups</a>  <small>(<a href=\"/node/ticker/New+Writeups+Atom+Feed?foruser=EDB\">feed</a>)</small>",
+    "oldGP" : "25",
+    "oldexp" : "20346",
+    "personal_nodelet" : "",
+    "preference_last_update_time" : "1278018700",
+    "specialties" : "Smelling Blood",
+    "thewar" : "{\"health\":199}",
+    "visible" : "1"
+   }
+  },
+  "title" : "EDB",
+  "totalvotes" : 0,
+  "user" : {
+   "email" : "e2bones@yahoo.com",
+   "imgsrc" : "images/userincoming/EDB.gif",
+   "passwd" : "blah",
+   "realname" : "EDB",
+   "sanctity" : 3,
+   "stars" : 2
+  }
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p>Any user who has reached level 1 may publish drafts to this account (under 'Advanced Options' on the draft page). In the past it was necessary for users to be given access to the account by an administrator. We no longer do that. If you think that an existing writeup needs editing, please submit the changes to the staff and they will either make them or assign the writeup to your account.</p>\n<p>\n<p>As <i>everyone</i> is a public account, writeups posted under this account do not have a copyright--they immediately enter the public domain. Please keep this in mind when posting!  There may also be no way to know who posted what on this account. It's \"everyone.\" Notices about items that may be trolls, obvious garbage, or in violation of site policy or applicable laws may be submitted to any staff member.</p>\n\n\n<p align=\"center\">\n[This place needs more actual content. Let's begin.]<br><br>\n[Node for the Ages]<br><br>\n[The perfect node]<br><Br>\n[Link and Link]<br><br>\n</p>\n\n\n\n"
+  },
+  "node_id" : 373682,
+  "setting" : {
+   "vars" : {
+    "IQM" : "2.13267973856209",
+    "anonymous_bookmark" : "1",
+    "group" : "114",
+    "lastnoded" : "2104171",
+    "mission" : "To Allow Publicly-Editable Writeups",
+    "motto" : "[Please be Gentle]",
+    "no_bookmarkinformer" : "1",
+    "no_bookmarknotification" : "1",
+    "no_coolnotification" : "1",
+    "no_likeitnotification" : "1",
+    "no_socialbookmarkinformer" : "1",
+    "no_socialbookmarknotification" : "1",
+    "numwriteups" : "3056",
+    "nwriteups" : "3054 - <a href=\"/user/everyone/writeups\">View everyone's writeups</a>  <small>(<a href=\"/node/ticker/New+Writeups+Atom+Feed?foruser=everyone\">feed</a>)</small>",
+    "preference_last_update_time" : "1278018700",
+    "specialties" : "[Multiple Personality Disorder], I'm extremely flexible, I can speak several languages, I'm widely educated, I'm genderless, I'm all-accepting and I have knowledge on a wide variety of subjects, and I take criticism well..oh, and I bite.  ;)"
+   }
+  },
+  "title" : "everyone",
+  "totalvotes" : 0,
+  "user" : {
+   "email" : "alex@staff.everything2.com",
+   "passwd" : "blah",
+   "realname" : "Anonymous Coward",
+   "sanctity" : 4
+  }
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+  },
+  "node_id" : 779713,
+  "setting" : {
+   "vars" : {
+    "hasRecalculated" : "1",
+    "num_newwus" : "10",
+    "numwriteups" : "",
+    "nwriteups" : "",
+    "preference_last_update_time" : "1278018700",
+    "spin_wheel" : "1",
+    "wufoot" : "c:social,c:vote,c:cfull",
+    "wuhead" : "c:type,l:author,r:dtcreate"
+   }
+  },
+  "title" : "Guest User",
+  "totalvotes" : 0,
+  "user" : {
+   "email" : "root@localhost",
+   "passwd" : "blah",
+   "realname" : "Guest User",
+   "validemail" : 1
+  }
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Just hangin'...  You know, chillin'.<br>\nY'know ya want it -- turn me on in [User Settings].\n<br><br>\n<hr>\n<br><br>\nIf I sent you a message, and you're not sure what it means, [C!|get the skinny on cool].\n<br><br>\n[Cool Man Eddie meets Message Inbox]"
+  },
+  "node_id" : 839239,
+  "setting" : {
+   "vars" : {
+    "IQM" : "191",
+    "can_weblog" : "",
+    "cools" : "2",
+    "employment" : "",
+    "epi_hideces" : "1",
+    "infravision" : "1",
+    "lastnoded" : "910483",
+    "mission" : "",
+    "motto" : "",
+    "nodelets" : "262,170070,91,457857,263,165437,174581",
+    "nullvote" : "off",
+    "num_newwus" : "25",
+    "numwriteups" : "1",
+    "nwriteups" : "1 - <a href=\"/user/Cool+Man+Eddie/writeups\">View Cool Man Eddie's writeups</a>  <small>(<a href=\"/node/ticker/New+Writeups+Atom+Feed?foruser=Cool%20Man%20Eddie\">feed</a>)</small>",
+    "oldGP" : "6",
+    "oldexp" : "164",
+    "preference_last_update_time" : "1278018700",
+    "specialties" : ""
+   }
+  },
+  "title" : "Cool Man Eddie",
+  "totalvotes" : 0,
+  "user" : {
+   "imgsrc" : "images/userincoming/Cool_Man_Eddie.jpeg",
+   "passwd" : "blah",
+   "realname" : "nate"
+  }
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<br><br>\n<ol><h4>\n \"I have heard the key<br>\n  Turn in the door once and turn once only<br>\n  We think of the key, each in his prison<br>\n  Thinking of the key, each confirms a prison\"<br></h4>\n</ol>\n<br><br><br><br>\n\n<p align=center><big><big><big><big><big>\n[Archived E2 FAQ: Klaproth|What I used to do is spoken of here.]</big></big></big></big></big>\n\n\n\n<br><br><br><br>\n<p>From the Necropolis Litharge in the shadow of the \nQuinsy Mountains I've come to speak of the dead. </p> <br><br>\n<p>\nYou are here to listen.</p>\n<br><br><br><br>\n<br><br><br><br>\n<br><br><br><br>\n"
+  },
+  "node_id" : 952215,
+  "setting" : {
+   "vars" : {
+    "HideNewWriteups" : "1",
+    "can_weblog" : "",
+    "cools" : "",
+    "coolsafety" : "1",
+    "coolsspent" : "<a href=\"/node/superdoc/Cool+Archive?useraction=cooled&amp;cooluser=Klaproth\">1</a>",
+    "easter_eggs" : "",
+    "employment" : " Retired",
+    "epi_hideces" : "1",
+    "hidden_weblog" : "1",
+    "hide_weblog_114" : "1",
+    "hide_weblog_1358106" : "1",
+    "hide_weblog_1393053" : "1",
+    "hide_weblog_1402260" : "1",
+    "hide_weblog_1434789" : "1",
+    "hide_weblog_165580" : "1",
+    "infravision" : "1",
+    "lastborg" : "1060197241",
+    "lastnode" : "",
+    "lastnoded" : "1919009",
+    "mission" : "Relax on the beach!",
+    "motto" : " In the midst of life we are in death",
+    "msginboxUnArc" : "1",
+    "nodelets" : "262,170070,91,165437",
+    "nohints" : "1",
+    "nowhynovotes" : "1",
+    "nullvote" : "off",
+    "num_newwus" : "25",
+    "numborged" : "7",
+    "numwriteups" : "1",
+    "nwriteups" : "1 - <a href=\"/user/Klaproth/writeups\">View Klaproth's writeups</a>  <small>(<a href=\"/node/ticker/New+Writeups+Atom+Feed?foruser=Klaproth\">feed</a>)</small>",
+    "oldGP" : "5",
+    "oldexp" : "176",
+    "personal_nodelet" : "",
+    "preference_last_update_time" : "1278018700",
+    "specialties" : " Used to be killin', now just chillin'",
+    "tokens" : "",
+    "visible" : "1"
+   }
+  },
+  "title" : "Klaproth",
+  "totalvotes" : 0,
+  "user" : {
+   "email" : "e2bones@yahoo.com",
+   "imgsrc" : "images/userincoming/Klaproth.jpeg",
+   "passwd" : "blah",
+   "realname" : "Master Klaproth",
+   "votesleft" : 996
+  }
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p>This is a shared user account under the control of the [e2docs] usergroup. This account is responsible for the [Everything2 Help] files.</p>\n<hr>\n\n<h2>[Everything2 Help]</h2>\n<h3>This is the official guide to enjoying and contributing to Everything2.</h3>\n\n<ul>\n <li>[An Introduction to Everything2] &mdash; What is Everything2?</li>\n</ul>\n\n<h3>Writing for Publication on Everything2</h3>\n\n<h4>Basics</h4>\n\n<ul>\n <li>[Everything2 FAQ] &mdash; A few simple questions answered.</li>\n <li>[E2 Quick Start] &mdash;  the lowdown on how to contribute your writing.</li>\n <li>[How do I submit a writeup of my own?] &mdash; step-by-step technical instructions with necessary concepts explained.</li>\n <li>[Links on Everything2]  &mdash; the culture and practicalities of linking here.</li>\n <li>[Everything2 Glossary] &mdash; 'noding'? 'Daylogs'? You may occasionally need to look up site jargon.</li>\n</ul>\n\n<h4>How to avoid negative feedback (downvotes, deleted writeups and so on):</h4>\n\n<ul>\n <li>[Why was my writeup deleted?|Writeup Deletion]</li>\n <li>[What writings are accepted on Everything2?] &mdash; advice you should have read before your first writeup was deleted. </li> \n <li>[What should I node?] &mdash; What kinds of topics are successful?</li>\n <li>[What NOT to do on Everything2] &mdash; things the regular users are tired of seeing.</li>\n <li>[When is it ok to node about noding?] &mdash; generally speaking, keep it to the day logs.</li>\n</ul>\n\n<h4>More</h4>\n\n<ul>\n <li>[Everything2 Staff]</li>\n <li>[Pick Titles Carefully]</li>\n <li>[Using Special HTML Characters]</li>\n <li>[Everything2 Copyright and Fair Use FAQ] </li>\n <li>[Adding Public Domain Materials to Everything2]</li>\n <li>[Uses for Empty Nodes or Nodeshells]</li>\n <li>[Assimilating old writeups] </li>\n <li>[Using languages other than English on Everything2]</li>\n <li>[Back up your work on Everything2]</li>\n</ul>\n\n<h3>The User Interface</h3>\n\n<ul>\n <li>[Home Node] &mdash; Your profile and account name.</li>\n <li>[Nodelet|Nodelets]</li>\n <li>[Chatterbox]</li>\n <li>[Polls]</li>\n <li>[Zen Theme]</li>\n</ul>\n\n<h3>Levels and Experience</h3>\n\n<ul>\n <li>[The Everything2 Voting/Experience System] <!-- * --></li>\n <li>[Eggs, Tokens, E2 Gift Shop and Wheel of Surprise]</li>\n <li>[Why don't I have votes today?]</li>\n</ul>\n\n<h3>Getting more help</h3>\n\n<ul>\n <li>[usergroup[by Virgil]|Everything2 Usergroups]</li>\n</ul>\n\n<h3>Special Node Topics</h3>\n\n<ul>\n <li>[Day Logs]</li>\n <li>[Everything2 Quests and Contests]</li>\n <li>[Everything2 Gathering and Aftermath nodes]</li>\n <li>[The Webster1913 Dictionary on Everything2] (Public Domain Dictionary)</li>\n</ul>\n\n<h3>Further Reading (not by Virgil)</h3>\n\n<ul>\n <li>[The Newbie's Guide to Your Home Node] <em>by [Rancid_Pickle]</em></li>\n <li>[Everything2 Chatterbox Commands] <em>by [mauler]</em></li>\n <li>[E2 FAQ: Bookmarks / Personal Nodelet]<em> by [/dev/joe]</em></li>\n <li>[E2 HTML tags : Quick Start] <em>by [N-Wing]</em></li>\n <li>[E2 HTML] &mdash; Guide to using HTML on E2<em> by [themanwho]</em></li>\n <li>[HTML symbol reference] <em>by [mcc] and [Accipiter]</em></li>\n <li>[Everything Style Guide]<em> by [Wharfinger]</em></li>\n <li>[E2 Bugs]<em> by [JayBonci]</em></li>\n <li>[Online Community Dynamics]<em> by Clay Shirky</em></li>\n<li>The results of the latest E2 Research Survey conducted by [clampe]'s students, available [https://www.msu.edu/~lampecli/papers/pap1604_lampe.pdf|here].</li>\n</ul>\n\n\n"
+  },
+  "node_id" : 1080927,
+  "setting" : {
+   "vars" : {
+    "GPoptout" : "1",
+    "IQM" : "",
+    "autoChat" : "1",
+    "can_weblog" : "1882128",
+    "chatterbox_msgs_descend" : "1",
+    "collapsedNodelets" : "",
+    "cools" : "",
+    "employment" : "[e2docs] usergroup",
+    "getofflinemsgs" : "1",
+    "hidemsgme" : "1",
+    "lastnoded" : "2072798",
+    "mission" : "Guiding poets through Hell",
+    "mitextarea" : "1",
+    "motto" : "[Desine fata deum flecti sperare precando]",
+    "msginboxUnArc" : "1",
+    "no_bookmarkinformer" : "1",
+    "no_bookmarknotification" : "1",
+    "no_coolnotification" : "1",
+    "no_likeitnotification" : "1",
+    "nodelets" : "262,170070,91,457857,263,165437,174581",
+    "nohintHTML" : "1",
+    "nohintSpelling" : "1",
+    "nohints" : "1",
+    "nullvote" : "1",
+    "num_newwus" : "25",
+    "numwriteups" : "49",
+    "nwriteups" : "49 - <a href=\"/user/Virgil/writeups\">View Virgil's writeups</a>  <small>(<a href=\"/node/ticker/New+Writeups+Atom+Feed?foruser=Virgil\">feed</a>)</small>",
+    "oldGP" : "",
+    "oldexp" : "1266",
+    "personal_nodelet" : "",
+    "pmsgDate" : "1",
+    "preference_last_update_time" : "1369835677",
+    "settings" : "{\"notifications\":{\"1980269\":1,\"1936586\":1,\"1981770\":1,\"1930850\":1,\"1930993\":1}}",
+    "showmessages_replylink" : "1",
+    "specialties" : "Documentation",
+    "writeupbonus" : "29",
+    "wufoot" : ",c:vote,c:cfull,c:sendmsg,c:addto",
+    "wuhead" : "c:type,c:author,c:dtcreate,c:length,c:hits"
+   }
+  },
+  "title" : "Virgil",
+  "totalvotes" : 0,
+  "user" : {
+   "email" : "Virgil",
+   "imgsrc" : "images/userincoming/Virgil.jpeg",
+   "passwd" : "blah",
+   "realname" : "e2docs shared user account"
+  }
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<P>\nI love to hug noders.\n</p>"
+  },
+  "node_id" : 1527919,
+  "setting" : {
+   "vars" : {
+    "can_weblog" : "",
+    "costume" : "Murder Demon",
+    "easter_eggs" : "2000000000",
+    "employment" : "",
+    "hidelastseen" : "1",
+    "mission" : "Spreading love",
+    "motto" : "You're special.",
+    "nodelets" : "262,170070,91,263,165437",
+    "num_newwus" : "15",
+    "numwriteups" : "",
+    "nwriteups" : "",
+    "oldGP" : "77",
+    "oldexp" : "18",
+    "preference_last_update_time" : "1278018700",
+    "specialties" : "Hugs"
+   }
+  },
+  "title" : "Giant Teddy Bear",
+  "totalvotes" : 0,
+  "user" : {
+   "email" : "lord_brawl@yahoo.com",
+   "passwd" : "blah",
+   "realname" : "A project by Lord Brawl",
+   "sanctity" : 6,
+   "votesleft" : 499977
+  }
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+  },
+  "node_id" : 1988327,
+  "setting" : {
+   "vars" : {
+    "can_weblog" : "",
+    "easter_eggs" : "3",
+    "employment" : "",
+    "mission" : "",
+    "motto" : "",
+    "nodelets" : "262,170070,91,263,1157024,165437",
+    "num_newwus" : "25",
+    "numwriteups" : "",
+    "nwriteups" : "",
+    "oldGP" : "",
+    "oldexp" : "",
+    "preference_last_update_time" : "1278018700",
+    "specialties" : ""
+   }
+  },
+  "title" : "Fiery Teddy Bear",
+  "totalvotes" : 0,
+  "user" : {
+   "imgsrc" : "images/userincoming/20120128_0711/Fiery_Teddy_Bear.jpeg",
+   "passwd" : "blah"
+  }
+ }
+]

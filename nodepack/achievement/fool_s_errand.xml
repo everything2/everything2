@@ -1,9 +1,0 @@
-<node>
-  <achievement_still_available>0</achievement_still_available>
-  <achievement_type>hunt</achievement_type>
-  <display>&lt;strong&gt;Fool's Errand&lt;/strong&gt;&lt;br /&gt;&lt;i&gt;You broke the code! Happy April Fool's Day!&lt;/i&gt;</display>
-  <node_id>2010055</node_id>
-  <subtype></subtype>
-  <title>Fool's Errand</title>
-  <type_nodetype>1917847</type_nodetype>
-</node>

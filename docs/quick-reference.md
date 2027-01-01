@@ -75,7 +75,7 @@ cron/                          # Cron job scripts + cron_runner.pl
 docker/                        # Dockerfile, buildspec.yml, devbuild.sh
 ops/                           # Deploy/ops scripts (run-codebuild.rb, cron-runner.rb, ...)
 tools/                         # Dev/diagnostic utilities (also cf-deploy.rb, e2e-demo.sh)
-nodepack/                      # Development seed data (XML)
+db/                            # Tables (sqitch) and the nodes dev databases start with (JSON)
 ```
 
 ## 🔧 Common Development Patterns

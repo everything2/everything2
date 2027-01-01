@@ -36,8 +36,8 @@ then
   printf 'blah' > /etc/everything/database_password_secret
   cp /var/everything/etc/development.json /var/everything/etc/development.json.old
   cp /var/everything/etc/docker-mysql-development.json /var/everything/etc/development.json
-  /var/everything/tools/qareload.pl
-  touch /etc/everything/dev_db_ready
+  # Without its tables and nodes it isn't ready: stop here, where the container's log says why
+  /var/everything/tools/qareload.pl || exit 1
   mv /var/everything/etc/development.json.old /var/everything/etc/development.json
   # Shut the bootstrap server down cleanly (init.d 'stop' is gone on 26.04) and
   # wait for the socket to disappear before the foreground server takes over,
@@ -47,6 +47,8 @@ then
     [ -S /var/run/mysqld/mysqld.sock ] || break
     sleep 1
   done
+  # Only now, so that nobody connects to the server that was about to stop
+  touch /etc/everything/dev_db_ready
 fi
 
 mysqld_safe

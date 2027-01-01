@@ -18,8 +18,8 @@ my $dbh  = $Everything::DB->getDatabaseHandle();
 my $ROOT = "$FindBin::Bin/..";
 my $T    = "sound_index_test_$$";
 
-open my $fh, '<', "$ROOT/nodepack/dbtable/searchwords.xml" or die $!;
-my ($create) = do { local $/; <$fh> } =~ m{<_create_table_statement>(.+?)</_create_table_statement>}s;
+open my $fh, '<', "$ROOT/db/schema/deploy/baseline.sql" or die $!;
+my ($create) = do { local $/; <$fh> } =~ m{(CREATE TABLE `searchwords`.+?);\n}s;
 close $fh;
 $create =~ s/`searchwords`/`$T`/;
 $dbh->do($create);

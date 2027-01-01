@@ -1,0 +1,622 @@
+[
+ {
+  "author_user" : 113,
+  "node_id" : 1,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "readers_user" : 838015,
+   "restrictdupes" : 1,
+   "sqltable" : "nodetype",
+   "verify_edits" : 1,
+   "writers_user" : 114
+  },
+  "title" : "nodetype",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 7,
+   "readers_user" : 838015,
+   "restrictdupes" : 1,
+   "sqltable" : "container",
+   "writers_user" : 114
+  },
+  "title" : "container",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 3,
+  "nodetype" : {
+   "deleters_user" : 923653,
+   "extends_nodetype" : 7,
+   "restrictdupes" : 1,
+   "sqltable" : "document",
+   "writers_user" : 923653
+  },
+  "title" : "document",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 4,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 7,
+   "readers_user" : 838015,
+   "restrictdupes" : 1,
+   "sqltable" : "htmlcode",
+   "writers_user" : 1685561
+  },
+  "title" : "htmlcode",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 7,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "readers_user" : 114,
+   "writers_user" : 114
+  },
+  "title" : "node",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 8,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 7,
+   "grouptable" : "nodegroup",
+   "restrictdupes" : 1
+  },
+  "title" : "nodegroup",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 9,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 7,
+   "restrictdupes" : 1,
+   "sqltable" : "nodelet",
+   "writers_user" : 114
+  },
+  "title" : "nodelet",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 13,
+  "nodetype" : {
+   "deleters_user" : 1685561,
+   "extends_nodetype" : 14,
+   "readers_user" : 1685561,
+   "restrictdupes" : 1,
+   "writers_user" : 1685561
+  },
+  "title" : "restricted_superdoc",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 14,
+  "nodetype" : {
+   "deleters_user" : 1685561,
+   "extends_nodetype" : 3,
+   "restrictdupes" : 1,
+   "writers_user" : 1685561
+  },
+  "title" : "superdoc",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 15,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 7,
+   "restrictdupes" : 1,
+   "sqltable" : "user,setting,document",
+   "verify_edits" : 1,
+   "writers_user" : 114
+  },
+  "title" : "user",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 16,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 8,
+   "grouptable" : "nodegroup",
+   "restrict_nodetype" : 15,
+   "restrictdupes" : 1,
+   "sqltable" : "document",
+   "writers_user" : 114
+  },
+  "title" : "usergroup",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 116,
+  "nodetype" : {
+   "deleters_user" : 923653,
+   "extends_nodetype" : 8,
+   "grouptable" : "nodegroup",
+   "restrict_nodetype" : 117,
+   "restrictdupes" : 1,
+   "sqltable" : "e2node"
+  },
+  "title" : "e2node",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 117,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 2035430,
+   "sqltable" : "writeup"
+  },
+  "title" : "writeup",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 118,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "readers_user" : 838015,
+   "restrictdupes" : 1,
+   "writers_user" : 114
+  },
+  "title" : "writeuptype",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 148,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 7,
+   "readers_user" : 838015,
+   "writers_user" : 114
+  },
+  "title" : "dbtable",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 150,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 7,
+   "readers_user" : 838015,
+   "sqltable" : "htmlcode,maintenance",
+   "writers_user" : 114
+  },
+  "title" : "maintenance",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 153,
+  "nodetype" : {
+   "deleters_user" : 111,
+   "extends_nodetype" : 7,
+   "readers_user" : 114,
+   "sqltable" : "setting",
+   "writers_user" : 114
+  },
+  "title" : "setting",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 154,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 3,
+   "sqltable" : "mail"
+  },
+  "title" : "mail",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 169632,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "readers_user" : 114,
+   "restrictdupes" : 1,
+   "writers_user" : 114
+  },
+  "title" : "linktype",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 451267,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 14,
+   "restrictdupes" : 1,
+   "writers_user" : 114
+  },
+  "title" : "fullpage",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 545241,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 3,
+   "grouptable" : "nodegroup",
+   "restrictdupes" : 1,
+   "sqltable" : "roomdata"
+  },
+  "title" : "room",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 854232,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 3,
+   "readers_user" : 838015,
+   "restrictdupes" : 1,
+   "writers_user" : 838015
+  },
+  "title" : "edevdoc",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1065266,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 14,
+   "restrictdupes" : 1,
+   "writers_user" : 114
+  },
+  "title" : "superdocnolinks",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1144104,
+  "nodetype" : {
+   "deleters_user" : 829913,
+   "extends_nodetype" : 14,
+   "readers_user" : 923653,
+   "restrictdupes" : 1,
+   "writers_user" : 923653
+  },
+  "title" : "oppressor_superdoc",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1147470,
+  "nodetype" : {
+   "deleters_user" : 923653,
+   "extends_nodetype" : 3,
+   "restrictdupes" : 1,
+   "writers_user" : 923653
+  },
+  "title" : "node_forward",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1156105,
+  "nodetype" : {
+   "deleters_user" : 829913,
+   "extends_nodetype" : 8,
+   "grouptable" : "nodegroup",
+   "restrict_nodetype" : 1156105,
+   "sqltable" : "debatecomment"
+  },
+  "title" : "debatecomment",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1157413,
+  "nodetype" : {
+   "deleters_user" : 829913,
+   "extends_nodetype" : 1156105,
+   "grouptable" : "nodegroup",
+   "restrict_nodetype" : 1156105,
+   "restrictdupes" : 1
+  },
+  "title" : "debate",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1252389,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 14,
+   "restrictdupes" : 1,
+   "writers_user" : 114
+  },
+  "title" : "ticker",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1254859,
+  "nodetype" : {
+   "deleters_user" : 923653,
+   "extends_nodetype" : 16,
+   "restrict_nodetype" : 15,
+   "restrictdupes" : 1,
+   "sqltable" : "collaboration",
+   "writers_user" : 923653
+  },
+  "title" : "collaboration",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1258942,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 1252389,
+   "readers_user" : -1,
+   "sqltable" : "e2schema",
+   "writers_user" : 114
+  },
+  "title" : "schema",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1261857,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 3,
+   "readers_user" : 1199641,
+   "restrictdupes" : 1,
+   "sqltable" : "e2client",
+   "writers_user" : 1199641
+  },
+  "title" : "e2client",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1288633,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "restrictdupes" : 1,
+   "sqltable" : "status",
+   "writers_user" : 114
+  },
+  "title" : "status",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1399991,
+  "nodetype" : {
+   "deleters_user" : -1,
+   "extends_nodetype" : 3,
+   "readers_user" : 114,
+   "restrictdupes" : -1,
+   "verify_edits" : 1,
+   "writers_user" : -1
+  },
+  "title" : "sustype",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1522375,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 8,
+   "grouptable" : "nodegroup",
+   "restrictdupes" : 1,
+   "sqltable" : "document"
+  },
+  "title" : "category",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1685242,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 14,
+   "restrict_nodetype" : 14,
+   "restrictdupes" : 1,
+   "sqltable" : "e2poll"
+  },
+  "title" : "e2poll",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1854352,
+  "nodetype" : {
+   "deleters_user" : 1685561,
+   "extends_nodetype" : 3,
+   "restrictdupes" : 1,
+   "sqltable" : "s3content"
+  },
+  "title" : "stylesheet",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1876758,
+  "nodetype" : {
+   "extends_nodetype" : 3,
+   "restrictdupes" : 1,
+   "sqltable" : "registry"
+  },
+  "title" : "registry",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1917847,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 7,
+   "readers_user" : 838015,
+   "restrictdupes" : 1,
+   "sqltable" : "achievement",
+   "writers_user" : 1685561
+  },
+  "title" : "achievement",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1930710,
+  "nodetype" : {
+   "deleters_user" : 829913,
+   "extends_nodetype" : 7,
+   "sqltable" : "notification",
+   "writers_user" : 829913
+  },
+  "title" : "notification",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1946032,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "readers_user" : 114,
+   "restrictdupes" : 1,
+   "writers_user" : 114
+  },
+  "title" : "ticket_type",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1957954,
+  "nodetype" : {
+   "sqltable" : "recording"
+  },
+  "title" : "recording",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1957956,
+  "nodetype" : {
+   "deleters_user" : 1957798,
+   "extends_nodetype" : 7,
+   "restrictdupes" : 1,
+   "sqltable" : "podcast",
+   "writers_user" : 1957798
+  },
+  "title" : "podcast",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1981775,
+  "nodetype" : {},
+  "title" : "license",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1983713,
+  "nodetype" : {
+   "deleters_user" : 923653,
+   "extends_nodetype" : 3,
+   "readers_user" : 923653,
+   "restrictdupes" : 1,
+   "writers_user" : 923653
+  },
+  "title" : "oppressor_document",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2032071,
+  "nodetype" : {
+   "extends_nodetype" : 7,
+   "restrictdupes" : 1
+  },
+  "title" : "useraction",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2035423,
+  "nodetype" : {},
+  "title" : "publication_status",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2035430,
+  "nodetype" : {
+   "extends_nodetype" : 3,
+   "sqltable" : "draft"
+  },
+  "title" : "draft",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2100759,
+  "nodetype" : {
+   "extends_nodetype" : 4,
+   "restrictdupes" : 1
+  },
+  "title" : "jsonexport",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2116371,
+  "nodetype" : {},
+  "title" : "feedback_policy",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2116380,
+  "nodetype" : {
+   "deleters_user" : 114,
+   "extends_nodetype" : 3,
+   "grouptable" : "nodegroup",
+   "restrict_nodetype" : 2116380,
+   "sqltable" : "writeup_feedback"
+  },
+  "title" : "writeup_feedback",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2117441,
+  "nodetype" : {
+   "readers_user" : 838015,
+   "restrictdupes" : 1,
+   "sqltable" : "setting"
+  },
+  "title" : "datastash",
+  "totalvotes" : 0
+ }
+]

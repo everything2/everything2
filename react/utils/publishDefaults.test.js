@@ -1,10 +1,8 @@
-import fs from 'fs'
-import path from 'path'
+import writeuptypes from '../../db/fixtures/nodes/writeuptype.json'
 import { WRITEUPTYPES, parseDraftTitle, isLogTitle, suggestWriteuptype } from './publishDefaults'
 
 it('knows every writeup type', () => {
-  const files = fs.readdirSync(path.join(__dirname, '../../nodepack/writeuptype'))
-  expect(WRITEUPTYPES).toEqual(files.map((file) => file.replace('.xml', '')).sort())
+  expect(WRITEUPTYPES).toEqual(writeuptypes.map((node) => node.title).sort())
 })
 
 describe('parseDraftTitle', () => {

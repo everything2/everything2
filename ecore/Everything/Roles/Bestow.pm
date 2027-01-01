@@ -12,7 +12,7 @@ role Everything::Roles::Bestow;
 
 # The Webster 1913 user node. Shared by the page (for webster_id / the profile link) and the
 # API (as the PM sender). getNode is NodeBase-cached, so repeated calls in a request are cheap;
-# Webster 1913 is a nodepack-pinned account, so the by-name lookup resolves to a stable node.
+# Webster 1913 is one of the fixture accounts (db/fixtures), so the by-name lookup resolves to a stable node.
 method webster_user {
     return $self->DB->getNode('Webster 1913', 'user');
 }

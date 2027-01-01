@@ -103,7 +103,7 @@ For `superdoc`, `superdocnolinks`, `restricted_superdoc`, `oppressor_superdoc` a
 For `maintenance` and `htmlcode` nodes:
 - Controller: `ecore/Everything/Controller/{nodetype}.pm`
 - React component: `react/components/Documents/SystemNode.js`
-- Database tables: `nodepack/dbtable/{table}.xml`
+- Database tables: `db/schema/deploy/baseline.sql`
 
 ---
 

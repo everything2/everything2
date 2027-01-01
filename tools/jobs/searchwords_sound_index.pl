@@ -2,7 +2,7 @@
 #
 # searchwords_sound_index.pl -- ONE-OFF (#5118). Adds the index that "Near Matches" searches by,
 # soundindex (soundex_value, node_id, word), to the searchwords table of a database that was made
-# before it was in nodepack/dbtable/searchwords.xml.
+# before it was in the table's definition.
 #
 # Runs via the maintenance-job facility (cron/run_s3_job.pl; see docs/maintenance-jobs.md):
 #   tools/aws/run-fargate-job.sh tools/jobs/searchwords_sound_index.pl              # says what it would do

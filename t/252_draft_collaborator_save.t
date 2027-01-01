@@ -27,8 +27,8 @@ my $test = Plack::Test->create($app);
 my %user = map { $_ => $DB->getNode( $_, 'user' ) }
   qw(normaluser7 normaluser8 normaluser9 genericeditor), map { "normaluser$_" } 1 .. 6;
 for ( sort keys %user ) { plan skip_all => "missing test user $_" unless $user{$_} }
-my $group = $DB->getNode( 'ironnoders2026', 'usergroup' );
-plan skip_all => 'missing usergroup ironnoders2026' unless $group;
+my $group = $DB->getNode( 'ironnoders', 'usergroup' );
+plan skip_all => 'missing usergroup ironnoders' unless $group;
 
 my ( $author, $collab, $outsider ) = @user{qw(normaluser7 normaluser8 normaluser9)};
 
@@ -147,7 +147,7 @@ subtest 'only collaborators the draft lets edit it can save' => sub {
 };
 
 subtest 'every member of a usergroup named as a collaborator can save' => sub {
-    my $id = new_draft( 'shared', 'normaluser8, ironnoders2026', '<p>original</p>' );
+    my $id = new_draft( 'shared', 'normaluser8, ironnoders', '<p>original</p>' );
     for my $n ( 1 .. 6 ) {
         my $member = $user{"normaluser$n"};
         ok( $APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($member) ), "normaluser$n may edit it" );

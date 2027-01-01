@@ -37,16 +37,19 @@ Categories are special nodes that group related e2nodes and writeups into curate
 
 ### Node Type
 
-```xml
-<!-- nodepack/nodetype/category.xml -->
-<node>
-  <node_id>1522375</node_id>
-  <title>category</title>
-  <extends_nodetype>8</extends_nodetype>  <!-- document -->
-  <sqltable>document</sqltable>
-  <grouptable>nodegroup</grouptable>
-  <restrictdupes>1</restrictdupes>
-</node>
+In `db/fixtures/nodes/nodetype.json` (8 is `document`):
+
+```json
+{
+ "node_id" : 1522375,
+ "nodetype" : {
+  "extends_nodetype" : 8,
+  "grouptable" : "nodegroup",
+  "restrictdupes" : 1,
+  "sqltable" : "document"
+ },
+ "title" : "category"
+}
 ```
 
 Categories extend the `document` node type, so they have:
@@ -55,12 +58,10 @@ Categories extend the `document` node type, so they have:
 
 ### Link Type
 
-```xml
-<!-- nodepack/linktype/category.xml -->
-<node>
-  <node_id>1935395</node_id>
-  <title>category</title>
-</node>
+In `db/fixtures/nodes/linktype.json`:
+
+```json
+{ "node_id" : 1935395, "title" : "category" }
 ```
 
 Category membership is stored as links:
@@ -229,8 +230,8 @@ The user profile (`Everything::Controller::user`) lists categories from `Everyth
 | `ecore/Everything/API/category.pm` | Category REST backend (add/remove/list/reorder/meta) |
 | `ecore/Everything/Node/user.pm` | `editable_categories` / `maintained_categories` |
 | `ecore/Everything/PageState.pm` (`_categories`) | Categories nodelet data |
-| `nodepack/nodetype/category.xml` | Node type definition |
-| `nodepack/linktype/category.xml` | Link type definition |
+| `db/fixtures/nodes/nodetype.json` | Node type definition |
+| `db/fixtures/nodes/linktype.json` | Link type definition |
 
 ---
 

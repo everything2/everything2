@@ -93,7 +93,7 @@ sub _code_node
   return (
     _file('controller', "Everything::Controller::$type", "ecore/Everything/Controller/$type.pm", 'Controller class'),
     _file('react_component', 'SystemNode', 'react/components/Documents/SystemNode.js', 'Generic system node display component'),
-    map { _file('database_table', $_, "nodepack/dbtable/$_.xml", "Node type table: $_") } split /,/, $node->type->NODEDATA->{sqltable} || '',
+    map { _file('database_table', $_, 'db/schema/deploy/baseline.sql', "Node type table: $_") } split /,/, $node->type->NODEDATA->{sqltable} || '',
   );
 }
 

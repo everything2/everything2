@@ -49,8 +49,8 @@ sub _view_coffin {
     # Why it can't be resurrected, if it can't: shown in place of the RESURRECT link.
     my $refusal = $DB->resurrect_refusal($coffin_id, 'tomb');
 
-    # Deserialize the stored data. A copy that can't be read still shows its tomb columns.
-    my $stored = safe_deserialize_dumper('my ' . $N->{data});
+    # Deserialize the stored data. A row with no copy, or one that can't be read, still shows its tomb columns.
+    my $stored = length($N->{data} // '') ? safe_deserialize_dumper('my ' . $N->{data}) : undef;
     $stored = {} unless ref($stored) eq 'HASH';
 
     # Merge data into main hash

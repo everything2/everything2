@@ -2,7 +2,7 @@
 
 **Date**: 2025-11-23 (revised 2026-06-15)
 **Author**: Investigation by Claude Code
-**Last verified**: 2026-12-19 (inventory re-counted from `nodepack/stylesheet/*.xml` + `nodepack/_data/nodeparam.xml` + `www/css/`; loading code re-read)
+**Last verified**: 2026-12-19 (inventory re-counted from `db/fixtures/nodes/stylesheet.json` + `db/fixtures/nodeparam.json` + `www/css/`; loading code re-read)
 
 ## Table of Contents
 
@@ -20,7 +20,7 @@
 
 Everything2's stylesheet system is a sophisticated node-based architecture where CSS stylesheets are first-class content nodes (type: `stylesheet`). The system supports:
 
-- **22 stylesheet nodes** in the nodepack (17 flagged `supported_sheet` in dev nodepack data; prod may differ)
+- **22 stylesheet nodes** in the fixtures (17 flagged `supported_sheet` there; prod may differ)
 - **19 CSS files** in `www/css/` (basesheet + 17 zensheets + print). Kernel Blue has no file — it *is* the basesheet defaults; ResponsiveBase/Responsive2 nodes have no files
 - **Dual-layer CSS**: base stylesheet + user-selected theme + optional custom CSS
 - **S3 asset pipeline** with compression variants (gzip, brotli)
@@ -49,7 +49,7 @@ $stylesheet->supported()  # Returns value of 'supported_sheet' parameter
 ### Asset Pipeline Flow
 
 ```
-www/css/[node_id].css  (source of truth; nodepack/stylesheet/*.xml holds the node, doctext is empty)
+www/css/[node_id].css  (source of truth; db/fixtures/nodes/stylesheet.json holds the node, doctext is empty)
     ↓
 Asset Pipeline (tools/asset_pipeline.rb, run by docker/buildspec.yml on CodeBuild)
     ↓
@@ -101,7 +101,7 @@ userstyle=[stylesheet_node_id]
 
 **Selection Interface**:
 - **Settings** (`ecore/Everything/API/settings.pm`) - theme dropdown; lists all stylesheet nodes except `basesheet`, `print`, `ResponsiveBase`, `Responsive2`
-- **Theme Nirvana** (`GET /api/customstyle/popular`, node `nodepack/superdoc/theme_nirvana.xml`) - popularity listing of stylesheets
+- **Theme Nirvana** (`GET /api/customstyle/popular`, node `db/fixtures/nodes/superdoc.json`) - popularity listing of stylesheets
 - The old **Choose Theme View** (`?displaytype=choosetheme`) no longer exists in the codebase
 
 **Validation Logic** (`ecore/Everything/Node/user.pm`, `sub style`, ~line 311):
@@ -132,7 +132,7 @@ sub style {
 
 ### Stylesheet Inventory
 
-Located in: `nodepack/stylesheet/` (node records) and `www/css/` (CSS). "Supported" = `supported_sheet=1` in `nodepack/_data/nodeparam.xml` (dev seed data; prod may differ).
+Located in: `db/fixtures/nodes/stylesheet.json` (node records) and `www/css/` (CSS). "Supported" = `supported_sheet=1` in `db/fixtures/nodeparam.json` (dev seed data; prod may differ).
 
 | Stylesheet | Node ID | Supported | CSS file | Notes |
 |---|---|---|---|---|
@@ -439,28 +439,25 @@ The Everything2 stylesheet system is a sophisticated node-based architecture tha
 
 ## Appendix A: Stylesheet Node Structure
 
-Actual `nodepack/stylesheet/kernel_blue.xml` (CSS lives in `www/css/`, not in `doctext`):
+In `db/fixtures/nodes/stylesheet.json` (the CSS is in `www/css/`):
 
-```xml
-<node>
-  <contentversion>119</contentversion>
-  <doctext></doctext>
-  <node_id>1882070</node_id>
-  <s3bucket></s3bucket>
-  <s3content_id>1882070</s3content_id>
-  <title>Kernel Blue</title>
-  <type_nodetype>1854352</type_nodetype>
-</node>
+```json
+{
+ "author_user": 113,
+ "document": {},
+ "node_id": 1882070,
+ "s3content": {
+  "contentversion": 119
+ },
+ "title": "Kernel Blue",
+ "totalvotes": 0
+}
 ```
 
-The "supported" marker is a nodeparam, not a node field — in `nodepack/_data/nodeparam.xml`:
+The "supported" marker is a nodeparam, not a node field — in `db/fixtures/nodeparam.json`:
 
-```xml
-<nodeparam>
-  <node_id>1882070</node_id>
-  <paramkey>supported_sheet</paramkey>
-  <paramvalue>1</paramvalue>
-</nodeparam>
+```json
+{"node_id":1882070,"paramkey":"supported_sheet","paramvalue":"1"}
 ```
 
 ## Appendix B: Asset Pipeline Command
@@ -474,18 +471,18 @@ Dev does not run the pipeline; it serves `www/css/` locally (`use_local_assets`)
 
 ## Appendix C: Key Files Reference
 
-- **Stylesheet Node Type**: `nodepack/nodetype/stylesheet.xml`
+- **Stylesheet Node Type**: `db/fixtures/nodes/nodetype.json`
 - **Stylesheet Class**: `ecore/Everything/Node/stylesheet.pm`
-- **Stylesheet Nodes**: `nodepack/stylesheet/*.xml`
+- **Stylesheet Nodes**: `db/fixtures/nodes/stylesheet.json`
 - **CSS Files**: `www/css/*.css`
 - **Asset Pipeline**: `tools/asset_pipeline.rb`
-- **Supported flags**: `nodepack/_data/nodeparam.xml` (`supported_sheet`)
+- **Supported flags**: `db/fixtures/nodeparam.json` (`supported_sheet`)
 - **CDN link**: `ecore/Everything/Node/helper/s3.pm` (`cdn_link`)
 - **CSS Loading (selection)**: `ecore/Everything/Controller.pm` (~200-230)
 - **Link Generation (`<link>` tags)**: `ecore/Everything/HTMLShell.pm` (~117-125)
 - **User Preference**: `ecore/Everything/Node/user.pm` (`sub style`, ~311)
 - **Theme Selection**: `ecore/Everything/API/settings.pm` (`_themes`)
-- **Theme Nirvana**: `ecore/Everything/API/customstyle.pm`, `nodepack/superdoc/theme_nirvana.xml`
+- **Theme Nirvana**: `ecore/Everything/API/customstyle.pm`, `db/fixtures/nodes/superdoc.json`
 - **Asset URI**: `ecore/Everything/Assets.pm` (`url`)
 - *(Retired: `Everything/Delegation/htmlpage.pm` and the choose-theme htmlpage no longer exist)*
 

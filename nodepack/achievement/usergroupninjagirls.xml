@@ -1,8 +1,0 @@
-<node>
-  <achievement_type>usergroup</achievement_type>
-  <display>&lt;b&gt;Ninja Girl&lt;/b&gt;&lt;br /&gt;&lt;i&gt;Member of Ninjagirls usergroup&lt;/i&gt;</display>
-  <node_id>1920606</node_id>
-  <subtype></subtype>
-  <title>usergroupNinjagirls</title>
-  <type_nodetype>1917847</type_nodetype>
-</node>

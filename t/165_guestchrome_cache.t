@@ -24,7 +24,7 @@ my $gc = Everything::DataStash::guestchrome->new;
 my $buildid = $APP->{conf}->last_commit;
 ok( $buildid, "have a build id (last_commit = $buildid)" );
 
-# The guestchrome datastash node is seeded from nodepack (node 2213887); stashData requires
+# The guestchrome datastash node is one of the fixtures (node 2213887); stashData requires
 # it to pre-exist. A stale dev DB predating the node needs a devclean + reseed.
 ok( $DB->getNode( 'guestchrome', 'datastash' ), 'guestchrome datastash node is seeded' );
 

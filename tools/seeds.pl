@@ -178,7 +178,7 @@ $DB->updateNode($c_e_user, -1);
 print STDERR "Adding root user to gods and e2gods usergroups for testing\n";
 my $gods = $DB->getNode("gods","usergroup");
 my $e2gods = $DB->getNode("e2gods","usergroup");
-# The nodepack has its accounts' passwords as text, and one only works when it's hashed. The guest account has none.
+# The fixtures (db/fixtures) have their accounts' passwords as text, and one only works when it's hashed. The guest account has none.
 foreach my $account (@{ $DB->{dbh}->selectall_arrayref("SELECT user_id, passwd FROM user WHERE passwd != '' AND (salt IS NULL OR salt = '') AND user_id != ?",
   undef, $Everything::CONF->guest_user) }) {
   $APP->node_by_id($account->[0])->change_password($account->[1]);
