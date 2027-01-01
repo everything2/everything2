@@ -20,7 +20,8 @@ which read and wrote it.
 ## The schema
 
 `baseline` is the tables production had on 2026-12-31. It was compared with production column by column and index by
-index, and is the same, but for three tables nothing uses and it leaves out: `mysqlproc`, `rating` and `typeversion`.
+index (`tools/aws/compare-schema.sh`), and is the same, but for three tables nothing uses, which `drop_unused_tables`
+drops there: `mysqlproc`, `rating` and `typeversion`.
 
 ### To change a table
 
@@ -44,17 +45,30 @@ Never edit a change that production has. The baseline can't be reverted: that wo
 
 ### Production
 
-Not connected yet. Until it is, production's tables are changed by hand, and a change goes in both places. What's left:
+```bash
+tools/aws/run-schema-change.sh             # what production doesn't have yet, with its SQL. Changes nothing
+tools/aws/run-schema-change.sh --apply     # applies it, one change at a time
+tools/aws/run-schema-change.sh waiting     # only the names of what it doesn't have, without starting a task
+tools/aws/compare-schema.sh                # how production's tables differ from a dev database's (reads only)
+```
 
-1. **A way to run it there.** The web server image has no sqitch, and shouldn't. It can run from the maintenance job runner
-   ([maintenance-jobs.md](maintenance-jobs.md)) or an image of its own.
-2. **Its records.** sqitch keeps what it has applied in a database of its own, `sqitch`, which the user it signs in as has to be
-   able to make. It also makes a function there (`checkit`), which RDS only allows with
-   `log_bin_trust_function_creators` on.
-3. **Telling it about the baseline.** `sqitch deploy --log-only --to baseline` records it as applied without running it.
-4. **The three unused tables**, in a change that drops them where they are.
+It applies the `db/schema` of your checkout, not of the version that's live, as a one-off task
+([maintenance-jobs.md](maintenance-jobs.md)). The site's image has no sqitch: the job installs it in the task's own container,
+which takes about a minute. It isn't part of the build: a deploy never changes a table, and `ops/run-codebuild.rb` only
+lists what's waiting, before it builds and again when it's done. sqitch writes down what it has applied in a database of its own there, `sqitch`.
 
-Waiting for this: #4225, #4173, #4180, #4184 (settings as JSON) and #4482.
+- **A change and the code that needs it are two steps.** Add a column before the code that uses it is deployed, and drop one after
+  no version that might still be running (or be rolled back to) uses it.
+- **Say which `ALGORITHM`** in an `ALTER TABLE` (`t/527_schema_changes.t` checks). With `ALGORITHM=INPLACE, LOCK=NONE`, or
+  `ALGORITHM=INSTANT`, MySQL refuses if it can't do it while people write to the table; otherwise it picks one that may make them wait.
+- An `ALTER` waits for whoever is using the table, and everybody after it waits too, so it gives up after ten seconds. Run it again.
+- A change that fails, or whose verify script does, is reverted, and the ones after it aren't tried.
+- To undo one that worked, write another that does. Rows are changed by a [change file](maintenance-jobs.md#sql-changes), not here.
+
+The first time, `run-schema-change.sh baseline --apply` records the baseline as applied without running it, and checks that its
+tables are there. Then `drop_unused_tables` is waiting.
+
+What waited for this: #4225, #4173, #4180, #4184 (settings as JSON) and #4482.
 
 ### Why sqitch
 

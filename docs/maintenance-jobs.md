@@ -59,7 +59,7 @@ prompt sends each statement in its own request, so a transaction can't span them
   (`E2_SQL_BACKUP_DIR`) through the read-only lambda, one JSON row per line. If fewer rows come back
   than expected, nothing runs. There's no automatic restore. The copies can hold private writing:
   delete them once they aren't needed.
-- Refused: schema changes, `UPDATE`/`DELETE` without a `WHERE`, more than one table in a statement
+- Refused: schema changes (see below), `UPDATE`/`DELETE` without a `WHERE`, more than one table in a statement
   (use a subquery), `LIMIT`, writing `user.lasttime`, inserting accounts, and tables that can't be
   rolled back.
 - The log shows statements and counts, never row contents.
@@ -76,6 +76,11 @@ prompt sends each statement in its own request, so a transaction can't span them
 the change, end the file with `UPDATE version SET version = version + 1 WHERE version_id IN (...)` so
 every worker reloads it. When a change needs the site's own logic (`updateNode`, maintenance, a
 decision per row), write a Perl job instead.
+
+## Changes to tables
+
+`tools/aws/run-schema-change.sh` applies `db/schema` with sqitch (`tools/jobs/run_schema_change.pl`):
+[schema-and-fixtures.md](schema-and-fixtures.md#production).
 
 ## Security model — the bucket IS the perimeter
 `run_s3_job.pl` runs **arbitrary code with full DB + AWS (task-role) access**. There is

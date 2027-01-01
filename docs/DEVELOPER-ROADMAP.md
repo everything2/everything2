@@ -32,7 +32,7 @@ The prior version (Dec 2025, 5,281 lines) tried to be both index and per-phase p
 
 ---
 
-## Next up (written 2026-12-27)
+## Next up (written 2026-12-31)
 
 The run to Christmas is done: everything it planned shipped except the parts listed under
 [Smaller work](#smaller-work-any-time). What it delivered is in
@@ -42,8 +42,10 @@ The run to Christmas is done: everything it planned shipped except the parts lis
 
 | # | Work | Why | Done when |
 |---|---|---|---|
-| 1 | **Trial: writeup text in the HTML sent to guests** (#4969) | Until JavaScript runs, a guest's page has no text and no links. Google copes, many other crawlers don't | Page size, layout shift and flicker are measured in dev, and the maintainer decides whether it ships |
-| 2 | ✅ **Type logic moves out of `Application.pm`** into the `Everything::Node` classes | What the move to Object::Pad was for. The file was 9,200 lines and is about 90: it makes node objects and does nothing else. Where everything went: [orm-migration-plan.md](orm-migration-plan.md) | Done, with the `Delegation::maintenance` hooks for writeups, e2nodes, drafts and node forwards |
+| 1 | **React clean-up**: one user for every component (#5218), one way to call the API (#4582), nothing reloads the page (#4586), shared pager and loading states (#4583, #4588). Then React 19 | The client router needs components that don't care how they were reached | Each issue is closed, and the site runs on React 19 |
+| 2 | **The schema in `db/schema`** (#5219), production's changes through sqitch (#5222) | Tables were changed by hand, in two places. Several jobs wait for this: #4225, #4173, #4180, #4184 | Production's baseline is recorded and its first change applied |
+| 3 | **Pages only read** (#5220), and **API routes name their method** (#5221) | The router will ask for pages ahead of time and again, which mustn't save anything | Merged |
+| 4 | **Trial: writeup text in the HTML sent to guests** (#4969) | Until JavaScript runs, a guest's page has no text and no links. Google copes, many other crawlers don't | Page size, layout shift and flicker are measured in dev, and the maintainer decides whether it ships |
 
 ### Waiting for a decision
 
@@ -71,7 +73,7 @@ The run to Christmas is done: everything it planned shipped except the parts lis
   the December SEO changes have settled.
 - After the object model: settings stored as JSON (#4184), then the merit calculation as a datastash (#3330).
 
-**Not scheduled:** sqitch and schema changes, social login, React 19, and hosting commitments.
+**Not scheduled:** social login, and hosting commitments.
 
 **How it's worked:** AI agents do most of this in separate worktrees, so the limit is how many finished
 branches the maintainer can check. Finished branches are merged in batches, and each batch passes the full
@@ -347,12 +349,9 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 - **Detailed plan:** [docs/react-19-migration.md](react-19-migration.md) (pre-existing, may need refresh)
 - **Scope:** React 18 → 19, React Compiler adoption, deprecation cleanup. Tests against the JSX transform changes.
 
-### Phase 9 — Schema migration framework (sqitch) ⬜ not started (no sqitch files or adoption issue yet)
-- **Window:** Q2 2027 (2-3 weeks) — can be done earlier opportunistically if Phase 4 social login pushes it forward
-- **Why here:** the genuinely missing piece. Production has no migrations pipeline today; every schema change is hand-applied SQL by the maintainer. Sqitch fixes that.
-- **Detailed plan:** [docs/schema-and-fixtures.md](schema-and-fixtures.md) (alternatives analysis + why sqitch)
-- **Done (#5219):** `db/schema/` (sqitch, with production's tables as its baseline) and `db/fixtures/` (JSON) make dev databases; the nodepack and ecoretool are gone. **Next:** production's changes through sqitch ([schema-and-fixtures.md](schema-and-fixtures.md)).
-- **Scope:** sqitch baseline captures the current schema — **dumped from prod, not from the `nodepack/dbtable/` XML.** (Correction 2026-06-29: that XML is a jank dev-bootstrap *reference snapshot*, not a managed applier — prod schema changes are hand-applied SQL today — so there's **no coexistence problem**; sqitch becomes the *first* real migration mechanism.) Every change after baseline is a sqitch change file. An **independent parallel track** to the object-model epoch (schema, not objects); can be pulled forward anytime. The dev-pipeline wiring is an afternoon; the care is in the **prod-migration discipline** (expand/contract, online DDL on big tables, `sqitch revert`).
+### Phase 9 — Schema migration framework (sqitch) ✅ (#5219, #5222)
+- `db/schema/` (sqitch, with production's tables as its baseline) and `db/fixtures/` (JSON) make dev databases; the nodepack and ecoretool are gone. `tools/aws/run-schema-change.sh` applies changes to production, and `tools/aws/compare-schema.sh` compares the two.
+- **How to change a table, and why sqitch:** [docs/schema-and-fixtures.md](schema-and-fixtures.md)
 
 ### Phase 10 — Bot defense modernization (Cloudflare or AWS WAF)
 - **Status (2026-07):** the July 2026 datacenter bot floods were judged revenue-safe and cache-absorbed; AWS WAF was rejected on cost. Cloudflare is still unevaluated.
@@ -362,7 +361,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 - **Constraint:** CloudFront was rejected at this scale (see memory) — Cloudflare's free egress is the key differentiator
 
 ### Phase 11 — Traffic-driving round 🟡 SEO basics shipped (#4963–#4968)
-- **Window:** #4969 is first in [Next up](#next-up-written-2026-12-27), as a trial; #4970 waits until the December changes have settled
+- **Window:** #4969 is in [Next up](#next-up-written-2026-12-31), as a trial; #4970 waits until the December changes have settled
 - **Why here:** per the strategic posture — costs are now meaningfully lower, time to grow the top line
 - **Scope (beyond SEO still TBD):** SEO work targeting the page-2 search rankings already in Search Console data (~430 clicks/day at avg position 17-22); content strategy; possibly newsletter or external-community outreach
 - **Spawns a separate doc when the non-SEO part is planned**
