@@ -97,9 +97,10 @@ subtest 'one person edits a collaboration at a time' => sub {
     is($t->data($_ => $collab{public}, 'useredit')->{type}, 'collaboration', "even a public one is only shown to a $_") for qw(guest member);
     is($lock->($_)->{lockedby_user}, 0, 'and it stays unlocked') for values %collab;
 
-    $t->sends(owner => $id, 'useredit', { type => 'collaborationEdit', 'collaboration.title' => $t->title($id), 'collaboration.doctext' => 'Our draft', 'collaboration.public' => 0, 'members.#' => 2,
-        'members.1.title' => $t->title($helper), 'lockedby.node_id' => $owner, can_manage_members => 0 }, 'the form, for whoever opens it first');
-    is($lock->($id)->{lockedby_user}, $owner, 'which locks it');
+    $t->sends(owner => $id, 'useredit', { type => 'collaborationEdit', 'collaboration.title' => $t->title($id), 'collaboration.public' => 0, 'members.#' => 2,
+        'members.1.title' => $t->title($helper), can_manage_members => 0 }, 'the form');
+    is($t->post($owner, "/api/collaborations/$id/action/lock")->{doctext}, 'Our draft', '... which asks for the text');
+    is($lock->($id)->{lockedby_user}, $owner, 'and that locks it');
 
     my %locked = (is_locked => 1, 'lockedby.title' => $t->title($owner));
     $t->sends(owner => $id, 'display', { %locked, is_locked_by_me => 1, can_edit => 1 }, 'they see that they have it');
@@ -109,7 +110,8 @@ subtest 'one person edits a collaboration at a time' => sub {
 
     $t->sends(editor => $id, 'display', { %locked, can_edit => 1 }, 'an editor may take it over');
     is($lock->($id)->{lockedby_user}, $owner, 'but not by looking');
-    $t->sends(editor => $id, 'useredit', { type => 'collaborationEdit', can_manage_members => 1, 'lockedby.node_id' => $t->editor }, 'by editing');
+    $t->sends(editor => $id, 'useredit', { type => 'collaborationEdit', can_manage_members => 1 }, 'by editing');
+    $t->post($t->editor, "/api/collaborations/$id/action/lock");
     is($lock->($id)->{lockedby_user}, $t->editor, 'they do');
 };
 
@@ -125,9 +127,8 @@ subtest 'a lock left behind' => sub {
     $t->sends(helper => $id, 'display', { is_locked => 1, can_edit => 0 }, 'holds for ten minutes');
     $leave->(20);
     $t->sends(helper => $id, 'display', { is_locked => 0, lockedby => undef, can_edit => 1 }, 'but not for twenty');
-    is_deeply($lock->($id), { lockedby_user => 0, locktime => undef }, 'and is cleared');
-    $leave->(20);
     is($t->data(helper => $id, 'useredit')->{type}, 'collaborationEdit', 'someone else can start right away');
+    $t->post($helper, "/api/collaborations/$id/action/lock");
     is($lock->($id)->{lockedby_user}, $helper, 'and has it now');
 };
 

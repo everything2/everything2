@@ -23,7 +23,7 @@ describe('Room (real pagestate fixture)', () => {
 // Admins lock a room with POST /api/chatroom/lock_room (#4779)
 describe('Room locking', () => {
   const page = ({ admin = 1, ...o } = {}, room = {}) => render(
-    <Room data={{ ...fixture.contentData, can_enter: 1, entered: 1, ...o, room: { ...fixture.contentData.room, ...room } }} user={{ admin }} />
+    <Room data={{ ...fixture.contentData, can_enter: 0, ...o, room: { ...fixture.contentData.room, ...room } }} user={{ admin }} />
   )
   const answer = (status, body) => Promise.resolve({ ok: status === 200, status, json: async () => body })
   const id = fixture.contentData.room.node_id
@@ -70,12 +70,45 @@ describe('Room locking', () => {
     expect(body(1)).toEqual({ room_id: id, locked: 0 })
   })
 
-  it('shows only admins the lock, and says whether you got in', () => {
-    const { unmount } = page({ admin: 0 })
+  it('shows only admins the lock', () => {
+    page({ admin: 0 })
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByText('You walk into Valhalla')).toBeInTheDocument()
-    unmount()
-    page({ admin: 0, entered: 0 })
-    expect(screen.getByText("You cannot go into Valhalla, I'm sorry.")).toBeInTheDocument()
+  })
+})
+
+// Opening the page is walking in (#5220)
+describe('Room entry', () => {
+  const room = fixture.contentData.room
+  const open = async (answer, data = {}) => {
+    global.fetch = jest.fn(answer)
+    await act(async () => { render(<Room data={{ ...fixture.contentData, can_enter: 1, ...data }} user={{}} />) })
+  }
+  const heard = jest.fn()
+  beforeEach(() => { heard.mockClear(); window.addEventListener('e2:otherUsersUpdate', heard) })
+  afterEach(() => { window.removeEventListener('e2:otherUsersUpdate', heard); delete global.fetch })
+
+  it('goes in, and tells the sidebar who is here', async () => {
+    const answer = { success: true, room_name: room.title, otherUsersData: { rooms: [] } }
+    await open(async () => ({ ok: true, json: async () => answer }))
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    expect(global.fetch.mock.calls[0][0]).toBe('/api/chatroom/change_room')
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({ room_id: room.node_id })
+    expect(screen.getByRole('status')).toHaveTextContent(`You walk into ${room.title}`)
+    expect(heard.mock.calls[0][0].detail).toEqual(answer)
+  })
+
+  it.each([
+    ['is refused', async () => ({ ok: false, json: async () => ({ error: 'You are locked here indefinitely' }) })],
+    ['is cut off', async () => { throw new Error('offline') }],
+  ])("doesn't say they went in when it %s", async (_, answer) => {
+    await open(answer)
+    expect(screen.getByRole('status')).toHaveTextContent(`You cannot go into ${room.title}, I'm sorry.`)
+    expect(heard).not.toHaveBeenCalled()
+  })
+
+  it("doesn't try when they may not", async () => {
+    await open(async () => ({}), { can_enter: 0 })
+    expect(global.fetch).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('You cannot go into')
   })
 })

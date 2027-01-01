@@ -3,241 +3,64 @@ use Object::Pad;
 class Everything::Controller::collaboration :isa(Everything::Controller);
 
 use namespace::autoclean;
-use POSIX qw(strftime);
-use Readonly;
 
-# Controller for collaboration nodes
-# Collaborations are private group documents with:
-# - Access control (admins, CEs, and approved users/groups)
-# - Edit locking (15-minute auto-expire)
-# - Public/private toggle
-# - Member management (who can access)
-
-Readonly my $LOCK_EXPIRE_SECONDS => 15 * 60;  # 15 minutes
-
-# Check if user can access the collaboration. The rule lives on the node
-# (Everything::Node::collaboration::can_access).
-sub _check_access {
-    my ($self, $user, $node) = @_;
-    return 0 unless $node && $node->can('can_access');
-    return $node->can_access($user);
-}
-
-# Check if lock has expired
-sub _is_lock_expired {
-    my ($self, $locktime) = @_;
-
-    # NULL locktime = not locked. locktime is nullable now (#4085); the old
-    # '0000-00-00 00:00:00' unset-sentinel is gone.
-    return 1 unless $locktime;
-
-    # Parse locktime and compare to expiry threshold
-    my $expire_threshold = strftime('%Y-%m-%d %H:%M:%S', localtime(time() - $LOCK_EXPIRE_SECONDS));
-
-    # String comparison works for datetime format
-    return $locktime lt $expire_threshold;
-}
-
-# Clear the lock on a node
-sub _clear_lock {
-    my ($self, $node) = @_;
-
-    # NULL = unlocked. Writing '0000-00-00 00:00:00' here was the MySQL-8.4
-    # strict-mode breaker (#4085).
-    $node->NODEDATA->{locktime} = undef;
-    $node->NODEDATA->{lockedby_user} = 0;
-    $self->DB->updateNode($node->NODEDATA, -1);
-    return;
-}
-
-# Set lock on a node
-sub _set_lock {
-    my ($self, $node, $user_id) = @_;
-
-    $node->NODEDATA->{locktime} = strftime('%Y-%m-%d %H:%M:%S', localtime());
-    $node->NODEDATA->{lockedby_user} = $user_id;
-    $self->DB->updateNode($node->NODEDATA, -1);
-    return;
-}
-
-# Get member list with node info
-sub _get_members {
-    my ($self, $node) = @_;
-
-    my @members;
-    my $group = $node->NODEDATA->{group} || [];
-
-    foreach my $member_id (@$group) {
-        my $member = $self->APP->node_by_id($member_id);
-        next unless $member;
-
-        push @members, {
-            node_id => int($member_id),
-            title => $member->title,
-            type => $member->type->title
-        };
-    }
-
-    return \@members;
-}
+# Collaborations are documents a group works on together. Who may read and edit one, and who is editing it
+# now, is for the node to say (Everything::Node::collaboration). These pages only read: the edit form takes
+# the lock itself, once it's on screen (POST /api/collaborations/:id/action/lock).
 
 sub display {
     my ($self, $REQUEST, $node) = @_;
 
-    my $user = $REQUEST->user;
-    my $user_id = $user->node_id;
-    my $cgi = $REQUEST->cgi;
-
-    # Check access
-    my $can_access = $self->_check_access($user, $node);
-
-    # Get collaboration data
-    my $lockedby_user = $node->NODEDATA->{lockedby_user} || 0;
-    my $locktime = $node->NODEDATA->{locktime};
-    my $is_public = $node->NODEDATA->{public} ? 1 : 0;
-
-    # Auto-expire stale locks
-    if ($lockedby_user && $self->_is_lock_expired($locktime)) {
-        $self->_clear_lock($node);
-        $lockedby_user = 0;
-        $locktime = undef;
-    }
-
-    # Determine lock state
-    my $is_locked = $lockedby_user ? 1 : 0;
-    my $is_locked_by_me = ($lockedby_user == $user_id) ? 1 : 0;
-    my $lockedby_other = ($is_locked && !$is_locked_by_me) ? 1 : 0;
-
-    # Can edit if: has access AND (admin/CE OR not locked by someone else)
-    my $can_edit = $can_access && ($user->is_admin || $user->is_editor || !$lockedby_other);
-
-    # Get locker info
-    my $lockedby_data;
-    if ($lockedby_user) {
-        my $locker = $self->APP->node_by_id($lockedby_user);
-        if ($locker) {
-            $lockedby_data = {
-                node_id => int($lockedby_user),
-                title => $locker->title
-            };
-        }
-    }
-
-    # Get members
-    my $members = $self->_get_members($node);
-
-    # Get author
-    my $author_data;
-    if ($node->NODEDATA->{author_user}) {
-        my $author = $self->APP->node_by_id($node->NODEDATA->{author_user});
-        if ($author) {
-            $author_data = {
-                node_id => int($node->NODEDATA->{author_user}),
-                title => $author->title
-            };
-        }
-    }
+    my $user       = $REQUEST->user;
+    my $can_access = $node->can_access($user);
+    my $is_public  = $node->NODEDATA->{public} ? 1 : 0;
+    my $locked_by  = $node->locked_by;
 
     # The text goes to people who can read the collaboration, the member list to those in it.
     my $can_read = $can_access || $is_public;
-    $members = [] unless $can_access;
 
-    # Build content data
-    my $content_data = {
+    return $self->render_react_page($REQUEST, $node, {
         type => 'collaboration',
         collaboration => {
-            node_id => int($node->node_id),
-            title => $node->title,
+            %{ $self->_about($node) },
             doctext => $can_read ? ($node->NODEDATA->{doctext} || '') : '',
-            public => $is_public,
-            locktime => $locktime,
-            lockedby_user => int($lockedby_user),
-            author => $author_data,
-            createtime => $node->NODEDATA->{createtime}
+            author => $self->_reference($node->author_user),
+            createtime => $node->NODEDATA->{createtime},
         },
-        members => $members,
-        lockedby => $lockedby_data,
-        can_access => $can_access ? 1 : 0,
-        can_edit => $can_edit ? 1 : 0,
-        is_locked => $is_locked,
-        is_locked_by_me => $is_locked_by_me,
-        is_public => $is_public
-    };
-
-    return $self->render_react_page($REQUEST, $node, $content_data);
+        members => $can_access ? $node->members : [],
+        lockedby => $self->_reference($locked_by),
+        can_access => $can_access,
+        can_edit => $node->can_edit_now($user),
+        is_locked => $locked_by ? 1 : 0,
+        is_locked_by_me => $locked_by == $user->node_id ? 1 : 0,
+        is_public => $is_public,
+    });
 }
 
+# The edit form, or the page for someone who can't edit it now
 sub useredit {
     my ($self, $REQUEST, $node) = @_;
 
     my $user = $REQUEST->user;
-    my $user_id = $user->node_id;
+    return $self->display($REQUEST, $node) unless $node->can_edit_now($user);
 
-    # Check access
-    my $can_access = $self->_check_access($user, $node);
-
-    unless ($can_access) {
-        # Return display with permission denied
-        return $self->display($REQUEST, $node);
-    }
-
-    # Get current lock state
-    my $lockedby_user = $node->NODEDATA->{lockedby_user} || 0;
-    my $locktime = $node->NODEDATA->{locktime};
-
-    # Auto-expire stale locks
-    if ($lockedby_user && $self->_is_lock_expired($locktime)) {
-        $lockedby_user = 0;
-        $locktime = undef;
-    }
-
-    my $is_locked_by_other = ($lockedby_user && $lockedby_user != $user_id) ? 1 : 0;
-
-    # Can we acquire the lock?
-    my $can_lock = $user->is_admin || $user->is_editor || !$is_locked_by_other;
-
-    unless ($can_lock) {
-        # Return display with lock info
-        return $self->display($REQUEST, $node);
-    }
-
-    # Acquire the lock
-    $self->_set_lock($node, $user_id);
-
-    # Refresh lock state
-    $lockedby_user = $user_id;
-    $locktime = $node->NODEDATA->{locktime};
-
-    # Get locker info (it's now us)
-    my $lockedby_data = {
-        node_id => $user_id,
-        title => $user->title
-    };
-
-    # Get members
-    my $members = $self->_get_members($node);
-
-    # Build content data for edit mode
-    my $content_data = {
+    return $self->render_react_page($REQUEST, $node, {
         type => 'collaborationEdit',
-        collaboration => {
-            node_id => int($node->node_id),
-            title => $node->title,
-            doctext => $node->NODEDATA->{doctext} || '',
-            public => $node->NODEDATA->{public} ? 1 : 0,
-            locktime => $locktime,
-            lockedby_user => int($lockedby_user)
-        },
-        members => $members,
-        lockedby => $lockedby_data,
-        can_access => 1,
-        can_edit => 1,
-        can_manage_members => ($user->is_admin || $user->is_editor) ? 1 : 0,
-        is_locked => 1,
-        is_locked_by_me => 1
-    };
+        collaboration => $self->_about($node),
+        members => $node->members,
+        can_manage_members => $user->is_editor ? 1 : 0,
+    });
+}
 
-    return $self->render_react_page($REQUEST, $node, $content_data);
+sub _about {
+    my ($self, $node) = @_;
+    return { node_id => int($node->node_id), title => $node->title, public => $node->NODEDATA->{public} ? 1 : 0 };
+}
+
+sub _reference {
+    my ($self, $id) = @_;
+    my $node = $id ? $self->APP->node_by_id($id) : undef;
+    return $node ? { node_id => int($id), title => $node->title } : undef;
 }
 
 1;

@@ -868,23 +868,12 @@
     "assets_location": "",
     "contentData": {
         "members": [],
-        "is_locked_by_me": 1,
         "type": "collaborationEdit",
-        "can_edit": 1,
         "can_manage_members": 1,
-        "lockedby": {
-            "title": "root",
-            "node_id": 113
-        },
-        "is_locked": 1,
-        "can_access": 1,
         "collaboration": {
-            "doctext": "",
-            "lockedby_user": 113,
             "node_id": 2218258,
             "public": 0,
-            "title": "Seed Collaboration for PageState",
-            "locktime": "2026-06-10 20:39:51"
+            "title": "Seed Collaboration for PageState"
         }
     },
     "use_local_assets": 1

@@ -31,15 +31,12 @@ my $api = Everything::API::collaborations->new();
 ok($DB,  'Database connection established');
 ok($api, 'Created collaborations API instance');
 
-# --- _is_lock_expired NULL semantics (#4085) -----------------------------
-# locktime is nullable now: NULL = "not locked". The old unset-sentinel
-# '0000-00-00 00:00:00' is gone, so undef must read as expired/no-lock.
+# --- A lock with no time, or an old one, is none (#4085) ------------------
 {
-    ok($api->_is_lock_expired(undef), 'undef (NULL) locktime reads as no lock / expired');
-    ok($api->_is_lock_expired('1999-01-01 00:00:00'), 'an old locktime is expired');
-
-    my $fresh = strftime('%Y-%m-%d %H:%M:%S', localtime(time()));
-    ok(!$api->_is_lock_expired($fresh), 'a just-now locktime is an active lock');
+    my $locked_by = sub { return Everything::Node::collaboration->new({ lockedby_user => 113, locktime => $_[0] })->locked_by };
+    is($locked_by->(undef), 0, 'no time is no lock');
+    is($locked_by->('1999-01-01 00:00:00'), 0, 'an old one has run out');
+    is($locked_by->(strftime('%Y-%m-%d %H:%M:%S', localtime)), 113, 'one from just now holds');
 }
 
 # --- Unlock writes NULL, not the zero-date (the strict-mode breaker) ------

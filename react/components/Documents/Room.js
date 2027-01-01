@@ -1,14 +1,32 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { renderE2Content } from '../Editor/E2HtmlSanitizer';
 
 /**
- * Room - Chat room entry/display page
+ * Room - Chat room entry/display page. Opening it is walking in.
  * Styles in CSS: .room__*
  */
 export default function Room({ data, user = {} }) {
-  const { room, entered, go_outside_id } = data;
+  const { room, can_enter, go_outside_id } = data;
+  const [entered, setEntered] = useState(can_enter ? null : false);
   const [roomLocked, setRoomLocked] = useState(room.roomlocked ? 1 : 0);
   const [lockError, setLockError] = useState('');
+
+  useEffect(() => {
+    if (!can_enter) return;
+    fetch('/api/chatroom/change_room', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ room_id: room.node_id }),
+    })
+      .then((res) => res.json())
+      .catch(() => ({}))
+      .then((answer) => {
+        setEntered(!!answer.success);
+        // Tell the sidebar
+        if (answer.success) window.dispatchEvent(new CustomEvent('e2:otherUsersUpdate', { detail: answer }));
+      });
+  }, [room.node_id, can_enter]);
 
   // Admin lock/unlock -> POST /api/chatroom/lock_room (Everything::Node::room::admits enforces it).
   // Replaces the legacy ?roomlocked= page-reload link.
@@ -57,12 +75,9 @@ export default function Room({ data, user = {} }) {
       )}
 
       {/* Entry status message */}
-      <p className="room__status-message">
-        {entered ? (
-          <>You walk into {room.title}</>
-        ) : (
-          <>You cannot go into {room.title}, I&apos;m sorry.</>
-        )}
+      <p className="room__status-message" role="status">
+        {entered === true && <>You walk into {room.title}</>}
+        {entered === false && <>You cannot go into {room.title}, I&apos;m sorry.</>}
       </p>
 
       {/* Room description */}

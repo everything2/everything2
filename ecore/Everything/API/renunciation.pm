@@ -3,7 +3,6 @@ use Object::Pad;
 class Everything::API::renunciation :isa(Everything::API);
 
 use namespace::autoclean;
-use Everything::Settings;
 
 # POST /api/renunciation/{transfer,nodes} -- editors and admins (#4414; editors
 # have had Renunciation Chainsaw, an oppressor_superdoc, since 2012: #4874). Replaces the
@@ -101,8 +100,7 @@ sub transfer_writeups {
             } else {
                 $writeup->{author_user} = $to_id;
                 # Superuser write -- the endpoint is admin-gated, so the per-node
-                # author permission check is redundant (and matches the
-                # numwriteups updates below). The action is audited via devLog.
+                # author permission check is redundant. The action is audited via devLog.
                 $DB->updateNode($writeup, -1);
                 push @reparented, $node_info;
             }
@@ -111,17 +109,9 @@ sub transfer_writeups {
         push @no_writeup, $node_info unless $found;
     }
 
-    # Keep both users' numwriteups in sync with the move.
     if (@reparented) {
-        my $count     = scalar(@reparented);
-        my $from_vars = Everything::Settings->of($from_user);
-        my $to_vars   = Everything::Settings->of($to_user);
-        $from_vars->{numwriteups} = int($from_vars->{numwriteups} || 0) - $count;
-        $to_vars->{numwriteups}   = int($to_vars->{numwriteups}   || 0) + $count;
-        Everything::Settings->save($from_user, $from_vars);
-        Everything::Settings->save($to_user, $to_vars);
-        $DB->updateNode($from_user, -1);
-        $DB->updateNode($to_user, -1);
+        my $count = scalar(@reparented);
+        $APP->get_blessed_node($_)->recount_writeups foreach $from_user, $to_user;
 
         $self->devLog("Renunciation: " . $user->title . " transferred $count writeup(s) from "
             . $from_user->{title} . " to " . $to_user->{title});

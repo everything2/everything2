@@ -9,7 +9,6 @@ use Everything::Settings;
 
 ## no critic (ProhibitConstantPragma)
 use constant SECONDS_PER_YEAR => 365 * 24 * 60 * 60;
-use constant CACHE_DURATION   => 3600;    # 1 hour
 ## use critic
 
 # Controller for user nodes (homenode display and edit)
@@ -25,9 +24,6 @@ sub display {
     my $is_own    = !$is_guest && ( $user_id == $node->node_id );
     my $is_editor = $user->is_editor;
     my $is_admin  = $user->is_admin;
-
-    # Run setupuservars logic (cached numwriteups update, weblog permissions)
-    $self->_setup_user_vars( $node, $user, $is_own ) unless $is_guest;
 
     # Build user profile data using Node methods
     my $profile = $node->json_display($user);
@@ -243,67 +239,6 @@ sub _get_writeups_since_last_year {
     );
 
     return $count || 0;
-}
-
-# Migrated from htmlcode::setupuservars
-# Updates cached numwriteups count (hourly) and weblog permissions
-sub _setup_user_vars {
-    my ( $self, $node, $user, $is_own ) = @_;
-
-    # Someone's own: the ones this request saves again when the page is made
-    my $settings = ( $is_own ? $user : $node )->VARS || {};
-    my $now      = time();
-
-    # Update numwriteups if cache is stale
-    unless ( $settings->{nwriteupsupdate} && $now - $settings->{nwriteupsupdate} < CACHE_DURATION ) {
-        $settings->{nwriteupsupdate} = $now;
-
-        my $writeup_type = $self->DB->getType('writeup');
-        my $node_id      = $node->node_id;
-
-        my $wherestr = 'type_nodetype=' . $writeup_type->{node_id} . " AND author_user=$node_id";
-
-        # Exclude maintenance nodes
-        my $maint_nodes = $node->maintenance_writeups;
-        if ( @$maint_nodes ) {
-            $wherestr .= ' AND node_id NOT IN (' . join( ', ', @$maint_nodes ) . ')';
-        }
-
-        my $writeups = $self->DB->sqlSelect( 'count(*)', 'node', $wherestr );
-        $settings->{numwriteups} = int( $writeups || 0 );
-
-        # Persist updated settings
-        ( $is_own ? $user : $node )->set_vars($settings);
-        $node->clear_VARS;
-    }
-
-    # Update can_weblog permissions if viewing own profile
-    if ($is_own) {
-        my $user_data = $user->NODEDATA;
-        # int() the value: numwriteups is an int NOT NULL column and MySQL 8.4
-        # strict mode rejects a non-integer (e.g. a stray ' ' from VARS, which is
-        # truthy so `|| 0` won't catch it). Mirrors the recompute on line 367.
-        $user_data->{numwriteups} = int( $settings->{numwriteups} || 0 );
-        $self->DB->update_node_except_balances( $user_data, $user_data );
-
-        # Update weblog permissions
-        delete $user->VARS->{can_weblog};
-        my $webloggables = $self->DB->getNode( 'webloggables', 'setting' );
-        if ($webloggables) {
-            my $wls    = Everything::Settings->of($webloggables);
-            my @canwl  = ();
-            foreach my $wl_id ( keys %{ $wls || {} } ) {
-                my $wl_node = $self->APP->node_by_id($wl_id);
-                next unless $wl_node;
-                if ( $user->has_role($wl_node) ) {
-                    push @canwl, $wl_id;
-                }
-            }
-            $user->VARS->{can_weblog} = join ',', sort { $a <=> $b } @canwl;
-        }
-    }
-
-    return;
 }
 
 sub editvars {

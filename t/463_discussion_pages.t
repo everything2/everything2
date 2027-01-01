@@ -85,22 +85,6 @@ subtest 'the thread' => sub {
     is($compact->{children}[0]{doctext} // $compact->{debatecomment}{doctext}, undef, 'without their text');
 };
 
-subtest 'reading marks it read' => sub {
-    my $read = sub { return $t->field('dateread', 'lastreaddebate', "user_id=$reader AND debateroot_id=$top") };
-    for my $view (qw(display compact)) {
-        $DB->sqlDelete('lastreaddebate', "debateroot_id=$top");
-        $t->data(reader => $first, $view);
-        ok(!$read->(), "$view: not from a reply's page");
-        $t->data(reader => $top, $view);
-        ok($read->(), 'from the first page');
-        $DB->sqlUpdate('lastreaddebate', { dateread => '2020-01-01 00:00:00' }, "user_id=$reader AND debateroot_id=$top");
-        $t->data(reader => $top, $view);
-        isnt($read->(), '2020-01-01 00:00:00', 'again on the next visit');
-        is($t->count('lastreaddebate', "user_id=$reader AND debateroot_id=$top"), 1, 'with one mark for each reader');
-    }
-    ok(!$t->count('lastreaddebate', "user_id=" . $t->id_of('member') . " AND debateroot_id=$top"), 'someone turned away has read nothing');
-};
-
 subtest 'the edit form' => sub {
     $t->sends($_ => $first, 'edit', { type => 'debatecommentEdit', mode => 'edit', permission_denied => '(not sent)', 'debatecomment.node_id' => $first, 'debatecomment.title' => $t->title($first),
         'debatecomment.doctext' => 'The text of first <reply> & more', 'root' => { node_id => $top, title => $t->title($top) }, 'usergroup.title' => $t->title($group) }, "$_: starts with what it says")

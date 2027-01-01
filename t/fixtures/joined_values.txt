@@ -42,13 +42,12 @@
 6 ecore/Everything/API/userinteractions.pm
 2 ecore/Everything/API/voting_data.pm
 1 ecore/Everything/API/voting_oracle.pm
-6 ecore/Everything/API/weblog.pm
+5 ecore/Everything/API/weblog.pm
 1 ecore/Everything/API/who_is_doing_what.pm
 2 ecore/Everything/API/who_killed_what.pm
 7 ecore/Everything/API/xp.pm
 1 ecore/Everything/Chat.pm
 2 ecore/Everything/Controller/category.pm
-2 ecore/Everything/Controller/debatecomment.pm
 2 ecore/Everything/Controller/e2client.pm
 2 ecore/Everything/Controller/e2node.pm
 2 ecore/Everything/Controller/podcast.pm

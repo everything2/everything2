@@ -243,7 +243,9 @@ subtest 'weblog menu' => sub {
     my $me   = person('dqlog');
     my $gods = titled('gods', 'usergroup');
     is_deeply(ask(dqlog => '/api/weblogmenu')->{weblogs}, [], 'nothing for someone with no weblogs');
-    set_vars($me, can_weblog => "165580,$gods,999999999", "hide_weblog_$gods" => 1, nameifyweblogs => 1);
+    no warnings 'redefine';    ## no critic (ProhibitNoWarnings)
+    local *Everything::Node::user::weblog_ids = sub { return [ 165580, $gods, 999999999 ] };
+    set_vars($me, "hide_weblog_$gods" => 1, nameifyweblogs => 1);
     my $r = ask(dqlog => '/api/weblogmenu');
     is_deeply([ map { "$_->{node_id} $_->{staticTitle} " . ($_->{hidden} ? 'hidden' : 'shown') } @{ $r->{weblogs} } ], [ '165580 News shown', "$gods gods hidden" ],
         'theirs, less one that is gone');

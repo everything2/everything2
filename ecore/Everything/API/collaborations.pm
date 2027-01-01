@@ -7,56 +7,18 @@ use Everything::Guard;
 
 ## no critic (ProhibitBuiltinHomonyms)
 
-use POSIX qw(strftime);
-use Readonly;
-
 # API for managing collaborations
 # Collaborations are private group documents with access control and edit locking
-
-Readonly my $LOCK_EXPIRE_SECONDS => 15 * 60;  # 15 minutes
 
 sub routes {
     return {
         '/:id/action/save' => 'save(:id)',
+        '/:id/action/lock' => 'lock(:id)',
         '/:id/action/unlock' => 'unlock(:id)',
         '/:id/action/addmember' => 'addmember(:id)',
         '/:id/action/removemember' => 'removemember(:id)',
         '/:id/action/delete' => 'delete(:id)',
     };
-}
-
-# Check if lock has expired
-sub _is_lock_expired {
-    my ($self, $locktime) = @_;
-
-    # An unset lock is NULL (no lock). Previously the "unset" sentinel was
-    # '0000-00-00 00:00:00'; locktime is now nullable (#4085), so undef alone
-    # means "not locked / expired".
-    return 1 unless $locktime;
-
-    my $expire_threshold = strftime('%Y-%m-%d %H:%M:%S', localtime(time() - $LOCK_EXPIRE_SECONDS));
-    return $locktime lt $expire_threshold;
-}
-
-# Get member list with node info
-sub _get_members {
-    my ($self, $node) = @_;
-
-    my @members;
-    my $group = $node->NODEDATA->{group} || [];
-
-    foreach my $member_id (@$group) {
-        my $member = $self->APP->node_by_id($member_id);
-        next unless $member;
-
-        push @members, {
-            node_id => int($member_id),
-            title => $member->title,
-            type => $member->type->title
-        };
-    }
-
-    return \@members;
 }
 
 sub save {
@@ -82,15 +44,9 @@ sub save {
         return [$self->HTTP_OK, {success => 0, error => 'Permission denied'}];
     }
 
-    # Check lock - user must hold the lock (or be admin/CE) to save
-    my $lockedby = $node->NODEDATA->{lockedby_user} || 0;
-    my $locktime = $node->NODEDATA->{locktime};
-
-    unless ($lockedby == $user->node_id || $user->is_admin || $user->is_editor) {
-        # Check if lock expired
-        unless ($self->_is_lock_expired($locktime)) {
-            return [$self->HTTP_OK, {success => 0, error => 'Document is locked by another user'}];
-        }
+    # Not while someone else is editing it
+    unless ($node->can_edit_now($user)) {
+        return [$self->HTTP_OK, {success => 0, error => 'Document is locked by another user'}];
     }
 
     # Get POST data
@@ -110,9 +66,8 @@ sub save {
         $node->NODEDATA->{public} = $data->{public} ? 1 : 0;
     }
 
-    # Refresh the lock time
-    $node->NODEDATA->{locktime} = strftime('%Y-%m-%d %H:%M:%S', localtime());
-    $node->NODEDATA->{lockedby_user} = $user->node_id;
+    # It's theirs for another while
+    $node->set_lock($user);
 
     # Update the node. Access and the lock were checked above; members aren't the node's author,
     # so updateNode's own author-or-admin check would refuse them (#4631).
@@ -123,6 +78,38 @@ sub save {
     return [$self->HTTP_OK, {
         success => 1,
         message => 'Collaboration saved'
+    }];
+}
+
+# The edit form asks for this when it opens. The answer has the text as it is now, because nobody else can
+# change it from here on.
+sub lock {
+    my ($self, $REQUEST, $id) = @_;
+
+    my $user = $REQUEST->user;
+    my $node = $self->APP->node_by_id($id);
+
+    unless ($node && $node->type->title eq 'collaboration') {
+        return [$self->HTTP_OK, {success => 0, error => 'Collaboration not found'}];
+    }
+
+    unless ($node->can_access($user)) {
+        return [$self->HTTP_OK, {success => 0, error => 'Permission denied'}];
+    }
+
+    unless ($node->can_edit_now($user)) {
+        my $holder = $self->APP->node_by_id($node->locked_by);
+        return [$self->HTTP_OK, {success => 0, error => 'Locked by ' . ($holder ? $holder->title : 'another user')}];
+    }
+
+    unless ($node->save_lock($user)) {
+        return [$self->HTTP_OK, {success => 0, error => 'The collaboration could not be locked'}];
+    }
+
+    return [$self->HTTP_OK, {
+        success => 1,
+        doctext => $node->NODEDATA->{doctext} // '',
+        public  => $node->NODEDATA->{public} ? 1 : 0,
     }];
 }
 
@@ -149,26 +136,11 @@ sub unlock {
         return [$self->HTTP_OK, {success => 0, error => 'Permission denied'}];
     }
 
-    # Check if user can unlock (owner of lock, admin, CE, or lock expired)
-    my $lockedby = $node->NODEDATA->{lockedby_user} || 0;
-    my $locktime = $node->NODEDATA->{locktime};
-
-    my $can_unlock = ($lockedby == $user->node_id) ||
-                     $user->is_admin ||
-                     $user->is_editor ||
-                     $self->_is_lock_expired($locktime);
-
-    unless ($can_unlock) {
+    unless ($node->can_edit_now($user)) {
         return [$self->HTTP_OK, {success => 0, error => 'Cannot unlock - document is locked by another user'}];
     }
 
-    # Clear the lock — locktime is nullable now (#4085), so NULL means "not
-    # locked". Writing '0000-00-00 00:00:00' here was the live MySQL-8.4
-    # strict-mode breaker (NO_ZERO_DATE rejects it on the UPDATE).
-    $node->NODEDATA->{locktime} = undef;
-    $node->NODEDATA->{lockedby_user} = 0;
-
-    $DB->updateNode($node->NODEDATA, -1);
+    $node->save_lock(undef);
 
     return [$self->HTTP_OK, {
         success => 1,
@@ -231,7 +203,7 @@ sub addmember {
     return [$self->HTTP_OK, {
         success => 1,
         message => "Added '$name' to collaboration",
-        members => $self->_get_members($node)
+        members => $node->members
     }];
 }
 
@@ -284,7 +256,7 @@ sub removemember {
     return [$self->HTTP_OK, {
         success => 1,
         message => 'Member removed',
-        members => $self->_get_members($node)
+        members => $node->members
     }];
 }
 
@@ -321,6 +293,6 @@ sub delete {
     return [$self->HTTP_OK, {success => 1, deleted => $node_id, message => 'Collaboration deleted'}];
 }
 
-guard NoGuest => qw(save unlock addmember removemember delete);
+guard NoGuest => qw(save lock unlock addmember removemember delete);
 
 1;

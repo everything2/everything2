@@ -764,7 +764,7 @@ Transfers ownership of a usergroup to another member. The new owner must already
 
 Sets the weblog display name for a usergroup, enabling the "post to usergroup" feature. When a usergroup is weblogified, members can post content to the group's weblog from the AdminModal. The display name appears as the button label (e.g., "Edevify" for E2 Development).
 
-This also updates each member's `can_weblog` setting to include this group.
+Its members are offered it from then on: which groups someone can post to is worked out when it's asked for (`weblog_ids` in `Everything::Node::user`).
 
 **Request:**
 ```json
@@ -794,7 +794,7 @@ This also updates each member's `can_weblog` setting to include this group.
   { "success": false, "error": "Usergroup not found" }
   ```
 
-A `DELETE` to the same path removes the weblog setting and strips the group from each member's `can_weblog`, returning `{success: 1, message}`.
+A `DELETE` to the same path removes the weblog setting, returning `{success: 1, message}`.
 
 **Tests:** [t/004_usergroups.t](../t/004_usergroups.t) (Tests 30-35)
 
@@ -4637,11 +4637,13 @@ The collaboration and discussion endpoints answer guests with an older-style 401
 | Endpoint | Access | Notes |
 |---|---|---|
 | `POST /api/collaborations/:id/action/save` | the collaboration's members, CRT leads, editors, admins | `{ doctext?, public? }`; refused while another user holds the edit lock |
+| `POST /api/collaborations/:id/action/lock` | those who can edit it now: its members unless someone else has the lock, editors, admins | Take the edit lock, which the edit form does as it opens. Returns `{ success, doctext, public }`: the text as it is now |
 | `POST /api/collaborations/:id/action/unlock` | the lock holder, editors, admins | Release the edit lock |
 | `POST /api/collaborations/:id/action/addmember` | editors, admins | `{ name }` (user or usergroup) |
 | `POST /api/collaborations/:id/action/removemember` | editors, admins | `{ node_id }` |
 | `POST /api/collaborations/:id/action/delete` | users with delete permission on the node | Deletes the collaboration (unless it's marked undeletable); denial is 403 |
 | `POST /api/debatecomments/action/create` | members of the chosen usergroup, admins | `{ title, doctext, restricted: <usergroup id>, announce? }` — start a usergroup discussion; `announce` has Virgil message the group (gods → e2gods) |
+| `POST /api/debatecomments/:id/action/read` | users who can see the discussion | Marks the discussion it's in as read, which its first page does as it opens |
 | `POST /api/debatecomments/:id/action/reply` | users who can see the discussion | `{ title, doctext }` — Virgil messages the author of the comment replied to, unless it's the replier or they set `no_discussionreplynotify` |
 | `POST /api/debatecomments/:id/action/save` | the comment's author, admins | `{ title?, doctext? }` |
 | `POST /api/debatecomments/:id/action/delete` | admins | Deletes the comment and its replies |

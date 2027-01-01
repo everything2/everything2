@@ -461,13 +461,7 @@ $DB->getDatabaseHandle()->do("INSERT INTO nodegroup (nodegroup_id, node_id, node
     undef, $test_group_id, $normal_user->{node_id});
 
 # Get available groups for normal_user
-my $user_groups_request = MockRequest->new(
-    node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
-    is_guest_flag => 0,
-    nodedata => $normal_user,
-    request_method => 'GET'
-);
+my $user_groups_request = MockRequest->new(user => $APP->node_by_id($normal_user->{node_id}), request_method => 'GET');
 
 $result = $api->get_available_groups($user_groups_request);
 is($result->[0], $api->HTTP_OK, "User available groups returns HTTP 200");

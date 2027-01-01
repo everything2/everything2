@@ -51,6 +51,7 @@ my %serial_tests = (
     "$dirname/243_poll_changes_all_workers.t" => 1, # Makes a poll current (same class as 034/070)
     "$dirname/307_new_poll_notification.t" => 1, # Makes a poll current (same class as 034/070)
     "$dirname/165_guestchrome_cache.t" => 1, # Stashes a stale-build guest chrome, which 166 (asserts a current one) can read
+    "$dirname/490_small_fixes.t" => 1,    # Takes the guest chrome's build lock and asserts nobody has it (same class as 165)
     "$dirname/185_penny_jar_api.t" => 1,  # Sets the shared penny jar and asserts what is in it; 401 gives and takes one
     "$dirname/279_cron_achievements.t" => 1, # Runs the achievements cron job, which checks every recently seen member (other tests' throwaway users too)
     "$dirname/250_nodetype_permissions.t" => 1, # Compares every nodetype's permission-group members on the page with the DB; 157 and others add throwaway Content Editors members meanwhile

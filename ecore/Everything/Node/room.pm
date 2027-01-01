@@ -3,6 +3,7 @@ use Object::Pad;
 class Everything::Node::room :isa(Everything::Node);
 
 use Everything::Markup;
+use POSIX ();
 use Everything::Settings;
 
 # "Outside" is where someone is when they're in no room. It has the id 0 and no node, so what works for
@@ -49,6 +50,16 @@ sub admits
 
   my $rule = $RULES{ lc($self->title // '') } or return 1;
   return $rule->($user);
+}
+
+# Somebody went in, so it isn't one to clear away (delete_unused)
+sub used_today
+{
+  my ($self) = @_;
+  my $today = POSIX::strftime('%Y-%m-%d', localtime);
+  return if ($self->NODEDATA->{lastused_date} // '') eq $today;
+  $self->NODEDATA->{lastused_date} = $today;
+  return $self->DB->updateNode($self->NODEDATA, -1);
 }
 
 # The rooms this user may enter: the site's own, in their order, then the ones members made, and outside.

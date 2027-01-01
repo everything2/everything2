@@ -172,6 +172,7 @@ subtest 'giving writeups to someone else' => sub {
     my ($mine, $not_mine) = map { $t->node($_, 'e2node') } 'given', 'not mine';
     my ($given, $other) = ($t->writeup($mine, $author), $t->writeup($not_mine, $member));
     my $owner = sub { my ($id) = @_; return $t->field('author_user', 'node', "node_id=$id") };
+    $APP->node_by_id($_)->recount_writeups for $author, $heir;
     my $before = $t->vars($author)->{numwriteups};
     my $request = { user_from => $t->title($author), user_to => $t->title($heir), namelist => join("\n", map { $t->title($_) } $mine, $not_mine) . "\nno such e2node $$" };
     $t->refused(\@below_editor, '/api/renunciation/transfer', $request);
@@ -182,7 +183,7 @@ subtest 'giving writeups to someone else' => sub {
     is_deeply([ map { scalar @{ $r->{$_} || [] } } qw(reparented no_writeup nonexistent) ], [ 1, 1, 1 ], 'an editor gives one away, and hears about the others') or diag(explain($r));
     is($owner->($given), $heir, '... which is saved');
     is($owner->($other), $member, "... and nobody else's");
-    is_deeply([ map { $t->vars($_)->{numwriteups} } $author, $heir ], [ $before - 1, 3 ], 'both writeup counts follow');
+    is_deeply([ map { $t->vars($_)->{numwriteups} } $author, $heir ], [ $before - 1, 1 ], 'both writeup counts follow');
     $t->moved($author, $had, {}, '... and no balance does');
 };
 
@@ -193,6 +194,7 @@ subtest 'deleting an e2node' => sub {
     $DB->sqlInsert('newwriteup', { node_id => $writeup, notnew => 0 });
     my $bookmark = { from_node => $member, to_node => $writeup, linktype => $id_of->('bookmark', 'linktype') };
     $DB->sqlInsert('links', $bookmark);
+    $APP->node_by_id($author)->recount_writeups;
     my $before = $t->vars($author)->{numwriteups};
     my $listed = sub { return $t->count('nodegroup', "node_id=$writeup") + $t->count('newwriteup', "node_id=$writeup") + $t->count('links', "to_node=$writeup") };
 

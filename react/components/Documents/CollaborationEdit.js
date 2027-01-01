@@ -37,7 +37,33 @@ const getInitialEditorMode = () => {
   return 'rich'
 }
 
-const CollaborationEdit = ({ data, user }) => (data ? <CollaborationEditForm data={data} user={user} /> : null)
+// Opening the form takes the lock. The text comes with it: someone may have saved since the page was made.
+const CollaborationEdit = ({ data, user }) => {
+  const id = data?.collaboration?.node_id
+  const [lock, setLock] = useState(null)
+
+  useEffect(() => {
+    if (!id) return
+    fetch(`/api/collaborations/${id}/action/lock`, { method: 'POST', credentials: 'same-origin' })
+      .then((response) => response.json())
+      .catch(() => ({ error: 'Could not open it for editing. Please try again.' }))
+      .then(setLock)
+  }, [id])
+
+  if (!data) return null
+  if (!lock) return <div className="collab-edit"><p>Loading...</p></div>
+  if (!lock.success) {
+    return (
+      <div className="collab-edit">
+        <div className="collab-edit__message collab-edit__message--error" role="alert">{lock.error}</div>
+        <p><a href={`/node/${id}`} className="collab-edit__display-link">Back to {data.collaboration.title}</a></p>
+      </div>
+    )
+  }
+
+  const collaboration = { ...data.collaboration, doctext: lock.doctext, public: lock.public }
+  return <CollaborationEditForm data={{ ...data, collaboration }} user={user} />
+}
 
 const CollaborationEditForm = ({ data, user }) => {
   const {

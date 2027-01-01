@@ -24,7 +24,7 @@ sub settings {
     my $webloggables = Everything::Settings->named('webloggables');
 
     my @weblogs;
-    foreach my $id (grep { $_ } split /,/, $VARS->{can_weblog} || '') {
+    foreach my $id (@{ $REQUEST->user->weblog_ids }) {
         my $group = $DB->getNodeById($id, 'light') or next;
         my $title = $id == 165580 ? 'News' : $group->{title};
         push @weblogs, {
@@ -68,9 +68,7 @@ sub update_settings {
 
     # Handle weblog visibility toggles
     if (exists $data->{weblogs} && ref($data->{weblogs}) eq 'HASH') {
-        # Get user's can_weblog list to validate allowed weblogs
-        my $can_weblog = $VARS->{can_weblog} || '';
-        my %allowed_weblogs = map { $_ => 1 } split(',', $can_weblog);
+        my %allowed_weblogs = map { $_ => 1 } @{ $USER->weblog_ids };
 
         my $something_hidden = 0;
 
