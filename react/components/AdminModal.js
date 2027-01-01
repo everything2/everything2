@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { FaSpinner } from 'react-icons/fa'
 import LinkNode from './LinkNode'
 import Modal from './Modal'
+import { announceHidden } from '../hooks/useHideWriteup'
 
 /**
  * AdminModal - Modal dialog for writeup tools
@@ -97,6 +98,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
       if (data.node_id) {
         const newHiddenState = data.notnew
         setIsHidden(newHiddenState)
+        announceHidden(writeup.node_id, newHiddenState)
         setActionStatus({
           type: 'success',
           message: newHiddenState ? 'Writeup hidden' : 'Writeup unhidden'

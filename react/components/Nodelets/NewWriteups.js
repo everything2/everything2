@@ -4,6 +4,7 @@ import NewWriteupsFilter from '../NewWriteupsFilter'
 import LinkNode from '../LinkNode'
 import NodeletContainer from '../NodeletContainer'
 import { usePolling } from '../../hooks/usePolling'
+import { useHideWriteup } from '../../hooks/useHideWriteup'
 
 const NewWriteups = (props) => {
   const [writeups, setWriteups] = React.useState(props.newWriteups || [])
@@ -29,6 +30,9 @@ const NewWriteups = (props) => {
 
   // Every 5 minutes. Not for guests: they keep the list the page came with
   usePolling(loadWriteups, 300000, { isOpen: props.nodeletIsOpen, enabled: !props.user?.guest })
+
+  const { ask, dialog } = useHideWriteup((node_id, notnew) =>
+    setWriteups((list) => list.map((entry) => (entry.node_id === node_id ? { ...entry, notnew } : entry))))
 
   const filteredWriteups = writeups
     .filter((entry) => !entry.is_junk || !props.noJunk)
@@ -63,11 +67,14 @@ const NewWriteups = (props) => {
               key={`nwe_${entry.node_id}`}
               mode="full"
               editor={props.user.editor}
-              editorHideWriteupChange={props.editorHideWriteupChange}
+              onHideWriteup={({ node_id, title, parent, author, notnew }) =>
+                ask({ node_id, title: parent?.title || title, author: author?.title, notnew })}
             />
           ))}
         </ul>
       )}
+
+      {dialog}
 
       <div className="nodeletfoot morelink newwriteups-footer">
         (<LinkNode type="superdoc" title="Writeups By Type" display="more" />)

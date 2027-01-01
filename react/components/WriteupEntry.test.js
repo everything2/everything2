@@ -120,12 +120,12 @@ describe('WriteupEntry', () => {
 
   describe('editor features', () => {
     it('renders EditorHideWriteup when editor prop is true', () => {
-      const editorHideWriteupChange = jest.fn()
+      const onHideWriteup = jest.fn()
       render(
         <WriteupEntry
           entry={mockEntry}
           editor={true}
-          editorHideWriteupChange={editorHideWriteupChange}
+          onHideWriteup={onHideWriteup}
         />
       )
       expect(screen.getByTestId('editor-hide-writeup')).toBeInTheDocument()

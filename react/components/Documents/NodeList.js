@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { formatDateTime } from '../../utils/dateFormat'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import { useHideWriteup } from '../../hooks/useHideWriteup'
 
 /**
  * NodeList - the numbered "recent writeups" documents (25 / Everything New Nodes /
@@ -47,22 +48,7 @@ const NodeList = ({ data, user }) => {
   const [changed, setChanged] = useState({}) // notnew by writeup, for those hidden or shown here
   const nodelist = (answer?.nodelist || []).map((w) => (w.node_id in changed ? { ...w, notnew: changed[w.node_id] } : w))
 
-  // Hide/unhide a writeup via the hidewriteups API (was the dead ?op=hidewriteup
-  // dispatch, removed with the opcode system in #4335). Toggles the row in place.
-  const handleToggleHide = async (writeup) => {
-    const action = writeup.notnew ? 'show' : 'hide'
-    try {
-      const res = await fetch(`/api/hidewriteups/${writeup.node_id}/action/${action}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin'
-      })
-      const j = await res.json()
-      if (j.node_id) {
-        setChanged((prev) => ({ ...prev, [writeup.node_id]: j.notnew }))
-      }
-    } catch (e) { /* leave the row unchanged on failure */ }
-  }
+  const { ask, dialog } = useHideWriteup((node_id, notnew) => setChanged((prev) => ({ ...prev, [node_id]: notnew })))
 
   return (
     <div className="nodelist">
@@ -113,7 +99,11 @@ const NodeList = ({ data, user }) => {
                       <a
                         href="#"
                         className="nodelist__hide-link"
-                        onClick={(e) => { e.preventDefault(); handleToggleHide(writeup) }}
+                        title={writeup.notnew ? 'Show in New Writeups' : 'Hide from New Writeups'}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          ask({ node_id: writeup.node_id, title: writeup.parent_title, author: writeup.author_name, notnew: writeup.notnew })
+                        }}
                       >
                         {writeup.notnew ? '(un-h!)' : '(h?)'}
                       </a>
@@ -155,6 +145,7 @@ const NodeList = ({ data, user }) => {
       ) : (
         <p>No writeups found.</p>
       )}
+      {dialog}
     </div>
   )
 }

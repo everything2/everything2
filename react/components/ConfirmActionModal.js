@@ -16,6 +16,7 @@ import Modal from './Modal'
  *   confirmLabel - Label for confirm button (default: "OK")
  *   cancelLabel - Label for cancel button (default: "Cancel")
  *   confirmStyle - Style variant for confirm button: "danger" (red) or "default" (blue)
+ *   error - Why it didn't work, if it didn't: shown above the buttons, with the modal still open
  *   isSubmitting - Boolean to show loading state on confirm button
  *   closeOnConfirm - If true, calls onClose() after onConfirm() returns. Use
  *     for synchronous confirmations (votes, removes); leave false for async
@@ -30,6 +31,7 @@ const ConfirmActionModal = ({
   confirmLabel = 'OK',
   cancelLabel = 'Cancel',
   confirmStyle = 'danger',
+  error = null,
   isSubmitting = false,
   closeOnConfirm = false
 }) => {
@@ -55,6 +57,7 @@ const ConfirmActionModal = ({
       <div className="modal-compact__content">
         <h3 className="modal-compact__title">{title}</h3>
         <p className="modal-compact__message">{message}</p>
+        {error && <div className="modal-compact__status modal-compact__status--error" role="alert">{error}</div>}
         <div className="modal-compact__btn-row">
           <button
             type="button"

@@ -88,10 +88,13 @@ describe('NodeList (#4537 fetch-driven)', () => {
     global.fetch = jest.fn()
       .mockResolvedValueOnce({ json: () => Promise.resolve({ success: 1, nodelist: mockWriteups }) })
       .mockResolvedValueOnce({ json: () => Promise.resolve({ node_id: 1001, notnew: true }) })
-    const { getByText, getAllByText } = render(<NodeList data={{ type: '25' }} user={{ editor: true }} />)
+    const { getByText, getAllByText, getByRole } = render(<NodeList data={{ type: '25' }} user={{ editor: true }} />)
     await waitFor(() => expect(getByText('Test E2Node 1')).toBeInTheDocument())
 
     fireEvent.click(getByText('(h?)'))                 // hide the visible (notnew=false) writeup 1001
+    expect(global.fetch.mock.calls.length).toBe(1)     // it asks first
+    expect(getByRole('dialog')).toHaveTextContent('Test E2Node 1 by alice')
+    fireEvent.click(getByRole('button', { name: 'Hide' }))
     await waitFor(() => expect(global.fetch.mock.calls.length).toBe(2))
     // POSTs to the API endpoint, not a ?op= URL
     expect(global.fetch.mock.calls[1][0]).toBe('/api/hidewriteups/1001/action/hide')
