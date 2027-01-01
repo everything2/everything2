@@ -33,7 +33,7 @@ const WriteupEntry = ({
 
   // Editor features
   editor = false,
-  editorHideWriteupChange = null,
+  onHideWriteup = null, // (entry) => asks whether to hide it, or show it
 
   // Additional metadata
   metadata = null, // Custom metadata string/element (e.g., "[3 days]")
@@ -129,8 +129,8 @@ const WriteupEntry = ({
         {customContent}
 
         {/* Editor controls */}
-        {editor && editorHideWriteupChange && (
-          <EditorHideWriteup entry={entry} editorHideWriteupChange={editorHideWriteupChange} />
+        {editor && onHideWriteup && (
+          <EditorHideWriteup entry={entry} onPress={onHideWriteup} />
         )}
       </li>
     </IconContext.Provider>

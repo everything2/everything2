@@ -292,24 +292,6 @@ class E2ReactRoot extends React.Component {
     return currentPreferences
   } 
 
-  refreshNewWriteups = async () => {
-    const lists = [['newWriteups', '/api/newwriteups']]
-    // Only members with the New Logs nodelet have that list to refresh
-    if (this.state.newLogs.length !== 0) lists.push(['newLogs', '/api/newwriteups/logs'])
-    const idleString = this.idleTimer.isIdle() ? '?ajaxIdle=1' : ''
-
-    await Promise.all(lists.map(async ([key, path]) => {
-      try {
-        const resp = await fetch(path + idleString, {credentials: "same-origin", mode: "same-origin"})
-        if (resp.status !== 200) return
-        const list = await resp.json()
-        if (Array.isArray(list) && list.length > 0) this.setState({[key]: list})
-      } catch {
-        // A dropped connection: keep the list we have, the next refresh tries again
-      }
-    }))
-  }
-
   toggleSection = async (event,sectionid) => {
     let setPreferenceTo = !this.state[sectionid]
     let legacyPreferenceKey = sectionid.replace(/_/g,"_hide")
@@ -351,31 +333,6 @@ class E2ReactRoot extends React.Component {
     await this.updatePreference({"nw_nojunk": +value})
     this.setState({"nw_nojunk": value})
     return value
-  }
-
-  editorHideWriteupChange = async (nodeid,notnew) => {
-    let verb = (notnew)?('hide'):('show')
-    await fetch (`/api/hidewriteups/${nodeid}/action/${verb}`, {method: 'POST', credentials: "same-origin", mode: "same-origin"})
-      .then((resp) => {
-        if(resp.status === 200) {
-          return resp.json()
-        }else{
-          return Promise.reject("e2error")
-        }
-      })
-      .then((dataReceived) => {
-        return dataReceived
-      })
-      .catch(err => {
-        if(err === "e2error") return
-        reportClientError('network_error', err.message, {
-          action: 'hiding or showing a writeup',
-          request_url: `/api/hidewriteups/${nodeid}/action/${verb}`,
-          request_method: 'POST'
-        }, err.stack)
-      })
-    await this.refreshNewWriteups()
-    return notnew
   }
 
   handleOtherUsersUpdate = (event) => this.updateOtherUsersData(event.detail)
@@ -470,7 +427,6 @@ class E2ReactRoot extends React.Component {
             noJunk={this.state.nw_nojunk}
             newWriteupsChange={this.newWriteupsChange}
             noJunkChange={this.noJunkChange}
-            editorHideWriteupChange={this.editorHideWriteupChange}
             user={this.state.user}
             showNodelet={this.showNodelet}
             nodeletIsOpen={this.state.newwriteups_show}
