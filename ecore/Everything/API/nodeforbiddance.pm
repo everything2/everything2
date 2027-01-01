@@ -16,9 +16,9 @@ use Everything::Links;
 
 sub routes {
     return {
-        '/'        => 'forbidden_users',
-        'forbid'   => 'forbid_user',
-        'unforbid' => 'unforbid_user',
+        'GET /'          => 'forbidden_users',
+        'POST /forbid'   => 'forbid_user',
+        'POST /unforbid' => 'unforbid_user',
     };
 }
 

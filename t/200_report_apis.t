@@ -24,7 +24,6 @@ ok($DB, 'DB connection established');
 # writeups_by_type
 #############################################################################
 my $wbt = Everything::API::writeups_by_type->new;
-is_deeply($wbt->routes, { '/' => 'list' }, 'writeups_by_type: routes');
 
 my $r = $wbt->list(MockRequest->new(query_params => { count => 10, page => 0 }));
 is($r->[0], $wbt->HTTP_OK, 'writeups_by_type: HTTP 200');

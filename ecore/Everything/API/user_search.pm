@@ -7,7 +7,7 @@ use Everything::Markup;
 
 sub routes {
     return {
-        '/' => 'search'
+        'GET /' => 'search'
     };
 }
 

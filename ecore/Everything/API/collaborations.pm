@@ -12,12 +12,12 @@ use Everything::Guard;
 
 sub routes {
     return {
-        '/:id/action/save' => 'save(:id)',
-        '/:id/action/lock' => 'lock(:id)',
-        '/:id/action/unlock' => 'unlock(:id)',
-        '/:id/action/addmember' => 'addmember(:id)',
-        '/:id/action/removemember' => 'removemember(:id)',
-        '/:id/action/delete' => 'delete(:id)',
+        'POST /:id/action/save'         => 'save',
+        'POST /:id/action/lock'         => 'lock',
+        'POST /:id/action/unlock'       => 'unlock',
+        'POST /:id/action/addmember'    => 'addmember',
+        'POST /:id/action/removemember' => 'removemember',
+        'POST /:id/action/delete'       => 'delete',
     };
 }
 

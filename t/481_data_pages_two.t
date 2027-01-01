@@ -125,7 +125,7 @@ subtest 'node tracker: looking saves nothing' => sub {
     my $first = ask(dqtrack => '/api/node_tracker');
     is($first->{last_update}, 'never', 'someone new has never updated');
     is($first->{stats}{xp}{current}, 100, '  and sees their numbers');
-    is(ask(dqtrack => '/api/node_tracker/update')->{error}, 'POST only', 'a GET of the update is refused');
+    is(ask(dqtrack => '/api/node_tracker/update')->{error}, 'This only answers POST', 'a GET of the update is refused');
     is($saved->(), 0, '  and nothing at all was saved');
 
     # What a first visit used to leave behind

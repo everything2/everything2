@@ -14,7 +14,7 @@ use Everything::Guard;
 sub routes
 {
   return {
-    "create" => "create",
+    'POST /create' => 'create',
   }
 }
 

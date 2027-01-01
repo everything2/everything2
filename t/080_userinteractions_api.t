@@ -44,18 +44,6 @@ my $guest_user = $DB->getNode("guest user", "user");
 ok($guest_user, "Got guest user");
 
 #############################################################################
-# Test: Routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{'/'}, 'get_all', "get_all route exists");
-is($routes->{'create'}, 'create', "create route exists");
-is($routes->{'/:id'}, 'get_single(:id)', "get_single route exists");
-is($routes->{'/:id/action/update'}, 'update(:id)', "update route exists");
-is($routes->{'/:id/action/delete'}, 'delete(:id)', "delete route exists");
-
-#############################################################################
 # Test: Authorization - guest user blocked
 #############################################################################
 

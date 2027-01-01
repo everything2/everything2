@@ -16,9 +16,9 @@ use namespace::autoclean;
 
 sub routes {
     return {
-        '/'        => 'show_writeup',
-        'transfer' => 'transfer_writeups',
-        'nodes'    => 'list_user_nodes',
+        'GET /'          => 'show_writeup',
+        'POST /transfer' => 'transfer_writeups',
+        'POST /nodes'    => 'list_user_nodes',
     };
 }
 

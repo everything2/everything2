@@ -135,7 +135,7 @@ subtest 'locking an e2node, and unlinking one' => sub {
 
     my $firmlinks = sub { return $t->count('links', "from_node=$e2node AND to_node=$linked AND linktype=" . $id_of->('firmlink', 'linktype')) };
     $as_editor->("/api/e2node/$e2node/firmlink", { to_node => $t->title($linked), note_text => 'see' });
-    $t->refused(\@below_editor, "/api/e2node/$e2node/firmlink/$linked", {}, { status => 401 });
+    $t->refused(\@below_editor, "/api/e2node/$e2node/firmlink/$linked", undef, { status => 401, method => 'delete' });
     ok(!$as_editor->("/api/e2node/$e2node/firmlink/$linked", {})->{success}, 'a POST does nothing to a firmlink');
     is($firmlinks->(), 1, '... which stays until');
     is($t->delete($t->editor, "/api/e2node/$e2node/firmlink/$linked")->{success}, 1, 'an editor removes it');

@@ -13,7 +13,7 @@ use namespace::autoclean;
 # Stats computation: Everything::Roles::NodeTrackerStats.
 
 sub routes {
-    return { '/' => 'show_stats', 'update' => 'update_stats' };
+    return { 'GET /' => 'show_stats', 'POST /update' => 'update_stats' };
 }
 
 sub show_stats {
@@ -32,7 +32,6 @@ sub update_stats {
     my $user = $REQUEST->user;
     return [$self->HTTP_OK, {success => 0, error => 'You must be logged in to use the node tracker.'}]
         if $user->is_guest;
-    return [$self->HTTP_OK, {success => 0, error => 'POST only'}] unless uc($REQUEST->request_method) eq 'POST';
 
     my $userid = $user->NODEDATA->{user_id};
     my $data   = $self->build_tracker_payload($userid, 1);

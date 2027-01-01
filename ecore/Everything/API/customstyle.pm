@@ -21,9 +21,9 @@ C<GET /api/customstyle/popular> is the stylesheets members use, for Theme Nirvan
 
 sub routes {
     return {
-        '/' => 'show',
-        'clear' => 'clear_customstyle',
-        'popular' => 'popular',
+        'GET /'        => 'show',
+        'POST /clear'  => 'clear_customstyle',
+        'GET /popular' => 'popular',
     };
 }
 
@@ -45,9 +45,6 @@ sub clear_customstyle {
     my $user = $REQUEST->user;
     return [$self->HTTP_OK, {success => 0, error => 'Login required'}]
         if $user->is_guest;
-
-    return [$self->HTTP_OK, {success => 0, error => 'POST only'}]
-        unless uc($REQUEST->request_method // '') eq 'POST';
 
     my $VARS = $user->VARS;
     delete $VARS->{customstyle};

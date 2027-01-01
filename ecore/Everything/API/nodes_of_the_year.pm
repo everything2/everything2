@@ -30,7 +30,7 @@ my %ALLOWED_ORDERBY = map { $_ => 1 } (
     'publishtime ASC',
 );
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

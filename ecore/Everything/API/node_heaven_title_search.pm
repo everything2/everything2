@@ -17,7 +17,7 @@ C<self_kill_count> is how many of them the viewer deleted.
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

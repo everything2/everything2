@@ -19,7 +19,7 @@ Public listing (superdoc) -- the index itself was never gated.
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

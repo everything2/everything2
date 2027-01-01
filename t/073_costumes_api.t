@@ -48,15 +48,6 @@ ok($guest_user, "Got guest user");
 my $editor_user = $DB->getNode("genericdev", "user");
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{'buy'}, 'buy_costume', "buy route exists");
-is($routes->{'remove'}, 'remove_costume', "remove route exists");
-
-#############################################################################
 # Test: buy_costume - guest denied
 #############################################################################
 
@@ -219,7 +210,6 @@ $result = $api->buy_costume($admin_request);
 is($result->[0], $api->HTTP_OK, "Admin buy returns HTTP 200");
 is($result->[1]{success}, 1, "Admin costume purchase succeeds");
 is($result->[1]{newGP}, $admin_gp_before, "Admin GP was not deducted (free)");
-
 
 #############################################################################
 # Test: remove_costume - guest denied

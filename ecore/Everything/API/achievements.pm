@@ -21,7 +21,7 @@ C<awarded>, the ids newly earned. The My Achievements page calls this when it op
 
 sub routes
 {
-    return { '/' => 'show', 'check' => 'check' };
+    return { 'GET /' => 'show', 'POST /check' => 'check' };
 }
 
 sub show
@@ -38,8 +38,6 @@ sub check
     my ( $self, $REQUEST ) = @_;
     my $user = $REQUEST->user;
 
-    return [ $self->HTTP_OK, { success => 0, error => 'Use POST' } ]
-      unless uc( $REQUEST->request_method // '' ) eq 'POST';
     return [ $self->HTTP_OK, { success => 0, error => 'You must be signed in to check your achievements' } ]
       if $user->is_guest;
 

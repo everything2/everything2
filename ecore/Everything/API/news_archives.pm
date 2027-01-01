@@ -22,7 +22,7 @@ view_weblog is stripped to digits before use (injection-safe).
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

@@ -17,7 +17,7 @@ Public. C<approvedTags>: each approved tag, with its attributes separated by com
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

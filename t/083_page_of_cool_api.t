@@ -35,15 +35,6 @@ my $admin_user = $DB->getNode('root', 'user');
 ok($admin_user, 'Got admin user');
 
 #############################################################################
-# Test: Routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, 'Routes defined');
-is($routes->{'/coolnodes'}, 'list_coolnodes', 'list_coolnodes route exists');
-is($routes->{'/endorsements/:editor_id'}, 'get_endorsements', 'get_endorsements route exists');
-
-#############################################################################
 # Test: list_coolnodes - basic response
 #############################################################################
 

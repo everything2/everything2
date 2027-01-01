@@ -12,14 +12,14 @@ use Everything::Settings;
 sub routes
 {
   return {
-    'change_room' => 'change_room',
-    'go_outside' => 'go_outside',
-    'set_cloaked' => 'set_cloaked',
-    'create_room' => 'create_room',
-    'may_create_room' => 'may_create_room',
-    'lock_room' => 'lock_room',
-    'rooms' => 'list_rooms',
-    '/' => 'get_other_users',
+    'POST /change_room'    => 'change_room',
+    'POST /go_outside'     => 'go_outside',
+    'POST /set_cloaked'    => 'set_cloaked',
+    'POST /create_room'    => 'create_room',
+    'GET /may_create_room' => 'may_create_room',
+    'POST /lock_room'      => 'lock_room',
+    'GET /rooms'           => 'list_rooms',
+    'GET /'                => 'get_other_users',
   }
 }
 
@@ -139,7 +139,6 @@ sub go_outside {
   my $user = $REQUEST->user;
 
   return [$self->HTTP_OK, { success => 0, error => 'Login required' }] if $user->is_guest;
-  return [$self->HTTP_OK, { success => 0, error => 'POST only' }] unless uc($REQUEST->request_method) eq 'POST';
 
   my $USER = $user->NODEDATA;
   my $locked_in = Everything::Settings->of($USER)->{lockedin} || 0;

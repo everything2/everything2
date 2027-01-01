@@ -11,9 +11,9 @@ use Everything::SecurityLog qw(:events);
 sub routes
 {
   return {
-    "user/:username" => "get_user_suspensions(:username)",
-    "suspend" => "suspend_user",
-    "unsuspend" => "unsuspend_user"
+    'GET /user/:username' => 'get_user_suspensions',
+    'POST /suspend'       => 'suspend_user',
+    'POST /unsuspend'     => 'unsuspend_user'
   };
 }
 

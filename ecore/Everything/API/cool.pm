@@ -15,11 +15,11 @@ use Everything::Settings;
 sub routes
 {
   return {
-    "writeup/:id" => "award_cool(:id)",
-    "edcool/:id" => "toggle_edcool(:id)",
-    "edcool/:id/status" => "edcool_status(:id)",
-    "bookmark/:id" => "toggle_bookmark(:id)",
-    "bookmark/:id/status" => "bookmark_status(:id)"
+    'POST /writeup/:id'        => 'award_cool',
+    'POST /edcool/:id'         => 'toggle_edcool',
+    'GET /edcool/:id/status'   => 'edcool_status',
+    'POST /bookmark/:id'       => 'toggle_bookmark',
+    'GET /bookmark/:id/status' => 'bookmark_status'
   };
 }
 

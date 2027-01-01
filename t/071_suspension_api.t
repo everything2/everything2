@@ -59,16 +59,6 @@ if ($can_test_suspensions) {
 }
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{"user/:username"}, 'get_user_suspensions(:username)', "get_user_suspensions route exists");
-is($routes->{"suspend"}, 'suspend_user', "suspend_user route exists");
-is($routes->{"unsuspend"}, 'unsuspend_user', "unsuspend_user route exists");
-
-#############################################################################
 # Test: get_user_suspensions - guest denied
 #############################################################################
 

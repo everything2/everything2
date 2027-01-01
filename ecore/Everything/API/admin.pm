@@ -33,20 +33,21 @@ my @EDITABLE_TYPES = qw(
 sub routes
 {
   return {
-    "node/:id" => "get_node(:id)",
-    "node/:id/edit" => "edit_node(:id)",
-    "node/:id/basicedit" => "basicedit_node(:id)",
-    "writeup/:id/insure" => "insure_writeup(:id)",
-    "writeup/:id/remove" => "remove_writeup(:id)",
-    "remove_writeups" => "remove_writeups",
-    "writeups_by" => "writeups_by",
-    "writeup/:id/remove_vote" => "remove_vote(:id)",
-    "writeup/:id/remove_cool" => "remove_cool(:id)",
-    "user/:id/lock" => "lock_user(:id)",
-    "user/:id/unlock" => "unlock_user(:id)",
-    "users/cleanup" => "cleanup_users",
-    "users/infravision" => "users_with_infravision",
-    "users/gp_optouts" => "gp_optouts",
+    'GET /node/:id'                 => 'get_node',
+    'POST /node/:id/edit'           => 'edit_node',
+    'GET /node/:id/basicedit'       => 'basicedit_fields',
+    'POST /node/:id/basicedit'      => 'basicedit_save',
+    'POST /writeup/:id/insure'      => 'insure_writeup',
+    'POST /writeup/:id/remove'      => 'remove_writeup',
+    'POST /remove_writeups'         => 'remove_writeups',
+    'GET /writeups_by'              => 'writeups_by',
+    'POST /writeup/:id/remove_vote' => 'remove_vote',
+    'POST /writeup/:id/remove_cool' => 'remove_cool',
+    'POST /user/:id/lock'           => 'lock_user',
+    'POST /user/:id/unlock'         => 'unlock_user',
+    'POST /users/cleanup'           => 'cleanup_users',
+    'GET /users/infravision'        => 'users_with_infravision',
+    'GET /users/gp_optouts'         => 'gp_optouts',
   }
 }
 
@@ -1196,22 +1197,21 @@ sub _cleanup_leaves_alone
   return '';
 }
 
-=head2 basicedit_node
+=head2 basicedit_fields, basicedit_save
 
-POST /api/admin/node/:id/basicedit
+Any node's raw fields, for superusers.
 
-Update any field on a node. Gods (superusers) only.
-This is the React equivalent of node_basicedit_page.
+GET /api/admin/node/:id/basicedit gives them with their types; POST changes some:
 
-Request body:
 {
   "fields": {
-    "field_name": "value",
-    ...
+    "field1": "value1",
+    "field2": "value2"
   }
 }
 
-Response:
+Returns:
+
 {
   "success": 1,
   "message": "Node updated",
@@ -1219,13 +1219,12 @@ Response:
   "updatedFields": ["field1", "field2"]
 }
 
-GET request returns node data with all editable fields and their types.
-
 =cut
 
-sub basicedit_node
+# In front of both: superusers only, with the node, its type's title and the fields that aren't here
+sub _with_basicedit_node
 {
-  my ($self, $REQUEST, $id) = @_;
+  my ($handler, $self, $REQUEST, $id) = @_;
 
   my $user = $REQUEST->user;
   my $APP = $self->APP;
@@ -1259,71 +1258,79 @@ sub basicedit_node
   # ...and only the SQL console accounts rename each other or change each other's address
   my $console_only = $nodetype eq 'user' && !$user->has_sql_console;
 
-  # GET request - return node data with field metadata
-  my $method = uc($REQUEST->request_method());
-  if ($method eq 'GET')
+  return $self->$handler($REQUEST, $node, $nodetype, \%not_here, $console_only);
+}
+
+sub basicedit_fields
+{
+  my ($self, $REQUEST, $node, $nodetype, $not_here) = @_;
+  my ($DB, $NODE) = ($self->DB, $node->NODEDATA);
+
+  # Get all tables for this nodetype
+  # Copy the array to avoid mutating the cached TYPE object
+  my $tables = [@{$DB->getNodetypeTables($NODE->{type_nodetype})}];
+  push @$tables, 'node';
+
+  my %fields = ();
+
+  foreach my $table (@$tables)
   {
-    # Get all tables for this nodetype
-    # Copy the array to avoid mutating the cached TYPE object
-    my $tables = [@{$DB->getNodetypeTables($NODE->{type_nodetype})}];
-    push @$tables, 'node';
+    my @field_info = $DB->getFieldsHash($table);
 
-    my %fields = ();
-
-    foreach my $table (@$tables)
+    foreach my $field (@field_info)
     {
-      my @field_info = $DB->getFieldsHash($table);
+      my $field_name = $field->{Field};
+      my $field_type = $field->{Type};
+      next if $not_here->{$field_name};
 
-      foreach my $field (@field_info)
+      # Determine input type based on database type
+      my $input_type = 'text';
+      my $max_length = 256;
+
+      if ($field_type =~ /int/)
       {
-        my $field_name = $field->{Field};
-        my $field_type = $field->{Type};
-        next if $not_here{$field_name};
-
-        # Determine input type based on database type
-        my $input_type = 'text';
-        my $max_length = 256;
-
-        if ($field_type =~ /int/)
-        {
-          $input_type = 'number';
-          $max_length = 15;
-        }
-        elsif ($field_type =~ /char\((\d+)\)/)
-        {
-          $input_type = 'text';
-          $max_length = $1;
-        }
-        elsif ($field_type =~ /text|longtext/)
-        {
-          $input_type = 'textarea';
-          $max_length = undef;
-        }
-        elsif ($field_type =~ /datetime|timestamp/)
-        {
-          $input_type = 'datetime';
-          $max_length = 19;
-        }
-
-        $fields{$field_name} = {
-          value => $NODE->{$field_name},
-          type => $field_type,
-          inputType => $input_type,
-          maxLength => $max_length,
-        };
+        $input_type = 'number';
+        $max_length = 15;
       }
-    }
+      elsif ($field_type =~ /char\((\d+)\)/)
+      {
+        $input_type = 'text';
+        $max_length = $1;
+      }
+      elsif ($field_type =~ /text|longtext/)
+      {
+        $input_type = 'textarea';
+        $max_length = undef;
+      }
+      elsif ($field_type =~ /datetime|timestamp/)
+      {
+        $input_type = 'datetime';
+        $max_length = 19;
+      }
 
-    return [$self->HTTP_OK, {
-      success => 1,
-      node_id => $node->node_id,
-      title => $node->title,
-      nodeType => $nodetype,
-      fields => \%fields,
-    }];
+      $fields{$field_name} = {
+        value => $NODE->{$field_name},
+        type => $field_type,
+        inputType => $input_type,
+        maxLength => $max_length,
+      };
+    }
   }
 
-  # POST request - update node fields
+  return [$self->HTTP_OK, {
+    success => 1,
+    node_id => $node->node_id,
+    title => $node->title,
+    nodeType => $nodetype,
+    fields => \%fields,
+  }];
+}
+
+sub basicedit_save
+{
+  my ($self, $REQUEST, $node, $nodetype, $not_here, $console_only) = @_;
+  my ($DB, $NODE, $user) = ($self->DB, $node->NODEDATA, $REQUEST->user);
+
   my $data = $REQUEST->JSON_POSTDATA;
   unless ($data && ref($data) eq 'HASH' && $data->{fields})
   {
@@ -1355,7 +1362,7 @@ sub basicedit_node
 
     my $value = $fields_to_update->{$field_name};
     my $type  = $column_type{$field_name};
-    if (!defined $type || ref $value || $not_here{$field_name}
+    if (!defined $type || ref $value || $not_here->{$field_name}
       || ($console_only && $field_name =~ /\A(?:title|email)\z/
         && ($node->has_sql_console || $user->has_sql_console($value)))
       || ($integer_type{$type} && !(defined $value && "$value" =~ /\A-?\d{1,19}\z/)))
@@ -1400,6 +1407,7 @@ sub basicedit_node
   }];
 }
 
-guard NoGuest => qw(insure_writeup remove_writeup remove_vote remove_cool lock_user unlock_user basicedit_node);
+guard \&_with_basicedit_node => qw(basicedit_fields basicedit_save);
+guard NoGuest => qw(insure_writeup remove_writeup remove_vote remove_cool lock_user unlock_user basicedit_fields basicedit_save);
 
 1;

@@ -31,7 +31,7 @@ Request body (JSON):
 
 sub routes {
     return {
-        '/create' => 'create_poll'
+        'POST /create' => 'create_poll'
     };
 }
 

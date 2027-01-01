@@ -10,7 +10,7 @@ sub CURRENT_VERSION { return 3 }
 sub routes
 {
   return {
-  "/" => "get",
+  'GET /' => 'get',
   }
 }
 

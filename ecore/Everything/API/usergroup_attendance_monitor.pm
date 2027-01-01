@@ -16,7 +16,7 @@ Admins only. Each member by name, with their groups and whether they ignore each
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

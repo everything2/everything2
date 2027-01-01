@@ -39,7 +39,7 @@ Counts are of the working tree; recount commands are in the bullets.
 - `t/316_datastash_generators.t` — every `Everything::DataStash` generator runs and returns what its
   readers expect. `t/317_html_screen.t` — the HTML screen. `t/314_shared_helpers.t` — shared helpers.
 
-**APIs: 146 modules in `ecore/Everything/API/`** (145 routed + the empty `catchall`). All the routed ones
+**APIs: 177 modules in `ecore/Everything/API/`**. All the routed ones
 have some Perl test, and 121 are requested through the real route, some only for the access checks in
 `t/315`. The rest are nearly all read-only. Known writes without a successful real-route test, because they
 change something every test shares: `nate_s_secret_unborg_doc` and `feed_edb` (the admin's own

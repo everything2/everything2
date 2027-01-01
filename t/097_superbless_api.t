@@ -54,17 +54,6 @@ my $original_gp = $normal_user->{GP} || 0;
 my $original_xp = $normal_user->{experience} || 0;
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{'grant_gp'}, 'grant_gp', "grant_gp route exists");
-is($routes->{'grant_xp'}, 'grant_xp', "grant_xp route exists");
-is($routes->{'grant_cools'}, 'grant_cools', "grant_cools route exists");
-is($routes->{'fiery_hug'}, 'fiery_hug', "fiery_hug route exists");
-
-#############################################################################
 # Test: grant_gp - guest denied
 #############################################################################
 

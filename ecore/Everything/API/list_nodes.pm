@@ -43,8 +43,8 @@ sub hidden_types {
 
 sub routes {
     return {
-        "types" => "types",
-        "list" => "list"
+        'GET /types' => 'types',
+        'GET /list'  => 'list'
     };
 }
 

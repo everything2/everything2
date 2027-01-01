@@ -17,7 +17,7 @@ Migrated from document.pm giant_teddy_bear_suit() delegation function.
 sub routes
 {
     return {
-        "hug" => "hug"
+        'POST /hug' => 'hug'
     };
 }
 

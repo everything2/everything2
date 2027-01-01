@@ -21,7 +21,7 @@ C<user> is null and the list is empty. A member's own drafts are at /api/drafts.
 
 my $PAGE_SIZE = 20;
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

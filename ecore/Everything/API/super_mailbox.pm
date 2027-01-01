@@ -18,7 +18,7 @@ that group see its count, editors see them all, and anyone with none to see is r
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

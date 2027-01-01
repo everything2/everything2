@@ -23,7 +23,7 @@ Define API routes.
 
 sub routes {
     return {
-        "search" => "search"
+        'GET /search' => 'search'
     };
 }
 

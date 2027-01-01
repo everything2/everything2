@@ -16,7 +16,7 @@ Members only. C<gravatars>: four sizes, each with the address of the picture in 
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

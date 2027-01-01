@@ -18,7 +18,7 @@ has turned the hint off. C<total_count> also counts the entries that aren't spel
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

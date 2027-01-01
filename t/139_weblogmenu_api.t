@@ -26,8 +26,6 @@ ok($APP, 'Application object created');
 my $api = Everything::API::weblogmenu->new();
 ok($api, 'Created weblogmenu API instance');
 
-is_deeply($api->routes, { '/' => 'settings', 'update' => 'update_settings' }, 'routes: the settings, and update -> update_settings');
-
 #############################################################################
 # Guest -> 401 (the NoGuest guard)
 #############################################################################

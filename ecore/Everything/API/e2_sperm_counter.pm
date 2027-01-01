@@ -16,7 +16,7 @@ Public. Two big numbers: one for everyone with an account, one for everyone here
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

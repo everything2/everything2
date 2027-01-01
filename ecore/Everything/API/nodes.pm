@@ -15,21 +15,13 @@ sub UPDATE_ALLOWED { return 0 }
 sub routes
 {
   return {
-  "/" => "get",
-  "/:id" => "get_id(:id)",
-  "/:id/action/delete" => "delete(:id)",
-  "create" => "create",
-  "/:id/action/update" => "update(:id)",
-  "/:id/action/clone" => "clone(:id)",
-  "lookup/:type/:title" => "get_by_name(:type,:title)"
+  'GET /:id'                 => 'get_id',
+  'POST /:id/action/delete'  => 'delete',
+  'POST /create'             => 'create',
+  'POST /:id/action/update'  => 'update',
+  'POST /:id/action/clone'   => 'clone',
+  'GET /lookup/:type/*title' => 'get_by_name'
   }
-}
-
-sub get
-{
-  my ($self, $REQUEST, $id) = @_;
-
-  return [$self->HTTP_UNIMPLEMENTED];
 }
 
 sub get_by_name

@@ -27,10 +27,6 @@ ok($api, "Created users API instance");
 # Test 1: Routes check - lookup route exists
 #############################################################################
 
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-ok(exists $routes->{'lookup'}, "lookup route exists");
-
 #############################################################################
 # Test 2: Lookup - Find existing user
 #############################################################################

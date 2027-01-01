@@ -17,7 +17,7 @@ writeups there are to vote on (Webster 1913's aren't). C<no_votes> when there ar
 
 =cut
 
-sub routes { return { "/" => "show" }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

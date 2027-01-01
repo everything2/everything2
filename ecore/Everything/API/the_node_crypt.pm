@@ -22,7 +22,7 @@ fields, without credentials, and C<resurrect_refusal> when it can't be brought b
 
 my $PAGE_SIZE = 100;
 
-sub routes { return { "/" => "show" }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

@@ -26,8 +26,8 @@ my %EDITORS_ONLY = map { $_ => 1 } (114, 923653);
 
 sub routes {
     return {
-        '/'      => 'list',
-        'unlink' => 'unlink_node',
+        'GET /'        => 'list',
+        'POST /unlink' => 'unlink_node',
     };
 }
 

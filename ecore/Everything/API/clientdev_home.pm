@@ -23,7 +23,7 @@ Public. The registered clients by title, and the N-Wing group (C<nwing>, null wh
 
 my $INTERVAL = 5;
 
-sub routes { return { "/" => "list", "clients" => "clients" }; }
+sub routes { return { 'GET /' => 'list', 'GET /clients' => 'clients' }; }
 
 sub clients {
     my ($self, $REQUEST) = @_;

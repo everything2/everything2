@@ -14,15 +14,18 @@ my $MAX_NOTE_LENGTH = 1024;
 
 sub routes {
     return {
-        ":id/firmlink"           => "create_firmlink(:id)",
-        ":id/firmlink/:target"   => "change_firmlink(:id,:target)",
-        ":id/repair"             => "repair_node(:id)",
-        ":id/orderlock"          => "toggle_orderlock(:id)",
-        ":id/title"              => "change_title(:id)",
-        ":id/lock"               => "node_lock(:id)",
-        ":id/reorder"            => "reorder_writeups(:id)",
-        ":id/softlinks"          => "manage_softlinks(:id)",
-        ":id/writeups"           => "all_writeups(:id)",
+        'POST /:id/firmlink'                  => 'create_firmlink',
+        'PUT /:id/firmlink/:target_id'        => 'edit_firmlink_note',
+        'DELETE /:id/firmlink/:target_id'     => 'remove_firmlink',
+        'POST /:id/repair'                    => 'repair_node',
+        'POST /:id/orderlock'                 => 'toggle_orderlock',
+        'POST /:id/title'                     => 'change_title',
+        'GET /:id/lock'                       => 'lock_status',
+        'POST /:id/lock'                      => 'change_lock',
+        'POST /:id/reorder'                   => 'reorder_writeups',
+        'GET /:id/softlinks'                  => 'list_softlinks',
+        'POST /:id/softlinks'                 => 'delete_softlinks',
+        'GET /:id/writeups'                   => 'all_writeups',
     };
 }
 
@@ -314,13 +317,40 @@ sub change_title {
 
 #############################################################################
 # GET /api/e2node/:id/lock
-# Get node lock status
-#
-# POST /api/e2node/:id/lock
-# Lock/unlock node to prevent writeup creation
+# Whether writeups can't be added, and who locked it, why
 #############################################################################
 
-sub node_lock {
+sub lock_status {
+    my ( $self, $REQUEST, $e2node_id ) = @_;
+
+    # Validate e2node exists
+    my $e2node = $self->APP->node_by_id($e2node_id);
+    unless ( $e2node && $e2node->type->title eq 'e2node' ) {
+        return [ $self->HTTP_OK,
+            { success => 0, error => 'E2node not found' } ];
+    }
+
+    my $lock = $self->DB->sqlSelectHashref( '*', 'nodelock', "nodelock_node=$e2node_id" );
+    return [ $self->HTTP_OK, { success => 1, locked => 0 } ] unless $lock;
+    return [
+        $self->HTTP_OK,
+        {
+            success => 1,
+            locked  => 1,
+            lock    => {
+                reason  => $lock->{nodelock_reason},
+                user_id => $lock->{nodelock_user}
+            }
+        }
+    ];
+}
+
+#############################################################################
+# POST /api/e2node/:id/lock     { action: "lock", reason } or { action: "unlock" }
+# Lock or unlock the e2node for new writeups
+#############################################################################
+
+sub change_lock {
     my ( $self, $REQUEST, $e2node_id ) = @_;
     my $user = $REQUEST->user;
 
@@ -331,40 +361,8 @@ sub node_lock {
             { success => 0, error => 'E2node not found' } ];
     }
 
-    # Check if this is a GET request (no POST data) or POST request
     my $data = $REQUEST->JSON_POSTDATA;
-
-    # GET request - return lock status (when no action specified)
-    if ( !$data || !$data->{action} ) {
-        my $lock = $self->DB->sqlSelectHashref( '*', 'nodelock',
-            "nodelock_node=$e2node_id" );
-
-        if ($lock) {
-            return [
-                $self->HTTP_OK,
-                {
-                    success => 1,
-                    locked  => 1,
-                    lock    => {
-                        reason  => $lock->{nodelock_reason},
-                        user_id => $lock->{nodelock_user}
-                    }
-                }
-            ];
-        }
-        else {
-            return [
-                $self->HTTP_OK,
-                {
-                    success => 1,
-                    locked  => 0
-                }
-            ];
-        }
-    }
-
-    # POST request - lock or unlock node
-    my $action = $data->{action};
+    my $action = ref $data eq 'HASH' && $data->{action} || '';
 
     if ( $action eq 'unlock' ) {
 
@@ -432,15 +430,6 @@ sub node_lock {
 # PUT /api/e2node/:id/firmlink/:target     { note_text }: change the note, or clear it
 # DELETE /api/e2node/:id/firmlink/:target  remove the firmlink and its note
 #############################################################################
-
-sub change_firmlink {
-    my ( $self, $REQUEST, $e2node_id, $target_id ) = @_;
-
-    my $method = lc( $REQUEST->request_method // '' );
-    return $self->edit_firmlink_note( $REQUEST, $e2node_id, $target_id ) if $method eq 'put';
-    return $self->remove_firmlink( $REQUEST, $e2node_id, $target_id )    if $method eq 'delete';
-    return [ $self->HTTP_OK, { success => 0, error => 'method_not_allowed' } ];
-}
 
 sub edit_firmlink_note {
     my ( $self, $REQUEST, $e2node_id, $target_id, $e2node, $target_node ) = @_;
@@ -639,16 +628,10 @@ sub reorder_writeups {
 
 #############################################################################
 # GET /api/e2node/:id/softlinks
-# Get all softlinks for an e2node (ordered by hits descending)
-#
-# POST /api/e2node/:id/softlinks
-# Delete selected softlinks from an e2node
-# Request body: {
-#   delete_ids: [123, 456, 789]  // Array of to_node IDs to delete
-# }
+# Every softlink of an e2node, the most followed first
 #############################################################################
 
-sub manage_softlinks {
+sub list_softlinks {
     my ( $self, $REQUEST, $e2node_id ) = @_;
 
     # Validate e2node exists
@@ -658,23 +641,26 @@ sub manage_softlinks {
             { success => 0, error => 'E2node not found' } ];
     }
 
-    # Check if this is a GET request (no POST data) or POST request
-    my $data = $REQUEST->JSON_POSTDATA;
+    return [ $self->HTTP_OK, { success => 1, softlinks => $self->_get_softlinks($e2node_id) } ];
+}
 
-    # GET request - return all softlinks
-    if ( !$data || !$data->{delete_ids} ) {
-        my $softlinks = $self->_get_softlinks($e2node_id);
-        return [
-            $self->HTTP_OK,
-            {
-                success   => 1,
-                softlinks => $softlinks
-            }
-        ];
+#############################################################################
+# POST /api/e2node/:id/softlinks     { delete_ids: [123, 456, 789] }
+# Delete softlinks to these nodes
+#############################################################################
+
+sub delete_softlinks {
+    my ( $self, $REQUEST, $e2node_id ) = @_;
+
+    # Validate e2node exists
+    my $e2node = $self->APP->node_by_id($e2node_id);
+    unless ( $e2node && $e2node->type->title eq 'e2node' ) {
+        return [ $self->HTTP_OK,
+            { success => 0, error => 'E2node not found' } ];
     }
 
-    # POST request - delete selected softlinks
-    my $delete_ids = $data->{delete_ids};
+    my $data = $REQUEST->JSON_POSTDATA;
+    my $delete_ids = ref $data eq 'HASH' ? $data->{delete_ids} : undef;
 
     unless ( ref($delete_ids) eq 'ARRAY' && @$delete_ids > 0 ) {
         return [
@@ -742,7 +728,7 @@ sub _get_softlinks {
 }
 
 guard \&_with_firmlink => qw(edit_firmlink_note remove_firmlink);
-guard StaffOnly => qw(create_firmlink change_firmlink edit_firmlink_note remove_firmlink repair_node toggle_orderlock
-    change_title node_lock reorder_writeups manage_softlinks);
+guard StaffOnly => qw(create_firmlink edit_firmlink_note remove_firmlink repair_node toggle_orderlock
+    change_title lock_status change_lock reorder_writeups list_softlinks delete_softlinks);
 
 1;

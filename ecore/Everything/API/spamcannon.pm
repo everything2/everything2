@@ -22,7 +22,7 @@ POST /api/spamcannon - Send message to multiple recipients
 
 sub routes {
     return {
-        '/' => 'send_bulk_message'
+        'POST /' => 'send_bulk_message'
     };
 }
 

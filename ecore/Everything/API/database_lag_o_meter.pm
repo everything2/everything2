@@ -16,7 +16,7 @@ Public. The database's uptime, and how many of its queries were slow.
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

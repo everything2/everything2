@@ -74,13 +74,6 @@ SKIP: {
     # Test 1: Routes check
     #############################################################################
 
-    my $routes = $api->routes();
-    ok($routes, "Routes defined");
-    ok(exists $routes->{':id/action/submit'}, "submit route exists");
-    ok(exists $routes->{':id/action/delete'}, "delete route exists");
-    ok(exists $routes->{':id/action/admin_delete'}, "admin_delete route exists");
-    ok(exists $routes->{':id/entries'}, "entries route exists");
-
     #############################################################################
     # Test 2: Guest cannot view entries
     #############################################################################

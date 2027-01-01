@@ -70,16 +70,7 @@ Error codes:
 sub seclog_user { my ($self) = @_; return $self->APP->node_by_name('Virgil', 'user') }
 
 
-sub route {
-  my ($self, $REQUEST, $extra) = @_;
-  my $method = lc($REQUEST->request_method());
-
-  if ($method eq 'post' && (!$extra || $extra eq '')) {
-    return $self->create_account($REQUEST);
-  }
-
-  return [$self->HTTP_NOT_FOUND, { error => 'Not found' }];
-}
+sub routes { return { 'POST /' => 'create_account' } }
 
 sub security_log {
   my ($self, $message, $subject) = @_;

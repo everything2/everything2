@@ -17,7 +17,7 @@ worker keeps in memory (Nodetype Changer warns about those).
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

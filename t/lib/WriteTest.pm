@@ -103,18 +103,20 @@ sub adopt { my ($self, @ids) = @_; push @{ $self->{nodes} }, grep { $_ } @ids; r
 
 sub post { my ($self, $as, @request) = @_; $self->_acts($as); return $self->{route}->post($as, @request); }
 sub get  { my ($self, $as, @request) = @_; $self->_acts($as); return $self->{route}->get($as, @request); }
+sub put  { my ($self, $as, @request) = @_; $self->_acts($as); return $self->{route}->put($as, @request); }
 sub delete { my ($self, $as, @request) = @_; $self->_acts($as); return $self->{route}->delete($as, @request); }    ## no critic (ProhibitBuiltinHomonyms)
 sub _acts { my ($self, $as) = @_; $self->{acted}{$as} = 1 if $as; return; }
 
 # Nobody in the list may do this: [ guest => undef, member => $id ]. A refusal is HTTP 200 unless
-# the endpoint has an older rule: { status => 403 }.
+# the endpoint has an older rule: { status => 403 }. One that isn't a POST: { method => 'delete' }.
 sub refused {
     my ($self, $who, $path, $body, $rule) = @_;
     my $expected = ($rule || {})->{status} || 200;
     my @who = @$who;
     local $Test::Builder::Level = $Test::Builder::Level + 1;
     while (my ($name, $as) = splice @who, 0, 2) {
-        my $r = $self->post($as, $path, $body);
+        my $method = ($rule || {})->{method} || 'post';
+        my $r = $self->$method($as, $path, $body);
         my $ok = ref $r eq 'HASH' && !$r->{success} && $self->status == ($as ? $expected : ($rule || {})->{guest} || $expected);
         ok($ok, "$path: not for a $name") or diag('HTTP ' . $self->status . ' ', explain($r));
     }

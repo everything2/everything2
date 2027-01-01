@@ -21,7 +21,7 @@ the actual request user; removal itself is DELETE /api/weblog/:weblog_id/:node_i
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

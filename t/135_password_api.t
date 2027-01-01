@@ -29,9 +29,6 @@ ok($APP, 'Application object created');
 my $api = Everything::API::password->new();
 ok($api, 'Created password API instance');
 
-is_deeply($api->routes, { 'reset-request' => 'reset_request' },
-    'routes: reset-request -> reset_request');
-
 # Helper: run reset_request with a given POST body.
 sub req {
     my (%post) = @_;

@@ -10,16 +10,16 @@ use JSON;
 
 sub routes {
   return {
-    'form'            => 'create_form',
-    'create'          => 'create',
-    'update'          => 'update_category',
-    'update_meta'     => 'update_category_meta',
-    'reorder_members' => 'reorder_members',
-    'remove_member'   => 'remove_member',
-    'add_member'      => 'add_member',
-    'lookup_owner'    => 'lookup_owner',
-    'list'            => 'list_categories',
-    'node_categories' => 'node_categories'
+    'GET /form'             => 'create_form',
+    'POST /create'          => 'create',
+    'POST /update'          => 'update_category',
+    'POST /update_meta'     => 'update_category_meta',
+    'POST /reorder_members' => 'reorder_members',
+    'POST /remove_member'   => 'remove_member',
+    'POST /add_member'      => 'add_member',
+    'GET /lookup_owner'     => 'lookup_owner',
+    'GET /list'             => 'list_categories',
+    'GET /node_categories'  => 'node_categories'
   };
 }
 

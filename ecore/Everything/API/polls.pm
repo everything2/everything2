@@ -59,9 +59,9 @@ Request body (JSON):
 
 sub routes {
     return {
-        '/list'        => 'list_polls',
-        '/set_current' => 'set_current_poll',
-        '/delete'      => 'delete_poll'
+        'GET /list'         => 'list_polls',
+        'POST /set_current' => 'set_current_poll',
+        'POST /delete'      => 'delete_poll'
     };
 }
 

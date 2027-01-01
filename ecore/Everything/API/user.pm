@@ -11,47 +11,17 @@ use Everything::ClientAddress;
 use Everything::SecurityLog qw(SECLOG_EMAIL_CHANGE);
 use Everything::Settings;
 
-sub route {
-  my ($self, $REQUEST, $extra) = @_;
-  my $method = lc($REQUEST->request_method());
-
-  # GET /api/user/karma and /api/user/sanctity, with ?username=<name> for admins
-  if (($extra eq 'karma' || $extra eq 'sanctity') && $method eq 'get') {
-    return $self->trinkets($REQUEST, $extra);
-  }
-
-  # GET /api/user/available/<username>
-  if ($extra =~ m{^available/(.+)$} && $method eq 'get') {
-    return $self->check_available($REQUEST, $1);
-  }
-
-  # POST /api/user/edit - Update user profile
-  if ($extra eq 'edit' && $method eq 'post') {
-    return $self->edit_profile($REQUEST);
-  }
-
-  # POST /api/user/upload-image - Upload homenode image
-  if ($extra eq 'upload-image' && $method eq 'post') {
-    return $self->upload_image($REQUEST);
-  }
-
-  # POST /api/user/confirm_email - Follow the link sent to a new email address (#4908)
-  if ($extra eq 'confirm_email' && $method eq 'post') {
-    return $self->confirm_email($REQUEST);
-  }
-
-  # POST /api/user/cancel_email_change - Drop a change waiting for confirmation (#4908)
-  if ($extra eq 'cancel_email_change' && $method eq 'post') {
-    return $self->cancel_email_change($REQUEST);
-  }
-
-  # POST /api/user/cure - Cure user infection (admin only)
-  if ($extra eq 'cure' && $method eq 'post') {
-    return $self->cure_infection($REQUEST);
-  }
-
-  # Catchall for unmatched routes
-  return $self->$method($REQUEST);
+sub routes {
+  return {
+    'GET /karma'                => 'karma',
+    'GET /sanctity'             => 'sanctity',
+    'GET /available/*username'  => 'check_available',
+    'POST /edit'                => 'edit_profile',
+    'POST /upload-image'        => 'upload_image',
+    'POST /confirm_email'       => 'confirm_email',         # the link sent to a new address (#4908)
+    'POST /cancel_email_change' => 'cancel_email_change',
+    'POST /cure'                => 'cure_infection',        # admins
+  };
 }
 
 =head2 GET /api/user/karma, GET /api/user/sanctity
@@ -63,7 +33,10 @@ Response: { success, username, node_id, karma } (or sanctity)
 
 =cut
 
-sub trinkets {
+sub karma    { my ($self, $REQUEST) = @_; return $self->_trinkets($REQUEST, 'karma') }
+sub sanctity { my ($self, $REQUEST) = @_; return $self->_trinkets($REQUEST, 'sanctity') }
+
+sub _trinkets {
   my ($self, $REQUEST, $kind) = @_;
 
   my $user = $REQUEST->user;

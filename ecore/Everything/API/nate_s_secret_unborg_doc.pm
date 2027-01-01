@@ -14,7 +14,7 @@ use Everything::Settings;
 # loading the page).
 
 sub routes {
-    return { 'unborg' => 'unborg_self' };
+    return { 'POST /unborg' => 'unborg_self' };
 }
 
 sub unborg_self {

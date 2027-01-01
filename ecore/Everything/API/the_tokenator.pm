@@ -12,7 +12,7 @@ use Everything::Settings;
 # tokenateUser<N> loop in Everything::Page::the_tokenator's buildReactData.
 
 sub routes {
-    return { 'tokenate' => 'give_tokens' };
+    return { 'POST /tokenate' => 'give_tokens' };
 }
 
 sub give_tokens {

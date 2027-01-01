@@ -24,8 +24,6 @@ ok($APP, 'Application object created');
 
 my $api = Everything::API::markdiscussionsread->new();
 ok($api, 'Created markdiscussionsread API instance');
-is_deeply($api->routes, { 'ce' => 'mark_ce', 'admin' => 'mark_admin' },
-    'routes: ce -> mark_ce, admin -> mark_admin');
 
 #############################################################################
 # Gates

@@ -16,7 +16,7 @@ Members only. Five at random with a reputation of 0, different ones each time.
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

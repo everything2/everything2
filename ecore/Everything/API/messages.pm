@@ -16,15 +16,15 @@ my $MAX_LENGTH = 1000;
 sub routes
 {
   return {
-  ":id/action/archive" => "archive(:id)",
-  ":id/action/delete" => "delete(:id)",
-  ":id/action/unarchive" => "unarchive(:id)",
-  ":id/action/delete_outbox" => "delete_outbox(:id)",
-  "create" => "create",
-  "count" => "get_count",
-  "mailbox" => "mailbox",
-  "/" => "get_all",
-  "/:id" => "get_single_message(:id)"
+  'POST /:id/action/archive'       => 'archive',
+  'POST /:id/action/delete'        => 'delete',
+  'POST /:id/action/unarchive'     => 'unarchive',
+  'POST /:id/action/delete_outbox' => 'delete_outbox',
+  'POST /create'                   => 'create',
+  'GET /count'                     => 'get_count',
+  'GET /mailbox'                   => 'mailbox',
+  'GET /'                          => 'get_all',
+  'GET /:id'                       => 'get_single_message'
   }
 }
 

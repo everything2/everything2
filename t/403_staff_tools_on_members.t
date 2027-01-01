@@ -171,11 +171,11 @@ subtest 'node notes' => sub {
     is($r->{count}, 1, 'an editor leaves a note');
     is($t->field('noter_user', 'nodenote', "nodenote_nodeid=$node AND notetext='needs a better title'"), $t->editor, '... in their name');
     my $note = $r->{notes}[0]{nodenote_id};
-    $t->refused(\@below_editor, "/api/nodenotes/$node/$note/delete", {}, { status => 401 });
-    $as_editor->("/api/nodenotes/$other/$note/delete", {});
+    $t->refused(\@below_editor, "/api/nodenotes/$node/$note/delete", undef, { status => 401, method => 'delete' });
+    $t->delete($t->editor, "/api/nodenotes/$other/$note/delete");
     is($t->status, 404, "it isn't a note on another node");
     is($notes->(), 1, 'the note is still there');
-    is($as_editor->("/api/nodenotes/$node/$note/delete", {})->{count}, 0, 'an editor deletes it');
+    is($t->delete($t->editor, "/api/nodenotes/$node/$note/delete")->{count}, 0, 'an editor deletes it');
     is($notes->(), 0, '... for good');
     is($t->logged('%deleted a node note on "' . $t->title($node) . '"%needs a better title'), 1, '... which is logged');
 };

@@ -4,6 +4,7 @@ class Everything::API::preferences :isa(Everything::API);
 
 use namespace::autoclean;
 use Everything::Guard;
+use JSON ();
 
 use Everything::Preference::List;
 use Everything::Preference::String;
@@ -134,11 +135,11 @@ sub allowed_preferences { return \%ALLOWED_PREFERENCES }
 sub routes
 {
   return {
-  "set" => "set_preferences",
-  "get" => "get_preferences",
-  "notifications" => "set_notification_preferences",
-  "admin" => "set_admin_preferences",
-  "macros" => "get_macros",
+  'POST /set'           => 'set_preferences',
+  'GET /get'            => 'get_preferences',
+  'POST /notifications' => 'set_notification_preferences',
+  'POST /admin'         => 'set_admin_preferences',
+  'GET /macros'         => 'get_macros',
   }
 }
 

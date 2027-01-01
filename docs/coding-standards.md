@@ -99,7 +99,7 @@ use Everything::Guard;
 
 field $wrapped = 0;                      # private to the class; nobody outside can poke at it
 
-sub routes { return { "/" => "give" } }
+sub routes { return { 'POST /' => 'give' } }
 
 method give ($REQUEST) { ... }           # $self is there already; a `sub` that takes $self works too,
                                          # but can't see fields

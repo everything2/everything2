@@ -13,7 +13,7 @@ API for Site Trajectory - historical site statistics by month.
 sub routes
 {
     return {
-        "get_data" => "get_data"
+        'GET /get_data' => 'get_data'
     };
 }
 

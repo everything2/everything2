@@ -28,7 +28,7 @@ async function createDocument(page, title, lead) {
   const created = await (await page.request.post('/api/node/create', { data: { type: 'document', title } })).json()
   expect(created.success).toBe(1)
   const doctext = `<p>${lead} <strong>bold news</strong> and <em>some detail</em>. Background: [${LINKED}].</p>`
-  const updated = await (await page.request.post(`/api/documents/${created.node_id}`, { data: { doctext } })).json()
+  const updated = await (await page.request.put(`/api/documents/${created.node_id}`, { data: { doctext } })).json()
   expect(updated.success).toBeTruthy()
   return created.node_id
 }

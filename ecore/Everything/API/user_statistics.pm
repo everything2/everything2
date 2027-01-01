@@ -19,7 +19,7 @@ out of C<Everything::Page::user_statistics>'s buildReactData.
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

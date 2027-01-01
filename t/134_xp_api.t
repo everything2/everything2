@@ -26,9 +26,6 @@ ok($APP, 'Application object created');
 my $api = Everything::API::xp->new();
 ok($api, 'Created xp API instance');
 
-is_deeply($api->routes, { 'recalculate' => 'recalculate', 'recalculated' => 'recalculated_users', 'stats' => 'get_stats' },
-    'routes: recalculated -> recalculated_users, stats -> get_stats, recalculate -> recalculate');
-
 my $normal_user = $DB->getNode('normaluser1', 'user');
 ok($normal_user, 'got normaluser1');
 

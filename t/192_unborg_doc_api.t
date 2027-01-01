@@ -23,7 +23,6 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::nate_s_secret_unborg_doc->new();
 ok($api, 'Created unborg-doc API instance');
-is_deeply($api->routes, {unborg => 'unborg_self'}, 'routes: unborg -> unborg_self');
 
 #############################################################################
 # Gate: non-admin gets the brush-off

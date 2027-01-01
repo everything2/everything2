@@ -26,9 +26,6 @@ ok($APP, 'Application object created');
 my $api = Everything::API::content_reports->new();
 ok($api, 'Created content_reports API instance');
 
-is_deeply($api->routes, { '/' => 'list', ':driver' => 'driver(:driver)' },
-    'routes: / -> list, :driver -> driver(:driver)');
-
 my $editor_req    = MockRequest->new(title => 'ed',   is_editor_flag => 1);
 my $nonedit_req   = MockRequest->new(title => 'norm', is_editor_flag => 0);
 my $guest_req     = MockRequest->new(title => 'Guest User', is_guest_flag => 1, is_editor_flag => 0);

@@ -19,7 +19,7 @@ boundary). Moved out of C<Everything::Page::everything_s_richest_noders>'s build
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub _rows {
     my ($self, $where, $limit) = @_;

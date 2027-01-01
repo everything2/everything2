@@ -12,7 +12,7 @@ API for retrieving available writeup types.
 
 sub routes {
     return {
-        "/" => "list"
+        'GET /' => 'list'
     };
 }
 

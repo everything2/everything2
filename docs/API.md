@@ -28,10 +28,11 @@ Content should always be assumed to be UTF-8 encoded.
 * **401** — endpoints wrapped by the base-class guest/editor/developer guards reject the caller with an empty 401 before the handler runs.
 * A JSON body that doesn't parse, or isn't an object, is read as an empty one, so the handler answers with its own "X is required" error. (The usergroup member actions take a list.)
 * A form body that doesn't parse (a multipart one with no boundary, for example) is read as having no fields.
-* **405** — no route matched the path, whatever the method (also returned by the `/api/nodes`-family when an id doesn't resolve to a node).
+* **200, `{"success": 0, "error": "This only answers POST"}`** — the address is right and the method isn't: each route names the method it answers.
+* **405** — no route matched the path (also returned by the `/api/nodes`-family when an id doesn't resolve to a node).
 * **400 / 410** — an unsupported API version was requested via the `Accept` header (see below).
 * Requests a browser labels (Fetch Metadata) as coming from another origin, or as a navigation/subresource load rather than a fetch/XHR/beacon, are refused, and so are unlabelled ones whose `Origin` isn't the address they were sent to, with `{"success": 0, "error": "API requests must be made by the site itself"}`.
-* While the site is in maintenance mode, every API path is answered by the catchall controller.
+* While the site is in maintenance mode, every API path is answered with 405.
 * Endpoints that spend from the caller's own balances (GP, C!s, votes, eggs, tokens: `bounties`, `chatter`, `cool`, `costumes`, `e2_penny_jar`, `giftshop`, `sanctify`, `vote`, `wheel`, `xp`) run one at a time per member (the `one_at_a_time` guard). A request that can't start within ~10 seconds because another is still running gets `{"success": 0, "error": "Still working on your last request. Please try again."}`.
 
 ## Node references
@@ -78,7 +79,7 @@ During the rapid development period, we may be changing the APIs, but we will be
 
 This section documents the automated test coverage for each API endpoint. Coverage indicates how many endpoints have dedicated test suites verifying their functionality.
 
-> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **178** controller modules under `ecore/Everything/API/` (`ls ecore/Everything/API/*.pm | wc -l`; 177 routed plus the empty `catchall`). The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()`/`route()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative endpoint list for any controller is its own `routes()` method (or a hand-written `route()` override in `giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) — treat that as ground truth, this doc as a guide.
+> **Note:** This catalogue is hand-maintained and may lag the code. There are currently **177** controller modules under `ecore/Everything/API/`. The coverage table below was last reconciled when there were 54 and does not enumerate every newer controller; the endpoint sections further down were re-checked against every `routes()` on 2026-12-19 and cover every routed controller (newer page-backing controllers are summarized in compact tables near the end). The authoritative list is `perl tools/api-routes.pl` (in the container): every address, the method it answers and its handler, from each controller's `routes()`. `tests/fixtures/api-routes.json` is the same list, which `react/apiCalls.test.js` checks every call in the client against.
 
 **Last verified**: 2026-12-19 (every route in `ecore/Everything/API/*.pm` matched to an entry below; nothing listed that no longer routes)
 
@@ -149,7 +150,7 @@ This section documents the automated test coverage for each API endpoint. Covera
 | Catchall | 0 | 0 | ⚠️ N/A | Empty placeholder module |
 | Writeuptypes | 1 | 1 | ✅ | [t/132_writeuptypes_api.t](../t/132_writeuptypes_api.t) |
 
-**Current coverage (2026-12-23):** 146 controller modules; 145 have some Perl test (only the empty `catchall` has none), and 97 are requested through the real route (`Plack::Test`/HTTP), many of them only to check who's allowed in. The rest use `t/lib/MockRequest.pm` alone. The per-module rows above are a historical reconciliation from when there were 54 modules; for the current gaps and where to add tests next, see [test-coverage-worklist.md](test-coverage-worklist.md).
+**Current coverage (2026-12-23):** every controller module has some Perl test, and 97 are requested through the real route (`Plack::Test`/HTTP), many of them only to check who's allowed in. The rest use `t/lib/MockRequest.pm` alone. The per-module rows above are a historical reconciliation from when there were 54 modules; for the current gaps and where to add tests next, see [test-coverage-worklist.md](test-coverage-worklist.md).
 
 **Test Infrastructure:**
 - [t/001_api_routing.t](../t/001_api_routing.t) - General API routing (2 tests)
@@ -188,7 +189,23 @@ This section documents the automated test coverage for each API endpoint. Covera
 
 ---
 
-**Modernization Status**: ✅ No legacy `command_post` patterns remain. Controllers declare a `routes()` table, except six (`giftshop`, `sanctify`, `nodeshells`, `signup`, `user`, `wheel`) that override `route()` to dispatch on the path (and, for `user`/`wheel`/`signup`, the HTTP method) by hand. Note that `routes()` matching ignores the HTTP method; handlers that care check `request_method` themselves.
+**Modernization Status**: ✅ No legacy `command_post` patterns remain. Every controller declares a `routes()` table, and the router in `Everything::API` does the rest:
+
+```perl
+sub routes {
+  return {
+    'GET /'              => 'list',
+    'POST /'             => 'create',
+    'GET /:id'           => 'one',           # a number; so is any name ending in _id
+    'DELETE /:id'        => 'remove',
+    'GET /by/:name'      => 'by_name',       # anything without a slash
+    'GET /lookup/*title' => 'lookup',        # the rest of the path
+  };
+}
+sub one { my ($self, $REQUEST, $id) = @_; ... }
+```
+
+A fixed word goes before a number, that before a name, and `*rest` last, whatever order they're written in. One handler does one thing: it never asks which method it was called with. What changes something is never a GET. A table with a handler that isn't there, or the same address twice, stops the site from starting, so tests find it. After changing one, make `tests/fixtures/api-routes.json` again (`perl tools/api-routes.pl --json`; `t/526_api_routes.t` says when it's out of date).
 
 ## Node requests
 
@@ -1706,7 +1723,7 @@ curl -X DELETE https://everything2.com/api/autosave/456 \
 
 ## Documents
 
-### POST /api/documents/:id
+### PUT /api/documents/:id
 
 Updates the `doctext` of a document-family node. Body: `{ "doctext": "..." }`. Logged-in users only (401 for guests). For `document`, `edevdoc` and `oppressor_document` nodes; anything else is `Document not found` (drafts, writeups and the like have endpoints of their own). Editors may edit any of them; authors may edit their own, except an `oppressor_document`. Returns `{success: 1, document: {node_id, title, doctext}}`; errors are 200 with `{success: 0, error}` (`Document not found`, `Permission denied`, `Missing doctext`).
 
@@ -4595,7 +4612,7 @@ The unified per-user block list: `hide_writeups` (hide their writeups from New W
 | `GET /api/userinteractions/:id` | Entry for one user/usergroup id |
 | `POST /api/userinteractions/create` | `{ username or node_id, hide_writeups, block_messages }` → `{success: 1, node_id, title, type, hide_writeups, block_messages}` |
 | `POST /api/userinteractions/:id/action/update` | `{ hide_writeups, block_messages }` |
-| `POST /api/userinteractions/:id/action/delete` | Removes the entry |
+| `DELETE /api/userinteractions/:id/action/delete` | Removes the entry |
 
 ## Nodelets & Personal Tools
 
@@ -4712,7 +4729,7 @@ Unless noted, these follow the 200 convention.
 | `POST /api/the_tokenator/tokenate` | admins | `{ users: [...] }` — give chatterbox-topic tokens |
 | `GET /api/borgclinic?clinic_user=` · `POST /api/borgclinic/setborg` | admins | The member's borg count (`{ user, user_id, borg_count }`); `{ user, count }` |
 | `POST /api/nate_s_secret_unborg_doc/unborg` | admins | Unborg yourself |
-| `GET /api/ip_blacklist/list?offset=` · `POST /api/ip_blacklist/list` / `add` / `remove` | admins | `{ offset? }`; add `{ ips: "one per line", reason }`; remove `{ id }`. Each returns the refreshed list page |
+| `GET /api/ip_blacklist/list?offset=` · `POST /api/ip_blacklist/add` / `remove` | admins | add `{ ips: "one per line", reason }`; remove `{ id }`. Each returns the refreshed list page |
 | `POST /api/nodetype_changer/lookup` / `change` | admins | `{ node_id }`; `{ change_id, new_nodetype, confirmed? }` (core types need `confirmed`) |
 | `GET /api/renunciation?wu_id=` · `POST /api/renunciation/transfer` / `nodes` | editors, admins | A writeup's author and e2node (`{ user, node }`), to fill the form in; `{ user_from, user_to, namelist }`; `{ user }` |
 | `POST /api/resurrect/node` | admins | `{ node_id, source: "tomb"|"heaven" }` — restore a deleted node. Returns `{ success, message, node_id, title, source, e2nodeAttached, passwordResetNeeded }`; a resurrected account has no usable password (`passwordResetNeeded`) until its owner resets it. A copy whose type no longer exists or is retired (NodeBase `%RETIRED_NODETYPES`), or that can't be read back, is refused with `success: 0` and the reason in `error` (`$DB->resurrect_refusal`) |

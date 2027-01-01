@@ -10,7 +10,7 @@ sub routes {
     my ($self) = @_;
     return {
         %{ $self->SUPER::routes },
-        'bulk-rename' => 'bulk_rename',
+        'POST /bulk-rename' => 'bulk_rename',
     };
 }
 

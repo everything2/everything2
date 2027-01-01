@@ -13,11 +13,11 @@ use Everything::Settings;
 
 sub routes {
     return {
-        '/action/create' => 'create_debate()',
-        '/:id/action/read' => 'mark_read(:id)',
-        '/:id/action/reply' => 'reply(:id)',
-        '/:id/action/save' => 'save(:id)',
-        '/:id/action/delete' => 'delete_comment(:id)',
+        'POST /action/create'     => 'create_debate',
+        'POST /:id/action/read'   => 'mark_read',
+        'POST /:id/action/reply'  => 'reply',
+        'POST /:id/action/save'   => 'save',
+        'POST /:id/action/delete' => 'delete_comment',
     };
 }
 

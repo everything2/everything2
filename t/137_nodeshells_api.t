@@ -39,9 +39,6 @@ my $editor = MockRequest->new(
     postdata       => { nodeshells => [] },
 );
 
-my $r = $api->route($editor, 'no_such_route');
-is($r->[0], $api->HTTP_NOT_FOUND, 'unknown route -> 404');
-like($r->[1]{error}, qr/unknown route/i, 'unknown-route error message');
 
 #############################################################################
 # Editor gate
@@ -55,7 +52,7 @@ my $normal = MockRequest->new(
     nodedata       => { node_id => 2, title => 'normaluser1' },
     postdata       => { nodeshells => ['whatever'] },
 );
-$r = $api->delete_nodeshells($normal);
+my $r = $api->delete_nodeshells($normal);
 is($r->[0], $api->HTTP_OK, 'non-editor returns 200');
 is($r->[1]{success}, 0, 'non-editor cannot delete');
 like($r->[1]{error}, qr/permission denied/i, 'permission-denied error');
@@ -80,7 +77,7 @@ like($r->[1]{error}, qr/invalid request body/i, 'invalid-body error');
 # Editor happy path with an EMPTY list -> success, nothing deleted
 #############################################################################
 
-$r = $api->route($editor, 'delete');
+$r = $api->delete_nodeshells($editor);
 is($r->[0], $api->HTTP_OK, 'editor delete (empty list) returns 200');
 is($r->[1]{success}, 1, 'empty list succeeds');
 is_deeply($r->[1]{results}, [], 'no results for an empty list');

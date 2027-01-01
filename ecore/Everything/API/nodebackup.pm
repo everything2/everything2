@@ -16,8 +16,8 @@ use Everything::S3;
 
 sub routes {
     return {
-        '/'      => 'show',
-        'create' => 'create_backup',
+        'GET /'        => 'show',
+        'POST /create' => 'create_backup',
     };
 }
 

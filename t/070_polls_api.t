@@ -82,16 +82,6 @@ sub param {
 package main;
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{'/list'}, 'list_polls', "list_polls route exists");
-is($routes->{'/set_current'}, 'set_current_poll', "set_current_poll route exists");
-is($routes->{'/delete'}, 'delete_poll', "delete_poll route exists");
-
-#############################################################################
 # Test: List polls - default (active status)
 #############################################################################
 

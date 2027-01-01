@@ -27,7 +27,7 @@ my %SORT = (
     createD => 'createtime DESC',
 );
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

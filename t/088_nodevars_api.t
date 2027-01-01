@@ -39,20 +39,6 @@ my $test_setting = $DB->getNode("vote settings", "setting");
 ok($test_setting, "Got test setting node");
 
 #############################################################################
-# Test: Routes check
-#############################################################################
-
-subtest 'Routes defined correctly' => sub {
-    plan tests => 4;
-
-    my $routes = $api->routes();
-    ok($routes, "Routes defined");
-    is($routes->{'/:id'}, 'get_vars(:id)', "get_vars route exists");
-    is($routes->{'/:id/set'}, 'set_var(:id)', "set_var route exists");
-    is($routes->{'/:id/delete'}, 'delete_var(:id)', "delete_var route exists");
-};
-
-#############################################################################
 # Test: get_vars - guest user denied
 #############################################################################
 

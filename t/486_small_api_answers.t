@@ -65,7 +65,7 @@ subtest 'clearing a custom style' => sub {
     ok($route->post($member, '/api/preferences/set', { customstyle => 'body { color: red }' }), 'they have one');
     my $had = $style->();
     ok($had, '  stored');
-    is($route->get($member, '/api/customstyle/clear')->{error}, 'POST only', 'looking at the address keeps it');
+    is($route->get($member, '/api/customstyle/clear')->{error}, 'This only answers POST', 'looking at the address keeps it');
     is($style->(), $had, '  still there');
     ok($route->post($member, '/api/customstyle/clear', {})->{success}, 'the button clears it');
     ok(!$style->(), '  gone');

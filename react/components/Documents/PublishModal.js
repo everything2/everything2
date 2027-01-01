@@ -5,6 +5,13 @@ import { useWriteuptypes, useSetParentE2node, usePublishDraft, usePublishAsOptio
 import PublishAsPicker from '../PublishAsPicker'
 import { parseDraftTitle, isLogTitle, suggestWriteuptype } from '../../utils/publishDefaults'
 import { pressable } from '../../utils/pressable'
+import { useAutocompleteSearch } from '../../hooks/useAutocompleteSearch'
+
+const searchE2nodes = async (title, { signal }) => {
+  const response = await fetch(`/api/node_search?q=${encodeURIComponent(title)}&scope=e2nodes&limit=5`, { signal })
+  const result = await response.json()
+  return result.success ? result.results : []
+}
 
 /**
  * PublishModal - Modal for publishing drafts as writeups
@@ -28,12 +35,12 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
   const parsedTitle = parseDraftTitle(draft?.title)
 
   const [e2nodeTitle, setE2nodeTitle] = useState(parsedTitle.e2nodeTitle || '')
-  const [suggestions, setSuggestions] = useState([])
   const [selectedE2node, setSelectedE2node] = useState(null)
   const [hideChoice, setHideChoice] = useState(null) // null until the author ticks or unticks the box
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [typeChosen, setTypeChosen] = useState(false) // the author picked a type, so stop suggesting one
   const [published, setPublished] = useState(false) // done, and on the way to the e2node
+  const { results: suggestions, triggerSearch, clearResults } = useAutocompleteSearch({ search: searchE2nodes, debounceMs: 300 })
 
   // Use shared hooks
   const {
@@ -87,55 +94,26 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
   const loading = settingParent || publishing || published
   const error = parentError || publishError
 
-  // Debounced autocomplete search
-  useEffect(() => {
-    if (e2nodeTitle.length < 2) {
-      setSuggestions([])
-      setShowSuggestions(false)
-      return
-    }
-
-    const timer = setTimeout(async () => {
-      try {
-        const response = await fetch(
-          `/api/findings?q=${encodeURIComponent(e2nodeTitle)}&limit=5`
-        )
-        const result = await response.json()
-        if (result.success && result.findings) {
-          // Filter to only e2nodes
-          const e2nodes = result.findings.filter(
-            f => f.type === 'e2node' || !f.type
-          )
-          setSuggestions(e2nodes)
-          setShowSuggestions(e2nodes.length > 0)
-        }
-      } catch (err) {
-        console.error('Search failed:', err)
-        setSuggestions([])
-      }
-    }, 300)
-
-    return () => clearTimeout(timer)
-  }, [e2nodeTitle])
-
   // Handle selecting a suggestion
   const handleSelectSuggestion = useCallback((suggestion) => {
     setE2nodeTitle(suggestion.title)
     setSelectedE2node(suggestion)
     setShowSuggestions(false)
-    setSuggestions([])
-  }, [])
+    clearResults()
+  }, [clearResults])
 
   // Handle title change - clear selected e2node if title changes
   const handleTitleChange = useCallback((e) => {
     const newTitle = e.target.value
     setE2nodeTitle(newTitle)
+    setShowSuggestions(true)
+    triggerSearch(newTitle.trim())
     // Clear selected e2node if title doesn't match
     if (selectedE2node && selectedE2node.title !== newTitle) {
       setSelectedE2node(null)
     }
     setPublishError(null)
-  }, [selectedE2node, setPublishError])
+  }, [selectedE2node, setPublishError, triggerSearch])
 
   // Publish the draft
   const handlePublish = async () => {
@@ -172,12 +150,17 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
     })
   }
 
+  const suggesting = showSuggestions && suggestions.length > 0
+  const handleLeaveTitle = (e) => {
+    if (!e.currentTarget.contains(e.relatedTarget)) setShowSuggestions(false)
+  }
+
   // Handle keyboard navigation
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !showSuggestions) {
-      e.preventDefault()
-      handlePublish()
-    }
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    if (suggesting) setShowSuggestions(false) // the first Enter keeps the title as it is
+    else handlePublish()
   }
 
   return (
@@ -224,7 +207,7 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
         )}
 
         {/* E2node title input */}
-        <div className="publish-modal-field">
+        <div className="publish-modal-field" onBlur={handleLeaveTitle}>
           <label className="publish-modal-label">
             E2node Title
           </label>
@@ -233,14 +216,14 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
             value={e2nodeTitle}
             onChange={handleTitleChange}
             onKeyDown={handleKeyDown}
-            onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+            onFocus={() => setShowSuggestions(true)}
             placeholder="Enter the e2node title for this writeup..."
             autoFocus
             className="publish-modal-input"
           />
 
           {/* Suggestions dropdown */}
-          {showSuggestions && suggestions.length > 0 && (
+          {suggesting && (
             <div className="publish-modal-suggestions">
               {suggestions.map((s) => (
                 <div
@@ -249,11 +232,6 @@ const PublishModal = ({ draft, onSuccess, onClose }) => {
                   className="publish-modal-suggestion"
                 >
                   <div className="publish-modal-suggestion-title">{s.title}</div>
-                  {s.writeup_count !== undefined && (
-                    <div className="publish-modal-suggestion-meta">
-                      {s.writeup_count} writeup{s.writeup_count !== 1 ? 's' : ''}
-                    </div>
-                  )}
                 </div>
               ))}
             </div>

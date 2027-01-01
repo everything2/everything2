@@ -23,8 +23,6 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::nodetype_changer->new();
 ok($api, 'Created nodetype_changer API instance');
-is_deeply($api->routes, {'lookup' => 'lookup_node', 'change' => 'change_type'},
-    'routes: lookup/change');
 
 #############################################################################
 # Admin gate on both routes

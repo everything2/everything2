@@ -22,7 +22,7 @@ C<is_editor> is computed from the actual request user (it controls whether hidde
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

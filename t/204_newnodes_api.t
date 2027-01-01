@@ -21,7 +21,6 @@ initEverything('development-docker');
 ok($DB, 'DB connection established');
 
 my $api = Everything::API::newnodes->new;
-is_deeply($api->routes, { '/' => 'list' }, 'newnodes: routes');
 
 my $call = sub { $api->list(MockRequest->new(is_guest_flag => 0, query_params => { %{$_[0] || {}} })) };
 

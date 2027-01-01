@@ -24,29 +24,19 @@ Features:
 
 =cut
 
-sub route {
-  my ($self, $REQUEST, $extra) = @_;
-  my $method = lc($REQUEST->request_method());
-
-  my %routes = (
-    'status'    => 'status',
-    'star'      => 'give_star',
-    'buyvotes'  => 'buy_votes',
-    'givevotes' => 'give_votes',
-    'giveching' => 'give_ching',
-    'buyching'  => 'buy_ching',
-    'buytoken'  => 'buy_token',
-    'settopic'  => 'set_topic',
-    'buyeggs'   => 'buy_eggs',
-    'giveegg'   => 'give_egg',
-  );
-
-  if (exists $routes{$extra}) {
-    my $handler = $routes{$extra};
-    return $self->$handler($REQUEST);
-  }
-
-  return [$self->HTTP_NOT_FOUND, { error => 'Unknown route' }];
+sub routes {
+  return {
+    'GET /status'     => 'status',
+    'POST /star'      => 'give_star',
+    'POST /buyvotes'  => 'buy_votes',
+    'POST /givevotes' => 'give_votes',
+    'POST /giveching' => 'give_ching',
+    'POST /buyching'  => 'buy_ching',
+    'POST /buytoken'  => 'buy_token',
+    'POST /settopic'  => 'set_topic',
+    'POST /buyeggs'   => 'buy_eggs',
+    'POST /giveegg'   => 'give_egg',
+  };
 }
 
 # Helper: a whole-number amount from the request (0 if it isn't one), or $default when it's absent

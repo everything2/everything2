@@ -11,7 +11,7 @@ use Everything::Settings;
 # GET  /api/usergroup_message_archive       -- the read view (list, #4541)
 # POST /api/usergroup_message_archive/copy  -- the copy mutation (#4472, Refs #4298)
 sub routes {
-    return { '/' => 'list', 'copy' => 'copy_messages' };
+    return { 'GET /' => 'list', 'POST /copy' => 'copy_messages' };
 }
 
 # GET /api/usergroup_message_archive?viewgroup=<name>&max_show=<n>&startnum=<n>

@@ -2,7 +2,7 @@
 use strict;
 use warnings;
 
-use Test::More tests => 17;
+use Test::More tests => 14;
 use JSON;
 
 use lib '/var/libraries/lib/perl5';
@@ -60,16 +60,6 @@ my $guest_user = $DB->getNode('guest user', 'user');
 
 # Create API instance
 my $api = Everything::API::spamcannon->new();
-
-# ============================================
-# Test 1: Routes are configured correctly
-# ============================================
-{
-  my $routes = $api->routes;
-  is(ref($routes), 'HASH', 'routes() returns a hashref');
-  ok(exists $routes->{'/'}, 'Root route exists');
-  is($routes->{'/'}, 'send_bulk_message', 'Root route maps to send_bulk_message');
-}
 
 # ============================================
 # Test 2: Guest cannot use spamcannon

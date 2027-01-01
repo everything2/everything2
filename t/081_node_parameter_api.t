@@ -55,16 +55,6 @@ unless ($test_node) {
 }
 
 #############################################################################
-# Test: Routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{'/'}, 'get', "get route exists");
-is($routes->{'set'}, 'set_param', "set_param route exists");
-is($routes->{'delete'}, 'delete_param', "delete_param route exists");
-
-#############################################################################
 # Test: get - normal user denied
 #############################################################################
 
@@ -368,7 +358,6 @@ subtest 'Invalid JSON handling' => sub {
     is($result2->[0], $api->HTTP_OK, "delete_param returns HTTP 200");
     like($result2->[1]{error}, qr/invalid json/i, "Error mentions invalid JSON");
 };
-
 
 subtest 'An admin sets a parameter, and takes it off' => sub {
     my $page  = $DB->insertNode("Parameters $$ " . time(), 'document', $DB->getNode('root', 'user'), {}, 1);

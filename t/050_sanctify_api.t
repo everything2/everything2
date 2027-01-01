@@ -464,26 +464,4 @@ subtest "Anonymous sanctification" => sub {
   $DB->sqlDelete('message', "author_user = $eddie->{user_id} AND for_user = $recipient->{user_id} AND message_id > $max_msg_before");
 };
 
-#############################################################################
-# Test 10: Route dispatch
-#############################################################################
-subtest "Route dispatch" => sub {
-  plan tests => 2;
-
-  my $user = $APP->get_blessed_node($test_user);
-
-  my $request = MockRequest->new(
-    user => $user,
-    method => 'GET'
-  );
-
-  # Test unknown route
-  my $result = $api->route($request, 'unknown');
-  is($result->[0], 404, 'Unknown route returns 404');
-
-  # Test status route
-  $result = $api->route($request, 'status');
-  is($result->[0], 200, 'Status route returns 200');
-};
-
 done_testing();

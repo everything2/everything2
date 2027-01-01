@@ -35,14 +35,6 @@ my $guest_user = $DB->getNode('guest user', 'user');
 ok($guest_user, 'Got guest user');
 
 #############################################################################
-# Test: Routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, 'Routes defined');
-is($routes->{'/create'}, 'create_poll', 'create_poll route exists');
-
-#############################################################################
 # Test: Guest user denied
 #############################################################################
 

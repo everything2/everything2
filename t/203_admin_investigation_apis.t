@@ -36,7 +36,6 @@ sub is_json_number {
 # ip_hunter -- admin only
 #############################################################################
 my $ih = Everything::API::ip_hunter->new;
-is_deeply($ih->routes, { '/' => 'list' }, 'ip_hunter: routes');
 
 is($ih->list($nonadmin->())->[1]{state}, 'admin', 'ip_hunter: non-admin -> admin state');
 

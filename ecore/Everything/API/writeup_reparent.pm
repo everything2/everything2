@@ -20,8 +20,8 @@ POST /api/writeup_reparent/reparent - Perform writeup reparenting operation
 sub routes
 {
     return {
-        "/"        => "get",
-        "reparent" => "post"
+        'GET /'          => 'get',
+        'POST /reparent' => 'post'
     };
 }
 

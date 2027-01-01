@@ -25,11 +25,11 @@ sub routes {
   my ($self) = @_;
   my $routes = $self->SUPER::routes;
 
-  $routes->{':id/action/submit'} = 'submit(:id)';
-  $routes->{':id/action/delete'} = 'delete_entry(:id)';
-  $routes->{':id/action/admin_delete'} = 'admin_delete(:id)';
-  $routes->{':id/action/update'} = 'update_registry(:id)';
-  $routes->{':id/entries'} = 'get_entries(:id)';
+  $routes->{'POST /:id/action/submit'} = 'submit';
+  $routes->{'POST /:id/action/delete'} = 'delete_entry';
+  $routes->{'POST /:id/action/admin_delete'} = 'admin_delete';
+  $routes->{'POST /:id/action/update'} = 'update_registry';
+  $routes->{'GET /:id/entries'} = 'get_entries';
 
   return $routes;
 }

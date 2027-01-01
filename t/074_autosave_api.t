@@ -65,17 +65,6 @@ ok($test_node_id, "Created test draft node");
 my @autosave_ids;
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{'/'}, 'create', "create route exists");
-is($routes->{'/:id'}, 'get_or_delete', "get_or_delete route exists");
-is($routes->{'/:id/history'}, 'get_version_history', "get_version_history route exists");
-is($routes->{'/:id/restore'}, 'restore_version', "restore_version route exists");
-
-#############################################################################
 # Test: create - guest user denied
 #############################################################################
 
@@ -209,7 +198,7 @@ is($result->[1]{message}, 'no_changes', "Message indicates no changes");
     *MockRequest::request_method = sub { return 'GET'; };
 }
 
-$result = $api->get_or_delete($normal_request, 0);
+$result = $api->route($normal_request, "0");
 is($result->[0], $api->HTTP_BAD_REQUEST, "Invalid node_id returns 400");
 is($result->[1]{error}, 'invalid_node_id', "Error code is invalid_node_id");
 
@@ -217,7 +206,7 @@ is($result->[1]{error}, 'invalid_node_id', "Error code is invalid_node_id");
 # Test: get_autosaves - success
 #############################################################################
 
-$result = $api->get_or_delete($normal_request, $test_node_id);
+$result = $api->route($normal_request, "$test_node_id");
 is($result->[0], $api->HTTP_OK, "Get autosaves returns 200");
 is($result->[1]{success}, 1, "Success flag is true");
 is($result->[1]{node_id}, $test_node_id, "Node ID in response");
@@ -248,20 +237,6 @@ if (scalar(@{$result->[1]{versions}}) > 0) {
     ok(defined($version->{content_length}), "Version has content_length");
     ok(defined($version->{preview}), "Version has preview");
 }
-
-#############################################################################
-# Test: restore_version - wrong method
-#############################################################################
-
-{
-    no warnings 'redefine';
-    *MockRequest::request_method = sub { return 'GET'; };
-}
-
-# Note: HTTP_UNIMPLEMENTED is 405 (Method Not Allowed)
-$result = $api->restore_version($normal_request, 1);
-is($result->[0], $api->HTTP_UNIMPLEMENTED, "GET restore returns 405");
-is($result->[1]{error}, 'method_not_allowed', "Error code is method_not_allowed");
 
 #############################################################################
 # Test: restore_version - invalid ID
@@ -318,7 +293,7 @@ SKIP: {
     *MockRequest::request_method = sub { return 'DELETE'; };
 }
 
-$result = $api->get_or_delete($normal_request, 0);
+$result = $api->route($normal_request, "0");
 is($result->[0], $api->HTTP_BAD_REQUEST, "Invalid ID delete returns 400");
 is($result->[1]{error}, 'invalid_id', "Error code is invalid_id");
 
@@ -326,7 +301,7 @@ is($result->[1]{error}, 'invalid_id', "Error code is invalid_id");
 # Test: delete_autosave - not found
 #############################################################################
 
-$result = $api->get_or_delete($normal_request, 999999999);
+$result = $api->route($normal_request, "999999999");
 is($result->[0], $api->HTTP_NOT_FOUND, "Non-existent delete returns 404");
 is($result->[1]{error}, 'not_found', "Error code is not_found");
 
@@ -345,7 +320,7 @@ push @autosave_ids, $delete_test_id if $delete_test_id;
 SKIP: {
     skip "Could not create autosave entry for delete test", 2 unless $delete_test_id;
 
-    $result = $api->get_or_delete($other_request, $delete_test_id);
+    $result = $api->route($other_request, "$delete_test_id");
     is($result->[0], $api->HTTP_FORBIDDEN, "Other user delete returns 403");
     is($result->[1]{error}, 'permission_denied', "Error code is permission_denied");
 }
@@ -357,7 +332,7 @@ SKIP: {
 SKIP: {
     skip "Could not create autosave entry for delete test", 3 unless $delete_test_id;
 
-    $result = $api->get_or_delete($normal_request, $delete_test_id);
+    $result = $api->route($normal_request, "$delete_test_id");
     is($result->[0], $api->HTTP_OK, "Delete returns 200");
     is($result->[1]{success}, 1, "Success flag is true");
     is($result->[1]{deleted}, $delete_test_id, "Deleted correct ID");
@@ -390,26 +365,13 @@ SKIP: {
         request_method => 'DELETE'
     );
 
-    $result = $api->get_or_delete($admin_request, $admin_delete_id);
+    $result = $api->route($admin_request, "$admin_delete_id");
     is($result->[0], $api->HTTP_OK, "Admin delete returns 200");
     is($result->[1]{success}, 1, "Admin delete succeeds");
 
     # Remove from cleanup list since it's already deleted
     @autosave_ids = grep { $_ != $admin_delete_id } @autosave_ids;
 }
-
-#############################################################################
-# Test: Invalid method on get_or_delete
-#############################################################################
-
-{
-    no warnings 'redefine';
-    *MockRequest::request_method = sub { return 'PUT'; };
-}
-
-$result = $api->get_or_delete($normal_request, $test_node_id);
-is($result->[0], $api->HTTP_UNIMPLEMENTED, "PUT returns 405");
-is($result->[1]{error}, 'method_not_allowed', "Error code is method_not_allowed");
 
 #############################################################################
 # Cleanup

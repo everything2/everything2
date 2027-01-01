@@ -16,8 +16,8 @@ action becomes a React-driven API call).
 
 sub routes {
     return {
-        '/'    => 'borg_count',
-        'borg' => 'set_borgings',
+        'GET /'      => 'borg_count',
+        'POST /borg' => 'set_borgings',
     };
 }
 

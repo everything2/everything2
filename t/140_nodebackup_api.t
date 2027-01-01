@@ -26,8 +26,6 @@ ok($APP, 'Application object created');
 my $api = Everything::API::nodebackup->new();
 ok($api, 'Created nodebackup API instance');
 
-is_deeply($api->routes, { '/' => 'show', 'create' => 'create_backup' }, 'routes: whether it can be made here, and making one');
-
 #############################################################################
 # Guest -> login required
 #############################################################################

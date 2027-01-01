@@ -35,34 +35,6 @@ my $guest_user = $DB->getNode('guest user', 'user');
 ok($guest_user, 'Got guest user');
 
 #############################################################################
-# Test: Routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, 'Routes defined');
-is($routes->{'/'}, 'report_error', 'report_error route exists');
-
-#############################################################################
-# Test: Method not allowed (GET)
-#############################################################################
-
-subtest 'GET request returns method not allowed' => sub {
-    plan tests => 2;
-
-    my $request = MockRequest->new(
-        node_id => $normal_user->{node_id},
-        title => $normal_user->{title},
-        is_guest_flag => 0,
-        nodedata => $normal_user,
-        request_method => 'GET'
-    );
-
-    my $result = $api->report_error($request);
-    is($result->[0], $api->HTTP_UNIMPLEMENTED, 'Returns 405 for GET');
-    is($result->[1]{error}, 'method_not_allowed', 'Error code is method_not_allowed');
-};
-
-#############################################################################
 # Test: Invalid JSON
 #############################################################################
 

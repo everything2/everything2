@@ -11,7 +11,7 @@ use Everything::Guard;
 # Body: { weight: 1 or -1 }
 
 sub routes {
-    return { "writeup/:id" => "cast_vote(:id)" };
+    return { 'POST /writeup/:id' => 'cast_vote' };
 }
 
 sub cast_vote {

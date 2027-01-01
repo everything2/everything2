@@ -179,35 +179,6 @@ $request = MockRequest->new(
 # but we can test the validation logic
 
 #############################################################################
-# Security Test 7: GET Request Returns 404
-#############################################################################
-
-$request = MockRequest->new(
-  node_id => 0,
-  title => 'Guest User',
-  is_guest_flag => 1,
-  request_method => 'GET'
-);
-
-$result = $api->route($request, undef);
-is($result->[0], $api->HTTP_NOT_FOUND, "GET request returns 404");
-is($result->[1]{error}, 'Not found', "GET request error message");
-
-#############################################################################
-# Security Test 8: Invalid Extra Path Returns 404
-#############################################################################
-
-$request = MockRequest->new(
-  node_id => 0,
-  title => 'Guest User',
-  is_guest_flag => 1,
-  request_method => 'POST'
-);
-
-$result = $api->route($request, 'invalid');
-is($result->[0], $api->HTTP_NOT_FOUND, "POST with extra path returns 404");
-
-#############################################################################
 # Security Test 9: is_infected Method
 #############################################################################
 

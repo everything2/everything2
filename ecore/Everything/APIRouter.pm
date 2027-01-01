@@ -7,7 +7,7 @@ use Everything::Response;
 
 sub CONTROLLER_TYPE { return 'API' }
 
-my %ALLOWED_METHODS = map { $_ => 1 } qw(get put post delete patch);
+my %ALLOWED_METHODS = map { $_ => 1 } qw(GET PUT POST DELETE);
 
 sub dispatcher
 {
@@ -23,9 +23,8 @@ sub dispatcher
   $Everything::HTML::VARS  = $REQUEST->user->VARS;
 
   my $urlform = $REQUEST->url(-absolute=>1);
-  my $method = lc($REQUEST->request_method());
 
-  unless($ALLOWED_METHODS{$method})
+  unless($ALLOWED_METHODS{uc $REQUEST->request_method})
   {
     return $self->output($REQUEST, [$self->HTTP_UNIMPLEMENTED]);   # 405
   }
@@ -35,25 +34,12 @@ sub dispatcher
     return $self->output($REQUEST, [$self->HTTP_OK, {success => 0, error => 'API requests must be made by the site itself'}]);
   }
 
-  if($self->CONF->maintenance_message)
-  {
-    return $self->output($REQUEST, $self->CONTROLLER_TABLE->{catchall}->$method($REQUEST));
-  }
+  my ($module, $path) = $urlform =~ m|^/api/([^/]+)/?(.*)|s;
+  my $api = defined $module && !$self->CONF->maintenance_message ? $self->CONTROLLER_TABLE->{$module} : undef;
+  return $self->output($REQUEST, [$self->HTTP_UNIMPLEMENTED]) unless $api;
 
-  if(my ($endpoint, $extra) = $urlform =~ m|^/api/([^/]+)/?(.*)|)
-  {
-    utf8::decode($extra); # names in the path are characters, like parameters (#4570)
-    if(exists $self->CONTROLLER_TABLE->{$endpoint})
-    {
-      return $self->output($REQUEST, $self->CONTROLLER_TABLE->{$endpoint}->route($REQUEST, $extra));
-    }else{
-      # Request fell through to catchall after CONTROLLER_TABLE check
-      return $self->output($REQUEST, $self->CONTROLLER_TABLE->{catchall}->$method($REQUEST));
-    }
-  }else{
-    # Request fell through to catchall after form check
-    return $self->output($REQUEST, $self->CONTROLLER_TABLE->{catchall}->$method($REQUEST));
-  }
+  utf8::decode($path); # names in the path are characters, like parameters (#4570)
+  return $self->output($REQUEST, $api->route($REQUEST, $path));
 }
 
 # Browsers label every request with Fetch Metadata (Sec-Fetch-Site/-Mode/-Dest). The site's

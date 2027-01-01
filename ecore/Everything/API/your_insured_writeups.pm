@@ -16,7 +16,7 @@ Editors only: the asking editor's own, as C<{ node_id, title, type }>.
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

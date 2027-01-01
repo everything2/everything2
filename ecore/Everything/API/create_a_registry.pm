@@ -34,7 +34,7 @@ the level rule was advisory (React hid the form; a direct POST still worked).
 # Everything::Controller::registry also falls back to when the column is NULL/empty.
 my @INPUT_STYLES = qw(text yes/no date);
 
-sub routes { return { "/" => "list", "/create" => "create_registry" }; }
+sub routes { return { 'GET /' => 'list', 'POST /create' => 'create_registry' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

@@ -68,29 +68,12 @@ sub max_autosaves_per_node { return 20 }
 
 sub routes {
     return {
-        '/'            => 'create',
-        '/:id'         => 'get_or_delete',
-        '/:id/history' => 'get_version_history',
-        '/:id/restore' => 'restore_version'
+        'POST /'            => 'create',
+        'GET /:id'          => 'get_autosaves',
+        'DELETE /:id'       => 'delete_autosave',
+        'GET /:id/history'  => 'get_version_history',
+        'POST /:id/restore' => 'restore_version'
     };
-}
-
-sub get_or_delete {
-    my ($self, $REQUEST, $id) = @_;
-
-    my $method = lc($REQUEST->request_method());
-
-    if ($method eq 'get') {
-        return $self->get_autosaves($REQUEST, $id);
-    } elsif ($method eq 'delete') {
-        return $self->delete_autosave($REQUEST, $id);
-    }
-
-    return [$self->HTTP_UNIMPLEMENTED, {
-        success => 0,
-        error => 'method_not_allowed',
-        message => 'Use GET or DELETE for this endpoint'
-    }];
 }
 
 sub create {
@@ -314,16 +297,6 @@ sub get_version_history {
 sub restore_version {
     my ($self, $REQUEST, $autosave_id) = @_;
 
-    # Only allow POST for restore
-    my $method = lc($REQUEST->request_method());
-    unless ($method eq 'post') {
-        return [$self->HTTP_UNIMPLEMENTED, {
-            success => 0,
-            error => 'method_not_allowed',
-            message => 'Use POST to restore a version'
-        }];
-    }
-
     $autosave_id = int($autosave_id // 0);
     unless ($autosave_id > 0) {
         return [$self->HTTP_BAD_REQUEST, {
@@ -506,7 +479,7 @@ sub _prune_old_autosaves {
     return;
 }
 
-guard NoGuest => qw(create get_or_delete get_version_history restore_version);
+guard NoGuest => qw(create get_autosaves delete_autosave get_version_history restore_version);
 
 
 1;

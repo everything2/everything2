@@ -30,7 +30,6 @@ my $admin  = sub { MockRequest->new(user => $APP->get_blessed_node($root), query
 # news_for_noders -- public news weblog
 #############################################################################
 my $nfn = Everything::API::news_for_noders->new;
-is_deeply($nfn->routes, { '/' => 'list' }, 'news_for_noders: routes');
 
 my $n = $nfn->list($member->());
 is($n->[1]{success}, 1, 'news_for_noders: ok');

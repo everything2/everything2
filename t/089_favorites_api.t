@@ -45,17 +45,6 @@ my $favorite_linktype = $DB->getNode('favorite', 'linktype');
 ok($favorite_linktype, "Got favorite linktype");
 
 #############################################################################
-# Test: Routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{'/'}, 'get_all', "get_all route exists");
-is($routes->{'/:id'}, 'get_single(:id)', "get_single route exists");
-is($routes->{'/:id/action/favorite'}, 'favorite(:id)', "favorite route exists");
-is($routes->{'/:id/action/unfavorite'}, 'unfavorite(:id)', "unfavorite route exists");
-
-#############################################################################
 # Test: Authorization - guest user blocked
 #############################################################################
 

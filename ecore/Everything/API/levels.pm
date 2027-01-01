@@ -26,7 +26,7 @@ sub level_param
 sub routes
 {
     return {
-        "get_levels" => "get_levels"
+        'GET /get_levels' => 'get_levels'
     };
 }
 

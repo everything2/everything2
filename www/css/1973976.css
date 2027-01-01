@@ -10915,11 +10915,6 @@ td#sl4{background:#fafafa;}td#sl3{background:#fcfcfc;}td#sl2{background:#fdfdfd;
   color: var(--e2-color-primary, #333);
 }
 
-.publish-modal-suggestion-meta {
-  font-size: 11px;
-  color: var(--e2-color-muted, #888);
-}
-
 /* Checkbox label */
 .publish-modal-checkbox-label {
   display: flex;

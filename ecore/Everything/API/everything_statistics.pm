@@ -18,7 +18,7 @@ real boundary (#4546). Moved out of C<Everything::Page::everything_statistics>'s
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

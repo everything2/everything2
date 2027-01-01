@@ -9,9 +9,9 @@ use Everything::Settings;
 
 sub routes {
     return {
-        'shop'   => 'shop',
-        'buy'    => 'buy_costume',
-        'remove' => 'remove_costume',
+        'GET /shop'    => 'shop',
+        'POST /buy'    => 'buy_costume',
+        'POST /remove' => 'remove_costume',
     };
 }
 

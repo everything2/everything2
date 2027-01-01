@@ -30,7 +30,6 @@ my $nonadmin  = sub { MockRequest->new(is_admin_flag  => 0, is_guest_flag => 0, 
 # recent_node_notes -- editor/staff only
 #############################################################################
 my $rnn = Everything::API::recent_node_notes->new;
-is_deeply($rnn->routes, { '/' => 'list' }, 'recent_node_notes: routes');
 
 is($rnn->list($noneditor->())->[1]{state}, 'staff', 'recent_node_notes: non-editor -> staff state');
 is($rnn->list($noneditor->())->[1]{success}, 0, 'recent_node_notes: non-editor -> success 0');

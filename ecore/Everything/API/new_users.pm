@@ -20,7 +20,7 @@ Newest first, 50 at a time, from C<start>. The counts are of the whole week.
 
 my $PAGE_SIZE = 50;
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

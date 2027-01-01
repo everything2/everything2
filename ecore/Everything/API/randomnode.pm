@@ -14,7 +14,7 @@ use Everything::Node::e2node ();
 sub routes
 {
   return {
-    "/" => "get_random",
+    'GET /' => 'get_random',
   }
 }
 

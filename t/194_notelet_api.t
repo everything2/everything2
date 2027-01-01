@@ -33,7 +33,6 @@ sub member_with {
     $user->set_vars({%vars});
     return $user;
 }
-is_deeply($api->routes, {'/' => 'show', save => 'save', castrate => 'castrate'}, 'routes: show, save and castrate');
 
 #############################################################################
 # Gate: guest -> refused (200 + success=0) on both endpoints

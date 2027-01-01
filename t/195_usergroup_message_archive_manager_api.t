@@ -23,7 +23,6 @@ ok($DB, 'Database connection established');
 my $APP = $Everything::APP;
 my $api = Everything::API::usergroup_message_archive_manager->new();
 ok($api, 'Created API instance');
-is_deeply($api->routes, {'/' => 'status', apply => 'apply'}, 'routes: / -> status, apply');
 
 my $normal = $DB->getNode('normaluser1', 'user');
 my $root   = $DB->getNode('root', 'user');

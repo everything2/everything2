@@ -12,9 +12,9 @@ use Everything::Guard;
 sub routes
 {
   return {
-  ":node_id" => "get_node_notes(:node_id)",
-  ":node_id/create" => "add_note(:node_id)",
-  ":node_id/:note_id/delete" => "delete_note(:node_id, :note_id)",
+  'GET /:node_id'                    => 'get_node_notes',
+  'POST /:node_id/create'            => 'add_note',
+  'DELETE /:node_id/:note_id/delete' => 'delete_note',
   }
 }
 

@@ -14,10 +14,10 @@ use JSON;
 
 sub routes {
     return {
-        '/:id'        => 'get_vars(:id)',     # GET /api/nodevars/123
-        '/:id/set'    => 'set_var(:id)',      # POST /api/nodevars/123/set
-        '/:id/delete' => 'delete_var(:id)',   # POST /api/nodevars/123/delete
-        '/:id/bulk'   => 'bulk_update(:id)',  # POST /api/nodevars/123/bulk
+        'GET /:id'         => 'get_vars',     # GET /api/nodevars/123
+        'POST /:id/set'    => 'set_var',      # POST /api/nodevars/123/set
+        'POST /:id/delete' => 'delete_var',   # POST /api/nodevars/123/delete
+        'POST /:id/bulk'   => 'bulk_update',  # POST /api/nodevars/123/bulk
     };
 }
 

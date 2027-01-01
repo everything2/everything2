@@ -16,9 +16,9 @@ sub routes {
   my ($self) = @_;
 
   my $routes = $self->SUPER::routes;
-  $routes->{':id/action/addnode'} = 'addnode(:id)';
-  $routes->{':id/action/removenode'} = 'removenode(:id)';
-  $routes->{':id/action/reorder'} = 'reorder(:id)';
+  $routes->{'POST /:id/action/addnode'} = 'addnode';
+  $routes->{'POST /:id/action/removenode'} = 'removenode';
+  $routes->{'POST /:id/action/reorder'} = 'reorder';
 
   return $routes;
 }

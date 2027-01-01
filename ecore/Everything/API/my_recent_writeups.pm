@@ -16,7 +16,7 @@ Members only, their own C<writeup_count>. Maintenance nodes don't count.
 
 =cut
 
-sub routes { return { "/" => "show" }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

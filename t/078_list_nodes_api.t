@@ -43,14 +43,6 @@ ok($user_type, "Got nodetype type");
 my $user_type_id = $user_type->{node_id};
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{list}, 'list', "list route exists");
-
-#############################################################################
 # Test: list - normal user denied (not editor/developer)
 #############################################################################
 

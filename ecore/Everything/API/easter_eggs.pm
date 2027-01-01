@@ -15,7 +15,7 @@ Admin only. Each user receives one easter egg and a message from Cool Man Eddie.
 sub routes
 {
     return {
-        "bestow" => "bestow"
+        'POST /bestow' => 'bestow'
     };
 }
 

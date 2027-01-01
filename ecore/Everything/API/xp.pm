@@ -14,9 +14,10 @@ Readonly my $CUTOFF_NODE_ID => 1960662;  # October 29, 2008
 
 sub routes {
     return {
-        'recalculate' => 'recalculate',
-        'stats'       => 'get_stats',
-        'recalculated' => 'recalculated_users',
+        'POST /recalculate' => 'recalculate',
+        'GET /stats'        => 'get_stats',
+        'POST /stats'       => 'get_stats',
+        'GET /recalculated' => 'recalculated_users',
     };
 }
 

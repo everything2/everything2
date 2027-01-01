@@ -20,7 +20,7 @@ Admin-only. Ships data + an error C<state> ('admin' / 'user_not_found'); the cop
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

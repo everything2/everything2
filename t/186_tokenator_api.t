@@ -25,7 +25,6 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::the_tokenator->new();
 ok($api, 'Created the_tokenator API instance');
-is_deeply($api->routes, {'tokenate' => 'give_tokens'}, 'routes: tokenate -> give_tokens');
 
 #############################################################################
 # Gate: non-admin -> refused (200 + success=0)

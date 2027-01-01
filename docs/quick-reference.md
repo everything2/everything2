@@ -106,7 +106,7 @@ class Everything::API::myresource :isa(Everything::API);
 
 use namespace::autoclean;
 
-sub routes { return { "/" => "get" } }
+sub routes { return { 'GET /' => 'get' } }    # a method and a path; see "Modernization Status" in API.md
 
 sub get {
     my ($self, $REQUEST) = @_;

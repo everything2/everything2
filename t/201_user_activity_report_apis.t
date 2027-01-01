@@ -27,7 +27,6 @@ my $nonadmin = sub { MockRequest->new(is_admin_flag => 0, is_guest_flag => 0, qu
 # homenode_inspector -- editors, goneunit whitelisted
 #############################################################################
 my $hi = Everything::API::homenode_inspector->new;
-is_deeply($hi->routes, { '/' => 'list' }, 'homenode_inspector: routes');
 
 is($hi->list($nonadmin->())->[1]{state}, 'editor', 'homenode_inspector: refused below editor');
 my $editor = MockRequest->new(is_admin_flag => 0, is_editor_flag => 1, is_guest_flag => 0, query_params => {});

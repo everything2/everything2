@@ -31,7 +31,7 @@ sub _is_automatic { my ($text) = @_; return defined $text && $text =~ /$AUTOMATI
 
 sub _editorial_sql { my ($DB) = @_; return 'notetext NOT REGEXP ' . $DB->quote($AUTOMATIC) }
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

@@ -19,7 +19,7 @@ Moved out of C<Everything::Page::level_distribution>'s buildReactData (#4546): t
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

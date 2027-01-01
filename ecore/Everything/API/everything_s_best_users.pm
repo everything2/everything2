@@ -24,7 +24,7 @@ Ships data only (the ranked users + the echoed toggle flags).
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

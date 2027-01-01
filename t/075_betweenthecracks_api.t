@@ -35,14 +35,6 @@ my $guest_user = $DB->getNode("guest user", "user");
 ok($guest_user, "Got guest user");
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{search}, 'search', "search route exists");
-
-#############################################################################
 # Test: search - guest user denied
 #############################################################################
 

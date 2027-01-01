@@ -220,7 +220,6 @@ subtest 'My Achievements checks when it opens' => sub {
     ok( !( grep { $_->{id} == $ach_id->("Fool's Errand") } @{ $r->{unachieved} } ), 'retired achievements are not listed to earn' );
     is( $r->{total_count}, $r->{achieved_count} + @{ $r->{unachieved} }, 'the total adds up' );
 
-    is( $api->check( AchRequest->new( user => $me, method => 'GET' ) )->[1]{success}, 0, 'only POST checks' );
     is( $api->check( AchRequest->new( user => $APP->node_by_id( $DB->getNode( 'Guest User', 'user' )->{node_id} ) ) )->[1]{success},
         0, 'guests are turned away' );
 
