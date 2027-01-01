@@ -105,6 +105,8 @@ aws lambda invoke --function-name e2-readonly-query --region us-west-2 \
 ```
 Useful for finding rows that would break under the MySQL 8.4 migration (the README has a catalog of audit queries). The Lambda runs as `everyuser` (full app grants) — handler-side validation is the safety perimeter, so don't try to defeat it.
 
+**Production table changes**: a sqitch change in `db/schema/`, then `tools/aws/run-schema-change.sh` (shows what's waiting) and `--apply`, which Jay runs. See [docs/schema-and-fixtures.md](docs/schema-and-fixtures.md#production).
+
 **Production row fixes**: write a change file in `tools/sql-changes/` with an expected row count per statement, then `tools/aws/run-sql-change.sh <file>` (dry run) and `--apply`. Jay does the production runs. Rules and format: [docs/maintenance-jobs.md](docs/maintenance-jobs.md). Never hand over SQL to paste into the SQL Prompt: it can't hold a transaction.
 
 Test command shortcuts: `./docker/devbuild.sh` (full rebuild + tests), `npm test` (React only), `npm run lint` (ESLint; errors fail devbuild's test phase), `prove -I/var/libraries/lib/perl5 t/foo.t` inside the container.

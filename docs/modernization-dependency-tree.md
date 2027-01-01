@@ -52,7 +52,7 @@ epoch:mysql-8.4   ✅ DONE — migrated 2026-06-07 (#4226). Was the July 2026 ha
          │         Design: docs/client-router.md, docs/api-driven-architecture.md.
          │
          │   ENABLERS for the broader cleanups (early in the post-PSGI batch):
-         │   ├─ sqitch adoption ........ versioned schema migrations (not started)
+         │   ├─ sqitch adoption ........ versioned schema migrations (built: #5219, #5222)
          │   └─ ✅ #4178 Globals/Constants/Configuration detangle (done 2026-12-27; was
          │         step 1 of the Object::Pad epoch — see orm-migration-plan.md)
          │

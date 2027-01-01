@@ -16,7 +16,7 @@ migration executed. We did an in-place CFN upgrade rather than the blue/green th
 ## Where the still-live follow-up work lives
 - **Schema migration framework (sqitch) + `nodepack/dbtable` XML retirement** →
   [modernization-dependency-tree.md](modernization-dependency-tree.md) (sqitch is the named hub);
-  issues #4173, #4180, #4184, #4204, #4209 (all still open; sqitch not yet adopted).
+  issues #4173, #4180, #4184, #4204, #4209 (all still open; sqitch is in: #5219, #5222).
 - **`explicit_defaults_for_timestamp=0` retirement** (legacy TIMESTAMP semantics; deprecation now
   fires live under 8.4) → **#4225** (post-PSGI, needs sqitch).
 - **Object model** → [orm-migration-plan.md](orm-migration-plan.md). DBIx::Class was **rejected**
