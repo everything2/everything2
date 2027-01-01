@@ -258,6 +258,12 @@ sub reparentWriteup
 
     # Get author for logging and notification
     my $author = $DB->getNodeById( $writeup->{author_user} );
+
+    # Those in maintenance nodes don't count towards how many they have
+    my $counts = sub { return $_[0] && !$self->APP->get_blessed_node( $_[0] )->is_maintenance ? 1 : 0 };
+    if ( $author && $counts->($old_e2node) != $counts->($new_e2node) ) {
+        $self->APP->get_blessed_node($author)->recount_writeups;
+    }
     my $author_title = $author ? $author->{title} : 'unknown user';
 
     # Security log

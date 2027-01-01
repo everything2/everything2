@@ -489,6 +489,7 @@ sub remove
   $self->_try('note', sub { $e2node->add_note(
     $is_author && !$is_editor ? 'Returned to drafts by author' : $reason ? "Removed: $reason" : 'Returned to drafts',
     $user) }) if $e2node;
+  $self->_recount_authors($user);
   $self->_take_back_xp($e2node);
   $self->_tell_of_removal($user, $e2node ? $e2node->title : $title, $reason);
 
@@ -542,8 +543,8 @@ sub unpublish
   Everything::SecurityLog->record(SECLOG_MASSACRE, $user,
     "[$title] by [" . ($author ? $author->title : 'unknown') . "] was removed$why", $self);
 
+  $self->_recount_authors($user);
   $self->_take_back_xp($e2node);
-  $author->one_writeup_fewer if $author && !($e2node && $e2node->is_maintenance);
   return 1;
 }
 
@@ -585,6 +586,16 @@ sub _become_draft
   Everything::Node::draft->new($row)->attach_to($e2node->node_id) if $e2node && $how->{attach};
   $self->refresh_new_writeups;
   return 1;
+}
+
+# How many its author has, now that it has become a writeup or stopped being one. $user is whoever did that: when
+# it's their own, theirs is the object with the settings this request may save again.
+sub _recount_authors
+{
+  my ($self, $user) = @_;
+  my $author = $self->author_user == $user->node_id ? $user : $self->APP->node_by_id($self->author_user);
+  $self->_try('writeup count', sub { $author->recount_writeups }) if $author && $author->isa('Everything::Node::user') && !$author->is_guest;
+  return;
 }
 
 # The 5 XP its author had for publishing it, which nobody gets for one in a maintenance node

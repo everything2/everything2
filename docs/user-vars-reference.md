@@ -207,7 +207,7 @@ Per-notification-type subscriptions live in the `settings` JSON (`settings.notif
 |-----|------|-------------|---------|-------|
 | `nodetrail` | CSV node_ids | Recently visited nodes (Recent Nodes nodelet) | - | PageState.pm (`_recent_nodes`) |
 | `unfavoriteusers` | CSV user_ids | Authors hidden in New Writeups and left out of e2node pages ("N writeups hidden" line) | - | Application.pm, Node/e2node.pm, API/userinteractions.pm |
-| `can_weblog` | CSV node_ids | Weblog destinations | - | Node.pm, Node/user.pm, API/weblog.pm, API/weblogmenu.pm |
+| `can_weblog` | CSV node_ids | Not used since #5220: `weblog_ids` in Node/user.pm works it out | - | - |
 | `nameifyweblogs`, `hidden_weblog` | Boolean | Weblog menu display prefs | 0 | API/weblogmenu.pm |
 
 ### Utility Tool Settings

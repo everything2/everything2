@@ -59,24 +59,11 @@ sub get_available_groups {
         }];
     }
 
-    my $VARS = $user->VARS;
     my @groups;
 
-    # Get user's can_weblog list
-    my $can_weblog = $VARS->{can_weblog} || '';
-    my @weblog_ids = split(',', $can_weblog);
-
-    # If can_weblog is empty, get all usergroups the user is a member of
-    unless (@weblog_ids && $weblog_ids[0]) {
-        my $csr = $DB->sqlSelectMany(
-            'DISTINCT nodegroup_id',
-            'nodegroup',
-            'node_id=' . $user->node_id
-        );
-        while (my $row = $csr->fetchrow_hashref()) {
-            push @weblog_ids, $row->{nodegroup_id};
-        }
-    }
+    # Those that take posts, or if there are none of theirs, every usergroup they're in
+    my @weblog_ids = @{ $user->weblog_ids };
+    @weblog_ids = map { $_->node_id } @{ $user->usergroup_memberships } unless @weblog_ids;
 
     # Get webloggables setting for ify display names
     my $webloggables = Everything::Settings->named('webloggables');

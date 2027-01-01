@@ -27,36 +27,16 @@ my $author = $t->someone(author => $t->member());
 my $member = $t->id_of('member');
 
 # ---- Rooms ------------------------------------------------------------------
-# Only throwaway members open these: opening a room's page moves the reader into it.
+# The page says whether they may go in, and then asks to: t/525 has the going in.
 
 subtest 'a room' => sub {
-    my $room   = $t->node('room',        'room', undef, { doctext => 'A [quiet] corner', roomlocked => 0, lastused_date => '2001-02-03' });
-    my $locked = $t->node('locked room', 'room', undef, { roomlocked => 1, lastused_date => '2001-02-03' });
-    $t->at_end(sub { $DB->sqlDelete('room', "room_id IN ($room, $locked)") });
-    my $in_room   = sub { return $t->field('in_room', 'user', "user_id=$member") };
-    my $last_used = sub { return $t->field('lastused_date', 'roomdata', "roomdata_id=$_[0]") };
-
+    my $room   = $t->node('room',        'room', undef, { doctext => 'A [quiet] corner', roomlocked => 0 });
+    my $locked = $t->node('locked room', 'room', undef, { roomlocked => 1 });
     my %shown = ('room.node_id' => $room, 'room.title' => $t->title($room), 'room.doctext' => 'A [quiet] corner', 'room.roomlocked' => 0);
-    $t->sends(guest => $room, 'display', { %shown, entered => 0 }, 'a guest can read about it but not go in');
-    is($last_used->($room), '2001-02-03', 'which is no use of the room');
-
-    $t->sends(member => $room, 'display', { %shown, entered => 1 }, 'a member walks in');
-    is($in_room->(), $room, 'they are in it now');
-    is($t->count('room', "room_id=$room AND member_user=$member"), 1, 'and listed there');
-    isnt($last_used->($room), '2001-02-03', 'it counts as used today');
-
-    $t->sends(member => $locked, 'display', { 'room.roomlocked' => 1, 'room.doctext' => '', entered => 0 }, 'a locked one keeps them out');
-    is($in_room->(), $room, 'they stay where they were');
-    is($last_used->($locked), '2001-02-03', 'and that is no use of it either');
-
-    my $other = $t->node('other room', 'room', undef, { roomlocked => 0, lastused_date => '2001-02-03' });
-    $t->at_end(sub { $DB->sqlDelete('room', "room_id=$other") });
-    $t->at_end(sub { $DB->sqlDelete('suspension', "suspension_user=$member") });
-    $DB->sqlInsert('suspension', { suspension_user => $member, suspendedby_user => $t->id_of('admin'), suspension_sustype => $DB->getNode('changeroom', 'sustype')->{node_id} });
-    $t->sends(member => $other, 'display', { entered => 0 }, "someone who may not change rooms isn't told they walked in");
-    is($in_room->(), $room, 'they stay where they were');
-    is($last_used->($other), '2001-02-03', 'and that is no use of it');
-    $t->sends(member => $room, 'display', { entered => 1 }, 'they are still in the room they were in');
+    $t->sends(guest => $room, 'display', { %shown, can_enter => 0 }, 'a guest can read about it but not go in');
+    $t->sends(member => $room, 'display', { %shown, can_enter => 1 }, 'a member can');
+    $t->sends(member => $locked, 'display', { 'room.roomlocked' => 1, 'room.doctext' => '', can_enter => 0 }, 'a locked one keeps them out');
+    $t->sends(admin => $locked, 'display', { can_enter => 1 }, 'but not an admin');
 
     my $outside = $DB->getNode('go outside', 'superdocnolinks');
     $t->sends(member => $room, 'display', { go_outside_id => $outside->{node_id} }, 'there is a way out') if $outside;

@@ -14,6 +14,7 @@ use Everything::Settings;
 sub routes {
     return {
         '/action/create' => 'create_debate()',
+        '/:id/action/read' => 'mark_read(:id)',
         '/:id/action/reply' => 'reply(:id)',
         '/:id/action/save' => 'save(:id)',
         '/:id/action/delete' => 'delete_comment(:id)',
@@ -128,6 +129,18 @@ sub _check_access {
     # The rule lives on the node (Everything::Node::debatecomment::can_access).
     return 0 unless $node && $node->can('can_access');
     return $node->can_access($user);
+}
+
+# POST /api/debatecomments/:id/action/read -- they've read the discussion this is in. Its page asks for this.
+sub mark_read {
+    my ($self, $REQUEST, $id) = @_;
+
+    my $node = $self->APP->node_by_id($id);
+    return [$self->HTTP_OK, {success => 0, error => 'Discussion not found'}]
+        unless $self->_check_access($REQUEST->user, $node);
+
+    $node->mark_read_by($REQUEST->user);
+    return [$self->HTTP_OK, {success => 1}];
 }
 
 # Create a reply to a debatecomment
@@ -334,6 +347,6 @@ sub delete_comment {
     }];
 }
 
-guard NoGuest => qw(create_debate reply save delete_comment);
+guard NoGuest => qw(create_debate mark_read reply save delete_comment);
 
 1;

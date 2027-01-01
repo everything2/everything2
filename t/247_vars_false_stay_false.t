@@ -70,17 +70,16 @@ subtest "the homenode request that refreshes a member's writeup count" => sub {
     my $category = $DB->insertNode("Vars false category $$", 'category', $owner, { author_user => $owner->{node_id} }, 'skip maintenance');
     push @planted, $category;
 
-    # Everything off, and the writeup count due for its hourly refresh.
+    # Everything off
     my $u = $DB->getNodeById($owner->{node_id}, 'force');
     my $v = Everything::Settings->of($u);
-    @$v{qw(hidehomenodeUG hidehomenodeUC hidelastseen nwriteupsupdate)} = (0, 0, 0, 1);
+    @$v{qw(hidehomenodeUG hidehomenodeUC hidelastseen)} = (0, 0, 0);
     Everything::Settings->save($u, $v);
 
     $DB->{cache}->resetCache;
     my $node = $APP->node_by_id($owner->{node_id});
     my $as   = $APP->node_by_id($viewer->{node_id});
-    Everything::Controller::user->new->_setup_user_vars($node, $as, 0);
-    cmp_ok(Everything::Settings->of($DB->getNodeById($owner->{node_id}, 'force'))->{nwriteupsupdate}, '>', 1, 'the writeup count was refreshed');
+    $node->recount_writeups;
 
     # What the homenode then shows this viewer, read as Controller::user::display does.
     my @groups = map { $_->node_id } @{ $node->usergroups_visible_to($as) };

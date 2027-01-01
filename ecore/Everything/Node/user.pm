@@ -142,23 +142,37 @@ sub numwriteups
   return $self->VARS->{numwriteups} || 0;
 }
 
-# How many writeups they have, counted (numwriteups is a saved figure that can lag)
+# How many writeups they have, counted. numwriteups is the saved figure, which leaves out those in maintenance
+# nodes.
 method writeup_count
 {
   return $writeup_count //= int($self->DB->sqlSelect('COUNT(*)', 'node',
     'author_user='.int($self->node_id).' AND type_nodetype='.int($self->DB->getType('writeup')->{node_id})) || 0);
 }
 
-# Keep the saved figure right when one of theirs is taken down. It's counted afresh as their profile is viewed.
-sub one_writeup_fewer
+# Save how many writeups they have, now that one has come or gone. Their level depends on it. Returns the number.
+method recount_writeups
 {
-  my ($self) = @_;
+  undef $writeup_count;
+  my $where = 'author_user = ' . int($self->node_id) . ' AND type_nodetype = ' . int($self->DB->getType('writeup')->{node_id});
+  if (my @uncounted = @{$self->maintenance_writeups})
+  {
+    $where .= ' AND node_id NOT IN (' . join(',', @uncounted) . ')';
+  }
+  my $count = int($self->DB->sqlSelect('COUNT(*)', 'node', $where) || 0);
+
   my $settings = $self->VARS;
-  $settings->{numwriteups}--;
-  $self->NODEDATA->{numwriteups} = $settings->{numwriteups};
-  $self->set_vars($settings);
-  $self->DB->update_node_except_balances($self->NODEDATA, -1);
-  return;
+  if (int($settings->{numwriteups} || 0) != $count)
+  {
+    $settings->{numwriteups} = $count;
+    $self->set_vars($settings);
+  }
+  if (int($self->NODEDATA->{numwriteups} || 0) != $count)
+  {
+    $self->NODEDATA->{numwriteups} = $count;
+    $self->DB->update_node_except_balances($self->NODEDATA, -1);
+  }
+  return $count;
 }
 
 # What New Writeups lists for them: the most recent, leaving out for all but editors those kept out of it
@@ -1384,14 +1398,30 @@ sub can_add_to_categories
   return $self->is_editor || $self->level >= 2 ? 1 : 0;
 }
 
+# The usergroups whose page they can post to, as ids: the ones that take posts (the webloggables setting) and
+# that they're in, or in a group of. All of them for an admin.
+sub weblog_ids
+{
+  my ($self) = @_;
+  return [] if $self->is_guest;
+  my @ids = sort { $a <=> $b } grep { /\A\d+\z/ } keys %{Everything::Settings->named('webloggables') || {}};
+  return \@ids if !@ids || $self->is_admin;
+
+  my $theirs = $self->DB->{dbh}->selectcol_arrayref('WITH RECURSIVE theirs (id) AS (
+      SELECT nodegroup_id FROM nodegroup WHERE node_id = ?
+      UNION SELECT nodegroup_id FROM nodegroup JOIN theirs ON node_id = id)
+    SELECT id FROM theirs WHERE id IN (' . join(',', @ids) . ') ORDER BY id', undef, $self->node_id);
+  return [ map { int } @{$theirs || []} ];
+}
+
 # What the Usergroup Writeups nodelet shows them: the latest 15 posted to a usergroup, and the groups they can
 # choose from. It's the one they last chose unless $group is given. Undef if there's no such group.
 sub usergroup_writeups
 {
   my ($self, $group) = @_;
   my $settings = $self->VARS;
-  my @ids = grep { $_ } split /,/, $settings->{can_weblog} // '';
-  my @groups = @ids ? (map { $self->APP->node_by_id($_) } @ids) : @{$self->usergroup_memberships};
+  my @groups = map { $self->APP->node_by_id($_) || () } @{$self->weblog_ids};
+  @groups = @{$self->usergroup_memberships} unless @groups;
 
   # edev for somebody in none
   $group ||= $self->APP->node_by_name($settings->{nodeletusergroup} || (@groups ? $groups[0]->title : 'edev'), 'usergroup');

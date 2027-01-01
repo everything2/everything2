@@ -552,7 +552,7 @@ const UsergroupPage = ({ data, user, e2 }) => {
         onClose={() => setShowRemoveIfyConfirm(false)}
         onConfirm={handleRemoveIfy}
         title="Remove Weblog Setting"
-        message="Are you sure you want to remove the weblog ify setting? This will clear the can_weblog flag from all members."
+        message="Are you sure you want to remove the weblog ify setting? Its page will no longer be offered to its members as one they can post to."
         confirmLabel="Remove"
         closeOnConfirm
       />

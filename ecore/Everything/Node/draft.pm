@@ -245,6 +245,7 @@ sub publish
   my $writeup = $result->{writeup} or return $result;
 
   $self->_try('note', sub { $e2node->add_note('Published from draft', $user) });
+  $writeup->_recount_authors($user);
   return $result if $is_maintenance || $author_id != $user->node_id;
 
   $user->add_xp(5);
@@ -269,6 +270,7 @@ sub republish
   my $author = $self->APP->node_by_id($self->author_user);
   my $by = $author ? $author->title : 'unknown';
   $self->_try('note', sub { $e2node->add_note("Republished writeup by $by", $user) });
+  $writeup->_recount_authors($user);
   $writeup->_give_author_xp(5) unless $e2node->is_maintenance;
   Everything::SecurityLog->record(SECLOG_NODE_REMOVE, $user,
     $user->title . ' republished "' . $writeup->title . "\" by $by", $writeup);

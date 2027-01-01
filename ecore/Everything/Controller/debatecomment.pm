@@ -9,7 +9,7 @@ use Everything::AtomFeed;
 # Debatecomments are threaded discussion nodes with:
 # - Usergroup-restricted access (only members can view/post)
 # - Nested reply structure (parent_debatecomment, root_debatecomment)
-# - Read/unread tracking via lastreaddebate table
+# - Read/unread tracking via lastreaddebate table: the page says it was read (POST /api/debatecomments/:id/action/read)
 # - Display modes: full, compact
 
 # Check if user can access the debatecomment based on root's restricted field
@@ -18,29 +18,6 @@ sub _check_access {
     # The rule lives on the node (Everything::Node::debatecomment::can_access).
     return 0 unless $node && $node->can('can_access');
     return $node->can_access($user);
-}
-
-# Update the last read timestamp for this discussion
-sub _update_last_read {
-    my ($self, $user_id, $root_id) = @_;
-
-    my $DB = $self->DB;
-
-    # Check if entry exists
-    my $lastread = $DB->sqlSelect("dateread", "lastreaddebate",
-        "user_id=$user_id AND debateroot_id=$root_id");
-
-    if ($lastread) {
-        $DB->sqlUpdate("lastreaddebate", {-dateread => "NOW()"},
-            "user_id=$user_id AND debateroot_id=$root_id");
-    } else {
-        $DB->sqlInsert("lastreaddebate", {
-            user_id => $user_id,
-            debateroot_id => $root_id,
-            -dateread => "NOW()"
-        });
-    }
-    return;
 }
 
 # Build nested children structure recursively
@@ -114,11 +91,6 @@ sub display {
     if ($restricted_id == 0) { $restricted_id = 923653; }
     elsif ($restricted_id == 1) { $restricted_id = 114; }
     my $usergroup = $self->DB->getNodeById($restricted_id);
-
-    # Update last read timestamp if viewing root node
-    if ($node->node_id == $root_id && !$user->is_guest) {
-        $self->_update_last_read($user_id, $root_id);
-    }
 
     # Get author info
     my $author = $self->APP->node_by_id($node->NODEDATA->{author_user});
@@ -196,11 +168,6 @@ sub compact {
     if ($restricted_id == 0) { $restricted_id = 923653; }
     elsif ($restricted_id == 1) { $restricted_id = 114; }
     my $usergroup = $self->DB->getNodeById($restricted_id);
-
-    # Update last read timestamp if viewing root node
-    if ($node->node_id == $root_id && !$user->is_guest) {
-        $self->_update_last_read($user_id, $root_id);
-    }
 
     # Get author info
     my $author = $self->APP->node_by_id($node->NODEDATA->{author_user});

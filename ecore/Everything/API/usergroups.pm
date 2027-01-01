@@ -506,29 +506,6 @@ sub weblogify
   $wSettings->{$group_id} = $ify_display;
   Everything::Settings->save($wl, $wSettings);
 
-  # Update each member of the usergroup to add this group to their can_weblog
-  my $members = $group->NODEDATA->{group} || [];
-  foreach my $member_id (@$members) {
-    my $member = $self->DB->getNodeById($member_id);
-    next unless $member;
-
-    my $member_vars = Everything::Settings->of($member);
-    next unless $member_vars;
-
-    # Skip if already has this group in can_weblog
-    my $can_weblog = $member_vars->{can_weblog} || '';
-    next if $can_weblog =~ /\b$group_id\b/;
-
-    # Add group to can_weblog
-    if (length($can_weblog) == 0) {
-      $member_vars->{can_weblog} = $group_id;
-    } else {
-      $member_vars->{can_weblog} = $can_weblog . ',' . $group_id;
-    }
-
-    Everything::Settings->save($member, $member_vars);
-  }
-
   return [$self->HTTP_OK, {
     success => 1,
     message => "Weblog display set to '$ify_display' for " . $group->title,
@@ -552,26 +529,6 @@ sub remove_weblogify
   my $wSettings = Everything::Settings->of($wl);
   delete $wSettings->{$group_id};
   Everything::Settings->save($wl, $wSettings);
-
-  # Remove this group from each member's can_weblog
-  my $members = $group->NODEDATA->{group} || [];
-  foreach my $member_id (@$members) {
-    my $member = $self->DB->getNodeById($member_id);
-    next unless $member;
-
-    my $member_vars = Everything::Settings->of($member);
-    next unless $member_vars;
-
-    my $can_weblog = $member_vars->{can_weblog} || '';
-    next unless $can_weblog;
-
-    # Remove this group_id from the can_weblog list
-    my @groups = split(/,/, $can_weblog);
-    @groups = grep { $_ != $group_id } @groups;
-    $member_vars->{can_weblog} = join(',', @groups);
-
-    Everything::Settings->save($member, $member_vars);
-  }
 
   return [$self->HTTP_OK, {
     success => 1,

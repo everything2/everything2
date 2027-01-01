@@ -95,12 +95,8 @@ subtest 'what they have written' => sub {
     $t->at_end(sub { $DB->sqlDelete('coolwriteups', "cooledby_user=$owner") });
     $t->sends(guest => $owner, 'display', { 'user.lastnoded.writeup.node_id' => $new, 'user.lastnoded.e2node.title' => $t->stamp . ' stew', 'user.cools_spent' => 1 }, 'the latest one, and the C!s they have spent');
 
-    $t->set_vars($owner, showrecentwucount => 1, nwriteupsupdate => undef, numwriteups => undef);
+    $t->set_vars($owner, showrecentwucount => 1);
     $t->sends(member => $owner, 'display', { recent_writeup_count => 1 }, "this year's, when they choose to say");
-    is($t->vars($owner)->{numwriteups}, 2, 'and how many there are in all is counted again');
-    $t->set_vars($owner, numwriteups => 1);
-    $t->data(member => $owner);
-    is($t->vars($owner)->{numwriteups}, 1, 'though not more than once an hour');
 
     $t->set_vars($owner, hidelastnoded => 1, hidelastseen => 1);
     $t->sends(guest => $owner, 'display', { 'user.lastnoded' => '(not sent)', lastnoded => '(not sent)', 'user.hidelastseen' => 1, 'user.lasttime' => '(not sent)' }, 'the latest one, and when they were last here, can be hidden');
@@ -111,14 +107,6 @@ subtest 'the picture' => sub {
     $DB->sqlUpdate('user', { imgsrc => "$owner.png" }, "user_id=$owner");
     $DB->{cache}->incrementGlobalVersion($t->fresh($owner));
     like($t->data(guest => $owner)->{user}{imgsrc_url}, qr/\Q$owner.png\E/, 'one they have put up');
-};
-
-subtest 'opening your own homenode brings your posting rights up to date' => sub {
-    $t->set_vars($owner, can_weblog => '1,2,3');
-    $t->data(member => $owner);
-    is($t->vars($owner)->{can_weblog}, '1,2,3', "a visitor doesn't touch them");
-    $t->data(owner => $owner);
-    ok(!$t->vars($owner)->{can_weblog}, 'groups they are not in are gone');
 };
 
 subtest 'the edit form' => sub {

@@ -89,20 +89,19 @@ sub change_room {
     }
   }
 
-  # Check if user is suspended from changing rooms
-  if (my $message = $self->_locked_here($USER_BLESSED)) {
-    return [$self->HTTP_FORBIDDEN, { error => $message }];
-  }
+  # Someone suspended from changing rooms stays in the one they're in
+  my $message = $USER_BLESSED->in_room == ($room_node ? $room_node->{node_id} : 0) ? undef : $self->_locked_here($USER_BLESSED);
+  return [$self->HTTP_FORBIDDEN, { error => $message }] if $message;
 
   # Check if user can enter the room
-  if ($room_node) {
-    unless ($APP->get_blessed_node($room_node)->admits($USER_BLESSED)) {
-      return [$self->HTTP_FORBIDDEN, { error => 'You cannot enter this room' }];
-    }
+  my $room = $room_node ? $APP->get_blessed_node($room_node) : undef;
+  if ($room && !$room->admits($USER_BLESSED)) {
+    return [$self->HTTP_FORBIDDEN, { error => 'You cannot enter this room' }];
   }
 
   # Change the room
-  $USER_BLESSED->change_room($room_node ? $room_node->{node_id} : 0);
+  $USER_BLESSED->change_room($room ? $room->node_id : 0);
+  $room->used_today if $room;
 
   # Get room data (name and topic)
   my $room_data = Everything::Node::room->name_and_topic($room_id);

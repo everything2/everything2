@@ -58,15 +58,6 @@ subtest 'the rest of the member' => sub {
     is($t->title($id), $title);
 };
 
-subtest 'your own homenode counts your writeups' => sub {
-    $t->writeup($t->node("counted $_", 'e2node'), $id) for 1, 2;
-    $t->set_vars($id, numwriteups => 40, nwriteupsupdate => 1000);
-    $t->route->page($t->fresh($id), $id);
-    my $now = $t->vars($id);
-    is($now->{numwriteups}, 2, 'and keeps the number');
-    cmp_ok($now->{nwriteupsupdate}, '>', time - 100, '... and when it was counted');
-};
-
 subtest 'a message to a group whose members have theirs forwarded' => sub {
     my ($reader, @away) = map { $t->member } 0 .. 12;
     my $forward = sub { my ($from, $to) = @_; $t->DB->sqlUpdate('user', { message_forward_to => $to }, "user_id=$from"); $t->fresh($from) };

@@ -61,9 +61,11 @@ subtest 'preferences and nodelets' => sub {
 };
 
 subtest 'theme, notelet, links and weblog menu' => sub {
-    my $member = $with->(customstyle => 'body{}', can_weblog => '11,22');
+    my $member = $with->(customstyle => 'body{}');
     my $post = sub { my (@request) = @_; return $t->post($member, @request) };
-    my %vars = (can_weblog => '11,22');
+    my %vars;
+    no warnings 'redefine';    ## no critic (ProhibitNoWarnings)
+    local *Everything::Node::user::weblog_ids = sub { return [ 11, 22 ] };
     $t->refused(\@guest, @$_) for [ '/api/customstyle/clear', {} ], [ '/api/notelet/save', { notelet_source => 'x' } ], [ '/api/notelet/castrate', {} ],
         [ '/api/personallinks/add', { title => 'x' }, { status => 401 } ], [ '/api/personallinks/update', { links => ['x'] }, { status => 401 } ],
         [ '/api/personallinks/delete/0', {}, { status => 401 } ], [ '/api/weblogmenu/update', {}, { status => 401 } ];

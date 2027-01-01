@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import LinkNode from '../LinkNode'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { FaComments, FaReply, FaEdit, FaUser, FaUsers, FaLock, FaChevronDown, FaChevronRight } from 'react-icons/fa'
@@ -95,6 +95,13 @@ const CommentThread = ({ comment, depth = 0, displayMode, canReply }) => {
 }
 
 const Debatecomment = ({ data, user }) => {
+  // Opening the first page of a discussion marks it as read
+  const readId = data?.is_root && !data.permission_denied && !user?.guest ? data.debatecomment.node_id : null
+  useEffect(() => {
+    if (!readId) return
+    fetch(`/api/debatecomments/${readId}/action/read`, { method: 'POST', credentials: 'same-origin' }).catch(() => {})
+  }, [readId])
+
   if (!data) return null
 
   // Permission denied view

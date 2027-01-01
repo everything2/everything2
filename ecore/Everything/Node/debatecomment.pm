@@ -33,6 +33,17 @@ sub can_read_node
   return $self->can_access($user);
 }
 
+# This user has read the discussion it's in, as of now
+sub mark_read_by
+{
+  my ($self, $user) = @_;
+  my $root_id = int($self->NODEDATA->{root_debatecomment} || $self->node_id);
+  my $row = 'user_id=' . int($user->node_id) . " AND debateroot_id=$root_id";
+  my $DB = $self->DB;
+  return $DB->sqlUpdate('lastreaddebate', { -dateread => 'NOW()' }, $row) if $DB->sqlSelect('debateroot_id', 'lastreaddebate', $row);
+  return $DB->sqlInsert('lastreaddebate', { user_id => $user->node_id, debateroot_id => $root_id, -dateread => 'NOW()' });
+}
+
 # The ids of the replies to it, and of the replies to those
 sub reply_ids
 {

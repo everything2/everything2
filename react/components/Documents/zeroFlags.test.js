@@ -1,5 +1,5 @@
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, act } from '@testing-library/react'
 import E2Poll from './E2Poll'
 import E2client from './E2client'
 import Debatecomment from './Debatecomment'
@@ -34,15 +34,21 @@ const pages = {
 }
 
 describe('flags sent as 0', () => {
-  it.each(Object.entries(pages))('%s shows no stray 0', (_name, [Page, data]) => {
-    const text = (off) => {
+  beforeEach(() => {
+    global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: async () => ({ success: 1, doctext: 'Our text', public: 0 }) }))
+  })
+  afterEach(() => { delete global.fetch })
+
+  it.each(Object.entries(pages))('%s shows no stray 0', async (_name, [Page, data]) => {
+    const text = async (off) => {
       const { container, unmount } = render(<Page data={data(off)} user={{ admin: false, editor: false }} />)
+      await act(async () => {})
       const shown = container.textContent
       unmount()
       return shown
     }
-    const expected = text(false)
+    const expected = await text(false)
     expect(expected).not.toBe('')
-    expect(text(0)).toBe(expected)
+    expect(await text(0)).toBe(expected)
   })
 })
