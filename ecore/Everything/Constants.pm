@@ -5,7 +5,7 @@ use warnings;
 
 # What is the same on every site and never changes. What a site can set for itself goes in
 # Everything::Configuration (Everything::Globals has the whole rule). Node ids count as the same
-# everywhere because every site starts from production's nodes: nodepack and tools/seeds.pl keep their ids.
+# everywhere because every site starts from production's nodes: db/fixtures and tools/seeds.pl keep their ids.
 
 ## no critic (ProhibitConstantPragma)
 # Using constant pragma is appropriate for this constants-only module

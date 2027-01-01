@@ -74,7 +74,7 @@ The "Kernel Blue" palette is the design system: `#38495e` primary, `#4060b0` lin
 | Object-model plan | [docs/orm-migration-plan.md](docs/orm-migration-plan.md) — DBIx::Class was **rejected** (Jun 2026); the plan is to finish `Everything::Node::*` on Object::Pad. Globals (#4178) and every class are done, and no class of ours uses Moose; `Application.pm` only makes node objects now, and what a save or delete needs is in the classes (`on_save`) |
 | CSS architecture + theme backlog | [docs/stylesheet-system.md](docs/stylesheet-system.md), [docs/css-consistency-audit.md](docs/css-consistency-audit.md) (inline-styles refactor is resolved) |
 | Mobile audit | [docs/mobile-audit.md](docs/mobile-audit.md), `tools/mobile-layout-checker.js` |
-| Schema (current) | `nodepack/dbtable/*.xml` — CREATE TABLE statements, slated for migration to versioned SQL during MySQL work |
+| Schema and dev fixtures | `db/schema/` (sqitch; `deploy/baseline.sql` is production's tables on 2026-12-31) and `db/fixtures/` (JSON). How to change either: [docs/schema-and-fixtures.md](docs/schema-and-fixtures.md) |
 | Special document map | `ecore/Everything/Page/*.pm`, `ecore/Everything/PureGates.pm` (217 pages that are pure gates with no Page module) + `react/components/DocumentComponent.js` (the live registry) |
 | API reference | [docs/API.md](docs/API.md) — every routed endpoint (checked against all API modules 2026-12-19) |
 | Deploy + rollback | [docs/infrastructure-overview.md](docs/infrastructure-overview.md). Deploys are manual (`ops/run-codebuild.rb` → CodeBuild → ECS force-deploy of `e2app-family` with `:latest`). The ECS circuit breaker rolls back failed deploys to the previous image digest and emails `e2-alerts` (#4565) |
@@ -121,8 +121,8 @@ Shipped and off the board: PSGI (live), MySQL 8.4 (#4226), opcode→API (#4335),
 
 3. **Permissions + API hygiene alongside:** #4463 (who each permission lets in is in `Everything::Security`; an API names it with `guard StaffOnly => qw(handler)`, from `Everything::Guard`; the checks still inside handlers move as each file is next opened), #3768 (API status recut). The superdoc type encodes access (restricted→admin, oppressor→editor); re-assert it in every API that serves a page.
 
-4. **Object-model epoch — under way.** Finish `Everything::Node::*` on Object::Pad (not DBIC), #4178 (Globals) and every class are done; each type's logic is out of `Application.pm`, and so are the maintenance hooks; sqitch is a parallel track that hasn't started. One type per branch, with no visible change. A node object isn't a hash: storing a value with `$node->{foo}` loses it, and logs where.
+4. **Object-model epoch — under way.** Finish `Everything::Node::*` on Object::Pad (not DBIC), #4178 (Globals) and every class are done; each type's logic is out of `Application.pm`, and so are the maintenance hooks; sqitch makes the dev databases, and production is next. One type per branch, with no visible change. A node object isn't a hash: storing a value with `$node->{foo}` loses it, and logs where.
 
-**ecoretool/nodepack retirement** remains a long-term direction that happens organically as each step above displaces a category (htmlcode/opcode nodes → deleted; templates → React). Not a standalone project.
+**The nodepack and ecoretool are gone (#5219).** Tables are in `db/schema/` (sqitch), the nodes a dev database starts with in `db/fixtures/` (JSON, production's ids). Production's schema changes don't go through sqitch yet: [docs/schema-and-fixtures.md](docs/schema-and-fixtures.md).
 
 For "what shipped recently," run `git log --oneline --since="2 months ago"` rather than relying on a list here that will rot.

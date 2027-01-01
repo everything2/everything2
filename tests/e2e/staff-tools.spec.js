@@ -115,7 +115,7 @@ test('Writeup Tools shows for people who have something to do there', async ({ b
 
   await demo.scenario('staff-tools-writeup-gear', all, async () => {
     const e2node = await writeupBy(all, names.author)
-    await demo.shell(all, `${MEMBER_TOOL} create ${names.grouped} --usergroup ironnoders2025 && ` +
+    await demo.shell(all, `${MEMBER_TOOL} create ${names.grouped} --usergroup ironnoders && ` +
       `${MEMBER_TOOL} create ${names.plain}`,
       'makes a member in a usergroup, and one in none', { result: () => 'done' })
 

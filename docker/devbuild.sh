@@ -271,15 +271,20 @@ build_database() {
   docker run -d --publish $DB_PORT:3306 --env E2_DOCKER=development --env E2_DBSERV=localhost --name=$DB_NAME --net=$NET_NAME $DB_IMAGE
 
   echo ""
-  echo "Waiting for database to initialize (nodepack + seeds)..."
+  echo "Waiting for database to initialize (fixtures + seeds)..."
 
   # Wait for the dev_db_ready flag file to be created
   WAIT_TIME=0
   MAX_WAIT=300  # 5 minutes maximum
   while [ $WAIT_TIME -lt $MAX_WAIT ]; do
-    if docker exec $DB_NAME test -f /etc/everything/dev_db_ready 2>/dev/null; then
+    if docker exec $DB_NAME sh -c 'test -f /etc/everything/dev_db_ready && echo "SELECT 1" | mysql --user=root' >/dev/null 2>&1; then
       echo "Database initialization complete!"
       break
+    fi
+    if [ "$(docker inspect -f '{{.State.Running}}' $DB_NAME 2>/dev/null)" != "true" ]; then
+      echo "ERROR: The database could not be made. The end of its log:"
+      docker logs --tail 15 $DB_NAME
+      exit 1
     fi
     sleep 2
     WAIT_TIME=$((WAIT_TIME + 2))

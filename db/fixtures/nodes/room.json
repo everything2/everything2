@@ -1,0 +1,57 @@
+[
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p style=\"font-size:135%\">And we,</p>\n<p style=\"font-size:135%\">The dead,</p>\n<p style=\"font-size:135%\">We wait.</p>"
+  },
+  "node_id" : 545263,
+  "roomdata" : {
+  },
+  "title" : "Valhalla",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<i><b>Political animals: tear each other to pieces here.</b></i> "
+  },
+  "node_id" : 553129,
+  "roomdata" : {
+  },
+  "title" : "Political Asylum",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p><small>(whoosh of toilet flushing, oh so gently)</small></p>\n<p><i>&quot;Sir, would you like a hot towel for your hands or neck?&quot;</i></p>\n<p>[M-Noder]: <b>Thank you Jeeves, yes please.</b></p>\n<p><i>&quot;There you go sir, is there anyplace that I can preprogram the [M-Noder Executive Elevator] for you?&quot;</i></p>\n<p>[M-Noder]: <b> [The Acolyte Observation Deck], please.  I do <i>so</i> enjoy watching the little [Junior Noders] scurrying around, noding and voting, until they can get \"cool writeup\" powers...  *chuckle*</b></p>\n<p><i>*modest chuckle* &quot;Very good, sir.&quot;</i></p>\n<p><small>(whoosh of elevator, rising stealthily at 400mph)</small></p>\n<p><i>&quot;The elevator is here for you sir.&quot;</i></p>\n<p>[M-Noder]: <b>Thank you, Jeeves.</b> (plunks 10 GP in a china bowl next to Jeeves)</p>\n<p><i>&quot;Thank [Jet-poop|you], sir!&quot;</i></p>"
+  },
+  "node_id" : 553133,
+  "roomdata" : {
+  },
+  "title" : "M-Noder Washroom",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p>What's going on?  What's this whole noding thing?  What's with these \"votes\", and why don't I have any?</p>\n<p>If these are the questions which come to mind, maybe you should come in.  The room is restricted to new users,\nand editors -- a place to ask questions outside of the public eye.</p>\n\n<p>Make sure to start with the [E2 FAQ], the source of all that is good and good.</p>"
+  },
+  "node_id" : 553146,
+  "roomdata" : {
+  },
+  "title" : "Noders Nursery",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Place to handle disruptive users"
+  },
+  "node_id" : 1973457,
+  "roomdata" : {
+  },
+  "title" : "Debriefing Room",
+  "totalvotes" : 0
+ }
+]

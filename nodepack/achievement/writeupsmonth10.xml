@@ -1,8 +1,0 @@
-<node>
-  <achievement_type>writeup</achievement_type>
-  <display>&lt;strong&gt;Printing Press&lt;/strong&gt;&lt;br /&gt;&lt;i&gt;Posted 10 new writeups in one month&lt;/i&gt;</display>
-  <node_id>1920608</node_id>
-  <subtype></subtype>
-  <title>writeupsMonth10</title>
-  <type_nodetype>1917847</type_nodetype>
-</node>

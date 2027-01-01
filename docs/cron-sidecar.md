@@ -33,7 +33,7 @@ Supervisor: `docker/e2app/apache2_wrapper.rb` spawns `while true; do cron_runner
 
 Tests: `t/128_cron_schedule.t`, `t/129_cron_health.t`, `t/130_cron_state.t`; the achievements job has `t/279_cron_achievements.t`.
 
-## Tables (`nodepack/dbtable/cron_state.xml`, `cron_leader.xml`)
+## Tables (`cron_state` and `cron_leader`, in `db/schema/deploy/baseline.sql`)
 
 - **`cron_state`** — one row per job: `job` (unique), `status`, `started_at`, `finished_at`, `last_success`, `duration_ms`, `consecutive_failures`, `pid`, `host`, `last_output_tail`, `heartbeat`.
 - **`cron_leader`** — single row: `lock_name='e2cron_leader'`, `host`, `heartbeat` (the leader liveness signal Health reads).
@@ -78,7 +78,7 @@ CFN alarm **`e2-cron-wedged-jobs`**: `UnhealthyJobs > 0` for 3 min **OR missing 
 The staged cutover (shadow → live → alarm → teardown) used temporary CFN parameters (`EnableCron`, `CronLive`, `EnableCronAlarm`) that have since been removed; see #4252 and `git log -- cf/everything2-production.json` for the details. What remains from the old EventBridge setup:
 
 - `CronGenerateSitemapRule` + `ECSEventsRole` (the sitemap task, above).
-- `E2CronFargateTaskDefinition` (`e2cron-family`) + `FargateCronLogGroup`, used by the sitemap rule and as the **on-demand ops task runner** for `ops/nodepack-refresh.rb` and `ops/cron-runner.rb` (which `RunTask` it directly with their own credentials).
+- `E2CronFargateTaskDefinition` (`e2cron-family`) + `FargateCronLogGroup`, used by the sitemap rule and as the **on-demand ops task runner** for `ops/hydration-refresh.rb` and `ops/cron-runner.rb` (which `RunTask` it directly with their own credentials).
 
 ## Runbook
 

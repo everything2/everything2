@@ -25,8 +25,8 @@ my $test = Plack::Test->create($app);
 
 my %user = map { $_ => $DB->getNode( $_, 'user' ) } qw(normaluser7 normaluser8 normaluser9 normaluser1);
 for ( sort keys %user ) { plan skip_all => "missing test user $_" unless $user{$_} }
-my $group = $DB->getNode( 'ironnoders2026', 'usergroup' );
-plan skip_all => 'missing usergroup ironnoders2026' unless $group;
+my $group = $DB->getNode( 'ironnoders', 'usergroup' );
+plan skip_all => 'missing usergroup ironnoders' unless $group;
 
 my ( $author, $collab, $outsider, $member ) = @user{qw(normaluser7 normaluser8 normaluser9 normaluser1)};
 
@@ -69,11 +69,11 @@ subtest 'the author names collaborators, who can then edit' => sub {
     my $id = new_draft('shared');
     ok( !$APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($collab) ), 'before: normaluser8 may not edit it' );
 
-    my $res = api( $author, 'POST', "/api/drafts/$id", { collaborators => ' NormalUser8 ,ironnoders2026, normaluser8,' } );
+    my $res = api( $author, 'POST', "/api/drafts/$id", { collaborators => ' NormalUser8 ,ironnoders, normaluser8,' } );
     ok( $res->{success}, 'the author saves a list' ) or diag explain $res;
-    is( $res->{updated}{collaborators}, 'normaluser8, ironnoders2026',
+    is( $res->{updated}{collaborators}, 'normaluser8, ironnoders',
         'names are stored as the site spells them, without repeats or blanks' );
-    is( fresh($id)->{collaborators}, 'normaluser8, ironnoders2026', 'and that is what the draft holds' );
+    is( fresh($id)->{collaborators}, 'normaluser8, ironnoders', 'and that is what the draft holds' );
 
     ok( $APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($collab) ), 'normaluser8 may now edit it' );
     ok( $APP->get_blessed_node( fresh($id) )->can_edit( $APP->get_blessed_node($member) ), 'so may a member of the usergroup' );

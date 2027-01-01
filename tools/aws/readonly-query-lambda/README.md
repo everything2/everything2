@@ -107,7 +107,7 @@ On error:
 ## MySQL 8.4 migration audit queries
 
 The set below covers the main data-shaped concerns for the 8.0 → 8.4 jump.
-Schema concerns are already covered by the dbtable XML in `nodepack/`; these
+Schema concerns are already covered by `db/schema/`; these
 queries find *rows* that would break.
 
 ### Auth plugin holdouts (8.4 removes mysql_native_password)

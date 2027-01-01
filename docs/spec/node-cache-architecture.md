@@ -89,7 +89,7 @@ under `_by_id`, lookups by title under the type (#4373).
 
 On each Starman worker's first request, `app.psgi` calls `NodeCache::loadHydrationCache`, which reads
 a JSON bundle of core nodes (default `/var/everything/hydration/hydration_cache.json`, override
-`E2_HYDRATION_CACHE_PATH`; built by `ecoretool hydrate` in `jobs/job_nodepack_builder.pl`). Each node is
+`E2_HYDRATION_CACHE_PATH`; built by `jobs/job_hydration_cache.pl`). Each node is
 inserted via `hydrateNode` as **permanent and version-exempt** (`hydrationExempt`), so it is served
 without touching the DB. Nodetypes in the bundle have their derived inheritance fields stripped so
 `getType` re-derives them (#4444/#4446). Best-effort: a missing/malformed bundle logs and falls back
@@ -491,7 +491,7 @@ sub getCacheStats {
 | `ecore/Everything/Configuration.pm` | Cache configuration |
 | `app.psgi` | Loads the hydration bundle once per worker |
 | `ecore/Everything/API/cache_dump.pm` | Cache stats display |
-| `jobs/job_nodepack_builder.pl` | Builds + uploads the hydration bundle |
+| `jobs/job_hydration_cache.pl` | Builds + uploads the hydration bundle |
 
 ## See Also
 

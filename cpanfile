@@ -1,5 +1,4 @@
 requires 'Carp';
-requires 'Clone';
 requires 'Compress::Zlib';
 requires 'Cookie::Baker';
 requires 'Data::Dumper';
@@ -23,7 +22,6 @@ requires 'JSON';
 requires 'JSON::MaybeXS';
 requires 'JSON::XS';
 requires 'LWP::UserAgent';
-requires 'Module::Pluggable';
 requires 'Module::Runtime';
 requires 'Mozilla::CA';
 requires 'Object::Pad', '0.800';
@@ -38,7 +36,6 @@ requires 'Try::Tiny';
 requires 'URI';
 requires 'XML::Generator';
 requires 'XML::Parser';
-requires 'XML::Simple';
 requires 'namespace::autoclean';
 
 # PSGI/Plack stack — pre-positioned for the mod_perl -> Starman migration.

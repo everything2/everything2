@@ -33,14 +33,14 @@ Most docs here describe the **current** state of the system or **active/deferred
 ## Infrastructure & operations
 - **[Infrastructure Overview](infrastructure-overview.md)** — AWS/Fargate/RDS/Docker, deploy pipeline, rollback, log groups and alarms
 - **[Health Checks](health-checks.md)** — `Everything::HealthCheck` PSGI app + ECS/ALB health check config
-- **[Maintenance Jobs](maintenance-jobs.md)** — One-off in-VPC Fargate job runner via the `e2-maintenance-jobs` bucket (#4282), reviewed SQL changes to production rows (`tools/aws/run-sql-change.sh`), the tomb-cleanup jobs, and the `jobs/` scripts baked into the image (vote-XP backfill, rep/cools reconcile, nodepack builder)
+- **[Maintenance Jobs](maintenance-jobs.md)** — One-off in-VPC Fargate job runner via the `e2-maintenance-jobs` bucket (#4282), reviewed SQL changes to production rows (`tools/aws/run-sql-change.sh`), the tomb-cleanup jobs, and the `jobs/` scripts baked into the image (vote-XP backfill, rep/cools reconcile, hydration bundle)
 - **[Cron Sidecar](cron-sidecar.md)** — As-built leader-elected cron runner in the webheads (7 jobs; sitemap stays on EventBridge)
 - **[Cron Sidecar Design](cron-sidecar-design.md)** — Original cost rationale + design (#4246); historical
 
 ## Migrations & plans
 - **[Plack::Request Migration](plack-request-migration.md)** — ✅ CGI.pm removed; immutable-param and PageState follow-ups open
 - **[ORM Migration Plan](orm-migration-plan.md)** — Decided 2026-06-29: no DBIx::Class; finish `Node::*` on Object::Pad
-- **[Sqitch Migration Plan](sqitch-migration-plan.md)** — Versioned-schema plan (not started)
+- **[The schema and the fixtures](schema-and-fixtures.md)** — `db/`: how to change a table (sqitch) or a node every dev database starts with, the hydration bundle, and what's left before production's schema goes through sqitch
 - **[React 19 Migration](react-19-migration.md)** — Not started; blocked only on `react-collapsible`
 
 ## Frontend & CSS

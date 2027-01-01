@@ -23,7 +23,7 @@ left and when it's reachable." The original detail remains in git history.
 | 9 | Code coverage tracking | ✅ Tooling in place (Devel::Cover); #917 caches the perlcritic health check |
 | 10 | Alternative login methods (OAuth) | ⬜ Not started — `epoch:social-login` in the tree (#4343 precursor) |
 | 11 | CSS asset pipeline | 🔄 Mostly done (DB→S3 CSS closed: #2845–#2869); residual #2832 customstyle (`epoch:react-cleanup`) |
-| 12 | XML generation library rationalization | ✅ Largely self-resolved — the old node import/export `Everything::XML` is gone; today's `Everything::XML` is a small shared `XML::Generator` factory that escapes text for every XML output (#4809). XML::Simple is only left in ecoretool and the classes it uses, which read and write the nodepack (#4232) |
+| 12 | XML generation library rationalization | ✅ Largely self-resolved — the old node import/export `Everything::XML` is gone; today's `Everything::XML` is a small shared `XML::Generator` factory that escapes text for every XML output (#4809). XML::Simple went with ecoretool and the nodepack (#5219) |
 | 13 | MySQL 8.0 → 8.4 upgrade | ✅ **Done** 2026-06-07 (#4226) |
 
 ## Rejected / explicitly not doing

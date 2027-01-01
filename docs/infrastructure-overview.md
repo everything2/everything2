@@ -88,7 +88,7 @@ The CodeBuild project has no GitHub webhook, so nothing deploys on push. A FAILE
 - ECS cluster `E2-App-ECS-Cluster`, service `E2-App-Fargate-Service`
 - Task definitions (all ARM64, same image):
   - `e2app-family` — webhead, 1 vCPU / 2 GB, `STARMAN_WORKERS=10`; runs the cron sidecar (`E2_CRON_ENABLED=1`, `E2_CRON_LIVE=1`)
-  - `e2cron-family` — 0.5 vCPU / 1 GB; the nightly sitemap task and on-demand `ops/cron-runner.rb` / `ops/nodepack-refresh.rb` runs
+  - `e2cron-family` — 0.5 vCPU / 1 GB; the nightly sitemap task and on-demand `ops/cron-runner.rb` / `ops/hydration-refresh.rb` runs
   - `e2heavyjob-family` — 1 vCPU / 4 GB; manual long jobs in `jobs/` (see [maintenance-jobs.md](maintenance-jobs.md))
 - Autoscaling: min 2 / max 8, target tracking on 2xx-per-target and on CPU (60%)
 
@@ -186,7 +186,7 @@ One Dockerfile, `docker/e2app/Dockerfile`, base `ubuntu:26.04`. Entrypoint is `d
 **Container:** e2devdb
 **Engine:** MySQL 8.4 (dev runs strict `sql_mode`; prod is non-strict)
 **Data:**
-- Seeded from `nodepack/` XML plus `tools/seeds.pl` (via `tools/qareload.pl`)
+- Made from `db/schema/` and `db/fixtures/` plus `tools/seeds.pl` (via `tools/qareload.pl`)
 - Development data only
 - Reset with `./docker/devclean.sh` then `./docker/devbuild.sh`
 
@@ -207,7 +207,7 @@ One Dockerfile, `docker/e2app/Dockerfile`, base `ubuntu:26.04`. Entrypoint is `d
 
 ### Database Schema
 
-**Source:** `nodepack/dbtable/*.xml` (93 tables; CREATE TABLE statements incl. indexes)
+**Source:** `db/schema/deploy/baseline.sql` (93 tables; CREATE TABLE statements incl. indexes)
 
 **Key Tables:**
 - `node` - Core node table (all content)

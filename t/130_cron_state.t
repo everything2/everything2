@@ -2,7 +2,7 @@
 #
 # Integration test for Everything::Cron::State -- the persistence layer for the
 # in-webhead cron runner. Exercises the real cron_state / cron_leader tables in
-# the dev DB (so it runs in-container after a devbuild bakes the nodepack tables;
+# the dev DB (so it runs in-container after a devbuild bakes the tables;
 # it skips cleanly outside the dev environment). Verifies the upsert writers and
 # the UNIX_TIMESTAMP snapshot that feeds Everything::Cron::Health.
 #

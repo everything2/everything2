@@ -1,9 +1,0 @@
-<node>
-  <extends_nodetype>3</extends_nodetype>
-  <grouptable></grouptable>
-  <node_id>1876758</node_id>
-  <restrictdupes>1</restrictdupes>
-  <sqltable>registry</sqltable>
-  <title>registry</title>
-  <type_nodetype>1</type_nodetype>
-</node>

@@ -1,0 +1,125 @@
+[
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p align=\"center\">[E2 staff]</p>\n"
+  },
+  "node_id" : 114,
+  "title" : "gods",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+  },
+  "node_id" : 829913,
+  "title" : "e2gods",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p style=\"text-align:right\">[edev FAQ]</p>\n"
+  },
+  "node_id" : 838015,
+  "title" : "edev",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+  },
+  "node_id" : 923653,
+  "title" : "Content Editors",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Look at these losers who have nothing better to do than work on E2 all day."
+  },
+  "node_id" : 1175790,
+  "title" : "%%",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Debuggers is a group put in place to allow someone to give more feedback to an admin if trouble breaks out and cannot be replicated.  This will allow a user to repro the problem and get a more sophisticated debugging display."
+  },
+  "node_id" : 1192564,
+  "title" : "debuggers",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p><big><strong>E2 Client Developers (<code>clientdev</code>)</strong></big></p>\n\n<ul>\n<li><big>Do you think the [Java Chatterbox] is lame, and think you can do better?</big></li>\n<li><big>Do you like the [E2 node tracker], but think it can be improved?</big></li>\n<li><big>Does your computer catch on fire from all the super buggy pre-alpha quality software you test?</big></li>\n<li><big>Are you fluent in the programming language [Ada]?</big></li>\n</ul>\n\n<p>\nIf you said yes to any of those questions (except the last one - you need serious help if you know Ada that well), join <code>clientdev</code> so everyone can share in the misery together.\n</p>\n\n\n[Clientdev Home]"
+  },
+  "node_id" : 1199641,
+  "title" : "clientdev",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p>This group exists solely for the purpose of discussing node title conventions and policies, and for maintaining the documents which present them:</p>\n<ul>\n<li><p>[Pick Titles Carefully]</p></li>\n<li><p>[Using Special Characters in Titles] (experimental)</p></li>\n<li><p>[Gritchka's Style Guide]</p></li>\n<li><p>[Warning Signs that you may not have chosen the right title] (under construction)</p> \n</ul>\n\n<p>The group's membership is limited to the people allowed to maintain these documents. Don't call us, we'll call you.</p>\n\n<hr>"
+  },
+  "node_id" : 1433518,
+  "title" : "SIGTITLE",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "This is a usergroup for users interested in maintaining [Everything's Most Wanted]. Please contact [mauler] if you wish to participate."
+  },
+  "node_id" : 1713398,
+  "title" : "sheriffs",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Members: see [horrorworld]."
+  },
+  "node_id" : 1797556,
+  "title" : "thepub",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p>\nInvite-only group dedicated to maintaining E2's help documentation. If you feel you have what it takes to help out, please <i>/msg</i> wertperch.\n</p><p>\nWe are currently working on an update of current documentation. Group members can see the guidelines at [E2 Help Documentation Update Project].\n</p><p>"
+  },
+  "node_id" : 1882128,
+  "title" : "E2Docs",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "For the creation of the [E2 Podcast]."
+  },
+  "node_id" : 1957798,
+  "title" : "podpeople",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<!-- Special group. Not to be edited or deleted except by mauler or Tem42. -->\n<p>Chatterbox \"channel operators\"</p>\n<p>This group lists users who have been granted certain powers related to the chatterbox. These users have a role similar to that of channel operators on IRC and assist the administration by responding to chatterbox incidents and issues that used to require the intervention of a senior staff member. Members of this group are not E2 staff in the traditional sense but have the confidence and backing of the administration. Complaints should be taken up with the chanop concerned and brought to the management's attention only if the matter cannot be resolved in that way.</p>\n\n<p>Chanops is part of e2's user relations department. You can read more about what they do [Everything2 User Relations: e2contact and chanops|here].</p>"
+  },
+  "node_id" : 1969185,
+  "title" : "chanops",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+  },
+  "node_id" : 2175734,
+  "title" : "News",
+  "totalvotes" : 0
+ }
+]

@@ -1,0 +1,249 @@
+[
+ {
+  "author_user" : 113,
+  "node_id" : 1930720,
+  "notification" : {
+   "code" : "return \"Your writeup \".linkNode($$args{writeup_id}).\" was cooled by \".linkNode($$args{cooluser_id});",
+   "description" : "a writeup of yours gets [C!|cooled].",
+   "hourLimit" : 96
+  },
+  "title" : "cooled",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1930837,
+  "notification" : {
+   "code" : "my $wu_link = getNodeById($$args{writeup_id}) ? linkNode($$args{writeup_id}) : \"... which I can't find! (node id: $$args{writeup_id})\";\nreturn \"<b>\".linkNode($$args{favorite_author}).\"</b> posted a new writeup \".$wu_link;",
+   "description" : "a [favorite author] of yours posts a writeup.",
+   "hourLimit" : 168,
+   "invalid_check" : "my $wu_link = getNodeById($$args{writeup_id});\nmy $isInvalid = !defined $wu_link || $$wu_link{type}{title} ne 'writeup';\nreturn $isInvalid;\n"
+  },
+  "title" : "favorite",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1930850,
+  "notification" : {
+   "description" : "a node is [weblogged] to a usergroup you belong to.",
+   "hourLimit" : 168
+  },
+  "title" : "weblog",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1930852,
+  "notification" : {
+   "code" : "my $str;\nif ($$args{amount} > 0) {\n$str .= \"You gained \";\n}\nelse {\n$str .= \"You lost \";\n$$args{amount} = -1 * $$args{amount};\n}\n\nif ($$args{amount} == 1) {\n$str .= \"<strong>1</strong> experience point.\";\n}\nelse {\n$str .= \"<strong>\".$$args{amount}.\"</strong> experience points.\";\n}\nreturn $str;",
+   "description" : "you gain or lose [XP].",
+   "hourLimit" : 48
+  },
+  "title" : "experience",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1930853,
+  "notification" : {
+   "code" : "return \"There's a new item on the [Welcome to Everything|front page]\";",
+   "description" : "a [News for Noders. Stuff that Matters|news item] gets posted to the front page.",
+   "hourLimit" : 240,
+   "invalid_check" : "return 0 if !defined $$args{frontpage_item_id};\n\nmy $target_id = int($$args{frontpage_item_id});\nmy $news_page = getId(getNode('News','usergroup'));\n\nmy $unlinker_id =\n  $DB->sqlSelect(\n    'removedby_user', 'weblog'\n    , \"weblog_id=$news_page and to_node=$target_id\"\n  );\n\nmy $isInvalid = ($unlinker_id != 0);\nreturn $isInvalid;"
+  },
+  "title" : "frontpage",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1930854,
+  "notification" : {
+   "code" : "return \"There's a new [Everything User Poll[superdoc]|E2 Poll] available to vote on...\"",
+   "description" : "a new [e2poll] is posted.",
+   "hourLimit" : 720
+  },
+  "title" : "e2poll",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1930989,
+  "notification" : {
+   "code" : "my $N = getNodeById($$args{node_id});\nreturn linkNode($$args{node_noter}).\n' posted a new node note at <a href=\"'\n.$APP->urlGenNoParams($N,'noQuotes').'#nodenotes\">'.$$N{title}.'</a>';",
+   "description" : "a new [node note] gets posted.",
+   "hourLimit" : 72,
+   "invalid_check" : "my $N = getNodeById($$args{node_id});\n\nreturn 1 if !$N;\n\nreturn 0 if !defined $$args{nodenote_id};\n\nmy $noteExists = $DB->sqlSelect('1', 'nodenote', \"nodenote_id = $$args{nodenote_id}\");\n\nreturn !$noteExists;"
+  },
+  "title" : "nodenote",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1930993,
+  "notification" : {
+   "code" : "my $parent = $$args{parent};\nmy $reply = $$args{reply};\nmy $root = $$args{root};\n\n$parent = getNodeById($parent) -> {'title'};\n\nmy $anchoredlink = '<a href=\"'. $APP->urlGenNoParams($root,1) .'#debatecomment_'.$reply.'\">'.$parent.'</a>';\n\nmy $str .= linkNode($$args{uid}).\" has <strong>replied</strong> to $anchoredlink\";\n",
+   "description" : "a new [usergroup discussions|comment] gets posted to a discussion in one of your usergroups.",
+   "hourLimit" : 120
+  },
+  "title" : "newcomment",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1931545,
+  "notification" : {
+   "code" : "my $nodetype = \"Your writeup\";\nmy $bookmarkedNode = getNode($$args{writeup_id});\nif ($$bookmarkedNode{type}{title} eq 'e2node') {\n   if ($$args{nodeshell}) {\n      $nodetype = \"The nodeshell you created\";\n   } else {\n      $nodetype = \"The node in which you have a writeup\";\n   }\n}\nreturn \"$nodetype \".linkNode($$args{writeup_id}).\" was bookmarked by \".linkNode($$args{bookmark_user});",
+   "description" : "a writeup of yours gets [bookmarked] by another noder.",
+   "hourLimit" : 168
+  },
+  "title" : "bookmark",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1931728,
+  "notification" : {
+   "code" : "return \"You earned the \".getNodeById($$args{achievement_id})->{display}.\" achievement!\";",
+   "description" : "you fulfill [my achievements|an achievement].",
+   "hourLimit" : 336
+  },
+  "title" : "achievement",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1935408,
+  "notification" : {
+   "code" : "return \"[USER X] has [filled] your Most Wanted nodeshell [Y].\"",
+   "description" : "someone fills one of your [Everything's Most Wanted|Most Wanted] requests.",
+   "hourLimit" : 168
+  },
+  "title" : "mostwanted",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1959540,
+  "notification" : {
+   "code" : "my $str;\nif ($$args{amount} > 0) {\n$str .= \"You gained \";\n}\nelse {\n$str .= \"You lost \";\n$$args{amount} = -1 * $$args{amount};\n}\n\nif ($$args{amount} == 1) {\n$str .= \"<strong>1</strong> GP.\";\n}\nelse {\n$str .= \"<strong>\".$$args{amount}.\"</strong> GP.\";\n}\nreturn $str;",
+   "description" : "you gain or lose [GP].",
+   "hourLimit" : 108
+  },
+  "title" : "gp",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1961735,
+  "notification" : {
+   "description" : "a writeup of yours gets [Voting/Experience system|voted] on.",
+   "hourLimit" : 48
+  },
+  "title" : "voting",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1980269,
+  "notification" : {
+   "code" : "my $str;\n$str .= linkNode($$args{uid}) . \" has started \" . linkNode($$args{debate_id},\"a new discussion \");\n$str .= \"for \".linkNode($$args{gid});\nreturn $str;",
+   "description" : "a new [usergroup discussions|discussion] started in one of your usergroups.",
+   "hourLimit" : 240
+  },
+  "title" : "newdiscussion",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 1981770,
+  "notification" : {
+   "description" : "an [Content Editors|editor] edits one of your writeups.",
+   "hourLimit" : 48
+  },
+  "title" : "writeupedit",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2016463,
+  "notification" : {
+   "code" : "my $author_link = getNodeById($$args{author_id}) ?\n  linkNode($$args{author_id})\n  : \"(who has been unpersoned) \"\n  ;\n\nmy $wu_link = getNodeById($$args{writeup_id}) ?\n  \"titled \" . linkNode($$args{writeup_id})\n  : \" which has since been removed\"\n  ;\n\n\nreturn \"A new user, <b>$author_link</b>, posted a writeup $wu_link.\";\n",
+   "description" : "a new user posts a writeup",
+   "hourLimit" : 336,
+   "invalid_check" : "use DateTime;\nuse DateTime::Format::Strptime;\nmy $dateParser = new DateTime::Format::Strptime(\n  \tpattern => '%F %T',\n  \tlocale  => 'en_US',\n  );\nmy $target_wu = getNodeById($$args{writeup_id});\nmy $isDraft = $$target_wu{type}{title} eq \"draft\";\nmy $notifyPublishTime = $dateParser->parse_datetime($$args{publish_time});\nmy $writeupPublishTime = $dateParser->parse_datetime($$target_wu{publishtime});\n# Tack an extra few seconds since there's a race between\n#  writeup publish and notification being added, and they\n#  presently occur in reverse order\n$notifyPublishTime->add( seconds => 10) if defined $notifyPublishTime;\nmy $isOld = $notifyPublishTime ?\n   DateTime->compare( $notifyPublishTime, $writeupPublishTime ) < 0\n   : 0\n   ;\nmy $isInvalid = !$target_wu || $isDraft || $isOld;\nreturn $isInvalid;\n"
+  },
+  "title" : "newbiewriteup",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2027665,
+  "notification" : {
+   "code" : "my $author_link = getNodeById($$args{author_id}) ?\n  linkNode($$args{author_id})\n  : \"(who has been unpersoned) \"\n  ;\nmy $target_wu = getNodeById($$args{writeup_id});\nmy $wu_link =  $target_wu ?\n  \"the writeup titled \" . linkNode($$args{writeup_id})\n  : \" a writeup which has since been removed\"\n  ;\n\nreturn \"$author_link <strong>blanked</strong> $wu_link.\";\n",
+   "description" : "a user blanks a writeup",
+   "hourLimit" : 720,
+   "invalid_check" : "my $target_wu = getNodeById($$args{writeup_id});\nmy $trimmedNewText = $$target_wu{'doctext'} if $target_wu;\n$trimmedNewText =~ s/^\\s+|\\s$//;\nmy $isBlank = ($trimmedNewText eq '' || length $trimmedNewText < 20);\nmy $isDraft = $$target_wu{type}{title} eq 'draft' if $target_wu;\nmy $isInvalid = !$isBlank || $isDraft || !$target_wu;\nreturn $isInvalid;\n"
+  },
+  "title" : "blankedwriteup",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2045486,
+  "notification" : {
+   "code" : "my $draft_id = $$args{draft_id} || 0;\nmy $nodenote_id = $$args{nodenote_id} || 0;\nmy $draft = getNodeById($draft_id);\n\nmy $suspender = $DB->sqlSelect(\n\t'nodelock_user'\n\t, 'nodelock'\n\t, \"nodelock_node=$$draft{author_user}\"\n);\n\nmy $sustext = 'put on node forbiddance' if $suspender;\n\n$suspender ||= $DB->sqlSelect(\n\t'suspendedby_user'\n\t, 'suspension'\n\t, \"suspension_user=$$draft{author_user}\n         AND suspension_sustype=\"\n\t\t .getId(getNode('writeup', \"sustype\"))\n);\n\nif ($suspender){\n\t$sustext ||= 'suspended';\n\tmy $user = $suspender == $$USER{user_id} ? 'you'\n\t\t: linkNode($suspender);\n\t$sustext = \" (who $user $sustext)\";\n}\n\nmy $numReviews = $DB->sqlSelect(\n\t'COUNT(nodenote_id)'\n\t, 'nodenote'\n\t, \"nodenote_nodeid = $draft_id\n\t\tAND nodenote_id > $nodenote_id\"\n);\n\nmy $numReviewText= \"\";\nmy $s = 's';\nif ($numReviews == 1) {\n\t$numReviewText = \"<br>1 note was left since request.\";\n} elsif ($numReviews > 1) {\n\t$numReviewText = \"<br>$numReviews notes were left since request.\";\n} elsif ($$args{neglected}){\n\tmy $days = $DB -> sqlSelect('DATEDIFF(NOW(), timestamp) as days'\n\t\t, 'nodenote', \"nodenote_id=$nodenote_id\");\n\t$numReviewText = \" <strong><em>$days days</em> ago.</strong>\";\n\t$s = 'ed'\n}\n\nreturn '<cite>'.linkNode($$draft{author_user})\n\t.\"</cite>$sustext request$s review of <b>\"\n\t.linkNode($draft)\n\t.'</b>'\n\t.$numReviewText;\n",
+   "description" : "a user asks for review of a draft",
+   "hourLimit" : 168,
+   "invalid_check" : "my $draft = getNodeById($$args{draft_id});\nmy $status = getNodeById($$draft{publication_status});\nreturn ($$status{title} ne 'review');"
+  },
+  "title" : "draft for review",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2047070,
+  "notification" : {
+   "code" : "my $reason = \": $$args{reason}\" if $$args{reason};\nmy $titleLink = (\n\tgetRef($$args{writeup_id})\n\t\t&& $APP->canSeeDraft($USER, $$args{writeup_id}))\n\t? linkNode($$args{writeup_id})\n\t: linkNodeTitle($$args{title});\n\nlinkNode($$args{editor_id})\n.\" removed <b>$titleLink</b> by \"\n.linkNode($$args{author_id})\n.$reason;",
+   "description" : "an editor removes a writeup",
+   "hourLimit" : 48,
+   "invalid_check" : "my $draft = getNodeById($$args{writeup_id});\n\nreturn ($draft && $$draft{type}{title} ne 'draft');"
+  },
+  "title" : "editor removed writeup",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2047531,
+  "notification" : {
+   "code" : "my $titleLink = (\n\tgetRef($$args{writeup_id})\n\t\t&& $APP->canSeeDraft($USER, $$args{writeup_id}))\n\t? linkNode($$args{writeup_id})\n\t: linkNodeTitle($$args{title});\n\nmy $reason = \"\";\n$reason = \" ($$args{reason})\" if $$args{reason};\n\nlinkNode($$args{author_id})\n.\" removed <b>$titleLink</b>$reason\";",
+   "description" : "a user removes a writeup",
+   "hourLimit" : 240,
+   "invalid_check" : "my $draft = getNodeById($$args{writeup_id});\n\nreturn ($draft && $$draft{type}{title} ne 'draft');"
+  },
+  "title" : "author removed writeup",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2054467,
+  "notification" : {
+   "code" : "return linkNode($$args{chanop_id})\n  . ' dragged user ' . linkNode($$args{user_id})\n  . ' to ' . linkNode($$args{room_id});",
+   "description" : "a chanop drags a user to another room",
+   "hourLimit" : 168
+  },
+  "title" : "chanop dragged user",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "node_id" : 2054468,
+  "notification" : {
+   "code" : "return linkNode($$args{chanop_id})\n  . ' borged user ' . linkNode($$args{user_id});",
+   "description" : "a chanop borgs someone",
+   "hourLimit" : 168
+  },
+  "title" : "chanop borged user",
+  "totalvotes" : 0
+ }
+]

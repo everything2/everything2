@@ -142,8 +142,8 @@ sub _progress {
             }
         }
 
-        my $writeup_count = scalar(@valid_writeups);
-        my $voted_count = scalar(grep { $_->{has_voted} } @valid_writeups);
+        my $writeup_count = 0 + @valid_writeups; # scalar() of an empty list goes out as "0", not 0
+        my $voted_count = 0 + grep { $_->{has_voted} } @valid_writeups;
 
         push @participants, {
             user => {

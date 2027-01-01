@@ -140,7 +140,7 @@ in-VPC script reaching both prod and a temporary restored instance).
   into `[foo|bar]`. Dry run unless `E2_APPLY=1`; it prints ids and counts, never texts, and leaves edit times alone.
   Copy the listed rows with the read-only lambda first: it keeps no backup. Covered by `t/493_repair_e2links.t`.
 - **`tools/jobs/searchwords_sound_index.pl`** (#5118) adds the index "Near Matches" searches by to a database made before
-  it was in `nodepack/dbtable/searchwords.xml`. The table stays usable meanwhile, and running it again does nothing. On a
+  it was in the table's definition. The table stays usable meanwhile, and running it again does nothing. On a
   dev site: `docker exec -e E2_APPLY=1 e2devapp perl tools/jobs/searchwords_sound_index.pl`. Covered by `t/516_sound_index.t`.
 - **`tools/jobs/repair_writeup_order.pl`** (#5071) puts writeups that went to the top of their e2node because of
   #5070 back in order. It only touches an order that's exactly what that bug made; any other could be an editor's
@@ -162,5 +162,5 @@ They take command-line flags, which `run-fargate-job.sh` can't pass (it only set
 - **`jobs/job_reconcile_rep_and_cools.pl`** — rebuilds `node.reputation`, `node.totalvotes`
   and `writeup.cooled` from the `vote`/`coolwriteups` tables through `updateNode`. `--dry-run`
   reports only; idempotent.
-- **`jobs/job_nodepack_builder.pl`** — exports the nodepack and uploads it to S3; launched by
-  `ops/nodepack-refresh.rb` (on `e2cron-family`).
+- **`jobs/job_hydration_cache.pl`** — makes the workers' bundle of core nodes and uploads it to S3; launched by
+  `ops/hydration-refresh.rb` (on `e2cron-family`).

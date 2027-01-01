@@ -43,6 +43,9 @@ WORKDIR /var/everything
 FROM build AS libraries
 COPY ./vendor/cache/ /var/bootstrap/cache/
 COPY ./cpanfile /var/bootstrap
+# HTML::Parser is first: cpanm goes in any order, and what builds IO::Compress::Brotli asks for a module that isn't in
+# vendor/cache unless it finds this one.
+RUN cpanm -L /var/libraries --from "/var/bootstrap/cache" --notest HTML::Parser
 RUN cpanm -L /var/libraries --from "/var/bootstrap/cache" --installdeps --notest --cpanfile=/var/bootstrap/cpanfile . && rm -rf /root/.cpanm
 
 # Node and its packages, for the dev stage only: production's scripts are bundled on the CodeBuild host and served

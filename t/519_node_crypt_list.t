@@ -12,6 +12,7 @@ use lib "$FindBin::Bin/lib";
 use Test::More;
 use Everything;
 use Everything::API::the_node_crypt;
+use JSON;
 use MockRequest;
 
 initEverything('development-docker');
@@ -50,6 +51,15 @@ subtest 'a page at a time, the newest node first' => sub {
   is($second->{startat}, 100, 'which says where it starts');
   is_deeply($list->(find => "$name no.", startat => 500)->{items}, [], 'nothing past the end');
   is($list->(find => "$name no.", startat => $_)->{startat}, 0, "$_ is the first page") for -5, 'x';
+};
+
+subtest 'one that has no copy of its data' => sub {
+  my @said;
+  local $SIG{__WARN__} = sub { push @said, "@_" };
+  my $opened = $list->(opencoffin => $base + 1);
+  ok(!$opened->{error}, 'opens') or diag($opened->{error});
+  like(encode_json($opened), qr/\Q$name no. 1\E"/, 'with its title');
+  is_deeply(\@said, [], 'and nothing in the log');
 };
 
 subtest 'by title' => sub {

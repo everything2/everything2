@@ -100,7 +100,7 @@ sub display {
               {
                 type        => 'database_table',
                 name        => $table_name,
-                path        => "nodepack/dbtable/$table_name.xml",
+                path        => 'db/schema/deploy/baseline.sql',
                 description => "Node type table: $table_name"
               };
         }

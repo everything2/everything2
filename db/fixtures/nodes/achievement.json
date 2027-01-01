@@ -1,0 +1,481 @@
+[
+ {
+  "achievement" : {
+   "achievement_type" : "reputation",
+   "display" : "<strong>Century Award</strong><br /><i>Writeup reputation of 100</i>",
+   "subtype" : "wu"
+  },
+  "author_user" : 113,
+  "node_id" : 1917860,
+  "title" : "reputation100",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "reputation",
+   "display" : "<strong>Mid-Century Award</strong><br /><i>Writeup reputation of 50</i>",
+   "subtype" : "wu"
+  },
+  "author_user" : 113,
+  "node_id" : 1917943,
+  "title" : "reputation050",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "reputation",
+   "display" : "<strong>Miss Congeniality</strong><br /><i>Total reputation of 1000</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918062,
+  "title" : "totalreputation01000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "reputation",
+   "display" : "<strong>Most Popular</strong><br /><i>Total reputation of 5000</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918064,
+  "title" : "totalreputation05000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "reputation",
+   "display" : "<strong>Most Likely to Succeed</strong><br /><i>Total reputation of 10000</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918065,
+  "title" : "totalreputation10000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "reputation",
+   "display" : "<strong>Prom Queen</strong> <br/> <em>Writeup reputation of 200</em>",
+   "subtype" : "wu"
+  },
+  "author_user" : 113,
+  "node_id" : 1918066,
+  "title" : "reputation200",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "cool",
+   "display" : "<strong>Ice Bucket</strong><br /><i>Cooled 50 writeups</i>",
+   "subtype" : "give"
+  },
+  "author_user" : 113,
+  "node_id" : 1918118,
+  "title" : "cooled050",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "cool",
+   "display" : "<strong>Ice Machine</strong><br><i>Cooled 100 writeups</i>",
+   "subtype" : "give"
+  },
+  "author_user" : 113,
+  "node_id" : 1918123,
+  "title" : "cooled100",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "cool",
+   "display" : "<strong>Ching Ching</strong><br /><i>Received 50 Cools</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918124,
+  "title" : "cools050",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "cool",
+   "display" : "<strong>&iexcl;S&iacute;!</strong><br /><i>Received 100 Cools</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918127,
+  "title" : "cools100",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "cool",
+   "display" : "<strong>&iexcl;S&iacute;! &iexcl;S&iacute;!</strong><br /><i>Received 200 Cools</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918128,
+  "title" : "cools200",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "cool",
+   "display" : "<strong>Covered in Cool</strong><br /><i>Received 500 Cools</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918130,
+  "title" : "cools500",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "cool",
+   "display" : "<strong>Cooler Than Cool</strong><br /><i>Writeup with 5 Cools</i>",
+   "subtype" : "wu"
+  },
+  "author_user" : 113,
+  "node_id" : 1918131,
+  "title" : "coolnode05",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "cool",
+   "display" : "<strong>Ice Cold</strong><br /><i>Writeup with 10 Cools</i>",
+   "subtype" : "wu"
+  },
+  "author_user" : 113,
+  "node_id" : 1918132,
+  "title" : "coolnode10",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "cool",
+   "display" : "<strong>Dry Ice</strong> <br/> <em>Writeup with 20 Cools</em>",
+   "subtype" : "wu"
+  },
+  "author_user" : 113,
+  "node_id" : 1918136,
+  "title" : "coolnode20",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "writeup",
+   "display" : "<strong>C-Noders Club</strong><br /><i>100 Writeups</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918314,
+  "title" : "writeups0100",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "writeup",
+   "display" : "<strong>D-Noders Club</strong><br /><i>500 Writeups</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918315,
+  "title" : "writeups0500",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "writeup",
+   "display" : "<strong>M-Noders Club</strong> <br/> <em>At least 1000 writeups</em>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918316,
+  "title" : "writeups1000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "karma",
+   "display" : "<strong>Favored by the Gods</strong><br /><i>Karma of 20</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1918317,
+  "title" : "karma20",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "user",
+   "display" : "<strong>Nate</strong><br /><i>Mr. Oostendorp</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1918318,
+  "title" : "userNate",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "reputation",
+   "display" : "<strong>It's Alive!</strong> <br /> <em>A zombie writeup with at most -10 rep</em>"
+  },
+  "author_user" : 113,
+  "node_id" : 1918324,
+  "title" : "reputation-10",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "reputation",
+   "display" : "<strong>Tug of War</strong><br /><i>Writeup with 30 votes and low reputation</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1918325,
+  "title" : "reputationMix",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_still_available" : 0,
+   "achievement_type" : "experience",
+   "display" : "<strong>Purple Heart</strong> <br /> <em>Negative total XP</em>"
+  },
+  "author_user" : 113,
+  "node_id" : 1918326,
+  "title" : "experience-1",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "experience",
+   "display" : "<strong>Are You Experienced?</strong><br /><i>1000 XP</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918333,
+  "title" : "experience01000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "experience",
+   "display" : "<strong>The Ultimate Experience</strong><br /><i>10000 XP</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918334,
+  "title" : "experience10000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "experience",
+   "display" : "<strong>XP Whore</strong><br /><i>50000 XP</i>",
+   "subtype" : "user"
+  },
+  "author_user" : 113,
+  "node_id" : 1918335,
+  "title" : "experience50000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "miscellaneous",
+   "display" : "<strong>Big Wheels Keep on Turning</strong><br /><i>Spun the [Wheel of Surprise] 1000 times</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1918341,
+  "title" : "wheelspin1000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "miscellaneous",
+   "display" : "<strong>This is a Token Badge</strong><br /><i>Collected 100 Tokens</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1918342,
+  "title" : "tokens100",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "miscellaneous",
+   "display" : "<strong>Eggs-ellent Work</strong><br /><i>Collected 100 Easter Eggs</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1918343,
+  "title" : "eggs100",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_still_available" : 0,
+   "achievement_type" : "writeup",
+   "display" : "<strong>Welcome to Hell, Here's your Accordion</strong><br /><i>100 writeups in node heaven</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1918344,
+  "title" : "writeupsNuked100",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "usergroup",
+   "display" : "<b>God Mode</b><br /><i>Member of Gods usergroup</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1920602,
+  "title" : "usergroupGods",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "usergroup",
+   "display" : "<b>Code Monkey</b><br /><i>Member of [edev[usergroup]] usergroup</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1920603,
+  "title" : "usergroupEdev",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "usergroup",
+   "display" : "<b>Ninja Girl</b><br /><i>Member of Ninjagirls usergroup</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1920606,
+  "title" : "usergroupNinjagirls",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "writeup",
+   "display" : "<strong>Printing Press</strong><br /><i>Posted 10 new writeups in one month</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1920608,
+  "title" : "writeupsMonth10",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "writeup",
+   "display" : "<strong>Gutenberg</strong><br /><i>Posted 20 new writeups in one month</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1920609,
+  "title" : "writeupsMonth20",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_still_available" : 0,
+   "achievement_type" : "writeup",
+   "display" : "<strong>Stop the Presses</strong><br><i>Posted most writeups in a month</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1920610,
+  "title" : "writeupsMonthMost",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "vote",
+   "display" : "<strong>I Voted!</strong><br /><i>Cast 1000 votes</i>",
+   "subtype" : "give"
+  },
+  "author_user" : 113,
+  "node_id" : 1920611,
+  "title" : "votes01000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "vote",
+   "display" : "<strong>Vote or Die!</strong><br /><i>Cast 5000 votes</i>",
+   "subtype" : "give"
+  },
+  "author_user" : 113,
+  "node_id" : 1920612,
+  "title" : "votes05000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "vote",
+   "display" : "<strong>Voting Machine</strong><br /><i>Cast 10000 votes</i>",
+   "subtype" : "give"
+  },
+  "author_user" : 113,
+  "node_id" : 1920613,
+  "title" : "votes10000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "vote",
+   "display" : "<strong>Ballot Stuffer</strong><br /><i>Cast 50000 votes</i>",
+   "subtype" : "give"
+  },
+  "author_user" : 113,
+  "node_id" : 1920614,
+  "title" : "votes50000",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "usergroup",
+   "display" : "<b>Guest of Valhalla</b><br /><i>Participated in April Fools' Day 2008 Ragnarok!</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1936186,
+  "title" : "usergroupValhalla",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "writeup",
+   "display" : "<strong>[THE IRON NODER CHALLENGE|IRON NODER]</strong><br /><i>Posted 30 new writeups in one month</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1977814,
+  "title" : "writeupsMonth30",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "writeup",
+   "display" : "<b>Open Window Award</b> <br/> <i>Have used the word \"defenestrate\" in at least 15 writeups.</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 1980775,
+  "title" : "openwindow",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_still_available" : 0,
+   "achievement_type" : "hunt",
+   "display" : "<strong>Fool's Errand</strong><br /><i>You broke the code! Happy April Fool's Day!</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 2010055,
+  "title" : "Fool's Errand",
+  "totalvotes" : 0
+ },
+ {
+  "achievement" : {
+   "achievement_type" : "usergroup",
+   "display" : "<b>Britnoder</b><br /><i>Member of Britnoders usergroup</i>"
+  },
+  "author_user" : 113,
+  "node_id" : 2073120,
+  "title" : "usergroupBritnoders",
+  "totalvotes" : 0
+ }
+]

@@ -12,7 +12,7 @@ Everything2's notification system provides user notifications for events like vo
 
 ### Components
 
-1. **Notification Nodes** - Template definitions in `nodepack/notification/*.xml`
+1. **Notification Nodes** - Template definitions in `db/fixtures/nodes/notification.json`
 2. **Notified Table** - Active notifications per user in database
 3. **Rendering module** - `Everything::Notifications` with 22 rendering functions + 15 `*_is_valid` checks (`bookmark` is dormant; `socialbookmark` was deleted in #4332)
 4. **What a member is shown** - `notifications` in `Everything::Node::user`, with `text` and `may_be_seen_by` in `Everything::Node::notification`
@@ -51,9 +51,9 @@ The system uses two patterns for routing notifications:
    - `notified.user_id = notification_id` (the notification type's node ID)
    - Examples: nodenote, e2poll, draft_for_review, newbiewriteup, blankedwriteup, editor/author_removed_writeup
 
-### Complete List (22 notification nodes in `nodepack/notification/`)
+### Complete List (22 notification nodes in `db/fixtures/nodes/notification.json`)
 
-The **Producer** column is the code that currently sends the type (`send_to` or `announce`) (verified by grep 2026-12-19). Types marked **none** have a renderer, a nodepack node, and a Settings checkbox, but **nothing emits them** — subscribing does nothing. Most lost their producer when the legacy opcodes/evalCode were retired; `chanop_borged_user` was emitted by the borg path of the removed `message` opcode (#4332) and was not carried into `Application.pm`'s borg code.
+The **Producer** column is the code that currently sends the type (`send_to` or `announce`) (verified by grep 2026-12-19). Types marked **none** have a renderer, a node, and a Settings checkbox, but **nothing emits them** — subscribing does nothing. Most lost their producer when the legacy opcodes/evalCode were retired; `chanop_borged_user` was emitted by the borg path of the removed `message` opcode (#4332) and was not carried into `Application.pm`'s borg code.
 
 | Notification | Pattern | Target Audience | Description | Producer |
 |--------------|---------|-----------------|-------------|----------|
@@ -256,7 +256,7 @@ All other notifications still have code in XML that should be cleared for clarit
 
 **Action Required**: Clear `<code>` and `<invalid_check>` from XML files since delegation module handles rendering.
 
-### Issue #4: Missing hourLimit Values (FIXED in nodepack/dev; moot without producers)
+### Issue #4: Missing hourLimit Values (FIXED in dev; moot without producers)
 
 Two notification types had no `<hourLimit>` field in their XML:
 - `voting` (node_id: 1961735)
@@ -268,7 +268,7 @@ Two notification types had no `<hourLimit>` field in their XML:
 ```
 would immediately produce a negative value, causing the `HAVING (timeLimit > 0)` clause to filter out ALL notifications of these types.
 
-**Fix Applied** (2026-06, #4194 area): `nodepack/notification/voting.xml` and `writeupedit.xml` now carry `<hourLimit>48</hourLimit>` (dev DB confirms 48). Prod was updated directly (nodepack only seeds dev); the readonly query Lambda confirmed `hourLimit` 48 for both on 2026-12-19.
+**Fix Applied** (2026-06, #4194 area): `voting` and `writeupedit` in `db/fixtures/nodes/notification.json` have an `hourLimit` of 48 (dev DB confirms 48). Prod was updated directly (the fixtures only make dev databases); the readonly query Lambda confirmed `hourLimit` 48 for both on 2026-12-19.
 
 **However:** no code currently emits `voting` or `writeupedit` notifications (see the Producer column above), so even with a sane `hourLimit` these two types never appear. Vote GP/XP rewards were restored in `Application::record_vote` (#4865), but that work did not add a `voting` notification; re-enabling these types still needs producers in the vote path and the editor writeup-edit path.
 

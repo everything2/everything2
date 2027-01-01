@@ -1,9 +1,0 @@
-<node>
-  <deleters_user>114</deleters_user>
-  <extends_nodetype>2035430</extends_nodetype>
-  <grouptable></grouptable>
-  <node_id>117</node_id>
-  <sqltable>writeup</sqltable>
-  <title>writeup</title>
-  <type_nodetype>1</type_nodetype>
-</node>

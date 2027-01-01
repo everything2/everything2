@@ -3,7 +3,7 @@
  */
 
 /**
- * Every writeup type (publishDefaults.test.js checks this against the nodepack)
+ * Every writeup type (publishDefaults.test.js checks this against the fixtures)
  */
 export const WRITEUPTYPES = [
   'definition', 'dream', 'essay', 'event', 'fiction', 'help', 'how-to', 'idea', 'lede', 'log',

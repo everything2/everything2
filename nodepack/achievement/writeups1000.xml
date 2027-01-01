@@ -1,8 +1,0 @@
-<node>
-  <achievement_type>writeup</achievement_type>
-  <display>&lt;strong&gt;M-Noders Club&lt;/strong&gt; &lt;br/&gt; &lt;em&gt;At least 1000 writeups&lt;/em&gt;</display>
-  <node_id>1918316</node_id>
-  <subtype>user</subtype>
-  <title>writeups1000</title>
-  <type_nodetype>1917847</type_nodetype>
-</node>

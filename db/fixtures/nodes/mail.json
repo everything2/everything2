@@ -1,0 +1,76 @@
+[
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<name>,\n<p>Welcome to Everything2, one of the internet's oldest and largest writing communities. You are receiving this message because someone gave this email address when registering on Everything2.</p>\n<p>We hope that you have registered because you like what you have read on Everything2 and want to contribute. If you have only read a little of the site, please take the time to explore it some more before making your own contribution. In principle, everything has a place on Everything2, but that doesn't mean there is a place for just any old thing. The links at the bottom of writeup pages are a useful way to take a random walk through the site and get a feel for it. You may also find <a href=\"http://<servername>/?node=E2 Quick Start\">E2 Quick Start</a> useful reading.</p>\n<p><b>Verifying your account</b></p>\n<p>To complete the registration process, click on the following link, or\ncopy and paste it into your web browser:</p>\n<p><a href=\"<verify_email_url>&amp;user_id=<user_id>&amp;validationkey=<validationkey>\"><verify_email_url>&amp;user_id=<user_id>&amp;validationkey=<validationkey></a></p>\n<p>If for some reason the link does not work, you can validate your\naccount manually: on any Everything2 page, enter \"Verify your email\naccount\" in the search box and click on the 'search' button. You will be taken to a page where you will be asked for your \nuser ID, which is  <b><user_id></b>, and your validation key, which is <b><validationkey></b>.</p>\n\n<p>All the best,</p>\n\nThe Everything2 Staff<br />\n<site_url></p>"
+  },
+  "mail" : {},
+  "node_id" : 275,
+  "title" : "Welcome to the Everything2 community!",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p>Hey there.  We have received a request for your password. If you did not generate this request, you may ignore it; there is nothing wrong with your account. Please report abuse to the address you received this message from.</p>\n<p>Here's your info:</p>\n\n<p>username: <tt><user></tt></p>\n<p>password: <tt><passwd></tt></p>\n<p>real(tm) name: <tt><name></tt></p>\n\n\n-The Everything2 Staff\n<site_url>"
+  },
+  "mail" : {},
+  "node_id" : 412861,
+  "title" : "Password Mail",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "    The Everything2 Daily Report for [date]\n\nGood Morning, [user].  \n\n[content]\n\nThe Everything2 Daily Report is a service of Everything2.com.\nIf you don't want to get this mail, login and go to \nhttps://everything2.com/?node=everything+email+options\n\ng'day!"
+  },
+  "mail" : {},
+  "node_id" : 580977,
+  "title" : "daily report email",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "Hey there.  Welcome to <site_name>.\n\nHere's the skinny:\n\nusername: <user>\npasswd: <passwd>\nreal(tm) name: <name>\n\n\nto login go to: \n<login>\n\nand you can find your homenode at:\n<homenode>\n\nlove, the management\n<site_url>\n\nREAD THIS FIRST!\n\nE2 can be a very, very confusing place at first.  This\nwebsite has grown from being a very simple user-written\nencyclopedia (see E1) to a very complex online community\nwith a focus to write, publish and edit a quality database\nof information, insight and humor.  When you make an account here you join not only a team of dedicated writers\nbut an entire micro-society and community with its own pop\nculture, politics, beauty and blunders.  It's not perfect. \nIn fact, it can be pretty messy.  It's cool as hell, though...\n\nSo that helps.\n\nAnyway, I know this is a lot of reading here and it can all be overwhelming at first.  I highly recommend you just read and surf around the website for the first few days and give yourself the time to figure stuff out.  See what's \nhappening in the chatterbox and note the style and quality of writeups appearing on the Page of Cool and what the general userbase favors in the Cool Archive.\n\nE2 is not for everybody.  It's definitely not for the terribly impatient.  Please take your time here and think long-term. After all, we're working on a project that can never be  completed.  Just help us out for awhile...see if you don't get back more than you give.  You may be surprised. On the other hand, you will find it very unforgiving to those who hastily and thoughtlessly post whatever comes to mind with no regard for the way things are done on E2 and with no idea of the type of content that's welcome and appreciated.\n\nTHERE ARE HELPING HANDS EVERYWHERE\n\nSome of the nodes and documents that will help guide you\nthrough the confusion that can be Everything can be found\nat the Tip of the Day node.  The Everything FAQ and \nEverything University are also hard-linked into your Epicenter nodelet and the Voting/Experience System document will help explain how the level system works here.\n\nIt can all be overwhelming, as I've said.  If you need any help at all please don't hesitate to check out the E2 Mentoring Sign-Up page, through which a member of the administration will swiftly assign someone to personally guide you through the traps and pitfalls that await the unwary. There are also dozens of users who would be happy to take the time to help you get comfortable here. In the side bar, under \"Other Users,\" you will also find individuals with a $ or @ sign next to their usernames. These are the editors and administrators, and you should consider them to be available to answer questions at any time. All you have to do is ask. You're not bothering anyone by doing so. We welcome it.\n\n\nI'll see you on Everything New Nodes..."
+  },
+  "mail" : {},
+  "node_id" : 1824504,
+  "title" : "Everything2 New User Mail",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<name>,\n\t\n<p>It looks like either you have requested a new validation key for Everything2 or someone has requested one for you.  Here's a new key for you.  All this takes is either clicking on the following link, or copying and pasting it into your web browser:</p>\n\n<p><a href=\"<verify_email_url>&amp;user_id=<user_id>&amp;validationkey=<validationkey>\"><verify_email_url>&amp;user_id=<user_id>&amp;validationkey=<validationkey></a></p>\n\t\n<p>If that link is giving you any hassle, you can validate this email account manually: On Everything2, search for \"Verify your email account\".  It will ask you for a user ID and an verification key.  Your user ID is <strong><user_id></strong>, and your validation key is <strong><validationkey></strong>.</p>\n\n<p>If you continue to experience difficulty verifying the email address for your Everything2 account, please send an email to <a href=\"mailto:accounthelp@everything2.com\">accounthelp@everything2.com</a> with your user ID, your current validation key, and anything you think we'd need to know to fix the issue.</p>\n\n<p>All love,<br />\nThe Everything2 Staff<br />\n<site_url></p>"
+  },
+  "mail" : {},
+  "node_id" : 1948244,
+  "title" : "Email address verification for Everything2",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p>«name»,\n</p>\n<p>You are receiving this mail because someone asked for a password reset link for your account at «servername».\nIf this was not you, you can safely delete this message and forget about it.\n</p>\n<p>To reset your password, click on the following link, or\ncopy and paste it into your web browser:\n</p>\n<p><a href=\"https://«servername»«link»\">https://«servername»«link»</a>\n</p>\n\n<p>All the best,</p>\n\n<p>The Everything2 Staff<br>\n«servername»\n</p>"
+  },
+  "mail" : {
+   "from_address" : "accounthelp@everything2.com"
+  },
+  "node_id" : 2072167,
+  "title" : "Everything2 password reset",
+  "totalvotes" : 0
+ },
+ {
+  "author_user" : 113,
+  "document" : {
+   "doctext" : "<p><name>,\n</p>\n<p>Welcome to Everything2, one of the Internet's oldest and largest writing communities. You are receiving this message\nbecause someone gave this email address when registering on Everything2.\n</p>\n<p>We hope that you have registered because you like what you have read on Everything2 and want to contribute.\nIf you have only read a little of the site, please take the time to explore it some more before making your\nown contribution. In principle, everything has a place on Everything2, but that doesn't mean there is a place\nfor just any old thing. The links at the bottom of writeup pages are a useful way to take a random walk through\nthe site and get a feel for it. You may also find <a href=\"https://<servername>/title/E2+Quick+Start\">E2 Quick Start</a> useful reading.</p>\n<p><b>Verifying your account</b>\n</p>\n<p>To complete the registration process, click on the following link, or\ncopy and paste it into your web browser:\n</p>\n<p><a href=\"https://<servername><link>\">https://<servername><link></a>\n</p>\n\n<p>All the best,</p>\n\n<p>The Everything2 Staff<br>\n<servername>\n</p>"
+  },
+  "mail" : {
+   "from_address" : "accounthelp@everything2.com"
+  },
+  "node_id" : 2072170,
+  "title" : "Welcome to Everything2",
+  "totalvotes" : 0
+ }
+]

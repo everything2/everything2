@@ -44,10 +44,9 @@ To log in:
 * **[docker](https://github.com/everything2/everything2/tree/master/docker)** - Docker images for production and development builds
 * **[docs](https://github.com/everything2/everything2/tree/master/docs)** - Documentation, guides, and technical analysis (this directory)
 * **[ecore](https://github.com/everything2/everything2/tree/master/ecore)** - Core Everything libraries (Perl, Object::Pad classes)
-* **[ecoretool](https://github.com/everything2/everything2/tree/master/ecoretool)** - Legacy tool for importing/exporting nodepack nodes (being retired)
 * **[etc](https://github.com/everything2/everything2/tree/master/etc)** - Configuration (Apache template, `apache_blocks.json`, Webpack, environment JSON)
 * **[jobs](https://github.com/everything2/everything2/tree/master/jobs)** - Manual server processes run by operations
-* **[nodepack](https://github.com/everything2/everything2/tree/master/nodepack)** - Infrastructure nodes, exported to XML
+* **[db](https://github.com/everything2/everything2/tree/master/db)** - The tables, and the nodes every dev database starts with
 * **[ops](https://github.com/everything2/everything2/tree/master/ops)** - Cloud operation scripts (AWS CodeBuild, ECS deployment)
 * **[react](https://github.com/everything2/everything2/tree/master/react)** - React 18 frontend (components, hooks, utils, Jest tests)
 * **[t](https://github.com/everything2/everything2/tree/master/t)** - Perl test suite (runner: `t/run.pl`)
@@ -188,7 +187,7 @@ docker ps --filter "name=e2dev"
 ```
 
 **Database initialization:**
-The database container automatically runs `qareload.pl` to load nodepack and seeds on first build. The app container waits for the `/etc/everything/dev_db_ready` flag file before starting.
+The database container automatically runs `qareload.pl` to make the tables and load the fixtures and seeds on first build. The app container waits for the `/etc/everything/dev_db_ready` flag file before starting.
 
 ## Architecture Overview
 

@@ -1,8 +1,0 @@
-<node>
-  <achievement_type>cool</achievement_type>
-  <display>&lt;strong&gt;Ice Machine&lt;/strong&gt;&lt;br&gt;&lt;i&gt;Cooled 100 writeups&lt;/i&gt;</display>
-  <node_id>1918123</node_id>
-  <subtype>give</subtype>
-  <title>cooled100</title>
-  <type_nodetype>1917847</type_nodetype>
-</node>

@@ -35,7 +35,7 @@ See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) for complete development 
 | [www/](www/) | Static web assets (CSS, JS, images) |
 | [t/](t/) | Test suite (automated in build) |
 | [docker/](docker/) | Development and production containers |
-| [nodepack/](nodepack/) | Node/schema artifacts (XML dumps from production) |
+| [db/](db/) | The tables (sqitch) and the nodes every dev database starts with (JSON) |
 | [tools/](tools/) | Puppeteer/Perl utilities for debugging, coverage, layout checks |
 | [docs/](docs/) | **Comprehensive documentation and guides** |
 

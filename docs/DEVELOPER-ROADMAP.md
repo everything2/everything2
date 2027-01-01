@@ -351,7 +351,8 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 ### Phase 9 — Schema migration framework (sqitch) ⬜ not started (no sqitch files or adoption issue yet)
 - **Window:** Q2 2027 (2-3 weeks) — can be done earlier opportunistically if Phase 4 social login pushes it forward
 - **Why here:** the genuinely missing piece. Production has no migrations pipeline today; every schema change is hand-applied SQL by the maintainer. Sqitch fixes that.
-- **Detailed plan:** [docs/sqitch-migration-plan.md](sqitch-migration-plan.md) (alternatives analysis + why sqitch)
+- **Detailed plan:** [docs/schema-and-fixtures.md](schema-and-fixtures.md) (alternatives analysis + why sqitch)
+- **Done (#5219):** `db/schema/` (sqitch, with production's tables as its baseline) and `db/fixtures/` (JSON) make dev databases; the nodepack and ecoretool are gone. **Next:** production's changes through sqitch ([schema-and-fixtures.md](schema-and-fixtures.md)).
 - **Scope:** sqitch baseline captures the current schema — **dumped from prod, not from the `nodepack/dbtable/` XML.** (Correction 2026-06-29: that XML is a jank dev-bootstrap *reference snapshot*, not a managed applier — prod schema changes are hand-applied SQL today — so there's **no coexistence problem**; sqitch becomes the *first* real migration mechanism.) Every change after baseline is a sqitch change file. An **independent parallel track** to the object-model epoch (schema, not objects); can be pulled forward anytime. The dev-pipeline wiring is an afternoon; the care is in the **prod-migration discipline** (expand/contract, online DDL on big tables, `sqitch revert`).
 
 ### Phase 10 — Bot defense modernization (Cloudflare or AWS WAF)
@@ -391,7 +392,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 | Phase | Detail doc | Status |
 |---|---|---|
 | 1 | [docs/mysql-migration-plan.md](mysql-migration-plan.md) | Done; tombstone |
-| 1 (schema audit) | [docs/sqitch-migration-plan.md](sqitch-migration-plan.md) | Audit done; refocused to sqitch plan 2026-06-07 |
+| 1 (schema audit) | [docs/schema-and-fixtures.md](schema-and-fixtures.md) | Audit done; refocused to sqitch plan 2026-06-07 |
 | 2 | (no dedicated doc yet — write when work starts) | — |
 | 3 | Inline-styles refactor resolved; theme backlog in [docs/css-consistency-audit.md](css-consistency-audit.md) | 2026-06 |
 | 4 | (no dedicated doc yet) | — |
@@ -399,7 +400,7 @@ Everything2 has been through several distinct architectural eras. Brief recap, b
 | 6 | PSGI shipped (live in prod 2026-06-08); plan in git history | Done |
 | 7 | (no dedicated doc yet — small) | Right-size done; commit TBD |
 | 8 | [docs/react-19-migration.md](react-19-migration.md) | Stale; needs refresh before Phase 8 |
-| 9 | [docs/sqitch-migration-plan.md](sqitch-migration-plan.md) | Plan only; not started |
+| 9 | [docs/schema-and-fixtures.md](schema-and-fixtures.md) | Plan only; not started |
 | Object-model epoch | [docs/orm-migration-plan.md](orm-migration-plan.md) | Decided 2026-06-29 (no DBIC; Node:: + Object::Pad); Every class is on Object::Pad; `Application.pm` only makes node objects now |
 | React routing | [controller-rationalization-inventory.md](controller-rationalization-inventory.md), [test-coverage-worklist.md](test-coverage-worklist.md), [api-driven-architecture.md](api-driven-architecture.md) | Router built and switched off; waiting for decisions |
 | 10 | (no dedicated doc yet) | — |
