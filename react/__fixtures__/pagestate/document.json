@@ -691,13 +691,6 @@
     ],
     "use_local_assets": 1,
     "contentData": {
-        "user": {
-            "title": "Guest User",
-            "is_editor": 0,
-            "node_id": 779713,
-            "is_guest": 1,
-            "is_admin": 0
-        },
         "type": "document",
         "can_edit": 0,
         "displaytype": "display",

@@ -790,7 +790,6 @@
     "use_local_assets": 1,
     "contentData": {
         "type": "welcome_to_everything",
-        "is_guest": 1,
         "coolnodes": [
             {
                 "node_id": 2214382,

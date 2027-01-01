@@ -31,7 +31,7 @@ describe('RecordingEdit saving', () => {
     recording_of: { node_id: 9, title: 'old home (thing)', author: { node_id: 6, title: 'Mover' } },
     appears_in: { node_id: 7, title: 'Podcast one' },
   }
-  const page = (o = {}) => render(<RecordingEdit data={{ type: 'recording_edit', is_admin: 0, recording: { ...recording, ...o } }} />)
+  const page = (o = {}) => render(<RecordingEdit data={{ type: 'recording_edit', recording: { ...recording, ...o } }} />)
   const reply = (body) => Promise.resolve({ ok: true, status: 200, json: async () => body })
   const saved = { success: 1, message: 'Recording updated', node_id: 2214991, updated_fields: ['title', 'link', 'read_by', 'recording_of'] }
   const saves = () => global.fetch.mock.calls.filter(([url]) => url.startsWith('/api/recordings/'))

@@ -33,7 +33,7 @@ const AddToWeblogModal = ({ nodeId, nodeTitle, user, isOpen, onClose }) => {
 
   // Fetch available groups when modal opens
   useEffect(() => {
-    if (!isOpen || user?.is_guest || user?.guest) return
+    if (!isOpen || user?.guest) return
 
     // Refreshes each time it opens; a list from an earlier open stays up meanwhile
     const fetchGroups = async () => {
@@ -188,7 +188,7 @@ export const AddToWeblogButton = ({ nodeId, nodeTitle, nodeType, user, style }) 
   const [isOpen, setIsOpen] = useState(false)
 
   // Only show for logged-in users
-  if (!user || user.is_guest || user.guest) return null
+  if (!user || user.guest) return null
 
   // Check if user has weblog permission (can_weblog VARS is set)
   // Note: The actual check for available groups happens in the modal

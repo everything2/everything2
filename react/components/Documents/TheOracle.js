@@ -22,7 +22,7 @@ const EDITOR_VAR_HELP = [
  * ?the_oracle_subject= lists that member's vars; ?userEdit=&varEdit= (admins) opens one to edit.
  * /api/oracle decides who may see what.
  */
-const TheOracle = ({ data, user }) => {
+const TheOracle = ({ data, user, e2 }) => {
   const { classic_mode } = data
 
   // Viewer role flags come from the global e2.user prop (#4390)
@@ -52,7 +52,7 @@ const TheOracle = ({ data, user }) => {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
 
-  const nodeId = window.e2?.node_id || ''
+  const nodeId = e2?.node_id || ''
 
   if (error) {
     return <div className="error-message">{error}</div>

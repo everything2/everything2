@@ -28,13 +28,12 @@ describe('Document editing', () => {
   const reply = (body) => ({ ok: true, status: 200, json: async () => body })
   const doctext = '<p>See [Coffee] and &#91;brackets&#93;</p>'
   const saved = (text) => reply({ success: 1, document: { node_id: 900, title: 'House rules', doctext: text } })
-  const editor = { node_id: 5, title: 'alice', is_guest: 0, is_editor: 1, is_admin: 0 }
+  const editor = { node_id: 5, title: 'alice', guest: 0, editor: 1, admin: 0 }
   const makeData = (o = {}) => ({
     type: 'document',
     displaytype: 'display',
     document: { node_id: 900, title: 'House rules', doctext, author: { node_id: 113, title: 'root' } },
     can_edit: 1,
-    user: editor,
     ...o,
   })
   // The editor is downloaded when it's needed
@@ -55,7 +54,7 @@ describe('Document editing', () => {
   it('saves HTML as typed and shows the new text', async () => {
     localStorage.setItem('e2_editor_mode', 'html')
     global.fetch.mockResolvedValue(saved('No <b>running</b> near [Tea]'))
-    render(<Document data={makeData()} />)
+    render(<Document data={makeData()} user={editor} />)
     press('Edit this document')
     await editorReady()
     expect(htmlBox()).toHaveValue(doctext)
@@ -75,7 +74,7 @@ describe('Document editing', () => {
 
   it('saves from the rich editor without harming links or literal brackets', async () => {
     global.fetch.mockResolvedValue(saved(doctext))
-    render(<Document data={makeData()} />)
+    render(<Document data={makeData()} user={editor} />)
     press('Edit this document')
     await editorReady()
     press('Save')
@@ -84,13 +83,13 @@ describe('Document editing', () => {
   })
 
   it('opens straight in the editor for displaytype=edit', async () => {
-    render(<Document data={makeData({ displaytype: 'edit' })} />)
+    render(<Document data={makeData({ displaytype: 'edit' })} user={editor} />)
     expect(await editorReady()).toBeInTheDocument()
   })
 
   it('remembers a switch to HTML editing and carries the text over', async () => {
     global.fetch.mockResolvedValue(reply({ tiptap_editor_raw: 1 }))
-    render(<Document data={makeData({ displaytype: 'edit' })} />)
+    render(<Document data={makeData({ displaytype: 'edit' })} user={editor} />)
     await editorReady()
     fireEvent.click(screen.getByTitle('Switch to raw HTML editing'))
     expect(htmlBox()).toHaveValue(doctext)
@@ -102,7 +101,7 @@ describe('Document editing', () => {
 
   it('throws the edits away on Cancel, with no request', async () => {
     localStorage.setItem('e2_editor_mode', 'html')
-    render(<Document data={makeData()} />)
+    render(<Document data={makeData()} user={editor} />)
     press('Edit this document')
     await editorReady()
     typeHtml('Never mind')
@@ -118,7 +117,7 @@ describe('Document editing', () => {
   it('locks the buttons while it saves', async () => {
     let finish
     global.fetch.mockReturnValue(new Promise((resolve) => { finish = resolve }))
-    render(<Document data={makeData({ displaytype: 'edit' })} />)
+    render(<Document data={makeData({ displaytype: 'edit' })} user={editor} />)
     await editorReady()
     press('Save')
     expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled()
@@ -133,7 +132,7 @@ describe('Document editing', () => {
   ])('shows %s, keeps the edits, and can be tried again', async (_, outcome, text) => {
     localStorage.setItem('e2_editor_mode', 'html')
     global.fetch.mockImplementationOnce(outcome).mockResolvedValueOnce(saved('Second draft'))
-    render(<Document data={makeData({ displaytype: 'edit' })} />)
+    render(<Document data={makeData({ displaytype: 'edit' })} user={editor} />)
     await editorReady()
     typeHtml('Second draft')
     press('Save')
@@ -147,10 +146,10 @@ describe('Document editing', () => {
   })
 
   it('offers a member who cannot edit only the weblog button, and a guest nothing', () => {
-    const { unmount } = render(<Document data={makeData({ can_edit: 0, user: { ...editor, is_editor: 0 } })} />)
+    const { unmount } = render(<Document data={makeData({ can_edit: 0 })} user={{ ...editor, editor: 0 }} />)
     expect(screen.getAllByRole('button').map((b) => b.title)).toEqual(['Add to weblog'])
     unmount()
-    render(<Document data={makeData({ can_edit: 0, user: { ...editor, is_guest: 1, is_editor: 0 } })} />)
+    render(<Document data={makeData({ can_edit: 0 })} user={{ ...editor, guest: 1, editor: 0 }} />)
     expect(screen.queryByRole('button')).toBeNull()
   })
 
@@ -166,7 +165,7 @@ describe('Document editing', () => {
     const added = reply({ success: 1, message: 'Entry added to weblog', weblog_id: 838015, to_node: 900 })
     const pick = (value) => fireEvent.change(screen.getByRole('combobox'), { target: { value } })
     const open = async () => {
-      render(<Document data={makeData()} />)
+      render(<Document data={makeData()} user={editor} />)
       press('Add to weblog')
       await screen.findByRole('combobox')
     }
@@ -215,7 +214,7 @@ describe('Document editing', () => {
 
     it('tells a member with no usergroups so', async () => {
       global.fetch.mockResolvedValue(reply({ success: 1, groups: [] }))
-      render(<Document data={makeData()} />)
+      render(<Document data={makeData()} user={editor} />)
       press('Add to weblog')
       expect(await screen.findByText(/don't have permission to post to any usergroup weblogs/)).toBeInTheDocument()
       expect(screen.queryByRole('combobox')).toBeNull()

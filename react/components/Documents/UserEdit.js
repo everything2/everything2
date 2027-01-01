@@ -105,9 +105,9 @@ const getInitialEditorMode = () => {
   return 'rich'
 }
 
-const UserEdit = ({ data }) => (data?.user ? <UserEditForm data={data} /> : null)
+const UserEdit = ({ data, user }) => (data?.user ? <UserEditForm data={data} viewer={user} /> : null)
 
-const UserEditForm = ({ data }) => {
+const UserEditForm = ({ data, viewer }) => {
   // Form state
   const [formData, setFormData] = useState({
     realname: '',
@@ -256,7 +256,7 @@ const UserEditForm = ({ data }) => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [isDirty])
 
-  const { viewer, can_have_image } = data
+  const { can_have_image } = data
   const user = newImage ? { ...data.user, ...newImage } : data.user
 
   // Determine if this is the user editing their own profile
@@ -369,10 +369,9 @@ const UserEditForm = ({ data }) => {
       // If admin is uploading for another user, pass target_user_id
       let uploadUrl = '/api/user/upload-image'
       const targetUser = data?.user
-      const currentViewer = data?.viewer
-      const editingOwnProfile = targetUser && currentViewer &&
-        String(currentViewer.node_id) === String(targetUser.node_id)
-      if (!editingOwnProfile && currentViewer?.is_admin && targetUser) {
+      const editingOwnProfile = targetUser && viewer &&
+        String(viewer.node_id) === String(targetUser.node_id)
+      if (!editingOwnProfile && viewer?.admin && targetUser) {
         uploadUrl += `?target_user_id=${targetUser.node_id}`
       }
 
@@ -398,7 +397,7 @@ const UserEditForm = ({ data }) => {
     } finally {
       setUploading(false)
     }
-  }, [selectedFile, data])
+  }, [selectedFile, data, viewer])
 
   // Save the profile. currentPassword is only passed (from the modal) for password/email changes.
   const saveProfile = useCallback(async (currentPassword) => {
@@ -565,7 +564,7 @@ const UserEditForm = ({ data }) => {
           activeTab="profile"
           onTabChange={handleTabChange}
           username={user.title}
-          showAdminTab={Boolean(viewer?.is_editor)}
+          showAdminTab={Boolean(viewer?.editor)}
         />
       ) : (
         <div className="user-edit-admin-header">
@@ -702,7 +701,7 @@ const UserEditForm = ({ data }) => {
             {!!can_have_image && (
               <div className={user.imgsrc ? 'user-edit-image-upload user-edit-image-upload--has-current' : 'user-edit-image-upload'}>
                 <p className="user-edit-hint">
-                  {!isOwnProfile && viewer?.is_admin ? (
+                  {!isOwnProfile && viewer?.admin ? (
                     <>Upload an image for <strong>{user.title}</strong>. Admin uploads skip moderator review.</>
                   ) : (
                     <>Upload a new image: JPEG, PNG, GIF, WebP or HEIC, up to {MAX_UPLOAD_BYTES / (1024 * 1024)}MB.

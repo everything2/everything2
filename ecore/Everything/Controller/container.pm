@@ -25,14 +25,6 @@ sub display {
     my $context_preview = $node_data->{context} ? substr($node_data->{context}, 0, 500) : '';
     $context_preview .= '...' if length($node_data->{context} || '') > 500;
 
-    # Build user data
-    my $user_data = {
-        node_id   => $user->node_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest  ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0
-    };
-
     # Build source map for container
     my $source_map = {
         githubRepo => 'https://github.com/everything2/everything2',
@@ -63,7 +55,6 @@ sub display {
             context_preview  => $context_preview,
             type_nodetype    => $node_data->{type_nodetype}
         },
-        user      => $user_data,
         sourceMap => $source_map
     };
 

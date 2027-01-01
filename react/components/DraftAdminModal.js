@@ -62,8 +62,8 @@ const DraftAdminModal = ({ draft, user, isOpen, onClose }) => {
 
   if (!isOpen || !draft) return null
 
-  const isEditor = !!(user?.editor || user?.is_editor)
-  const isAdmin = !!(user?.admin || user?.is_admin)
+  const isEditor = !!user?.editor
+  const isAdmin = !!user?.admin
   const isRemoved = draft.publication_status === 'removed'
   const canRepublish = isRemoved && (isEditor || isAdmin)
 

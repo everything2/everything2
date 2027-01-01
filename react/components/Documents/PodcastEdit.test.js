@@ -31,7 +31,7 @@ describe('PodcastEdit saving', () => {
     pubdate: '2026-06-09 20:17:22',
     author: { node_id: 5, title: 'podpeople' }
   }
-  const show = (recordings = []) => render(<PodcastEdit data={{ type: 'podcast_edit', podcast, recordings, is_admin: 1 }} />)
+  const show = (recordings = []) => render(<PodcastEdit data={{ type: 'podcast_edit', podcast, recordings }} />)
   const saved = reply({ success: 1, message: 'Podcast updated', node_id: 700, updated_fields: ['title', 'link', 'description', 'pubdate'] })
   const retype = (from, to) => fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } })
   const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))

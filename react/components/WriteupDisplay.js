@@ -301,12 +301,10 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
     return html
   }
 
-  // Use !! to ensure boolean (not 0) since user.guest/is_guest may be 0 from Perl
-  const isGuest = !user || !!user.guest || !!user.is_guest
+  const isGuest = !user || !!user.guest
   // Use String() for comparison since node_id may be string or number
   const isAuthor = !!(user && author && String(user.node_id) === String(author.node_id))
-  // Use !! to ensure boolean (not 0) since user.editor/is_editor may be 0
-  const isEditor = !!(user?.editor || user?.is_editor)
+  const isEditor = !!user?.editor
   // Webster definitions and prevent_vote writeups take no votes
   const canVote = !isGuest && !isAuthor && !writeup.unvotable
   // Out of votes: a new vote isn't possible, but a vote already cast can still be changed.
@@ -704,7 +702,7 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
           // the message inbox (which the author may purge). Non-editor
           // messagers don't see the checkbox — the nodenote API rejects
           // non-editors anyway.
-          showFeedbackOption={Boolean(user?.is_editor || user?.editor)}
+          showFeedbackOption={Boolean(user?.editor)}
           onSend={async (recipient, message, meta = {}) => {
             const data = await sendMessage({ for: recipient, message })
 
@@ -713,7 +711,7 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
             // if the nodenote call fails — the message went out, that's the
             // user-visible action; the nodenote is the audit trail and a
             // failure there is logged but doesn't block.
-            if (meta.isFeedback && (user?.is_editor || user?.editor)) {
+            if (meta.isFeedback && user?.editor) {
               try {
                 const noteResponse = await fetch(`/api/nodenotes/${node_id}/create`, {
                   method: 'POST',

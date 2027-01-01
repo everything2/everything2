@@ -728,8 +728,7 @@
             "title": "Test Podcast Episode",
             "node_id": 2214990
         },
-        "recordings": [],
-        "is_admin": 1
+        "recordings": []
     },
     "currentUserId": "113",
     "user": {

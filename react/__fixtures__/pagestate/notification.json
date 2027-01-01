@@ -127,14 +127,6 @@
     "use_local_assets": 1,
     "contentData": {
         "type": "notification",
-        "user": {
-            "is_guest": 1,
-            "is_admin": 0,
-            "title": "Guest User",
-            "is_editor": 0,
-            "is_developer": 0,
-            "node_id": 779713
-        },
         "sourceMap": {
             "branch": "master",
             "components": [

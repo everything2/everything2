@@ -71,7 +71,7 @@ const SoftlinksTable = ({ softlinks, isLoggedIn }) => {
   )
 }
 
-const Writeup = ({ data }) => {
+const Writeup = ({ data, user }) => {
   const [toolsModalOpen, setToolsModalOpen] = useState(false)
 
   // Check for ?edit=1 query parameter OR start_in_edit_mode from controller (displaytype=edit)
@@ -88,7 +88,7 @@ const Writeup = ({ data }) => {
 
   if (!data) return <div>Loading...</div>
 
-  const { writeup, user, parent_e2node, existing_draft, categories, parent_categories } = data
+  const { writeup, parent_e2node, existing_draft, categories, parent_categories } = data
 
   // Check for category_id URL parameter to focus on a specific category
   const focusedCategoryId = params.number('category_id', null)
@@ -101,7 +101,7 @@ const Writeup = ({ data }) => {
     return <div className="error">Writeup not found</div>
   }
 
-  const isEditor = !!(user && (user.editor || user.is_editor))
+  const isEditor = !!user?.editor
   const isGuest = !user || user.guest
   // Use String() to handle type mismatch between number and string node_id
   const isOwnWriteup = !!(user && writeup.author && String(writeup.author.node_id) === String(user.node_id))

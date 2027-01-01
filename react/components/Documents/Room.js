@@ -5,8 +5,8 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer';
  * Room - Chat room entry/display page
  * Styles in CSS: .room__*
  */
-export default function Room({ data }) {
-  const { room, is_admin, entered, go_outside_id } = data;
+export default function Room({ data, user = {} }) {
+  const { room, entered, go_outside_id } = data;
   const [roomLocked, setRoomLocked] = useState(room.roomlocked ? 1 : 0);
   const [lockError, setLockError] = useState('');
 
@@ -43,7 +43,7 @@ export default function Room({ data }) {
   return (
     <div className="room">
       {/* Admin lock/unlock toggle */}
-      {is_admin === 1 && (
+      {!!user.admin && (
         <div className="room__admin-controls">
           <button
             type="button"

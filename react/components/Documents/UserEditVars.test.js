@@ -28,7 +28,6 @@ describe('UserEditVars CRUD interaction', () => {
   const editData = () => ({
     target_user: { node_id: 700, title: 'someuser' },
     vars: [{ key: 'alpha', value: '1' }],
-    viewer: { is_admin: true },
   })
 
   afterEach(() => {

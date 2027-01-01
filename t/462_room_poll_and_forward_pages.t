@@ -37,10 +37,10 @@ subtest 'a room' => sub {
     my $last_used = sub { return $t->field('lastused_date', 'roomdata', "roomdata_id=$_[0]") };
 
     my %shown = ('room.node_id' => $room, 'room.title' => $t->title($room), 'room.doctext' => 'A [quiet] corner', 'room.roomlocked' => 0);
-    $t->sends(guest => $room, 'display', { %shown, entered => 0, is_admin => 0 }, 'a guest can read about it but not go in');
+    $t->sends(guest => $room, 'display', { %shown, entered => 0 }, 'a guest can read about it but not go in');
     is($last_used->($room), '2001-02-03', 'which is no use of the room');
 
-    $t->sends(member => $room, 'display', { %shown, entered => 1, is_admin => 0 }, 'a member walks in');
+    $t->sends(member => $room, 'display', { %shown, entered => 1 }, 'a member walks in');
     is($in_room->(), $room, 'they are in it now');
     is($t->count('room', "room_id=$room AND member_user=$member"), 1, 'and listed there');
     isnt($last_used->($room), '2001-02-03', 'it counts as used today');

@@ -20,7 +20,7 @@ const ERROR_COPY = {
  * target user, computes per-writeup reputation visibility, and returns the list (or an error state).
  * The form navigates by query param (full page load); read back on mount.
  */
-const MyBigWriteupList = ({ user }) => {
+const MyBigWriteupList = ({ user, e2 }) => {
   const initial = useMemo(() => {
     const params = urlParams()
     return {
@@ -103,7 +103,7 @@ const MyBigWriteupList = ({ user }) => {
     return (
       <div className="my-big-writeup-list__form-container">
         <form method="get">
-          <input type="hidden" name="node_id" value={window.e2?.node_id || ''} />
+          <input type="hidden" name="node_id" value={e2?.node_id || ''} />
 
           {isAdmin ? (
             <div className="my-big-writeup-list__form-row">

@@ -18,8 +18,8 @@ const ACTION_LABEL = {
 }
 
 const TheOldHookedPole = ({ user = {}, e2 }) => {
-  const is_admin = !!user.admin // the page is a restricted_superdoc
-  const node_id = e2?.node?.node_id ?? (typeof window !== 'undefined' ? window.e2?.node?.node_id : undefined)
+  const isAdmin = !!user.admin // the page is a restricted_superdoc
+  const node_id = e2?.node?.node_id
 
   const [usernames, setUsernames] = useState(() => urlParams().text('prefill'))
   const [smite, setSmite] = useState(false)
@@ -28,7 +28,7 @@ const TheOldHookedPole = ({ user = {}, e2 }) => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  if (!is_admin) {
+  if (!isAdmin) {
     return (
       <div className="hooked-pole">
         <p>You&apos;ve got other things to snoop on, don&apos;t ya.</p>

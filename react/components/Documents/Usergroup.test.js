@@ -27,15 +27,15 @@ describe('Usergroup actions', () => {
   const ann = { node_id: 11, title: 'ann', type: 'user', flags: '', is_owner: 1, is_current: 0 }
   const bob = { node_id: 12, title: 'bob', type: 'user', flags: '', is_owner: 0, is_current: 1 }
   const cat = { node_id: 13, title: 'cat', type: 'user', flags: '', is_owner: 0, is_current: 0 }
-  const member = { node_id: 12, title: 'bob', is_guest: 0, is_editor: 0, is_admin: 0 }
-  const admin = { ...member, is_editor: 1, is_admin: 1 }
-  const page = (o = {}) => render(
+  const member = { node_id: 12, title: 'bob', guest: 0, editor: 0, admin: 0 }
+  const admin = { ...member, editor: 1, admin: 1 }
+  const page = ({ user = member, ...o } = {}) => render(
     <Usergroup
       e2={fixture}
+      user={user}
       data={{
         ...fixture.contentData,
         usergroup: { ...fixture.contentData.usergroup, node_id: 900, title: 'Tea Club', doctext: 'We drink tea', group: [ann, bob], owner: { node_id: 11, title: 'ann', type: 'user' } },
-        user: member,
         is_in_group: 1,
         ...o,
       }}
@@ -355,7 +355,7 @@ describe('Usergroup actions', () => {
   })
 
   it("offers the owner form only to those the API lets change it", () => {
-    const editor = { ...member, is_editor: 1 }
+    const editor = { ...member, editor: 1 }
     const { unmount } = page({ user: editor })
     expect(screen.queryByRole('button', { name: 'Set Owner' })).toBeNull()
     unmount()

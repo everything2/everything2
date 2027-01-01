@@ -19,7 +19,6 @@ sub display {
     # (Lock/unlock is now POST /api/chatroom/lock_room, not a ?roomlocked= page
     # mutation -- see Everything::API::chatroom::lock_room + Room.js.)
 
-    my $is_admin = $user->is_admin ? 1 : 0;
     my $is_guest = $user->is_guest ? 1 : 0;
     my $roomlocked = $NODE->{roomlocked} || 0;
 
@@ -56,8 +55,6 @@ sub display {
             doctext => $doctext,
             roomlocked => $roomlocked ? 1 : 0,
         },
-        is_admin => $is_admin,
-        is_guest => $is_guest,
         can_enter => $can_enter,
         entered => $entered,
         go_outside_id => $go_outside_id,

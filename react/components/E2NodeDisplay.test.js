@@ -66,7 +66,7 @@ describe('E2NodeDisplay Component', () => {
 
   const mockUser = {
     node_id: 123,
-    is_guest: false
+    guest: false
   }
 
   describe('rendering', () => {

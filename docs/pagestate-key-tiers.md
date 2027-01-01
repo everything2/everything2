@@ -44,7 +44,7 @@ The whole point: **a key's tier is the cache it belongs in.** `@CHROME_KEYS` fus
 | key | source | notes |
 |---|---|---|
 | `guest` | `is_guest` | |
-| `user` | `_user` | identity + role flags + (logged-in) gp/xp/level/votes |
+| `user` | `_user` | identity + role flags (`guest`, `editor`, `admin`, `chanop`) + (logged-in) gp/xp/level/votes. The only description of the viewer: components get it as the `user` prop, and `contentData` doesn't repeat it (#5218) |
 | `currentUserId` | the viewer | only for editors; in `page_data`, beside Master Control |
 | `statistics` | `_statistics` | **per-user** (XP/writeups/level/GP of the viewer); gated on Statistics nodelet (838296) + non-guest. Earlier drafts listed it as global — wrong |
 | `display_prefs` | user VARS | |

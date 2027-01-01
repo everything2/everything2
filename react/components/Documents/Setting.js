@@ -9,8 +9,8 @@ import ConfirmActionModal from '../ConfirmActionModal'
  * Admin-only component for viewing and editing key-value pairs
  * stored in a setting node's vars field.
  */
-export default function Setting({ data }) {
-  const { setting, displaytype: initialDisplaytype, user } = data
+export default function Setting({ data, user }) {
+  const { setting, displaytype: initialDisplaytype } = data
   const [isEditing, setIsEditing] = useState(initialDisplaytype === 'edit')
   const [vars, setVars] = useState(setting?.vars || [])
   const [newKey, setNewKey] = useState('')
@@ -169,7 +169,7 @@ export default function Setting({ data }) {
       <div className="setting">
         {/* Page title is already rendered by PageHeader; only show the
             Edit button (admins) here as the page action. */}
-        {!!user?.is_admin && (
+        {!!user?.admin && (
           <div className="setting__header">
             <button
               onClick={() => setIsEditing(true)}

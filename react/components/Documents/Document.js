@@ -23,8 +23,8 @@ const { LazyEditor: DocumentEditor } = lazyEditor({
   action: 'loading the document editor'
 })
 
-const Document = ({ data }) => {
-  const { document, can_edit, displaytype: initialDisplaytype, user } = data
+const Document = ({ data, user }) => {
+  const { document, can_edit, displaytype: initialDisplaytype } = data
 
   const [isEditing, setIsEditing] = useState(initialDisplaytype === 'edit')
   const [currentDoctext, setCurrentDoctext] = useState(document?.doctext || '')
@@ -92,10 +92,10 @@ const Document = ({ data }) => {
     return (
       <div className="document-page">
         {/* Action icons for those who can edit or logged-in users */}
-        {(Boolean(can_edit) || (user && !user.is_guest)) && (
+        {(Boolean(can_edit) || (user && !user.guest)) && (
           <div className="document-page__action-bar">
             {/* Weblog button - show for logged-in users */}
-            {user && !user.is_guest && (
+            {user && !user.guest && (
               <button
                 onClick={() => setShowWeblogModal(true)}
                 title="Add to weblog"

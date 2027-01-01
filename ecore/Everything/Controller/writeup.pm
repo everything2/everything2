@@ -35,13 +35,6 @@ sub _render_writeup {
     # Build writeup data using Node methods
     my $writeup = $node->single_writeup_display($user);
 
-    # Build user permissions data. The fields shared with the e2node
-    # controller (safety prefs, author-since toggle, etc.) come from the
-    # base class to keep the two writeup-rendering paths in sync; adding a
-    # new pref in one place would otherwise silently miss the other.
-    my $user_data = $self->build_writeup_viewer_data($user);
-    $user_data->{is_admin} = $user->is_admin ? 1 : 0;
-
     # Get parent e2node data for:
     # 1. Editing (editors or writeup owner)
     # 2. Adding new writeups (any logged-in user who doesn't have one yet)
@@ -96,7 +89,6 @@ sub _render_writeup {
     my $content_data = {
         type              => 'writeup',
         writeup           => $writeup,
-        user              => $user_data,
         categories        => $writeup_categories,
         parent_categories => $parent_categories
     };

@@ -668,9 +668,7 @@
     },
     "assets_location": "",
     "contentData": {
-        "is_guest": 1,
         "type": "recording",
-        "is_admin": 0,
         "recording": {
             "read_by": null,
             "appears_in": null,

@@ -17,8 +17,8 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer'
  * - 'date': date picker with optional secret year
  * - 'yes/no': yes/no dropdown
  */
-const Registry = ({ data }) => {
-  const { registry: initialRegistry, entries: initialEntries, user_entry: initialUserEntry, is_guest, is_admin, can_edit } = data
+const Registry = ({ data, user = {} }) => {
+  const { registry: initialRegistry, entries: initialEntries, user_entry: initialUserEntry, can_edit } = data
 
   const [registry, setRegistry] = useState(initialRegistry)
   const [details, setDetails] = useState(null) // { title, doctext } while the creator edits them
@@ -64,7 +64,7 @@ const Registry = ({ data }) => {
   }, [registry.input_style, initialUserEntry])
 
   // Guest view
-  if (is_guest) {
+  if (user.guest) {
     return (
       <div className="registry">
         <div className="registry__guest-message">
@@ -428,7 +428,7 @@ const Registry = ({ data }) => {
                   <th className="registry__th">As of</th>
                   <th className="registry__th">Comments</th>
                   <th className="registry__th">Profile?</th>
-                  {!!is_admin && <th className="registry__th">Actions</th>}
+                  {!!user.admin && <th className="registry__th">Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -447,7 +447,7 @@ const Registry = ({ data }) => {
                       dangerouslySetInnerHTML={{ __html: entry.comments ? renderE2Content(entry.comments).html : '-' }}
                     />
                     <td className="registry__td">{entry.in_user_profile ? 'Yes' : 'No'}</td>
-                    {!!is_admin && (
+                    {!!user.admin && (
                       <td className="registry__td">
                         <button
                           onClick={() => setEntryToDelete(entry)}

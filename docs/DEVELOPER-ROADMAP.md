@@ -159,7 +159,7 @@ Perl, React and browser suites first. A user-facing change comes with a recordin
   insurance, unvotable writeups, sanctify and fireball, softlinks, discussion messages, and hidden
   writeups (now a count and a link under the list).
 - ✅ **More security hardening** (#4976, #4978–#4983), shipped as generic "Security fix" issues.
-- ✅ **Test coverage** — Perl statements 84.7% (69.8% on 2026-12-07), React lines 69.6% (55.95%). See
+- ✅ **Test coverage** — Perl statements 94.3% (69.8% on 2026-12-07), React lines 76.2% (55.95%). See
   [code-coverage.md](code-coverage.md).
 - ✅ **Side-by-side dev sites** — `./docker/devbuild.sh --slot N` and `tools/slot.sh`, so branches in
   separate worktrees can be built and tested at the same time.

@@ -85,14 +85,14 @@ describe('WriteupDisplay Component', () => {
 
   const mockUser = {
     node_id: 789,
-    is_guest: false,
-    is_editor: false
+    guest: false,
+    editor: false
   }
 
   const guestUser = {
     node_id: 0,
-    is_guest: true,
-    is_editor: false
+    guest: true,
+    editor: false
   }
 
   describe('rendering', () => {
@@ -130,7 +130,7 @@ describe('WriteupDisplay Component', () => {
 
     it('shows reputation to author even without voting', () => {
       // Author has same node_id as writeup author
-      const authorUser = { node_id: 456, is_guest: false, is_editor: false }
+      const authorUser = { node_id: 456, guest: false, editor: false }
       render(<WriteupDisplay writeup={mockWriteup} user={authorUser} />)
 
       // Author should see reputation spread of their own writeup
@@ -261,8 +261,8 @@ describe('WriteupDisplay Component', () => {
     it('hides voting controls for authors', () => {
       const authorUser = {
         node_id: 456, // Same as author in mockWriteup
-        is_guest: false,
-        is_editor: false
+        guest: false,
+        editor: false
       }
 
       const { container } = render(<WriteupDisplay writeup={mockWriteup} user={authorUser} />)
@@ -332,7 +332,7 @@ describe('WriteupDisplay Component', () => {
 
     it('opens cool confirmation modal when user.coolsafety is 1', () => {
       const userWithCoolsafety = {
-        node_id: 789, is_guest: false, is_editor: false,
+        node_id: 789, guest: false, editor: false,
         coolsleft: 5, coolsafety: 1
       }
       const { container } = render(
@@ -349,7 +349,7 @@ describe('WriteupDisplay Component', () => {
 
     it('cools immediately when user.coolsafety is missing (the pre-fix bug)', () => {
       const userWithoutCoolsafety = {
-        node_id: 789, is_guest: false, is_editor: false,
+        node_id: 789, guest: false, editor: false,
         coolsleft: 5
       }
       const { container } = render(
@@ -364,7 +364,7 @@ describe('WriteupDisplay Component', () => {
 
     it('opens vote confirmation modal when user.votesafety is 1', () => {
       const userWithVotesafety = {
-        node_id: 789, is_guest: false, is_editor: false,
+        node_id: 789, guest: false, editor: false,
         votesleft: 10, votesafety: 1
       }
       const { container } = render(
@@ -381,7 +381,7 @@ describe('WriteupDisplay Component', () => {
 
     it('votes immediately when user.votesafety is missing (the pre-fix bug)', () => {
       const userWithoutVotesafety = {
-        node_id: 789, is_guest: false, is_editor: false,
+        node_id: 789, guest: false, editor: false,
         votesleft: 10
       }
       const { container } = render(
@@ -532,6 +532,23 @@ describe('WriteupDisplay Component', () => {
     })
   })
 
+  it('says how long ago the author was here, unless the viewer or the author turned that off', () => {
+    const lasttime = new Date(Date.now() - 3 * 86400000).toISOString()
+    const shows = (viewer = {}, author = {}) => {
+      const { container, unmount } = render(
+        <WriteupDisplay writeup={{ ...mockWriteup, author: { ...mockWriteup.author, lasttime, ...author } }} user={{ ...mockUser, ...viewer }} />
+      )
+      const shown = /\(3 days ago\)/.test(container.textContent)
+      unmount()
+      return shown
+    }
+    expect(shows()).toBe(true)
+    expect(shows({ info_authorsince_off: 1 })).toBe(false)
+    expect(shows({ guest: true })).toBe(false)
+    expect(shows({}, { hidelastseen: 1 })).toBe(false)
+    expect(shows({ editor: true }, { hidelastseen: 1 })).toBe(true)
+  })
+
   describe('out of votes (#4875)', () => {
     const buttons = (container) => [...container.querySelectorAll('.wu_vote button')]
 
@@ -598,7 +615,7 @@ describe('WriteupDisplay Component', () => {
     })
 
     describe('editor writeup feedback', () => {
-      const editorUser = { node_id: 789, is_guest: false, is_editor: true }
+      const editorUser = { node_id: 789, guest: false, editor: true }
 
       beforeEach(() => {
         global.fetch = jest.fn().mockImplementation((url) => {
@@ -666,7 +683,7 @@ describe('WriteupDisplay Component', () => {
   })
 
   describe('drafts: feedback mail button + gear gating', () => {
-    const editorUser = { node_id: 789, is_guest: false, is_editor: true }
+    const editorUser = { node_id: 789, guest: false, editor: true }
 
     it('renders the mail button on a draft for editor viewers', () => {
       render(<WriteupDisplay writeup={mockWriteup} user={editorUser} isDraft />)

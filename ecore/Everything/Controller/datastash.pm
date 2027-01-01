@@ -36,14 +36,6 @@ sub display {
         }
     }
 
-    # Build user data
-    my $user_data = {
-        node_id  => $user->node_id,
-        title    => $user->title,
-        is_guest => $user->is_guest ? 1 : 0,
-        is_admin => $user->is_admin ? 1 : 0,
-    };
-
     # Build contentData for React
     my $content_data = {
         type => 'datastash',
@@ -55,7 +47,6 @@ sub display {
             parsed_data => $parsed_data,
             parse_error => $parse_error,
         },
-        user => $user_data,
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);

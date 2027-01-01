@@ -14,7 +14,6 @@ sub display
 {
   my ($self, $REQUEST, $node) = @_;
 
-  my $user = $REQUEST->user;
   my $APP = $REQUEST->APP;
   my $node_data = $node->NODEDATA;
 
@@ -41,14 +40,6 @@ sub display
   my ($type, $event) = $node->title =~ /\A(\w+) maintenance (create|update|delete)\z/;
   my $class = $type && $Everything::FACTORY->{node}->available($type);
   my $method = $event && { create => 'on_insert', update => 'on_save', delete => 'on_delete' }->{$event};
-
-  # Build user data
-  my $user_data = {
-    node_id   => $user->node_id,
-    title     => $user->title,
-    is_guest  => $user->is_guest  ? 1 : 0,
-    is_editor => $user->is_editor ? 1 : 0
-  };
 
   # Build source map for maintenance
   my $source_map = {
@@ -95,7 +86,6 @@ sub display
       is_delegated => $class ? 1 : 0,
       createtime => $node_data->{createtime}
     },
-    user      => $user_data,
     sourceMap => $source_map
   };
 

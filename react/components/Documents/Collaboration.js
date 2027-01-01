@@ -13,7 +13,7 @@ import ConfirmActionModal from '../ConfirmActionModal'
  * - Public/private toggle
  * Styles are in CSS classes (collab__*)
  */
-const Collaboration = ({ data }) => {
+const Collaboration = ({ data, user }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
@@ -30,8 +30,7 @@ const Collaboration = ({ data }) => {
     can_edit,
     is_locked: wasLocked,
     is_locked_by_me,
-    is_public,
-    user
+    is_public
   } = data
 
   const is_locked = wasLocked && !unlocked
@@ -136,7 +135,7 @@ const Collaboration = ({ data }) => {
                 unlock
               </button>
             ) : null}
-            {user.is_admin ? (
+            {user.admin ? (
               <button
                 onClick={() => { setDeleteError(null); setShowDeleteModal(true) }}
                 className="collab__delete-btn"
@@ -168,7 +167,7 @@ const Collaboration = ({ data }) => {
               <>Locked by <LinkNode {...lockedby} type="user" /></>
             )}
           </span>
-          {!is_locked_by_me && (user.is_admin || user.is_editor) ? (
+          {!is_locked_by_me && (user.admin || user.editor) ? (
             <a
               href={`/?node_id=${collaboration.node_id}&displaytype=useredit`}
               className="collab__force-edit"

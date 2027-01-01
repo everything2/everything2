@@ -80,24 +80,22 @@ describe('Writeup Component', () => {
   const mockUser = {
     node_id: 300,
     title: 'currentuser',
-    guest: false,
-    is_guest: false
+    guest: false
   }
 
   const mockGuestUser = {
     node_id: 0,
     title: 'Guest User',
-    guest: true,
-    is_guest: true
+    guest: true
   }
 
   describe('rendering', () => {
     it('renders the writeup display', () => {
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -115,9 +113,9 @@ describe('Writeup Component', () => {
     it('shows error when writeup is missing', () => {
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: null,
-            user: mockUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -129,9 +127,9 @@ describe('Writeup Component', () => {
     it('renders softlinks from parent e2node', () => {
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -147,9 +145,9 @@ describe('Writeup Component', () => {
       // The parent_e2node.group only has writeup by author 200
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -162,9 +160,9 @@ describe('Writeup Component', () => {
     it('hides inline editor for guest users', () => {
       render(
         <Writeup
+          user={mockGuestUser}
           data={{
             writeup: mockWriteup,
-            user: mockGuestUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -189,9 +187,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: parentWithUserWriteup
           }}
         />
@@ -206,9 +204,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={userAsAuthor}
           data={{
             writeup: mockWriteup,
-            user: userAsAuthor,
             parent_e2node: mockParentE2node
           }}
         />
@@ -227,9 +225,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: lockedParent
           }}
         />
@@ -241,9 +239,9 @@ describe('Writeup Component', () => {
     it('hides inline editor when no parent_e2node data is available', () => {
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: null
           }}
         />
@@ -268,9 +266,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={userWithStringId}
           data={{
             writeup: mockWriteup,
-            user: userWithStringId,
             parent_e2node: parentWithNumberAuthor
           }}
         />
@@ -292,9 +290,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: lockedParent
           }}
         />
@@ -316,9 +314,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: lockedParent
           }}
         />
@@ -337,9 +335,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={mockGuestUser}
           data={{
             writeup: mockWriteup,
-            user: mockGuestUser,
             parent_e2node: lockedParent
           }}
         />
@@ -352,9 +350,9 @@ describe('Writeup Component', () => {
     it('does not display warning when node is not locked', () => {
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -370,9 +368,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={userAsAuthor}
           data={{
             writeup: mockWriteup,
-            user: userAsAuthor,
             parent_e2node: mockParentE2node
           }}
         />
@@ -382,13 +380,13 @@ describe('Writeup Component', () => {
     })
 
     it('shows edit button for editors', () => {
-      const editorUser = { ...mockUser, editor: true, is_editor: true }
+      const editorUser = { ...mockUser, editor: true }
 
       render(
         <Writeup
+          user={editorUser}
           data={{
             writeup: mockWriteup,
-            user: editorUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -400,9 +398,9 @@ describe('Writeup Component', () => {
     it('does not show edit button for non-owner non-editor', () => {
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -414,9 +412,9 @@ describe('Writeup Component', () => {
     it('does not show edit button for guests', () => {
       render(
         <Writeup
+          user={mockGuestUser}
           data={{
             writeup: mockWriteup,
-            user: mockGuestUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -435,9 +433,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={userAsAuthor}
           data={{
             writeup: mockWriteup, // currently 'thing'
-            user: userAsAuthor,
             parent_e2node: mockParentE2node, // title: 'Test E2Node'
             start_in_edit_mode: true
           }}
@@ -461,9 +459,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={userAsAuthor}
           data={{
             writeup: mockWriteup, // 'thing'
-            user: userAsAuthor,
             parent_e2node: mockParentE2node,
             start_in_edit_mode: true
           }}
@@ -483,13 +481,13 @@ describe('Writeup Component', () => {
 
   describe('E2 Node Tools button', () => {
     it('shows tools button for editors when parent_e2node exists', () => {
-      const editorUser = { ...mockUser, editor: true, is_editor: true }
+      const editorUser = { ...mockUser, editor: true }
 
       render(
         <Writeup
+          user={editorUser}
           data={{
             writeup: mockWriteup,
-            user: editorUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -501,9 +499,9 @@ describe('Writeup Component', () => {
     it('does not show tools button for non-editors', () => {
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -513,13 +511,13 @@ describe('Writeup Component', () => {
     })
 
     it('does not show tools button when no parent_e2node', () => {
-      const editorUser = { ...mockUser, editor: true, is_editor: true }
+      const editorUser = { ...mockUser, editor: true }
 
       render(
         <Writeup
+          user={editorUser}
           data={{
             writeup: mockWriteup,
-            user: editorUser,
             parent_e2node: null
           }}
         />
@@ -538,9 +536,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: parentWithNoWriteups
           }}
         />
@@ -558,9 +556,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: parentWithUndefinedGroup
           }}
         />
@@ -578,9 +576,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: writeupNoAuthor,
-            user: mockUser,
             parent_e2node: mockParentE2node
           }}
         />
@@ -604,9 +602,9 @@ describe('Writeup Component', () => {
 
       render(
         <Writeup
+          user={mockUser}
           data={{
             writeup: mockWriteup,
-            user: mockUser,
             parent_e2node: parentWithBadWriteup
           }}
         />

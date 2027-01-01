@@ -59,7 +59,7 @@ describe('WelcomeToEverything layout (#4891)', () => {
 
   it('skips empty lists and keeps Staff Picks from guests', () => {
     const { container } = render(
-      <WelcomeToEverything data={{ ...base, daylogs: [], is_guest: true }} e2={{}} />
+      <WelcomeToEverything data={{ ...base, daylogs: [] }} user={{ guest: true }} e2={{}} />
     )
     expect([...container.querySelectorAll('.welcome-card-header')].map((h) => h.textContent))
       .toEqual(['Cool User Picks!'])

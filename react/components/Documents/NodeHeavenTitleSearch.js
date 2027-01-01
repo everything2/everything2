@@ -10,7 +10,7 @@ import { usePageData } from '../../hooks/usePageData'
  * Searches the Node Heaven database for writeups matching a title pattern.
  * Shows createtime, title, reputation, author, and killa user.
  */
-const NodeHeavenTitleSearch = () => {
+const NodeHeavenTitleSearch = ({ e2 }) => {
   const [initialSearchTitle] = useState(() => urlParams().text('heaventitle'))
   const { data, error } = usePageData(
     initialSearchTitle ? '/api/node_heaven_title_search' : null,
@@ -49,7 +49,7 @@ const NodeHeavenTitleSearch = () => {
       <div className="node-heaven-search__search-box">
         <p>Since you are a god, you can also see other nuked nodes.</p>
         <form method="get" className="node-heaven-search__form">
-          <input type="hidden" name="node_id" value={window.e2?.node_id || ''} />
+          <input type="hidden" name="node_id" value={e2?.node_id || ''} />
           <label className="node-heaven-search__label">
             Title:
             <input

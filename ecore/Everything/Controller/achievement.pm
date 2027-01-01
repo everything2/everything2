@@ -13,18 +13,7 @@ use Everything::Achievements;
 sub display {
     my ($self, $REQUEST, $node) = @_;
 
-    my $user = $REQUEST->user;
     my $NODE = $node->NODEDATA;
-
-    # Build user data
-    my $user_data = {
-        node_id      => $user->node_id,
-        title        => $user->title,
-        is_guest     => $user->is_guest     ? 1 : 0,
-        is_editor    => $user->is_editor    ? 1 : 0,
-        is_developer => $user->is_developer ? 1 : 0,
-        is_admin     => $user->is_admin     ? 1 : 0
-    };
 
     # Build source map for developers
     my $source_map = {
@@ -67,7 +56,6 @@ sub display {
             rule                       => Everything::Achievements->describe($NODE->{title}),
             createtime                 => $NODE->{createtime}
         },
-        user      => $user_data,
         sourceMap => $source_map
     };
 

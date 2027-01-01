@@ -15,8 +15,6 @@ sub display {
     my $APP = $self->APP;
 
     my $node_data = $node->NODEDATA;
-    my $is_guest = $user->is_guest ? 1 : 0;
-    my $is_admin = $user->is_admin ? 1 : 0;
 
     # Check if user can edit this e2client (clientdev group or admin)
     my $can_edit = $DB->canUpdateNode($user->NODEDATA, $node->NODEDATA) ? 1 : 0;
@@ -49,8 +47,6 @@ sub display {
         type => 'e2client',
         e2client => $e2client_data,
         can_edit => $can_edit,
-        is_guest => $is_guest,
-        is_admin => $is_admin,
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);
@@ -97,7 +93,6 @@ sub edit {
     my $content_data = {
         type => 'e2client_edit',
         e2client => $e2client_data,
-        is_admin => $user->is_admin ? 1 : 0,
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);

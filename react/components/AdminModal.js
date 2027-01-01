@@ -34,7 +34,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
 
   // Fetch available groups when modal opens if not provided via props
   useEffect(() => {
-    if (!isOpen || user?.is_guest || user?.guest) return
+    if (!isOpen || user?.guest) return
     if (propGroups && propGroups.length > 0) return
 
     const fetchGroups = async () => {
@@ -61,8 +61,8 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
   if (!isOpen || !writeup) return null
 
   // Use !! to ensure boolean (not 0)
-  const isEditor = !!(user?.editor || user?.is_editor)
-  const isAdmin = !!(user?.admin || user?.is_admin)
+  const isEditor = !!user?.editor
+  const isAdmin = !!user?.admin
   // Use String() to handle type mismatch between number and string node_id
   const isAuthor = !!(user && writeup.author && String(user.node_id) === String(writeup.author.node_id))
   const hasVoted = writeup.vote !== undefined && writeup.vote !== null
@@ -419,7 +419,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
         )}
 
         {/* Post to usergroup - show for logged-in users */}
-        {!user?.is_guest && !user?.guest && (isLoadingGroups || (availableGroups && availableGroups.length > 0)) && (
+        {!user?.guest && (isLoadingGroups || (availableGroups && availableGroups.length > 0)) && (
           <div className="modal-compact__section">
             <h4 className="modal-compact__section-title">Post to Usergroup</h4>
 

@@ -32,12 +32,6 @@
             ],
             "branch": "master"
         },
-        "user": {
-            "is_guest": 1,
-            "is_editor": 0,
-            "title": "Guest User",
-            "node_id": 779713
-        },
         "type": "nodetype",
         "nodetype": {
             "writers": {

@@ -57,15 +57,6 @@ sub display {
     # sanitizing renderer the other content pages use.
     my $doctext = $node->NODEDATA->{doctext} || '';
 
-    # Build viewer data
-    my $viewer_data = {
-        node_id   => $user->node_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0,
-        is_admin  => $user->is_admin ? 1 : 0
-    };
-
     # Convert createtime to Unix timestamp for React TimeDistance component
     my $createtime_epoch = Everything::Dates->epoch($node->NODEDATA->{createtime});
 
@@ -85,7 +76,6 @@ sub display {
         },
         members     => \@members,
         can_edit    => $can_edit ? 1 : 0,
-        viewer      => $viewer_data
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);
@@ -146,15 +136,6 @@ sub edit {
         }
     }
 
-    # Build viewer data
-    my $viewer_data = {
-        node_id   => $user->node_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0,
-        is_admin  => $user->is_admin ? 1 : 0
-    };
-
     # Convert createtime to Unix timestamp for React TimeDistance component
     my $createtime_epoch = Everything::Dates->epoch($node->NODEDATA->{createtime});
 
@@ -175,7 +156,6 @@ sub edit {
         can_edit_meta    => $can_edit_meta,
         can_manage_members => $can_manage_members,
         guest_user_id    => $guest_user_id,
-        viewer           => $viewer_data
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);

@@ -27,7 +27,6 @@ const baseData = {
     poll_author: { node_id: 9, title: 'author' },
     user_vote: null,
   },
-  user: { is_guest: false, is_admin: false, node_id: 100 },
 }
 
 describe('E2Poll voting interaction', () => {

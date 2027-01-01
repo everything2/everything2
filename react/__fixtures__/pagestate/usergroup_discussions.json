@@ -679,7 +679,6 @@
     "use_local_assets": 1,
     "contentData": {
         "type": "usergroup_discussions",
-        "is_guest": 1,
         "message": "If you logged in, you would be able to strike up long-winded conversations with your buddies"
     },
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",

@@ -12,9 +12,7 @@
         },
         "user_entry": null,
         "entries": [],
-        "is_guest": 1,
-        "type": "registry",
-        "is_admin": 0
+        "type": "registry"
     },
     "use_local_assets": 1,
     "assets_location": "",

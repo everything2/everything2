@@ -125,13 +125,6 @@
     },
     "node_id": 2214546,
     "contentData": {
-        "user": {
-            "is_guest": 1,
-            "is_admin": 0,
-            "title": "Guest User",
-            "is_editor": 0,
-            "node_id": 779713
-        },
         "poll": {
             "can_edit": 0,
             "poll_id": 2214546,

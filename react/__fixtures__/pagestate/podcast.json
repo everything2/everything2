@@ -715,7 +715,6 @@
     "use_local_assets": 1,
     "contentData": {
         "recordings": [],
-        "is_admin": 0,
         "podcast": {
             "author": {
                 "title": "podpeople",
@@ -728,7 +727,6 @@
             "pubdate": "2026-06-09 20:17:22"
         },
         "type": "podcast",
-        "can_edit": 0,
-        "is_guest": 1
+        "can_edit": 0
     }
 }

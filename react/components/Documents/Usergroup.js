@@ -28,7 +28,7 @@ const Usergroup = ({ data, user, e2 }) => (
   data?.usergroup ? <UsergroupPage data={data} user={user} e2={e2} /> : null
 )
 
-const UsergroupPage = ({ data, e2 }) => {
+const UsergroupPage = ({ data, user, e2 }) => {
   const [message, setMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
@@ -42,7 +42,6 @@ const UsergroupPage = ({ data, e2 }) => {
 
   const {
     usergroup,
-    user: userData,
     is_in_group: was_in_group,
     discussions_node_id,
     weblog_setting,
@@ -59,7 +58,7 @@ const UsergroupPage = ({ data, e2 }) => {
   const owner = currentOwner !== null ? currentOwner : usergroup.owner
   const doctext = currentDoctext !== null ? currentDoctext : usergroup.doctext
   const hasMembers = group.length > 0
-  const isGuest = userData.is_guest
+  const isGuest = user.guest
 
   // Handle member editor updates
   const handleMemberUpdate = (updatedData) => {
@@ -96,7 +95,7 @@ const UsergroupPage = ({ data, e2 }) => {
       if (result.success) {
         setMessage({ type: 'success', text: result.message })
         setHasLeft(true)
-        setMembers(group.filter((member) => String(member.node_id) !== String(userData.node_id)))
+        setMembers(group.filter((member) => String(member.node_id) !== String(user.node_id)))
       } else {
         setMessage({ type: 'error', text: result.error || 'Failed to leave group' })
       }
@@ -239,7 +238,7 @@ const UsergroupPage = ({ data, e2 }) => {
       )}
 
       {/* Admin tools panel */}
-      {!!userData.is_admin && (
+      {!!user.admin && (
         <div className="usergroup-admin-panel">
           <strong className="usergroup-admin-label"><FaCog /> Admin Tools:</strong>
           {weblogSetting && !isEditingIfy ? (
@@ -290,7 +289,7 @@ const UsergroupPage = ({ data, e2 }) => {
       )}
 
       {/* Owner change: the API takes it from admins and the owner, who also has the member editor */}
-      {!!(userData.is_admin || (userData.is_editor && owner?.node_id === userData.node_id)) && (
+      {!!(user.admin || (user.editor && owner?.node_id === user.node_id)) && (
         <div className="usergroup-admin-panel usergroup-admin-panel--editor">
           <form onSubmit={handleOwnerChange} className="usergroup-editor-form">
             <span>
@@ -473,14 +472,14 @@ const UsergroupPage = ({ data, e2 }) => {
             )}
           </div>
           <div className="usergroup-card-body">
-            {!is_in_group && !!userData.is_admin && (
+            {!is_in_group && !!user.admin && (
               <p className="usergroup-empty usergroup-empty--spaced">
                 You aren't in this group, but may message it as an administrator.
               </p>
             )}
 
             {/* Message the group */}
-            {!!(is_in_group || userData.is_admin) && (
+            {!!(is_in_group || user.admin) && (
               <div className="usergroup-messaging-row">
                 <FaEnvelope className="usergroup-messaging-icon" />
                 <span>Message the group:</span>
@@ -565,7 +564,7 @@ const UsergroupPage = ({ data, e2 }) => {
           onClose={() => setShowMemberEditor(false)}
           usergroup={{ ...usergroup, group }}
           onUpdate={handleMemberUpdate}
-          currentUserId={userData.node_id}
+          currentUserId={user.node_id}
         />
       )}
     </div>

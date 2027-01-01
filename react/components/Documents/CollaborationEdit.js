@@ -37,14 +37,13 @@ const getInitialEditorMode = () => {
   return 'rich'
 }
 
-const CollaborationEdit = ({ data }) => (data ? <CollaborationEditForm data={data} /> : null)
+const CollaborationEdit = ({ data, user }) => (data ? <CollaborationEditForm data={data} user={user} /> : null)
 
-const CollaborationEditForm = ({ data }) => {
+const CollaborationEditForm = ({ data, user }) => {
   const {
     collaboration,
     members: initialMembers,
-    can_manage_members,
-    user
+    can_manage_members
   } = data
 
   const [isPublic, setIsPublic] = useState(collaboration.public === 1)
@@ -311,7 +310,7 @@ const CollaborationEditForm = ({ data }) => {
             <FaLockOpen className="collab-edit__icon-margin" />
             unlock
           </button>
-          {!!user.is_admin && (
+          {!!user.admin && (
             <button
               onClick={() => setShowDeleteModal(true)}
               className="collab-edit__delete-btn"

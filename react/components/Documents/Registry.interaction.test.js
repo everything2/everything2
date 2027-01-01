@@ -10,8 +10,6 @@ const makeData = (o = {}) => ({
   registry: { node_id: 900, title: 'The Registry', input_style: 'text', author: { node_id: 1, title: 'admin' } },
   entries: [],
   user_entry: null,
-  is_guest: false,
-  is_admin: false,
   ...o,
 })
 
@@ -22,7 +20,7 @@ describe('Registry interaction', () => {
   })
 
   it('shows the guest message (no form) for a guest', () => {
-    render(<Registry data={makeData({ is_guest: true })} />)
+    render(<Registry data={makeData()} user={{ guest: true }} />)
     expect(document.querySelector('.registry__guest-message')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^submit$/i })).toBeNull()
   })
@@ -74,7 +72,8 @@ describe('Registry interaction', () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, entries: [], message: 'Deleted' }) })
     render(
       <Registry
-        data={makeData({ is_admin: true, entries: [{ user_id: 5, username: 'alice', data: 'x', in_user_profile: false }] })}
+        data={makeData({ entries: [{ user_id: 5, username: 'alice', data: 'x', in_user_profile: false }] })}
+        user={{ admin: true }}
       />
     )
     fireEvent.click(screen.getByRole('button', { name: /delete entry for alice/i }))
@@ -106,7 +105,7 @@ describe('Registry interaction', () => {
     it("leaves the title to the page heading", () => {
       const { rerender } = render(<Registry data={editable} />)
       expect(screen.queryByText('The Registry')).toBeNull()
-      rerender(<Registry data={{ ...editable, is_guest: true }} />)
+      rerender(<Registry data={editable} user={{ guest: true }} />)
       expect(screen.queryByText('The Registry')).toBeNull()
     })
 

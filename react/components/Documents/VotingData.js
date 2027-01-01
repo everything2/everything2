@@ -18,8 +18,8 @@ const paramsFromUrl = () => {
   return Object.fromEntries(FIELDS.map((k) => [k, params.text(k)]))
 }
 
-const VotingData = () => {
-  const nodeId = (typeof window !== 'undefined' && window.e2 && window.e2.node_id) || ''
+const VotingData = ({ e2 }) => {
+  const nodeId = e2?.node_id || ''
 
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)

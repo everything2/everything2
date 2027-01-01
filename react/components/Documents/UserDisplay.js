@@ -14,7 +14,7 @@ import { formatDate as formatUtcDate, isValidDate as isValidUtcDate } from '../.
  * Migrated from Everything::Delegation::htmlpage::user_display_page
  * Preserves the legacy HTML structure: #homenodeheader, #homenodepicbox, #userinfo dl, etc.
  */
-const UserDisplay = ({ data, e2 }) => {
+const UserDisplay = ({ data, user: viewer }) => {
   const isMobile = useIsMobile()
   const [isToolsModalOpen, setIsToolsModalOpen] = useState(false)
   const [isFavorited, setIsFavorited] = useState(data?.is_favorited || false)
@@ -33,7 +33,7 @@ const UserDisplay = ({ data, e2 }) => {
 
   if (!data || !data.user) return null
 
-  const { user, viewer, is_own, is_ignored, message_count, recent_writeup_count, daily_votes_and_cools: daily } = data
+  const { user, is_own, is_ignored, message_count, recent_writeup_count, daily_votes_and_cools: daily } = data
 
   // Shared UTC-aware date helpers (utils/dateFormat). Return JSX fallback here
   // because legacy E2 used `forever` as the sentinel for "no date".
@@ -94,9 +94,9 @@ const UserDisplay = ({ data, e2 }) => {
   }
 
   // Determine if we should show the icon row
-  const showIconRow = !viewer.is_guest && (
+  const showIconRow = !viewer.guest && (
     !is_own || // Always show for other users
-    Boolean(viewer.is_editor || viewer.is_chanop || viewer.is_admin) // Show for admins on own profile
+    Boolean(viewer.editor || viewer.chanop || viewer.admin) // Show for admins on own profile
   )
 
   return (
@@ -110,7 +110,7 @@ const UserDisplay = ({ data, e2 }) => {
         <div className="user-display__icon-row">
           {/* `!!` coerces — these come from Perl as 0/1 numbers, so a falsy
               `||` chain ends with the literal `0` and React would render it. */}
-          {!!(viewer.is_editor || viewer.is_chanop || viewer.is_admin) && (
+          {!!(viewer.editor || viewer.chanop || viewer.admin) && (
             <button
               onClick={() => setIsToolsModalOpen(true)}
               className="user-display__icon-btn"
@@ -131,7 +131,7 @@ const UserDisplay = ({ data, e2 }) => {
               <span className="user-display__icon-label">{isFavorited ? 'Favorited' : 'Favorite'}</span>
             </button>
           )}
-          {!is_own && (viewer.is_editor || (e2?.user?.level >= 11)) && (
+          {!is_own && (viewer.editor || (viewer.level >= 11)) && (
             <a
               href={`/title/Sanctify%20user?recipient=${encodeURIComponent(user.title)}`}
               title={`Sanctify ${user.title}`}
@@ -155,7 +155,7 @@ const UserDisplay = ({ data, e2 }) => {
       <div id="homenodeheader">
 
         {/* Infected user warning - primitive bot detection, only visible to editors */}
-        {Boolean(isInfected) && Boolean(viewer.is_editor) && (
+        {Boolean(isInfected) && Boolean(viewer.editor) && (
           <div id="homenode_infection" className="warning">
             <div>
               <img src="/static/biohazard.png" alt="Biohazard Sign" title="User is infected" />
@@ -164,7 +164,7 @@ const UserDisplay = ({ data, e2 }) => {
                 <LinkNode type="oppressor_superdoc" title="Infected Users" display="infected" />.
               </p>
             </div>
-            {!!viewer.is_admin && (
+            {!!viewer.admin && (
               <div>
                 <img src="/static/physician.png" alt="Physician Sign" />
                 <p>
@@ -184,7 +184,7 @@ const UserDisplay = ({ data, e2 }) => {
         {cureMessage && <p className="user-display__cure-message" role="status">{cureMessage}</p>}
 
         {/* Account lock warning for editors */}
-        {user.acctlock && !!viewer.is_editor && (
+        {user.acctlock && !!viewer.editor && (
           <p>
             <big><strong>Account locked</strong></big> by{' '}
             <LinkNode nodeId={user.acctlock.node_id} title={user.acctlock.title} />
@@ -258,7 +258,7 @@ const UserDisplay = ({ data, e2 }) => {
           </dd>
 
           {/* Last seen - respects hidelastseen unless viewer is editor */}
-          {(!user.hidelastseen || viewer.is_editor) && user.lasttime && (
+          {(!user.hidelastseen || viewer.editor) && user.lasttime && (
             <>
               <dt>last seen</dt>
               <dd>
@@ -293,7 +293,7 @@ const UserDisplay = ({ data, e2 }) => {
           </dd>
 
           {/* GP - only for self or admin */}
-          {(Boolean(is_own) || Boolean(viewer.is_admin)) && user.GP !== undefined && (
+          {(Boolean(is_own) || Boolean(viewer.admin)) && user.GP !== undefined && (
             <>
               <dt>GP</dt>
               <dd>{user.GP}</dd>
@@ -403,7 +403,7 @@ const UserDisplay = ({ data, e2 }) => {
           )}
 
           {/* Drafts link */}
-          {!viewer.is_guest && (
+          {!viewer.guest && (
             <>
               <dt>things in progress</dt>
               <dd>
@@ -422,7 +422,7 @@ const UserDisplay = ({ data, e2 }) => {
           )}
 
           {/* Messages from this user */}
-          {!viewer.is_guest && message_count > 0 && (
+          {!viewer.guest && message_count > 0 && (
             <>
               <dt>{is_own ? 'talking to yourself' : '/msgs from me'}</dt>
               <dd>
@@ -461,7 +461,7 @@ const UserDisplay = ({ data, e2 }) => {
           <tr>
             <td>
               {/* Registration entries (profile data) */}
-              {!viewer.is_guest && !is_ignored && user.registrations && user.registrations.length > 0 && (
+              {!viewer.guest && !is_ignored && user.registrations && user.registrations.length > 0 && (
                 <table className="registries">
                   <tbody>
                     {user.registrations.map((reg, index) => (
@@ -508,7 +508,7 @@ const UserDisplay = ({ data, e2 }) => {
       )}
 
       {/* User Tools Modal - for editors/chanops/admins (including on own profile) */}
-      {Boolean(viewer.is_editor || viewer.is_chanop || viewer.is_admin) && (
+      {Boolean(viewer.editor || viewer.chanop || viewer.admin) && (
         <UserToolsModal
           user={user}
           viewer={viewer}

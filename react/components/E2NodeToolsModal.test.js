@@ -68,15 +68,13 @@ describe('E2NodeToolsModal', () => {
   const mockEditor = {
     node_id: 456,
     title: 'editoruser',
-    editor: true,
-    is_editor: true
+    editor: true
   }
 
   const mockNonEditor = {
     node_id: 789,
     title: 'regularuser',
-    editor: false,
-    is_editor: false
+    editor: false
   }
 
   const mockOnClose = jest.fn()
@@ -525,21 +523,6 @@ describe('E2NodeToolsModal', () => {
           isOpen={true}
           onClose={mockOnClose}
           user={userWithEditor}
-        />
-      )
-
-      expect(screen.getByTestId('modal')).toBeInTheDocument()
-    })
-
-    it('works with is_editor property', () => {
-      const userWithIsEditor = { ...mockNonEditor, is_editor: true }
-
-      render(
-        <E2NodeToolsModal
-          e2node={mockE2Node}
-          isOpen={true}
-          onClose={mockOnClose}
-          user={userWithIsEditor}
         />
       )
 

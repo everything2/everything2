@@ -15,7 +15,7 @@ jest.mock('../Editor/E2HtmlSanitizer', () => ({
 }))
 
 const baseProps = {
-  e2: { user: { guest: false, title: 'viewer' } },
+  user: { guest: false, editor: false, title: 'viewer' },
   data: {
     user: {
       node_id: 1,
@@ -26,7 +26,6 @@ const baseProps = {
       groups: [],
       doctext: '',
     },
-    viewer: { is_editor: false },
     is_own: false,
     is_ignored: 0,
     is_infected: false,
@@ -98,23 +97,19 @@ describe('UserDisplay date formatting (issue #4056)', () => {
 })
 
 // Regression coverage for the React-vs-Perl truthy bug pattern: viewer
-// flags arrive from the server as 0/1 numbers, not JS booleans. A bare
-// `{viewer.is_admin && <X/>}` renders the literal "0" when is_admin is 0.
+// flags that arrive as 0/1 numbers must not show. A bare
+// `{viewer.admin && <X/>}` renders the literal "0" when admin is 0.
 // Coerce with `!!(...)`.
 describe('UserDisplay viewer-flag truthy handling', () => {
   const numericViewerProps = {
     ...baseProps,
-    data: {
-      ...baseProps.data,
-      // Match what the Perl serializer actually sends: ints, not booleans.
-      viewer: { is_editor: 0, is_chanop: 0, is_admin: 0, is_guest: 0 },
-    },
+    user: { editor: 0, chanop: 0, admin: 0, guest: 0 },
   }
 
   it('does not render a literal "0" in the icon row when viewer has no roles', () => {
     const { container } = render(<UserDisplay {...numericViewerProps} />)
     const iconRow = container.querySelector('.user-display__icon-row')
-    // The bug: `{(is_editor || is_chanop || is_admin) && <button/>}` returned
+    // The bug: `{(editor || chanop || admin) && <button/>}` returned
     // 0 (number) and React rendered it as the text node "0" next to the star.
     if (iconRow) {
       // Allow whitespace-only; reject any literal "0" text content.
@@ -139,7 +134,7 @@ describe('UserDisplay viewer-flag truthy handling', () => {
       },
     }
     const { container } = render(<UserDisplay {...lockedUserProps} />)
-    // Same pattern: `{user.acctlock && viewer.is_editor && <p/>}` rendered "0".
+    // Same pattern: `{user.acctlock && viewer.editor && <p/>}` rendered "0".
     // The acctlock paragraph correctly stays hidden for non-editors AND no
     // stray "0" gets injected.
     expect(screen.queryByText(/Account locked/)).not.toBeInTheDocument()
@@ -169,9 +164,9 @@ describe('UserDisplay daily votes and C!s (#4659)', () => {
 
 // The star posts to /api/favorites, the cure to /api/user/cure (#4779)
 describe('UserDisplay actions', () => {
-  const roles = { is_guest: 0, is_editor: 0, is_chanop: 0, is_admin: 0 }
+  const roles = { guest: 0, editor: 0, chanop: 0, admin: 0 }
   const page = ({ viewer, ...o } = {}) => render(
-    <UserDisplay {...baseProps} data={{ ...baseProps.data, is_own: 0, is_infected: 0, is_favorited: 0, ...o, viewer: { ...roles, ...viewer } }} />
+    <UserDisplay {...baseProps} data={{ ...baseProps.data, is_own: 0, is_infected: 0, is_favorited: 0, ...o }} user={{ ...roles, ...viewer }} />
   )
   const reply = (body) => Promise.resolve({ ok: true, status: 200, json: async () => body })
   const button = (name) => screen.getByRole('button', { name })
@@ -222,7 +217,7 @@ describe('UserDisplay actions', () => {
 
     it.each([
       ['your own homenode', { is_own: 1 }],
-      ['guests', { viewer: { is_guest: 1 } }],
+      ['guests', { viewer: { guest: 1 } }],
     ])('has no star for %s', (_, o) => {
       page(o)
       expect(screen.queryByRole('button', { name: /favorite/i })).toBeNull()
@@ -230,7 +225,7 @@ describe('UserDisplay actions', () => {
   })
 
   describe('curing an infection', () => {
-    const admin = { is_editor: 1, is_admin: 1 }
+    const admin = { editor: 1, admin: 1 }
     const cured = () => reply({ success: 1, message: 'Infection cured for user Oolong', username: 'Oolong' })
 
     it('sends the user and takes the warning down', async () => {
@@ -261,7 +256,7 @@ describe('UserDisplay actions', () => {
     })
 
     it('warns editors without offering the cure, and tells members nothing', () => {
-      const { unmount } = page({ is_infected: 1, viewer: { is_editor: 1 } })
+      const { unmount } = page({ is_infected: 1, viewer: { editor: 1 } })
       expect(screen.getByText('infected')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Cure Infection' })).toBeNull()
       unmount()

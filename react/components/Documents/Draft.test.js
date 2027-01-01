@@ -30,8 +30,8 @@ describe('Draft - Mark Reviewed button', () => {
     createtime: '2026-05-28 10:00:00'
   }
 
-  const editorUser = { node_id: 200, is_editor: true, is_admin: false }
-  const plainUser  = { node_id: 200, is_editor: false, is_admin: false }
+  const editorUser = { node_id: 200, editor: true, admin: false }
+  const plainUser  = { node_id: 200, editor: false, admin: false }
 
   beforeEach(() => {
     jest.clearAllMocks()
@@ -42,19 +42,19 @@ describe('Draft - Mark Reviewed button', () => {
   })
 
   it('renders the Mark Reviewed button when viewer is an editor and draft is in review', () => {
-    render(<Draft data={{ draft: baseDraft, user: editorUser }} />)
+    render(<Draft data={{ draft: baseDraft }} user={editorUser} />)
     expect(screen.getByRole('button', { name: /mark reviewed/i })).toBeInTheDocument()
   })
 
   it('styles the Mark Reviewed button as an e2-action-chip', () => {
-    render(<Draft data={{ draft: baseDraft, user: editorUser }} />)
+    render(<Draft data={{ draft: baseDraft }} user={editorUser} />)
     expect(screen.getByRole('button', { name: /mark reviewed/i })).toHaveClass('e2-action-chip')
   })
 
   it('styles all author-visible draft toolbar buttons as e2-action-chips', () => {
     // is_author=true author viewing their own private draft → edit/publish/delete
     const ownDraft = { ...baseDraft, is_author: true, publication_status: 'private' }
-    render(<Draft data={{ draft: ownDraft, user: { ...editorUser, node_id: 100 } }} />)
+    render(<Draft data={{ draft: ownDraft }} user={{ ...editorUser, node_id: 100 }} />)
     const edit    = screen.getByRole('button', { name: /edit/i })
     const publish = screen.getByRole('button', { name: /publish/i })
     const remove  = screen.getByRole('button', { name: /delete/i })
@@ -64,15 +64,15 @@ describe('Draft - Mark Reviewed button', () => {
   })
 
   it('hides the Mark Reviewed button for non-editor viewers', () => {
-    render(<Draft data={{ draft: baseDraft, user: plainUser }} />)
+    render(<Draft data={{ draft: baseDraft }} user={plainUser} />)
     expect(screen.queryByRole('button', { name: /mark reviewed/i })).not.toBeInTheDocument()
   })
 
   it('prints no stray "0" when the role flags arrive as numbers', () => {
-    const numericUser = { node_id: 100, is_editor: 0, is_admin: 0 }
+    const numericUser = { node_id: 100, editor: 0, admin: 0 }
     for (const status of ['removed', 'review']) {
       const { container, unmount } = render(
-        <Draft data={{ draft: { ...baseDraft, is_author: true, publication_status: status }, user: numericUser }} />
+        <Draft data={{ draft: { ...baseDraft, is_author: true, publication_status: status } }} user={numericUser} />
       )
       const bareText = [...container.querySelectorAll('*')]
         .flatMap((el) => [...el.childNodes])
@@ -83,14 +83,14 @@ describe('Draft - Mark Reviewed button', () => {
   })
 
   it('hides the Mark Reviewed button when draft is not in review (e.g. private)', () => {
-    render(<Draft data={{ draft: { ...baseDraft, publication_status: 'private' }, user: editorUser }} />)
+    render(<Draft data={{ draft: { ...baseDraft, publication_status: 'private' } }} user={editorUser} />)
     expect(screen.queryByRole('button', { name: /mark reviewed/i })).not.toBeInTheDocument()
   })
 
   it('still shows the button even if the editor is also the author (review-by-self is allowed)', () => {
     // The button gate is "isEditor && in review". An editor reviewing their own
     // draft is unusual but not blocked — gate it on the API side instead.
-    render(<Draft data={{ draft: { ...baseDraft, is_author: true }, user: { ...editorUser, node_id: 100 } }} />)
+    render(<Draft data={{ draft: { ...baseDraft, is_author: true } }} user={{ ...editorUser, node_id: 100 }} />)
     expect(screen.getByRole('button', { name: /mark reviewed/i })).toBeInTheDocument()
   })
 
@@ -100,7 +100,7 @@ describe('Draft - Mark Reviewed button', () => {
       json: () => Promise.resolve({ success: true, status: 'private', message: 'Draft marked reviewed' })
     })
 
-    render(<Draft data={{ draft: baseDraft, user: editorUser }} />)
+    render(<Draft data={{ draft: baseDraft }} user={editorUser} />)
     fireEvent.click(screen.getByRole('button', { name: /mark reviewed/i }))
 
     await waitFor(() => {
@@ -122,7 +122,7 @@ describe('Draft - Mark Reviewed button', () => {
       json: () => Promise.resolve({ success: 0, error: 'permission_denied', message: 'nope' })
     })
 
-    render(<Draft data={{ draft: baseDraft, user: editorUser }} />)
+    render(<Draft data={{ draft: baseDraft }} user={editorUser} />)
     fireEvent.click(screen.getByRole('button', { name: /mark reviewed/i }))
 
     await waitFor(() => {
@@ -134,7 +134,7 @@ describe('Draft - Mark Reviewed button', () => {
   it('handles network errors gracefully', async () => {
     global.fetch = jest.fn().mockRejectedValue(new Error('offline'))
 
-    render(<Draft data={{ draft: baseDraft, user: editorUser }} />)
+    render(<Draft data={{ draft: baseDraft }} user={editorUser} />)
     fireEvent.click(screen.getByRole('button', { name: /mark reviewed/i }))
 
     await waitFor(() => {
@@ -155,29 +155,29 @@ describe('Draft - collaborators (#4760)', () => {
     doctext: 'hello world',
     createtime: '2026-05-28 10:00:00'
   }
-  const bob = { node_id: 200, title: 'bob', is_editor: false, is_admin: false }
+  const bob = { node_id: 200, title: 'bob', editor: false, admin: false }
 
   it('offers a collaborator Edit, but not Publish or Delete', () => {
-    render(<Draft data={{ draft: sharedDraft, user: bob }} />)
+    render(<Draft data={{ draft: sharedDraft }} user={bob} />)
     expect(screen.getByRole('button', { name: /edit/i })).toHaveAttribute('title', "Edit alice's draft")
     expect(screen.queryByRole('button', { name: /publish/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
   })
 
   it("opens the editor on the author's draft, naming the author", () => {
-    render(<Draft data={{ draft: sharedDraft, user: bob }} />)
+    render(<Draft data={{ draft: sharedDraft }} user={bob} />)
     fireEvent.click(screen.getByRole('button', { name: /edit/i }))
     expect(screen.getByTestId('inline-editor')).toHaveAttribute('data-draft-author', 'alice')
   })
 
   it('opens the editor as their own draft for the author', () => {
-    render(<Draft data={{ draft: { ...sharedDraft, is_author: true }, user: { ...bob, node_id: 100 } }} />)
+    render(<Draft data={{ draft: { ...sharedDraft, is_author: true } }} user={{ ...bob, node_id: 100 }} />)
     fireEvent.click(screen.getByRole('button', { name: /edit/i }))
     expect(screen.getByTestId('inline-editor')).toHaveAttribute('data-draft-author', '')
   })
 
   it('offers no Edit to a reader who may not edit', () => {
-    render(<Draft data={{ draft: { ...sharedDraft, can_edit: false }, user: bob }} />)
+    render(<Draft data={{ draft: { ...sharedDraft, can_edit: false } }} user={bob} />)
     expect(screen.queryByRole('button', { name: /edit/i })).not.toBeInTheDocument()
   })
 })
@@ -193,7 +193,7 @@ describe('Draft - while a request is out', () => {
     doctext: 'hello world',
     createtime: '2026-05-28 10:00:00'
   }
-  const editor = { node_id: 100, title: 'alice', is_editor: true, is_admin: false }
+  const editor = { node_id: 100, title: 'alice', editor: true, admin: false }
 
   afterEach(() => {
     delete global.fetch
@@ -206,7 +206,7 @@ describe('Draft - while a request is out', () => {
   ])('%s shows a wheel, then the error, and comes back', async (label, busyLabel) => {
     let answer
     global.fetch = jest.fn(() => new Promise((resolve) => { answer = resolve }))
-    render(<Draft data={{ draft, user: editor }} />)
+    render(<Draft data={{ draft }} user={editor} />)
     fireEvent.click(screen.getByRole('button', { name: label }))
     if (screen.queryByRole('dialog')) answerDialog('Delete')
 
@@ -224,7 +224,7 @@ describe('Draft - while a request is out', () => {
   it('deletes nothing until confirmed', async () => {
     window.location = { href: 'here' }
     global.fetch = jest.fn(async () => ({ json: async () => ({ success: 1 }) }))
-    render(<Draft data={{ draft, user: editor }} />)
+    render(<Draft data={{ draft }} user={editor} />)
     fireEvent.click(screen.getByRole('button', { name: /delete/i }))
     expect(screen.getByRole('dialog')).toHaveTextContent('Are you sure you want to permanently delete this draft?')
     answerDialog('Cancel')

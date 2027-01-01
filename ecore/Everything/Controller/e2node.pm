@@ -30,10 +30,6 @@ sub _render_e2node {
     # Build e2node data using Node methods (includes all writeups, softlinks, etc.)
     my $e2node = $node->json_display($user);
 
-    # Build user permissions data. Shared with the writeup controller via
-    # the base class so the two paths can't drift (was #4052 / #3613).
-    my $user_data = $self->build_writeup_viewer_data($user);
-
     # Check if user has an existing draft for this e2node title
     my $existing_draft;
     if ( !$user->is_guest ) {
@@ -70,7 +66,6 @@ sub _render_e2node {
     my $content_data = {
         type       => 'e2node',
         e2node     => $e2node,
-        user       => $user_data,
         categories => $categories
     };
 

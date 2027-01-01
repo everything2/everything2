@@ -41,7 +41,6 @@ sub _build_content {
 
     my $data = {
         type => 'guest_front_page',
-        is_guest => 1,
         hidePageHeader => 1,
         pagenodelets => [$sign_in_id, $rec_reading_id, $new_writeups_id]
     };

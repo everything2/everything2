@@ -32,12 +32,6 @@
                 "seq_in_index": 1
             }
         ],
-        "user": {
-            "title": "root",
-            "node_id": 113,
-            "is_guest": 0,
-            "is_admin": 1
-        },
         "table": {
             "approx_rows": 1297,
             "name": "document",

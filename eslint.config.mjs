@@ -58,6 +58,18 @@ export default [
     },
   },
   {
+    // Page components get the page data as props: e2 for the page, user for the viewer (#5218)
+    files: ['react/components/Documents/**/*.js'],
+    ignores: ['**/*.test.js'],
+    rules: {
+      'no-restricted-properties': ['error', {
+        object: 'window',
+        property: 'e2',
+        message: 'Use the e2 or user prop.',
+      }],
+    },
+  },
+  {
     files: ['react/**/*.test.js', 'react/test-*.js', 'react/**/__mocks__/**/*.js'],
     languageOptions: { globals: { ...globals.jest, ...globals.node } },
   },

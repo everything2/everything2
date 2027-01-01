@@ -214,12 +214,6 @@
             ],
             "commitHash": "c45169a62063acf7f5fdee953964d1adf974c152"
         },
-        "user": {
-            "is_guest": 0,
-            "title": "root",
-            "is_editor": 1,
-            "node_id": 113
-        },
         "type": "maintenance",
         "maintenance": {
             "title": "writeup maintenance create",

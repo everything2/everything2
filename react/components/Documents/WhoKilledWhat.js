@@ -26,8 +26,8 @@ const paramsFromUrl = () => {
   }
 }
 
-const WhoKilledWhat = () => {
-  const nodeId = (typeof window !== 'undefined' && window.e2 && window.e2.node_id) || ''
+const WhoKilledWhat = ({ e2 }) => {
+  const nodeId = e2?.node_id || ''
 
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)

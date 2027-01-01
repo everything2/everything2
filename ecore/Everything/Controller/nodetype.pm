@@ -64,14 +64,6 @@ sub display {
     my $writers  = $self->_permission( $node_data, 'writers_user' );
     my $deleters = $self->_permission( $node_data, 'deleters_user' );
 
-    # Build user data
-    my $user_data = {
-        node_id   => $user->node_id,
-        title     => $user->title,
-        is_guest  => $user->is_guest  ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0
-    };
-
     # Build source map for nodetype (shows Everything::Node::$nodetype class)
     my $nodetype_name = $node->title;
     my $source_map    = {
@@ -129,7 +121,6 @@ sub display {
             restrictdupes    => $node_data->{restrictdupes} || 0,
             verify_edits     => $node_data->{verify_edits}  || 0
         },
-        user      => $user_data,
         sourceMap => $source_map
     };
 

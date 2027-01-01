@@ -33,7 +33,7 @@ export function createMockUser(overrides = {}) {
   return {
     user_id: 12345,
     username: 'testuser',
-    is_guest: false,
+    guest: false,
     title: 'Test User',
     level: 5,
     ...overrides,
@@ -47,7 +47,7 @@ export function createMockGuest() {
   return {
     user_id: 0,
     username: 'Guest',
-    is_guest: true,
+    guest: true,
     title: 'Guest User',
     level: 0,
   };

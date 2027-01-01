@@ -24,15 +24,6 @@ sub display {
         $displaytype = 'display';
     }
 
-    # Build user data
-    my $user_data = {
-        node_id  => $user->node_id,
-        title    => $user->title,
-        is_guest => $user->is_guest ? 1 : 0,
-        is_editor => $user->is_editor ? 1 : 0,
-        is_admin => $user->is_admin ? 1 : 0,
-    };
-
     # Build contentData for React
     my $content_data = {
         type => 'document',
@@ -49,7 +40,6 @@ sub display {
             createtime => $node->NODEDATA->{createtime},
         },
         can_edit => $can_edit,
-        user => $user_data,
     };
 
     return $self->render_react_page($REQUEST, $node, $content_data);

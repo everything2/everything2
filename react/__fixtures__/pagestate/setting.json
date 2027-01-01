@@ -224,13 +224,7 @@
             "title": "approved html tags"
         },
         "displaytype": "display",
-        "type": "setting",
-        "user": {
-            "node_id": 113,
-            "title": "root",
-            "is_admin": 1,
-            "is_guest": 0
-        }
+        "type": "setting"
     },
     "lastnode_id": null,
     "newWriteups": [

@@ -35,7 +35,7 @@ subtest 'the page' => sub {
     for my $name (qw(guest member writer editor)) {
         $t->sends($name => $filled, 'display', { 'e2node.node_id' => $filled, 'e2node.title' => $t->title($filled), 'e2node.createdby.title' => $t->title($writer), 'e2node.locked' => 0,
             'e2node.group.#' => 1, 'e2node.group.0.node_id' => $story, 'e2node.group.0.author.title' => $t->title($writer), 'e2node.group.0.doctext' => 'All about cats',
-            'user.is_guest' => $name eq 'guest' ? 1 : 0, 'user.is_editor' => $name eq 'editor' ? 1 : 0, start_with_tools_modal_open => '(not sent)' }, "$name: the writeup, who wrote it, and who is reading");
+            start_with_tools_modal_open => '(not sent)' }, "$name: the writeup, and who wrote it");
     }
     ok($t->data(editor => $filled, 'edit')->{start_with_tools_modal_open}, "an editor's edit view opens with the tools");
     is($t->page_data($_ => $filled, 'edit')->{type}, 'permission_denied', "a $_ has none") for qw(guest member);

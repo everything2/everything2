@@ -29,7 +29,6 @@ describe('Setting editor interaction', () => {
   const editData = () => ({
     setting: { node_id: 500, vars: [{ key: 'foo', value: 'bar' }] },
     displaytype: 'edit', // start in edit mode
-    user: { is_admin: true },
   })
   const keyInput = () => screen.getByPlaceholderText('Key')
   const valueInput = () => screen.getByPlaceholderText('Value')

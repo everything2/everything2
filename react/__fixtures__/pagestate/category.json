@@ -241,13 +241,6 @@
             "author_type": "user",
             "raw_description": "<p>A comprehensive collection of writeups about <strong>coffee</strong> - from brewing techniques and equipment to the science of extraction, global caf\u00e9 culture, and the specialty coffee movement.</p><p>Whether you're interested in perfecting your morning pour-over, understanding coffee origins, or exploring the third wave revolution, this category has something for every coffee enthusiast.</p>"
         },
-        "viewer": {
-            "is_editor": 0,
-            "title": "Guest User",
-            "node_id": 779713,
-            "is_guest": 1,
-            "is_admin": 0
-        },
         "can_edit": 0,
         "type": "category",
         "members": [

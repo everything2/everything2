@@ -12,7 +12,7 @@ describe('DraftAdminModal', () => {
     author: { node_id: 1, title: 'alice' },
     parent_e2node: { node_id: 70, title: 'some e2node' }
   }
-  const editor = { node_id: 2, title: 'ed', is_editor: true }
+  const editor = { node_id: 2, title: 'ed', editor: true }
 
   afterEach(() => { delete global.fetch })
 

@@ -30,8 +30,7 @@
     ],
     "contentData": {
         "message": "You must login to use this feature.",
-        "type": "usergroup_message_archive",
-        "is_guest": 1
+        "type": "usergroup_message_archive"
     },
     "use_local_assets": 1,
     "lastCommit": "c45169a62063acf7f5fdee953964d1adf974c152",

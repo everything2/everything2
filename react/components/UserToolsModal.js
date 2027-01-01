@@ -21,7 +21,7 @@ const UserToolsModal = ({ user, viewer, isOpen, onClose }) => {
   const [lockStatus, setLockStatus] = useState(!!user?.acctlock)
 
   // Only show for editors/chanops
-  if (!(viewer?.is_editor || viewer?.is_chanop || viewer?.is_admin)) {
+  if (!(viewer?.editor || viewer?.chanop || viewer?.admin)) {
     return null
   }
 
@@ -35,12 +35,12 @@ const UserToolsModal = ({ user, viewer, isOpen, onClose }) => {
   ]
 
   // Add Bestow tab for editors and admins
-  if (viewer?.is_editor || viewer?.is_admin) {
+  if (viewer?.editor || viewer?.admin) {
     tools.push({ id: 'bestow', label: 'Bestow', icon: FaGift })
   }
 
   // Add Account Lock tab for admins only
-  if (viewer?.is_admin) {
+  if (viewer?.admin) {
     tools.push({ id: 'lock', label: 'Account Lock', icon: FaLock })
   }
 
@@ -179,7 +179,7 @@ const UserInfoPanel = ({ user, viewer, lockStatus }) => {
           )}
         </dd>
 
-        {user.infected === 1 && viewer.is_editor === 1 && (
+        {user.infected === 1 && viewer.editor && (
           <>
             <dt>Infection Status</dt>
             <dd><span className="status-infected">Infected (potential bot)</span></dd>
@@ -195,14 +195,14 @@ const UserInfoPanel = ({ user, viewer, lockStatus }) => {
         <dt>Writeups</dt>
         <dd>{user.numwriteups}</dd>
 
-        {viewer.is_admin === 1 && user.GP !== undefined && (
+        {viewer.admin && user.GP !== undefined && (
           <>
             <dt>GP</dt>
             <dd>{user.GP}</dd>
           </>
         )}
 
-        {user.email && viewer.is_admin === 1 && (
+        {user.email && viewer.admin && (
           <>
             <dt>Email</dt>
             <dd>{user.email}</dd>
@@ -223,7 +223,7 @@ const ModerationPanel = ({ user, viewer }) => {
 
       <div className="action-list">
         {/* Borg */}
-        {(viewer.is_editor || viewer.is_chanop) && (
+        {(viewer.editor || viewer.chanop) && (
           <div className="action-item">
             <h4>Borg User</h4>
             <p>Temporarily silence this user in the chatterbox.</p>
@@ -239,7 +239,7 @@ const ModerationPanel = ({ user, viewer }) => {
         )}
 
         {/* Suspend */}
-        {viewer.is_editor === 1 && (
+        {viewer.editor && (
           <div className="action-item">
             <h4>Suspend Account</h4>
             <p>View suspension history or apply a new suspension.</p>
@@ -255,7 +255,7 @@ const ModerationPanel = ({ user, viewer }) => {
         )}
 
         {/* IP Hunter - admin only */}
-        {viewer.is_admin === 1 && (
+        {viewer.admin && (
           <div className="action-item">
             <h4>IP Hunter</h4>
             <p>Search for other accounts using the same IP address as this user.</p>
@@ -271,7 +271,7 @@ const ModerationPanel = ({ user, viewer }) => {
         )}
 
         {/* IP Blacklist - admin only */}
-        {viewer.is_admin === 1 && user.lastip && (
+        {viewer.admin && user.lastip && (
           <div className="action-item">
             <h4>IP Blacklist</h4>
             <p>Add this user's IP address ({user.lastip}) to the blacklist.</p>
@@ -356,8 +356,8 @@ const BlocksPanel = ({ user }) => {
  * BestowPanel - Links to admin bestow tools with user pre-filled
  */
 const BestowPanel = ({ user, viewer }) => {
-  const isAdmin = viewer?.is_admin === 1
-  const isEditor = viewer?.is_editor === 1
+  const isAdmin = viewer?.admin
+  const isEditor = viewer?.editor
 
   // Define bestow tools with their access levels
   const bestowTools = [
