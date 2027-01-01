@@ -22,7 +22,7 @@ C<no_votes_left> or C<no_writeups>.
 # Most random numbers between the first writeup and the last aren't one, so it takes a few goes
 my $ATTEMPTS = 30;
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

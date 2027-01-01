@@ -10,11 +10,11 @@ use Everything::Guard;
 sub routes
 { 
   return {
-  ":id/action/delete" => "delete(:id)",
-  "create" => "create",
-  "lists" => "lists",
-  "/" => "get_all",
-  "/:id" => "get_single(:id)"
+  'POST /:id/action/delete' => 'delete',
+  'POST /create'            => 'create',
+  'GET /lists'              => 'lists',
+  'GET /'                   => 'get_all',
+  'GET /:id'                => 'get_single'
   }
 }
 

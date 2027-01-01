@@ -3,8 +3,7 @@ use Object::Pad;
 class Everything::API;
 
 use namespace::autoclean;
-use Try::Tiny;
-use JSON;
+use Carp ();
 
 use Everything::Globals;
 use Everything::HTTP;
@@ -13,124 +12,61 @@ use Everything::HTTP;
 sub CURRENT_VERSION { return 1 }
 sub MINIMUM_VERSION { my ($self) = @_; return $self->CURRENT_VERSION }
 
-# Built from routes() on the first request, then kept: a process has one object of each API class
-field $route_chooser;
+# routes() compiled, when the object is made: a process has one of each API class
+field $table;
+ADJUST { $table = $self->_compile_routes }
 
-# This compiles the route template into perlcode which does the right thing.
-# It supports variables as denoted by :
-# We have actions verbs specified as as a token so the route chooser doesn't
-# confuse things like /:id and /create
+# What this module answers: { 'POST /:id/publish' => 'publish' }, a method and a path (what follows
+# /api/<module>), and the handler for them. It gets the request, and then what the path's variables stand for:
 #
-# TODO: There's no sanity checking that a variable conforms to a particular pattern such as number or string in particular
+#   :id, :node_id    a number (any name that is or ends in "id")
+#   :name            anything without a slash
+#   *title           the rest of the path, slashes and all
+#
+# A subclass adds to SUPER::routes.
+sub routes { return {} }
 
-sub _build_routechooser
+# [ { path => regex, written => the path, methods => { GET => handler } } ], in the order they're tried: a fixed word before a
+# number, that before a name, and the rest of the path last, whatever order they were written in.
+sub _compile_routes
 {
   my ($self) = @_;
-
   my $routes = $self->routes;
 
-  my @compiled_routes;
-
-  foreach my $route(keys %{$routes})
+  my %paths;
+  foreach my $route (sort keys %$routes)
   {
-    my $routetarget = $routes->{$route};
-    my $original_route = $route;
-    $route =~ s/^\///g;
+    my ($method, $path) = $route =~ m{\A(GET|POST|PUT|DELETE)\s+/(\S*)\z}
+      or Carp::croak(ref($self) . ": '$route' isn't a method and a path, like 'GET /:id'");
+    my $handler = $routes->{$route};
+    Carp::croak(ref($self) . ": there's no '$handler' for '$route'") unless $self->can($handler);
 
-    my $routesections = [split("/",$route)];
-    $routesections ||= [];
-
-    my $variables = [];
-    my $re_parts = [];
-
-    foreach my $section (@$routesections)
-    {
-      if(my ($variable) = $section =~ /^:([^:]+)/)
-      {
-        push @$variables, $variable;
-
-        if($variable eq "id")
-        {
-          # id is a numeric hint
-          push @$re_parts,'(\d+)';
-        }else{
-          push @$re_parts,'([^\/]+)';
-        }
-      }else{
-        push @$re_parts, quotemeta($section);
-      }
-    }
-
-    my $pattern = '^' . join('\/',@$re_parts) . '$';
-    my $regex = qr/$pattern/;
-
-    my ($method, $arguments) = $routetarget =~ /^([^\(]+)\(?([^\)]*)\)?/;
-    $arguments ||= "";
-
-    # Parse argument list into array of variable names
-    my @arg_names = split(/[\s,]+/, $arguments);
-    @arg_names = grep { $_ } map { (my $name = $_) =~ s/^://; $name } @arg_names;
-
-    push @compiled_routes, {
-      regex => $regex,
-      variables => $variables,
-      method => $method,
-      arguments => \@arg_names,
-    };
+    my @parts = map { _route_part($_) } split m{/}, $path;
+    my $order = join '/', map { $_->[0] } @parts;
+    my $entry = $paths{$order} ||= { order => $order, path => join('/', map { $_->[1] } @parts), written => $path, methods => {} };
+    Carp::croak(ref($self) . ": '$route' is there twice") if $entry->{methods}{$method};
+    $entry->{methods}{$method} = $handler;
   }
 
-  # Return a closure that does the routing at runtime
-  my $subroutineref = sub {
-    my $REQUEST = shift;
-    my $path = shift;
-
-    foreach my $route (@compiled_routes)
-    {
-      if(my @captures = $path =~ $route->{regex})
-      {
-        # Build argument list for method call
-        my @method_args = ($REQUEST);
-
-        # Add captured path variables
-        foreach my $capture (@captures)
-        {
-          push @method_args, $capture;
-        }
-
-        # Add additional arguments (like constants from route definition)
-        foreach my $arg_name (@{$route->{arguments}})
-        {
-          # If argument starts with $ it's a captured variable reference
-          # For now just pass argument names - may need enhancement
-          push @method_args, $arg_name if $arg_name;
-        }
-
-        my $method = $route->{method};
-        return $self->$method(@method_args);
-      }
-    }
-
-    return [$self->HTTP_UNIMPLEMENTED];
-  };
-
-  return $subroutineref;
+  my @entries = sort { $a->{order} cmp $b->{order} } values %paths;
+  $_->{path} = qr{\A$_->{path}\z}s foreach @entries;
+  return \@entries;
 }
 
-sub routes
+# How a part of a path sorts among others, and what matches it
+sub _route_part
 {
-  return {"/" => "get"}
+  my ($part) = @_;
+  return ['3',      '(.+)']     if $part =~ /\A\*/;
+  return ['1',      '([0-9]+)'] if $part =~ /\A:(?:\w+_)?id\z/;
+  return ['2',      '([^/]+)']  if $part =~ /\A:/;
+  return ["0$part", quotemeta $part];
 }
 
-sub get
+# [ [ method, path, handler ] ], for what lists or checks them
+method route_table
 {
-  my ($self, $REQUEST) = @_;
-  return [$self->HTTP_UNIMPLEMENTED];
-}
-
-sub post
-{
-  my ($self, $REQUEST) = @_;
-  return [$self->HTTP_UNIMPLEMENTED];
+  return [ map { my $entry = $_; map { [ $_, $entry->{written}, $entry->{methods}{$_} ] } sort keys %{$entry->{methods}} } @$table ];
 }
 
 method route
@@ -150,8 +86,16 @@ method route
     return [$self->HTTP_GONE];
   }
 
-  $route_chooser ||= $self->_build_routechooser;
-  return $route_chooser->($REQUEST, $path);
+  # The first path that fits is the one that was meant
+  foreach my $entry (@$table)
+  {
+    next unless $path =~ $entry->{path};
+    my @found = @{^CAPTURE};
+    my $handler = $entry->{methods}{ uc $REQUEST->request_method };
+    return $self->$handler($REQUEST, @found) if $handler;
+    return [$self->HTTP_OK, { success => 0, error => 'This only answers ' . join(' or ', sort keys %{$entry->{methods}}) }];
+  }
+  return [$self->HTTP_UNIMPLEMENTED];
 }
 
 # Reload the request's user row from the database into the hash every holder already has, and

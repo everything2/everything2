@@ -17,7 +17,7 @@ C<sort_order> (reverse), C<ignore_case> and C<format_links>. The sorting itself 
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

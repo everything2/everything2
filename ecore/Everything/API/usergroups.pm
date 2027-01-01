@@ -14,14 +14,15 @@ sub routes {
   my ($self) = @_;
 
   my $routes = $self->SUPER::routes;
-  $routes->{':id/action/adduser'} = 'adduser(:id)';
-  $routes->{':id/action/removeuser'} = 'removeuser(:id)';
-  $routes->{':id/action/leave'} = 'leave(:id)';
-  $routes->{':id/action/reorder'} = 'reorder(:id)';
-  $routes->{':id/action/description'} = 'update_description(:id)';
-  $routes->{':id/action/transfer_ownership'} = 'transfer_ownership(:id)';
-  $routes->{':id/action/weblogify'} = 'weblogify(:id)';
-  $routes->{':id/writeups'} = 'nodelet_writeups(:id)';
+  $routes->{'POST /:id/action/adduser'} = 'adduser';
+  $routes->{'POST /:id/action/removeuser'} = 'removeuser';
+  $routes->{'POST /:id/action/leave'} = 'leave';
+  $routes->{'POST /:id/action/reorder'} = 'reorder';
+  $routes->{'POST /:id/action/description'} = 'update_description';
+  $routes->{'POST /:id/action/transfer_ownership'} = 'transfer_ownership';
+  $routes->{'POST /:id/action/weblogify'} = 'weblogify';
+  $routes->{'DELETE /:id/action/weblogify'} = 'remove_weblogify';
+  $routes->{'GET /:id/writeups'} = 'nodelet_writeups';
 
   return $routes;
 }
@@ -475,24 +476,18 @@ sub _weblogify_permissions
     return [$self->HTTP_NOT_FOUND, { success => 0, error => 'Usergroup not found' }];
   }
 
-  # Handle DELETE request - remove weblogify setting
-  if ($REQUEST->request_method eq 'DELETE') {
-    return $self->remove_weblogify($user, $group);
-  }
-
-  # POST request - set/update weblogify
-  my $data = $REQUEST->JSON_POSTDATA;
-  unless (ref $data eq 'HASH' && defined $data->{ify_display}) {
-    return [$self->HTTP_OK, { success => 0, error => 'Missing ify_display parameter' }];
-  }
-
-  return $self->$orig($user, $group, $data->{ify_display});
+  return $self->$orig($REQUEST, $group);
 }
 
 sub weblogify
 {
-  my ($self, $user, $group, $ify_display) = @_;
+  my ($self, $REQUEST, $group) = @_;
 
+  my $data = $REQUEST->JSON_POSTDATA;
+  unless (ref $data eq 'HASH' && defined $data->{ify_display}) {
+    return [$self->HTTP_OK, { success => 0, error => 'Missing ify_display parameter' }];
+  }
+  my $ify_display = $data->{ify_display};
   my $group_id = $group->node_id;
 
   # Get the webloggables setting node
@@ -515,7 +510,7 @@ sub weblogify
 
 sub remove_weblogify
 {
-  my ($self, $user, $group) = @_;
+  my ($self, $REQUEST, $group) = @_;
 
   my $group_id = $group->node_id;
 
@@ -541,7 +536,7 @@ guard \&_reorder_permissions => qw(reorder);
 guard \&_leave_permissions => qw(leave);
 guard \&_description_permissions => qw(update_description);
 guard \&_transfer_ownership_permissions => qw(transfer_ownership);
-guard \&_weblogify_permissions => qw(weblogify);
+guard \&_weblogify_permissions => qw(weblogify remove_weblogify);
 
 1;
 

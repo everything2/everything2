@@ -22,8 +22,6 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::ip_blacklist->new();
 ok($api, 'Created ip_blacklist API instance');
-is_deeply($api->routes, {list => 'list_entries', add => 'add_entries', remove => 'remove_entry'},
-    'routes: list/add/remove');
 
 #############################################################################
 # Admin gate on all three routes

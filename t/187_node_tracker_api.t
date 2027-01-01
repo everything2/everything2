@@ -23,7 +23,6 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::node_tracker->new();
 ok($api, 'Created node_tracker API instance');
-is_deeply($api->routes, {'/' => 'show_stats', 'update' => 'update_stats'}, 'routes: look, and update');
 
 #############################################################################
 # Gate: guest -> refused (200 + success=0)

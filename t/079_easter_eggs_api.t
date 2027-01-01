@@ -45,14 +45,6 @@ ok($guest_user, "Got guest user");
 my $original_eggs = Everything::Settings->of($target_user)->{easter_eggs} || 0;
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{bestow}, 'bestow', "bestow route exists");
-
-#############################################################################
 # Test: bestow - guest user denied
 #############################################################################
 

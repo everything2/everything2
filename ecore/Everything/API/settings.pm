@@ -57,7 +57,7 @@ my %MACROS = (
     misc2  => '/say /msg $0 Yup, this is an area for another custom macro.',
 );
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

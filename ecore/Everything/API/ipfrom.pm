@@ -16,7 +16,7 @@ C<ip>: the viewer's own address, as the site sees it.
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

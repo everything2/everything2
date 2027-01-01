@@ -23,10 +23,10 @@ New Writeups) which is managed by the userinteractions API.
 sub routes
 {
   return {
-    "/" => "get_all",
-    "/:id" => "get_single(:id)",
-    "/:id/action/favorite" => "favorite(:id)",
-    "/:id/action/unfavorite" => "unfavorite(:id)"
+    'GET /'                       => 'get_all',
+    'GET /:id'                    => 'get_single',
+    'POST /:id/action/favorite'   => 'favorite',
+    'POST /:id/action/unfavorite' => 'unfavorite'
   }
 }
 

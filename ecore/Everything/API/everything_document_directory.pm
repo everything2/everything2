@@ -27,7 +27,7 @@ a POST to /api/preferences/set from React (it used to be written back as a rende
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 # EDD_Sort preference -> ORDER BY. A whitelist: the value reaches SQL, so it is never interpolated
 # from the stored preference directly.

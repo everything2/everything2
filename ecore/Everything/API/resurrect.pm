@@ -9,7 +9,7 @@ use Everything::Guard;
 
 sub routes {
     return {
-        'node' => 'resurrect_node',
+        'POST /node' => 'resurrect_node',
     };
 }
 

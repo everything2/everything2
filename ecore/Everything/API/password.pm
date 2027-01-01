@@ -11,7 +11,7 @@ use Everything::SecurityLog qw(SECLOG_ACCOUNT_LINK_REQUEST);
 
 sub routes {
     return {
-        'reset-request' => 'reset_request',
+        'POST /reset-request' => 'reset_request',
     };
 }
 

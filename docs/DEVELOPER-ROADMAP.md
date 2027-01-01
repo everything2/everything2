@@ -224,8 +224,7 @@ display-only text moves into React too. Controllers become pure gates.
    gone (#4780): notifications are `Everything::Notifications`, room rules `Everything::Node::room::admits`,
    achievements `Everything::Achievements` (#4866).
 4. ✅ **Audit all Pages for mutation (#4298)** — closed.
-5. 🟡 **API test coverage** — 145 of the 146 `Everything::API::*` modules have a `t/` test (the other is
-   the empty `catchall`), and 97 are requested through the real route (`app.psgi`), many of them only to
+5. 🟡 **API test coverage** — every `Everything::API::*` module has a `t/` test, and 97 are requested through the real route (`app.psgi`), many of them only to
    check who's allowed in (2026-12-23); see [test-coverage-worklist.md](test-coverage-worklist.md)
    for where to add tests next. The origin check on API requests (#4301) is done.
 6. ✅ **Param-free controllers** — 217 pages are pure gates, and no other page reads its address except on

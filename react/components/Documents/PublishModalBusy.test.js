@@ -17,7 +17,7 @@ describe('PublishModal, while loading and publishing', () => {
       if (/writeuptypes/.test(url)) return typesAnswer || ok({ success: true, writeuptypes: [{ node_id: 5, title: 'thing' }] })
       if (/\/parent$/.test(url)) return ok({ success: true, e2node: { node_id: 70, title: 'my draft' } })
       if (/\/publish$/.test(url)) return new Promise((resolve) => { publishAnswer = (body) => resolve({ ok: true, status: 200, json: async () => body }) })
-      return ok({ success: true, options: [], findings: [] })
+      return ok({ success: true, options: [] })
     })
   })
   afterEach(() => {

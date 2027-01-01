@@ -19,7 +19,7 @@ C<Everything::Page::everything_s_best_writeups>'s buildReactData (#4546).
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

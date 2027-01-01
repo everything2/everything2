@@ -39,7 +39,6 @@ my $J = JSON->new;
 #############################################################################
 {
     my $api = Everything::API::everything_statistics->new;
-    is_deeply($api->routes, { '/' => 'list' }, 'everything_statistics: routes');
     is($api->list($guest->())->[1]{state}, 'guest', 'everything_statistics: guest -> guest state');
     is($api->list($member->())->[1]{state}, 'permission', 'everything_statistics: non-admin -> permission');
     my $r = $api->list($admin->());

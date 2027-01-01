@@ -10,8 +10,8 @@ use Everything::Guard;
 sub routes
 {
   return {
-    "/" => "get_all",
-    "dismiss" => "dismiss"
+    'GET /'         => 'get_all',
+    'POST /dismiss' => 'dismiss'
   }
 }
 

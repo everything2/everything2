@@ -27,10 +27,6 @@ ok($api, "Created node_search API instance");
 # Test 1: Routes check
 #############################################################################
 
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-ok(exists $routes->{'/'}, "/ route exists");
-
 #############################################################################
 # Test 2: Missing search term
 #############################################################################

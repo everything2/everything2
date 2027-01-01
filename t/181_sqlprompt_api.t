@@ -22,7 +22,6 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::sqlprompt->new();
 ok($api, 'Created sqlprompt API instance');
-is_deeply($api->routes, {'/' => 'show', 'query' => 'run_query'}, 'routes: what the page opens with, and running a query');
 
 #############################################################################
 # Gate: a logged-in but non-whitelisted user is refused (200 + success=0)

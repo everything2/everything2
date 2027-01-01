@@ -14,7 +14,7 @@ use Everything::HTML;
 my @SQL_PROMPT_USERS = qw(jaybonci root);
 
 sub routes {
-    return { '/' => 'show', 'query' => 'run_query' };
+    return { 'GET /' => 'show', 'POST /query' => 'run_query' };
 }
 
 # GET /api/sqlprompt -- what the page opens with, for the same people

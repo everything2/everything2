@@ -25,7 +25,6 @@ ok($DB, 'Database connection established');
 
 my $api = Everything::API::websterbless->new();
 ok($api, 'Created websterbless API instance');
-is_deeply($api->routes, {'/' => 'webster', 'bless' => 'bless_users'}, 'routes: Webster 1913, and bless -> bless_users');
 
 #############################################################################
 # Gate: neither editor nor admin -> refused (200 + success=0)

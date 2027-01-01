@@ -17,7 +17,7 @@ C<Everything::Page::popular_registries>'s buildReactData (#4550): the Page is a 
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

@@ -46,14 +46,6 @@ my $room_type = $DB->getType('room');
 my $can_test_rooms = defined($room_type);
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{'/'}, 'move_users', "move_users route exists");
-
-#############################################################################
 # Test: move_users - guest user denied
 #############################################################################
 

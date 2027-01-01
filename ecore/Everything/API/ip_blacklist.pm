@@ -22,9 +22,9 @@ my %EVENT_FOR_SOURCE = (
 
 sub routes {
     return {
-        'list'   => 'list_entries',
-        'add'    => 'add_entries',
-        'remove' => 'remove_entry',
+        'GET /list'    => 'list_entries',
+        'POST /add'    => 'add_entries',
+        'POST /remove' => 'remove_entry',
     };
 }
 

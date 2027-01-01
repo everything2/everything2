@@ -16,7 +16,7 @@ Editors only. By name, with the staff symbols they show (a member can hide C<@> 
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

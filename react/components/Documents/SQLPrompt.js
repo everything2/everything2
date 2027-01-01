@@ -31,7 +31,7 @@ function Prompt({ data }) {
     const value = e.target.value
     setFormatStyle(value)
     try {
-      await fetch('/api/preferences', {
+      await fetch('/api/preferences/set', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

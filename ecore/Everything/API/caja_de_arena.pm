@@ -23,7 +23,7 @@ re-parsed into a number + whitelisted unit before it reaches the DATE_SUB INTERV
 
 my %UNIT = map { $_ => uc } qw(year month week day);
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

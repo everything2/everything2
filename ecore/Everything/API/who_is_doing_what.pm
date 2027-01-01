@@ -17,7 +17,7 @@ Leaves out writeups, e2nodes, drafts, users and debate comments; the newest 500 
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

@@ -11,7 +11,7 @@ use Everything::Guard;
 
 sub routes {
     return {
-        '/:id' => 'update(:id)',
+        'POST /:id' => 'update',
     };
 }
 

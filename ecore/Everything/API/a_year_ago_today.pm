@@ -17,7 +17,7 @@ Public. Oldest first, 50 at a time, from C<startat>; C<yearsago> is 1 unless giv
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

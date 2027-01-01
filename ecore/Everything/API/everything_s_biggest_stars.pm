@@ -17,7 +17,7 @@ C<Everything::Page::everything_s_biggest_stars>'s buildReactData (#4546): the Pa
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

@@ -25,21 +25,11 @@ the chatterbox /sanctify command shares.
 
 =cut
 
-sub route {
-  my ($self, $REQUEST, $extra) = @_;
-  my $method = lc($REQUEST->request_method());
-
-  my %routes = (
-    'status' => 'status',
-    'give'   => 'give',
-  );
-
-  if (exists $routes{$extra}) {
-    my $handler = $routes{$extra};
-    return $self->$handler($REQUEST);
-  }
-
-  return [$self->HTTP_NOT_FOUND, { error => 'Unknown route' }];
+sub routes {
+  return {
+    'GET /status' => 'status',
+    'POST /give'  => 'give',
+  };
 }
 
 # GET /api/sanctify/status - Get user's sanctify eligibility

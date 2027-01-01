@@ -8,8 +8,8 @@ use Everything::Settings;
 
 sub routes {
     return {
-        '/'      => 'settings',
-        'update' => 'update_settings',
+        'GET /'        => 'settings',
+        'POST /update' => 'update_settings',
     };
 }
 

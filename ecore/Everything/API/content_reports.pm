@@ -39,8 +39,8 @@ my %VALID_DRIVER = map { $_ => 1 } @DRIVERS;
 
 sub routes {
     return {
-        "/"       => "list",
-        ":driver" => "driver(:driver)",
+        'GET /'        => 'list',
+        'GET /:driver' => 'driver',
     };
 }
 

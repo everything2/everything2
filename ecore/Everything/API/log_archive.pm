@@ -20,7 +20,7 @@ by their e2node's title, oldest first.
 my $MIN_YEAR = 1997;
 my @MONTHS   = qw(January February March April May June July August September October November December);
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

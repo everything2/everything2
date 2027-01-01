@@ -86,7 +86,7 @@ our %FIGURES = (
     'BBFFBB' => 'Hsiao Kuo, preponderance of the small'
 );
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 # The figure's e2node and its first writeup, or nothing.
 sub _hexagram {

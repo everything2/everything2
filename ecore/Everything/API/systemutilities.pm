@@ -6,7 +6,7 @@ use namespace::autoclean;
 
 sub routes
 {
-  return {"/roompurge" => "roompurge"};
+  return {'POST /roompurge' => 'roompurge'};
 }
 
 sub roompurge

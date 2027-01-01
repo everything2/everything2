@@ -8,9 +8,9 @@ use Everything::SecurityLog qw(:events);
 
 sub routes {
     return {
-        '/'       => 'pending',
-        'approve' => 'approve',
-        'delete'  => 'remove_image',
+        'GET /'         => 'pending',
+        'POST /approve' => 'approve',
+        'POST /delete'  => 'remove_image',
     };
 }
 

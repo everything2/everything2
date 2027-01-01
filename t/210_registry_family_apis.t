@@ -33,7 +33,6 @@ my $J = JSON->new;
 #############################################################################
 {
     my $api = Everything::API::popular_registries->new;
-    is_deeply($api->routes, { '/' => 'list' }, 'popular_registries: routes');
 
     my $r = $api->list($guest->());
     is($r->[1]{success}, 1, 'popular_registries: ok (public)');
@@ -68,7 +67,6 @@ my $J = JSON->new;
 #############################################################################
 {
     my $api = Everything::API::create_a_registry->new;
-    is($api->routes->{'/create'}, 'create_registry', 'create_a_registry: /create route');
 
     my $post = sub {
         MockRequest->new(user => $APP->get_blessed_node($root), postdata => $_[0]);

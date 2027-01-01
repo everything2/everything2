@@ -8,7 +8,7 @@ use Everything::Guard;
 sub routes
 { 
   return {
-  "/" => "get_vars",
+  'GET /' => 'get_vars',
   }
 }
 

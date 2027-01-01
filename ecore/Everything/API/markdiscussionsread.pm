@@ -11,8 +11,8 @@ use namespace::autoclean;
 
 sub routes {
     return {
-        'ce'    => 'mark_ce',
-        'admin' => 'mark_admin',
+        'POST /ce'    => 'mark_ce',
+        'POST /admin' => 'mark_admin',
     };
 }
 

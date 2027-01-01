@@ -17,7 +17,7 @@ Every topic and its text, and C<helpuser>, the user the answers come from. Publi
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

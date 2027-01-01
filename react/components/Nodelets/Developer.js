@@ -26,8 +26,7 @@ const Developer = (props) => {
   }
 
   const getDevVars = () => {
-    let apiEndpoint = location.protocol + '//' + location.host + '/api/developervars'
-    fetch (apiEndpoint, {method: "get", credentials: "same-origin", mode: "same-origin"})
+    fetch ('/api/developervars', {credentials: "same-origin", mode: "same-origin"})
       .then(resp => {
         if(resp.status === 200) {
           return resp.json()

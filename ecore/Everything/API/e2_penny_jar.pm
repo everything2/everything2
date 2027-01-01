@@ -14,9 +14,9 @@ use Everything::Settings;
 
 sub routes {
     return {
-        '/'    => 'count_pennies',
-        'give' => 'give_penny',
-        'take' => 'take_penny',
+        'GET /'      => 'count_pennies',
+        'POST /give' => 'give_penny',
+        'POST /take' => 'take_penny',
     };
 }
 

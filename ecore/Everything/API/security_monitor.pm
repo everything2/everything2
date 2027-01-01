@@ -22,7 +22,7 @@ tried, against an account) and email changes (#4907) are for admins only.
 
 my $PAGE_SIZE = 50;
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

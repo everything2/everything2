@@ -21,7 +21,7 @@ Public. The same for this year.
 
 =cut
 
-sub routes { return { "/" => "show", "current" => "current" }; }
+sub routes { return { 'GET /' => 'show', 'GET /current' => 'current' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

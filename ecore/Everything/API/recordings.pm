@@ -10,8 +10,8 @@ use Everything::Guard;
 
 sub routes {
     return {
-        '' => 'create()',
-        '/:id' => 'update(:id)',
+        'POST /' => 'create',
+        'POST /:id' => 'update',
     };
 }
 

@@ -8,18 +8,7 @@ use Everything::SecurityLog qw(:events);
 
 use Everything::Guard;
 
-sub route {
-  my ($self, $REQUEST, $extra) = @_;
-  my $method = lc($REQUEST->request_method());
-
-  # POST /api/wheel/spin
-  if ($extra eq 'spin' && $method eq 'post') {
-    return $self->spin($REQUEST);
-  }
-
-  # Catchall for unmatched routes
-  return $self->$method($REQUEST);
-}
+sub routes { return { 'POST /spin' => 'spin' } }
 
 sub spin {
   my ($self, $REQUEST) = @_;

@@ -27,7 +27,7 @@ Public. Ships data + an error C<state> ('user_not_found' / 'no_signal' / 'no_fri
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

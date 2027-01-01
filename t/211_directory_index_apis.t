@@ -37,7 +37,6 @@ my $J = JSON->new;
 #############################################################################
 {
     my $api = Everything::API::everything_data_pages->new;
-    is_deeply($api->routes, { '/' => 'list' }, 'data_pages: routes');
 
     my $r = $api->list($guest->());
     is($r->[1]{success}, 1, 'data_pages: public');

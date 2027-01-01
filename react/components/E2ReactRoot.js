@@ -268,13 +268,9 @@ class E2ReactRoot extends React.Component {
     }
   }
 
-  apiEndpoint = () => {
-    return location.protocol + '//' + location.host + '/api'
-  }
-
   updatePreference = async (payload) => {
     let currentPreferences = {}
-    fetch (this.apiEndpoint() + '/preferences/set', {method: "post", credentials: "same-origin", mode: "same-origin", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)})
+    fetch ('/api/preferences/set', {method: "post", credentials: "same-origin", mode: "same-origin", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)})
       .then(resp => {
         if(resp.status === 200) {
           return resp.json()
@@ -297,14 +293,14 @@ class E2ReactRoot extends React.Component {
   } 
 
   refreshNewWriteups = async () => {
-    const lists = [['newWriteups', '/newwriteups']]
+    const lists = [['newWriteups', '/api/newwriteups']]
     // Only members with the New Logs nodelet have that list to refresh
-    if (this.state.newLogs.length !== 0) lists.push(['newLogs', '/newwriteups/logs'])
+    if (this.state.newLogs.length !== 0) lists.push(['newLogs', '/api/newwriteups/logs'])
     const idleString = this.idleTimer.isIdle() ? '?ajaxIdle=1' : ''
 
     await Promise.all(lists.map(async ([key, path]) => {
       try {
-        const resp = await fetch(this.apiEndpoint() + path + idleString, {credentials: "same-origin", mode: "same-origin"})
+        const resp = await fetch(path + idleString, {credentials: "same-origin", mode: "same-origin"})
         if (resp.status !== 200) return
         const list = await resp.json()
         if (Array.isArray(list) && list.length > 0) this.setState({[key]: list})
@@ -359,7 +355,7 @@ class E2ReactRoot extends React.Component {
 
   editorHideWriteupChange = async (nodeid,notnew) => {
     let verb = (notnew)?('hide'):('show')
-    await fetch (this.apiEndpoint() + '/hidewriteups/' + nodeid + '/action/' + verb, {credentials: "same-origin", mode: "same-origin"})
+    await fetch (`/api/hidewriteups/${nodeid}/action/${verb}`, {method: 'POST', credentials: "same-origin", mode: "same-origin"})
       .then((resp) => {
         if(resp.status === 200) {
           return resp.json()
@@ -374,7 +370,8 @@ class E2ReactRoot extends React.Component {
         if(err === "e2error") return
         reportClientError('network_error', err.message, {
           action: 'hiding or showing a writeup',
-          request_url: '/api/hidewriteups/' + nodeid + '/action/' + verb
+          request_url: `/api/hidewriteups/${nodeid}/action/${verb}`,
+          request_method: 'POST'
         }, err.stack)
       })
     await this.refreshNewWriteups()

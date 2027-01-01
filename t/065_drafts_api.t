@@ -129,7 +129,7 @@ sub cleanup_test_nodes {
 
 # Test 2: Guest cannot create drafts (should be blocked by authorization wrapper)
 {
-    is_deeply( Everything::Guard::guards_on('Everything::API::drafts')->{list_or_create}, ['NoGuest'],
+    is_deeply( Everything::Guard::guards_on('Everything::API::drafts')->{create_draft}, ['NoGuest'],
         'creating a draft is for members' );
 }
 
@@ -1147,9 +1147,7 @@ sub cleanup_test_nodes {
     my ( $delete_status, $delete_response ) =
       @{ $api->delete_draft( $guest_request, $draft_id ) };
 
-    is( $delete_status, $api->HTTP_OK, 'delete_draft returns HTTP_OK for guest (with error)' );
-    ok( !$delete_response->{success}, 'delete_draft fails for guest' );
-    like( $delete_response->{error}, qr/logged in/i, 'Error mentions login requirement' );
+    is( $delete_status, $api->HTTP_UNAUTHORIZED, 'a guest is refused' );
 
     # Verify draft still exists
     my $draft_node = $DB->getNodeById($draft_id);

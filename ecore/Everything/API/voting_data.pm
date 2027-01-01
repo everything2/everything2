@@ -21,7 +21,7 @@ Admin-only. All date inputs are stripped to digits/dashes before interpolation (
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

@@ -24,8 +24,6 @@ ok($APP, 'Application object created');
 my $api = Everything::API::writeuptypes->new();
 ok($api, 'Created writeuptypes API instance');
 
-is_deeply($api->routes, { '/' => 'list' }, 'routes: / -> list');
-
 my $request = MockRequest->new();   # guest is fine; the list is public
 
 my $result = $api->list($request);

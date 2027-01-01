@@ -23,7 +23,7 @@ is whitelisted (it's interpolated into a DATE_SUB INTERVAL).
 
 my %GONEUNIT = map { $_ => uc } qw(year month week day);   # lowercased input -> canonical SQL unit
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

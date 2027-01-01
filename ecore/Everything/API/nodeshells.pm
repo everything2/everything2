@@ -10,23 +10,14 @@ A member's nodeshells (e2nodes with no writeups), some at random, and bulk delet
 
 =cut
 
-sub route {
-    my ($self, $REQUEST, $extra) = @_;
-
-    my %routes = (
-        '' => 'list',
-        'filled' => 'filled',
-        'random' => 'random',
-        'recent' => 'recent',
-        'delete' => 'delete_nodeshells',
-    );
-
-    if (exists $routes{$extra}) {
-        my $handler = $routes{$extra};
-        return $self->$handler($REQUEST);
-    }
-
-    return [$self->HTTP_NOT_FOUND, { error => 'Unknown route' }];
+sub routes {
+    return {
+        'GET /'        => 'list',
+        'GET /filled'  => 'filled',
+        'GET /random'  => 'random',
+        'GET /recent'  => 'recent',
+        'POST /delete' => 'delete_nodeshells',
+    };
 }
 
 =head2 list

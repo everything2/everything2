@@ -67,61 +67,20 @@ Returns 409 Conflict if e2node is locked by another operation.
 
 sub routes {
     return {
-        '/'                  => 'list_or_create',
-        '/search'            => 'search_drafts',
-        '/:id'               => 'get_or_update',
-        '/:id/parent'        => 'set_parent_e2node(:id)',
-        '/publishas_options' => 'publishas_options',
-        '/:id/publish'       => 'publish_draft(:id)',
-        '/:id/republish'     => 'republish_draft(:id)',
-        '/:id/mark_reviewed' => 'mark_reviewed(:id)',
-        '/preview'           => 'render_preview'
+        'GET /'                   => 'list_drafts',
+        'POST /'                  => 'create_draft',
+        'GET /search'             => 'search_drafts',
+        'GET /publishas_options'  => 'publishas_options',
+        'POST /preview'           => 'render_preview',
+        'GET /:id'                => 'get_draft',
+        'PUT /:id'                => 'update_draft',
+        'POST /:id'               => 'update_draft',
+        'DELETE /:id'             => 'delete_draft',
+        'POST /:id/parent'        => 'set_parent_e2node',
+        'POST /:id/publish'       => 'publish_draft',
+        'POST /:id/republish'     => 'republish_draft',
+        'POST /:id/mark_reviewed' => 'mark_reviewed',
     };
-}
-
-sub list_or_create {
-    my ( $self, $REQUEST ) = @_;
-
-    my $method = lc( $REQUEST->request_method() );
-
-    if ( $method eq 'get' ) {
-        return $self->list_drafts($REQUEST);
-    }
-    elsif ( $method eq 'post' ) {
-        return $self->create_draft($REQUEST);
-    }
-
-    return [
-        $self->HTTP_OK,
-        {
-            success => 0,
-            error   => 'method_not_allowed'
-        }
-    ];
-}
-
-sub get_or_update {
-    my ( $self, $REQUEST, $id ) = @_;
-
-    my $method = lc( $REQUEST->request_method() );
-
-    if ( $method eq 'get' ) {
-        return $self->get_draft( $REQUEST, $id );
-    }
-    elsif ( $method eq 'put' || $method eq 'post' ) {
-        return $self->update_draft( $REQUEST, $id );
-    }
-    elsif ( $method eq 'delete' ) {
-        return $self->delete_draft( $REQUEST, $id );
-    }
-
-    return [
-        $self->HTTP_OK,
-        {
-            success => 0,
-            error   => 'method_not_allowed'
-        }
-    ];
 }
 
 sub list_drafts {
@@ -755,17 +714,6 @@ sub delete_draft {
 
     my $user = $REQUEST->user;
     my $DB   = $self->DB;
-
-    # Must be logged in
-    if ( $user->is_guest ) {
-        return [
-            $self->HTTP_OK,
-            {
-                success => 0,
-                error   => 'Must be logged in to delete drafts'
-            }
-        ];
-    }
 
     # Get the draft
     my $draft = $DB->getNodeById($id);
@@ -1411,7 +1359,7 @@ sub mark_reviewed {
 }
 
 guard NoGuest => qw(
-    list_or_create get_or_update search_drafts set_parent_e2node publish_draft republish_draft mark_reviewed
+    list_drafts create_draft get_draft update_draft delete_draft search_drafts set_parent_e2node publish_draft republish_draft mark_reviewed
     render_preview
 );
 

@@ -55,15 +55,15 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
 
 # ---- gate: guest cannot post ----
 {
-    my $r = $api->list_or_create($req->(user => $DB->getNode('Guest User', 'user'), guest => 1,
-        post => { outlaw => $outlaw_title, reward => 0 }));
+    my $r = $api->route($req->(user => $DB->getNode('Guest User', 'user'), guest => 1,
+        post => { outlaw => $outlaw_title, reward => 0 }), '');
     is($r->[1]{success}, 0, 'guest cannot post a bounty');
 }
 
 # ---- create: post a 10 GP bounty ----
 {
     my $before = $gp->($sheriff->{node_id});
-    my $r = $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 10, comment => 'fill me' }));
+    my $r = $api->route($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 10, comment => 'fill me' }), '');
     is($r->[1]{success}, 1, 'bounty posted') or diag($r->[1]{error});
     is($gp->($sheriff->{node_id}), $before - 10, 'sheriff GP reduced by the staked reward');
     is($sv->('outlaws')->{$sheriff_title}, "[$outlaw_title]", 'outlaw recorded for sheriff');
@@ -84,7 +84,7 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
 
 # ---- remove: refund the sheriff's own bounty ----
 {
-    $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 15 }));  # re-post
+    $api->route($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 15 }), '');  # re-post
     my $before = $gp->($sheriff->{node_id});
     my $r = $api->remove_bounty($req->(user => $sheriff));
     is($r->[1]{success}, 1, 'own bounty removed');
@@ -94,7 +94,7 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
 
 # ---- award: custom prize + GP portion ----
 {
-    $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 5 }));  # re-post
+    $api->route($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 5 }), '');  # re-post
     my $wbefore = $gp->($winner->{node_id});
     my $r = $api->award_bounty($req->(user => $sheriff, post => { winner => $winner->{title}, prize => 'a C!' }));
     is($r->[1]{success}, 1, 'custom award paid');
@@ -104,7 +104,7 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
 
 # ---- yank: admin removes the sheriff's bounty, refunds them ----
 {
-    $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 20 }));  # re-post
+    $api->route($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 20 }), '');  # re-post
     my $before = $gp->($sheriff->{node_id});
     # non-privileged user cannot yank
     my $bad = $api->yank_bounty($req->(user => $winner, post => { removee => $sheriff_title }));
@@ -120,23 +120,23 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
 {
     my $before = $gp->($sheriff->{node_id});
 
-    my $miss = $api->list_or_create($req->(user => $sheriff, post => { reward => 5 }));
+    my $miss = $api->route($req->(user => $sheriff, post => { reward => 5 }), '');
     is($miss->[1]{success}, 0, 'create without an outlaw is rejected');
     like($miss->[1]{error}, qr/specify a node/i, 'error names the missing outlaw');
 
-    my $nonode = $api->list_or_create($req->(user => $sheriff,
-        post => { outlaw => "no_such_outlaw_zzz_$$", reward => 5 }));
+    my $nonode = $api->route($req->(user => $sheriff,
+        post => { outlaw => "no_such_outlaw_zzz_$$", reward => 5 }), '');
     is($nonode->[1]{success}, 0, 'create against a nonexistent outlaw node is rejected');
     like($nonode->[1]{error}, qr/no such node/i, 'error flags the invalid outlaw node');
 
     # sheriff GP ~10000 -> bounty cap is ~1000; 2000 must be refused.
-    my $toohigh = $api->list_or_create($req->(user => $sheriff,
-        post => { outlaw => $outlaw_title, reward => 2000 }));
+    my $toohigh = $api->route($req->(user => $sheriff,
+        post => { outlaw => $outlaw_title, reward => 2000 }), '');
     is($toohigh->[1]{success}, 0, 'reward over the 10%-of-GP cap is rejected');
     like($toohigh->[1]{error}, qr/too high/i, 'error explains the 10% cap');
 
-    my $neg = $api->list_or_create($req->(user => $sheriff,
-        post => { outlaw => $outlaw_title, reward => -5 }));
+    my $neg = $api->route($req->(user => $sheriff,
+        post => { outlaw => $outlaw_title, reward => -5 }), '');
     is($neg->[1]{success}, 0, 'a negative reward is rejected');
     like($neg->[1]{error}, qr/0 or greater/i, 'error requires a non-negative bounty');
 
@@ -146,12 +146,12 @@ my $gp = sub { $DB->sqlSelect('GP', 'user', "user_id=$_[0]") };
 # ---- a bounty pays out once: remove, reward, award and yank need a live bounty ----
 my $post = sub {
     my ($reward) = @_;
-    my $r = $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => $reward }));
+    my $r = $api->route($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => $reward }), '');
     BAIL_OUT('could not post a bounty: ' . ($r->[1]{error} // '')) unless $r->[1]{success};
 };
 {
     $post->(10);
-    my $again = $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 10 }));
+    my $again = $api->route($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 10 }), '');
     my $before = $gp->($sheriff->{node_id});
     is($again->[1]{success}, 0, 'a second bounty cannot be posted while one is live');
     is($gp->($sheriff->{node_id}), $before, 'and nothing more is staked');
@@ -222,9 +222,9 @@ my $opt_out = sub {
 {
     my $before = $gp->($sheriff->{node_id});
     $opt_out->($sheriff, 1);
-    my $state = $api->list_or_create(MockRequest->new(user => $APP->get_blessed_node($DB->getNodeById($sheriff->{node_id}, 'force')), request_method => 'GET'));
+    my $state = $api->route(MockRequest->new(user => $APP->get_blessed_node($DB->getNodeById($sheriff->{node_id}, 'force')), request_method => 'GET'), '');
     is($state->[1]{bounty_limit}, 0, 'an opted-out sheriff is offered a 0 GP limit');
-    my $r = $api->list_or_create($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 10 }));
+    my $r = $api->route($req->(user => $sheriff, post => { outlaw => $outlaw_title, reward => 10 }), '');
     is($r->[1]{success}, 0, 'an opted-out sheriff cannot post a GP bounty');
     like($r->[1]{error} // '', qr/opted out/, 'and is told why');
     ok(!Everything::Settings->of($DB->getNodeById($sheriff->{node_id}, 'force'))->{Bounty}, 'no bounty is posted');

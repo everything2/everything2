@@ -68,7 +68,7 @@ subtest 'theme, notelet, links and weblog menu' => sub {
     local *Everything::Node::user::weblog_ids = sub { return [ 11, 22 ] };
     $t->refused(\@guest, @$_) for [ '/api/customstyle/clear', {} ], [ '/api/notelet/save', { notelet_source => 'x' } ], [ '/api/notelet/castrate', {} ],
         [ '/api/personallinks/add', { title => 'x' }, { status => 401 } ], [ '/api/personallinks/update', { links => ['x'] }, { status => 401 } ],
-        [ '/api/personallinks/delete/0', {}, { status => 401 } ], [ '/api/weblogmenu/update', {}, { status => 401 } ];
+        [ '/api/personallinks/delete/0', undef, { status => 401, method => 'delete' } ], [ '/api/weblogmenu/update', {}, { status => 401 } ];
 
     is($post->('/api/customstyle/clear', {})->{success}, 1, 'a member clears their theme');
     $saved->($member, \%vars, '... and nothing else');
@@ -77,8 +77,8 @@ subtest 'theme, notelet, links and weblog menu' => sub {
     is_deeply($post->('/api/personallinks/add', { title => 'one [1]' })->{links}, ['one &#91;1&#93;'], 'a member adds a link, safely');
     is_deeply($post->('/api/personallinks/update', { links => [ 'two', ' ', 'three' ] })->{links}, [ 'two', 'three' ], 'then puts others in its place');
     ok(!$post->('/api/personallinks/update', { links => [ (1) x 21 ] })->{links}, 'twenty is the most');
-    ok(!$post->('/api/personallinks/delete/2', {})->{links}, "one that isn't there can't be deleted");
-    is_deeply($post->('/api/personallinks/delete/0', {})->{links}, ['three'], 'one that is can');
+    ok(!$t->delete($member, '/api/personallinks/delete/2')->{links}, "one that isn't there can't be deleted");
+    is_deeply($t->delete($member, '/api/personallinks/delete/0')->{links}, ['three'], 'one that is can');
     $vars{personal_nodelet} = 'three';
     $saved->($member, \%vars, '... all of which is saved');
 

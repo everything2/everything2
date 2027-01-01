@@ -76,7 +76,7 @@ subtest "Non-admin blocked" => sub {
         vars => { username => 'root' }
     );
 
-    my $response = $api->trinkets($request, 'sanctity');
+    my $response = $api->sanctity($request);
 
     is($response->[0], 200, "Errors come back as HTTP 200");
     is($response->[1]->{success}, 0, "success is 0");
@@ -96,7 +96,7 @@ subtest "Without a username, your own" => sub {
         vars => {}  # No username
     );
 
-    my $response = $api->trinkets($request, 'sanctity');
+    my $response = $api->sanctity($request);
 
     is($response->[0], 200, "Returns 200 OK");
     is($response->[1]->{success}, 1, "Success is true");
@@ -116,7 +116,7 @@ subtest "User not found" => sub {
         vars => { username => 'nonexistent_user_12345' }
     );
 
-    my $response = $api->trinkets($request, 'sanctity');
+    my $response = $api->sanctity($request);
 
     is($response->[0], 200, "Errors come back as HTTP 200");
     is($response->[1]->{success}, 0, "success is 0");
@@ -136,7 +136,7 @@ subtest "Successful lookup" => sub {
         vars => { username => 'root' }
     );
 
-    my $response = $api->trinkets($request, 'sanctity');
+    my $response = $api->sanctity($request);
 
     is($response->[0], 200, "Returns 200 OK");
     is($response->[1]->{success}, 1, "Success is true");
@@ -161,7 +161,7 @@ subtest "Underscore to space conversion" => sub {
         vars => { username => 'Cool_Man_Eddie' }  # Using underscores
     );
 
-    my $response = $api->trinkets($request, 'sanctity');
+    my $response = $api->sanctity($request);
 
     is($response->[0], 200, "Returns 200 OK with underscore conversion");
     is($response->[1]->{username}, 'Cool Man Eddie', "Returns name with spaces");

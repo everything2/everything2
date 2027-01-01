@@ -19,7 +19,7 @@ Members only. Newest first, 50 at a time, from C<startat>.
 
 my $PAGE_SIZE = 50;
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

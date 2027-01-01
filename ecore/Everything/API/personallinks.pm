@@ -11,10 +11,10 @@ use Everything::Guard;
 sub routes
 {
   return {
-  "get" => "get_personal_links",
-  "update" => "update_personal_links",
-  "add" => "add_current_node",
-  "delete/:index" => "delete_link(:index)",
+  'GET /get'              => 'get_personal_links',
+  'POST /update'          => 'update_personal_links',
+  'POST /add'             => 'add_current_node',
+  'DELETE /delete/:index' => 'delete_link',
   }
 }
 

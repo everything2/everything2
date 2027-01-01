@@ -37,7 +37,7 @@ describe('SQLPrompt', () => {
     await show(post, { success: 1, formatStyle: 1 })
     expect(screen.getByRole('combobox')).toHaveValue('1')
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '2' } })
-    await waitFor(() => expect(sent(post)).toEqual([['/api/preferences', { sqlprompt_wrap: '2' }]]))
+    await waitFor(() => expect(sent(post)).toEqual([['/api/preferences/set', { sqlprompt_wrap: '2' }]]))
   })
 
   it.each([

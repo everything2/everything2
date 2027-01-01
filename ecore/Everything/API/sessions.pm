@@ -9,9 +9,9 @@ use namespace::autoclean;
 sub routes
 {
   return {
-  "create" => "create",
-  "delete" => "delete",
-  "/" => "get",
+  'POST /create' => 'create',
+  'POST /delete' => 'delete',
+  'GET /'        => 'get',
   }
 }
 

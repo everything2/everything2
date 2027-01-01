@@ -16,7 +16,7 @@ Public. Each list is C<[{ node_id, title }]>. C<inactive> is the gods who aren't
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

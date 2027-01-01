@@ -11,7 +11,7 @@ use namespace::autoclean;
 #     { changes: [ { group_id, action } ] }   action '1'=disable, '2'=enable
 
 sub routes {
-    return { '/' => 'status', 'apply' => 'apply' };
+    return { 'GET /' => 'status', 'POST /apply' => 'apply' };
 }
 
 sub status {

@@ -18,7 +18,7 @@ use Everything::Settings;
 # the node titles and links worked out here for the friendlier view.
 # GET /api/oracle/var?user=<name>&var=<name> -- one var, for the edit form: admins only.
 sub routes {
-    return { 'vars' => 'list_user_vars', 'var' => 'show_user_var', 'setvar' => 'set_user_var' };
+    return { 'GET /vars' => 'list_user_vars', 'GET /var' => 'show_user_var', 'POST /setvar' => 'set_user_var' };
 }
 
 my %EDITOR_VARS = map { $_ => 1 } qw(easter_eggs nodelets userstyle wuhead browser);

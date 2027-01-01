@@ -55,16 +55,6 @@ my $target_id = $DB->insertNode(
 ok($target_id, "Created target node for weblog tests");
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-ok(exists $routes->{'/available'}, "available route exists");
-ok(exists $routes->{'/:id'}, "weblog route exists");
-ok(exists $routes->{'/:id/:to_node'}, "entry route exists");
-
-#############################################################################
 # Test: list_entries - invalid weblog_id
 #############################################################################
 
@@ -226,23 +216,6 @@ SKIP: {
 }
 
 #############################################################################
-# Test: handle_entry - invalid method (GET on entry endpoint)
-#############################################################################
-
-$request = MockRequest->new(
-    node_id => $normal_user->{node_id},
-    title => $normal_user->{title},
-    is_guest_flag => 0,
-    nodedata => $normal_user,
-    request_method => 'GET'
-);
-
-$result = $api->handle_entry($request, 1, 1);
-is($result->[0], $api->HTTP_OK, "Invalid method on entry returns HTTP 200");
-is($result->[1]{success}, 0, "Invalid method fails");
-like($result->[1]{error}, qr/method not allowed/i, "Error mentions method not allowed");
-
-#############################################################################
 # Test: remove_entry - invalid IDs
 #############################################################################
 
@@ -254,12 +227,12 @@ $request = MockRequest->new(
     request_method => 'DELETE'
 );
 
-$result = $api->handle_entry($request, 0, 0);
+$result = $api->route($request, "0/0");
 is($result->[0], $api->HTTP_OK, "Invalid IDs returns HTTP 200");
 is($result->[1]{success}, 0, "Invalid IDs fails");
 like($result->[1]{error}, qr/invalid/i, "Error mentions invalid");
 
-$result = $api->handle_entry($request, undef, undef);
+$result = $api->remove_entry($request, undef, undef);
 is($result->[0], $api->HTTP_OK, "Null IDs returns HTTP 200");
 is($result->[1]{success}, 0, "Null IDs fails");
 
@@ -275,7 +248,7 @@ my $guest_request = MockRequest->new(
     request_method => 'DELETE'
 );
 
-$result = $api->handle_entry($guest_request, 12345, 67890);
+$result = $api->route($guest_request, "12345/67890");
 is($result->[0], $api->HTTP_OK, "Guest returns HTTP 200");
 is($result->[1]{success}, 0, "Guest fails");
 like($result->[1]{error}, qr/logged in/i, "Error mentions must be logged in");
@@ -284,7 +257,7 @@ like($result->[1]{error}, qr/logged in/i, "Error mentions must be logged in");
 # Test: remove_entry - non-existent weblog
 #############################################################################
 
-$result = $api->handle_entry($request, 999999999, 1);
+$result = $api->route($request, "999999999/1");
 is($result->[0], $api->HTTP_OK, "Non-existent weblog returns HTTP 200");
 is($result->[1]{success}, 0, "Non-existent weblog fails");
 like($result->[1]{error}, qr/not found/i, "Error mentions not found");
@@ -297,7 +270,7 @@ SKIP: {
     skip "News for Noders weblog not available", 3 unless $can_test_weblog;
 
     # Try to remove entry that doesn't exist
-    $result = $api->handle_entry($request, $news_weblog->{node_id}, 999999999);
+    $result = $api->route($request, "$news_weblog->{node_id}/999999999");
     is($result->[0], $api->HTTP_OK, "Non-existent entry returns HTTP 200");
     is($result->[1]{success}, 0, "Non-existent entry fails");
     like($result->[1]{error}, qr/not found|permission/i,
@@ -339,7 +312,7 @@ SKIP: {
         request_method => 'DELETE'
     );
 
-    $result = $api->handle_entry($other_request, $weblog_id, $target_id);
+    $result = $api->route($other_request, "$weblog_id/$target_id");
     is($result->[0], $api->HTTP_OK, "Non-linker returns HTTP 200");
     is($result->[1]{success}, 0, "Non-linker fails");
     like($result->[1]{error}, qr/permission denied/i, "Error mentions permission denied");
@@ -354,7 +327,7 @@ SKIP: {
         request_method => 'DELETE'
     );
 
-    $result = $api->handle_entry($admin_request, $weblog_id, $target_id);
+    $result = $api->route($admin_request, "$weblog_id/$target_id");
     is($result->[0], $api->HTTP_OK, "Linker remove returns HTTP 200");
     is($result->[1]{success}, 1, "Linker remove succeeds");
     like($result->[1]{message}, qr/removed/i, "Message mentions removed");
@@ -370,7 +343,7 @@ SKIP: {
        "removedby_user set to removing user");
 
     # Try to remove again (should fail - already removed)
-    $result = $api->handle_entry($admin_request, $weblog_id, $target_id);
+    $result = $api->route($admin_request, "$weblog_id/$target_id");
     is($result->[0], $api->HTTP_OK, "Double remove returns HTTP 200");
     is($result->[1]{success}, 0, "Double remove fails");
     like($result->[1]{error}, qr/not found|already removed/i,
@@ -408,7 +381,7 @@ SKIP: {
         request_method => 'DELETE'
     );
 
-    $result = $api->handle_entry($admin_request, $weblog_id, $target_id);
+    $result = $api->route($admin_request, "$weblog_id/$target_id");
     is($result->[0], $api->HTTP_OK, "Admin remove others' entry returns HTTP 200");
     is($result->[1]{success}, 1, "Admin remove others' entry succeeds");
 

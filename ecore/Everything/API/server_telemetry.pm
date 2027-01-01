@@ -18,7 +18,7 @@ Editors only. Everything here is about the one webhead that answered: its Starma
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

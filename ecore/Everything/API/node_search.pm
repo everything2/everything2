@@ -6,7 +6,7 @@ use namespace::autoclean;
 
 sub routes {
     return {
-        '/' => 'search'
+        'GET /' => 'search'
     };
 }
 

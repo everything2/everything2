@@ -18,7 +18,7 @@ setting says about each. Admins also get restricted_superdocs and settings.
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

@@ -10,8 +10,8 @@ use Everything::Dates;
 sub routes
 {
   return {
-    "vote" => "submit_vote",
-    "delete_vote" => "delete_vote",
+    'POST /vote'        => 'submit_vote',
+    'POST /delete_vote' => 'delete_vote',
   }
 }
 

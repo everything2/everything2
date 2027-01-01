@@ -18,7 +18,7 @@ gate. Public (superdoc).
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 # Internal/deprecated pages that should not be advertised as data feeds.
 my %EXCLUDED = map { $_ => 1 } (

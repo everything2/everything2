@@ -89,7 +89,7 @@ ok($session = $json->decode($response->content), "Content accurately decodes");
 ok($session->{display}->{is_guest} == 0, "Non-guest due to cookies being saved");
 
 # Session delete
-ok($response = $ua->get("$endpoint/delete"));
+ok($response = $ua->post("$endpoint/delete"));
 ok($response->code == 200, "Session deletes ok");
 ok($session = $json->decode($response->content), "Content accurately decodes");
 ok($session->{display}->{is_guest} == 1, "Guest due to deleted session");
@@ -99,7 +99,7 @@ my $cookiename = "userpass"; #Taken from Everything::Configuration;
 ok($cookiestring =~ /$cookiename=""/ || $cookiestring !~ /$cookiename/, "Cookie deleted or removed");
 
 # Deleting session again
-ok($response = $ua->get("$endpoint/delete"));
+ok($response = $ua->post("$endpoint/delete"));
 ok($response->code == 200, "Session deletes ok");
 ok($session = $json->decode($response->content), "Content accurately decodes");
 ok($session->{display}->{is_guest} == 1, "Still guest due to deleted session");
@@ -239,7 +239,7 @@ subtest "Remember me (expires parameter) functionality" => sub {
     is($sess->{user}->{title}, "normaluser1", "Correct user with persistent cookie");
 
     # Test 7: Logout should clear the persistent cookie
-    $resp = $ua_persistent->get("$endpoint/delete");
+    $resp = $ua_persistent->post("$endpoint/delete");
     is($resp->code, 200, "Logout succeeds");
 
     $resp = $ua_persistent->get($endpoint);

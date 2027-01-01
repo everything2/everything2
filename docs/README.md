@@ -23,7 +23,7 @@ Most docs here describe the **current** state of the system or **active/deferred
 - **[Controller Rationalization Inventory](controller-rationalization-inventory.md)** — Living per-module sweep toward zero param reads in controllers (41 real pages left), shared roles, permission audit
 
 ## Architecture & API
-- **[API Documentation](API.md)** — Endpoint catalogue for all 133 routed API modules (hand-maintained; each controller's `routes()` is authoritative)
+- **[API Documentation](API.md)** — Endpoint catalogue for all 177 API modules (hand-maintained; each controller's `routes()` is authoritative)
 - **[API-Driven Architecture](api-driven-architecture.md)** — The controllers-return-data north star
 - **[PageState Design](pagestate-design.md)** — Chrome/content split + React-routing facade
 - **[Client Router](client-router.md)** — Page changes without a reload: address rules shared by Perl and JavaScript, and how to switch it on. Built but off

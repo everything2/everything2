@@ -33,9 +33,10 @@ Remove an entry from a weblog (soft delete by setting removedby_user).
 
 sub routes {
     return {
-        '/available' => 'get_available_groups',
-        '/:id' => 'handle_weblog(:id)',
-        '/:id/:to_node' => 'handle_entry(:id, :to_node)',
+        'GET /available'       => 'get_available_groups',
+        'GET /:id'             => 'list_entries',
+        'POST /:id'            => 'add_entry',
+        'DELETE /:id/:node_id' => 'remove_entry',
     };
 }
 
@@ -86,23 +87,6 @@ sub get_available_groups {
     return [$self->HTTP_OK, {
         success => 1,
         groups => \@groups
-    }];
-}
-
-sub handle_weblog {
-    my ($self, $REQUEST, $weblog_id) = @_;
-
-    my $method = lc($REQUEST->request_method());
-
-    if ($method eq 'get') {
-        return $self->list_entries($REQUEST, $weblog_id);
-    } elsif ($method eq 'post') {
-        return $self->add_entry($REQUEST, $weblog_id);
-    }
-
-    return [$self->HTTP_OK, {
-        success => 0,
-        error => 'Method not allowed'
     }];
 }
 
@@ -326,21 +310,6 @@ sub list_entries {
         offset => $offset,
         limit => $limit,
         can_remove => $can_remove
-    }];
-}
-
-sub handle_entry {
-    my ($self, $REQUEST, $weblog_id, $to_node) = @_;
-
-    my $method = lc($REQUEST->request_method());
-
-    if ($method eq 'delete') {
-        return $self->remove_entry($REQUEST, $weblog_id, $to_node);
-    }
-
-    return [$self->HTTP_OK, {
-        success => 0,
-        error => 'Method not allowed'
     }];
 }
 

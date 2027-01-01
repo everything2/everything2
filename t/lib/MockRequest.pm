@@ -93,6 +93,14 @@ sub user {
     return shift->{user};
 }
 
+=head2 get_api_version()
+
+None asked for, as when a request has no Accept header that names one: a test can call C<route>.
+
+=cut
+
+sub get_api_version { return }
+
 =head2 is_guest()
 
 Convenience method that delegates to the user object.

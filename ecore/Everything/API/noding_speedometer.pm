@@ -23,7 +23,7 @@ raw C<speed> this ships. Error C<state>s: 'guest' / 'user_not_found' / 'no_write
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

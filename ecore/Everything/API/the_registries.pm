@@ -18,7 +18,7 @@ reads C<include_empty> off the URL and calls this. Login-required (NoGuest).
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

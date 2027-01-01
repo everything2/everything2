@@ -13,7 +13,7 @@ use Everything::Settings;
 #
 # GET /api/borgclinic?clinic_user=<name> -- admin-only: that user's borg count.
 sub routes {
-    return { '/' => 'show', 'setborg' => 'set_borg_count' };
+    return { 'GET /' => 'show', 'POST /setborg' => 'set_borg_count' };
 }
 
 sub show {

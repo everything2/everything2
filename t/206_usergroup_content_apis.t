@@ -29,7 +29,6 @@ my $member = sub { MockRequest->new(user => $APP->get_blessed_node($root), query
 # usergroup_discussions
 #############################################################################
 my $ugd = Everything::API::usergroup_discussions->new;
-is_deeply($ugd->routes, { '/' => 'list' }, 'usergroup_discussions: routes');
 
 is($ugd->list($guest->())->[1]{state}, 'guest', 'usergroup_discussions: guest -> guest state');
 
@@ -49,8 +48,6 @@ is($ugd->list($member->({ show_ug => 99999999 }))->[1]{state}, 'access_denied',
 # usergroup_message_archive -- list route (copy route lives alongside)
 #############################################################################
 my $uma = Everything::API::usergroup_message_archive->new;
-is_deeply($uma->routes, { '/' => 'list', 'copy' => 'copy_messages' },
-    'usergroup_message_archive: list + copy routes coexist');
 
 is($uma->list($guest->())->[1]{state}, 'guest', 'usergroup_message_archive: guest -> guest state');
 

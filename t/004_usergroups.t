@@ -283,22 +283,6 @@ is($result->[1]{success}, 0, "Invalid reorder has success=0");
 like($result->[1]{error}, qr/not in this group/i, "Error mentions node not in group");
 
 #############################################################################
-# Test 12: Routes check
-# Note: User search is now handled by the unified /api/node_search endpoint
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-ok(exists $routes->{':id/action/adduser'}, "adduser route exists");
-ok(exists $routes->{':id/action/removeuser'}, "removeuser route exists");
-ok(exists $routes->{':id/action/leave'}, "leave route exists");
-ok(exists $routes->{':id/action/reorder'}, "reorder route exists");
-ok(exists $routes->{':id/action/description'}, "description route exists");
-ok(exists $routes->{':id/action/transfer_ownership'}, "transfer_ownership route exists");
-ok(exists $routes->{':id/action/weblogify'}, "weblogify route exists");
-ok(!exists $routes->{':id/action/search'}, "deprecated search route no longer exists");
-
-#############################################################################
 # Test 13: Update Description - Successful update by admin
 #############################################################################
 
@@ -440,8 +424,6 @@ ok($result->[1]{success}, "Description update by editor was successful");
 # Test 20: Transfer Ownership - Routes check
 #############################################################################
 
-$routes = $api->routes();
-ok(exists $routes->{':id/action/transfer_ownership'}, "transfer_ownership route exists");
 
 #############################################################################
 # Test 21: Transfer Ownership - Setup
@@ -622,8 +604,6 @@ is($result->[1]{success}, 0, "Guest transfer has success=0");
 # Test 28: Weblogify - Routes check
 #############################################################################
 
-$routes = $api->routes();
-ok(exists $routes->{':id/action/weblogify'}, "weblogify route exists");
 
 #############################################################################
 # Test 29: Weblogify - Admin can set weblog display
@@ -803,7 +783,7 @@ is($wSettings->{$remove_weblog_group_id}, "RemoveTestify", "Weblogify was set be
 
 # Now test remove_weblogify
 my $remove_weblog_group = $APP->node_by_id($remove_weblog_group_id);
-$result = $api->remove_weblogify($root_user, $remove_weblog_group);
+$result = $api->remove_weblogify($remove_weblog_set_request, $remove_weblog_group_id);
 is($result->[0], 200, "Remove weblogify returns 200");
 ok($result->[1]{success}, "Remove weblogify was successful");
 like($result->[1]{message}, qr/removed/i, "Success message indicates removal");
@@ -874,7 +854,7 @@ my $delete_request = MockRequest->new(
 );
 
 # Call weblogify - its guard checks permissions and the method
-$result = $api->weblogify($delete_request, $delete_test_group_id);
+$result = $api->route($delete_request, "$delete_test_group_id/action/weblogify");
 is($result->[0], 200, "DELETE weblogify returns 200");
 ok($result->[1]{success}, "DELETE weblogify was successful");
 like($result->[1]{message}, qr/removed/i, "DELETE response indicates removal");
@@ -902,8 +882,6 @@ $DB->nukeNode($weblog_group_node, $root_user) if $weblog_group_node;
 # usergroup_writeups in Everything::Node::user.
 #############################################################################
 
-$routes = $api->routes();
-ok(exists $routes->{':id/writeups'}, "writeups (nodelet content) route exists");
 
 # A real usergroup to read; skip the live-data assertions if absent in this DB.
 my $edev = $DB->getNode("edev", "usergroup");

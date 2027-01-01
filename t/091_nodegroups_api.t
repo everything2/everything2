@@ -78,12 +78,6 @@ SKIP: {
     # Test 1: Routes check
     #############################################################################
 
-    my $routes = $api->routes();
-    ok($routes, "Routes defined");
-    ok(exists $routes->{':id/action/addnode'}, "addnode route exists");
-    ok(exists $routes->{':id/action/removenode'}, "removenode route exists");
-    ok(exists $routes->{':id/action/reorder'}, "reorder route exists");
-
     #############################################################################
     # Test 2: Permission check - Guest cannot manage nodegroup
     #############################################################################

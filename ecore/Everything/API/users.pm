@@ -8,9 +8,9 @@ sub routes {
   my ($self) = @_;
 
   my $routes = $self->SUPER::routes;
-  $routes->{'lookup'} = 'lookup';
-  $routes->{'confirm'} = 'confirm';
-  $routes->{'confirm_link'} = 'confirm_link';
+  $routes->{'GET /lookup'} = 'lookup';
+  $routes->{'POST /confirm'} = 'confirm';
+  $routes->{'GET /confirm_link'} = 'confirm_link';
 
   return $routes;
 }

@@ -23,9 +23,9 @@ POST /api/node_parameter/delete         - Delete a parameter
 
 sub routes {
     return {
-        "/"      => "get",
-        "set"    => "set_param",
-        "delete" => "delete_param"
+        'GET /'        => 'get',
+        'POST /set'    => 'set_param',
+        'POST /delete' => 'delete_param'
     };
 }
 

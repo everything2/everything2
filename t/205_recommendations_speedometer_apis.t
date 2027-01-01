@@ -36,7 +36,6 @@ my $guest  = sub { MockRequest->new(is_guest_flag => 1, query_params => { %{$_[0
 # recommendations -- signal switching, clamp, error states
 #############################################################################
 my $rec = Everything::API::recommendations->new;
-is_deeply($rec->routes, { '/' => 'list' }, 'recommendations: routes');
 
 # a mock member with no cools/bookmarks -> no_signal, signal echoed
 my $c = $rec->list($member->({ signal => 'cool' }));

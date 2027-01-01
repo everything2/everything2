@@ -14,7 +14,7 @@ my $GP_AMOUNT = 3;
 my $MOST_AT_ONCE = 10;
 
 sub routes {
-    return { '/' => 'webster', 'bless' => 'bless_users' };
+    return { 'GET /' => 'webster', 'POST /bless' => 'bless_users' };
 }
 
 # GET /api/websterbless -- Webster 1913's id and how many messages they have. Editors only, as the page is.

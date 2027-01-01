@@ -8,8 +8,8 @@ use Everything::Guard;
 sub routes
 { 
   return {
-  ":id/action/hide" => "hide_writeup(:id)",
-  ":id/action/show" => "show_writeup(:id)"
+  'POST /:id/action/hide' => 'hide_writeup',
+  'POST /:id/action/show' => 'show_writeup'
   }
 }
 

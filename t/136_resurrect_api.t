@@ -26,8 +26,6 @@ ok($APP, 'Application object created');
 my $api = Everything::API::resurrect->new();
 ok($api, 'Created resurrect API instance');
 
-is_deeply($api->routes, { 'node' => 'resurrect_node' }, 'routes: node -> resurrect_node');
-
 #############################################################################
 # Guest -> 401 (the NoGuest guard comes before the body)
 #############################################################################

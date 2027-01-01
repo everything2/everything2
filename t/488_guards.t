@@ -69,7 +69,7 @@ foreach my $role (qw(Permissive NoGuest StaffOnly StaffOrDeveloper Nobody)) {
 # Every spending endpoint takes them one at a time
 initEverything 'everything';
 my %SPENDS = (
-    bounties => [qw(_create_bounty remove_bounty)], chatter => ['create'], cool => ['award_cool'], costumes => ['buy_costume'],
+    bounties => [qw(create_bounty remove_bounty)], chatter => ['create'], cool => ['award_cool'], costumes => ['buy_costume'],
     e2_penny_jar => [qw(give_penny take_penny)], sanctify => ['give'], vote => ['cast_vote'], wheel => ['spin'], xp => ['recalculate'],
     giftshop => [qw(give_star buy_votes give_votes give_ching buy_ching buy_token set_topic buy_eggs give_egg)],
 );

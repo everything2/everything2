@@ -16,8 +16,8 @@ use namespace::autoclean;
 
 sub routes {
     return {
-        'lookup' => 'lookup_node',
-        'change' => 'change_type',
+        'POST /lookup' => 'lookup_node',
+        'POST /change' => 'change_type',
     };
 }
 

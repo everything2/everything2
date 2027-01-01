@@ -75,7 +75,7 @@ scope** (legacy APIs, per Jay).
 - **255** Page controllers [**38** Page modules + **217** pure-gate registry entries]. **229** already
   free of `$query`/`param`/CGI [**16** Page modules + all 217 pure gates]. **26** touch it [**22**, counted
   more widely]; ~30 of those are feeds/tickers [18] → **~70 real Page controllers** to sweep [**3**, which stay].
-- **97** API controllers [**169** routed modules, plus the empty `catchall`]. **14** share an exact name with a Page (confirmed twins); many more pair
+- **97** API controllers [**177** modules, 2026-12-31]. **14** share an exact name with a Page (confirmed twins); many more pair
   semantically via the React Document they render.
 - **4** `Everything::Security::*` mixins [still 4: NoGuest, Permissive, StaffOnly, StaffOrDeveloper; pure
   gates name one with a `security` field, #4776, and a name that isn't one of the four gets

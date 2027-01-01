@@ -23,7 +23,7 @@ Define API routes.
 
 sub routes {
     return {
-        "votes" => "votes"
+        'GET /votes' => 'votes'
     };
 }
 

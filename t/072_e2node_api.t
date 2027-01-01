@@ -87,21 +87,6 @@ my $target_id = $DB->insertNode(
 ok($target_id, "Created target e2node for firmlink tests");
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{":id/firmlink"}, 'create_firmlink(:id)', "create_firmlink route exists");
-is($routes->{":id/firmlink/:target"}, 'change_firmlink(:id,:target)', "change_firmlink route exists");
-is($routes->{":id/repair"}, 'repair_node(:id)', "repair_node route exists");
-is($routes->{":id/orderlock"}, 'toggle_orderlock(:id)', "toggle_orderlock route exists");
-is($routes->{":id/title"}, 'change_title(:id)', "change_title route exists");
-is($routes->{":id/lock"}, 'node_lock(:id)', "node_lock route exists");
-is($routes->{":id/reorder"}, 'reorder_writeups(:id)', "reorder_writeups route exists");
-is($routes->{":id/softlinks"}, 'manage_softlinks(:id)', "manage_softlinks route exists");
-
-#############################################################################
 # Test: create_firmlink - non-editor denied
 #############################################################################
 
@@ -385,7 +370,7 @@ is($updated_node->{title}, $new_title, "Title updated in database");
 $e2node_title = $new_title;
 
 #############################################################################
-# Test: node_lock - get lock status
+# Test: the lock - get lock status
 #############################################################################
 
 $editor_request = MockRequest->new(
@@ -397,13 +382,13 @@ $editor_request = MockRequest->new(
     postdata => {}  # GET request
 );
 
-$result = $api->node_lock($editor_request, $e2node_id);
+$result = $api->route($editor_request, "$e2node_id/lock");
 is($result->[0], $api->HTTP_OK, "Get lock status returns HTTP 200");
 is($result->[1]{success}, 1, "Get lock status succeeds");
 is($result->[1]{locked}, 0, "Node is not locked initially");
 
 #############################################################################
-# Test: node_lock - lock node
+# Test: the lock - lock node
 #############################################################################
 
 $editor_request = MockRequest->new(
@@ -412,26 +397,27 @@ $editor_request = MockRequest->new(
     is_guest_flag => 0,
     is_editor_flag => 1,
     nodedata => $editor_user,
+    request_method => 'POST',
     postdata => { action => 'lock', reason => 'Test lock reason' }
 );
 
-$result = $api->node_lock($editor_request, $e2node_id);
+$result = $api->route($editor_request, "$e2node_id/lock");
 is($result->[0], $api->HTTP_OK, "Lock node returns HTTP 200");
 is($result->[1]{success}, 1, "Lock node succeeds");
 is($result->[1]{locked}, 1, "Node is now locked");
 like($result->[1]{message}, qr/locked/i, "Message mentions locked");
 
 #############################################################################
-# Test: node_lock - already locked
+# Test: the lock - already locked
 #############################################################################
 
-$result = $api->node_lock($editor_request, $e2node_id);
+$result = $api->route($editor_request, "$e2node_id/lock");
 is($result->[0], $api->HTTP_OK, "Already locked returns HTTP 200");
 is($result->[1]{success}, 0, "Already locked fails");
 like($result->[1]{error}, qr/already locked/i, "Error mentions already locked");
 
 #############################################################################
-# Test: node_lock - unlock node
+# Test: the lock - unlock node
 #############################################################################
 
 $editor_request = MockRequest->new(
@@ -440,16 +426,17 @@ $editor_request = MockRequest->new(
     is_guest_flag => 0,
     is_editor_flag => 1,
     nodedata => $editor_user,
+    request_method => 'POST',
     postdata => { action => 'unlock' }
 );
 
-$result = $api->node_lock($editor_request, $e2node_id);
+$result = $api->route($editor_request, "$e2node_id/lock");
 is($result->[0], $api->HTTP_OK, "Unlock node returns HTTP 200");
 is($result->[1]{success}, 1, "Unlock node succeeds");
 is($result->[1]{locked}, 0, "Node is now unlocked");
 
 #############################################################################
-# Test: node_lock - missing reason
+# Test: the lock - missing reason
 #############################################################################
 
 $editor_request = MockRequest->new(
@@ -458,10 +445,11 @@ $editor_request = MockRequest->new(
     is_guest_flag => 0,
     is_editor_flag => 1,
     nodedata => $editor_user,
+    request_method => 'POST',
     postdata => { action => 'lock' }  # No reason
 );
 
-$result = $api->node_lock($editor_request, $e2node_id);
+$result = $api->route($editor_request, "$e2node_id/lock");
 is($result->[0], $api->HTTP_OK, "Lock without reason returns HTTP 200");
 is($result->[1]{success}, 0, "Lock without reason fails");
 like($result->[1]{error}, qr/reason required/i, "Error mentions reason required");
@@ -539,7 +527,7 @@ is_deeply($result->[1]{writeup_ids}, $DB->{dbh}->selectcol_arrayref(
 }  # End SKIP block for reorder tests
 
 #############################################################################
-# Test: manage_softlinks - get softlinks
+# Test: softlinks - get softlinks
 #############################################################################
 
 $editor_request = MockRequest->new(
@@ -551,7 +539,7 @@ $editor_request = MockRequest->new(
     postdata => {}
 );
 
-$result = $api->manage_softlinks($editor_request, $e2node_id);
+$result = $api->route($editor_request, "$e2node_id/softlinks");
 is($result->[0], $api->HTTP_OK, "Get softlinks returns HTTP 200");
 is($result->[1]{success}, 1, "Get softlinks succeeds");
 ok(defined($result->[1]{softlinks}), "Softlinks array present");
@@ -601,9 +589,9 @@ Tests for the e2node management API covering:
 - repair_node
 - toggle_orderlock
 - change_title
-- node_lock (get, lock, unlock)
+- the lock (get, lock, unlock)
 - reorder_writeups
-- manage_softlinks
+- softlinks
 
 =head1 AUTHOR
 

@@ -31,8 +31,8 @@ as the one in the page itself. (The client makes its ids numbers, in react/utils
 
 sub routes {
     return {
-        "/"                   => "get",
-        "lookup/:type/:title" => "get_by_name(:type, :title)",
+        'GET /'                    => 'get',
+        'GET /lookup/:type/*title' => 'get_by_name',
     };
 }
 

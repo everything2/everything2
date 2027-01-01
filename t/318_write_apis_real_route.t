@@ -236,7 +236,7 @@ subtest 'favorites and blocking' => sub {
     is($route->post($alice, "/api/userinteractions/$bob/action/update", { hide_writeups => 1 })->{success}, 1, 'then only the writeups');
     is($ignores->(), 0, '... so messages come through');
     is($hidden->(), $bob, '... and writeups stay hidden');
-    is($route->post($alice, "/api/userinteractions/$bob/action/delete")->{success}, 1, 'then nothing');
+    is($route->delete($alice, "/api/userinteractions/$bob/action/delete")->{success}, 1, 'then nothing');
     is($hidden->(), '', '... which is saved');
 };
 

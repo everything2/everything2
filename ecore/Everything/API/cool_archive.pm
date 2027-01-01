@@ -29,7 +29,7 @@ Query parameters:
 
 sub routes {
     return {
-        '/' => 'list_writeups'
+        'GET /' => 'list_writeups'
     };
 }
 

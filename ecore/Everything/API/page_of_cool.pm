@@ -34,9 +34,9 @@ Get list of nodes endorsed (C!'ed) by a specific editor.
 
 sub routes {
     return {
-        '/coolnodes' => 'list_coolnodes',
-        '/editors' => 'list_editors',
-        '/endorsements/:editor_id' => 'get_endorsements'
+        'GET /coolnodes'               => 'list_coolnodes',
+        'GET /editors'                 => 'list_editors',
+        'GET /endorsements/:editor_id' => 'get_endorsements'
     };
 }
 

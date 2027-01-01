@@ -17,7 +17,7 @@ members are listed only for viewers with infravision, and how new an account is 
 
 =cut
 
-sub routes { return { '/' => 'show' }; }
+sub routes { return { 'GET /' => 'show' }; }
 
 sub show {
     my ($self, $REQUEST) = @_;

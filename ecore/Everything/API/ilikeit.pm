@@ -23,8 +23,8 @@ specific writeup once.
 sub routes
 {
   return {
-    "writeup/:id" => "like_writeup(:id)",
-    "status/:id" => "get_status(:id)"
+    'POST /writeup/:id' => 'like_writeup',
+    'GET /status/:id'   => 'get_status'
   };
 }
 

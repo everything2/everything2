@@ -17,7 +17,7 @@ Members only, longest waiting first. Editors also get how many notes each has ha
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

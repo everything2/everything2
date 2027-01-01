@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import '@testing-library/jest-dom'
 
 // Import the component to test internal parseDraftTitle function
@@ -38,7 +38,7 @@ jest.mock('../../hooks/usePublishDraft', () => ({
 // Mock fetch for autocomplete
 global.fetch = jest.fn(() =>
   Promise.resolve({
-    json: () => Promise.resolve({ success: true, findings: [] })
+    json: () => Promise.resolve({ success: true, results: [] })
   })
 )
 
@@ -555,6 +555,50 @@ describe('PublishModal', () => {
     it('starts hidden when the server says to', () => {
       expect(open('good poetry', true).hide).toBeChecked()
       expect(useWriteuptypes).toHaveBeenLastCalledWith({ draftId: 123 })
+    })
+  })
+
+  describe('title suggestions', () => {
+    const titles = [{ node_id: 5, title: 'poetry' }, { node_id: 6, title: 'poetry slam' }]
+    beforeEach(() => {
+      jest.useFakeTimers()
+      global.fetch.mockResolvedValue({ json: async () => ({ success: 1, results: titles }) })
+    })
+    afterEach(() => { jest.useRealTimers() })
+
+    const type = async (text) => {
+      render(<PublishModal draft={{ node_id: 123, title: 'untitled' }} onSuccess={jest.fn()} onClose={jest.fn()} />)
+      const title = screen.getByPlaceholderText(/enter the e2node title/i)
+      expect(global.fetch).not.toHaveBeenCalled() // the draft's own title isn't searched for
+      fireEvent.focus(title)
+      fireEvent.change(title, { target: { value: text } })
+      await act(async () => { jest.advanceTimersByTime(300) })
+      return title
+    }
+
+    it('lists the e2nodes with that in their title, and takes the one picked', async () => {
+      const title = await type('poetry')
+      expect(global.fetch.mock.calls[0][0]).toBe('/api/node_search?q=poetry&scope=e2nodes&limit=5')
+      fireEvent.click(screen.getByText('poetry slam'))
+      expect(title).toHaveValue('poetry slam')
+      expect(screen.queryByText('poetry')).toBeNull()
+    })
+
+    it('Enter closes the list first, and publishes when there is none', async () => {
+      const setParentE2node = jest.fn().mockResolvedValue({ success: false })
+      useSetParentE2node.mockReturnValue({ setParentE2node, loading: false, error: null })
+      const title = await type('poetry')
+      fireEvent.keyDown(title, { key: 'Enter' })
+      expect(screen.queryByText('poetry slam')).toBeNull()
+      expect(setParentE2node).not.toHaveBeenCalled()
+      await act(async () => { fireEvent.keyDown(title, { key: 'Enter' }) })
+      expect(setParentE2node).toHaveBeenCalledWith(123, 'poetry', null, '')
+    })
+
+    it('goes when the title is left', async () => {
+      const title = await type('poetry')
+      fireEvent.blur(title, { relatedTarget: screen.getByRole('button', { name: 'Close' }) })
+      expect(screen.queryByText('poetry slam')).toBeNull()
     })
   })
 })

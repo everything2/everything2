@@ -22,7 +22,7 @@ C<can_contribute> is for the viewer, by the category API's own rule (#4872).
 
 my $PAGE_SIZE = 50;
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

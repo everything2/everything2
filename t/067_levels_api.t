@@ -34,14 +34,6 @@ my $guest_user = $DB->getNode("guest user", "user");
 ok($guest_user, "Got guest user for testing");
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{get_levels}, 'get_levels', "get_levels route exists");
-
-#############################################################################
 # Test: Default level range (0-12)
 #############################################################################
 

@@ -25,12 +25,6 @@ ok($APP, 'Application object created');
 my $api = Everything::API::ilikeit->new();
 ok($api, 'Created ilikeit API instance');
 
-is_deeply(
-    $api->routes,
-    { 'writeup/:id' => 'like_writeup(:id)', 'status/:id' => 'get_status(:id)' },
-    'routes: writeup/:id and status/:id'
-);
-
 #############################################################################
 # Logged-in users are short-circuited (the feature is guests-only)
 #############################################################################

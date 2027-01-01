@@ -22,7 +22,7 @@ per-page count choices and the empty-state copy are React's concern.
 
 =cut
 
-sub routes { return { "/" => "list" }; }
+sub routes { return { 'GET /' => 'list' }; }
 
 sub list {
     my ($self, $REQUEST) = @_;

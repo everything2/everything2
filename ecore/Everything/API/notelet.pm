@@ -13,9 +13,9 @@ use namespace::autoclean;
 
 sub routes {
     return {
-        '/'        => 'show',
-        'save'     => 'save',
-        'castrate' => 'castrate',
+        'GET /'          => 'show',
+        'POST /save'     => 'save',
+        'POST /castrate' => 'castrate',
     };
 }
 

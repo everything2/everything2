@@ -50,26 +50,9 @@ Response (JSON):
 
 sub routes {
     return {
-        '/' => 'get_or_update'
+        'GET /'  => 'get_nodelets',
+        'POST /' => 'update_nodelets',
     };
-}
-
-sub get_or_update {
-    my ($self, $REQUEST) = @_;
-
-    my $method = lc($REQUEST->request_method());
-
-    if ($method eq 'get') {
-        return $self->get_nodelets($REQUEST);
-    } elsif ($method eq 'post') {
-        return $self->update_nodelets($REQUEST);
-    }
-
-    return [$self->HTTP_UNIMPLEMENTED, {
-        success => 0,
-        error => 'method_not_allowed',
-        message => 'Use GET or POST for this endpoint'
-    }];
 }
 
 sub get_nodelets {
@@ -183,7 +166,7 @@ sub update_nodelets {
     }];
 }
 
-guard NoGuest => qw(get_or_update);
+guard NoGuest => qw(get_nodelets update_nodelets);
 
 
 1;

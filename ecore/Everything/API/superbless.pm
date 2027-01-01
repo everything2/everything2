@@ -19,10 +19,10 @@ Handles GP, XP, cools, and other admin-only resource grants.
 sub routes
 {
     return {
-        "grant_gp" => "grant_gp",
-        "grant_xp" => "grant_xp",
-        "grant_cools" => "grant_cools",
-        "fiery_hug" => "fiery_hug"
+        'POST /grant_gp'    => 'grant_gp',
+        'POST /grant_xp'    => 'grant_xp',
+        'POST /grant_cools' => 'grant_cools',
+        'POST /fiery_hug'   => 'fiery_hug'
     };
 }
 

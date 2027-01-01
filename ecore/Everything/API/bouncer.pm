@@ -31,8 +31,8 @@ Move users to a specified room
 
 sub routes {
     return {
-        '/' => 'move_users',
-        'rooms' => 'rooms',
+        'POST /'     => 'move_users',
+        'GET /rooms' => 'rooms',
     }
 }
 

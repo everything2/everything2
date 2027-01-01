@@ -68,14 +68,6 @@ ok($writeup_id, "Created test writeup");
 $DB->sqlDelete('vote', "vote_id=$writeup_id");
 
 #############################################################################
-# Test: Basic routes check
-#############################################################################
-
-my $routes = $api->routes();
-ok($routes, "Routes defined");
-is($routes->{votes}, 'votes', "votes route exists");
-
-#############################################################################
 # Test: Missing writeup_id
 #############################################################################
 

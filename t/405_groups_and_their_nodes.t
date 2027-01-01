@@ -173,11 +173,11 @@ subtest 'polls' => sub {
 subtest 'documents, clients and recordings' => sub {
     my @not_theirs = (guest => undef, member => $outsider);
     my $doc = $t->node('document', 'document', $t->root, { doctext => 'The rules' });
-    $t->refused(\@not_theirs, "/api/documents/$doc", { doctext => 'No rules' }, { guest => 401 });
-    ok(!$as_editor->("/api/documents/$doc", {})->{success}, 'a document needs a text');
-    ok(!$as_admin->("/api/documents/$outsider", { doctext => 'x' })->{success}, "and a homenode isn't one");
+    $t->refused(\@not_theirs, "/api/documents/$doc", { doctext => 'No rules' }, { guest => 401, method => 'put' });
+    ok(!$t->put($t->editor, "/api/documents/$doc", {})->{success}, 'a document needs a text');
+    ok(!$t->put($t->root, "/api/documents/$outsider", { doctext => 'x' })->{success}, "and a homenode isn't one");
     is($doctext->($doc), 'The rules', 'the document is as it was');
-    is($as_editor->("/api/documents/$doc", { doctext => 'New rules' })->{success}, 1, 'an editor edits it');
+    is($t->put($t->editor, "/api/documents/$doc", { doctext => 'New rules' })->{success}, 1, 'an editor edits it');
     is($doctext->($doc), 'New rules', '... which is saved');
 
     my $client = $t->node('client', 'e2client', $member, { version => '1.0' });

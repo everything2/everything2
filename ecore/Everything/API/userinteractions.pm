@@ -22,11 +22,11 @@ Provides a unified interface for managing both:
 sub routes
 {
   return {
-  "/:id/action/delete" => "delete(:id)",
-  "create" => "create",
-  "/" => "get_all",
-  "/:id" => "get_single(:id)",
-  "/:id/action/update" => "update(:id)"
+  'DELETE /:id/action/delete' => 'delete',
+  'POST /create'              => 'create',
+  'GET /'                     => 'get_all',
+  'GET /:id'                  => 'get_single',
+  'POST /:id/action/update'   => 'update'
   }
 }
 

@@ -45,11 +45,12 @@ our $LOCK_WAIT = 10;    # seconds a bounty change waits for another to finish
 
 sub routes {
     return {
-        ''       => 'list_or_create',
-        'remove' => 'remove_bounty',
-        'reward' => 'reward_bounty',
-        'award'  => 'award_bounty',
-        'yank'   => 'yank_bounty',
+        'GET /'        => 'list',
+        'POST /'       => 'create_bounty',
+        'POST /remove' => 'remove_bounty',
+        'POST /reward' => 'reward_bounty',
+        'POST /award'  => 'award_bounty',
+        'POST /yank'   => 'yank_bounty',
     };
 }
 
@@ -119,13 +120,8 @@ sub build_state {
     };
 }
 
-# GET -> read model; POST -> post a new bounty.
-sub list_or_create {
+sub list {
     my ($self, $REQUEST) = @_;
-
-    if (lc($REQUEST->request_method()) eq 'post') {
-        return $self->_create_bounty($REQUEST);
-    }
 
     my $user = $REQUEST->user;
     return [$self->HTTP_OK, {
@@ -138,7 +134,7 @@ sub list_or_create {
 # Actions
 # ---------------------------------------------------------------------------
 
-sub _create_bounty {
+sub create_bounty {
     my ($self, $REQUEST) = @_;
 
     my $APP  = $self->APP;
@@ -460,7 +456,7 @@ sub _ok   { return [$_[0]->HTTP_OK, { success => 1, message => $_[1] }]; }
 sub _fail { return [$_[0]->HTTP_OK, { success => 0, error => $_[1] }]; }
 
 # Spends from the member's own balances: one at a time, from fresh values
-guard one_at_a_time => qw(_create_bounty remove_bounty);
+guard one_at_a_time => qw(create_bounty remove_bounty);
 
 
 1;

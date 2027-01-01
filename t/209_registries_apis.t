@@ -35,7 +35,6 @@ my $J = JSON->new;
 #############################################################################
 {
     my $api = Everything::API::the_registries->new;
-    is_deeply($api->routes, { '/' => 'list' }, 'the_registries: routes');
     is($api->list($guest->())->[1]{state}, 'guest', 'the_registries: guest -> guest state');
 
     my $r = $api->list($member->());

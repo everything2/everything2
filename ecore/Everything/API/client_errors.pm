@@ -67,21 +67,12 @@ my %rate_limit_cache;
 
 sub routes {
     return {
-        '/' => 'report_error'
+        'POST /' => 'report_error'
     };
 }
 
 sub report_error {
     my ($self, $REQUEST) = @_;
-
-    # Only accept POST
-    my $method = lc($REQUEST->request_method());
-    unless ($method eq 'post') {
-        return [
-            $self->HTTP_UNIMPLEMENTED,
-            { success => 0, error => 'method_not_allowed' }
-        ];
-    }
 
     # Get client IP early for rate limiting. Use $REQUEST->get_ip (Everything::ClientAddress,
     # the single client address resolved from X-Forwarded-For + REMOTE_ADDR); the
