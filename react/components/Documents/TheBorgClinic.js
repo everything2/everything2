@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * TheBorgClinic - Admin tool for managing user borg counts
@@ -40,17 +41,11 @@ const TheBorgClinic = ({ user }) => {
     setSaving(true)
     setSaveError(null)
     try {
-      const res = await fetch('/api/borgclinic/setborg', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ user: user_title, count }),
-      })
-      const json = res.ok ? await res.json() : null
-      if (json && json.success) {
+      const json = await api.post('/api/borgclinic/setborg', { user: user_title, count })
+      if (json.success) {
         window.location.href = hrefWithParams({ clinic_user: user_title })
       } else {
-        setSaveError((json && json.error) || 'Failed to set borg count')
+        setSaveError(json.error || 'Failed to set borg count')
         setSaving(false)
       }
     } catch (err) {

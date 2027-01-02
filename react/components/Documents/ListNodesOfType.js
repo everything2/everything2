@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
 import { urlParams } from '../../utils/urlParams';
 import usePageData from '../../hooks/usePageData';
+import api from '../../utils/api';
 
 /**
  * ListNodesOfType - Node listing by type (GNL)
@@ -54,12 +55,7 @@ const NodesOfType = ({ data, user }) => {
     if (!typeId) return;
 
     try {
-      await fetch('/api/preferences/set', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ ListNodesOfType_Type: String(typeId) })
-      });
+      await api.post('/api/preferences/set', { ListNodesOfType_Type: String(typeId) });
     } catch (err) {
       console.error('Failed to save type preference:', err);
     }
@@ -95,8 +91,7 @@ const NodesOfType = ({ data, user }) => {
 
       if (filterUser) params.append('filter_user', filterUser);
 
-      const response = await fetch('/api/list_nodes/list?' + params);
-      const result = await response.json();
+      const result = await api.get('/api/list_nodes/list?' + params);
 
       if (result.success) {
         setNodes(result.nodes);

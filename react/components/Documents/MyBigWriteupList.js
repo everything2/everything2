@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { formatDateTime } from '../../utils/dateFormat'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 // Copy for each API error state (#4524): the server ships { state }, React owns the words.
 const ERROR_COPY = {
@@ -39,8 +40,7 @@ const MyBigWriteupList = ({ user, e2 }) => {
     if (initial.usersearch) params.set('usersearch', initial.usersearch)
     if (initial.raw) params.set('raw', '1')
     let cancelled = false
-    fetch(`/api/my_big_writeup_list?${params}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    api.get(`/api/my_big_writeup_list?${params}`)
       .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
       .catch(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }

@@ -1,6 +1,7 @@
 import React from 'react'
 import NodeletContainer from '../NodeletContainer'
 import WriteupEntry from '../WriteupEntry'
+import api from '../../utils/api'
 
 const RecentNodes = (props) => {
   const getRandomSaying = () => {
@@ -33,22 +34,12 @@ const RecentNodes = (props) => {
     setIsClearing(true)
 
     try {
-      const response = await fetch('/api/preferences/set', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ nodetrail: '' }),
-        credentials: 'same-origin'
-      })
-
-      if (response.ok) {
+      const data = await api.post('/api/preferences/set', { nodetrail: '' })
+      if (data.success === 0) {
+        console.error('Failed to clear tracks:', data.error)
+      } else if (props.onClearTracks) {
         // Clear tracks successful - update parent state
-        if (props.onClearTracks) {
-          props.onClearTracks()
-        }
-      } else {
-        console.error('Failed to clear tracks:', response.status)
+        props.onClearTracks()
       }
     } catch (error) {
       console.error('Error clearing tracks:', error)

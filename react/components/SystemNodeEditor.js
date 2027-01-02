@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { FaSave, FaTimes, FaSpinner } from 'react-icons/fa'
+import api from '../utils/api'
 
 /**
  * SystemNodeEditor - Reusable component for editing system node fields
@@ -36,11 +37,7 @@ const SystemNodeEditor = ({ nodeId, initialFields, onSave, onCancel }) => {
 
     const fetchFields = async () => {
       try {
-        const response = await fetch(`/api/admin/node/${nodeId}/basicedit`, {
-          method: 'GET',
-          credentials: 'include',
-        })
-        const data = await response.json()
+        const data = await api.get(`/api/admin/node/${nodeId}/basicedit`)
 
         if (data.success) {
           setFields(data.fields)
@@ -105,16 +102,7 @@ const SystemNodeEditor = ({ nodeId, initialFields, onSave, onCancel }) => {
     setSuccess(null)
 
     try {
-      const response = await fetch(`/api/admin/node/${nodeId}/basicedit`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ fields: changedFields }),
-      })
-
-      const data = await response.json()
+      const data = await api.post(`/api/admin/node/${nodeId}/basicedit`, { fields: changedFields })
 
       if (data.success) {
         setSuccess(`Updated ${data.updatedFields.length} field(s): ${data.updatedFields.join(', ')}`)

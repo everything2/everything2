@@ -177,8 +177,7 @@ describe('NodeNotes Component', () => {
           '/api/nodenotes/123/create',
           expect.objectContaining({
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
+            credentials: 'same-origin',
             body: JSON.stringify({ notetext: 'New note' })
           })
         )
@@ -236,7 +235,7 @@ describe('NodeNotes Component', () => {
           '/api/nodenotes/123/1/delete',
           expect.objectContaining({
             method: 'DELETE',
-            credentials: 'include'
+            credentials: 'same-origin'
           })
         )
       })

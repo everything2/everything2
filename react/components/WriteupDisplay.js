@@ -9,6 +9,7 @@ import useWeblogGroups from '../hooks/useWeblogGroups'
 import { sendMessage } from '../utils/sendMessage'
 import { pressable } from '../utils/pressable'
 import { lazyDialog } from '../utils/lazyDialog'
+import api from '../utils/api'
 
 const AdminModal = lazyDialog({ load: () => import('./AdminModal'), action: 'opening the admin tools' })
 const MessageModal = lazyDialog({ load: () => import('./MessageModal'), action: 'opening a message' })
@@ -713,12 +714,8 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
             // failure there is logged but doesn't block.
             if (meta.isFeedback && user?.editor) {
               try {
-                const noteResponse = await fetch(`/api/nodenotes/${node_id}/create`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ notetext: message })
-                })
-                if (!noteResponse.ok) {
+                const note = await api.post(`/api/nodenotes/${node_id}/create`, { notetext: message })
+                if (note.success === 0) {
                   // Surface as a warning so the editor knows the note didn't
                   // attach, but don't reject the whole modal action.
                   return { success: true, ...data, warning: 'Message sent, but failed to record as node note.' }
@@ -769,13 +766,7 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
 // Vote handling function - updates state without page reload
 const handleVote = async (writeupId, weight, setVoteState, setErrorMessage) => {
   try {
-    const response = await fetch(`/api/vote/writeup/${writeupId}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ weight })
-    })
-
-    const data = await response.json()
+    const data = await api.post(`/api/vote/writeup/${writeupId}`, { weight })
 
     if (!data.success) {
       throw new Error(data.message || data.error || 'Vote failed')
@@ -807,12 +798,7 @@ const handleVote = async (writeupId, weight, setVoteState, setErrorMessage) => {
 // C! (cool) handling function
 const handleCool = async (writeupId, user, setCoolState, setErrorMessage) => {
   try {
-    const response = await fetch(`/api/cool/writeup/${writeupId}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' }
-    })
-
-    const data = await response.json()
+    const data = await api.post(`/api/cool/writeup/${writeupId}`)
 
     if (!data.success) {
       throw new Error(data.error || 'Failed to award C!')

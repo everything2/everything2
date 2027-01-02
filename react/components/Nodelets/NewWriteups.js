@@ -5,6 +5,7 @@ import LinkNode from '../LinkNode'
 import NodeletContainer from '../NodeletContainer'
 import { usePolling } from '../../hooks/usePolling'
 import { useHideWriteup } from '../../hooks/useHideWriteup'
+import api from '../../utils/api'
 
 const NewWriteups = (props) => {
   const [writeups, setWriteups] = React.useState(props.newWriteups || [])
@@ -12,17 +13,8 @@ const NewWriteups = (props) => {
   // Load new writeups from API
   const loadWriteups = async () => {
     try {
-      const response = await fetch('/api/newwriteups/', {
-        credentials: 'include',
-        headers: {
-          'X-Ajax-Idle': '1'
-        }
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        setWriteups(data)
-      }
+      const data = await api.poll('/api/newwriteups/')
+      if (Array.isArray(data)) setWriteups(data)
     } catch (err) {
       console.error('Failed to load new writeups:', err)
     }

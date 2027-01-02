@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * IP Blacklist - Admin tool for managing blocked IP addresses (#4464).
@@ -33,13 +34,7 @@ const IpBlacklist = ({ data }) => {
   const { entries, total_count: totalCount, offset, page_size } = refreshed || loaded
 
   const post = async (route, body) => {
-    const res = await fetch(`/api/ip_blacklist/${route}`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ source, offset, ...body }),
-    })
-    return res.ok ? res.json() : null
+    return api.post(`/api/ip_blacklist/${route}`, { source, offset, ...body })
   }
 
   // Every response folds in the refreshed list page, so update it in one shot.

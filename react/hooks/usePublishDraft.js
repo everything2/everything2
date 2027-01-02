@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { fetchWithErrorReporting, reportClientError } from '../utils/reportClientError'
+import { reportClientError } from '../utils/reportClientError'
+import api from '../utils/api'
 
 /**
  * Hook to fetch available writeup types
@@ -31,12 +32,7 @@ export const useWriteuptypes = ({ skip = false, draftId = null } = {}) => {
     const fetchWriteuptypes = async () => {
       try {
         setLoading(true)
-        const response = await fetchWithErrorReporting(
-          forDraftId ? `/api/writeuptypes?draft_id=${forDraftId}` : '/api/writeuptypes',
-          {},
-          'fetching writeup types'
-        )
-        const result = await response.json()
+        const result = await api.get(forDraftId ? `/api/writeuptypes?draft_id=${forDraftId}` : '/api/writeuptypes')
 
         if (result.success && result.writeuptypes) {
           setWriteuptypes(result.writeuptypes)
@@ -103,12 +99,7 @@ export const usePublishAsOptions = ({ skip = false } = {}) => {
     const fetchOptions = async () => {
       try {
         setLoading(true)
-        const response = await fetchWithErrorReporting(
-          '/api/drafts/publishas_options',
-          {},
-          'fetching publish-as options'
-        )
-        const result = await response.json()
+        const result = await api.get('/api/drafts/publishas_options')
 
         if (cancelled) return
 
@@ -193,26 +184,15 @@ export const usePublishDraft = ({ draftId, onSuccess, maxRetries = 3 }) => {
       setRetryCount(attempt)
 
       try {
-        const response = await fetchWithErrorReporting(
-          `/api/drafts/${draftId}/publish`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              parent_e2node: parentE2nodeId,
-              wrtype_writeuptype: writeuptypeId,
-              feedback_policy_id: 0,
-              notnew: hideFromNewWriteups ? 1 : 0,
-              // canpublishas (#4354): only include publish_as when a non-self
-              // account is chosen. Omitted/empty => publish as yourself.
-              ...(publishAs ? { publish_as: publishAs } : {})
-            })
-          },
-          'publishing draft'
-        )
-
-        const result = await response.json()
+        const result = await api.post(`/api/drafts/${draftId}/publish`, {
+          parent_e2node: parentE2nodeId,
+          wrtype_writeuptype: writeuptypeId,
+          feedback_policy_id: 0,
+          notnew: hideFromNewWriteups ? 1 : 0,
+          // canpublishas (#4354): only include when a non-self account is
+          // chosen. Omitted/empty => publish as yourself.
+          ...(publishAs ? { publish_as: publishAs } : {})
+        })
 
         if (result.success) {
           if (onSuccess) {
@@ -305,22 +285,11 @@ export const useSetParentE2node = () => {
     setError(null)
 
     try {
-      const response = await fetchWithErrorReporting(
-        `/api/drafts/${draftId}/parent`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            e2node_title: e2nodeTitle.trim(),
-            e2node_id: existingE2nodeId || null,
-            ...(publishAs ? { publish_as: publishAs } : {})
-          })
-        },
-        'setting parent e2node'
-      )
-
-      const result = await response.json()
+      const result = await api.post(`/api/drafts/${draftId}/parent`, {
+        e2node_title: e2nodeTitle.trim(),
+        e2node_id: existingE2nodeId || null,
+        ...(publishAs ? { publish_as: publishAs } : {})
+      })
 
       if (result.success) {
         return { success: true, e2node: result.e2node }

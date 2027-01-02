@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * DrNatesSecretLab - Tool for resurrecting deleted nodes
@@ -31,17 +32,10 @@ const DrNatesSecretLab = ({ user }) => {
     setResult(null)
 
     try {
-      const response = await fetch('/api/resurrect/node', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          node_id: parseInt(nodeId, 10),
-          source: source,
-        }),
+      const data = await api.post('/api/resurrect/node', {
+        node_id: parseInt(nodeId, 10),
+        source: source,
       })
-
-      const data = await response.json()
 
       if (data.success) {
         setResult({

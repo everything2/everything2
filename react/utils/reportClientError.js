@@ -170,50 +170,6 @@ export const reportClientError = async (errorType, message, context = {}, stack 
   }
 };
 
-/**
- * Wrap a fetch call with automatic error reporting
- *
- * @param {string} url - The URL to fetch
- * @param {Object} options - Fetch options
- * @param {string} action - Description of what the user was doing
- * @returns {Promise<Response>} - The fetch response
- */
-export const fetchWithErrorReporting = async (url, options = {}, action = 'making request') => {
-  try {
-    const response = await fetch(url, options);
-
-    if (!response.ok) {
-      // Report non-OK responses
-      let responseBody = '';
-      try {
-        responseBody = await response.clone().text();
-        responseBody = responseBody.substring(0, 500); // Truncate
-      } catch {
-        responseBody = '(could not read response body)';
-      }
-
-      reportClientError('api_error', `HTTP ${response.status}: ${response.statusText}`, {
-        action,
-        request_url: url,
-        request_method: options.method || 'GET',
-        response_status: response.status,
-        response_body: responseBody
-      });
-    }
-
-    return response;
-  } catch (err) {
-    // Report network errors
-    reportClientError('network_error', err.message, {
-      action,
-      request_url: url,
-      request_method: options.method || 'GET'
-    }, err.stack);
-
-    throw err;
-  }
-};
-
 // Messages that say nothing we can act on: "Script error." is all a browser reveals about a
 // failure in another site's script, and the ResizeObserver notices are harmless. __gCrWeb is
 // added to pages by Chrome on iOS and sdkVersion belongs to an ad SDK: neither name is ours.

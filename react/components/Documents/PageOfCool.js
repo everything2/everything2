@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { usePageData } from '../../hooks/usePageData'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import LinkNode from '../LinkNode'
+import api from '../../utils/api'
 
 /**
  * PageOfCool - Browse recently cooled nodes and editor endorsements
@@ -33,8 +34,7 @@ const PageOfCool = () => {
 
     setLoadingEndorsements(true)
     try {
-      const response = await fetch(`/api/page_of_cool/endorsements/${editorId}`)
-      const result = await response.json()
+      const result = await api.get(`/api/page_of_cool/endorsements/${editorId}`)
 
       if (result.success) {
         setEditorEndorsements(result)

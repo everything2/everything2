@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * NodeBackup - Node backup utility
@@ -33,14 +34,7 @@ const NodeBackup = ({ user }) => {
         body.forNoder = forNoder.trim()
       }
 
-      const response = await fetch('/api/nodebackup/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(body),
-      })
-
-      const data = await response.json()
+      const data = await api.post('/api/nodebackup/create', body)
 
       if (data.success) {
         setResult(data)

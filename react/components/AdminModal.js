@@ -3,6 +3,7 @@ import { FaSpinner } from 'react-icons/fa'
 import LinkNode from './LinkNode'
 import Modal from './Modal'
 import { announceHidden } from '../hooks/useHideWriteup'
+import api from '../utils/api'
 
 /**
  * AdminModal - Modal dialog for writeup tools
@@ -41,8 +42,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
     const fetchGroups = async () => {
       setIsLoadingGroups(true)
       try {
-        const response = await fetch('/api/weblog/available')
-        const data = await response.json()
+        const data = await api.get('/api/weblog/available')
         if (data.success && data.groups) {
           setFetchedGroups(data.groups)
         }
@@ -90,11 +90,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
     const action = isHidden ? 'show' : 'hide'
     startAction('hide')
     try {
-      const response = await fetch(`/api/hidewriteups/${writeup.node_id}/action/${action}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-      const data = await response.json()
+      const data = await api.post(`/api/hidewriteups/${writeup.node_id}/action/${action}`)
       if (data.node_id) {
         const newHiddenState = data.notnew
         setIsHidden(newHiddenState)
@@ -126,14 +122,9 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
     }
     startAction('remove')
     try {
-      const response = await fetch(`/api/admin/writeup/${writeup.node_id}/remove`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          reason: removeReason
-        })
+      const data = await api.post(`/api/admin/writeup/${writeup.node_id}/remove`, {
+        reason: removeReason
       })
-      const data = await response.json()
       if (data.success) {
         setActionStatus({ type: 'success', message: 'Writeup removed' })
         // Stays busy until the page reloads
@@ -152,11 +143,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
   const handleInsure = async () => {
     startAction('insure')
     try {
-      const response = await fetch(`/api/admin/writeup/${writeup.node_id}/insure`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-      const data = await response.json()
+      const data = await api.post(`/api/admin/writeup/${writeup.node_id}/insure`)
       if (data.success) {
         const newInsuredState = data.action === 'insured'
         setIsInsured(newInsuredState)
@@ -188,11 +175,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
   const handleRemoveVote = async () => {
     startAction('remove_vote')
     try {
-      const response = await fetch(`/api/admin/writeup/${writeup.node_id}/remove_vote`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-      const data = await response.json()
+      const data = await api.post(`/api/admin/writeup/${writeup.node_id}/remove_vote`)
       if (data.success) {
         setActionStatus({ type: 'success', message: 'Vote removed' })
 
@@ -221,11 +204,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
   const handleRemoveCool = async () => {
     startAction('remove_cool')
     try {
-      const response = await fetch(`/api/admin/writeup/${writeup.node_id}/remove_cool`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-      const data = await response.json()
+      const data = await api.post(`/api/admin/writeup/${writeup.node_id}/remove_cool`)
       if (data.success) {
         setActionStatus({ type: 'success', message: 'C! removed' })
 
@@ -261,12 +240,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
       // Get the group name before the async call
       const groupName = availableGroups.find(g => String(g.node_id) === String(selectedGroup))?.title || 'usergroup'
 
-      const response = await fetch(`/api/weblog/${selectedGroup}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to_node: writeup.node_id })
-      })
-      const data = await response.json()
+      const data = await api.post(`/api/weblog/${selectedGroup}`, { to_node: writeup.node_id })
 
       if (data.success) {
         setActionStatus({ type: 'success', message: `Posted to ${groupName}` })

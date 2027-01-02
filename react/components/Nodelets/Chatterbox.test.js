@@ -381,7 +381,7 @@ describe('Chatterbox', () => {
     }
   })
 
-  it('handles a flush 403 error gracefully', async () => {
+  it('says why a flush was refused', async () => {
     useChatterPolling.mockReturnValue({
       chatter: [],
       loading: false,
@@ -389,11 +389,10 @@ describe('Chatterbox', () => {
       refresh: mockRefresh
     })
 
-    const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation()
-
     global.fetch.mockResolvedValueOnce({
       ok: false,
-      status: 403
+      status: 403,
+      json: async () => ({ error: 'Only chanops can clear the room' })
     })
 
     render(<Chatterbox showNodelet={true} nodeletIsOpen={true} isGuest={false} />)
@@ -404,10 +403,6 @@ describe('Chatterbox', () => {
     fireEvent.change(input, { target: { value: '/flushchatter' } })
     fireEvent.click(button)
 
-    await waitFor(() => {
-      expect(consoleWarnSpy).toHaveBeenCalledWith('Chatter flush denied (insufficient privileges)')
-    })
-
-    consoleWarnSpy.mockRestore()
+    expect(await screen.findByText('Only chanops can clear the room')).toBeInTheDocument()
   })
 })

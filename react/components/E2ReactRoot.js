@@ -36,7 +36,7 @@ const ForReview = lazy(() => import('./Nodelets/ForReview'))
 import { E2IdleHandler } from './E2IdleHandler'
 import ErrorBoundary from './ErrorBoundary'
 import { SidebarAd } from './Layout/GoogleAds'
-import { reportClientError } from '../utils/reportClientError'
+import api from '../utils/api'
 
 const E2Constants = {"defaultGuestNode": 2030780, "defaultNode": 124}
 
@@ -269,27 +269,11 @@ class E2ReactRoot extends React.Component {
   }
 
   updatePreference = async (payload) => {
-    let currentPreferences = {}
-    fetch ('/api/preferences/set', {method: "post", credentials: "same-origin", mode: "same-origin", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)})
-      .then(resp => {
-        if(resp.status === 200) {
-          return resp.json()
-        } else {
-          return Promise.reject("e2error")
-        }
-      })
-      .then(dataReceived => {
-        currentPreferences = dataReceived
-      })
-      .catch(err => {
-        if(err === "e2error") return
-        reportClientError('network_error', err.message, {
-          action: 'saving a preference',
-          request_url: '/api/preferences/set',
-          request_method: 'POST'
-        }, err.stack)
-      })
-    return currentPreferences
+    try {
+      return await api.post('/api/preferences/set', payload)
+    } catch {
+      return {} // it's been reported; the page has changed already
+    }
   } 
 
   toggleSection = async (event,sectionid) => {
@@ -324,14 +308,14 @@ class E2ReactRoot extends React.Component {
   }
 
   newWriteupsChange = async (amount) => {
-    await this.updatePreference({"num_newwus": amount})
     this.setState({"num_newwus": amount})
+    await this.updatePreference({"num_newwus": amount})
     return amount
   }
 
   noJunkChange = async (value) => {
-    await this.updatePreference({"nw_nojunk": +value})
     this.setState({"nw_nojunk": value})
+    await this.updatePreference({"nw_nojunk": +value})
     return value
   }
 

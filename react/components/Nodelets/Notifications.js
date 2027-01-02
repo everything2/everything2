@@ -3,6 +3,7 @@ import NodeletContainer from '../NodeletContainer'
 import ParseLinks from '../ParseLinks'
 import { usePolling } from '../../hooks/usePolling'
 import { useLatestRequest } from '../../hooks/useLatestRequest'
+import api from '../../utils/api'
 
 const Notifications = (props) => {
   const { notificationsData: initialData } = props
@@ -28,17 +29,8 @@ const Notifications = (props) => {
     setLoading(true)
     const isLatest = begin()
     try {
-      const response = await fetch('/api/notifications/', {
-        credentials: 'include',
-        headers: {
-          'X-Ajax-Idle': '1'
-        }
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        if (isLatest()) setNotificationsData(data)
-      }
+      const data = await api.poll('/api/notifications/')
+      if (data.success !== 0 && isLatest()) setNotificationsData(data)
     } catch (error) {
       console.error('Error loading notifications:', error)
     } finally {
@@ -81,25 +73,16 @@ const Notifications = (props) => {
       const notifiedId = parseInt(classMatch[1], 10)
 
       try {
-        const response = await fetch('/api/notifications/dismiss', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ notified_id: notifiedId }),
-          credentials: 'same-origin'
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-          // Update notifications with server response (contains updated HTML-rendered notifications)
-          if (data.notifications) {
-            begin() // a poll already on its way may still have the one just dismissed
-            setNotificationsData(prev => ({
-              ...prev,
-              notifications: data.notifications
-            }))
-          }
+        const data = await api.post('/api/notifications/dismiss', { notified_id: notifiedId })
+        // Update notifications with server response (contains updated HTML-rendered notifications)
+        if (data.notifications) {
+          begin() // a poll already on its way may still have the one just dismissed
+          setNotificationsData(prev => ({
+            ...prev,
+            notifications: data.notifications
+          }))
         } else {
-          console.error('Failed to dismiss notification:', await response.text())
+          console.error('Failed to dismiss notification:', data.error)
         }
       } catch (error) {
         console.error('Error dismissing notification:', error)

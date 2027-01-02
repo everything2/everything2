@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * SanctifyUser - GP gifting tool
@@ -34,16 +35,10 @@ const SanctifyUser = () => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/sanctify/give', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          recipient: recipient.trim(),
-          anonymous,
-        }),
+      const result = await api.post('/api/sanctify/give', {
+        recipient: recipient.trim(),
+        anonymous,
       })
-      const result = await response.json()
 
       if (result.success) {
         setMessage({ type: 'success', text: result.message })

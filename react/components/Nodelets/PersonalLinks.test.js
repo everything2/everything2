@@ -127,11 +127,8 @@ describe('PersonalLinks', () => {
           '/api/personallinks/add',
           expect.objectContaining({
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
             body: JSON.stringify({ title: 'Test Node' }),
-            credentials: 'include',
+            credentials: 'same-origin',
           })
         )
       })
@@ -231,7 +228,7 @@ describe('PersonalLinks', () => {
           '/api/personallinks/delete/1',
           expect.objectContaining({
             method: 'DELETE',
-            credentials: 'include',
+            credentials: 'same-origin',
           })
         )
       })

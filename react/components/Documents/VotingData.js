@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * VotingData - Admin tool for analyzing voting patterns (by date range or by month).
@@ -26,9 +27,9 @@ const VotingData = ({ e2 }) => {
   const [form, setForm] = useState(paramsFromUrl)
 
   const load = useCallback((params, { push } = {}) => {
-    const api = new URLSearchParams()
+    const query = new URLSearchParams()
     for (const k of FIELDS) {
-      if (params[k]) api.set(k, params[k])
+      if (params[k]) query.set(k, params[k])
     }
 
     if (push) {
@@ -36,8 +37,7 @@ const VotingData = ({ e2 }) => {
     }
 
     setLoading(true)
-    return fetch(`/api/voting_data?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/voting_data?${query}`)
       .then((j) => { setData(j); setLoading(false) })
       .catch(() => setLoading(false))
   }, [nodeId])

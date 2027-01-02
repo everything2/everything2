@@ -284,11 +284,10 @@ describe('EditorBeta', () => {
       fireEvent.click(createButton)
 
       await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalledWith('/api/drafts', {
+        expect(global.fetch).toHaveBeenCalledWith('/api/drafts', expect.objectContaining({
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
           body: expect.stringContaining('New Draft'),
-        })
+        }))
       })
     })
   })
@@ -327,11 +326,10 @@ describe('EditorBeta', () => {
       fireEvent.click(saveButton)
 
       await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalledWith('/api/drafts/123', {
+        expect(global.fetch).toHaveBeenCalledWith('/api/drafts/123', expect.objectContaining({
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
           body: expect.any(String),
-        })
+        }))
       })
     })
   })
@@ -610,7 +608,6 @@ describe('EditorBeta', () => {
         '/api/preferences/set',
         expect.objectContaining({
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ tiptap_editor_raw: 1 })
         })
       )

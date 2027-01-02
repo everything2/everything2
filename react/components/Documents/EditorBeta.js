@@ -14,6 +14,7 @@ import setEditorContent, { loadEditorContent } from '../Editor/setEditorContent'
 import { urlParams } from '../../utils/urlParams';
 import { usePageData } from '../../hooks/usePageData';
 import { pressable } from '../../utils/pressable';
+import api from '../../utils/api';
 
 // Inline styles for spinner animation (mode toggle styles now in E2Editor.css)
 const editorStyles = `
@@ -74,8 +75,7 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
   useEffect(() => {
     const fetchHistory = async () => {
       try {
-        const response = await fetch(`/api/autosave/${nodeId}/history`);
-        const result = await response.json();
+        const result = await api.get(`/api/autosave/${nodeId}/history`);
         if (result.success) {
           setVersions(result.versions || []);
         }
@@ -91,8 +91,7 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
     setSelectedVersion(version);
     // Fetch full content for preview
     try {
-      const response = await fetch(`/api/autosave/${nodeId}`);
-      const result = await response.json();
+      const result = await api.get(`/api/autosave/${nodeId}`);
       if (result.success) {
         const fullVersion = result.autosaves.find(a => a.autosave_id === version.autosave_id);
         if (fullVersion) {
@@ -110,11 +109,7 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
     if (!selectedVersion) return;
     setRestoring(true);
     try {
-      const response = await fetch(`/api/autosave/${selectedVersion.autosave_id}/restore`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const result = await response.json();
+      const result = await api.post(`/api/autosave/${selectedVersion.autosave_id}/restore`);
       if (result.success) {
         onRestore();
         onClose();
@@ -387,11 +382,7 @@ export const DraftEditor = ({ data, user = {} }) => {
     setEditMode(newMode);
 
     // Save preference to server (fire-and-forget)
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err));
+    api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err));
   }, [editor, editMode, rawHtmlContent]);
 
   // Autosave effect - saves directly to main draft, stashing previous version
@@ -416,16 +407,10 @@ export const DraftEditor = ({ data, user = {} }) => {
         setSaving(true);
 
         try {
-          const response = await fetch('/api/autosave', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              node_id: selectedDraftId,
-              doctext: currentContent
-            })
+          const result = await api.post('/api/autosave', {
+            node_id: selectedDraftId,
+            doctext: currentContent
           });
-
-          const result = await response.json();
           if (result.success && result.saved) {
             lastSavedContentRef.current = currentContent;
             setLastSaveTime(new Date().toLocaleTimeString());
@@ -511,34 +496,21 @@ export const DraftEditor = ({ data, user = {} }) => {
     const title = draftTitle.trim() || 'Untitled Draft';
 
     try {
-      let response;
+      let result;
 
       if (selectedDraft) {
         // Update existing draft
-        response = await fetch(`/api/drafts/${selectedDraft.node_id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title,
-            doctext: content,
-            status: draftStatus,
-            // Only when the list came with the draft, so a save can't blank it by accident
-            ...(selectedDraft.collaborators !== undefined ? { collaborators: draftCollaborators } : {})
-          })
+        result = await api.put(`/api/drafts/${selectedDraft.node_id}`, {
+          title,
+          doctext: content,
+          status: draftStatus,
+          // Only when the list came with the draft, so a save can't blank it by accident
+          ...(selectedDraft.collaborators !== undefined ? { collaborators: draftCollaborators } : {})
         });
       } else {
         // Create new draft
-        response = await fetch('/api/drafts', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title,
-            doctext: content
-          })
-        });
+        result = await api.post('/api/drafts', { title, doctext: content });
       }
-
-      const result = await response.json();
 
       if (result.success) {
         saved = true;
@@ -611,8 +583,7 @@ export const DraftEditor = ({ data, user = {} }) => {
 
     // Reload the draft content from server
     try {
-      const response = await fetch(`/api/drafts/${selectedDraft.node_id}`);
-      const result = await response.json();
+      const result = await api.get(`/api/drafts/${selectedDraft.node_id}`);
       if (result.success && result.draft) {
         const content = result.draft.doctext || '';
 
@@ -645,10 +616,9 @@ export const DraftEditor = ({ data, user = {} }) => {
     try {
       // Counted from the list, which drafts made or deleted since have changed
       const nextOffset = drafts.length;
-      const response = await fetch(targetUser?.title
+      const result = await api.get(targetUser?.title
         ? `/api/user_drafts?other_user=${encodeURIComponent(targetUser.title)}&offset=${nextOffset}`
         : `/api/drafts?limit=${pagination.limit}&offset=${nextOffset}`);
-      const result = await response.json();
 
       if (result.success && result.drafts) {
         // Append new drafts to existing list
@@ -670,11 +640,7 @@ export const DraftEditor = ({ data, user = {} }) => {
     setDeleting(true);
     setDeleteError(null);
     try {
-      const response = await fetch(`/api/drafts/${draft.node_id}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const result = await response.json();
+      const result = await api.delete(`/api/drafts/${draft.node_id}`);
 
       if (result.success) {
         // Remove from drafts list
@@ -729,8 +695,7 @@ export const DraftEditor = ({ data, user = {} }) => {
         if (targetUser?.title) {
           searchUrl += `&other_user=${encodeURIComponent(targetUser.title)}`;
         }
-        const response = await fetch(searchUrl);
-        const result = await response.json();
+        const result = await api.get(searchUrl);
 
         if (result.success) {
           setSearchResults(result.drafts);

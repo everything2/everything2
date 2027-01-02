@@ -2,6 +2,13 @@
 import '@testing-library/jest-dom';
 import Modal from 'react-modal';
 
+// A failure sends its report with fetch, which would use up the answer a test has ready for the
+// component's next request. The reporter's own test takes the real one back with jest.unmock.
+jest.mock('./utils/reportClientError', () => ({
+  ...jest.requireActual('./utils/reportClientError'),
+  reportClientError: jest.fn(),
+}));
+
 // index.js gives react-modal the page to hide while a dialog is open; tests have no page
 Modal.setAppElement(document.createElement('div'));
 

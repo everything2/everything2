@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { FaUsers, FaLock, FaLockOpen, FaEdit, FaTrash, FaGlobe, FaUser } from 'react-icons/fa'
 import ConfirmActionModal from '../ConfirmActionModal'
+import api from '../../utils/api'
 
 /**
  * Collaboration - Display page for collaboration nodes
@@ -38,12 +39,7 @@ const Collaboration = ({ data, user }) => {
   const handleUnlock = async () => {
     setUnlockError(null)
     try {
-      const res = await fetch(`/api/collaborations/${collaboration.node_id}/action/unlock`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Accept': 'application/json' },
-      })
-      const result = await res.json()
+      const result = await api.post(`/api/collaborations/${collaboration.node_id}/action/unlock`)
       if (result.success) setUnlocked(true)
       else setUnlockError(result.error || 'Failed to unlock')
     } catch (err) {
@@ -57,18 +53,13 @@ const Collaboration = ({ data, user }) => {
     let problem = 'The collaboration could not be deleted. Please try again.'
     // Delete via the collaborations API (was op=nuke). #4335 Phase 2.
     try {
-      const res = await fetch(`/api/collaborations/${collaboration.node_id}/action/delete`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Accept': 'application/json' },
-      })
-      const data = res.ok ? await res.json() : null
-      if (data && data.success) {
+      const data = await api.post(`/api/collaborations/${collaboration.node_id}/action/delete`)
+      if (data.success) {
         // Back to the collaboration index (E2 Collaboration Nodes superdoc)
         window.location.href = '/node/1256403'
         return
       }
-      problem = data?.error || problem
+      problem = data.error || problem
     } catch (err) {
       // fall through to re-enable the control
     }

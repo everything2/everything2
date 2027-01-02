@@ -10,6 +10,7 @@ import LinkNode from '../LinkNode'
 import { FaComments, FaReply, FaSave, FaTimes, FaUsers, FaExclamationTriangle, FaSpinner } from 'react-icons/fa'
 import '../Editor/E2Editor.css'
 import { loadEditorContent, prepareEditorContent } from '../Editor/setEditorContent'
+import api from '../../utils/api'
 
 /**
  * DebatecommentEdit - Edit/Reply form for usergroup discussions
@@ -106,11 +107,7 @@ const DebatecommentForm = ({ data }) => {
     }
 
     // Persist to server
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err))
+    api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err))
   }, [editor, editorMode, htmlContent])
 
   // Get current doctext content - called at save time
@@ -155,18 +152,10 @@ const DebatecommentForm = ({ data }) => {
         ? `/api/debatecomments/${comment.node_id}/action/reply`
         : `/api/debatecomments/${comment.node_id}/action/save`
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          title: title.trim(),
-          doctext: doctext
-        })
+      const result = await api.post(endpoint, {
+        title: title.trim(),
+        doctext: doctext
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setSuccess(isReply ? 'Reply created!' : 'Comment saved!')

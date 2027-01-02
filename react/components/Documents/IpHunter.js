@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * IP Hunter - Admin tool for tracking IP addresses and user logins
@@ -29,15 +30,14 @@ const IpHunter = () => {
   const [huntIp, setHuntIp] = useState(init.hunt_ip)
 
   const load = useCallback((params, { push } = {}) => {
-    const api = new URLSearchParams()
-    if (params.hunt_ip) api.set('hunt_ip', params.hunt_ip)
-    else if (params.hunt_name) api.set('hunt_name', params.hunt_name)
+    const query = new URLSearchParams()
+    if (params.hunt_ip) query.set('hunt_ip', params.hunt_ip)
+    else if (params.hunt_name) query.set('hunt_name', params.hunt_name)
 
     if (push) pushParams({ hunt_ip: params.hunt_ip, hunt_name: params.hunt_ip ? null : params.hunt_name })
 
     setLoading(true)
-    return fetch(`/api/ip_hunter?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/ip_hunter?${query}`)
       .then((j) => { setData(j); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])

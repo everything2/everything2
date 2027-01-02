@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { FaThumbsUp } from 'react-icons/fa'
+import api from '../utils/api'
 
 /**
  * ILikeItButton - "I like it!" button for guest users
@@ -25,8 +26,7 @@ const ILikeItButton = ({ writeupId, isGuest, authorTitle }) => {
 
     const checkStatus = async () => {
       try {
-        const response = await fetch(`/api/ilikeit/status/${writeupId}`)
-        const data = await response.json()
+        const data = await api.get(`/api/ilikeit/status/${writeupId}`)
 
         if (data.success) {
           if (data.available) {
@@ -56,12 +56,7 @@ const ILikeItButton = ({ writeupId, isGuest, authorTitle }) => {
     setStatus('submitting')
 
     try {
-      const response = await fetch(`/api/ilikeit/writeup/${writeupId}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-
-      const data = await response.json()
+      const data = await api.post(`/api/ilikeit/writeup/${writeupId}`)
 
       if (data.success) {
         setStatus('liked')

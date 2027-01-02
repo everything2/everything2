@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import PollDisplay from '../Poll/PollDisplay'
+import api from '../../utils/api'
 
 /**
  * EverythingPollArchive - Browse closed/completed polls
@@ -24,8 +25,7 @@ const EverythingPollArchive = () => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/polls/list?status=closed&startat=${startat}&limit=${limit}`)
-      const result = await response.json()
+      const result = await api.get(`/api/polls/list?status=closed&startat=${startat}&limit=${limit}`)
 
       if (result.success) {
         setPolls(result.polls)

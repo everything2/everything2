@@ -9,6 +9,7 @@ import EditorModeToggle from '../Editor/EditorModeToggle'
 import { FaCode, FaSave, FaSpinner } from 'react-icons/fa'
 import '../Editor/E2Editor.css'
 import { loadEditorContent, prepareEditorContent } from '../Editor/setEditorContent'
+import api from '../../utils/api'
 
 /**
  * E2clientEdit - Edit e2client (API client application) information
@@ -96,11 +97,7 @@ const E2clientEdit = ({ data }) => {
     }
 
     // Persist to server
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err))
+    api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err))
   }, [editor, editorMode, htmlContent])
 
   // Get current doctext content - called at save time, no memoization needed
@@ -135,14 +132,7 @@ const E2clientEdit = ({ data }) => {
     const doctext = getCurrentDoctext()
 
     try {
-      const response = await fetch(`/api/e2clients/${e2client.node_id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ ...formData, doctext })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/e2clients/${e2client.node_id}`, { ...formData, doctext })
 
       if (result.success) {
         setMessage({ type: 'success', text: 'E2client saved successfully!' })

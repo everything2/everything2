@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import api from '../../utils/api';
 
 /**
  * EdevDocumentationIndex - Developer documentation index page
@@ -15,8 +16,7 @@ export default function EdevDocumentationIndex() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/edev_documentation_index', { credentials: 'same-origin' })
-      .then((r) => r.json())
+    api.get('/api/edev_documentation_index')
       .then((j) => { if (!cancelled) { setPayload(j); setLoading(false); } })
       .catch(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -31,14 +31,8 @@ export default function EdevDocumentationIndex() {
     if (!title) return;
 
     try {
-      const res = await fetch('/api/node/create', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ type: 'edevdoc', title }),
-      });
-      const data = res.ok ? await res.json() : null;
-      if (data && data.success && data.node_id) {
+      const data = await api.post('/api/node/create', { type: 'edevdoc', title });
+      if (data.success && data.node_id) {
         window.location.href = `/node/${data.node_id}`;
         return;
       }

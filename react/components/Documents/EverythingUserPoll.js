@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import PollDisplay from '../Poll/PollDisplay'
+import api from '../../utils/api'
 
 /**
  * EverythingUserPoll - Display the current active poll
@@ -32,8 +33,7 @@ const EverythingUserPoll = () => {
     setError(null)
 
     try {
-      const response = await fetch('/api/polls/list?status=current&limit=1')
-      const result = await response.json()
+      const result = await api.get('/api/polls/list?status=current&limit=1')
 
       if (result.success) {
         if (result.polls && result.polls.length > 0) {
@@ -55,16 +55,10 @@ const EverythingUserPoll = () => {
     setError(null)
 
     try {
-      const response = await fetch('/api/poll/vote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          poll_id: pollId,
-          choice: choice
-        })
+      const result = await api.post('/api/poll/vote', {
+        poll_id: pollId,
+        choice: choice
       })
-
-      const result = await response.json()
 
       if (result.success && result.poll) {
         // Update poll with new data

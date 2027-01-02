@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * UsergroupMessageArchiveManager - Manage usergroup message archiving
@@ -36,14 +37,8 @@ const UsergroupMessageArchiveManager = () => {
     setSubmitting(true)
     setErrorMsg('')
     try {
-      const res = await fetch('/api/usergroup_message_archive_manager/apply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ changes: pending })
-      })
-      const result = await res.json()
-      if (!res.ok || result.success === 0) {
+      const result = await api.post('/api/usergroup_message_archive_manager/apply', { changes: pending })
+      if (result.success === 0) {
         setErrorMsg(result.error || 'Something went wrong applying your changes.')
       } else {
         setApplied(result)

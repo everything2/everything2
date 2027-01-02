@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * VotingExperienceSystem - Help document explaining E2's voting and XP system
@@ -41,8 +42,7 @@ const VotingExperienceSystem = () => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/levels/get_levels?first_level=${first}&second_level=${second}`)
-      const result = await response.json()
+      const result = await api.get(`/api/levels/get_levels?first_level=${first}&second_level=${second}`)
 
       if (result.success) {
         setLevels(result.levels || [])

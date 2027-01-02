@@ -5,6 +5,7 @@ import { useAutocompleteSearch } from '../../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../../hooks/useClickOutside'
 import { urlParams } from '../../utils/urlParams'
 import LinkNode from '../LinkNode'
+import api from '../../utils/api'
 
 /**
  * UserSearchField - Inline user search input with dropdown suggestions
@@ -23,11 +24,7 @@ const UserSearchField = ({ id, name, value, onChange, onSubmit, placeholder }) =
 
   // Debounce/abort/stale-guard live in useAutocompleteSearch.
   const searchUsers = useCallback(async (query, { signal }) => {
-    const response = await fetch(
-      `/api/node_search?q=${encodeURIComponent(query)}&scope=users&limit=10`,
-      { signal }
-    )
-    const data = await response.json()
+    const data = await api.get(`/api/node_search?q=${encodeURIComponent(query)}&scope=users&limit=10`, {}, { signal })
     return data.success && data.results ? data.results : []
   }, [])
   const {
@@ -229,8 +226,7 @@ const CoolArchive = () => {
         params.append('cooluser', searchUsername)
       }
 
-      const response = await fetch(`/api/cool_archive?${params}`)
-      const result = await response.json()
+      const result = await api.get(`/api/cool_archive?${params}`)
 
       if (result.success) {
         if (reset) {

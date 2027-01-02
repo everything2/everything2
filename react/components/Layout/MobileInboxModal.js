@@ -6,6 +6,7 @@ import ParseLinks from '../ParseLinks'
 import MessageModal from '../MessageModal'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
+import api from '../../utils/api'
 
 /**
  * MobileInboxModal - Full-screen mobile inbox for messages
@@ -28,15 +29,8 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
     if (!onMessagesUpdate) return
 
     try {
-      const response = await fetch('/api/messages/count', {
-        credentials: 'include',
-        headers: { 'X-Ajax-Idle': '1' }
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        onMessagesUpdate(data.count || 0)
-      }
+      const data = await api.poll('/api/messages/count')
+      if (data.success !== 0) onMessagesUpdate(data.count || 0)
     } catch (err) {
       // Silently fail - badge update is not critical
       console.warn('Failed to fetch message count:', err)
@@ -50,18 +44,8 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
 
     try {
       const archiveParam = archived ? '&archive=1' : ''
-      const response = await fetch(`/api/messages/?limit=20${archiveParam}`, {
-        credentials: 'include',
-        headers: {
-          'X-Ajax-Idle': '1'
-        }
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to load messages')
-      }
-
-      const data = await response.json()
+      const data = await api.poll(`/api/messages/?limit=20${archiveParam}`)
+      if (data.success === 0) throw new Error(data.error || 'Failed to load messages')
       setMessages(data)
       setShowArchived(archived)
 
@@ -95,14 +79,8 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
 
   const handleArchive = async (messageId) => {
     try {
-      const response = await fetch(`/api/messages/${messageId}/action/archive`, {
-        method: 'POST',
-        credentials: 'include'
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to archive message')
-      }
+      const data = await api.post(`/api/messages/${messageId}/action/archive`)
+      if (data.success === 0) throw new Error(data.error || 'Failed to archive message')
 
       setMessages(messages.filter(m => m.message_id !== messageId))
       // Archiving reduces unread count
@@ -114,14 +92,8 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
 
   const handleUnarchive = async (messageId) => {
     try {
-      const response = await fetch(`/api/messages/${messageId}/action/unarchive`, {
-        method: 'POST',
-        credentials: 'include'
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to unarchive message')
-      }
+      const data = await api.post(`/api/messages/${messageId}/action/unarchive`)
+      if (data.success === 0) throw new Error(data.error || 'Failed to unarchive message')
 
       setMessages(messages.filter(m => m.message_id !== messageId))
       // Unarchiving increases unread count
@@ -133,14 +105,8 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
 
   const handleDelete = async (messageId) => {
     try {
-      const response = await fetch(`/api/messages/${messageId}/action/delete`, {
-        method: 'POST',
-        credentials: 'include'
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to delete message')
-      }
+      const data = await api.post(`/api/messages/${messageId}/action/delete`)
+      if (data.success === 0) throw new Error(data.error || 'Failed to delete message')
 
       setMessages(messages.filter(m => m.message_id !== messageId))
       setDeleteConfirmId(null)

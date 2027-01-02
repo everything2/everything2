@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import api from '../../utils/api'
 
 /**
  * GoOutside - Moves user to the "outside" room (room 0) when it's opened, and says how that went.
@@ -8,13 +9,7 @@ const GoOutside = () => {
   const [result, setResult] = useState(null)
 
   useEffect(() => {
-    fetch('/api/chatroom/go_outside', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: '{}'
-    })
-      .then((response) => response.json())
+    api.post('/api/chatroom/go_outside', {})
       .catch(() => ({ success: 0, error: 'Could not load this page. Please try again.' }))
       .then((answer) => {
         setResult(answer)

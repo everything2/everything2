@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * Websterbless - Tool for rewarding users who suggest corrections to Webster 1913
@@ -55,17 +56,11 @@ const Websterbless = () => {
     if (!blessings.length) return
     setLoading(true)
     try {
-      const res = await fetch('/api/websterbless/bless', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ blessings }),
-      })
-      const json = res.ok ? await res.json() : null
-      if (json && json.success) {
+      const json = await api.post('/api/websterbless/bless', { blessings })
+      if (json.success) {
         setResults(json.results || [])
       } else {
-        setResults([{ success: 0, error: (json && json.error) || 'Blessing failed' }])
+        setResults([{ success: 0, error: json.error || 'Blessing failed' }])
       }
     } catch (err) {
       setResults([{ success: 0, error: err.message || 'Blessing failed' }])

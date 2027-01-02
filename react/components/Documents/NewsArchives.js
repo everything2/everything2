@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import WeblogViewer from '../Common/WeblogViewer'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * NewsArchives - browse the webloggable news archives (thin shell over WeblogViewer).
@@ -20,14 +21,13 @@ const NewsArchives = ({ user }) => {
   const isAdmin = !!user?.admin
 
   const load = useCallback((viewWeblog, { push } = {}) => {
-    const api = new URLSearchParams()
-    if (viewWeblog) api.set('view_weblog', String(viewWeblog))
+    const query = new URLSearchParams()
+    if (viewWeblog) query.set('view_weblog', String(viewWeblog))
 
     if (push) pushParams({ view_weblog: viewWeblog })
 
     setLoading(true)
-    return fetch(`/api/news_archives?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/news_archives?${query}`)
       .then((j) => { setData(j); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import NoteletText from '../NoteletText'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 // Strip script blocks and stray script tags on load so users can clear out legacy scripts.
 // Only for the edit box, which shows it as text. What's displayed goes through NoteletText.
@@ -67,21 +68,13 @@ export const NoteletForm = ({ data }) => {
     setErrorMsg(result.error || '')
   }
 
-  // /api/notelet returns 200 with {success:0,error} on a rejected write and 200 with the fresh
-  // payload on success (universal consumption rule: !ok || success===0 => failure).
   const post = async (action, body) => {
     setSubmitting(true)
     setSuccessMessage('')
     setErrorMsg('')
     try {
-      const res = await fetch(`/api/notelet/${action}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: body ? JSON.stringify(body) : undefined
-      })
-      const result = await res.json()
-      if (!res.ok || result.success === 0) {
+      const result = await api.post(`/api/notelet/${action}`, body)
+      if (result.success === 0) {
         setErrorMsg(result.error || 'Something went wrong saving your notelet.')
       } else {
         applyResult(result)

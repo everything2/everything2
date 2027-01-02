@@ -195,8 +195,7 @@ describe('LoginForm Component', () => {
           '/api/sessions/create',
           expect.objectContaining({
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'same-origin'
+            body: expect.stringContaining('testpass')
           })
         )
       })

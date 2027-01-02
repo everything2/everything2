@@ -46,7 +46,7 @@ describe('AddToWeblogModal', () => {
 
     expect(screen.getByText('Loading usergroups...')).toBeInTheDocument()
     expect(screen.queryByText(EMPTY)).not.toBeInTheDocument()
-    expect(global.fetch).toHaveBeenCalledWith('/api/weblog/available')
+    expect(global.fetch).toHaveBeenCalledWith('/api/weblog/available', expect.anything())
 
     await respond({ success: 1, groups })
     expect(screen.queryByText('Loading usergroups...')).not.toBeInTheDocument()

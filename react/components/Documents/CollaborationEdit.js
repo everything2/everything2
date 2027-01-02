@@ -14,6 +14,7 @@ import { useClickOutside } from '../../hooks/useClickOutside'
 import '../Editor/E2Editor.css'
 import { loadEditorContent, prepareEditorContent } from '../Editor/setEditorContent'
 import { pressable } from '../../utils/pressable'
+import api from '../../utils/api'
 
 /**
  * CollaborationEdit - Edit page for collaboration nodes
@@ -44,8 +45,7 @@ const CollaborationEdit = ({ data, user }) => {
 
   useEffect(() => {
     if (!id) return
-    fetch(`/api/collaborations/${id}/action/lock`, { method: 'POST', credentials: 'same-origin' })
-      .then((response) => response.json())
+    api.post(`/api/collaborations/${id}/action/lock`)
       .catch(() => ({ error: 'Could not open it for editing. Please try again.' }))
       .then(setLock)
   }, [id])
@@ -91,11 +91,7 @@ const CollaborationEditForm = ({ data, user }) => {
   // Debounce / abort / stale-guard live in useAutocompleteSearch.
   const collaborationId = collaboration.node_id
   const searchMembers = useCallback(async (query, { signal }) => {
-    const response = await fetch(
-      `/api/node_search?q=${encodeURIComponent(query)}&scope=group_addable&group_id=${collaborationId}`,
-      { signal }
-    )
-    const data = await response.json()
+    const data = await api.get(`/api/node_search?q=${encodeURIComponent(query)}&scope=group_addable&group_id=${collaborationId}`, {}, { signal })
     if (!data.success) return []
     const currentIds = new Set(membersRef.current.map(m => m.node_id))
     return data.results.filter(r => !currentIds.has(r.node_id))
@@ -165,11 +161,7 @@ const CollaborationEditForm = ({ data, user }) => {
     }
 
     // Persist to server
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err))
+    api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err))
   }, [editor, editorMode, htmlContent])
 
   // Get current doctext content - called at save time
@@ -204,14 +196,7 @@ const CollaborationEditForm = ({ data, user }) => {
     const doctext = getCurrentDoctext()
 
     try {
-      const response = await fetch(`/api/collaborations/${collaboration.node_id}/action/save`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ doctext, public: isPublic ? 1 : 0 })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/collaborations/${collaboration.node_id}/action/save`, { doctext, public: isPublic ? 1 : 0 })
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Saved successfully!' })
@@ -227,13 +212,7 @@ const CollaborationEditForm = ({ data, user }) => {
 
   const handleUnlock = async () => {
     try {
-      const response = await fetch(`/api/collaborations/${collaboration.node_id}/action/unlock`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include'
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/collaborations/${collaboration.node_id}/action/unlock`)
 
       if (result.success) {
         // Redirect to display page
@@ -253,14 +232,7 @@ const CollaborationEditForm = ({ data, user }) => {
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/collaborations/${collaboration.node_id}/action/addmember`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ name: selectedMember.title })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/collaborations/${collaboration.node_id}/action/addmember`, { name: selectedMember.title })
 
       if (result.success) {
         setMembers(result.members || members)
@@ -279,14 +251,7 @@ const CollaborationEditForm = ({ data, user }) => {
 
   const handleRemoveMember = async (memberId) => {
     try {
-      const response = await fetch(`/api/collaborations/${collaboration.node_id}/action/removemember`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ node_id: memberId })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/collaborations/${collaboration.node_id}/action/removemember`, { node_id: memberId })
 
       if (result.success) {
         setMembers(result.members || members.filter(m => m.node_id !== memberId))
@@ -303,18 +268,13 @@ const CollaborationEditForm = ({ data, user }) => {
     setIsDeleting(true)
     // Delete via the collaborations API (was op=nuke). #4335 Phase 2.
     try {
-      const res = await fetch(`/api/collaborations/${collaboration.node_id}/action/delete`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Accept': 'application/json' },
-      })
-      const data = res.ok ? await res.json() : null
-      if (data && data.success) {
+      const data = await api.post(`/api/collaborations/${collaboration.node_id}/action/delete`)
+      if (data.success) {
         // Back to the collaboration index (E2 Collaboration Nodes superdoc)
         window.location.href = '/node/1256403'
         return
       }
-      setMessage({ type: 'error', text: (data && data.error) || 'Failed to delete collaboration' })
+      setMessage({ type: 'error', text: data.error || 'Failed to delete collaboration' })
     } catch (err) {
       setMessage({ type: 'error', text: 'Network error: ' + err.message })
     }

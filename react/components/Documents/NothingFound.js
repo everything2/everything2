@@ -3,6 +3,7 @@ import AdminCreateNodeLink from '../AdminCreateNodeLink';
 import { decodeHtmlEntities } from '../../utils/textUtils';
 import { InContentAd } from '../Layout/GoogleAds';
 import { hrefWithParams } from '../../utils/urlParams';
+import api from '../../utils/api';
 
 // Show an ad every N items in the best entries list (for guests only)
 const AD_INTERVAL = 4;
@@ -41,14 +42,8 @@ const NothingFound = ({ data, user }) => {
       return;
     }
     try {
-      const res = await fetch('/api/node/create', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ type, title }),
-      });
-      const result = res.ok ? await res.json() : null;
-      if (result && result.success && result.node_id) {
+      const result = await api.post('/api/node/create', { type, title });
+      if (result.success && result.node_id) {
         window.location.href = `/node/${result.node_id}`;
       }
     } catch (err) {

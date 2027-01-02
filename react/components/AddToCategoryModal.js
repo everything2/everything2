@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { FaFolderPlus } from 'react-icons/fa'
 import Modal from './Modal'
+import api from '../utils/api'
 
 /**
  * AddToCategoryModal - Modal for adding a node to a category
@@ -38,8 +39,7 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
     const fetchCategories = async () => {
       setIsLoading(true)
       try {
-        const response = await fetch(`/api/category/list?node_id=${nodeId}`)
-        const data = await response.json()
+        const data = await api.get(`/api/category/list?node_id=${nodeId}`)
         if (data.success) {
           setCategories({
             your: data.your_categories || [],
@@ -79,16 +79,10 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
     setActionStatus(null)
 
     try {
-      const response = await fetch('/api/category/add_member', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          category_id: parseInt(selectedCategory, 10),
-          node_id: nodeId
-        })
+      const data = await api.post('/api/category/add_member', {
+        category_id: parseInt(selectedCategory, 10),
+        node_id: nodeId
       })
-
-      const data = await response.json()
 
       if (data.success) {
         setActionStatus({

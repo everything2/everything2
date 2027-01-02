@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import LinkNode from '../LinkNode'
+import api from '../../utils/api'
 
 /**
  * Online Only Messages - Documentation for /msg? command
@@ -14,10 +15,9 @@ const OnlineOnlyMsg = ({ user }) => {
   useEffect(() => {
     if (isGuest) return undefined
     let live = true
-    fetch('/api/preferences/get', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok ? res.json() : null))
+    api.get('/api/preferences/get')
       .then((prefs) => {
-        if (live && prefs && 'getofflinemsgs' in prefs) setHasOfflineMsgs(Number(prefs.getofflinemsgs) === 1)
+        if (live && 'getofflinemsgs' in prefs) setHasOfflineMsgs(Number(prefs.getofflinemsgs) === 1)
       })
       .catch(() => {})
     return () => { live = false }

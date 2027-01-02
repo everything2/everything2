@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * MyAchievements - the member's earned and available achievements
@@ -19,14 +20,9 @@ const MyAchievements = () => {
 
   useEffect(() => {
     let cancelled = false
-    fetch('/api/achievements/check', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      credentials: 'same-origin'
-    })
-      .then((res) => (res.ok ? res.json() : null))
+    api.post('/api/achievements/check')
       .then((result) => {
-        if (cancelled || !result || !result.success) return
+        if (cancelled || !result.success) return
         setChecked(result)
         setAwarded((result.awarded || []).length)
       })

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { usePolling } from './usePolling'
 import { useLatestRequest } from './useLatestRequest'
+import api from '../utils/api'
 
 /**
  * Hook to poll the chatroom API for other users data
@@ -31,23 +32,8 @@ export const useOtherUsersPolling = (pollIntervalMs = 120000, initialData = null
   const fetchOtherUsers = async () => {
     const isLatest = begin()
     try {
-      const response = await fetch('/api/chatroom/', {
-        headers: {
-          'X-Ajax-Idle': '1',
-          'Accept': 'application/json'
-        },
-        credentials: 'same-origin',
-        // See useChatterPolling for context (#4061) — same Chromium caching
-        // risk applies to any polled GET whose URL doesn't change between
-        // refreshes.
-        cache: 'no-store'
-      })
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-      }
-
-      const data = await response.json()
+      const data = await api.poll('/api/chatroom/')
+      if (data.success === 0) throw new Error(data.error || 'Failed to load users')
       if (!isLatest()) return
       setOtherUsersData(data)
       setLoading(false)

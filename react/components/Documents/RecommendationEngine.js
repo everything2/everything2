@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * RecommendationEngine - the two writeup recommendation documents, which run the same algorithm and
@@ -56,14 +57,13 @@ const RecommendationEngine = ({ data }) => {
   const [maxCoolsInput, setMaxCoolsInput] = useState(initial.maxcools)
 
   const load = useCallback((params, { push } = {}) => {
-    const api = new URLSearchParams({ signal: cfg.signal, maxcools: String(params.maxcools || 10) })
-    if (params.cooluser) api.set('cooluser', params.cooluser)
+    const query = new URLSearchParams({ signal: cfg.signal, maxcools: String(params.maxcools || 10) })
+    if (params.cooluser) query.set('cooluser', params.cooluser)
 
     if (push) pushParams({ cooluser: params.cooluser, maxcools: params.maxcools || 10 })
 
     setLoading(true)
-    return fetch(`/api/recommendations?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/recommendations?${query}`)
       .then((j) => { setResult(j); setLoading(false) })
       .catch(() => setLoading(false))
   }, [cfg.signal])

@@ -5,6 +5,7 @@ import ConfirmActionModal from './ConfirmActionModal'
 import { FaTimes, FaGripVertical, FaPlus, FaSearch, FaUser, FaUsers, FaSave, FaExchangeAlt } from 'react-icons/fa'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
 import { pressable } from '../utils/pressable'
+import api from '../utils/api'
 
 /**
  * UsergroupEditor - Modal for managing usergroup members
@@ -45,11 +46,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
   const groupId = usergroup?.node_id
   const searchMembers = useCallback(async (query, { signal }) => {
     if (!groupId) return []
-    const response = await fetch(
-      `/api/node_search?q=${encodeURIComponent(query)}&scope=group_addable&group_id=${groupId}`,
-      { signal }
-    )
-    const data = await response.json()
+    const data = await api.get(`/api/node_search?q=${encodeURIComponent(query)}&scope=group_addable&group_id=${groupId}`, {}, { signal })
     if (!data.success) return []
     const currentIds = new Set(membersRef.current.map(m => m.node_id))
     return data.results.filter(r => !currentIds.has(r.node_id))
@@ -96,12 +93,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/usergroups/${usergroup.node_id}/action/adduser`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify([item.node_id])
-      })
-      const data = await response.json()
+      const data = await api.post(`/api/usergroups/${usergroup.node_id}/action/adduser`, [item.node_id])
 
       if (data.group) {
         // Add to local state
@@ -138,12 +130,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/usergroups/${usergroup.node_id}/action/removeuser`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify([member.node_id])
-      })
-      const data = await response.json()
+      const data = await api.post(`/api/usergroups/${usergroup.node_id}/action/removeuser`, [member.node_id])
 
       if (data.group) {
         setMembers(prev => prev.filter(m => m.node_id !== member.node_id))
@@ -216,12 +203,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/usergroups/${usergroup.node_id}/action/transfer_ownership`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ new_owner_id: newOwnerId })
-      })
-      const data = await response.json()
+      const data = await api.post(`/api/usergroups/${usergroup.node_id}/action/transfer_ownership`, { new_owner_id: newOwnerId })
 
       if (data.success) {
         // Update local members list to reflect new ownership
@@ -251,12 +233,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
 
     try {
       const newOrder = members.map(m => m.node_id)
-      const response = await fetch(`/api/usergroups/${usergroup.node_id}/action/reorder`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newOrder)
-      })
-      const data = await response.json()
+      const data = await api.post(`/api/usergroups/${usergroup.node_id}/action/reorder`, newOrder)
 
       if (data.success) {
         setHasChanges(false)

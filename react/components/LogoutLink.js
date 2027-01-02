@@ -1,4 +1,5 @@
 import React from 'react'
+import api from '../utils/api'
 
 /**
  * LogoutLink - logs out via POST /api/sessions/delete (clears the session
@@ -11,11 +12,7 @@ const LogoutLink = ({ display = 'Log Out', style }) => {
   const handleLogout = async (e) => {
     e.preventDefault()
     try {
-      await fetch('/api/sessions/delete', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Accept': 'application/json' },
-      })
+      await api.post('/api/sessions/delete')
     } catch (err) {
       // ignore network errors; fall through to the client-side clear + redirect
     }

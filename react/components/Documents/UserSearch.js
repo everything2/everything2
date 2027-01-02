@@ -4,6 +4,7 @@ import UserSearchInput from '../UserSearchInput'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import { formatShortDate } from '../../utils/dateFormat'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 // Notable E2 contributors for suggestions
 const NOTABLE_USERS = [
@@ -206,24 +207,14 @@ const UserSearch = ({ user }) => {
     setError(null)
 
     try {
-      const params = new URLSearchParams({
-        username: username,
-        orderby: orderby,
-        page: page.toString(),
+      const data = await api.get('/api/user_search/', {
+        username,
+        orderby,
+        page: String(page),
         per_page: '50',
-        filter_hidden: filterHidden.toString()
+        filter_hidden: String(filterHidden)
       })
-
-      // Use window.location.origin to bypass any <base> tag that might be set
-      const response = await fetch(`${window.location.origin}/api/user_search/?${params}`, {
-        credentials: 'include'
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch writeups')
-      }
-
-      const data = await response.json()
+      if (data.success === 0 && !data.error) throw new Error('Failed to fetch writeups')
       setResults(data)
 
       if (data.error === 'User not found') {

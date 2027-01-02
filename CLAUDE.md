@@ -38,7 +38,7 @@ E2 is a 1999-vintage Perl/MySQL community writing site mid-modernization: PSGI/S
 
 **JSON UTF-8.** `JSON::decode_json` expects raw UTF-8 bytes and decodes internally. Calling `decode_utf8` on POSTDATA *before* `decode_json` produces "Wide character in subroutine entry" with non-ASCII input.
 
-**API responses must be HTTP 200.** Return errors as `[$self->HTTP_OK, {success => 0, error => '...'}]`; the React clients read the body only on a 200 (`res.ok`), so a 4xx turns a real error message into a generic failure. (It started as a mod_perl workaround; the client contract is why it still holds.) Some older controllers still return 4xx; #3768 tracks the recut and `docs/API.md` lists the exceptions. Never add new ones.
+**API responses must be HTTP 200.** Return errors as `[$self->HTTP_OK, {success => 0, error => '...'}]`; React checks `success`, not the status. (It started as a mod_perl workaround.) Some older controllers still return 4xx; #3768 tracks the recut and `docs/API.md` lists the exceptions. Never add new ones.
 
 **Blessed vs hashref node access.** Controllers (`Everything::Page`, `Everything::API`) get blessed objects: `$user->title`. `$DB` (`Everything::NodeBase`) gives rows: `$USER->{title}`. A node object isn't a hash: `$node->{title}` finds nothing and logs `A node object was used as a hash`. Cross-conversion: `$user->NODEDATA` → hashref, `$APP->node_by_id($USER->{node_id})` → blessed. `$APP` only makes objects (`node_by_id`, `node_by_name`, `get_blessed_node`); what used to be in it is in the node's class or one of its own ([docs/orm-migration-plan.md](docs/orm-migration-plan.md) has the list).
 
@@ -47,6 +47,8 @@ E2 is a 1999-vintage Perl/MySQL community writing site mid-modernization: PSGI/S
 **Don't ship circular hashrefs in JSON.** `$node->{type}` is itself a node hashref with circular references and will explode the JSON encoder. Extract: `$node->{type}{title}`.
 
 **What every save or delete needs goes in the node's class.** `NodeBase` calls `on_insert`, `on_save` and `on_delete` on the node's object whoever inserts, saves or deletes one (e2nodes, writeups, drafts and node forwards have them), unless it's told to skip maintenance. What a type needs only when it's made or deleted on purpose is `created` and `delete`, which the caller asks for. There's no `Everything::Delegation` any more.
+
+**React calls the API through `react/utils/api.js`, never `fetch`.** `await api.post(path, body)` is the parsed body; a refusal has `success: 0`, and it throws only when there's no answer. `api.poll` is for timers. `react/apiCalls.test.js` checks every call's address and method against the server's routes.
 
 **Format dates through `react/utils/dateFormat.js`, not `toLocaleDateString` directly.** Server stores all timestamps in UTC (Apache runs `TZ='+0000'`), but JS `toLocaleDateString` defaults to the *viewer's* local timezone — so a UTC timestamp late in the day renders as the next day for viewers east of UTC. Use `formatDate(input)` (long form), `formatShortDate`, `formatDateTime`, or `formatTime`. All default to `timeZone: 'UTC'`. Issue #4056 was caused by ignoring this; same bug pattern existed in ~18 components before the cleanup.
 

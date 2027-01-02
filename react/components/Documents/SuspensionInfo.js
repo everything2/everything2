@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react'
 import ParseLinks from '../ParseLinks'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 // Refusals come with an error status today, and may come as a 200 with success 0 (#3768)
-const accepted = (response, data) => response.ok && !data.error && data.success !== 0
+const accepted = (data) => !data.error && data.success !== 0
 
 /**
  * SuspensionInfo - Manage user suspensions for Chanops, Editors, and Admins
@@ -48,10 +49,9 @@ const SuspensionInfo = ({ user }) => {
     setSuccessMessage(null)
 
     try {
-      const response = await fetch(`/api/suspension/user/${encodeURIComponent(lookupUsername)}`)
-      const data = await response.json()
+      const data = await api.get(`/api/suspension/user/${encodeURIComponent(lookupUsername)}`)
 
-      if (accepted(response, data)) {
+      if (accepted(data)) {
         setLookupData(data)
       } else {
         setError(data.message || data.error || 'Failed to fetch suspension info')
@@ -76,23 +76,13 @@ const SuspensionInfo = ({ user }) => {
     setSuccessMessage(null)
 
     try {
-      const response = await fetch('/api/suspension/suspend', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: lookupData.username,
-          sustype_id: typeId
-        })
-      })
+      const data = await api.post('/api/suspension/suspend', { username: lookupData.username, sustype_id: typeId })
 
-      const data = await response.json()
-
-      if (accepted(response, data)) {
+      if (accepted(data)) {
         setSuccessMessage(data.message)
         // Refresh the data
-        const refreshResponse = await fetch(`/api/suspension/user/${encodeURIComponent(lookupData.username)}`)
-        const refreshData = await refreshResponse.json()
-        if (accepted(refreshResponse, refreshData)) {
+        const refreshData = await api.get(`/api/suspension/user/${encodeURIComponent(lookupData.username)}`)
+        if (accepted(refreshData)) {
           setLookupData(refreshData)
         }
       } else {
@@ -111,23 +101,13 @@ const SuspensionInfo = ({ user }) => {
     setSuccessMessage(null)
 
     try {
-      const response = await fetch('/api/suspension/unsuspend', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: lookupData.username,
-          sustype_id: typeId
-        })
-      })
+      const data = await api.post('/api/suspension/unsuspend', { username: lookupData.username, sustype_id: typeId })
 
-      const data = await response.json()
-
-      if (accepted(response, data)) {
+      if (accepted(data)) {
         setSuccessMessage(data.message)
         // Refresh the data
-        const refreshResponse = await fetch(`/api/suspension/user/${encodeURIComponent(lookupData.username)}`)
-        const refreshData = await refreshResponse.json()
-        if (accepted(refreshResponse, refreshData)) {
+        const refreshData = await api.get(`/api/suspension/user/${encodeURIComponent(lookupData.username)}`)
+        if (accepted(refreshData)) {
           setLookupData(refreshData)
         }
       } else {

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import ParseLinks from '../ParseLinks'
+import api from '../../utils/api'
 
 /**
  * Wheel of Surprise - Gamble 5 GP for random prizes
@@ -37,21 +38,9 @@ const WheelOfSurprise = ({ user }) => {
     setFadeOut(false)
 
     try {
-      const response = await fetch('/api/wheel/spin', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        credentials: 'same-origin'
-      })
+      const resultData = await api.post('/api/wheel/spin')
+      if (resultData.success === 0) throw new Error(resultData.error || 'The wheel did not spin')
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || `HTTP ${response.status}`)
-      }
-
-      const resultData = await response.json()
       setResult(resultData.message)
 
       // Update GP from API response

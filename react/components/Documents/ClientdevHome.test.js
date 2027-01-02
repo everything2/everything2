@@ -105,10 +105,10 @@ describe('ClientdevHome failed removal', () => {
     ["the server's reason", async () => ({ success: 0, error: 'Not your weblog' }), 'Failed to remove entry: Not your weblog'],
     ['a network failure', async () => { throw new Error('offline') }, 'Failed to remove entry: offline'],
   ])('shows %s, keeps the entry and forgets it on Cancel', async (_, answer, text) => {
-    global.fetch = jest.fn(async (url, o) => ({
-      ok: true,
-      json: () => (o?.method === 'DELETE' ? answer() : Promise.resolve({ ...CLIENTS, success: 1, weblog_id: 77, can_remove: 1, entries: [{ node_id: 42, title: 'Big News', author: 'root', linkedtime: '2026-01-02 10:00:00', content: '' }] })),
-    }))
+    global.fetch = jest.fn(async (url, o) => {
+      const body = o?.method === 'DELETE' ? await answer() : { ...CLIENTS, success: 1, weblog_id: 77, can_remove: 1, entries: [{ node_id: 42, title: 'Big News', author: 'root', linkedtime: '2026-01-02 10:00:00', content: '' }] }
+      return { ok: true, json: async () => body }
+    })
     render(<ClientdevHome user={{}} />)
     fireEvent.click(await screen.findByTitle('Remove from weblog'))
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))

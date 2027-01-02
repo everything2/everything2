@@ -155,7 +155,7 @@ describe('Weblog Component', () => {
     await waitFor(() => {
       expect(fetch).toHaveBeenCalledWith(
         '/api/weblog/999?limit=5&offset=2',
-        { credentials: 'same-origin' }
+        expect.objectContaining({ method: 'GET' })
       )
     })
   })

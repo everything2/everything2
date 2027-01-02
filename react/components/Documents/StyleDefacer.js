@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * StyleDefacer - Custom CSS editor
@@ -27,16 +28,8 @@ const StyleForm = ({ customstyle }) => {
     e.preventDefault()
     setSaveError(null)
     try {
-      const res = await fetch('/api/preferences/set', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ customstyle: styleValue })
-      })
-      // /api/preferences/set returns 200 with {success:0} when the value is rejected
-      // (e.g. CSS over the 50k cap); the guest around returns 401. Treat both as failure.
-      const body = await res.json().catch(() => ({}))
-      if (res.ok && body.success !== 0) {
+      const body = await api.post('/api/preferences/set', { customstyle: styleValue })
+      if (body.success !== 0) {
         setSaved(true)
       } else {
         setSaved(false)

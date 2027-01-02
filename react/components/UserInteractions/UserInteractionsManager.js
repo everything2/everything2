@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import UserSearchInput from '../UserSearchInput'
 import ConfirmActionModal from '../ConfirmActionModal'
+import api from '../../utils/api'
 
 /**
  * UserInteractionsManager - Unified component for managing blocked/unfavorite users
@@ -30,27 +31,16 @@ const UserInteractionsManager = ({ initialBlocked = [] }) => {
     setSuccess(null)
 
     try {
-      const response = await fetch('/api/userinteractions/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          username: username.trim(),
-          hide_writeups: hideWriteups,
-          block_messages: blockMessages
-        })
+      const data = await api.post('/api/userinteractions/create', {
+        username: username.trim(),
+        hide_writeups: hideWriteups,
+        block_messages: blockMessages
       })
-
-      if (response.ok) {
-        const data = await response.json()
-        if (data.success) {
-          setBlockedUsers(prev => [...prev, data])
-          setSuccess(`Successfully blocked ${data.title}`)
-        } else {
-          setError(data.error || 'Failed to block user')
-        }
+      if (data.success) {
+        setBlockedUsers(prev => [...prev, data])
+        setSuccess(`Successfully blocked ${data.title}`)
       } else {
-        setError('Failed to block user')
+        setError(data.error || 'Failed to block user')
       }
     } catch (err) {
       setError('Network error: ' + err.message)
@@ -64,24 +54,13 @@ const UserInteractionsManager = ({ initialBlocked = [] }) => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/userinteractions/${userId}/action/update`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify(updates)
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        if (data.success) {
-          setBlockedUsers(prev => prev.map(user =>
-            user.node_id === userId ? data : user
-          ))
-        } else {
-          setError(data.error || 'Failed to update block settings')
-        }
+      const data = await api.post(`/api/userinteractions/${userId}/action/update`, updates)
+      if (data.success) {
+        setBlockedUsers(prev => prev.map(user =>
+          user.node_id === userId ? data : user
+        ))
       } else {
-        setError('Failed to update block settings')
+        setError(data.error || 'Failed to update block settings')
       }
     } catch (err) {
       setError('Network error: ' + err.message)
@@ -106,16 +85,13 @@ const UserInteractionsManager = ({ initialBlocked = [] }) => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/userinteractions/${userId}/action/delete`, {
-        method: 'DELETE',
-        credentials: 'same-origin'
-      })
+      const data = await api.delete(`/api/userinteractions/${userId}/action/delete`)
 
-      if (response.ok) {
+      if (data.success !== 0) {
         setBlockedUsers(prev => prev.filter(user => user.node_id !== userId))
         setSuccess(`Removed blocks for ${username}`)
       } else {
-        setError('Failed to remove blocks')
+        setError(data.error || 'Failed to remove blocks')
       }
     } catch (err) {
       setError('Network error: ' + err.message)

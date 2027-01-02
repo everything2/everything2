@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import RoomTopic from '../RoomTopic'
 import usePageData from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 // "1 egg", "2 eggs"
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -48,13 +49,7 @@ const GiftOfStar = ({ data, onUpdate }) => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/giftshop/star', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ recipient, color, reason }),
-      })
-      const result = await response.json()
+      const result = await api.post('/api/giftshop/star', { recipient, color, reason })
 
       if (result.success) {
         setMessage({ type: 'success', text: result.message })
@@ -197,13 +192,7 @@ const BuyVotes = ({ data, onUpdate }) => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/giftshop/buyvotes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ amount: parseInt(amount, 10) }),
-      })
-      const result = await response.json()
+      const result = await api.post('/api/giftshop/buyvotes', { amount: parseInt(amount, 10) })
 
       if (result.success) {
         setMessage({ type: 'success', text: `${result.message} You now have ${plural(result.votesLeft, 'vote')} in total.` })
@@ -287,13 +276,7 @@ const GiveVotes = ({ data, onUpdate }) => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/giftshop/givevotes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ recipient, amount: parseInt(amount, 10), anonymous }),
-      })
-      const result = await response.json()
+      const result = await api.post('/api/giftshop/givevotes', { recipient, amount: parseInt(amount, 10), anonymous })
 
       if (result.success) {
         setMessage({ type: 'success', text: result.message })
@@ -404,13 +387,7 @@ const GiftOfChing = ({ data, onUpdate }) => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/giftshop/giveching', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ recipient, anonymous }),
-      })
-      const result = await response.json()
+      const result = await api.post('/api/giftshop/giveching', { recipient, anonymous })
 
       if (result.success) {
         setMessage({ type: 'success', text: result.message })
@@ -489,12 +466,7 @@ const BuyChing = ({ data, onUpdate }) => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/giftshop/buyching', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      })
-      const result = await response.json()
+      const result = await api.post('/api/giftshop/buyching')
 
       if (result.success) {
         setMessage({ type: 'success', text: `${result.message} You now have ${plural(result.coolsLeft, 'C!', 'C!s')}.` })
@@ -579,12 +551,7 @@ const GiftOfTopic = ({ data, user, onUpdate }) => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/giftshop/buytoken', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-      })
-      const result = await response.json()
+      const result = await api.post('/api/giftshop/buytoken')
 
       if (result.success) {
         setMessage({ type: 'success', text: `${result.message} You now have ${plural(result.tokens, 'token')}.` })
@@ -605,13 +572,7 @@ const GiftOfTopic = ({ data, user, onUpdate }) => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/giftshop/settopic', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ topic: newTopic }),
-      })
-      const result = await response.json()
+      const result = await api.post('/api/giftshop/settopic', { topic: newTopic })
 
       if (result.success) {
         setMessage({ type: 'success', text: 'The topic has been updated. Go now and enjoy the fruits of your labor.' })
@@ -759,13 +720,7 @@ const BuyEggs = ({ data, onUpdate }) => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/giftshop/buyeggs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ amount }),
-      })
-      const result = await response.json()
+      const result = await api.post('/api/giftshop/buyeggs', { amount })
 
       if (result.success) {
         setMessage({ type: 'success', text: `${result.message} You now have ${plural(result.easterEggs, 'egg')}.` })
@@ -843,13 +798,7 @@ const GiveEggs = ({ data, onUpdate }) => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/giftshop/giveegg', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ recipient, anonymous }),
-      })
-      const result = await response.json()
+      const result = await api.post('/api/giftshop/giveegg', { recipient, anonymous })
 
       if (result.success) {
         setMessage({ type: 'success', text: result.message })

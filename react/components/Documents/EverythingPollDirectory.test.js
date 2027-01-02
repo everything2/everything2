@@ -67,7 +67,7 @@ describe('EverythingPollDirectory requests', () => {
     })
   }
   const posts = () => global.fetch.mock.calls.filter(([, o]) => o?.method === 'POST')
-  const lists = () => global.fetch.mock.calls.filter(([, o]) => !o).map(([url]) => url)
+  const lists = () => global.fetch.mock.calls.filter(([, o]) => o.method === 'GET').map(([url]) => url)
   const show = async (user = admin) => {
     render(<EverythingPollDirectory user={user} />)
     await waitFor(() => expect(screen.queryByText('Loading polls...')).toBeNull())

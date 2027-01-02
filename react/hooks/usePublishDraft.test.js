@@ -1,9 +1,6 @@
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { usePublishDraft, usePublishAsOptions } from './usePublishDraft'
 
-// Both hooks go through fetchWithErrorReporting, which calls global.fetch and
-// inspects response.ok. Mocked responses must set ok:true so we don't trip the
-// error-reporting branch.
 const okJson = (data) => Promise.resolve({ ok: true, json: () => Promise.resolve(data) })
 
 describe('usePublishAsOptions (canpublishas #4354)', () => {

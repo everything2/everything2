@@ -4,6 +4,7 @@ import ParseLinks from '../ParseLinks'
 import { usePolling } from '../../hooks/usePolling'
 import Modal from '../Modal'
 import { useLatestRequest } from '../../hooks/useLatestRequest'
+import api from '../../utils/api'
 
 /**
  * MobileNotificationsModal - Mobile drawer for notifications
@@ -34,16 +35,8 @@ const MobileNotificationsModal = ({
     setLoading(true)
     const isLatest = begin()
     try {
-      const response = await fetch('/api/notifications/', {
-        credentials: 'include',
-        headers: { 'X-Ajax-Idle': '1' }
-      })
-
-      if (!response.ok) {
-        throw new Error(`Failed to load notifications (${response.status})`)
-      }
-
-      const data = await response.json()
+      const data = await api.poll('/api/notifications/')
+      if (data.success === 0) throw new Error(data.error || 'Failed to load notifications')
       if (!isLatest()) return
       const notificationList = data.notifications || []
       setNotifications(notificationList)
@@ -66,25 +59,16 @@ const MobileNotificationsModal = ({
   // Dismiss a notification
   const handleDismiss = async (notifiedId) => {
     try {
-      const response = await fetch('/api/notifications/dismiss', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notified_id: notifiedId }),
-        credentials: 'same-origin'
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        if (data.notifications) {
-          begin() // a poll already on its way may still have the one just dismissed
-          setNotifications(data.notifications)
-          // Notify parent of updated count
-          if (onNotificationsUpdate) {
-            onNotificationsUpdate(data.notifications.length)
-          }
+      const data = await api.post('/api/notifications/dismiss', { notified_id: notifiedId })
+      if (data.notifications) {
+        begin() // a poll already on its way may still have the one just dismissed
+        setNotifications(data.notifications)
+        // Notify parent of updated count
+        if (onNotificationsUpdate) {
+          onNotificationsUpdate(data.notifications.length)
         }
       } else {
-        console.error('Failed to dismiss notification')
+        console.error('Failed to dismiss notification:', data.error)
       }
     } catch (err) {
       console.error('Error dismissing notification:', err)

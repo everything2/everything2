@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import LinkNode from '../LinkNode'
+import api from '../../utils/api'
 
 /**
  * Everything Publication Directory - E2 Publications debate discussions
@@ -19,8 +20,7 @@ const EverythingPublicationDirectory = () => {
 
   useEffect(() => {
     let cancelled = false
-    fetch('/api/everything_publication_directory', { credentials: 'same-origin' })
-      .then((r) => r.json())
+    api.get('/api/everything_publication_directory')
       .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
       .catch(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -55,17 +55,12 @@ const EverythingPublicationDirectory = () => {
       return
     }
 
-    const result = await fetch('/api/node/create', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({ type: 'debate', title: trimmed }),
-    }).then((res) => (res.ok ? res.json() : null)).catch(() => null)
-    if (result && result.success && result.node_id) {
+    const result = await api.post('/api/node/create', { type: 'debate', title: trimmed }).catch(() => null)
+    if (result?.success && result.node_id) {
       window.location.href = `/node/${result.node_id}`
       return
     }
-    setCreateError((result && result.error) || 'Could not create the discussion')
+    setCreateError(result?.error || 'Could not create the discussion')
   }
 
   return (

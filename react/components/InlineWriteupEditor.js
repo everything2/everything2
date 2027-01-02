@@ -9,7 +9,6 @@ import { hasNoText, normalizeEditorHtml } from './Editor/E2HtmlSanitizer';
 import MenuBar from './Editor/MenuBar';
 import PreviewContent from './Editor/PreviewContent';
 import { useWriteuptypes, usePublishAsOptions } from '../hooks/usePublishDraft';
-import { fetchWithErrorReporting } from '../utils/reportClientError';
 import { decodeHtmlEntities } from '../utils/textUtils';
 import { parseDraftTitle, isLogTitle, suggestWriteuptype } from '../utils/publishDefaults';
 import { storedEditorMode } from '../utils/editorMode';
@@ -17,6 +16,7 @@ import PublishAsPicker from './PublishAsPicker';
 import WriteupEditorHeader from './WriteupEditorHeader';
 import './Editor/E2Editor.css';
 import setEditorContent, { loadEditorContent, prepareEditorContent } from './Editor/setEditorContent';
+import api from '../utils/api';
 
 /**
  * InlineWriteupEditor - Inline Tiptap editor for creating/editing writeups on e2node pages
@@ -190,20 +190,10 @@ const InlineWriteupEditor = ({
     // Look up the e2node by title
     const checkE2node = async () => {
       try {
-        const response = await fetch(
-          `/api/nodes/lookup/e2node/${encodeURIComponent(e2nodeTitle)}`,
-          { credentials: 'include' }
-        );
-        if (response.ok) {
-          const result = await response.json();
-          if (result.node_id) {
-            setResolvedE2nodeId(result.node_id);
-            setE2nodeStatus('found');
-          } else {
-            setE2nodeStatus('not_found');
-          }
-        } else if (response.status === 404) {
-          setE2nodeStatus('not_found');
+        const result = await api.get(`/api/nodes/lookup/e2node/${encodeURIComponent(e2nodeTitle)}`);
+        if (result.node_id) {
+          setResolvedE2nodeId(result.node_id);
+          setE2nodeStatus('found');
         } else {
           setE2nodeStatus('not_found');
         }
@@ -282,22 +272,11 @@ const InlineWriteupEditor = ({
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        const response = await fetchWithErrorReporting(
-          '/api/drafts',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              title: e2nodeTitle,
-              doctext: processedContent,
-              ...(resolvedE2nodeId ? { parent_e2node: resolvedE2nodeId } : {})
-            })
-          },
-          'creating draft'
-        );
-
-        const result = await response.json();
+        const result = await api.post('/api/drafts', {
+          title: e2nodeTitle,
+          doctext: processedContent,
+          ...(resolvedE2nodeId ? { parent_e2node: resolvedE2nodeId } : {})
+        });
         if (result.success) {
           setDraftId(result.draft.node_id);
           draftIdRef.current = result.draft.node_id;
@@ -350,26 +329,13 @@ const InlineWriteupEditor = ({
           ? `/api/writeups/${writeupId}/action/update`
           : `/api/drafts/${savingDraftId}`;
 
-        const response = await fetchWithErrorReporting(
-          endpoint,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify(
-              // Editing an existing writeup also carries the (possibly changed)
-              // writeuptype (issue #4224). Only sent on the writeups update path
-              // and only when a type is actually selected; the drafts autosave
-              // path is unaffected. The server re-checks the editor-only rule.
-              writeupId && selectedWriteuptypeId
-                ? { doctext: processedContent, wrtype_writeuptype: selectedWriteuptypeId }
-                : { doctext: processedContent }
-            )
-          },
-          'saving draft'
-        );
-
-        const result = await response.json();
+        // Editing an existing writeup also carries the (possibly changed) writeuptype
+        // (issue #4224). Only sent on the writeups update path and only when a type is
+        // actually selected; the drafts autosave path is unaffected. The server re-checks
+        // the editor-only rule.
+        const result = await api.post(endpoint, writeupId && selectedWriteuptypeId
+          ? { doctext: processedContent, wrtype_writeuptype: selectedWriteuptypeId }
+          : { doctext: processedContent });
 
         // Saved with nothing in it: the server moved the writeup back to drafts
         if (writeupId && result.unpublished) {
@@ -473,25 +439,7 @@ const InlineWriteupEditor = ({
       // If no e2node exists, create one first
       if (!targetE2nodeId && e2nodeTitle) {
         try {
-          const createResponse = await fetchWithErrorReporting(
-            `/api/drafts/${draftId}/parent`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'include',
-              body: JSON.stringify({ e2node_title: e2nodeTitle, ...(publishAs ? { publish_as: publishAs } : {}) })
-            },
-            'creating e2node'
-          );
-
-          if (!createResponse.ok) {
-            const errorText = await createResponse.text();
-            setErrorMessage(`Failed to create e2node: ${createResponse.status} ${errorText || createResponse.statusText}`);
-            setPublishing(false);
-            return;
-          }
-
-          const createResult = await createResponse.json();
+          const createResult = await api.post(`/api/drafts/${draftId}/parent`, { e2node_title: e2nodeTitle, ...(publishAs ? { publish_as: publishAs } : {}) });
           if (createResult.success && createResult.e2node) {
             targetE2nodeId = createResult.e2node.node_id;
             setResolvedE2nodeId(targetE2nodeId);
@@ -520,26 +468,15 @@ const InlineWriteupEditor = ({
 
       for (let attempt = 1; attempt <= maxRetries; attempt++) {
         try {
-          const response = await fetchWithErrorReporting(
-            `/api/drafts/${draftId}/publish`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              credentials: 'include',
-              body: JSON.stringify({
-                parent_e2node: targetE2nodeId,
-                wrtype_writeuptype: selectedWriteuptypeId,
-                feedback_policy_id: 0,
-                notnew: hideFromNewWriteups ? 1 : 0,
-                // canpublishas (#4354): only include when a non-self account is
-                // chosen. Omitted/empty => publish as yourself.
-                ...(publishAs ? { publish_as: publishAs } : {})
-              })
-            },
-            'publishing draft'
-          );
-
-          const result = await response.json();
+          const result = await api.post(`/api/drafts/${draftId}/publish`, {
+            parent_e2node: targetE2nodeId,
+            wrtype_writeuptype: selectedWriteuptypeId,
+            feedback_policy_id: 0,
+            notnew: hideFromNewWriteups ? 1 : 0,
+            // canpublishas (#4354): only include when a non-self account is
+            // chosen. Omitted/empty => publish as yourself.
+            ...(publishAs ? { publish_as: publishAs } : {})
+          });
 
           if (result.success) {
             // Clear any lingering error messages before redirect
@@ -623,12 +560,7 @@ const InlineWriteupEditor = ({
     }
 
     // Save preference to server (same as E2 Editor Beta)
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err));
+    api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err));
   };
 
   // Update HTML content in textarea
@@ -687,13 +619,7 @@ const InlineWriteupEditor = ({
     setErrorMessage(null);
 
     try {
-      const response = await fetch(`/api/drafts/${draftId}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include'
-      });
-
-      const result = await response.json();
+      const result = await api.delete(`/api/drafts/${draftId}`);
 
       if (result.success) {
         // Reset editor to empty state

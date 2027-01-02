@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { FaUser, FaSignOutAlt, FaCog, FaUserCircle, FaStar, FaCaretUp, FaFire } from 'react-icons/fa'
+import api from '../../utils/api'
 
 /**
  * MobileProfileMenu - Dropdown menu for logged-in users on mobile
@@ -57,11 +58,7 @@ const MobileProfileMenu = ({ user }) => {
     // Log out via the sessions API (clears the cookie server-side), then go home.
     // Replaces the legacy op=logout navigation (#4335 Phase 2).
     try {
-      await fetch('/api/sessions/delete', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Accept': 'application/json' },
-      })
+      await api.post('/api/sessions/delete')
     } catch (err) {
       // ignore; fall through to the client-side clear + redirect
     }

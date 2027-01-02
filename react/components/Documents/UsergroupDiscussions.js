@@ -11,6 +11,7 @@ import { FaComments, FaSpinner, FaBullhorn } from 'react-icons/fa'
 import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * UsergroupDiscussions - View and manage usergroup discussions.
@@ -33,16 +34,15 @@ const UsergroupDiscussions = () => {
   const [loading, setLoading] = useState(true)
 
   const load = useCallback((params, { push } = {}) => {
-    const api = new URLSearchParams()
-    if (params.show_ug) api.set('show_ug', String(params.show_ug))
-    if (params.offset) api.set('offset', String(params.offset))
+    const query = new URLSearchParams()
+    if (params.show_ug) query.set('show_ug', String(params.show_ug))
+    if (params.offset) query.set('offset', String(params.offset))
 
     // show_ug=0 means all groups, so it stays in the address; offset=0 is just the first page
     if (push) pushParams({ show_ug: params.show_ug, offset: Number(params.offset) || null })
 
     setLoading(true)
-    return fetch(`/api/usergroup_discussions?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/usergroup_discussions?${query}`)
       .then((j) => { setData(j); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])
@@ -238,11 +238,7 @@ const NewDiscussionForm = ({ usergroups, selectedUsergroup }) => {
     }
 
     // Persist to server
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err))
+    api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err))
   }, [editor, editorMode, htmlContent])
 
   // Get current doctext content
@@ -290,20 +286,12 @@ const NewDiscussionForm = ({ usergroups, selectedUsergroup }) => {
     const doctext = getCurrentDoctext()
 
     try {
-      const response = await fetch('/api/debatecomments/action/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          title: title.trim(),
-          doctext: doctext,
-          restricted: parseInt(usergroup, 10),
-          announce: announce
-        })
+      const result = await api.post('/api/debatecomments/action/create', {
+        title: title.trim(),
+        doctext: doctext,
+        restricted: parseInt(usergroup, 10),
+        announce: announce
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setSuccess('Discussion created!')

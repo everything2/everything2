@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import api from '../../utils/api'
 
 /**
  * TheNodeshellHopper - Bulk nodeshell deletion tool
@@ -29,14 +30,7 @@ const TheNodeshellHopper = () => {
     }
 
     try {
-      const response = await fetch('/api/nodeshells/delete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ nodeshells: titles }),
-      })
-
-      const data = await response.json()
+      const data = await api.post('/api/nodeshells/delete', { nodeshells: titles })
 
       if (data.success) {
         setResults(data)

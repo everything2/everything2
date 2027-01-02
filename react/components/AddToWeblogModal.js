@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { FaShareSquare } from 'react-icons/fa'
 import Modal from './Modal'
+import api from '../utils/api'
 
 /**
  * AddToWeblogModal - Modal for adding a node to a usergroup weblog
@@ -39,8 +40,7 @@ const AddToWeblogModal = ({ nodeId, nodeTitle, user, isOpen, onClose }) => {
     const fetchGroups = async () => {
       setLoadFailed(false)
       try {
-        const response = await fetch('/api/weblog/available')
-        const data = await response.json()
+        const data = await api.get('/api/weblog/available')
         if (data.success && data.groups) {
           setGroups(data.groups)
         } else {
@@ -77,13 +77,7 @@ const AddToWeblogModal = ({ nodeId, nodeTitle, user, isOpen, onClose }) => {
     try {
       const groupName = groups.find(g => String(g.node_id) === String(selectedGroup))?.title || 'usergroup'
 
-      const response = await fetch(`/api/weblog/${selectedGroup}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to_node: nodeId })
-      })
-
-      const data = await response.json()
+      const data = await api.post(`/api/weblog/${selectedGroup}`, { to_node: nodeId })
 
       if (data.success) {
         setActionStatus({

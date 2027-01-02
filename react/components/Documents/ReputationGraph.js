@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { urlParams } from '../../utils/urlParams';
+import api from '../../utils/api';
 
 /**
  * ReputationGraph - Monthly reputation visualization for writeups.
@@ -33,10 +34,7 @@ const ReputationGraph = ({ data, user }) => {
     let cancelled = false;
     (async () => {
       try {
-        const response = await fetch(`/api/reputation/votes?writeup_id=${encodeURIComponent(id)}`, {
-          credentials: 'same-origin'
-        });
-        const result = await response.json();
+        const result = await api.get(`/api/reputation/votes?writeup_id=${encodeURIComponent(id)}`);
         if (cancelled) return;
         if (result.success) {
           setGraphData(result.data);

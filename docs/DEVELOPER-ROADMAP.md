@@ -62,8 +62,7 @@ The run to Christmas is done: everything it planned shipped except the parts lis
 
 ### Smaller work, any time
 
-- One fetch wrapper (#4582): about 340 calls in 166 files, so it overlaps everything. Shared pager (#4583)
-  and loading message (#4588).
+- Shared pager (#4583) and loading message (#4588).
 - No full reload after an action (#4586): left are removing a writeup from its admin menu and publishing from
   an e2node page. The router needs both.
 - One look for errors, empty lists and "you can't see this" messages, which come in many versions now. Goes

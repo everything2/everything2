@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import ConfirmActionModal from '../components/ConfirmActionModal'
-import { reportClientError } from '../utils/reportClientError'
+import api from '../utils/api'
 
 const FAILED = "That didn't work, and nothing has changed. Please reload the page and try again."
 
@@ -10,21 +10,9 @@ export const announceHidden = (node_id, notnew) =>
 
 // Takes a writeup out of New Writeups, or puts it back. Resolves to whether it's hidden now.
 const changeHidden = async (node_id, action) => {
-  const url = `/api/hidewriteups/${node_id}/action/${action}`
-  try {
-    const answer = await (await fetch(url, { method: 'POST', credentials: 'same-origin' })).json()
-    if (answer.node_id) return Boolean(answer.notnew)
-    throw new Error(answer.error || FAILED)
-  } catch (error) {
-    // No connection, or an answer that isn't one of ours
-    if (error instanceof TypeError || error instanceof SyntaxError) {
-      reportClientError('network_error', error.message, {
-        action: 'hiding or showing a writeup', request_url: url, request_method: 'POST'
-      }, error.stack)
-      throw new Error(FAILED)
-    }
-    throw error
-  }
+  const answer = await api.post(`/api/hidewriteups/${node_id}/action/${action}`).catch(() => ({}))
+  if (!answer.node_id) throw new Error(answer.error || FAILED)
+  return Boolean(answer.notnew)
 }
 
 /**

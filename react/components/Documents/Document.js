@@ -5,6 +5,7 @@ import LinkNode from '../LinkNode'
 import Modal from '../Modal'
 import EditorLoading from '../EditorLoading'
 import { lazyEditor } from '../../utils/lazyEditor'
+import api from '../../utils/api'
 
 /**
  * Document Component - Display and edit documents
@@ -60,18 +61,9 @@ const Document = ({ data, user }) => {
     setErrorMessage(null)
 
     try {
-      const response = await fetch(`/api/documents/${document.node_id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          doctext: contentToSave,
-        }),
+      const result = await api.put(`/api/documents/${document.node_id}`, {
+        doctext: contentToSave,
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setCurrentDoctext(contentToSave)
@@ -169,10 +161,7 @@ const WeblogModal = ({ nodeId, nodeTitle, onClose }) => {
   useEffect(() => {
     const fetchGroups = async () => {
       try {
-        const response = await fetch('/api/weblog/available', {
-          credentials: 'include'
-        })
-        const data = await response.json()
+        const data = await api.get('/api/weblog/available')
         if (data.success && data.groups) {
           setAvailableGroups(data.groups)
         }
@@ -199,13 +188,7 @@ const WeblogModal = ({ nodeId, nodeTitle, onClose }) => {
     try {
       const groupName = availableGroups.find(g => String(g.node_id) === String(selectedGroup))?.title || 'usergroup'
 
-      const response = await fetch(`/api/weblog/${selectedGroup}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ to_node: nodeId })
-      })
-      const data = await response.json()
+      const data = await api.post(`/api/weblog/${selectedGroup}`, { to_node: nodeId })
 
       if (data.success) {
         setActionStatus({ type: 'success', message: `Posted to ${groupName}` })

@@ -8,6 +8,7 @@ import EditorLoading from '../EditorLoading'
 import { lazyEditor } from '../../utils/lazyEditor'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { FaEnvelope, FaSignOutAlt, FaEdit, FaUsers, FaCog, FaComments } from 'react-icons/fa'
+import api from '../../utils/api'
 
 const { LazyEditor: UsergroupDescriptionEditor } = lazyEditor({
   load: () => import(/* webpackChunkName: "usergroup-description-editor" */ '../UsergroupDescriptionEditor'),
@@ -84,13 +85,7 @@ const UsergroupPage = ({ data, user, e2 }) => {
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/usergroups/${usergroup.node_id}/action/leave`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin'
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/usergroups/${usergroup.node_id}/action/leave`)
 
       if (result.success) {
         setMessage({ type: 'success', text: result.message })
@@ -121,11 +116,7 @@ const UsergroupPage = ({ data, user, e2 }) => {
 
     try {
       // First, look up the user by username to get their node_id
-      const lookupResponse = await fetch(`/api/users/lookup?username=${encodeURIComponent(newLeader)}`, {
-        method: 'GET',
-        credentials: 'same-origin'
-      })
-      const lookupResult = await lookupResponse.json()
+      const lookupResult = await api.get(`/api/users/lookup?username=${encodeURIComponent(newLeader)}`)
 
       if (!lookupResult.success || !lookupResult.user_id) {
         setMessage({ type: 'error', text: lookupResult.error || `User "${newLeader}" not found` })
@@ -134,14 +125,7 @@ const UsergroupPage = ({ data, user, e2 }) => {
       }
 
       // Now call the transfer_ownership API
-      const response = await fetch(`/api/usergroups/${usergroup.node_id}/action/transfer_ownership`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ new_owner_id: lookupResult.user_id })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/usergroups/${usergroup.node_id}/action/transfer_ownership`, { new_owner_id: lookupResult.user_id })
 
       if (result.success) {
         setMessage({ type: 'success', text: result.message || 'Ownership transferred successfully' })
@@ -176,14 +160,7 @@ const UsergroupPage = ({ data, user, e2 }) => {
     }
 
     try {
-      const response = await fetch(`/api/usergroups/${usergroup.node_id}/action/weblogify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ ify_display: ifyDisplay })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/usergroups/${usergroup.node_id}/action/weblogify`, { ify_display: ifyDisplay })
 
       if (result.success) {
         setWeblogSetting(result.ify_display)
@@ -205,13 +182,7 @@ const UsergroupPage = ({ data, user, e2 }) => {
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/usergroups/${usergroup.node_id}/action/weblogify`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin'
-      })
-
-      const result = await response.json()
+      const result = await api.delete(`/api/usergroups/${usergroup.node_id}/action/weblogify`)
 
       if (result.success) {
         setWeblogSetting(null)

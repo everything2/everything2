@@ -6,6 +6,7 @@ import parseMessageText from '../ChatterText'
 import { usePolling } from '../../hooks/usePolling'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 import { chatCommandResult } from '../../utils/chatCommandResult'
+import api from '../../utils/api'
 
 /**
  * MobileChatModal - Full-screen mobile chat drawer
@@ -61,16 +62,8 @@ const MobileChatModal = ({
         params.append('room', currentRoom)
       }
 
-      const response = await fetch(`/api/chatter/?${params}`, {
-        credentials: 'include',
-        headers: { 'X-Ajax-Idle': '1' }
-      })
-
-      if (!response.ok) {
-        throw new Error(`Failed to load chatter (${response.status})`)
-      }
-
-      const data = await response.json()
+      const data = await api.poll(`/api/chatter/?${params}`)
+      if (data.success === 0) throw new Error(data.error || 'Failed to load chatter')
       setChatter(data)
       setChatterError(null)
       // Notify parent of updated chatter count
@@ -94,16 +87,8 @@ const MobileChatModal = ({
 
     setLoadingUsers(true)
     try {
-      const response = await fetch('/api/chatroom/', {
-        credentials: 'include',
-        headers: { 'X-Ajax-Idle': '1' }
-      })
-
-      if (!response.ok) {
-        throw new Error(`Failed to load users (${response.status})`)
-      }
-
-      const data = await response.json()
+      const data = await api.poll('/api/chatroom/')
+      if (data.success === 0) throw new Error(data.error || 'Failed to load users')
       setUsersData(data)
       setUsersError(null)
     } catch (err) {
@@ -152,21 +137,7 @@ const MobileChatModal = ({
     setNotice(null)
 
     try {
-      const response = await fetch('/api/chatter/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify({ message: message })
-      })
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`)
-      }
-
-      const data = await response.json()
+      const data = await api.post('/api/chatter/create', { message: message })
 
       if (data.success) {
         if (data.public_chatter_off !== undefined) setPublicChatterOff(Boolean(data.public_chatter_off))

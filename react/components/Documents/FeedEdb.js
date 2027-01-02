@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 const BORG_OPTIONS = [-100, -10, -2, -1, 0, 1, 2, 5, 10, 25, 50, 100]
 
@@ -28,18 +29,12 @@ const FeedEdb = ({ user }) => {
     setBusy(true)
     setResultMsg('')
     try {
-      const res = await fetch('/api/feed_edb/borg', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ numborgings: n }),
-      })
-      const result = res.ok ? await res.json() : null
-      if (result && result.success) {
+      const result = await api.post('/api/feed_edb/borg', { numborgings: n })
+      if (result.success) {
         setResultMsg(result.message)
         setNewCount(result.current_count)
       } else {
-        setResultMsg((result && result.error) || 'EDB is unreachable right now.')
+        setResultMsg(result.error || 'EDB is unreachable right now.')
       }
     } catch (err) {
       setResultMsg('Failed to reach EDB.')

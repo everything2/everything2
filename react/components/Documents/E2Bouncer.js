@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { urlParams } from '../../utils/urlParams';
 import { usePageData } from '../../hooks/usePageData';
+import api from '../../utils/api';
 
 const QUIPS = [
   'Yeah, yeah, get a room...',
@@ -59,18 +60,10 @@ const E2Bouncer = ({ user }) => {
     setResult(null);
 
     try {
-      const response = await fetch('/api/bouncer', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          usernames: usernameList,
-          room_title: selectedRoom
-        })
+      const json = await api.post('/api/bouncer', {
+        usernames: usernameList,
+        room_title: selectedRoom
       });
-
-      const json = await response.json();
       setResult(json);
 
       // Clear usernames on success

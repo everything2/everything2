@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import api from '../../utils/api'
 
 /**
  * MarkAllDiscussionsAsRead - Mark all debates/discussions as read
@@ -22,17 +23,11 @@ const MarkAllDiscussionsAsRead = ({ user }) => {
     setBusy(which)
     setApiError(null)
     try {
-      const res = await fetch(`/api/markdiscussionsread/${which}`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: '{}',
-      })
-      const result = res.ok ? await res.json() : null
-      if (result && result.success) {
+      const result = await api.post(`/api/markdiscussionsread/${which}`, {})
+      if (result.success) {
         onDone(result.count || 0)
       } else {
-        setApiError((result && result.error) || 'Action failed')
+        setApiError(result.error || 'Action failed')
       }
     } catch (err) {
       setApiError(err.message || 'Action failed')

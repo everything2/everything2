@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import api from '../../utils/api'
 
 /**
  * TheTokenator - Admin tool to give tokens to users.
@@ -35,17 +36,11 @@ const TheTokenator = ({ user: viewer }) => {
     if (!names.length) return
     setLoading(true)
     try {
-      const res = await fetch('/api/the_tokenator/tokenate', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ users: names }),
-      })
-      const json = res.ok ? await res.json() : null
-      if (json && json.success) {
+      const json = await api.post('/api/the_tokenator/tokenate', { users: names })
+      if (json.success) {
         setResults(json.results || [])
       } else {
-        setResults([{ success: 0, message: (json && json.error) || 'Tokenation failed' }])
+        setResults([{ success: 0, message: json.error || 'Tokenation failed' }])
       }
     } catch (err) {
       setResults([{ success: 0, message: err.message || 'Tokenation failed' }])

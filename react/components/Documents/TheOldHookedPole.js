@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * TheOldHookedPole - Admin tool for mass user account management (a restricted_superdoc).
@@ -42,13 +43,7 @@ const TheOldHookedPole = ({ user = {}, e2 }) => {
     setError(null)
 
     try {
-      const response = await fetch('/api/admin/users/cleanup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ usernames, smite: smite ? 1 : 0 })
-      })
-      const payload = await response.json()
+      const payload = await api.post('/api/admin/users/cleanup', { usernames, smite: smite ? 1 : 0 })
 
       if (payload.success) {
         setResults(payload.results || [])

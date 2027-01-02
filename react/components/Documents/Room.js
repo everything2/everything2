@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { renderE2Content } from '../Editor/E2HtmlSanitizer';
+import api from '../../utils/api';
 
 /**
  * Room - Chat room entry/display page. Opening it is walking in.
@@ -13,13 +14,7 @@ export default function Room({ data, user = {} }) {
 
   useEffect(() => {
     if (!can_enter) return;
-    fetch('/api/chatroom/change_room', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify({ room_id: room.node_id }),
-    })
-      .then((res) => res.json())
+    api.post('/api/chatroom/change_room', { room_id: room.node_id })
       .catch(() => ({}))
       .then((answer) => {
         setEntered(!!answer.success);
@@ -34,14 +29,8 @@ export default function Room({ data, user = {} }) {
     const next = roomLocked ? 0 : 1;
     setLockError('');
     try {
-      const res = await fetch('/api/chatroom/lock_room', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ room_id: room.node_id, locked: next }),
-      });
-      const d = await res.json();
-      if (res.ok && d.success) {
+      const d = await api.post('/api/chatroom/lock_room', { room_id: room.node_id, locked: next });
+      if (d.success) {
         setRoomLocked(d.roomlocked ? 1 : 0);
       } else {
         setLockError(d.error || `Could not ${next ? 'lock' : 'unlock'} the room`);

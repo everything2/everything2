@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import { FaMicrophone, FaSave, FaSpinner, FaPodcast, FaUser, FaTimes, FaFileAlt } from 'react-icons/fa'
 import { useAutocompleteSearch } from '../../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../../hooks/useClickOutside'
+import api from '../../utils/api'
 
 /**
  * UserSearchField - Inline user search input with dropdown suggestions
@@ -22,11 +23,7 @@ const UserSearchField = ({ value, onChange, placeholder, disabled }) => {
 
   // Fetch lifecycle (debounce / abort / stale-guard) lives in the hook.
   const searchUsers = useCallback(async (query, { signal }) => {
-    const response = await fetch(
-      `/api/node_search?q=${encodeURIComponent(query)}&scope=users&limit=10`,
-      { signal }
-    )
-    const data = await response.json()
+    const data = await api.get(`/api/node_search?q=${encodeURIComponent(query)}&scope=users&limit=10`, {}, { signal })
     return data.success && data.results ? data.results : []
   }, [])
   const {
@@ -165,8 +162,7 @@ const E2nodeSearchField = ({ value, onChange, placeholder, disabled, author }) =
   const searchE2nodes = useCallback(async (query, { signal }) => {
     let url = `/api/node_search?q=${encodeURIComponent(query)}&scope=e2nodes&limit=10`
     if (author) url += `&author=${encodeURIComponent(author)}`
-    const response = await fetch(url, { signal })
-    const data = await response.json()
+    const data = await api.get(url, {}, { signal })
     return data.success && data.results ? data.results : []
   }, [author])
   const {
@@ -318,14 +314,7 @@ const RecordingEdit = ({ data }) => {
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/recordings/${recording.node_id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(formData)
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/recordings/${recording.node_id}`, formData)
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Recording saved successfully!' })

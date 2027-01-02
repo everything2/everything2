@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * SiteTrajectory - Historical site statistics visualization
@@ -43,16 +44,8 @@ const SiteTrajectory = () => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/trajectory/get_data${year ? `?back_to_year=${year}` : ''}`)
-
-      if (!response.ok) {
-        throw new Error('Failed to load trajectory data')
-      }
-
-      const result = await response.json()
-      if (result.error) {
-        throw new Error(result.error)
-      }
+      const result = await api.get('/api/trajectory/get_data', { back_to_year: year })
+      if (result.error || result.success === 0) throw new Error(result.error || 'Failed to load trajectory data')
       setReport(result)
     } catch (err) {
       setError(err.message)

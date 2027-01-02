@@ -81,7 +81,7 @@ describe('SuspensionInfo managing suspensions', () => {
 
   it("shows a user's suspensions", async () => {
     await open(['chat'])
-    expect(global.fetch.mock.calls).toEqual([['/api/suspension/user/some%20user']])
+    expect(global.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/suspension/user/some%20user'])
     expect(cell('chat').getByText('root')).toBeInTheDocument()
     expect(cell('chat').getByText('on 11-29-2025 at 12:34:56')).toBeInTheDocument()
     expect(cell('chat').getByRole('button', { name: 'Unsuspend' })).toBeInTheDocument()
@@ -176,7 +176,7 @@ describe('SuspensionInfo managing suspensions', () => {
       server(answer(info([])))
       page()
       expect(await screen.findByText('Some User')).toBeInTheDocument()
-      expect(global.fetch.mock.calls).toEqual([['/api/suspension/user/Some%20User']])
+      expect(global.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/suspension/user/Some%20User'])
       expect(screen.getByPlaceholderText('Username')).toHaveValue('Some User')
     })
 

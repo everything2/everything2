@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * WhoKilledWhat - Admin tool to view a user's writeup kill history.
@@ -35,8 +36,8 @@ const WhoKilledWhat = ({ e2 }) => {
   const [form, setForm] = useState({ heavenuser: init.heavenuser, offset: init.offset, limit: init.limit })
 
   const load = useCallback((params, { push } = {}) => {
-    const api = new URLSearchParams({ offset: String(params.offset || 0), limit: String(params.limit || 100) })
-    if (params.heavenuser) api.set('heavenuser', params.heavenuser)
+    const query = new URLSearchParams({ offset: String(params.offset || 0), limit: String(params.limit || 100) })
+    if (params.heavenuser) query.set('heavenuser', params.heavenuser)
 
     if (push) {
       pushParams({
@@ -48,8 +49,7 @@ const WhoKilledWhat = ({ e2 }) => {
     }
 
     setLoading(true)
-    return fetch(`/api/who_killed_what?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/who_killed_what?${query}`)
       .then((j) => {
         setData(j)
         setLoading(false)

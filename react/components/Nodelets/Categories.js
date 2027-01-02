@@ -4,8 +4,8 @@ import LinkNode from '../LinkNode'
 import Modal from '../Modal'
 import ConfirmActionModal from '../ConfirmActionModal'
 import { FaPlus, FaSpinner, FaFolder, FaGlobe, FaTimes, FaList, FaSearch, FaUser } from 'react-icons/fa'
-import { fetchWithErrorReporting } from '../../utils/reportClientError'
 import { canAddToCategories } from '../AddToCategoryModal'
+import api from '../../utils/api'
 
 /**
  * Categories Nodelet - Shows categories containing this node and allows adding/removing
@@ -52,10 +52,7 @@ const Categories = (props) => {
         ? `/api/category/list?node_id=${currentNodeId}`
         : '/api/category/list'
 
-      const response = await fetchWithErrorReporting(url, {
-        credentials: 'same-origin'
-      })
-      const data = await response.json()
+      const data = await api.get(url)
 
       if (data.success) {
         setAvailableCategories({
@@ -81,17 +78,10 @@ const Categories = (props) => {
     setAddError(null)
 
     try {
-      const response = await fetchWithErrorReporting('/api/category/add_member', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          category_id: categoryId,
-          node_id: currentNodeId
-        })
+      const data = await api.post('/api/category/add_member', {
+        category_id: categoryId,
+        node_id: currentNodeId
       })
-
-      const data = await response.json()
 
       if (data.success) {
         // Remove from available list
@@ -139,17 +129,10 @@ const Categories = (props) => {
     setRemoveError(null)
 
     try {
-      const response = await fetchWithErrorReporting('/api/category/remove_member', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          node_id: categoryId,
-          member_id: currentNodeId
-        })
+      const data = await api.post('/api/category/remove_member', {
+        node_id: categoryId,
+        member_id: currentNodeId
       })
-
-      const data = await response.json()
 
       if (data.success) {
         // Remove from current categories via parent state update
