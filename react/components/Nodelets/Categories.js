@@ -270,7 +270,7 @@ const Categories = (props) => {
             <h3 className="categories-modal-title">
               Add to Category
             </h3>
-            <button onClick={closeModal} className="categories-modal-close">
+            <button onClick={closeModal} className="categories-modal-close" aria-label="Close">
               <FaTimes size={16} />
             </button>
           </div>
@@ -289,7 +289,7 @@ const Categories = (props) => {
                   autoFocus
                 />
                 {searchFilter && (
-                  <button onClick={() => setSearchFilter('')} className="categories-search-clear">
+                  <button onClick={() => setSearchFilter('')} className="categories-search-clear" aria-label="Clear the search">
                     <FaTimes size={10} />
                   </button>
                 )}

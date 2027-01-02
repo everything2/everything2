@@ -112,15 +112,6 @@ describe('UsergroupWriteups', () => {
     // Selection reflects the choice immediately
     expect(select.value).toBe('E2arts')
 
-    // Persists the choice as a user preference
-    expect(global.fetch).toHaveBeenCalledWith(
-      '/api/preferences/set',
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ nodeletusergroup: 'E2arts' })
-      })
-    )
-
     // Fetches the new group's writeups by id (for the in-place repaint)
     expect(global.fetch).toHaveBeenCalledWith(
       '/api/usergroups/999/writeups',
@@ -130,6 +121,27 @@ describe('UsergroupWriteups', () => {
     // The nodelet repaints with the new group's writeups without a page reload
     expect(await screen.findByText('Impressionism')).toBeInTheDocument()
     expect(screen.queryByText('Quantum Mechanics 101')).not.toBeInTheDocument()
+
+    // Persists the choice as a user preference
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/preferences/set',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ nodeletusergroup: 'E2arts' })
+      })
+    )
+  })
+
+  test("keeps the old group chosen, and says so, when the new one's writeups can't be loaded", async () => {
+    global.fetch.mockRejectedValue(new Error('offline'))
+    render(<UsergroupWriteups usergroupData={mockData} />)
+    const select = screen.getByRole('combobox')
+    fireEvent.change(select, { target: { value: 'E2arts' } })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The writeups of E2arts could not be loaded')
+    expect(select.value).toBe('E2science')
+    expect(screen.getByText('Quantum Mechanics 101')).toBeInTheDocument()
+    expect(global.fetch).not.toHaveBeenCalledWith('/api/preferences/set', expect.anything())
   })
 
   test('shows "No writeups available" when writeups list is empty', () => {

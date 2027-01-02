@@ -4,6 +4,7 @@ import ParseLinks from '../ParseLinks'
 import { usePolling } from '../../hooks/usePolling'
 import Modal from '../Modal'
 import { useLatestRequest } from '../../hooks/useLatestRequest'
+import ErrorNote from '../ErrorNote'
 import api from '../../utils/api'
 
 /**
@@ -24,6 +25,7 @@ const MobileNotificationsModal = ({
   const [showSettings, setShowSettings] = useState(initialNotifications?.showSettings || false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [dismissError, setDismissError] = useState(null)
   const isLoading = useRef(false) // a ref, so two calls in a row see each other
 
   // Load notifications from API
@@ -58,6 +60,7 @@ const MobileNotificationsModal = ({
 
   // Dismiss a notification
   const handleDismiss = async (notifiedId) => {
+    setDismissError(null)
     try {
       const data = await api.post('/api/notifications/dismiss', { notified_id: notifiedId })
       if (data.notifications) {
@@ -68,10 +71,11 @@ const MobileNotificationsModal = ({
           onNotificationsUpdate(data.notifications.length)
         }
       } else {
-        console.error('Failed to dismiss notification:', data.error)
+        setDismissError(data.error || 'The notification was not dismissed. Please try again.')
       }
     } catch (err) {
       console.error('Error dismissing notification:', err)
+      setDismissError('The notification was not dismissed. Please try again.')
     }
   }
 
@@ -79,6 +83,7 @@ const MobileNotificationsModal = ({
   useEffect(() => {
     if (isOpen) {
       setError(null)
+      setDismissError(null)
       loadNotifications()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening, not when the parent renders
@@ -119,7 +124,7 @@ const MobileNotificationsModal = ({
             <span className="mobile-modal-badge">{notifications.length}</span>
           )}
         </div>
-        <button type="button" onClick={onClose} className="mobile-modal-close-btn">
+        <button type="button" onClick={onClose} className="mobile-modal-close-btn" aria-label="Close notifications">
           <FaTimes />
         </button>
       </div>
@@ -153,6 +158,8 @@ const MobileNotificationsModal = ({
               </div>
             )}
 
+            <ErrorNote>{dismissError}</ErrorNote>
+
             {hasNotifications ? (
               <ul className="mobile-notifications-list">
                 {notifications.map((notification, index) => (
@@ -162,6 +169,7 @@ const MobileNotificationsModal = ({
                       onClick={() => handleDismiss(notification.notified_id)}
                       className="mobile-notifications-dismiss-btn"
                       title="Dismiss notification"
+                      aria-label="Dismiss notification"
                     >
                       <FaTimes />
                     </button>

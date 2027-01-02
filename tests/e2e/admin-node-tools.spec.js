@@ -75,6 +75,7 @@ test('an admin edits a node, prunes a nodegroup, resets a poll vote and views a 
     const removed = page.waitForResponse((r) => r.url().includes(`/api/nodegroups/${group.node_id}/action/removenode`))
     await demo.step(page, `removes "${member.title}"`)
     await demo.click(row.locator('.group-editor__remove-btn'))
+    await demo.click(page.getByRole('dialog', { name: 'Remove From Group' }).getByRole('button', { name: 'Remove' }))
     expect((await (await removed).json()).success).toBeTruthy()
     await page.goto(`/node/${group.node_id}`)
     const list = page.locator('.nodegroup__member-list')

@@ -214,7 +214,7 @@ const WeblogModal = ({ nodeId, nodeTitle, onClose }) => {
     >
       <div className="document-modal__header">
         <h3 className="document-modal__title">Add to Weblog</h3>
-        <button onClick={onClose} className="document-modal__close-button">&times;</button>
+        <button onClick={onClose} className="document-modal__close-button" aria-label="Close">&times;</button>
       </div>
 
       <div className="document-modal__content">

@@ -280,6 +280,7 @@ const MessageModal = ({
           onClick={handleCancel}
           disabled={sending}
           className="message-modal-close"
+          aria-label="Close"
         >
           ×
         </button>

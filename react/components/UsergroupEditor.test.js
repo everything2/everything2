@@ -308,6 +308,8 @@ describe('UsergroupEditor', () => {
       expect(removeButtons.length).toBeGreaterThan(0)
 
       fireEvent.click(removeButtons[0])
+      expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('removeuser'), expect.anything())
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
 
       await waitFor(() => {
         expect(fetch).toHaveBeenCalledWith(
@@ -339,6 +341,8 @@ describe('UsergroupEditor', () => {
 
       const removeButtons = screen.getAllByTitle('Remove member')
       fireEvent.click(removeButtons[0])
+      expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('removeuser'), expect.anything())
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
 
       await waitFor(() => {
         expect(screen.getByText(/Removed/)).toBeInTheDocument()
@@ -486,6 +490,8 @@ describe('UsergroupEditor', () => {
 
       const removeButtons = screen.getAllByTitle('Remove member')
       fireEvent.click(removeButtons[0])
+      expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining('removeuser'), expect.anything())
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
 
       await waitFor(() => {
         expect(screen.getByText('Cannot remove this user')).toBeInTheDocument()

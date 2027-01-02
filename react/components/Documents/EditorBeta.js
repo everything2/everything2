@@ -14,6 +14,8 @@ import setEditorContent, { loadEditorContent } from '../Editor/setEditorContent'
 import { urlParams } from '../../utils/urlParams';
 import { usePageData } from '../../hooks/usePageData';
 import { pressable } from '../../utils/pressable';
+import { useLatestRequest } from '../../hooks/useLatestRequest';
+import ErrorNote from '../ErrorNote';
 import api from '../../utils/api';
 
 // Inline styles for spinner animation (mode toggle styles now in E2Editor.css)
@@ -72,6 +74,9 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
   const [previewContent, setPreviewContent] = useState('');
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState(null);
+  const [historyError, setHistoryError] = useState(null);
+  const [previewError, setPreviewError] = useState(null);
+  const beginPreview = useLatestRequest();
 
   useEffect(() => {
     const fetchHistory = async () => {
@@ -79,9 +84,12 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
         const result = await api.get(`/api/autosave/${nodeId}/history`);
         if (result.success) {
           setVersions(result.versions || []);
+        } else {
+          setHistoryError(result.message || result.error || 'The earlier versions could not be loaded.');
         }
       } catch (err) {
         console.error('Failed to load version history:', err);
+        setHistoryError('The earlier versions could not be loaded. Please try again.');
       }
       setLoading(false);
     };
@@ -90,19 +98,25 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
 
   const loadVersionPreview = async (version) => {
     setSelectedVersion(version);
+    setPreviewContent(''); // not the last one's text under this one's date
+    setPreviewError(null);
+    setRestoreError(null);
+    const isLatest = beginPreview();
     // Fetch full content for preview
     try {
       const result = await api.get(`/api/autosave/${nodeId}`);
-      if (result.success) {
-        const fullVersion = result.autosaves.find(a => a.autosave_id === version.autosave_id);
-        if (fullVersion) {
-          // Use client-side rendering
-          const { html: renderedHtml } = renderE2Content(fullVersion.doctext);
-          setPreviewContent(renderedHtml);
-        }
+      if (!isLatest()) return;
+      const fullVersion = result.success && result.autosaves.find(a => a.autosave_id === version.autosave_id);
+      if (fullVersion) {
+        // Use client-side rendering
+        const { html: renderedHtml } = renderE2Content(fullVersion.doctext);
+        setPreviewContent(renderedHtml);
+      } else {
+        setPreviewError(result.message || result.error || 'This version could not be loaded.');
       }
     } catch (err) {
       console.error('Failed to load version preview:', err);
+      if (isLatest()) setPreviewError('This version could not be loaded. Please try again.');
     }
   };
 
@@ -151,6 +165,8 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
         <div className="editor-beta-version-list">
           {loading ? (
             <p className="editor-beta-version-empty">Loading...</p>
+          ) : historyError ? (
+            <ErrorNote>{historyError}</ErrorNote>
           ) : versions.length === 0 ? (
             <p className="editor-beta-version-empty">
               No previous versions yet. Version history is created when you save or autosave.
@@ -194,9 +210,7 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
                   {restoring ? 'Restoring...' : 'Restore This Version'}
                 </button>
               </div>
-              {restoreError && (
-                <div className="modal-compact__status modal-compact__status--error" role="alert">{restoreError}</div>
-              )}
+              <ErrorNote>{restoreError || previewError}</ErrorNote>
               <div
                 className="editor-beta-version-preview-content"
                 dangerouslySetInnerHTML={{ __html: previewContent }}
@@ -280,6 +294,8 @@ export const DraftEditor = ({ data, user = {} }) => {
   const [draftStatus, setDraftStatus] = useState('private');
   const [draftCollaborators, setDraftCollaborators] = useState('');
   const [saveError, setSaveError] = useState(null);
+  const [autosaveError, setAutosaveError] = useState(null);
+  const [listError, setListError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [lastSaveTime, setLastSaveTime] = useState(null);
   const [lastSaveType, setLastSaveType] = useState(null); // 'manual' or 'auto'
@@ -418,6 +434,7 @@ export const DraftEditor = ({ data, user = {} }) => {
             node_id: selectedDraftId,
             doctext: currentContent
           });
+          setAutosaveError(result.success ? null : (result.message || result.error || 'The draft was not autosaved'));
           if (result.success && result.saved) {
             lastSavedContentRef.current = currentContent;
             setLastSaveTime(new Date().toLocaleTimeString());
@@ -435,6 +452,7 @@ export const DraftEditor = ({ data, user = {} }) => {
           }
         } catch (err) {
           console.error('Autosave failed:', err);
+          setAutosaveError('The draft was not autosaved. Check your connection, or copy your text before leaving.');
         }
         setSaving(false);
       }
@@ -467,6 +485,7 @@ export const DraftEditor = ({ data, user = {} }) => {
       setDraftStatus(draft.status || 'private');
       setDraftCollaborators(draft.collaborators || '');
       setSaveError(null);
+    setAutosaveError(null);
       setLastSaveTime(null);
       setLastSaveType(null);
       lastSavedContentRef.current = draft.doctext || '';
@@ -484,6 +503,7 @@ export const DraftEditor = ({ data, user = {} }) => {
     setDraftStatus('private');
     setDraftCollaborators('');
     setSaveError(null);
+    setAutosaveError(null);
     setLastSaveTime(null);
     setLastSaveType(null);
     lastSavedContentRef.current = '';
@@ -497,6 +517,7 @@ export const DraftEditor = ({ data, user = {} }) => {
 
     setSaving(true);
     setSaveError(null);
+    setAutosaveError(null);
     let saved = false;
 
     const content = getCurrentContent();
@@ -608,6 +629,7 @@ export const DraftEditor = ({ data, user = {} }) => {
   // Load more drafts (pagination)
   const loadMoreDrafts = useCallback(async () => {
     setLoadingMore(true);
+    setListError(null);
     try {
       // Counted from the list, which drafts made or deleted since have changed
       const nextOffset = drafts.length;
@@ -623,9 +645,12 @@ export const DraftEditor = ({ data, user = {} }) => {
         if (result.pagination) {
           setPagination(result.pagination);
         }
+      } else {
+        setListError(result.error || 'More drafts could not be loaded');
       }
     } catch (err) {
       console.error('Failed to load more drafts:', err);
+      setListError('More drafts could not be loaded. Please try again.');
     }
     setLoadingMore(false);
   }, [pagination, drafts.length, targetUser]);
@@ -668,6 +693,7 @@ export const DraftEditor = ({ data, user = {} }) => {
   const handleSearchChange = useCallback((e) => {
     const query = e.target.value;
     setSearchQuery(query);
+    setListError(null);
 
     // Clear existing timer
     if (searchTimerRef.current) {
@@ -695,12 +721,13 @@ export const DraftEditor = ({ data, user = {} }) => {
         if (result.success) {
           setSearchResults(result.drafts);
         } else {
-          console.error('Search failed:', result.error);
-          setSearchResults([]);
+          setSearchResults(null);
+          setListError(result.error || 'The search did not work');
         }
       } catch (err) {
         console.error('Search failed:', err);
-        setSearchResults([]);
+        setSearchResults(null);
+        setListError('The search did not work. Please try again.');
       }
       setSearching(false);
     }, 300);
@@ -812,6 +839,8 @@ export const DraftEditor = ({ data, user = {} }) => {
                 <span className="editor-beta-search-indicator">...</span>
               )}
             </div>
+
+            <ErrorNote>{listError}</ErrorNote>
 
             {/* Show search results or regular drafts list */}
             {searchResults !== null ? (
@@ -1040,7 +1069,7 @@ export const DraftEditor = ({ data, user = {} }) => {
                     <SaveSpinner />
                     <span className="editor-beta-save-status--saving">Saving...</span>
                   </>
-                ) : lastSaveTime && !saveError ? (
+                ) : lastSaveTime && !saveError && !autosaveError ? (
                   <span className="editor-beta-save-status--saved">
                     {lastSaveType === 'auto' ? 'Autosaved' : 'Saved'} at {lastSaveTime}
                   </span>
@@ -1088,9 +1117,9 @@ export const DraftEditor = ({ data, user = {} }) => {
         </div>
 
         {/* Why the last save was refused - its own line, so a long message can't push the controls aside */}
-        {saveError && !isReadOnly && (
+        {(saveError || autosaveError) && !isReadOnly && (
           <div className="editor-beta-save-error" role="alert">
-            {saveError}
+            {saveError || autosaveError}
           </div>
         )}
 

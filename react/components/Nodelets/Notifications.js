@@ -3,6 +3,7 @@ import NodeletContainer from '../NodeletContainer'
 import ParseLinks from '../ParseLinks'
 import { usePolling } from '../../hooks/usePolling'
 import { useLatestRequest } from '../../hooks/useLatestRequest'
+import ErrorNote from '../ErrorNote'
 import api from '../../utils/api'
 
 const Notifications = (props) => {
@@ -12,6 +13,7 @@ const Notifications = (props) => {
   // Track current notifications (can be updated after dismiss)
   const [notificationsData, setNotificationsData] = useState(initialData)
   const [loading, setLoading] = useState(false)
+  const [dismissError, setDismissError] = useState(null)
 
   // Update local state when props change (only if new data exists)
   // DO NOT update if initialData is undefined/null (happens on periodic refresh)
@@ -71,6 +73,7 @@ const Notifications = (props) => {
       if (!classMatch) return
 
       const notifiedId = parseInt(classMatch[1], 10)
+      setDismissError(null)
 
       try {
         const data = await api.post('/api/notifications/dismiss', { notified_id: notifiedId })
@@ -82,10 +85,11 @@ const Notifications = (props) => {
             notifications: data.notifications
           }))
         } else {
-          console.error('Failed to dismiss notification:', data.error)
+          setDismissError(data.error || 'The notification was not dismissed. Please try again.')
         }
       } catch (error) {
         console.error('Error dismissing notification:', error)
+        setDismissError('The notification was not dismissed. Please try again.')
       }
     }
 
@@ -124,6 +128,8 @@ const Notifications = (props) => {
         </div>
       )}
 
+      <ErrorNote>{dismissError}</ErrorNote>
+
       {hasNotifications ? (
         <ul ref={listRef} id="notifications_list">
           {notificationList.map((notification, index) => (
@@ -134,6 +140,7 @@ const Notifications = (props) => {
               <button
                 className={`dismiss notified_${notification.notified_id} notifications__dismiss-btn`}
                 title="dismiss notification"
+                aria-label="Dismiss notification"
               >
                 ×
               </button>

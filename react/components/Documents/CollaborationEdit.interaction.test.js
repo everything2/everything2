@@ -67,6 +67,8 @@ describe('CollaborationEdit interaction', () => {
 
   it('removes a member via /action/removemember', async () => {
     await open()
+    fireEvent.click(screen.getByTitle(/^Remove /))
+    expect(global.fetch).not.toHaveBeenCalledWith('/api/collaborations/800/action/removemember', expect.anything())
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
 
     await waitFor(() =>

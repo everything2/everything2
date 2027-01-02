@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import SourceMapDisplay from '../Developer/SourceMapDisplay'
 import { FaCode, FaCopy, FaCheck, FaEdit, FaProjectDiagram } from 'react-icons/fa'
+import ErrorNote from '../ErrorNote'
 
 /**
  * Schema - Display page for schema nodes (XML schema definitions)
@@ -20,6 +21,7 @@ import { FaCode, FaCopy, FaCheck, FaEdit, FaProjectDiagram } from 'react-icons/f
 const Schema = ({ data, user }) => {
   const { schema, sourceMap } = data || {}
   const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState(null)
 
   if (!schema) return null
 
@@ -36,12 +38,14 @@ const Schema = ({ data, user }) => {
 
   // Copy schema content to clipboard
   const handleCopy = async () => {
+    setCopyError(null)
     try {
       await navigator.clipboard.writeText(doctext || '')
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch (err) {
       console.error('Failed to copy:', err)
+      setCopyError('It could not be copied. Please select the text and copy it yourself.')
     }
   }
 
@@ -116,6 +120,7 @@ const Schema = ({ data, user }) => {
 
       {/* Schema Content Section */}
       <div className="schema__code-section">
+        <ErrorNote>{copyError}</ErrorNote>
         <div className="schema__code-header">
           <span className="schema__code-title">
             <FaCode size={14} /> Schema Content

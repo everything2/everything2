@@ -11,6 +11,7 @@ import MessageModal from '../MessageModal'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
 import { chatCommandResult } from '../../utils/chatCommandResult'
+import ErrorNote from '../ErrorNote'
 import api from '../../utils/api'
 
 const Chatterbox = (props) => {
@@ -21,6 +22,7 @@ const Chatterbox = (props) => {
   const [sending, setSending] = React.useState(false)
   const [showCommands, setShowCommands] = React.useState(false)
   const [messageError, setMessageError] = React.useState(null)
+  const [miniMessageError, setMiniMessageError] = React.useState(null)
   const [messageWarning, setMessageWarning] = React.useState(null)
   const [messageSuccess, setMessageSuccess] = React.useState(null)
   const [messageFading, setMessageFading] = React.useState(false)
@@ -147,8 +149,9 @@ const Chatterbox = (props) => {
   // Animate a mini-message out before refreshing the list (#4102).
   // Must match the .message-list-item--removing CSS animation duration.
   const REMOVE_ANIMATION_MS = 250
-  const removeMiniWithAnimation = async (messageId, doApiCall, errorLabel) => {
+  const removeMiniWithAnimation = async (messageId, doApiCall, done) => {
     if (removingIds.has(messageId)) return
+    setMiniMessageError(null)
     setRemovingIds(prev => {
       const next = new Set(prev)
       next.add(messageId)
@@ -159,10 +162,14 @@ const Chatterbox = (props) => {
         doApiCall(),
         new Promise(resolve => setTimeout(resolve, REMOVE_ANIMATION_MS))
       ])
-      if (data.success === 0) throw new Error(data.error || errorLabel)
-      await loadMiniMessages()
+      if (data.success === 0) {
+        setMiniMessageError(data.error || `The message was not ${done}`)
+      } else {
+        await loadMiniMessages()
+      }
     } catch (err) {
-      console.error(errorLabel + ':', err)
+      console.error(`Message not ${done}:`, err)
+      setMiniMessageError(`The message was not ${done}. Please try again.`)
     } finally {
       setRemovingIds(prev => {
         if (!prev.has(messageId)) return prev
@@ -176,14 +183,14 @@ const Chatterbox = (props) => {
   const handleArchive = (messageId) => {
     removeMiniWithAnimation(messageId,
       () => api.post(`/api/messages/${messageId}/action/archive`),
-      'Archive error'
+      'archived'
     )
   }
 
   const handleUnarchive = (messageId) => {
     removeMiniWithAnimation(messageId,
       () => api.post(`/api/messages/${messageId}/action/unarchive`),
-      'Unarchive error'
+      'moved back to the inbox'
     )
   }
 
@@ -199,7 +206,7 @@ const Chatterbox = (props) => {
     if (id == null) return
     removeMiniWithAnimation(id,
       () => api.post(`/api/messages/${id}/action/delete`),
-      'Delete error'
+      'deleted'
     )
   }
 
@@ -446,6 +453,7 @@ const Chatterbox = (props) => {
               view all →
             </a>
           </div>
+          <ErrorNote>{miniMessageError}</ErrorNote>
           <MessageList
             messages={miniMessages}
             onReply={handleReply}
