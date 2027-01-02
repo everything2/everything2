@@ -263,7 +263,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
     >
       <div className="modal-compact__header">
         <h3 className="modal-compact__title">Writeup Tools</h3>
-        <button onClick={handleClose} className="modal-compact__close">&times;</button>
+        <button onClick={handleClose} className="modal-compact__close" aria-label="Close">&times;</button>
       </div>
 
       <div className="modal-compact__content">

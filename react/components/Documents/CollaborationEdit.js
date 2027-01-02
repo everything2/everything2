@@ -111,6 +111,7 @@ const CollaborationEditForm = ({ data, user }) => {
   // Changed since it was opened or last saved. Loading text into the editor doesn't count
   const unsaved = useRef(false)
   const [askUnlock, setAskUnlock] = useState(false)
+  const [removing, setRemoving] = useState(null)
 
   // Initialize TipTap editor
   const editor = useEditor({
@@ -345,9 +346,9 @@ const CollaborationEditForm = ({ data, user }) => {
               <span key={member.node_id} className="collab-edit__member-chip">
                 <LinkNode {...member} type={member.type} />
                 <button
-                  onClick={() => handleRemoveMember(member.node_id)}
+                  onClick={() => setRemoving(member)}
                   className="collab-edit__member-remove"
-                  title="Remove"
+                  title={`Remove ${member.title}`}
                 >
                   <FaTimes />
                 </button>
@@ -449,6 +450,16 @@ const CollaborationEditForm = ({ data, user }) => {
           <span className="collab-edit__save-btn-text">{saving ? 'Saving...' : 'Save Changes'}</span>
         </button>
       </div>
+
+      <ConfirmActionModal
+        isOpen={Boolean(removing)}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => handleRemoveMember(removing.node_id)}
+        title="Remove Member"
+        message={`Remove ${removing?.title} from this collaboration?`}
+        confirmLabel="Remove"
+        closeOnConfirm
+      />
 
       <ConfirmActionModal
         isOpen={askUnlock}

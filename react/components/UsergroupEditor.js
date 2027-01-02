@@ -4,6 +4,7 @@ import Modal from './Modal'
 import ConfirmActionModal from './ConfirmActionModal'
 import { FaTimes, FaGripVertical, FaPlus, FaSearch, FaUser, FaUsers, FaSave, FaExchangeAlt } from 'react-icons/fa'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
+import { useOneAtATime } from '../hooks/useOneAtATime'
 import { pressable } from '../utils/pressable'
 import api from '../utils/api'
 
@@ -33,6 +34,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
   const [dragOverIndex, setDragOverIndex] = useState(null)
   const [hasChanges, setHasChanges] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
+  const [removing, setRemoving] = useState(null)
   const [showTransferModal, setShowTransferModal] = useState(false)
   const [isTransferring, setIsTransferring] = useState(false)
   const searchInputRef = useRef(null)
@@ -80,8 +82,6 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
     }
   }, [isOpen, usergroup?.node_id, clearSearchResults]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!isOpen || !usergroup) return null
-
   // Handle search for users/usergroups
   const handleSearch = (query) => {
     setSearchQuery(query)
@@ -89,7 +89,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
   }
 
   // Add a member
-  const handleAdd = async (item) => {
+  const handleAdd = useOneAtATime(async (item) => {
     setMessage(null)
 
     try {
@@ -118,7 +118,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
     } catch (error) {
       setMessage({ type: 'error', text: 'Failed to add member: ' + error.message })
     }
-  }
+  })
 
   // Remove a member
   const handleRemove = async (member) => {
@@ -258,6 +258,8 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
     }
   }
 
+  if (!isOpen || !usergroup) return null
+
   return (
     <>
       <Modal
@@ -272,7 +274,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
           <h3 className="usergroup-editor__title">
             Edit Members: {usergroup.title}
           </h3>
-          <button onClick={handleClose} className="usergroup-editor__close-button">&times;</button>
+          <button onClick={handleClose} className="usergroup-editor__close-button" aria-label="Close">&times;</button>
         </div>
 
         {/* Message */}
@@ -391,7 +393,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
                     )}
 
                     <button
-                      onClick={() => handleRemove(member)}
+                      onClick={() => setRemoving(member)}
                       className="usergroup-editor__remove-button"
                       title={member.is_owner ? 'Cannot remove owner' : 'Remove member'}
                       disabled={member.is_owner}
@@ -426,6 +428,16 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
         closeOnConfirm
       />
 
+      <ConfirmActionModal
+        isOpen={Boolean(removing)}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => handleRemove(removing)}
+        title="Remove Member"
+        message={`Remove ${removing?.title} from ${usergroup.title}?`}
+        confirmLabel="Remove"
+        closeOnConfirm
+      />
+
       {/* Transfer Ownership Modal */}
       {showTransferModal && (
         <Modal
@@ -438,7 +450,7 @@ const UsergroupEditor = ({ isOpen, onClose, usergroup, onUpdate, currentUserId }
         >
           <div className="usergroup-editor__header">
             <h3 className="usergroup-editor__title">Transfer Ownership</h3>
-            <button onClick={() => setShowTransferModal(false)} className="usergroup-editor__close-button">&times;</button>
+            <button onClick={() => setShowTransferModal(false)} className="usergroup-editor__close-button" aria-label="Close">&times;</button>
           </div>
           <div className="usergroup-editor__transfer-content">
             <p className="usergroup-editor__transfer-text">

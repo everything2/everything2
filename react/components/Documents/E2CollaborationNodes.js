@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import ErrorNote from '../ErrorNote'
 import api from '../../utils/api'
 
 /**
@@ -12,18 +13,22 @@ const E2CollaborationNodes = () => {
   const [createNode, setCreateNode] = useState('')
   const [soundex, setSoundex] = useState(false)
   const [matchAll, setMatchAll] = useState(false)
+  const [createError, setCreateError] = useState(null)
 
   // Create a collaboration via the generic node API (was op=new). #4340 Phase 2.
   const handleCreateCollab = async (e) => {
     e.preventDefault()
     if (!createNode.trim()) return
+    setCreateError(null)
     try {
       const data = await api.post('/api/node/create', { type: 'collaboration', title: createNode })
       if (data.success && data.node_id) {
         window.location.href = `/node/${data.node_id}`
+      } else {
+        setCreateError(data.error || 'The collaboration was not created')
       }
     } catch (err) {
-      // leave the form in place on failure
+      setCreateError('The collaboration was not created. Please try again.')
     }
   }
 
@@ -133,6 +138,7 @@ const E2CollaborationNodes = () => {
             create
           </button>
         </form>
+        <ErrorNote>{createError}</ErrorNote>
       </div>
     </div>
   )

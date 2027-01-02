@@ -103,7 +103,7 @@ const AddToWeblogModal = ({ nodeId, nodeTitle, user, isOpen, onClose }) => {
     >
       <div className="modal-compact__header">
         <h3 className="modal-compact__title">Add to Page</h3>
-        <button onClick={onClose} className="modal-compact__close">&times;</button>
+        <button onClick={onClose} className="modal-compact__close" aria-label="Close">&times;</button>
       </div>
 
       <div className="modal-compact__content">

@@ -3,6 +3,7 @@ import Modal from './Modal'
 import ConfirmActionModal from './ConfirmActionModal'
 import { FaTimes, FaGripVertical, FaPlus, FaSearch, FaSave } from 'react-icons/fa'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
+import { useOneAtATime } from '../hooks/useOneAtATime'
 import { pressable } from '../utils/pressable'
 
 /**
@@ -60,6 +61,7 @@ export const GroupEditorModal = ({
   const [dragOverIndex, setDragOverIndex] = useState(null)
   const [hasChanges, setHasChanges] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
+  const [removing, setRemoving] = useState(null)
 
   // Keep current-members visible to the (memoized) search callback without
   // re-creating it on every member update.
@@ -91,8 +93,6 @@ export const GroupEditorModal = ({
     }
   }, [isOpen, clearSearchResults])
 
-  if (!isOpen) return null
-
   // Handle search — delegates the fetch lifecycle to the hook.
   const handleSearch = (query) => {
     setSearchQuery(query)
@@ -100,7 +100,7 @@ export const GroupEditorModal = ({
   }
 
   // Handle add
-  const handleAdd = async (item) => {
+  const handleAdd = useOneAtATime(async (item) => {
     setMessage(null)
     try {
       await onAdd(item)
@@ -110,7 +110,7 @@ export const GroupEditorModal = ({
     } catch (error) {
       setMessage({ type: 'error', text: error.message })
     }
-  }
+  })
 
   // Handle remove
   const handleRemove = async (member) => {
@@ -214,6 +214,8 @@ export const GroupEditorModal = ({
       : 'group-editor__message group-editor__message--success'
   }
 
+  if (!isOpen) return null
+
   return (
     <>
       <Modal
@@ -229,7 +231,7 @@ export const GroupEditorModal = ({
             {headerIcon}
             {title}
           </h3>
-          <button onClick={handleClose} className="group-editor__close-btn">&times;</button>
+          <button onClick={handleClose} className="group-editor__close-btn" aria-label="Close">&times;</button>
         </div>
 
         {/* Message */}
@@ -313,7 +315,7 @@ export const GroupEditorModal = ({
                   {renderMemberExtra && renderMemberExtra(member, index)}
 
                   <button
-                    onClick={() => handleRemove(member)}
+                    onClick={() => setRemoving(member)}
                     className="group-editor__remove-btn"
                     title={canRemove(member) ? 'Remove' : 'Cannot remove'}
                     disabled={!canRemove(member)}
@@ -342,6 +344,16 @@ export const GroupEditorModal = ({
         title="Unsaved Changes"
         message="You have unsaved changes to the member order. Close anyway?"
         confirmLabel="Close Anyway"
+        closeOnConfirm
+      />
+
+      <ConfirmActionModal
+        isOpen={Boolean(removing)}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => handleRemove(removing)}
+        title="Remove From Group"
+        message={`Remove ${removing?.title} from the group?`}
+        confirmLabel="Remove"
         closeOnConfirm
       />
     </>

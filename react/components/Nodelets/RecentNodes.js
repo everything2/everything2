@@ -1,6 +1,7 @@
 import React from 'react'
 import NodeletContainer from '../NodeletContainer'
 import WriteupEntry from '../WriteupEntry'
+import ErrorNote from '../ErrorNote'
 import api from '../../utils/api'
 
 const RecentNodes = (props) => {
@@ -28,21 +29,24 @@ const RecentNodes = (props) => {
   const [saying] = React.useState(getRandomSaying())
   const [buttonText] = React.useState(getRandomButtonText())
   const [isClearing, setIsClearing] = React.useState(false)
+  const [clearError, setClearError] = React.useState(null)
 
   const handleClearTracks = async (e) => {
     e.preventDefault()
     setIsClearing(true)
+    setClearError(null)
 
     try {
       const data = await api.post('/api/preferences/set', { nodetrail: '' })
       if (data.success === 0) {
-        console.error('Failed to clear tracks:', data.error)
+        setClearError(data.error || 'Your tracks were not cleared')
       } else if (props.onClearTracks) {
         // Clear tracks successful - update parent state
         props.onClearTracks()
       }
     } catch (error) {
       console.error('Error clearing tracks:', error)
+      setClearError('Your tracks were not cleared. Please try again.')
     } finally {
       setIsClearing(false)
     }
@@ -81,6 +85,7 @@ const RecentNodes = (props) => {
           />
         ))}
       </ol>
+      <ErrorNote>{clearError}</ErrorNote>
       <form onSubmit={handleClearTracks} className="nodeletfoot recent-nodes__foot">
         <input
           type="submit"

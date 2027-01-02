@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import SourceMapDisplay from '../Developer/SourceMapDisplay'
 import { FaList, FaCode, FaCss3Alt, FaInfoCircle, FaUser, FaClock, FaCheckCircle, FaTimesCircle, FaExternalLinkAlt, FaEdit, FaCopy, FaEye } from 'react-icons/fa'
 import { formatShortDate } from '../../utils/dateFormat'
+import ErrorNote from '../ErrorNote'
 
 /**
  * Stylesheet - Display page for stylesheet nodes (CSS themes)
@@ -19,6 +20,7 @@ import { formatShortDate } from '../../utils/dateFormat'
 const Stylesheet = ({ data, user }) => {
   const [showFullCss, setShowFullCss] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState(null)
 
   if (!data || !data.stylesheet) return null
 
@@ -50,12 +52,14 @@ const Stylesheet = ({ data, user }) => {
 
   // Copy CSS to clipboard
   const handleCopy = async () => {
+    setCopyError(null)
     try {
       await navigator.clipboard.writeText(doctext)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch (err) {
       console.error('Failed to copy:', err)
+      setCopyError('It could not be copied. Please select the text and copy it yourself.')
     }
   }
 
@@ -195,6 +199,7 @@ const Stylesheet = ({ data, user }) => {
         </div>
 
         <div className="stylesheet__code-container">
+          <ErrorNote>{copyError}</ErrorNote>
           <div className="stylesheet__code-actions">
             <button className="stylesheet__code-button" onClick={handleCopy}>
               <FaCopy size={11} /> {copied ? 'Copied!' : 'Copy'}

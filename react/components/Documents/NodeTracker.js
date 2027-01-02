@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import ErrorNote from '../ErrorNote'
 import api from '../../utils/api'
 
 /**
@@ -16,6 +17,7 @@ const NodeTracker = () => {
   const { data, error } = usePageData('/api/node_tracker')
   const [updated, setUpdated] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [updateError, setUpdateError] = useState(null)
 
   const {
     last_update,
@@ -31,9 +33,14 @@ const NodeTracker = () => {
 
   const handleUpdate = async () => {
     setLoading(true)
+    setUpdateError(null)
     try {
       const json = await api.post('/api/node_tracker/update', {})
       if (json.success) setUpdated(json)
+      else setUpdateError(json.error || 'The tracker was not updated')
+    } catch (err) {
+      console.error('Node Tracker update failed:', err)
+      setUpdateError('The tracker was not updated. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -245,6 +252,7 @@ Change      Title
         <button type="button" onClick={handleUpdate} disabled={loading}>
           {loading ? 'Updating…' : 'Update'}
         </button>
+        <ErrorNote>{updateError}</ErrorNote>
         </>)}
       </div>
     </div>

@@ -305,6 +305,7 @@ describe('Usergroup actions', () => {
     expect(list()).toHaveTextContent('ann, bob, cat')
 
     fireEvent.click(screen.getAllByTitle('Remove member')[0])
+    click('Remove')
     await waitFor(() => expect(list()).toHaveTextContent('ann, cat'))
     expect(requests().slice(1)).toEqual([
       ['POST', '/api/usergroups/900/action/adduser', [13]],

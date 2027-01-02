@@ -295,7 +295,7 @@ describe('MessageModal', () => {
       const onClose = jest.fn()
       render(<MessageModal {...defaultProps} onClose={onClose} />)
 
-      fireEvent.click(screen.getByRole('button', { name: '×' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
       expect(onClose).toHaveBeenCalled()
     })

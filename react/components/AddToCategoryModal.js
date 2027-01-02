@@ -31,6 +31,7 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
   const [categories, setCategories] = useState({ your: [], public: [], other: [] })
   const [isLoading, setIsLoading] = useState(false)
   const [actionStatus, setActionStatus] = useState(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   // Fetch available categories when modal opens
   useEffect(() => {
@@ -38,6 +39,7 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
 
     const fetchCategories = async () => {
       setIsLoading(true)
+      setLoadFailed(false)
       try {
         const data = await api.get(`/api/category/list?node_id=${nodeId}`)
         if (data.success) {
@@ -47,10 +49,13 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
             other: data.other_categories || []
           })
         } else {
+          setLoadFailed(true)
           setActionStatus({ type: 'error', message: data.error || 'The categories could not be loaded' })
         }
       } catch (error) {
         console.error('Failed to fetch categories:', error)
+        setLoadFailed(true)
+        setActionStatus({ type: 'error', message: 'The categories could not be loaded. Please try again.' })
       } finally {
         setIsLoading(false)
       }
@@ -118,7 +123,7 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
     >
       <div className="modal-compact__header">
         <h3 className="modal-compact__title">Add to Category</h3>
-        <button onClick={onClose} className="modal-compact__close">&times;</button>
+        <button onClick={onClose} className="modal-compact__close" aria-label="Close">&times;</button>
       </div>
 
       <div className="modal-compact__content">
@@ -131,7 +136,7 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
 
         {isLoading ? (
           <p className="modal-compact__help">Loading categories...</p>
-        ) : !hasCategories ? (
+        ) : loadFailed ? null : !hasCategories ? (
           <p className="modal-compact__help">
             No categories available. This {nodeType || 'item'} may already be in all available categories.
           </p>

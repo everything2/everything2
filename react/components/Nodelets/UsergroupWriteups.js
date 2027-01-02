@@ -2,6 +2,8 @@ import React from 'react'
 import NodeletContainer from '../NodeletContainer'
 import LinkNode from '../LinkNode'
 import WriteupEntry from '../WriteupEntry'
+import ErrorNote from '../ErrorNote'
+import { useLatestRequest } from '../../hooks/useLatestRequest'
 import api from '../../utils/api'
 
 const UsergroupWriteups = (props) => {
@@ -11,6 +13,8 @@ const UsergroupWriteups = (props) => {
   const [selectedGroup, setSelectedGroup] = React.useState(
     props.usergroupData?.currentGroup?.title || 'E2science'
   )
+  const [switchError, setSwitchError] = React.useState(null)
+  const begin = useLatestRequest()
 
   // Re-sync if the parent hands down fresh server-rendered data.
   React.useEffect(() => {
@@ -53,30 +57,32 @@ const UsergroupWriteups = (props) => {
     )
   }
 
-  // Switching groups: persist the choice as a user preference
-  // (nodeletusergroup, for the next page load) and fetch that group's writeups
-  // to repaint the nodelet in place. Both calls are independent — the content
-  // endpoint takes the group id directly — so they run in parallel. Replaces
-  // the legacy op=changeusergroup GET-form full-page reload (#4312).
-  const handleGroupChange = (e) => {
+  // Switching groups: show that group's writeups here, then keep it as the one to show on the
+  // next page (nodeletusergroup). If they can't be loaded, the old group stays chosen.
+  const handleGroupChange = async (e) => {
     const newGroup = e.target.value
-    setSelectedGroup(newGroup)
-
     const group = (availableGroups || []).find((g) => g.title === newGroup)
-
-    // Persist the preference (fire-and-forget; the content fetch below is what
-    // updates the visible nodelet).
-    api.post('/api/preferences/set', { nodeletusergroup: newGroup }).catch(() => {})
-
     if (!group) return
 
-    api.get(`/api/usergroups/${group.node_id}/writeups`)
-      .then((json) => {
-        if (json.usergroupData) {
-          setData(json.usergroupData)
-        }
-      })
-      .catch(() => {})
+    setSelectedGroup(newGroup)
+    setSwitchError(null)
+
+    const isLatest = begin()
+    let json = {}
+    try {
+      json = await api.get(`/api/usergroups/${group.node_id}/writeups`)
+    } catch (err) {
+      console.error('Failed to load usergroup writeups:', err)
+    }
+    if (!isLatest()) return
+
+    if (!json.usergroupData) {
+      setSelectedGroup(currentGroup.title)
+      setSwitchError(json.error || `The writeups of ${newGroup} could not be loaded`)
+      return
+    }
+    setData(json.usergroupData)
+    api.post('/api/preferences/set', { nodeletusergroup: newGroup }).catch(() => {})
   }
 
   return (
@@ -100,6 +106,8 @@ const UsergroupWriteups = (props) => {
       ) : (
         <p className="usergroup-writeups__no-writeups">No writeups available</p>
       )}
+
+      <ErrorNote>{switchError}</ErrorNote>
 
       {availableGroups && availableGroups.length > 0 && (
         <div className="usergroup-writeups__form">

@@ -224,7 +224,7 @@ const Draft = ({ data, user }) => {
           writeup={writeupData}
           user={user}
           isDraft
-          publicationStatus={draft.publication_status}
+          publicationStatus={effectiveStatus}
           showVoting={false}
           showAdminToolsOverride={showAdminTools}
           onAdminGearClick={() => setAdminModalOpen(true)}

@@ -312,6 +312,7 @@ const MobileChatModal = ({
                 <button
                   type="submit"
                   disabled={sending || !message.trim()}
+                  aria-label="Send"
                   className={`mobile-chat-send-btn${sending || !message.trim() ? ' mobile-chat-send-btn--disabled' : ''}`}
                 >
                   <FaPaperPlane />

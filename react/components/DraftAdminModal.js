@@ -120,7 +120,7 @@ const DraftAdminModal = ({ draft, user, isOpen, onClose }) => {
     >
       <div className="modal-compact__header">
         <h3 className="modal-compact__title">Draft Tools</h3>
-        <button onClick={handleClose} className="modal-compact__close">&times;</button>
+        <button onClick={handleClose} className="modal-compact__close" aria-label="Close">&times;</button>
       </div>
 
       <div className="modal-compact__content">
