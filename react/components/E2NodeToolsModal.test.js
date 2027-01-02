@@ -236,6 +236,29 @@ describe('E2NodeToolsModal', () => {
     })
   })
 
+  describe('Node Lock panel', () => {
+    const open = () => {
+      render(<E2NodeToolsModal e2node={mockE2Node} isOpen onClose={mockOnClose} user={mockEditor} />)
+      fireEvent.click(screen.getByText('Node Lock'))
+    }
+
+    it.each([
+      ['there is no answer', () => fetch.mockRejectedValueOnce(new TypeError('Failed to fetch'))],
+      ['it is refused', () => fetch.mockResolvedValueOnce({ json: async () => ({ success: 0, error: 'no' }) })]
+    ])("doesn't say it's unlocked when %s", async (_, answer) => {
+      answer()
+      open()
+      expect(await screen.findByRole('alert')).toHaveTextContent("couldn't be looked up")
+      expect(screen.queryByRole('button', { name: 'Lock Node' })).not.toBeInTheDocument()
+    })
+
+    it('offers to lock one that is unlocked', async () => {
+      fetch.mockResolvedValueOnce({ json: async () => ({ success: 1, locked: 0 }) })
+      open()
+      expect(await screen.findByRole('button', { name: 'Lock Node' })).toBeInTheDocument()
+    })
+  })
+
   describe('Firmlink panel', () => {
     it('displays firmlink form', () => {
       render(

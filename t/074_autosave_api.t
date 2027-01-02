@@ -276,12 +276,13 @@ SKIP: {
 #############################################################################
 
 SKIP: {
-    skip "No autosave entries to test restore", 3 unless @autosave_ids;
+    skip "No autosave entries to test restore", 4 unless @autosave_ids;
 
     $result = $api->restore_version($normal_request, $autosave_ids[0]);
     is($result->[0], $api->HTTP_OK, "Restore version returns 200");
     is($result->[1]{success}, 1, "Success flag is true");
     is($result->[1]{restored_from}, $autosave_ids[0], "Restored from correct ID");
+    is($result->[1]{doctext}, $DB->sqlSelect('doctext', 'document', 'document_id=' . int($result->[1]{node_id})), "The text that's in the draft now comes with it");
 }
 
 #############################################################################

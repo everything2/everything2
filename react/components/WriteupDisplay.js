@@ -9,6 +9,7 @@ import useWeblogGroups from '../hooks/useWeblogGroups'
 import { sendMessage } from '../utils/sendMessage'
 import { pressable } from '../utils/pressable'
 import { lazyDialog } from '../utils/lazyDialog'
+import { useOneAtATime } from '../hooks/useOneAtATime'
 import api from '../utils/api'
 
 const AdminModal = lazyDialog({ load: () => import('./AdminModal'), action: 'opening the admin tools' })
@@ -290,6 +291,8 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
   // State for vote/cool confirmation modals
   const [pendingVote, setPendingVote] = useState(null) // { weight: 1 or -1 }
   const [pendingCool, setPendingCool] = useState(false)
+  const vote = useOneAtATime((weight) => handleVote(writeup.node_id, weight, setVoteState, setErrorMessage))
+  const giveCool = useOneAtATime(() => handleCool(writeup.node_id, user, setCoolState, setErrorMessage))
 
   // State for error messages (vote/cool failures)
   const [errorMessage, setErrorMessage] = useState(null)
@@ -521,7 +524,7 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
                           if (user?.votesafety) {
                             setPendingVote({ weight: 1 })
                           } else {
-                            handleVote(node_id, 1, setVoteState, setErrorMessage)
+                            vote(1)
                           }
                         }}
                         disabled={voteState.userVote === 1 || outOfVotes}
@@ -535,7 +538,7 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
                           if (user?.votesafety) {
                             setPendingVote({ weight: -1 })
                           } else {
-                            handleVote(node_id, -1, setVoteState, setErrorMessage)
+                            vote(-1)
                           }
                         }}
                         disabled={voteState.userVote === -1 || outOfVotes}
@@ -569,7 +572,7 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
                             if (user?.coolsafety) {
                               setPendingCool(true)
                             } else {
-                              handleCool(node_id, user, setCoolState, setErrorMessage)
+                              giveCool()
                             }
                           }}
                         >
@@ -737,7 +740,7 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
         <ConfirmActionModal
           isOpen={pendingVote !== null}
           onClose={() => setPendingVote(null)}
-          onConfirm={() => handleVote(node_id, pendingVote.weight, setVoteState, setErrorMessage)}
+          onConfirm={() => vote(pendingVote.weight)}
           title={pendingVote?.weight === 1 ? 'Confirm Upvote' : 'Confirm Downvote'}
           message={`Are you sure you want to ${pendingVote?.weight === 1 ? 'upvote' : 'downvote'} this writeup by ${author?.title || 'this author'}?`}
           confirmLabel={pendingVote?.weight === 1 ? 'Upvote' : 'Downvote'}
@@ -751,7 +754,7 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
         <ConfirmActionModal
           isOpen={pendingCool}
           onClose={() => setPendingCool(false)}
-          onConfirm={() => handleCool(node_id, user, setCoolState, setErrorMessage)}
+          onConfirm={() => giveCool()}
           title="Confirm C!"
           message={`Are you sure you want to C! this writeup by ${author?.title || 'this author'}? This action cannot be undone.`}
           confirmLabel="C!"

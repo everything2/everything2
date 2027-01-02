@@ -225,13 +225,22 @@ describe('PersonalLinks', () => {
 
       await waitFor(() => {
         expect(global.fetch).toHaveBeenCalledWith(
-          '/api/personallinks/delete/1',
+          `/api/personallinks/delete/1?title=${encodeURIComponent(mockProps.personalLinks[1])}`,
           expect.objectContaining({
             method: 'DELETE',
             credentials: 'same-origin',
           })
         )
       })
+    })
+
+    test('a double click deletes one link', async () => {
+      global.fetch.mockImplementation(() => new Promise(() => {}))
+      render(<PersonalLinks {...mockProps} />)
+      const button = screen.getAllByText('[x]')[0]
+      fireEvent.click(button)
+      fireEvent.click(button)
+      expect(global.fetch).toHaveBeenCalledTimes(1)
     })
 
     test('shows loading state while deleting', async () => {

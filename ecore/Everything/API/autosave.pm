@@ -366,7 +366,8 @@ sub restore_version {
     return [$self->HTTP_OK, {
         success => 1,
         restored_from => $autosave_id,
-        node_id => $node_id
+        node_id => $node_id,
+        doctext => $restore_content
     }];
 }
 

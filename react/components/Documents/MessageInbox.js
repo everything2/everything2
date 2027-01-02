@@ -11,6 +11,7 @@ import { sendMessage } from '../../utils/sendMessage'
 import { urlParams, replaceParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import { useOneAtATime } from '../../hooks/useOneAtATime'
 
 // Sanitize legacy HTML messages - only allow <a> tags with href attribute
 // Legacy messages from sendPrivateMessage htmlcode contain pre-parsed HTML links
@@ -248,11 +249,14 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
 
   // A message left this list: take it off the page, and when there are more after this page, load
   // it again so that the next ones move up
+  const shownRef = React.useRef({ count: 0, messages: [] })
   const removeFromPage = (messageId) => {
-    setMessages(messages.filter(m => m.message_id !== messageId))
-    const left = currentCount - 1
+    // Another may have left since this one was asked for
+    shownRef.current = { count: shownRef.current.count - 1, messages: shownRef.current.messages.filter(m => m.message_id !== messageId) }
+    setMessages(prev => prev.filter(m => m.message_id !== messageId))
+    const { count: left, messages: stay } = shownRef.current
     const lastPage = Math.max(0, Math.ceil(left / pageSize) - 1)
-    if (page > lastPage || page * pageSize + messages.length - 1 < left) {
+    if (page > lastPage || page * pageSize + stay.length < left) {
       setPage(Math.min(page, lastPage))
       loadMessages(activeTab, showArchived, Math.min(page, lastPage), viewingBot, filterUsergroup, fromUser, true)
     }
@@ -293,7 +297,7 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
     setDeleteConfirmOpen(true)
   }
 
-  const confirmDelete = async () => {
+  const confirmDelete = useOneAtATime(async () => {
     try {
       const endpoint = isOutboxDelete
         ? `/api/messages/${messageToDelete}/action/delete_outbox`
@@ -317,7 +321,7 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
       setMessageToDelete(null)
       setIsOutboxDelete(false)
     }
-  }
+  })
 
   const cancelDelete = () => {
     setDeleteConfirmOpen(false)
@@ -368,6 +372,7 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
     ? outboxCount
     : (showArchived ? archivedCount : totalCount)
   const totalPages = Math.ceil(currentCount / pageSize)
+  shownRef.current = { count: currentCount, messages }
   const hasNextPage = page < totalPages - 1
   const hasPrevPage = page > 0
 

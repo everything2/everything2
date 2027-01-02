@@ -252,6 +252,31 @@ describe('EditorBeta', () => {
       expect(screen.getByRole('button', { name: 'Version History' })).toBeInTheDocument()
     })
 
+    describe('restoring a version', () => {
+      const version = { autosave_id: 7, createtime: '2025-01-14 10:00:00', save_type: 'manual', content_length: 20, doctext: '<p>Earlier</p>' }
+      const restore = async (answer) => {
+        global.fetch = jest.fn(async (url) => ({ ok: true, json: async () => (
+          url.endsWith('/restore') ? answer() : url.endsWith('/history') ? { success: 1, versions: [version] } : { success: 1, autosaves: [version] }) }))
+        render(<DraftEditor data={{ ...mockData, drafts: [{ node_id: 123, title: 'My Draft', status: 'private', doctext: '<p>Later</p>', createtime: '2025-01-15' }] }} />)
+        fireEvent.click(screen.getByText('My Draft'))
+        fireEvent.click(screen.getByRole('button', { name: 'Version History' }))
+        fireEvent.click(await screen.findByText('Saved', { selector: '.editor-beta-version-badge' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Restore This Version' }))
+      }
+
+      it('puts the text that comes back in the editor, without asking again', async () => {
+        await restore(() => ({ success: 1, doctext: '<p>Earlier</p>' }))
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Version History' })).not.toBeInTheDocument())
+        expect(global.fetch.mock.calls.filter(([url]) => url.startsWith('/api/drafts/123'))).toEqual([])
+      })
+
+      it("says so when it couldn't be", async () => {
+        await restore(() => ({ success: 0, error: 'not_found', message: 'Version not found' }))
+        expect(await screen.findByRole('alert')).toHaveTextContent('Version not found')
+        expect(screen.getByRole('button', { name: 'Restore This Version' })).toBeEnabled()
+      })
+    })
+
     it('hides Version History button when no draft selected', () => {
       render(<DraftEditor data={mockData} />)
 

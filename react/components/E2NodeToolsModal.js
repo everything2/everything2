@@ -857,6 +857,7 @@ const NodeLockPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
   const [lockReason, setLockReason] = useState('')
   const [isLocked, setIsLocked] = useState(false)
   const [currentLock, setCurrentLock] = useState(null)
+  const [status, setStatus] = useState('loading') // or 'known', 'unknown'
 
   // Fetch current lock status
   React.useEffect(() => {
@@ -864,7 +865,12 @@ const NodeLockPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
       try {
         const data = await api.get(`/api/e2node/${e2node.node_id}/lock`)
 
-        if (data.success && data.lock) {
+        if (!data.success) {
+          setStatus('unknown')
+          return
+        }
+        setStatus('known')
+        if (data.lock) {
           setIsLocked(true)
           setCurrentLock(data.lock)
           setLockReason(data.lock.reason || '')
@@ -873,7 +879,7 @@ const NodeLockPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
           setCurrentLock(null)
         }
       } catch (error) {
-        console.error('Failed to fetch lock status:', error)
+        setStatus('unknown')
       }
     }
 
@@ -931,7 +937,13 @@ const NodeLockPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
     <div className="node-lock-panel">
       <h3>Node Lock</h3>
 
-      {isLocked ? (
+      {status === 'loading' ? (
+        <p>Loading...</p>
+      ) : status === 'unknown' ? (
+        <p className="warning-message" role="alert">
+          Whether this node is locked couldn&apos;t be looked up. Please close this and try again.
+        </p>
+      ) : isLocked ? (
         <div className="lock-status">
           <p className="warning-message">
             This node is currently locked. Users cannot create new writeups.

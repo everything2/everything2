@@ -83,6 +83,29 @@ describe('CollaborationEdit interaction', () => {
     )
   })
 
+  it('asks before unlocking when there are unsaved changes, and not once they are saved', async () => {
+    await open()
+    const asked = () => global.fetch.mock.calls.filter(([url]) => url.endsWith('/unlock')).length
+    fireEvent.change(screen.getByDisplayValue('hello world'), { target: { value: 'hello again' } })
+    fireEvent.click(screen.getByRole('button', { name: 'unlock' }))
+    expect(screen.getByRole('dialog', { name: 'Unlock without saving' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(asked()).toBe(0)
+
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }))
+    await waitFor(() => expect(screen.getByText(/saved successfully/i)).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'unlock' }))
+    await waitFor(() => expect(asked()).toBe(1))
+  })
+
+  it('unlocks without saving when told to', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'unlock' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock anyway' }))
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith('/api/collaborations/800/action/unlock', expect.anything()))
+  })
+
   it('deletes through the confirm modal via /action/delete (admin)', async () => {
     await open()
     // header trigger is lowercase "delete"; the modal's confirm button is "Delete"

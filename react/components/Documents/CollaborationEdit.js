@@ -108,10 +108,15 @@ const CollaborationEditForm = ({ data, user }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
+  // Changed since it was opened or last saved. Loading text into the editor doesn't count
+  const unsaved = useRef(false)
+  const [askUnlock, setAskUnlock] = useState(false)
+
   // Initialize TipTap editor
   const editor = useEditor({
     extensions: getE2EditorExtensions(),
     content: prepareEditorContent(collaboration.doctext),
+    onUpdate: () => { unsaved.current = true },
     editorProps: {
       attributes: {
         class: 'e2-editor-content'
@@ -180,6 +185,7 @@ const CollaborationEditForm = ({ data, user }) => {
   // Handle HTML textarea change
   const handleHtmlChange = useCallback((e) => {
     setHtmlContent(e.target.value)
+    unsaved.current = true
     setMessage(null)
   }, [])
 
@@ -194,6 +200,7 @@ const CollaborationEditForm = ({ data, user }) => {
     setMessage(null)
 
     const doctext = getCurrentDoctext()
+    unsaved.current = false // what they write while it's being saved counts
 
     try {
       const result = await api.post(`/api/collaborations/${collaboration.node_id}/action/save`, { doctext, public: isPublic ? 1 : 0 })
@@ -201,9 +208,11 @@ const CollaborationEditForm = ({ data, user }) => {
       if (result.success) {
         setMessage({ type: 'success', text: 'Saved successfully!' })
       } else {
+        unsaved.current = true
         setMessage({ type: 'error', text: result.error || 'Failed to save' })
       }
     } catch (err) {
+      unsaved.current = true
       setMessage({ type: 'error', text: 'Network error: ' + err.message })
     } finally {
       setSaving(false)
@@ -292,7 +301,7 @@ const CollaborationEditForm = ({ data, user }) => {
             <FaEye className="collab-edit__icon-margin" />
             display
           </a>
-          <button onClick={handleUnlock} className="collab-edit__unlock-btn">
+          <button onClick={() => (unsaved.current ? setAskUnlock(true) : handleUnlock())} className="collab-edit__unlock-btn">
             <FaLockOpen className="collab-edit__icon-margin" />
             unlock
           </button>
@@ -392,7 +401,7 @@ const CollaborationEditForm = ({ data, user }) => {
           <input
             type="checkbox"
             checked={isPublic}
-            onChange={(e) => setIsPublic(e.target.checked)}
+            onChange={(e) => { setIsPublic(e.target.checked); unsaved.current = true }}
           />
           <FaGlobe className={`collab-edit__public-icon ${isPublic ? 'collab-edit__public-icon--active' : 'collab-edit__public-icon--inactive'}`} />
           Public (visible to everyone, even without access)
@@ -440,6 +449,16 @@ const CollaborationEditForm = ({ data, user }) => {
           <span className="collab-edit__save-btn-text">{saving ? 'Saving...' : 'Save Changes'}</span>
         </button>
       </div>
+
+      <ConfirmActionModal
+        isOpen={askUnlock}
+        onClose={() => setAskUnlock(false)}
+        onConfirm={handleUnlock}
+        title="Unlock without saving"
+        message="Your latest changes haven't been saved. Unlocking leaves this page, and they will be lost."
+        confirmLabel="Unlock anyway"
+        closeOnConfirm
+      />
 
       {/* Delete confirmation modal */}
       <ConfirmActionModal

@@ -89,6 +89,7 @@ package MockRequest {
     has '_postdata' => (default => sub { {} });
     sub JSON_POSTDATA { return shift->_postdata; }
     sub is_guest { return shift->user->is_guest; }
+    sub param { return }
 }
 package main;
 

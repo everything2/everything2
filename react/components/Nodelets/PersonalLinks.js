@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import NodeletContainer from '../NodeletContainer'
 import LinkNode from '../LinkNode'
 import api from '../../utils/api'
+import { useOneAtATime } from '../../hooks/useOneAtATime'
 
 const PersonalLinks = (props) => {
   // Local state for nodelet data
@@ -60,8 +61,7 @@ const PersonalLinks = (props) => {
     }
   }
 
-  const handleAddCurrent = async (e) => {
-    e.preventDefault()
+  const addCurrent = useOneAtATime(async () => {
     setIsAdding(true)
     setError(null)
 
@@ -74,14 +74,20 @@ const PersonalLinks = (props) => {
     } finally {
       setIsAdding(false)
     }
+  })
+
+  const handleAddCurrent = (e) => {
+    e.preventDefault()
+    addCurrent()
   }
 
-  const handleDelete = async (index) => {
+  // By its place in the list, and the title, so that it's the one they see that goes
+  const handleDelete = useOneAtATime(async (index) => {
     setDeletingIndex(index)
     setError(null)
 
     try {
-      const data = await api.delete(`/api/personallinks/delete/${index}`)
+      const data = await api.delete(`/api/personallinks/delete/${index}?title=${encodeURIComponent(personalLinks[index])}`)
       if (data.success === 0) throw new Error(data.error || 'Failed to delete link')
       updateFromAPIResponse(data)
     } catch (err) {
@@ -89,7 +95,7 @@ const PersonalLinks = (props) => {
     } finally {
       setDeletingIndex(null)
     }
-  }
+  })
 
   if (props.isGuest) {
     return (
