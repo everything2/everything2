@@ -21,6 +21,7 @@ import { CSS } from '@dnd-kit/utilities'
 import './E2NodeToolsModal.css'
 import { fetchAllWriteups, inOrder } from '../utils/e2nodeWriteups'
 import api from '../utils/api'
+import Loading from './Loading'
 
 /**
  * E2NodeToolsModal - Admin tools modal for e2node management
@@ -447,7 +448,7 @@ const SoftlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
     return (
       <div className="softlink-panel">
         <h3>Trim Softlinks</h3>
-        <p>Loading softlinks...</p>
+        <Loading what="softlinks" />
       </div>
     )
   }
@@ -938,7 +939,7 @@ const NodeLockPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
       <h3>Node Lock</h3>
 
       {status === 'loading' ? (
-        <p>Loading...</p>
+        <Loading />
       ) : status === 'unknown' ? (
         <p className="warning-message" role="alert">
           Whether this node is locked couldn&apos;t be looked up. Please close this and try again.

@@ -1,5 +1,6 @@
 import React from 'react';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * VotingOracle - Voting statistics display
@@ -12,7 +13,7 @@ const VotingOracle = () => {
   const { data, error } = usePageData('/api/voting_oracle');
 
   if (error) return <div className="voting-oracle"><p>{error}</p></div>;
-  if (!data) return <div className="voting-oracle"><p>Loading...</p></div>;
+  if (!data) return <div className="voting-oracle"><Loading /></div>;
 
   const {
     no_votes,

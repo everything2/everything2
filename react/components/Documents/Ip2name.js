@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Ip2name - Look up users by IP address.
@@ -36,7 +37,7 @@ const Ip2name = () => {
         with people that have dynamic IP addresses.
       </p>
 
-      {searchedIp && !data && <p>Loading...</p>}
+      {searchedIp && !data && <Loading />}
 
       {data && (
         <div className="ip2name__results">

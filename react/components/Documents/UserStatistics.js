@@ -1,5 +1,6 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * UserStatistics - Display user activity statistics
@@ -16,7 +17,7 @@ const UserStatistics = () => {
   }
 
   if (!data) {
-    return <div className="user-statistics"><p>Loading...</p></div>
+    return <div className="user-statistics"><Loading /></div>
   }
 
   const {

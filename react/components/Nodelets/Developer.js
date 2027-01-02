@@ -9,6 +9,7 @@ import SourceMapModal from '../Developer/SourceMapModal'
 
 import './Developer.css'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 const githubUrl = "https://github.com/everything2/everything2"
 
@@ -138,9 +139,7 @@ const Developer = (props) => {
               })}
             </ul>
           ) : (
-            <p className="dev-nodelet__vars-loading">
-              Loading variables...
-            </p>
+            <Loading what="variables" className="dev-nodelet__vars-loading" />
           )}
         </div>
 

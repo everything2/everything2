@@ -1,5 +1,6 @@
 import React from 'react';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * BadSpellingsListing - Common bad spellings reference
@@ -8,7 +9,7 @@ import { usePageData } from '../../hooks/usePageData';
 const BadSpellingsListing = ({ user }) => {
   const { data, error } = usePageData('/api/bad_spellings_listing');
   if (error) return <div className="bad-spellings-listing"><p className="bad-spellings-listing__error">{error}</p></div>;
-  if (!data) return <div className="bad-spellings-listing"><p>Loading...</p></div>;
+  if (!data) return <div className="bad-spellings-listing"><Loading /></div>;
 
   const { spellings, shown_count, total_count, user_has_disabled, setting_node_id } = data;
   const isAdmin = !!user?.admin;

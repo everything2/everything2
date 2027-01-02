@@ -8,6 +8,7 @@ import { formatMessageTimestamp } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
 import api from '../../utils/api'
 import { useOneAtATime } from '../../hooks/useOneAtATime'
+import Loading from '../Loading'
 
 /**
  * MobileInboxModal - Full-screen mobile inbox for messages
@@ -211,7 +212,7 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
         {/* Message list */}
         <div className="mobile-message-list">
           {loading ? (
-            <div className="mobile-modal-loading">Loading messages...</div>
+            <Loading as="div" what="messages" className="mobile-modal-loading" />
           ) : messages.length === 0 ? (
             <div className="mobile-modal-empty">
               {showArchived ? 'No archived messages' : 'No messages'}

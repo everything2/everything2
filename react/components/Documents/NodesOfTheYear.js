@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import { formatShortDate } from '../../utils/dateFormat'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Nodes of the Year - Best writeups by year
@@ -57,7 +58,7 @@ const NodesOfTheYear = () => {
   if (!data) {
     return (
       <div className="nodes-of-year">
-        <p className="nodes-of-year__empty-state">Loading writeups...</p>
+        <Loading what="writeups" className="nodes-of-year__empty-state" />
       </div>
     )
   }

@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * IP Blacklist - Admin tool for managing blocked IP addresses (#4464).
@@ -29,7 +30,7 @@ const IpBlacklist = ({ data }) => {
       </div>
     )
   }
-  if (!loaded) return <div className="ip-blacklist"><p>Loading...</p></div>
+  if (!loaded) return <div className="ip-blacklist"><Loading /></div>
 
   const { entries, total_count: totalCount, offset, page_size } = refreshed || loaded
 

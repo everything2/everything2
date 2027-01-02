@@ -37,6 +37,7 @@ import { E2IdleHandler } from './E2IdleHandler'
 import ErrorBoundary from './ErrorBoundary'
 import { SidebarAd } from './Layout/GoogleAds'
 import api from '../utils/api'
+import Loading from './Loading'
 
 const E2Constants = {"defaultGuestNode": 2030780, "defaultNode": 124}
 
@@ -44,7 +45,7 @@ const E2Constants = {"defaultGuestNode": 2030780, "defaultNode": 124}
 // Reserve minimum height to prevent CLS (Cumulative Layout Shift)
 const NodeletLoadingFallback = () => (
   <div className="nodelet-loading-fallback">
-    <small>Loading...</small>
+    <Loading as="small" />
   </div>
 )
 

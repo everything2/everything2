@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import LinkNode from '../LinkNode'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * Everything Publication Directory - E2 Publications debate discussions
@@ -32,7 +33,7 @@ const EverythingPublicationDirectory = () => {
   const { success = 0, debates = [] } = data || {}
 
   if (loading) {
-    return <div className="e2-pub-directory"><p>Loading...</p></div>
+    return <div className="e2-pub-directory"><Loading /></div>
   }
 
   if (!success) {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 /**
  * EdevDocumentationIndex - Developer documentation index page
@@ -42,7 +43,7 @@ export default function EdevDocumentationIndex() {
   };
 
   if (loading) {
-    return <div className="edev-docs"><p>Loading...</p></div>;
+    return <div className="edev-docs"><Loading /></div>;
   }
 
   return (

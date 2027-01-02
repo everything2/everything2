@@ -1,6 +1,7 @@
 import React from 'react'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * TopicArchive - Room topic change log
@@ -26,7 +27,7 @@ const TopicArchive = () => {
   }
 
   if (!data) {
-    return <div className="topic-archive"><p>Loading...</p></div>
+    return <div className="topic-archive"><Loading /></div>
   }
 
   const prevStart = Math.max(0, startat - pageSize)

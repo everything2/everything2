@@ -1,5 +1,6 @@
 import React from 'react'
 import usePageData from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Ipfrom - IP address lookup page
@@ -10,7 +11,7 @@ const Ipfrom = () => {
   const { data, error } = usePageData('/api/ipfrom')
 
   if (error) return <p className="error-message">{error}</p>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
 
   return (
     <div className="document">

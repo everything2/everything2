@@ -1,6 +1,7 @@
 import React from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * RegistryInformation - Show the current user's own registry entries
@@ -17,7 +18,7 @@ const RegistryInformation = () => {
   }
 
   if (!data) {
-    return <div className="registry-info"><p>Loading...</p></div>
+    return <div className="registry-info"><Loading /></div>
   }
 
   const { entries = [], has_entries } = data

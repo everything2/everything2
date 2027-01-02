@@ -4,6 +4,7 @@ import { FaExclamationTriangle, FaTrashAlt } from 'react-icons/fa'
 import PollDisplay from '../Poll/PollDisplay'
 import ConfirmActionModal from '../ConfirmActionModal'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * EverythingPollDirectory - Browse and manage polls in the queue
@@ -220,7 +221,7 @@ const EverythingPollDirectory = ({ user }) => {
       {error && <div className="poll-directory__error">{error}</div>}
 
       {/* Loading state */}
-      {loading && <div className="poll-directory__loading">Loading polls...</div>}
+      {loading && <Loading as="div" what="polls" className="poll-directory__loading" />}
 
       {/* Polls list */}
       {!loading && (

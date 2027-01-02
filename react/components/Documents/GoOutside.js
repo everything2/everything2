@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * GoOutside - Moves user to the "outside" room (room 0) when it's opened, and says how that went.
@@ -20,7 +21,7 @@ const GoOutside = () => {
       })
   }, [])
 
-  if (!result) return <div className="go-outside"><p>Loading...</p></div>
+  if (!result) return <div className="go-outside"><Loading /></div>
 
   return (
     <div className="go-outside">

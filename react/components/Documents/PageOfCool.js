@@ -3,6 +3,7 @@ import { usePageData } from '../../hooks/usePageData'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import LinkNode from '../LinkNode'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * PageOfCool - Browse recently cooled nodes and editor endorsements
@@ -96,9 +97,7 @@ const PageOfCool = () => {
 
         {/* Editor Endorsements Results */}
         {loadingEndorsements && (
-          <div className="page-of-cool__loading">
-            Loading endorsements...
-          </div>
+          <Loading as="div" what="endorsements" className="page-of-cool__loading" />
         )}
 
         {editorEndorsements && !loadingEndorsements && (
@@ -137,9 +136,7 @@ const PageOfCool = () => {
         <h2 className="page-of-cool__section-title">Latest Cool Nodes</h2>
 
         {loadingNodes ? (
-          <div className="page-of-cool__loading page-of-cool__loading--large">
-            Loading...
-          </div>
+          <Loading as="div" className="page-of-cool__loading page-of-cool__loading--large" />
         ) : error ? (
           <p>{error}</p>
         ) : (

@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * DraftsForReview - Editor drafts pending review
@@ -17,7 +18,7 @@ const DraftsForReview = ({ user }) => {
       </div>
     );
   }
-  if (!data) return <div className="drafts-for-review"><p>Loading...</p></div>;
+  if (!data) return <div className="drafts-for-review"><Loading /></div>;
 
   const { drafts } = data;
 

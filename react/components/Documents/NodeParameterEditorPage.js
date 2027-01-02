@@ -2,6 +2,7 @@ import React from 'react'
 import NodeParameterEditor from './NodeParameterEditor'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 const NO_NODE = 'No node to check the parameters for. Use this from the C_E tools menu in Master Control.'
 
@@ -15,7 +16,7 @@ const NodeParameterEditorPage = () => {
 
   if (!known) return <NodeParameterEditor data={{ no_node: 1, message: NO_NODE }} />
   if (error) return <NodeParameterEditor data={{ error }} />
-  if (!data) return <div className="node-parameter-editor"><p>Loading...</p></div>
+  if (!data) return <div className="node-parameter-editor"><Loading /></div>
 
   return (
     <NodeParameterEditor

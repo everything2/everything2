@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * EditWeblogMenu - Configure weblog visibility and display options
@@ -10,7 +11,7 @@ const EditWeblogMenu = () => {
   const { data, error } = usePageData('/api/weblogmenu')
 
   if (error) return <div className="edit-weblog-menu"><p>{error}</p></div>
-  if (!data) return <div className="edit-weblog-menu"><p>Loading...</p></div>
+  if (!data) return <div className="edit-weblog-menu"><Loading /></div>
   return <WeblogMenuForm weblogs={data.weblogs} initialNameify={data.nameifyWeblogs} />
 }
 

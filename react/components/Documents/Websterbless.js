@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * Websterbless - Tool for rewarding users who suggest corrections to Webster 1913
@@ -36,7 +37,7 @@ const Websterbless = () => {
       </div>
     )
   }
-  if (!data) return <div className="websterbless"><p>Loading...</p></div>
+  if (!data) return <div className="websterbless"><Loading /></div>
 
   const { msg_count, webster_id } = data
 

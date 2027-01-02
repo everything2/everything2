@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 const STATE_COPY = {
   no_such_user: 'User not found',
@@ -21,7 +22,7 @@ const GoldenTrinkets = ({ user }) => {
   const lookup = usePageData(username ? '/api/user/karma' : null, { username })
 
   if (own.error) return <div className="golden-trinkets"><p>{own.error}</p></div>
-  if (!own.data) return <div className="golden-trinkets"><p>Loading...</p></div>
+  if (!own.data) return <div className="golden-trinkets"><Loading /></div>
 
   const karma = own.data.karma
   const forUser = lookup.data?.success ? lookup.data : null

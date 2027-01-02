@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import WeblogViewer from '../Common/WeblogViewer'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * NewsArchives - browse the webloggable news archives (thin shell over WeblogViewer).
@@ -38,7 +39,7 @@ const NewsArchives = ({ user }) => {
   }, [load])
 
   if (loading && !data) {
-    return <div className="weblog-viewer"><p>Loading...</p></div>
+    return <div className="weblog-viewer"><Loading /></div>
   }
 
   // Map the API's error states to the copy WeblogViewer renders via data.error.

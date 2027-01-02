@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * TheCostumeShop - Halloween costume purchasing interface
@@ -47,7 +48,7 @@ const TheCostumeShop = ({ user }) => {
   }, [costume])
 
   if (loadError) return <div className="costume-shop"><p>{loadError}</p></div>
-  if (!data) return <div className="costume-shop"><p>Loading...</p></div>
+  if (!data) return <div className="costume-shop"><Loading /></div>
 
   const { isHalloween, costumeCost, currentCostume, hasCostume, canAfford } = data
   const newCostume = boughtCostume ?? currentCostume

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { urlParams } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * SiteTrajectory - Historical site statistics visualization
@@ -94,7 +95,7 @@ const SiteTrajectory = () => {
   if (loading) {
     return (
       <div className="site-trajectory">
-        <p>Loading trajectory data...</p>
+        <Loading what="trajectory data" />
       </div>
     )
   }

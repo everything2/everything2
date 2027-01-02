@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 const emptyFromUrl = () => urlParams().flag('include_empty')
 
@@ -24,7 +25,7 @@ const TheRegistries = () => {
   }
 
   if (!data) {
-    return <div className="the-registries"><p>Loading...</p></div>
+    return <div className="the-registries"><Loading /></div>
   }
 
   const { registries = [], count } = data

@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * SimpleUsergroupEditor - Editor for usergroup membership.
@@ -23,7 +24,7 @@ const SimpleUsergroupEditor = () => {
   const { data, error } = usePageData('/api/simple_usergroup_editor', { for_usergroup: urlParams().text('for_usergroup') })
 
   if (error) return <div className="error-message">{error}</div>
-  if (!data) return <div className="simple-usergroup-editor"><p>Loading...</p></div>
+  if (!data) return <div className="simple-usergroup-editor"><Loading /></div>
   return <UsergroupMembers data={data} />
 }
 

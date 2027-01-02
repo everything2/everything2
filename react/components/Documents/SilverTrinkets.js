@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Silver Trinkets - Display user's sanctity (silver trinkets received)
@@ -16,7 +17,7 @@ const SilverTrinkets = ({ user }) => {
   const lookup = usePageData(username ? '/api/user/sanctity' : null, { username })
 
   if (own.error) return <div className="silver-trinkets"><p>{own.error}</p></div>
-  if (!own.data) return <div className="silver-trinkets"><p>Loading...</p></div>
+  if (!own.data) return <div className="silver-trinkets"><Loading /></div>
 
   const sanctity = own.data.sanctity
   const lookupResult = lookup.data?.success ? lookup.data : null

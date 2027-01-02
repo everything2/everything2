@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * StyleDefacer - Custom CSS editor
@@ -12,7 +13,7 @@ import api from '../../utils/api'
 const StyleDefacer = () => {
   const { data, error } = usePageData('/api/customstyle')
   if (error) return <div className="error-message">{error}</div>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
   return <StyleForm customstyle={data.customstyle} />
 }
 

@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import TimeSince from '../TimeSince'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * FreshBlood - Display newly registered users from the past week
@@ -18,7 +19,7 @@ const FreshBlood = () => {
   }
 
   if (!data) {
-    return <div className="fresh-blood"><p>Loading...</p></div>
+    return <div className="fresh-blood"><Loading /></div>
   }
 
   const { total_users, logged_in_count, users, start, page_size } = data

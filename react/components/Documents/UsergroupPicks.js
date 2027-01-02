@@ -2,6 +2,7 @@ import React from 'react'
 import WeblogViewer from '../Common/WeblogViewer'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 const introContent = (
   <>
@@ -17,7 +18,7 @@ const introContent = (
 const UsergroupPicks = ({ user }) => {
   const { data, error } = usePageData('/api/usergrouppicks', { view_weblog: urlParams().text('view_weblog') })
 
-  if (!data && !error) return <div className="weblog-viewer"><p>Loading...</p></div>
+  if (!data && !error) return <div className="weblog-viewer"><Loading /></div>
 
   // Viewer's admin flag now comes from the shared `user` prop (e2.user.admin),
   // not a duplicated contentData key (#4399). WeblogViewer reads data.isAdmin.

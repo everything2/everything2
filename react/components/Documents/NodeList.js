@@ -3,6 +3,7 @@ import { formatDateTime } from '../../utils/dateFormat'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
 import { useHideWriteup } from '../../hooks/useHideWriteup'
+import Loading from '../Loading'
 
 /**
  * NodeList - the numbered "recent writeups" documents (25 / Everything New Nodes /
@@ -84,7 +85,7 @@ const NodeList = ({ data, user }) => {
       {error ? (
         <p className="error-message" role="alert">{error}</p>
       ) : !answer ? (
-        <p>Loading...</p>
+        <Loading />
       ) : nodelist.length > 0 ? (
         <table className="nodelist__table">
           <tbody>

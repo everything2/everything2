@@ -1,5 +1,6 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Everything's Biggest Stars - top users by star count.
@@ -14,7 +15,7 @@ export default function EverythingsBiggestStars() {
   }
 
   if (!data) {
-    return <div className="biggest-stars"><p>Loading...</p></div>
+    return <div className="biggest-stars"><Loading /></div>
   }
 
   const { users = [], limit = 100 } = data

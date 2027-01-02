@@ -13,6 +13,7 @@ import usePageData from '../../hooks/usePageData'
 import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * Create Category - Form for creating new categories
@@ -39,7 +40,7 @@ const CreateCategory = ({ user = {} }) => {
   const { data, error } = usePageData('/api/category/form')
 
   if (error) return <p className="error-message">{error}</p>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
   return <CategoryForm data={data} user={user} />
 }
 

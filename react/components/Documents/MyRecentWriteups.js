@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatDate } from '../../utils/dateFormat';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -12,7 +13,7 @@ const MyRecentWriteups = ({ user = {} }) => {
   const { data, error } = usePageData('/api/my_recent_writeups');
 
   if (error) return <div className="my-recent-writeups"><p>{error}</p></div>;
-  if (!data) return <div className="my-recent-writeups"><p>Loading...</p></div>;
+  if (!data) return <div className="my-recent-writeups"><Loading /></div>;
 
   const { writeup_count } = data;
   const one_year_ago = formatDate(new Date(Date.now() - YEAR_MS), { weekday: 'long' });

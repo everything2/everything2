@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * NodeBackup - Node backup utility
@@ -49,7 +50,7 @@ const NodeBackup = ({ user }) => {
   }, [contentType, format, forNoder, isAdmin])
 
   if (loadError) return <div className="error-message">{loadError}</div>
-  if (!storage) return <p>Loading...</p>
+  if (!storage) return <Loading />
 
   // In development there's nowhere to store one
   if (!storage.available) {

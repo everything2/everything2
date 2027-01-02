@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import TimeSince from '../TimeSince'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * FreshlyBloodied - Display newly registered users who have been locked
@@ -18,7 +19,7 @@ const FreshlyBloodied = () => {
   }
 
   if (!data) {
-    return <div className="freshly-bloodied"><p>Loading...</p></div>
+    return <div className="freshly-bloodied"><Loading /></div>
   }
 
   const { total_users, locked_count, users, start, page_size } = data

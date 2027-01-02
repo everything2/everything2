@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * EverythingIChing - I-Ching hexagram divination tool
@@ -13,7 +14,7 @@ import { usePageData } from '../../hooks/usePageData'
 const EverythingIChing = ({ e2 }) => {
   const { data, error } = usePageData('/api/everything_i_ching')
   if (error) return <div className="e2-iching"><div className="e2-iching__error">{error}</div></div>
-  if (!data) return <div className="e2-iching"><p>Loading divination...</p></div>
+  if (!data) return <div className="e2-iching"><Loading what="divination" /></div>
 
   const { primary, secondary } = data
   return (

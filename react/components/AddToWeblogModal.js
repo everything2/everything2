@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { FaShareSquare } from 'react-icons/fa'
 import Modal from './Modal'
 import api from '../utils/api'
+import Loading from './Loading'
 
 /**
  * AddToWeblogModal - Modal for adding a node to a usergroup weblog
@@ -119,7 +120,7 @@ const AddToWeblogModal = ({ nodeId, nodeTitle, user, isOpen, onClose }) => {
             Your usergroups couldn't be loaded. Close this and try again.
           </p>
         ) : groups === null ? (
-          <p className="modal-compact__help">Loading usergroups...</p>
+          <Loading what="usergroups" className="modal-compact__help" />
         ) : groups.length === 0 ? (
           <div>
             <p className="modal-compact__help">

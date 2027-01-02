@@ -1,5 +1,6 @@
 import React from 'react'
 import usePageData from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Server Telemetry - Server diagnostics and monitoring
@@ -17,7 +18,7 @@ const ServerTelemetry = () => {
   const { data, error } = usePageData('/api/server_telemetry')
 
   if (error) return <p className="error-message">{error}</p>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
 
   const {
     app_workers = '',

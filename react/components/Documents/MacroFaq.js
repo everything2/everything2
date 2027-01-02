@@ -1,5 +1,6 @@
 import React from 'react';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * MacroFaq - Documentation for the /macro command system
@@ -137,7 +138,7 @@ const MacroFaq = ({ user }) => {
       ) : error ? (
         <p className="macro-faq__notice">{error}</p>
       ) : !data ? (
-        <p className="macro-faq__notice">Loading...</p>
+        <Loading className="macro-faq__notice" />
       ) : data.macros.length === 0 ? (
         <p className="macro-faq__notice">You have no macros defined.</p>
       ) : (

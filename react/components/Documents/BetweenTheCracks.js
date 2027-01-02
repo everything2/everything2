@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 /**
  * BetweenTheCracks - Find neglected writeups with few votes
@@ -105,7 +106,7 @@ const BetweenTheCracks = ({ data }) => {
       </form>
 
       {loading && (
-        <p className="between-cracks__loading">Loading writeups...</p>
+        <Loading what="writeups" className="between-cracks__loading" />
       )}
 
       {error && (

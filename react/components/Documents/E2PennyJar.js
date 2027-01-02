@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { usePageData } from '../../hooks/usePageData';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 export default function E2PennyJar({ user }) {
   const { data, error } = usePageData(user?.gpOptOut ? null : '/api/e2_penny_jar');
@@ -18,7 +19,7 @@ export default function E2PennyJar({ user }) {
   }
 
   if (error) return <div className="penny-jar"><p>{error}</p></div>;
-  if (!data) return <div className="penny-jar"><p>Loading...</p></div>;
+  if (!data) return <div className="penny-jar"><Loading /></div>;
 
   const pennies = counted ?? data.pennies_in_jar;
 

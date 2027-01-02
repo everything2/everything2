@@ -38457,6 +38457,16 @@ a.node-toolset__btn {
 }
 
 /* Writeup.js */
+.loading {
+  color: var(--e2-text-muted, #507898);
+}
+
+.user-poll__loading {
+  text-align: center;
+  padding: 40px;
+  font-size: 16px;
+}
+
 .writeup-removed {
   padding: 12px;
   color: var(--e2-text-muted, #507898);

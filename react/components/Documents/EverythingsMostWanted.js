@@ -5,6 +5,7 @@ import ParseLinks from '../ParseLinks'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * Render a message that may contain [username] bracket notation as React elements.
@@ -129,7 +130,7 @@ const EverythingsMostWanted = () => {
     </>
   )
 
-  if (!data) return <div className="emw">{outcome}<p>{loadError || 'Loading...'}</p></div>
+  if (!data) return <div className="emw">{outcome}{loadError ? <p>{loadError}</p> : <Loading />}</div>
 
   const {
     is_sheriff,

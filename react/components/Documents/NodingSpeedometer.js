@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * Noding Speedometer - a user's noding speed (days per node) + level-up projection.
@@ -112,7 +113,7 @@ const NodingSpeedometer = () => {
         </button>
       </form>
 
-      {loading && <p className="noding-speedometer__message">Loading...</p>}
+      {loading && <Loading className="noding-speedometer__message" />}
 
       {errorText && (
         <div className="noding-speedometer__message"><p>{errorText}</p></div>

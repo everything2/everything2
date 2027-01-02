@@ -13,6 +13,7 @@ import { sendMessage } from '../../utils/sendMessage'
 import { chatCommandResult } from '../../utils/chatCommandResult'
 import ErrorNote from '../ErrorNote'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 const Chatterbox = (props) => {
   const [message, setMessage] = React.useState('')
@@ -488,9 +489,7 @@ const Chatterbox = (props) => {
         ) : (
           <>
             {loading && chatter.length === 0 && (
-              <div className="chatter-loading">
-                Loading chatter...
-              </div>
+              <Loading as="div" what="chatter" className="chatter-loading" />
             )}
 
             {error && (

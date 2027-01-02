@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * CreateARegistry - Form to create a new registry
@@ -50,7 +51,7 @@ const CreateARegistry = () => {
   }
 
   if (loading) {
-    return <div className="create-registry"><p>Loading...</p></div>
+    return <div className="create-registry"><Loading /></div>
   }
 
   const { can_create, level_required, current_level } = gate || {}

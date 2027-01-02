@@ -1,5 +1,6 @@
 import React from 'react';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * RecentUsers - Recent user logins display
@@ -11,7 +12,7 @@ const RecentUsers = () => {
   const { data, error } = usePageData('/api/recent_users');
 
   if (error) return <div className="recent-users"><p>{error}</p></div>;
-  if (!data) return <div className="recent-users"><p>Loading...</p></div>;
+  if (!data) return <div className="recent-users"><Loading /></div>;
 
   const { users } = data;
 

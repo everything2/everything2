@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Manna from Heaven - Staff writeup activity over the last ?days=
@@ -11,7 +12,7 @@ const MannaFromHeaven = () => {
   const { data, error } = usePageData('/api/manna_from_heaven', { days: urlParams().text('days') })
 
   if (error) return <div className="manna-from-heaven"><p>{error}</p></div>
-  if (!data) return <div className="manna-from-heaven"><p>Loading...</p></div>
+  if (!data) return <div className="manna-from-heaven"><Loading /></div>
 
   const { writeups, numdays } = data
 

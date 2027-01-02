@@ -1,5 +1,6 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Level Distribution - Active users at each level
@@ -15,7 +16,7 @@ export default function LevelDistribution() {
   }
 
   if (!data) {
-    return <div className="level-distribution"><p>Loading...</p></div>
+    return <div className="level-distribution"><Loading /></div>
   }
 
   const { levels = [] } = data

@@ -1,5 +1,6 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * UserRelations - E2 User Relations help document
@@ -11,7 +12,7 @@ const UserRelations = () => {
   const { data, error } = usePageData('/api/user_relations')
 
   if (error) return <p>{error}</p>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
 
   const {
     e2contact_node_id,

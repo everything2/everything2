@@ -3,6 +3,7 @@ import { formatShortDate } from '../../utils/dateFormat';
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
 import { usePageData } from '../../hooks/usePageData';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 const FILTER_KEYS = ['filter_user', 'filter_nodetype', 'edd_limit'];
 
@@ -95,7 +96,7 @@ const EverythingDocumentDirectory = ({ e2, user }) => {
   }
 
   if (!data) {
-    return <div className="doc-directory"><p>Loading...</p></div>;
+    return <div className="doc-directory"><Loading /></div>;
   }
 
   return (

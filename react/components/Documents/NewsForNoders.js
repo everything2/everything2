@@ -5,6 +5,7 @@ import LinkNode from '../LinkNode';
 import Modal from '../Modal';
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 /**
  * News for Noders - Displays announcements from the News usergroup.
@@ -70,7 +71,7 @@ const NewsForNoders = () => {
   };
 
   if (loading && !data) {
-    return <div className="news-for-noders"><p>Loading...</p></div>;
+    return <div className="news-for-noders"><Loading /></div>;
   }
 
   if (state === 'no_news_group') {

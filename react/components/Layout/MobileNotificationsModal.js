@@ -6,6 +6,7 @@ import Modal from '../Modal'
 import { useLatestRequest } from '../../hooks/useLatestRequest'
 import ErrorNote from '../ErrorNote'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * MobileNotificationsModal - Mobile drawer for notifications
@@ -146,7 +147,7 @@ const MobileNotificationsModal = ({
             </button>
           </div>
         ) : loading && notifications.length === 0 ? (
-          <div className="mobile-modal-loading">Loading notifications...</div>
+          <Loading as="div" what="notifications" className="mobile-modal-loading" />
         ) : (
           <>
             {showSettings && (

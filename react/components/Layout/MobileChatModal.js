@@ -7,6 +7,7 @@ import { usePolling } from '../../hooks/usePolling'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 import { chatCommandResult } from '../../utils/chatCommandResult'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * MobileChatModal - Full-screen mobile chat drawer
@@ -266,7 +267,7 @@ const MobileChatModal = ({
                   You have chatter off. Use <code>/chatteron</code> to enable it.
                 </div>
               ) : loadingChatter && chatter.length === 0 ? (
-                <div className="mobile-modal-loading">Loading chat...</div>
+                <Loading as="div" what="chat" className="mobile-modal-loading" />
               ) : chatter.length === 0 ? (
                 <div className="mobile-modal-empty">and all is quiet...</div>
               ) : (
@@ -344,7 +345,7 @@ const MobileChatModal = ({
                 </button>
               </div>
             ) : loadingUsers && !usersData ? (
-              <div className="mobile-modal-loading">Loading users...</div>
+              <Loading as="div" what="users" className="mobile-modal-loading" />
             ) : !usersData || userCount === 0 ? (
               <div className="mobile-modal-empty">No one else is here</div>
             ) : (

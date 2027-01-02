@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * MyAchievements - the member's earned and available achievements
@@ -34,7 +35,7 @@ const MyAchievements = () => {
 
   const list = checked || data
   if (!checked && error) return <div className="error-message">{error}</div>
-  if (!list) return <p>Loading...</p>
+  if (!list) return <Loading />
   const { achieved = [], unachieved = [], achieved_count, total_count } = list
 
   return (

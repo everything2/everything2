@@ -2,6 +2,7 @@ import React from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * RecentRegistryEntries - Show recent entries across all registries
@@ -18,7 +19,7 @@ const RecentRegistryEntries = () => {
   }
 
   if (!data) {
-    return <div className="recent-registry-entries"><p>Loading...</p></div>
+    return <div className="recent-registry-entries"><Loading /></div>
   }
 
   const { entries = [] } = data

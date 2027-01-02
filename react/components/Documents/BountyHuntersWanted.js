@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * BountyHuntersWanted - Displays the 5 most recently requested bounties
@@ -11,7 +12,7 @@ import { usePageData } from '../../hooks/usePageData'
 const BountyHuntersWanted = () => {
   const { data, error } = usePageData('/api/bounties')
   if (error) return <div className="bounty-hunters-wanted"><p>{error}</p></div>
-  if (!data) return <div className="bounty-hunters-wanted"><p>Loading...</p></div>
+  if (!data) return <div className="bounty-hunters-wanted"><Loading /></div>
 
   const bounties = data.bounties.slice(-5).reverse()
 

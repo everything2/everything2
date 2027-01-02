@@ -1,6 +1,7 @@
 import React from 'react'
 import E2NodeDisplay from '../E2NodeDisplay'
 import { urlParams } from '../../utils/urlParams'
+import Loading from '../Loading'
 
 /**
  * E2Node Document Component
@@ -11,7 +12,7 @@ import { urlParams } from '../../utils/urlParams'
  * Data comes from Everything::Controller::e2node->display()
  */
 const E2Node = ({ data, user }) => {
-  if (!data) return <div>Loading...</div>
+  if (!data) return <Loading as="div" />
 
   const { e2node, existing_draft, start_with_tools_modal_open, best_entries, categories, attached_drafts } = data
 

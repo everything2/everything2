@@ -1,5 +1,6 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * List HTML Tags - Reference list of approved HTML tags for writeups
@@ -10,7 +11,7 @@ import { usePageData } from '../../hooks/usePageData'
 const ListHtmlTags = () => {
   const { data, error } = usePageData('/api/list_html_tags')
   if (error) return <div className="list-html-tags"><p>{error}</p></div>
-  if (!data) return <div className="list-html-tags"><p>Loading...</p></div>
+  if (!data) return <div className="list-html-tags"><Loading /></div>
 
   const approvedTags = data.approvedTags
 

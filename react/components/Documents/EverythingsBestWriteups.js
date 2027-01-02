@@ -1,5 +1,6 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Everything's Best Writeups - 50 most cooled writeups (editor only)
@@ -16,7 +17,7 @@ export default function EverythingsBestWriteups() {
   }
 
   if (!data) {
-    return <div className="best-writeups"><p>Loading...</p></div>
+    return <div className="best-writeups"><Loading /></div>
   }
 
   const { writeups = [] } = data

@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * What Does What - Staff page listing superdocs and their documentation
@@ -14,7 +15,7 @@ const WhatDoesWhat = ({ user }) => {
   const isAdmin = !!user?.admin
 
   if (error) return <div className="error">{error}</div>
-  if (!data) return <div className="what-does-what"><p>Loading...</p></div>
+  if (!data) return <div className="what-does-what"><Loading /></div>
 
   const { sections, mainDocSettingId } = data
 

@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
 import ErrorNote from '../ErrorNote'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * Node Tracker - Track writing statistics and changes
@@ -176,7 +177,7 @@ const NodeTracker = () => {
         </div>
 
         {error && <p>{error}</p>}
-        {!data && !error && <p>Loading...</p>}
+        {!data && !error && <Loading />}
 
         {data && !error && (<>
         <pre>

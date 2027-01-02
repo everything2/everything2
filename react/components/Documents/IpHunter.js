@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * IP Hunter - Admin tool for tracking IP addresses and user logins
@@ -63,7 +64,7 @@ const IpHunter = () => {
   )
 
   if (loading && !data) {
-    return <div className="ip-hunter"><p>Loading...</p></div>
+    return <div className="ip-hunter"><Loading /></div>
   }
   if (data && data.state === 'admin') {
     return <div className="ip-hunter"><div className="ip-hunter__error-box">{ERROR_COPY.admin}</div></div>

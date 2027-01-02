@@ -1,6 +1,7 @@
 import React from 'react';
 import LinkNode from '../LinkNode';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * Everything Data Pages - Directory of XML/JSON API endpoints
@@ -20,7 +21,7 @@ const EverythingDataPages = () => {
   }
 
   if (!data) {
-    return <div className="e2-data-pages"><p>Loading...</p></div>;
+    return <div className="e2-data-pages"><Loading /></div>;
   }
 
   const { fullpages = [], tickers = [] } = data;

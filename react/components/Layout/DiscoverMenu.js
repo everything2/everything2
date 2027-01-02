@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import Modal from '../Modal'
 import { goToRandomNode } from '../../utils/randomNode'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * DiscoverMenu - Bottom sheet menu for content discovery
@@ -65,7 +66,7 @@ const DiscoverMenu = ({ onClose, onShowNodelets }) => {
       {showNewWriteups && (
         <div className="discover-writeups-list">
           {loading ? (
-            <div className="discover-loading">Loading...</div>
+            <Loading as="div" className="discover-loading" />
           ) : newWriteups.length > 0 ? (
             newWriteups.map(wu => (
               <a

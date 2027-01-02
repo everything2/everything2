@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 // Told to a member about themselves; an admin's look-up shows the API's shorter reason.
 const WHY_NOT = {
@@ -133,7 +134,7 @@ const RecalculateXp = ({ user }) => {
       )}
 
       {/* Stats display */}
-      {!own && !loadError && !stats && <p>Loading...</p>}
+      {!own && !loadError && !stats && <Loading />}
       {displayStats.username && (
         <>
           <div className="recalculate-xp__username">User: {displayStats.username}</div>

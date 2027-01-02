@@ -1,5 +1,6 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * UsergroupAttendanceMonitor - Monitor inactive usergroup members
@@ -10,7 +11,7 @@ const UsergroupAttendanceMonitor = () => {
   const { data, error } = usePageData('/api/usergroup_attendance_monitor')
 
   if (error) return <div className="error-message">{error}</div>
-  if (!data) return <div className="usergroup-attendance-monitor"><p>Loading...</p></div>
+  if (!data) return <div className="usergroup-attendance-monitor"><Loading /></div>
 
   const { inactive_users } = data
 

@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import NoteletText from '../NoteletText'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 // Strip script blocks and stray script tags on load so users can clear out legacy scripts.
 // Only for the edit box, which shows it as text. What's displayed goes through NoteletText.
@@ -28,7 +29,7 @@ const stripScriptTags = (text) => {
 const NoteletEditor = () => {
   const { data, error } = usePageData('/api/notelet')
   if (error) return <div className="error-message">{error}</div>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
   return <NoteletForm data={data} />
 }
 

@@ -12,6 +12,7 @@ import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * UsergroupDiscussions - View and manage usergroup discussions.
@@ -53,7 +54,7 @@ const UsergroupDiscussions = () => {
   }, [load])
 
   if (loading && !data) {
-    return <div className="ug-discussions"><p>Loading...</p></div>
+    return <div className="ug-discussions"><Loading /></div>
   }
 
   const { state, usergroups = [], selected_usergroup, discussions = [], total_discussions = 0, offset = 0, limit = 50 } = data || {}

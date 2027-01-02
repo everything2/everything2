@@ -1,5 +1,6 @@
 import React from 'react';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * RandomNodeshells - Random nodeshell generator
@@ -9,7 +10,7 @@ const RandomNodeshells = () => {
   const { data, error } = usePageData('/api/nodeshells/random');
 
   if (error) return <div className="random-nodeshells"><p>{error}</p></div>;
-  if (!data) return <div className="random-nodeshells"><p>Loading...</p></div>;
+  if (!data) return <div className="random-nodeshells"><Loading /></div>;
 
   const { num_searched, nodeshells } = data;
 

@@ -306,6 +306,7 @@ else setError(data.error || 'The draft could not be saved')
 - `api.get(path, params)` leaves out empty parameters. `api.poll(path)` is for what the page asks by itself on a
   timer: it doesn't count as the member being active, and skips the browser's cache.
 - A page whose data comes from one address can use `usePageData`, which keeps loading, error and reload.
+- Until the answer comes, show `<Loading />` or `<Loading what="polls" />` (`react/components/Loading.js`).
 
 ### Dates
 

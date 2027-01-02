@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import PollDisplay from '../Poll/PollDisplay'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * EverythingPollArchive - Browse closed/completed polls
@@ -62,7 +63,7 @@ const EverythingPollArchive = () => {
       {error && <div className="poll-archive__error">{error}</div>}
 
       {/* Loading state */}
-      {loading && <div className="poll-archive__loading">Loading polls...</div>}
+      {loading && <Loading as="div" what="polls" className="poll-archive__loading" />}
 
       {/* Polls list */}
       {!loading && (

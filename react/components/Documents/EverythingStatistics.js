@@ -1,6 +1,7 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * EverythingStatistics - Site-wide statistics display
@@ -20,7 +21,7 @@ const EverythingStatistics = () => {
   }
 
   if (!data) {
-    return <div className="everything-statistics"><p>Loading...</p></div>
+    return <div className="everything-statistics"><Loading /></div>
   }
 
   const {

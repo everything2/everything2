@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { urlParams, hrefWithParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * TheNodeCrypt - View deleted nodes in the tomb
@@ -50,7 +51,7 @@ const TheNodeCrypt = () => {
     return <div className="error-message">{error}</div>
   }
   if (!data) {
-    return <div className="node-crypt"><p>Loading...</p></div>
+    return <div className="node-crypt"><Loading /></div>
   }
 
   // Viewing a specific coffin (deleted node details)

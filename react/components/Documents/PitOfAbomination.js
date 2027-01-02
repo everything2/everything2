@@ -1,6 +1,7 @@
 import React from 'react'
 import UserInteractionsManager from '../UserInteractions/UserInteractionsManager'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * PitOfAbomination - Modern React replacement for the legacy Perl page
@@ -37,7 +38,7 @@ const PitOfAbomination = ({ user }) => {
       </div>
 
       {error && <p>{error}</p>}
-      {!error && !data && <p>Loading...</p>}
+      {!error && !data && <Loading />}
       {!error && data && <UserInteractionsManager initialBlocked={data.blocked_users} currentUser={user} />}
     </div>
   )

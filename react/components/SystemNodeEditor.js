@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { FaSave, FaTimes, FaSpinner } from 'react-icons/fa'
 import api from '../utils/api'
+import Loading from './Loading'
 
 /**
  * SystemNodeEditor - Reusable component for editing system node fields
@@ -174,9 +175,7 @@ const SystemNodeEditor = ({ nodeId, initialFields, onSave, onCancel }) => {
 
   if (loading) {
     return (
-      <div className="system-node-editor__loading">
-        <FaSpinner className="fa-spin" /> Loading node data...
-      </div>
+      <Loading as="div" what="node data" className="system-node-editor__loading" />
     )
   }
 
