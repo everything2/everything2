@@ -40,7 +40,7 @@ $dbh->do("CREATE DATABASE $log");
 END { local $?; $dbh->do("DROP DATABASE IF EXISTS $log") if $dbh && $log }
 
 my $dir = tempdir(CLEANUP => 1);
-mkdir "$dir/bin";
+mkdir "$dir/$_" for qw(bin tmp);
 open my $stub, '>', "$dir/bin/sqitch" or die $!;
 print {$stub} qq{#!/bin/sh\necho "\$*" >> $dir/ran\n[ ! -e $dir/fails ]\n};
 close $stub;
@@ -50,7 +50,7 @@ system("cd $SCHEMA && { cat $ROOT/tools/jobs/run_schema_change.pl; printf '\\n__
 my $run = sub {
     my ($do) = @_;
     unlink "$dir/ran";
-    local %ENV = (%ENV, E2_SCHEMA_DO => $do, E2_SCHEMA_REGISTRY => $log, PATH => "$dir/bin:$ENV{PATH}");
+    local %ENV = (%ENV, E2_SCHEMA_DO => $do, E2_SCHEMA_REGISTRY => $log, TMPDIR => "$dir/tmp", PATH => "$dir/bin:$ENV{PATH}");
     delete $ENV{PERL5LIB};
     my $said = `$^X $dir/job.pl 2>&1`;
     return { exit => $? >> 8, said => $said, ran => -e "$dir/ran" ? [ map { /\A(.*?) --target \S+ --registry \S+ ?(.*)/ ? "$1 $2" : $_ } split /\n/, $read->("$dir/ran") ] : [] };
@@ -67,14 +67,33 @@ subtest 'before the baseline is recorded' => sub {
     isnt($run->('everything')->{exit}, 0, 'nothing else is understood');
 };
 
+subtest 'when making sqitch\'s records stopped halfway' => sub {
+    my $half = sub { $dbh->do("CREATE DATABASE IF NOT EXISTS $log"); $dbh->do("CREATE TABLE $log.$_ (`change` VARCHAR(255), project VARCHAR(255))") for qw(changes releases) };
+    my $left = sub { return scalar $dbh->selectrow_array('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ?', undef, $log) };
+    $half->();
+    $run->('status');
+    is($left->(), 2, 'asking for the status leaves them');
+    my $r = $run->('baseline');
+    is_deeply([ $r->{exit}, $left->() ], [ 0, 0 ], 'recording the baseline starts them again');
+    $half->();
+    $dbh->do("INSERT INTO $log.changes VALUES ('something', 'everything')");
+    $r = $run->('baseline');
+    isnt($r->{exit}, 0, 'but not if there is anything in them');
+    is($left->(), 2, '  which is kept');
+    $dbh->do("DROP TABLE $log.$_") for qw(changes releases);
+};
+
 subtest 'after it' => sub {
     $dbh->do("CREATE TABLE $log.changes (`change` VARCHAR(255), project VARCHAR(255))");
+    $dbh->do("CREATE TABLE $log.releases (version FLOAT)");
+    $dbh->do("INSERT INTO $log.releases VALUES (1.1)");
     my $record = sub { $dbh->do("INSERT INTO $log.changes VALUES (?, 'everything')", undef, $_) for @_ };
     $record->('baseline');
 
     isnt($run->('baseline')->{exit}, 0, "it can't be recorded twice");
     my $r = $run->('status');
     is($r->{exit}, 0, 'the status can be asked for');
+    is_deeply([ glob "$dir/tmp/*" ], [], '  and it clears up after itself');
     is_deeply($r->{ran}, [], '  which runs nothing');
     like($r->{said}, qr/waiting: \Q@{[ join ', ', @plan[ 1 .. $#plan ] ]}\E\n/, '  lists what is left');
     like($r->{said}, qr/^DROP TABLE IF EXISTS mysqlproc/m, '  and shows its SQL');
