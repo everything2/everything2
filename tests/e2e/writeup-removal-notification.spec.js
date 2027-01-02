@@ -76,7 +76,7 @@ test('an editor removing a writeup notifies the editors who follow removals', as
     const removed = remover.page.waitForResponse((r) => r.url().includes(`/api/admin/writeup/${made.writeup}/remove`), { timeout: 10000 })
     await demo.click(remover.page.getByRole('button', { name: 'Remove writeup' }))
     expect((await (await removed).json()).success, 'the writeup is removed').toBe(1)
-    const done = remover.page.getByText('Writeup removed')
+    const done = remover.page.getByText('This writeup was removed, and is a draft again.')
     await expect(done).toBeVisible({ timeout: 10000 })
     await demo.show(done)
 

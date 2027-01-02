@@ -285,6 +285,9 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
     notnew: writeup.notnew || false
   })
 
+  // Removed from its admin tools just now, which made it a draft again
+  const [removed, setRemoved] = useState(false)
+
   // State for message modal
   const [messageModalOpen, setMessageModalOpen] = useState(false)
 
@@ -385,6 +388,14 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
   const articleLabel = isDraft
     ? `Draft: ${title}`
     : `${title} by ${author?.title || 'unknown'}`
+
+  if (removed) {
+    return (
+      <p className="writeup-removed" role="status">
+        This writeup was removed, and is <LinkNode nodeId={node_id} title="a draft" /> again.
+      </p>
+    )
+  }
 
   return (
     <>
@@ -659,6 +670,7 @@ const WriteupArticle = ({ writeup, user, showVoting = true, showMetadata = true,
           user={user}
           isOpen={adminModalOpen}
           onClose={() => setAdminModalOpen(false)}
+          onRemoved={() => setRemoved(true)}
           onEdit={onEdit}
           availableGroups={postableGroups}
           onWriteupUpdate={(updatedWriteup) => {

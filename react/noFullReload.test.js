@@ -3,13 +3,11 @@ import path from 'path'
 
 // A change shows by updating what is on the page, not by loading the page again (#4586).
 // These are the exceptions: they change who you are, or the style of the whole page, or are a
-// "try again" for the page itself. AdminModal and E2NodeDisplay (publishing) are still to do.
+// "try again" for the page itself.
 const MAY_RELOAD = [
-  'components/AdminModal.js',
   'components/Documents/NatesSecretUnborgDoc.js',
   'components/Documents/TheCatwalk.js',
   'components/Documents/ThemeNirvana.js',
-  'components/E2NodeDisplay.js',
   'components/LoginForm.js',
   'router/navigator.js',
 ]

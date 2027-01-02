@@ -38457,6 +38457,12 @@ a.node-toolset__btn {
 }
 
 /* Writeup.js */
+.writeup-removed {
+  padding: 12px;
+  color: var(--e2-text-muted, #507898);
+  font-style: italic;
+}
+
 .writeup-page__toolbar {
   text-align: right;
   margin-bottom: 8px;

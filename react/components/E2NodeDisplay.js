@@ -251,13 +251,6 @@ const E2NodeDisplay = ({ e2node, user, existingDraft, startWithToolsModalOpen, b
             draftId={existingDraft?.node_id || null}
             isEditor={!!(user && user.editor)}
             isMaintenanceNode={!!e2node.maintenance}
-            onPublish={() => {
-              // Reload page to show the new writeup
-              window.location.reload()
-            }}
-            onCancel={() => {
-              // Optional: could hide the editor, but for now do nothing
-            }}
           />
         </aside>
       )}

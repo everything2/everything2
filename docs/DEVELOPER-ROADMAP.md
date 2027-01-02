@@ -63,8 +63,6 @@ The run to Christmas is done: everything it planned shipped except the parts lis
 ### Smaller work, any time
 
 - Shared pager (#4583) and loading message (#4588).
-- No full reload after an action (#4586): left are removing a writeup from its admin menu and publishing from
-  an e2node page. The router needs both.
 - One look for errors, empty lists and "you can't see this" messages, which come in many versions now. Goes
   with the [CSS clean-up](css-consistency-audit.md).
 - Duplicate test coverage (#4952).
@@ -178,8 +176,8 @@ Perl, React and browser suites first. A user-facing change comes with a recordin
 - ✅ **SEO basics** (#4963–#4968) — old double-encoded URLs redirect, canonical URLs match the sitemap, ISO
   dates, descriptive titles and descriptions, a share image and new icons. Empty profiles left the sitemap.
 - ✅ **React clean-up** — ESLint with the hooks rules, clean and enforced (#4611); one Modal, no
-  `confirm()`/`alert()` (#4584, #4585); polling stops in hidden tabs (#4587); most actions show in place
-  (#4586); the editor loads only when someone writes (#4608).
+  `confirm()`/`alert()` (#4584, #4585); polling stops in hidden tabs (#4587); actions show in place, with no
+  full reload (#4586); the editor loads only when someone writes (#4608).
 - ✅ **Fewer queries** — signed-in e2node pages make about 60 fewer; Writeups by Type, The Recommender and The
   Node Crypt are faster.
 - ✅ **API requests check their origin** (#4301), and more generic "Security fix" issues.

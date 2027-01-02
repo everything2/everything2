@@ -68,7 +68,6 @@ describe('InlineWriteupEditor', () => {
   const defaultProps = {
     e2nodeId: 123,
     e2nodeTitle: 'Test Node',
-    onPublish: jest.fn(),
     onSave: jest.fn(),
     onCancel: jest.fn()
   }
@@ -1070,7 +1069,6 @@ describe('InlineWriteupEditor', () => {
       await waitFor(() => expect(screen.getByText(/You already have a writeup in/)).toBeInTheDocument())
       await act(async () => { jest.advanceTimersByTime(20000) })
       expect(sentTo('/456/publish')).toHaveLength(1)
-      expect(defaultProps.onPublish).not.toHaveBeenCalled()
     })
 
     it('asks before saving a writeup with nothing in it', async () => {

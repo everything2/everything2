@@ -210,8 +210,14 @@ subtest 'feed edb: the count is always a number' => sub {
 };
 
 subtest 'e2 bouncer: every room' => sub {
-    my $rooms = ask(chanop => '/api/bouncer/rooms')->{rooms};
-    is(scalar @$rooms, $DB->sqlSelect('COUNT(*)', 'node', 'type_nodetype=' . $DB->getType('room')->{node_id}), 'all of them');
+    # Other tests make and remove rooms meanwhile: the ones there before and after are the ones that must be listed
+    my $there = sub { return @{ $DB->{dbh}->selectcol_arrayref('SELECT title FROM node WHERE type_nodetype=' . $DB->getType('room')->{node_id}) } };
+    my %before = map { $_ => 1 } $there->();
+    my $rooms  = ask(chanop => '/api/bouncer/rooms')->{rooms};
+    my %listed = map { $_->{title} => 1 } @$rooms;
+    my @stayed = grep { $before{$_} } $there->();
+    ok(scalar @stayed, 'there are some');
+    is_deeply([ grep { !$listed{$_} } @stayed ], [], 'all of them');
     is_deeply([ map { lc $_->{title} } @$rooms ], [ sort map { lc $_->{title} } @$rooms ], '  by title');
 };
 

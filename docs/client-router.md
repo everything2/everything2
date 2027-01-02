@@ -90,8 +90,8 @@ doesn't, so those links are page loads.
    `handleUserRequest` does, then let `apiFor` answer for it.
 5. **The daily votes.** `mod_perlInit` calls `refill_votes_and_cools`; API requests don't. A tab that never
    loads a page would never get the day's votes and C!s.
-6. **Full reloads (#4586).** They keep working, but each throws away what the router saved. The
-   ones left in `react/` need local updates instead.
+6. **Full reloads (#4586).** Done (2026-12-31): what changes a page updates it in place. The list of the few
+   that stay is in `react/noFullReload.test.js`.
 7. **Pages that read the address on the server.** Done (2026-12-27): only the feeds, short links and the
    three search pages still do. Their parameters are passed on to `/api/pagestate`, so the search pages work.
 8. **The CSRF guard (#4301).** Done (2026-12-27, #5033): requests to the API have to come from our own pages.
