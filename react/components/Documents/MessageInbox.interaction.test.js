@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { Mailbox } from './MessageInbox'
 import { mockApi, openAt } from '../../test-utils'
 
@@ -12,6 +12,7 @@ jest.mock('../MessageList', () => (props) => (
     {props.messages[0] && (
       <>
         <button onClick={() => props.onArchive(props.messages[0].message_id)}>archive-first</button>
+        {props.messages[1] && <button onClick={() => props.onArchive(props.messages[1].message_id)}>archive-second</button>}
         <button onClick={() => props.onReply(props.messages[0])}>reply-first</button>
       </>
     )}
@@ -193,5 +194,20 @@ describe('MessageInbox opened from a link', () => {
     const fetch = mockApi(answers)
     render(<MessageInbox data={inboxData()} />)
     await waitFor(() => expect(asked(fetch)).toBe('/api/messages/?limit=25'))
+  })
+})
+
+describe('two messages archived before either is answered', () => {
+  afterEach(() => { delete global.fetch })
+
+  it('are both gone', async () => {
+    const answers = []
+    global.fetch = jest.fn(() => new Promise((resolve) => answers.push(() => resolve({ ok: true, json: async () => ({ success: true }) }))))
+    render(<MessageInbox data={inboxData()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'archive-first' }))
+    fireEvent.click(screen.getByRole('button', { name: 'archive-second' }))
+    expect(answers).toHaveLength(2)
+    await act(async () => { answers[0](); answers[1]() })
+    expect(screen.getByTestId('mlist')).toHaveAttribute('data-count', '0')
   })
 })

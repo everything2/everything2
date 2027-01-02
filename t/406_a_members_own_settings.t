@@ -78,7 +78,8 @@ subtest 'theme, notelet, links and weblog menu' => sub {
     is_deeply($post->('/api/personallinks/update', { links => [ 'two', ' ', 'three' ] })->{links}, [ 'two', 'three' ], 'then puts others in its place');
     ok(!$post->('/api/personallinks/update', { links => [ (1) x 21 ] })->{links}, 'twenty is the most');
     ok(!$t->delete($member, '/api/personallinks/delete/2')->{links}, "one that isn't there can't be deleted");
-    is_deeply($t->delete($member, '/api/personallinks/delete/0')->{links}, ['three'], 'one that is can');
+    ok(!$t->delete($member, '/api/personallinks/delete/0?title=three')->{links}, 'nor one that is not the link they see there');
+    is_deeply($t->delete($member, '/api/personallinks/delete/0?title=two')->{links}, ['three'], 'one that is can');
     $vars{personal_nodelet} = 'three';
     $saved->($member, \%vars, '... all of which is saved');
 

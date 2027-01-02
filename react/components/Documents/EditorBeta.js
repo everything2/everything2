@@ -71,6 +71,7 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
   const [selectedVersion, setSelectedVersion] = useState(null);
   const [previewContent, setPreviewContent] = useState('');
   const [restoring, setRestoring] = useState(false);
+  const [restoreError, setRestoreError] = useState(null);
 
   useEffect(() => {
     const fetchHistory = async () => {
@@ -108,14 +109,17 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
   const handleRestore = async () => {
     if (!selectedVersion) return;
     setRestoring(true);
+    setRestoreError(null);
     try {
       const result = await api.post(`/api/autosave/${selectedVersion.autosave_id}/restore`);
       if (result.success) {
-        onRestore();
+        onRestore(result.doctext || '');
         onClose();
+      } else {
+        setRestoreError(result.message || result.error || 'It could not be restored.');
       }
     } catch (err) {
-      console.error('Restore failed:', err);
+      setRestoreError('It could not be restored. Please try again.');
     }
     setRestoring(false);
   };
@@ -190,6 +194,9 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
                   {restoring ? 'Restoring...' : 'Restore This Version'}
                 </button>
               </div>
+              {restoreError && (
+                <div className="modal-compact__status modal-compact__status--error" role="alert">{restoreError}</div>
+              )}
               <div
                 className="editor-beta-version-preview-content"
                 dangerouslySetInnerHTML={{ __html: previewContent }}
@@ -577,37 +584,25 @@ export const DraftEditor = ({ data, user = {} }) => {
     if (await saveDraft()) setShowPublishModal(true);
   };
 
-  // Handle restore from version history
-  const handleVersionRestore = useCallback(async () => {
+  // A version was restored: put its text in the editor
+  const handleVersionRestore = useCallback((content) => {
     if (!selectedDraft) return;
 
-    // Reload the draft content from server
-    try {
-      const result = await api.get(`/api/drafts/${selectedDraft.node_id}`);
-      if (result.success && result.draft) {
-        const content = result.draft.doctext || '';
-
-        // Update both editor and raw HTML state. Normalize so a restored
-        // plain-text version doesn't collapse / leak leading spaces.
-        if (editor) {
-          loadEditorContent(editor, content);
-        }
-        setRawHtmlContent(content);
-
-        lastSavedContentRef.current = content;
-        setLastSaveTime(new Date().toLocaleTimeString());
-        setLastSaveType('manual');
-
-        // Update in drafts list
-        setDrafts(prev => prev.map(d =>
-          d.node_id === selectedDraft.node_id
-            ? { ...d, doctext: content }
-            : d
-        ));
-      }
-    } catch (err) {
-      console.error('Failed to reload draft after restore:', err);
+    // Normalize so a restored plain-text version doesn't collapse / leak leading spaces.
+    if (editor) {
+      loadEditorContent(editor, content);
     }
+    setRawHtmlContent(content);
+
+    lastSavedContentRef.current = content;
+    setLastSaveTime(new Date().toLocaleTimeString());
+    setLastSaveType('manual');
+
+    setDrafts(prev => prev.map(d =>
+      d.node_id === selectedDraft.node_id
+        ? { ...d, doctext: content }
+        : d
+    ));
   }, [editor, selectedDraft]);
 
   // Load more drafts (pagination)

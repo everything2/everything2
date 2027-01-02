@@ -7,6 +7,7 @@ import MessageModal from '../MessageModal'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
 import api from '../../utils/api'
+import { useOneAtATime } from '../../hooks/useOneAtATime'
 
 /**
  * MobileInboxModal - Full-screen mobile inbox for messages
@@ -82,7 +83,7 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
       const data = await api.post(`/api/messages/${messageId}/action/archive`)
       if (data.success === 0) throw new Error(data.error || 'Failed to archive message')
 
-      setMessages(messages.filter(m => m.message_id !== messageId))
+      setMessages(prev => prev.filter(m => m.message_id !== messageId))
       // Archiving reduces unread count
       fetchUnreadCount()
     } catch (err) {
@@ -95,7 +96,7 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
       const data = await api.post(`/api/messages/${messageId}/action/unarchive`)
       if (data.success === 0) throw new Error(data.error || 'Failed to unarchive message')
 
-      setMessages(messages.filter(m => m.message_id !== messageId))
+      setMessages(prev => prev.filter(m => m.message_id !== messageId))
       // Unarchiving increases unread count
       fetchUnreadCount()
     } catch (err) {
@@ -103,12 +104,12 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
     }
   }
 
-  const handleDelete = async (messageId) => {
+  const handleDelete = useOneAtATime(async (messageId) => {
     try {
       const data = await api.post(`/api/messages/${messageId}/action/delete`)
       if (data.success === 0) throw new Error(data.error || 'Failed to delete message')
 
-      setMessages(messages.filter(m => m.message_id !== messageId))
+      setMessages(prev => prev.filter(m => m.message_id !== messageId))
       setDeleteConfirmId(null)
       // Deleting may change unread count (if was unarchived message)
       fetchUnreadCount()
@@ -116,7 +117,7 @@ const MobileInboxModal = ({ isOpen, onClose, initialMessages = [], onMessagesUpd
       setError(err.message)
       setDeleteConfirmId(null)
     }
-  }
+  })
 
   const handleReply = (message, replyAll = false) => {
     setReplyingTo(message)

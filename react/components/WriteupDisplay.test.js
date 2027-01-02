@@ -805,3 +805,17 @@ describe('WriteupDisplay Writeup Tools gear', () => {
   })
 })
 
+describe('a double click', () => {
+  const writeup = { node_id: 9, title: 'Tea', author: { node_id: 2, title: 'someone' }, doctext: 'x', cools: [] }
+  const user = { node_id: 1, title: 'me', guest: false, votesleft: 5, coolsleft: 5, can_vote: true, can_cool: true }
+  beforeEach(() => { global.fetch = jest.fn(() => new Promise(() => {})) })
+  afterEach(() => { delete global.fetch })
+
+  it.each([['Upvote', '/api/vote/writeup/9'], ["C! someone's writeup", '/api/cool/writeup/9']])('on %s asks once', (title, url) => {
+    render(<WriteupDisplay writeup={writeup} user={user} />)
+    const button = screen.getByTitle(title)
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(global.fetch.mock.calls.map(([to]) => to)).toEqual([url])
+  })
+})

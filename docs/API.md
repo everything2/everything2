@@ -1638,7 +1638,8 @@ None required - empty POST request.
 {
   "success": 1,
   "restored_from": 456,
-  "node_id": 2213271
+  "node_id": 2213271,
+  "doctext": "<p>The restored text</p>"
 }
 ```
 
@@ -1646,6 +1647,7 @@ None required - empty POST request.
 * **success** - Boolean (1/0) indicating operation succeeded
 * **restored_from** - The autosave_id that was restored
 * **node_id** - The node that was updated
+* **doctext** - The text now in the draft
 
 **Behavior:**
 
@@ -3796,6 +3798,9 @@ Removes a link at the specified index position from the user's personal links li
 
 **URL Parameters:**
 * **index** - The zero-based array index of the link to remove (required, must be numeric and in range)
+
+**Query Parameters:**
+* **title** - The link's title (optional). If the link at that index is a different one, because the list changed after the page was loaded, nothing is removed and the answer is `{success: 0, error}`
 
 **Returns:**
 

@@ -238,6 +238,12 @@ sub delete_link
     }];
   }
 
+  # The link they meant, if the page says: the list may have changed since it was shown
+  my $title = $REQUEST->param('title');
+  if (defined $title && $title ne $links[$index]) {
+    return [$self->HTTP_OK, { success => 0, error => 'Your links have changed since this page was loaded. Please reload it and try again.' }];
+  }
+
   # Remove the link at the specified index
   splice(@links, $index, 1);
 
