@@ -7,6 +7,7 @@ import { usePolling } from '../../hooks/usePolling'
 import { useLatestRequest } from '../../hooks/useLatestRequest'
 import { sendMessage } from '../../utils/sendMessage'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 // Must match the .message-list-item--removing animation duration in CSS.
 // Bump both together if you change the timing.
@@ -199,9 +200,7 @@ const Messages = (props) => {
       </div>
 
       {loading && (
-        <div className="nodelet-loading">
-          Loading messages...
-        </div>
+        <Loading as="div" what="messages" className="nodelet-loading" />
       )}
 
       {!loading && (

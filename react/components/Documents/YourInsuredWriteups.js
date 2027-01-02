@@ -1,6 +1,7 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Your Insured Writeups - Shows writeups you've insured
@@ -11,7 +12,7 @@ const YourInsuredWriteups = () => {
   const { data, error } = usePageData('/api/your_insured_writeups')
 
   if (error) return <div className="document"><p>{error}</p></div>
-  if (!data) return <div className="document"><p>Loading...</p></div>
+  if (!data) return <div className="document"><Loading /></div>
 
   const { writeups } = data
 

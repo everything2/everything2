@@ -62,7 +62,7 @@ The run to Christmas is done: everything it planned shipped except the parts lis
 
 ### Smaller work, any time
 
-- Shared pager (#4583) and loading message (#4588).
+- Shared pager (#4583).
 - One look for errors, empty lists and "you can't see this" messages, which come in many versions now. Goes
   with the [CSS clean-up](css-consistency-audit.md).
 - Duplicate test coverage (#4952).

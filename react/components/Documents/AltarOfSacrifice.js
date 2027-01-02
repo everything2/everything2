@@ -4,6 +4,7 @@ import ConfirmActionModal from '../ConfirmActionModal'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * AltarOfSacrifice - Admin tool to remove writeups from a user.
@@ -60,7 +61,7 @@ const AltarOfSacrifice = ({ user, e2 }) => {
         <StepInput nodeId={nodeId} error={error} />
       )}
 
-      {author && !data && !error && <p>Loading...</p>}
+      {author && !data && !error && <Loading />}
 
       {data?.author && data.total === 0 && (
         <StepEmpty authorId={data.author.node_id} authorName={data.author.title} />

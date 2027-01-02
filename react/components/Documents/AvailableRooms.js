@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import ParseLinks from '../ParseLinks';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 // One of these, at random, heads the list
 const QUIPS = [
@@ -21,7 +22,7 @@ const AvailableRooms = () => {
   const [quip] = useState(() => QUIPS[Math.floor(Math.random() * QUIPS.length)]);
 
   if (error) return <div className="available-rooms"><p className="available-rooms__error">{error}</p></div>;
-  if (!data) return <div className="available-rooms"><p>Loading...</p></div>;
+  if (!data) return <div className="available-rooms"><Loading /></div>;
 
   return (
     <div className="available-rooms">

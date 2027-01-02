@@ -1,6 +1,7 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * ThemeNirvana - Popular stylesheets browser
@@ -28,7 +29,7 @@ const ThemeNirvana = ({ user }) => {
   }
 
   if (error) return <div className="theme-nirvana"><p>{error}</p></div>
-  if (!data) return <div className="theme-nirvana"><p>Loading...</p></div>
+  if (!data) return <div className="theme-nirvana"><Loading /></div>
 
   const { stylesheets, current_style, has_custom_style } = data
 

@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 // What each var an editor may see is
 const EDITOR_VAR_HELP = [
@@ -60,7 +61,7 @@ const TheOracle = ({ data, user, e2 }) => {
   }
 
   if (editing && !edit_mode) {
-    return <div className="the-oracle"><p>Loading...</p></div>
+    return <div className="the-oracle"><Loading /></div>
   }
 
   // Edit mode - show form to edit a specific variable. Save POSTs to the
@@ -165,7 +166,7 @@ const TheOracle = ({ data, user, e2 }) => {
         </div>
       )}
 
-      {subject && !search_result && <p>Loading...</p>}
+      {subject && !search_result && <Loading />}
 
       {/* Search results */}
       {search_result && (

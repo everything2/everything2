@@ -2,6 +2,7 @@ import React from 'react'
 import ParseLinks from '../ParseLinks'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * SecurityMonitor - Security audit log viewer
@@ -29,7 +30,7 @@ const SecurityMonitor = () => {
     return <div className="error-message">{error}</div>
   }
   if (!data) {
-    return <div className="security-monitor"><p>Loading...</p></div>
+    return <div className="security-monitor"><Loading /></div>
   }
 
   const viewing = viewing_type !== undefined

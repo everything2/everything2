@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Everything's Best Users - leaderboard by XP / devotion / addiction.
@@ -42,7 +43,7 @@ export default function EverythingsBestUsers({ e2 }) {
   }
 
   if (!data) {
-    return <div className="ebu"><p>Loading...</p></div>
+    return <div className="ebu"><Loading /></div>
   }
 
   return (

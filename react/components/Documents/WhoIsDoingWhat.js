@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { formatDateTime } from '../../utils/dateFormat';
 import { urlParams } from '../../utils/urlParams';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * Who Is Doing What - Recent nodes viewer
@@ -38,7 +39,7 @@ const WhoIsDoingWhat = ({ e2, user }) => {
     return <div className="error-message">{error}</div>;
   }
   if (!data) {
-    return <div className="who-is-doing-what"><p>Loading...</p></div>;
+    return <div className="who-is-doing-what"><Loading /></div>;
   }
 
   const handleSubmit = (e) => {

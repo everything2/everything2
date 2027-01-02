@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import PollDisplay from '../Poll/PollDisplay'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * EverythingUserPoll - Display the current active poll
@@ -107,12 +108,6 @@ const EverythingUserPoll = () => {
     marginBottom: '20px'
   }
 
-  const loadingStyle = {
-    textAlign: 'center',
-    padding: '40px',
-    color: colors.secondary,
-    fontSize: '16px'
-  }
 
   return (
     <div style={containerStyle}>
@@ -120,7 +115,7 @@ const EverythingUserPoll = () => {
       {error && <div style={errorStyle}>{error}</div>}
 
       {/* Loading state */}
-      {loading && <div style={loadingStyle}>Loading current poll...</div>}
+      {loading && <Loading as="div" what="current poll" className="user-poll__loading" />}
 
       {/* Current poll */}
       {!loading && poll && (

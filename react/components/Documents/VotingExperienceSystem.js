@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { urlParams } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * VotingExperienceSystem - Help document explaining E2's voting and XP system
@@ -179,7 +180,7 @@ const VotingExperienceSystem = () => {
       </form>
 
       {loading ? (
-        <p>Loading level data...</p>
+        <Loading what="level data" />
       ) : (
         <table className="voting-experience__table">
           <thead>

@@ -3,6 +3,7 @@ import Modal from 'react-modal'
 import { FaExclamationTriangle, FaTrashAlt, FaEdit, FaBook, FaClone, FaEye, FaSave, FaSpinner } from 'react-icons/fa'
 import LinkNode from '../LinkNode'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 // System node types that use the modal edit interface instead of legacy edit pages
 // Note: nodetype, nodelet, container, htmlcode, and maintenance are excluded - they use basicedit for full field editing
@@ -448,7 +449,7 @@ const NodeToolset = ({
           </h2>
 
           {isLoadingEdit ? (
-            <div className="node-toolset__loading">Loading node data...</div>
+            <Loading as="div" what="node data" className="node-toolset__loading" />
           ) : (
             <div className="node-toolset__modal-content">
               <p className="node-toolset__info-box">

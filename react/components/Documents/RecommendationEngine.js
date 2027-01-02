@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * RecommendationEngine - the two writeup recommendation documents, which run the same algorithm and
@@ -135,7 +136,7 @@ const RecommendationEngine = ({ data }) => {
         </button>
       </form>
 
-      {loading && <p className={`${p}__info`}>Loading...</p>}
+      {loading && <Loading className={`${p}__info`} />}
 
       {!loading && state === 'user_not_found' && (
         <p className={`${p}__error`}>Sorry, no &apos;{target_username}&apos; is found on the system!</p>

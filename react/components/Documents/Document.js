@@ -6,6 +6,7 @@ import Modal from '../Modal'
 import EditorLoading from '../EditorLoading'
 import { lazyEditor } from '../../utils/lazyEditor'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * Document Component - Display and edit documents
@@ -231,7 +232,7 @@ const WeblogModal = ({ nodeId, nodeTitle, onClose }) => {
         </div>
 
         {isLoading ? (
-          <p className="document-modal__help-text">Loading available groups...</p>
+          <Loading what="available groups" className="document-modal__help-text" />
         ) : availableGroups.length === 0 && actionStatus?.type === 'error' ? null : availableGroups.length === 0 ? (
           <p className="document-modal__help-text">
             You don't have permission to post to any usergroup weblogs.

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * CacheDump - Display node cache contents for this httpd process
@@ -16,7 +17,7 @@ const CacheDump = () => {
 
   const { data, error } = usePageData('/api/cache_dump')
   if (error) return <div className="error-message">{error}</div>
-  if (!data) return <div className="cache-dump"><p>Loading...</p></div>
+  if (!data) return <div className="cache-dump"><Loading /></div>
 
   const {
     process_id,

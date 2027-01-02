@@ -12,6 +12,7 @@ import { urlParams, replaceParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
 import { useOneAtATime } from '../../hooks/useOneAtATime'
+import Loading from '../Loading'
 
 // Sanitize legacy HTML messages - only allow <a> tags with href attribute
 // Legacy messages from sendPrivateMessage htmlcode contain pre-parsed HTML links
@@ -40,7 +41,7 @@ const MessageInbox = ({ data: page, user }) => {
   const defaultTab = page?.defaultTab || 'inbox' // Message Outbox opens on Sent
   const { data, error } = usePageData('/api/messages/mailbox', { outbox: defaultTab === 'outbox' })
   if (error) return <div className="error-message">{error}</div>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
   return <Mailbox defaultTab={defaultTab} data={data} currentUser={user || {}} />
 }
 
@@ -683,9 +684,7 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
 
       {/* Loading indicator */}
       {loading && (
-        <div className="message-inbox-loading">
-          Loading messages...
-        </div>
+        <Loading as="div" what="messages" className="message-inbox-loading" />
       )}
 
       {/* Top pagination */}

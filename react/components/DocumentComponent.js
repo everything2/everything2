@@ -4,6 +4,7 @@ import React, { Suspense, lazy } from 'react'
 import Writeup from './Documents/Writeup'
 import E2Node from './Documents/E2Node'
 import Draft from './Documents/Draft'
+import Loading from './Loading'
 
 /**
  * DocumentComponent - Router for React-migrated documents
@@ -508,7 +509,7 @@ const DocumentComponent = ({ data, user, e2 }) => {
   // Suspense fallback - shown while component is loading
   const LoadingFallback = () => (
     <div className="document-loading">
-      <p>Loading...</p>
+      <Loading />
     </div>
   )
 

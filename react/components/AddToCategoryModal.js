@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { FaFolderPlus } from 'react-icons/fa'
 import Modal from './Modal'
 import api from '../utils/api'
+import Loading from './Loading'
 
 /**
  * AddToCategoryModal - Modal for adding a node to a category
@@ -135,7 +136,7 @@ const AddToCategoryModal = ({ nodeId, nodeTitle, nodeType, user, isOpen, onClose
         )}
 
         {isLoading ? (
-          <p className="modal-compact__help">Loading categories...</p>
+          <Loading what="categories" className="modal-compact__help" />
         ) : loadFailed ? null : !hasCategories ? (
           <p className="modal-compact__help">
             No categories available. This {nodeType || 'item'} may already be in all available categories.

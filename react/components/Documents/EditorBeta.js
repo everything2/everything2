@@ -17,6 +17,7 @@ import { pressable } from '../../utils/pressable';
 import { useLatestRequest } from '../../hooks/useLatestRequest';
 import ErrorNote from '../ErrorNote';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 // Inline styles for spinner animation (mode toggle styles now in E2Editor.css)
 const editorStyles = `
@@ -164,7 +165,7 @@ const VersionHistoryModal = ({ nodeId, onClose, onRestore }) => {
         {/* Version list */}
         <div className="editor-beta-version-list">
           {loading ? (
-            <p className="editor-beta-version-empty">Loading...</p>
+            <Loading className="editor-beta-version-empty" />
           ) : historyError ? (
             <ErrorNote>{historyError}</ErrorNote>
           ) : versions.length === 0 ? (
@@ -252,7 +253,7 @@ const EditorBeta = ({ user = {} }) => {
 
   if (otherUser && error) return <div className="error-message">{error}</div>;
   if (own && ownError) return <div className="error-message">{ownError}</div>;
-  if (own ? !mine : !found) return <div className="editor-beta-container"><p>Loading...</p></div>;
+  if (own ? !mine : !found) return <div className="editor-beta-container"><Loading /></div>;
 
   return own
     ? <DraftEditor data={mine} user={user} />

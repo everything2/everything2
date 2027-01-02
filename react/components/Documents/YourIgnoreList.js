@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 const STATE_COPY = {
   no_such_user: 'User not found',
@@ -18,7 +19,7 @@ const YourIgnoreList = ({ user }) => {
   const { data, error } = usePageData('/api/messageignores/lists', { username })
 
   if (error) return <div className="document"><p>{error}</p></div>
-  if (!data) return <div className="document"><p>Loading...</p></div>
+  if (!data) return <div className="document"><Loading /></div>
 
   const { for_user, ignoring_messages_from, messages_ignored_by } = data
   const state = username ? data.state : 'no_username'

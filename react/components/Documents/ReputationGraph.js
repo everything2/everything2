@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { urlParams } from '../../utils/urlParams';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 /**
  * ReputationGraph - Monthly reputation visualization for writeups.
@@ -56,7 +57,7 @@ const ReputationGraph = ({ data, user }) => {
   if (loading) {
     return (
       <div className="reputation-graph">
-        <p className="reputation-graph__loading">Loading reputation data...</p>
+        <Loading what="reputation data" className="reputation-graph__loading" />
       </div>
     );
   }

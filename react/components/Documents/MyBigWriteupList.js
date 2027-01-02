@@ -3,6 +3,7 @@ import { formatDateTime } from '../../utils/dateFormat'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 // Copy for each API error state (#4524): the server ships { state }, React owns the words.
 const ERROR_COPY = {
@@ -71,7 +72,7 @@ const MyBigWriteupList = ({ user, e2 }) => {
   if (loading) {
     return (
       <div className="my-big-writeup-list">
-        <p>Loading writeups...</p>
+        <Loading what="writeups" />
       </div>
     )
   }

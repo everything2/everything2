@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * UsergroupMessageArchive - View archived messages sent to usergroups.
@@ -56,7 +57,7 @@ const UsergroupMessageArchive = ({ user, e2 }) => {
   const isAdmin = !!user?.admin
 
   if (loading && !data) {
-    return <div className="usergroup-archive"><p>Loading...</p></div>
+    return <div className="usergroup-archive"><Loading /></div>
   }
 
   const { state, archive_groups = [], selected_group, messages, total_messages, show_start, max_show, num_show, reset_time } = data || {}

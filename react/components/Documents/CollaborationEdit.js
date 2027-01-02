@@ -15,6 +15,7 @@ import '../Editor/E2Editor.css'
 import { loadEditorContent, prepareEditorContent } from '../Editor/setEditorContent'
 import { pressable } from '../../utils/pressable'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * CollaborationEdit - Edit page for collaboration nodes
@@ -51,7 +52,7 @@ const CollaborationEdit = ({ data, user }) => {
   }, [id])
 
   if (!data) return null
-  if (!lock) return <div className="collab-edit"><p>Loading...</p></div>
+  if (!lock) return <div className="collab-edit"><Loading /></div>
   if (!lock.success) {
     return (
       <div className="collab-edit">

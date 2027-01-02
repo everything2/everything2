@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import { formatDateTime } from '../../utils/dateFormat'
 import { urlParams, hrefWithParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * Recent Node Notes - Shows recent editor/admin notes on writeups
@@ -57,7 +58,7 @@ const RecentNodeNotes = () => {
 
   // First paint only: keep the list on screen during later refetches to avoid a flash.
   if (loading && !data) {
-    return <div className="document"><p>Loading...</p></div>
+    return <div className="document"><Loading /></div>
   }
   if (data && data.success === 0) {
     return <div className="error-message">This page is available to staff (editors and administrators).</div>

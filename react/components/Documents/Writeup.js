@@ -6,6 +6,7 @@ import CategoryDisplay from '../CategoryDisplay'
 import { FaTools, FaEdit } from 'react-icons/fa'
 import { urlParams, replaceParams } from '../../utils/urlParams'
 import { lazyDialog } from '../../utils/lazyDialog'
+import Loading from '../Loading'
 
 const E2NodeToolsModal = lazyDialog({ load: () => import('../E2NodeToolsModal'), action: 'opening the e2node tools' })
 
@@ -86,7 +87,7 @@ const Writeup = ({ data, user }) => {
   // (#4224) -- without this the displayed "(type)" stays stale until refresh.
   const [currentWriteuptype, setCurrentWriteuptype] = useState(null)
 
-  if (!data) return <div>Loading...</div>
+  if (!data) return <Loading as="div" />
 
   const { writeup, parent_e2node, existing_draft, categories, parent_categories } = data
 

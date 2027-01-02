@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import RoomTopic from '../RoomTopic'
 import usePageData from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 // "1 egg", "2 eggs"
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -882,7 +883,7 @@ const E2GiftShop = ({ user }) => {
   const { data, error } = usePageData('/api/giftshop/status')
 
   if (error) return <p className="error-message">{error}</p>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
   return <Shop data={{ ...data, userLevel: data.level }} user={user} />
 }
 

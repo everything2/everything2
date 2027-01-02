@@ -6,6 +6,7 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * Clientdev Home - E2 Client Development homepage
@@ -88,7 +89,7 @@ const ClientdevHome = ({ user }) => {
   }
 
   if (error) return <div className="clientdev-home"><p>{error}</p></div>
-  if (!data) return <div className="clientdev-home"><p>Loading...</p></div>
+  if (!data) return <div className="clientdev-home"><Loading /></div>
 
   const { clients, nwing } = data
 

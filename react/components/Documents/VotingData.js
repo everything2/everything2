@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * VotingData - Admin tool for analyzing voting patterns (by date range or by month).
@@ -52,7 +53,7 @@ const VotingData = ({ e2 }) => {
   }, [load])
 
   if (loading && !data) {
-    return <div className="voting-data"><p>Loading...</p></div>
+    return <div className="voting-data"><Loading /></div>
   }
   if (data && data.state === 'admin') {
     return <div className="error-message">{ERROR_COPY.admin}</div>

@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Your Nodeshells - Shows nodeshells created by a user
@@ -12,7 +13,7 @@ const YourNodeshells = ({ user }) => {
   const { data, error } = usePageData('/api/nodeshells', { username: urlParams().text('username') })
 
   if (error) return <div className="document"><p>{error}</p></div>
-  if (!data) return <div className="document"><p>Loading...</p></div>
+  if (!data) return <div className="document"><Loading /></div>
 
   const { for_user, state, nodeshells } = data
   const isCurrentUser = for_user && user && for_user.node_id === user.node_id

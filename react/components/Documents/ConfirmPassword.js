@@ -3,6 +3,7 @@ import { goToRandomNode } from '../../utils/randomNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * ConfirmPassword - account activation / password-reset confirmation.
@@ -259,7 +260,7 @@ const ConfirmPassword = () => {
   return (
     <div className="confirm-password">
       <div className="confirm-password__message">
-        <p>Loading...</p>
+        <Loading />
       </div>
     </div>
   )

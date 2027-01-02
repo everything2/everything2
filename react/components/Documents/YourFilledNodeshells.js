@@ -1,6 +1,7 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Your Filled Nodeshells - Shows user's nodeshells that have been filled by others
@@ -14,7 +15,7 @@ const YourFilledNodeshells = () => {
   const { data, error } = usePageData('/api/nodeshells/filled')
 
   if (error) return <div className="your-filled-nodeshells"><p>{error}</p></div>
-  if (!data) return <div className="your-filled-nodeshells"><p>Loading...</p></div>
+  if (!data) return <div className="your-filled-nodeshells"><Loading /></div>
 
   const { nodeshells } = data
   const count = nodeshells.length

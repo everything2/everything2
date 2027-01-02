@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * NodetypeChanger - Admin tool to change a node's type.
@@ -24,7 +25,7 @@ const NodetypeChanger = () => {
   const [loading, setLoading] = useState(false)
 
   if (loadError) return <div className="error-message">{loadError}</div>
-  if (!data) return <div className="nodetype-changer"><p>Loading...</p></div>
+  if (!data) return <div className="nodetype-changer"><Loading /></div>
 
   const { nodetypes } = data
   const selectedNt = nodetypes.find((nt) => String(nt.node_id) === String(selectedType))

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import LinkNode from '../LinkNode';
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * Editor Endorsements - Shows nodes endorsed (cooled) by editors.
@@ -39,7 +40,7 @@ const EditorEndorsements = () => {
   }
 
   if (!data) {
-    return <div className="editor-endorsements"><p>Loading...</p></div>;
+    return <div className="editor-endorsements"><Loading /></div>;
   }
 
   const { editors = [], selected_editor, endorsements = [] } = data;

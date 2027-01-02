@@ -2,6 +2,7 @@ import React from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
   'August', 'September', 'October', 'November', 'December']
@@ -16,7 +17,7 @@ const LogArchive = () => {
   const { data, error } = usePageData('/api/log_archive', { m: params.text('m'), y: params.text('y') })
 
   if (error) return <div className="log-archive"><p>{error}</p></div>
-  if (!data) return <div className="log-archive"><p>Loading...</p></div>
+  if (!data) return <div className="log-archive"><Loading /></div>
 
   const { month, year, min_year, max_year, day_logs, dream_logs, editor_logs, root_logs } = data
   const [prev_month, prev_year] = month === 1 ? [12, year - 1] : [month - 1, year]

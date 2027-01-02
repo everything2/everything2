@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * UsergroupMessageArchiveManager - Manage usergroup message archiving
@@ -18,7 +19,7 @@ const UsergroupMessageArchiveManager = () => {
   const [errorMsg, setErrorMsg] = useState('')
 
   if (error) return <div className="error-message">{error}</div>
-  if (!loaded) return <div className="usergroup-message-archive-manager"><p>Loading...</p></div>
+  if (!loaded) return <div className="usergroup-message-archive-manager"><Loading /></div>
 
   const { archive_node_id, usergroups, num_archiving: numArchiving, num_not_archiving: numNot, changes = [] } = applied || loaded
 

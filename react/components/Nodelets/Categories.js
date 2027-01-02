@@ -6,6 +6,7 @@ import ConfirmActionModal from '../ConfirmActionModal'
 import { FaPlus, FaSpinner, FaFolder, FaGlobe, FaTimes, FaList, FaSearch, FaUser } from 'react-icons/fa'
 import { canAddToCategories } from '../AddToCategoryModal'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * Categories Nodelet - Shows categories containing this node and allows adding/removing
@@ -302,7 +303,7 @@ const Categories = (props) => {
             {isLoading && (
               <div className="categories-modal-loading">
                 <FaSpinner className="fa-spin" size={20} />
-                <div>Loading categories...</div>
+                <Loading as="div" what="categories" />
               </div>
             )}
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { urlParams } from '../../utils/urlParams';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 // Display copy for each report driver, keyed on the driver id (#4511). The server ships only the
 // driver id + backend-derived data (counts, resolved nodes); React owns the labels/descriptions.
@@ -83,7 +84,7 @@ const ContentReports = () => {
   if (loading) {
     return (
       <div className="content-reports">
-        <p className="content-reports__description">Loading reports...</p>
+        <Loading what="reports" className="content-reports__description" />
       </div>
     );
   }

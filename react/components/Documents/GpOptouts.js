@@ -1,6 +1,7 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * GP Optouts - Display users who have opted out of the GP system
@@ -19,7 +20,7 @@ const GpOptouts = () => {
       </div>
     )
   }
-  if (!data) return <div className="gp-optouts"><p>Loading...</p></div>
+  if (!data) return <div className="gp-optouts"><Loading /></div>
 
   const { users } = data
 

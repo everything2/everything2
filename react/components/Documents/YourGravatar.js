@@ -1,10 +1,11 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 const YourGravatar = () => {
   const { data, error } = usePageData('/api/your_gravatar')
   if (error) return <div className="error-message">{error}</div>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
   const { gravatars } = data
 
   return (

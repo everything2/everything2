@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * ShowUserVars - Displays user variables for debugging.
@@ -28,7 +29,7 @@ const ShowUserVars = ({ data: pageData, user, e2 }) => {
     )
   }
   if (!inspect_user) {
-    return <div className="show-user-vars"><p>Loading...</p></div>
+    return <div className="show-user-vars"><Loading /></div>
   }
 
   const nodeId = e2?.node_id || ''

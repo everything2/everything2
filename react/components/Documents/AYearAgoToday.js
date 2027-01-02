@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import { formatShortDate } from '../../utils/dateFormat'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * A Year Ago Today - Shows writeups from previous years on this date
@@ -17,7 +18,7 @@ const AYearAgoToday = () => {
   })
 
   if (error) return <div className="document"><p>{error}</p></div>
-  if (!data) return <div className="document"><p>Loading...</p></div>
+  if (!data) return <div className="document"><Loading /></div>
 
   const { nodes = [], current_year, count, yearsago, startat } = data
 

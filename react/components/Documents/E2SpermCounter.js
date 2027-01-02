@@ -1,10 +1,11 @@
 import React from 'react';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 export default function E2SpermCounter() {
   const { data, error } = usePageData('/api/e2_sperm_counter');
   if (error) return <div className="sperm-counter"><p>{error}</p></div>;
-  if (!data) return <div className="sperm-counter"><p>Loading...</p></div>;
+  if (!data) return <div className="sperm-counter"><Loading /></div>;
 
   return (
     <div className="sperm-counter">

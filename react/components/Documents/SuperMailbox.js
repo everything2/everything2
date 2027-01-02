@@ -1,5 +1,6 @@
 import React from 'react';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * SuperMailbox - Bot message inbox checker
@@ -17,7 +18,7 @@ const SuperMailbox = () => {
       </div>
     );
   }
-  if (!data) return <div className="super-mailbox"><p>Loading...</p></div>;
+  if (!data) return <div className="super-mailbox"><Loading /></div>;
 
   const { bots } = data;
 

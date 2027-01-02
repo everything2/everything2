@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import usePageData from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 export default function SQLPrompt() {
   const { data, error } = usePageData('/api/sqlprompt')
@@ -14,7 +15,7 @@ export default function SQLPrompt() {
     )
   }
   if (error) return <p className="error-message">{error}</p>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
   return <Prompt data={data} />
 }
 

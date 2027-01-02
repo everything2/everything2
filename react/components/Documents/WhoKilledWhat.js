@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * WhoKilledWhat - Admin tool to view a user's writeup kill history.
@@ -72,7 +73,7 @@ const WhoKilledWhat = ({ e2 }) => {
   }, [load])
 
   if (loading && !data) {
-    return <div className="who-killed-what"><p>Loading...</p></div>
+    return <div className="who-killed-what"><Loading /></div>
   }
   if (data && data.state === 'admin') {
     return <div className="error-message">{ERROR_COPY.admin}</div>

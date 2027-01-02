@@ -1,6 +1,7 @@
 import React from 'react';
 import LinkNode from '../LinkNode';
 import { usePageData } from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 // Accounts this many days old or less stand out
 const NEWBIE_HIGHLIGHT_DAYS = 3;
@@ -17,7 +18,7 @@ const NEWBIE_HIGHLIGHT_DAYS = 3;
 const EverythingFinger = () => {
   const { data, error } = usePageData('/api/everything_finger');
   if (error) return <div className="e2-finger"><p>{error}</p></div>;
-  if (!data) return <div className="e2-finger"><p>Loading...</p></div>;
+  if (!data) return <div className="e2-finger"><Loading /></div>;
 
   const { users } = data;
   const total = users.length;

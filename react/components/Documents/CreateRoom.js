@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { usePageData } from '../../hooks/usePageData';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 /**
  * CreateRoom - Allows users to create new chat rooms
@@ -66,7 +67,7 @@ const CreateRoom = () => {
   };
 
   if (error) return <div className="create-room"><p>{error}</p></div>;
-  if (!data) return <div className="create-room"><p>Loading...</p></div>;
+  if (!data) return <div className="create-room"><Loading /></div>;
 
   const { can_create, is_suspended, required_level, user_level } = data;
 

@@ -1,6 +1,7 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * Everything's Richest Noders - Display GP wealth distribution
@@ -18,7 +19,7 @@ const EverythingSRichestNoders = () => {
   }
 
   if (!data) {
-    return <div className="richest-noders"><p>Loading...</p></div>
+    return <div className="richest-noders"><Loading /></div>
   }
 
   const {

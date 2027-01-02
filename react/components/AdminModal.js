@@ -4,6 +4,7 @@ import LinkNode from './LinkNode'
 import Modal from './Modal'
 import { announceHidden } from '../hooks/useHideWriteup'
 import api from '../utils/api'
+import Loading from './Loading'
 
 /**
  * AdminModal - Modal dialog for writeup tools
@@ -400,7 +401,7 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onRemoved
             <h4 className="modal-compact__section-title">Post to Usergroup</h4>
 
             {isLoadingGroups ? (
-              <p className="modal-compact__help">Loading available groups...</p>
+              <Loading what="available groups" className="modal-compact__help" />
             ) : (
               <>
                 <select

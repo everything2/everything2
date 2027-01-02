@@ -6,6 +6,7 @@ import { useClickOutside } from '../../hooks/useClickOutside'
 import { urlParams } from '../../utils/urlParams'
 import LinkNode from '../LinkNode'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * UserSearchField - Inline user search input with dropdown suggestions
@@ -421,9 +422,7 @@ const CoolArchive = () => {
 
       {/* Loading indicator */}
       {loading && writeups.length === 0 && (
-        <div className="cool-archive__empty">
-          Loading...
-        </div>
+        <Loading as="div" className="cool-archive__empty" />
       )}
     </div>
   )

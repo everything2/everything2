@@ -1,6 +1,7 @@
 import React from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * UsersWithInfravision - List users with infravision enabled
@@ -13,7 +14,7 @@ const UsersWithInfravision = () => {
   const { data, error } = usePageData('/api/admin/users/infravision')
 
   if (error) return <div className="error-message">{error}</div>
-  if (!data) return <div className="users-with-infravision"><p>Loading...</p></div>
+  if (!data) return <div className="users-with-infravision"><Loading /></div>
 
   const { users } = data
   const count = users.length

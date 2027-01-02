@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * NodeForbiddance - Admin tool to forbid/unforbid users from creating nodes.
@@ -54,7 +55,7 @@ const NodeForbiddance = () => {
   const handleUnforbid = (userId) => post('unforbid', { user_id: userId })
 
   if (loadError) return <div className="node-forbiddance"><p className="node-forbiddance__error">{loadError}</p></div>
-  if (!data) return <div className="node-forbiddance"><p>Loading...</p></div>
+  if (!data) return <div className="node-forbiddance"><Loading /></div>
 
   const { forbidden_users } = data
 

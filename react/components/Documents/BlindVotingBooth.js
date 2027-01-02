@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { renderE2Content } from '../Editor/E2HtmlSanitizer';
 import usePageData from '../../hooks/usePageData';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 /**
  * BlindVotingBooth - Anonymous writeup voting interface
@@ -29,7 +30,7 @@ const Round = ({ onAnother }) => {
   const { data, error } = usePageData('/api/blind_voting_booth');
 
   if (error) return <p className="error-message">{error}</p>;
-  if (!data) return <p>Loading...</p>;
+  if (!data) return <Loading />;
   return <Booth data={data} onAnother={onAnother} />;
 };
 

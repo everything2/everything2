@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { urlParams } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 const ERROR_COPY = {
   admin: 'This page is restricted to administrators.'
@@ -49,7 +50,7 @@ const CajaDeArena = ({ e2 }) => {
   const [goneUnit, setGoneUnit] = useState((rawUnit || 'YEAR').toUpperCase())
 
   if (loading) {
-    return <div className="caja-de-arena"><p>Loading...</p></div>
+    return <div className="caja-de-arena"><Loading /></div>
   }
   if (data && data.success === 0) {
     return <div className="error-message">{ERROR_COPY[data.state] || 'Error'}</div>

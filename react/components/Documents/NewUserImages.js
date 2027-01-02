@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * NewUserImages - Admin tool to review user images
@@ -93,7 +94,7 @@ const NewUserImages = () => {
   const handleProcessed = useCallback(() => setDone((n) => n + 1), [])
 
   if (error) return <div className="new-user-images"><p>{error}</p></div>
-  if (!data) return <div className="new-user-images"><p>Loading...</p></div>
+  if (!data) return <div className="new-user-images"><Loading /></div>
 
   const { images } = data
   const pending = images.length - done

@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * NodeHeavenTitleSearch - Admin tool for searching deleted writeups by title
@@ -67,7 +68,7 @@ const NodeHeavenTitleSearch = ({ e2 }) => {
         </form>
       </div>
 
-      {initialSearchTitle && !data && <p className="node-heaven-search__center-text">Loading...</p>}
+      {initialSearchTitle && !data && <Loading className="node-heaven-search__center-text" />}
 
       {data?.search_title && (
         <>

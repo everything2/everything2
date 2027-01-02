@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import usePageData from '../../hooks/usePageData';
+import Loading from '../Loading';
 
 /**
  * Alphabetizer - Text alphabetizing tool
@@ -11,7 +12,7 @@ const Alphabetizer = () => {
   const { data, error } = usePageData('/api/alphabetizer');
 
   if (error) return <p className="error-message">{error}</p>;
-  if (!data) return <p>Loading...</p>;
+  if (!data) return <Loading />;
   return <Sorter saved={data} />;
 };
 

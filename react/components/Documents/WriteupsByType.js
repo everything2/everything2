@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react'
 import { formatDateTime } from '../../utils/dateFormat'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 // Static per-page choices are UI config (owned here); the writeup-type options are DB data (#4524).
 const COUNT_OPTIONS = [10, 25, 50, 75, 100, 150, 200, 250, 500]
@@ -74,7 +75,7 @@ const WriteupsByType = () => {
   if (!data) {
     return (
       <div className="writeups-by-type">
-        <p className="writeups-by-type__empty">Loading writeups...</p>
+        <Loading what="writeups" className="writeups-by-type__empty" />
       </div>
     )
   }

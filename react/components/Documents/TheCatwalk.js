@@ -4,6 +4,7 @@ import LinkNode from '../LinkNode'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 const SORT_OPTIONS = [
   { value: '0', label: '(no sorting)' },
@@ -31,7 +32,7 @@ const TheCatwalk = () => {
   })
 
   if (error) return <div className="catwalk"><p>{error}</p></div>
-  if (!data) return <div className="catwalk"><p>Loading...</p></div>
+  if (!data) return <div className="catwalk"><Loading /></div>
   return <StylesheetBrowser data={data} />
 }
 

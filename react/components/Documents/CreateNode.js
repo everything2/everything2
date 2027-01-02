@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * CreateNode - Form for creating new nodes of various types.
@@ -14,7 +15,7 @@ const CreateNode = () => {
   const [error, setError] = useState('')
 
   if (loadError) return <div className="create-node"><p className="create-node__error">{loadError}</p></div>
-  if (!data) return <div className="create-node"><p>Loading...</p></div>
+  if (!data) return <div className="create-node"><Loading /></div>
 
   const { nodetypes } = data
   const nodeType = chosenType ?? nodetypes.find((nt) => nt.title === 'e2node')?.node_id ?? ''

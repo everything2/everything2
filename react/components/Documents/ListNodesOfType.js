@@ -3,6 +3,7 @@ import { formatDateTime } from '../../utils/dateFormat';
 import { urlParams } from '../../utils/urlParams';
 import usePageData from '../../hooks/usePageData';
 import api from '../../utils/api';
+import Loading from '../Loading';
 
 /**
  * ListNodesOfType - Node listing by type (GNL)
@@ -24,7 +25,7 @@ const ListNodesOfType = ({ user = {} }) => {
     );
   }
   if (error) return <p className="error-message">{error}</p>;
-  if (!data) return <p>Loading...</p>;
+  if (!data) return <Loading />;
 
   return <NodesOfType data={data} user={user} />;
 };
@@ -198,7 +199,7 @@ const NodesOfType = ({ data, user }) => {
         <input type="text" value={filterUser} onChange={(e) => setFilterUser(e.target.value)} placeholder="username" className="list-nodes-of-type__input" />
       </div>
 
-      {loading && <p className="list-nodes-of-type__loading">Loading...</p>}
+      {loading && <Loading className="list-nodes-of-type__loading" />}
       {error && <p className="list-nodes-of-type__error">{error}</p>}
 
       {!loading && nodes.length > 0 && (

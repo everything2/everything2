@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { urlParams } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 // Copy for the API error states (#4526): the server ships { state }, React owns the words.
 const ERROR_COPY = {
@@ -49,7 +50,7 @@ const HomenodeInspector = ({ e2 }) => {
   }, [initial])
 
   if (loading) {
-    return <div className="homenode-inspector"><p>Loading...</p></div>
+    return <div className="homenode-inspector"><Loading /></div>
   }
   if (data && data.success === 0) {
     return <div className="error-message">{ERROR_COPY[data.state] || 'Error'}</div>

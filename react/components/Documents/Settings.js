@@ -34,6 +34,7 @@ import { loadEditorContent } from '../Editor/setEditorContent'
 import { urlParams, replaceParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 // Maximum length for macros (from legacy system)
 const MAX_MACRO_LENGTH = 768
@@ -191,7 +192,7 @@ export function RepThresholdSetting({ value, siteDefault, onChange }) {
 function Settings({ data: page, user }) {
   const { data, error } = usePageData('/api/settings')
   if (error) return <div className="error-message">{error}</div>
-  if (!data) return <p>Loading...</p>
+  if (!data) return <Loading />
   return <SettingsForm data={data} defaultTab={page?.defaultTab} user={user} />
 }
 

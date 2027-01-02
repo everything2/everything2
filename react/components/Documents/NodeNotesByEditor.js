@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 const ERROR_COPY = {
   admin: 'This page is restricted to administrators.',
@@ -67,7 +68,7 @@ const NodeNotesByEditor = ({ e2 }) => {
 
   // First paint only: keep results on screen during later refetches to avoid a flash.
   if (loading && !data) {
-    return <div className="node-notes-editor"><p>Loading...</p></div>
+    return <div className="node-notes-editor"><Loading /></div>
   }
 
   // The admin gate is a hard error (no search form makes sense).

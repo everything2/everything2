@@ -1,5 +1,6 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * RecalculatedUsers - Display users who have run Recalculate XP
@@ -9,7 +10,7 @@ const RecalculatedUsers = () => {
   const { data, error } = usePageData('/api/xp/recalculated')
 
   if (error) return <div className="recalculated-users"><p>{error}</p></div>
-  if (!data) return <div className="recalculated-users"><p>Loading...</p></div>
+  if (!data) return <div className="recalculated-users"><Loading /></div>
 
   const { users } = data
   const count = users.length

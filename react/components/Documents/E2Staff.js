@@ -2,6 +2,7 @@ import React from 'react'
 import ParseLinks from '../ParseLinks'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import Loading from '../Loading'
 
 /**
  * E2 Staff Page - List of editors, gods, and staff with their roles
@@ -11,7 +12,7 @@ import { usePageData } from '../../hooks/usePageData'
 const E2Staff = () => {
   const { data, error } = usePageData('/api/e2_staff')
   if (error) return <div className="e2-staff"><p>{error}</p></div>
-  if (!data) return <div className="e2-staff"><p>Loading...</p></div>
+  if (!data) return <div className="e2-staff"><Loading /></div>
 
   const { editors, gods, inactive, sigtitle, chanops } = data
 

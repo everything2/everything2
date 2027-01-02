@@ -7,6 +7,7 @@ import LinkNode from '../LinkNode'
 import { FaEdit, FaTrash, FaPaperPlane, FaCheckCircle, FaSpinner } from 'react-icons/fa'
 import { lazyDialog } from '../../utils/lazyDialog'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 const DraftAdminModal = lazyDialog({ load: () => import('../DraftAdminModal'), action: 'opening the draft tools' })
 
@@ -40,7 +41,7 @@ const Draft = ({ data, user }) => {
   const [reviewError, setReviewError] = useState(null)
   const [reviewStatusOverride, setReviewStatusOverride] = useState(null)
 
-  if (!data) return <div>Loading...</div>
+  if (!data) return <Loading as="div" />
 
   const { draft } = data
 

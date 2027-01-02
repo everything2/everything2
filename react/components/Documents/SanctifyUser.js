@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
 import api from '../../utils/api'
+import Loading from '../Loading'
 
 /**
  * SanctifyUser - GP gifting tool
@@ -61,7 +62,7 @@ const SanctifyUser = () => {
   }, [recipient, anonymous])
 
   if (error) return <div className="sanctify-user"><p>{error}</p></div>
-  if (!data) return <div className="sanctify-user"><p>Loading...</p></div>
+  if (!data) return <div className="sanctify-user"><Loading /></div>
 
   // Cannot sanctify - the API says why not:
   // - GP optout
