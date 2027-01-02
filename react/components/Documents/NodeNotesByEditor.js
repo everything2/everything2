@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 const ERROR_COPY = {
   admin: 'This page is restricted to administrators.',
@@ -35,9 +36,9 @@ const NodeNotesByEditor = ({ e2 }) => {
   // in the URL (pushState) so the view is shareable and back/forward work -- without
   // reloading.
   const load = useCallback((params, { push } = {}) => {
-    const api = new URLSearchParams({ start: String(params.start || 0), limit: String(params.limit || 50) })
-    if (params.targetUser) api.set('targetUser', params.targetUser)
-    if (params.gotime) api.set('gotime', params.gotime)
+    const query = new URLSearchParams({ start: String(params.start || 0), limit: String(params.limit || 50) })
+    if (params.targetUser) query.set('targetUser', params.targetUser)
+    if (params.gotime) query.set('gotime', params.gotime)
 
     if (push) {
       pushParams({
@@ -50,8 +51,7 @@ const NodeNotesByEditor = ({ e2 }) => {
     }
 
     setLoading(true)
-    return fetch(`/api/node_notes_by_editor?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/node_notes_by_editor?${query}`)
       .then((j) => { setData(j); setLoading(false) })
       .catch(() => setLoading(false))
   }, [nodeId])

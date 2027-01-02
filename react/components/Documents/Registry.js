@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import ConfirmActionModal from '../ConfirmActionModal'
 import { FaTimes, FaPlus, FaCheck, FaTrash, FaUser, FaEdit } from 'react-icons/fa'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
+import api from '../../utils/api'
 
 /**
  * Registry - Display and manage registry entries
@@ -99,16 +100,11 @@ const Registry = ({ data, user = {} }) => {
     }
 
     try {
-      const response = await fetch(`/api/registrations/${registry.node_id}/action/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          data: submitData,
-          comments: formData.comments,
-          in_user_profile: formData.in_user_profile
-        })
+      const result = await api.post(`/api/registrations/${registry.node_id}/action/submit`, {
+        data: submitData,
+        comments: formData.comments,
+        in_user_profile: formData.in_user_profile
       })
-      const result = await response.json()
 
       if (result.success) {
         setEntries(result.entries)
@@ -131,12 +127,7 @@ const Registry = ({ data, user = {} }) => {
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/registrations/${registry.node_id}/action/update`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(details)
-      })
-      const result = await response.json()
+      const result = await api.post(`/api/registrations/${registry.node_id}/action/update`, details)
 
       if (result.success) {
         setRegistry({ ...registry, title: result.registry.title, doctext: result.registry.doctext })
@@ -160,11 +151,7 @@ const Registry = ({ data, user = {} }) => {
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/registrations/${registry.node_id}/action/delete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-      const result = await response.json()
+      const result = await api.post(`/api/registrations/${registry.node_id}/action/delete`)
 
       if (result.success) {
         setEntries(result.entries)
@@ -187,12 +174,7 @@ const Registry = ({ data, user = {} }) => {
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/registrations/${registry.node_id}/action/admin_delete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId })
-      })
-      const result = await response.json()
+      const result = await api.post(`/api/registrations/${registry.node_id}/action/admin_delete`, { user_id: userId })
 
       if (result.success) {
         setEntries(result.entries)

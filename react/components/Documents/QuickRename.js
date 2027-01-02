@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import api from '../../utils/api'
 
 /**
  * QuickRename - Bulk e2node rename tool for editors
@@ -37,14 +38,7 @@ const QuickRename = ({ data }) => {
     }
 
     try {
-      const response = await fetch('/api/e2nodes/bulk-rename', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ renames: nonEmptyRenames })
-      })
-
-      const result = await response.json()
+      const result = await api.post('/api/e2nodes/bulk-rename', { renames: nonEmptyRenames })
       setResults(result)
 
       // Clear successful renames

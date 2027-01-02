@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import RegistryFooter from '../shared/RegistryFooter'
+import api from '../../utils/api'
 
 /**
  * CreateARegistry - Form to create a new registry
@@ -24,8 +25,7 @@ const CreateARegistry = () => {
 
   useEffect(() => {
     let cancelled = false
-    fetch('/api/create_a_registry', { credentials: 'same-origin' })
-      .then((r) => r.json())
+    api.get('/api/create_a_registry')
       .then((j) => { if (!cancelled) { setGate(j); setLoading(false) } })
       .catch(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -38,18 +38,12 @@ const CreateARegistry = () => {
     e.preventDefault()
     setError('')
     try {
-      const res = await fetch('/api/create_a_registry/create', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ title, description, input_style: inputStyle }),
-      })
-      const created = res.ok ? await res.json() : null
-      if (created && created.success && created.node_id) {
+      const created = await api.post('/api/create_a_registry/create', { title, description, input_style: inputStyle })
+      if (created.success && created.node_id) {
         window.location.href = `/node/${created.node_id}`
         return
       }
-      setError((created && created.error) || 'Could not create the registry')
+      setError(created.error || 'Could not create the registry')
     } catch (err) {
       setError('Network error: ' + err.message)
     }

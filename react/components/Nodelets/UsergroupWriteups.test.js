@@ -124,7 +124,7 @@ describe('UsergroupWriteups', () => {
     // Fetches the new group's writeups by id (for the in-place repaint)
     expect(global.fetch).toHaveBeenCalledWith(
       '/api/usergroups/999/writeups',
-      expect.objectContaining({ credentials: 'include' })
+      expect.objectContaining({ credentials: 'same-origin' })
     )
 
     // The nodelet repaints with the new group's writeups without a page reload

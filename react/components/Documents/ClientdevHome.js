@@ -5,6 +5,7 @@ import { formatDateTime } from '../../utils/dateFormat'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * Clientdev Home - E2 Client Development homepage
@@ -45,18 +46,12 @@ const ClientdevHome = ({ user }) => {
     const title = clientName.trim()
     if (!title) return
     try {
-      const res = await fetch('/api/node/create', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ type: 'e2client', title }),
-      })
-      const result = res.ok ? await res.json() : null
-      if (result && result.success && result.node_id) {
+      const result = await api.post('/api/node/create', { type: 'e2client', title })
+      if (result.success && result.node_id) {
         window.location.href = `/node/${result.node_id}`
         return
       }
-      setCreateError((result && result.error) || 'Could not register the client')
+      setCreateError(result.error || 'Could not register the client')
     } catch (err) {
       setCreateError('Network error: ' + err.message)
     }
@@ -72,14 +67,7 @@ const ClientdevHome = ({ user }) => {
     setRemoving(true)
     setRemoveError(null)
     try {
-      const response = await fetch(`/api/weblog/${weblog_id}/${confirmModal.node_id}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      })
-
-      const result = await response.json()
+      const result = await api.delete(`/api/weblog/${weblog_id}/${confirmModal.node_id}`)
 
       if (result.success) {
         setEntries(entries.filter(e => e.node_id !== confirmModal.node_id))

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import api from '../../utils/api'
 
 /**
  * NatesSecretUnborgDoc - Instant unborg tool for admins (#4468).
@@ -25,18 +26,12 @@ const NatesSecretUnborgDoc = ({ user }) => {
     setLoading(true)
     setMessage('')
     try {
-      const res = await fetch('/api/nate_s_secret_unborg_doc/unborg', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: '{}',
-      })
-      const json = res.ok ? await res.json() : null
-      if (json && json.success) {
+      const json = await api.post('/api/nate_s_secret_unborg_doc/unborg', {})
+      if (json.success) {
         // Reload so the server rebuilds e2.node and chat re-enables.
         window.location.reload()
       } else {
-        setMessage((json && json.message) || 'Unborg failed.')
+        setMessage(json.message || 'Unborg failed.')
         setLoading(false)
       }
     } catch (err) {

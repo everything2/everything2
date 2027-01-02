@@ -2,6 +2,7 @@ import React from 'react'
 import NodeletContainer from '../NodeletContainer'
 import LinkNode from '../LinkNode'
 import WriteupEntry from '../WriteupEntry'
+import api from '../../utils/api'
 
 const UsergroupWriteups = (props) => {
   // Hold the nodelet payload in state so a group switch can repaint in place
@@ -65,19 +66,13 @@ const UsergroupWriteups = (props) => {
 
     // Persist the preference (fire-and-forget; the content fetch below is what
     // updates the visible nodelet).
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ nodeletusergroup: newGroup })
-    }).catch(() => {})
+    api.post('/api/preferences/set', { nodeletusergroup: newGroup }).catch(() => {})
 
     if (!group) return
 
-    fetch(`/api/usergroups/${group.node_id}/writeups`, { credentials: 'include' })
-      .then((res) => (res.ok ? res.json() : null))
+    api.get(`/api/usergroups/${group.node_id}/writeups`)
       .then((json) => {
-        if (json && json.usergroupData) {
+        if (json.usergroupData) {
           setData(json.usergroupData)
         }
       })

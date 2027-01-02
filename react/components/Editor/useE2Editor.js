@@ -7,6 +7,7 @@ import { E2Link, convertToE2Syntax } from './E2LinkExtension'
 import { E2TextAlign } from './E2TextAlignExtension'
 import { RawBracket, convertRawBracketsToEntities } from './RawBracketExtension'
 import { loadEditorContent } from './setEditorContent'
+import api from '../../utils/api'
 
 // TipTap v3 table cells keep their alignment, but render it as style="text-align: …".
 // E2's sanitizer doesn't allow the style attribute (see E2TextAlignExtension), but it does
@@ -141,11 +142,7 @@ export const useEditorMode = ({
 
     // Optionally persist to server
     if (persistToServer) {
-      fetch('/api/preferences/set', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-      }).catch(err => console.error('Failed to save editor mode preference:', err))
+      api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err))
     }
   }, [editor, editorMode, htmlContent, persistToServer])
 

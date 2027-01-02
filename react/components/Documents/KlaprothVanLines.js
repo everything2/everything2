@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
+import api from '../../utils/api'
 
 /**
  * KlaprothVanLines - Bulk reparenting of writeups for a single user.
@@ -83,8 +84,7 @@ const KlaprothVanLines = ({ user }) => {
       }
 
       // Fetch user info
-      const userResponse = await fetch(`/api/users/lookup?username=${encodeURIComponent(username.trim())}`)
-      const userData = await userResponse.json()
+      const userData = await api.get(`/api/users/lookup?username=${encodeURIComponent(username.trim())}`)
 
       if (!userData.success) {
         errors.push(`User "${username}" not found`)
@@ -104,10 +104,7 @@ const KlaprothVanLines = ({ user }) => {
         const destName = destList[i] || ''
 
         // Fetch writeup info using the reparent API
-        const writeupResponse = await fetch(
-          `/api/writeup_reparent?old_writeup_id=${encodeURIComponent(writeupId)}`
-        )
-        const writeupData = await writeupResponse.json()
+        const writeupData = await api.get(`/api/writeup_reparent?old_writeup_id=${encodeURIComponent(writeupId)}`)
 
         if (!writeupData.success || !writeupData.data.old_writeup) {
           errors.push(`Writeup ID ${writeupId}: not found or invalid`)
@@ -125,10 +122,7 @@ const KlaprothVanLines = ({ user }) => {
         }
 
         // Fetch destination e2node
-        const destResponse = await fetch(
-          `/api/writeup_reparent?new_e2node_id=${encodeURIComponent(destName)}`
-        )
-        const destData = await destResponse.json()
+        const destData = await api.get(`/api/writeup_reparent?new_e2node_id=${encodeURIComponent(destName)}`)
 
         if (!destData.success || !destData.data.new_e2node) {
           errors.push(`Destination "${destName}": not a valid e2node`)
@@ -175,16 +169,10 @@ const KlaprothVanLines = ({ user }) => {
         const writeup = validatedData.writeups[i]
         const dest = validatedData.destinations[i]
 
-        const response = await fetch('/api/writeup_reparent/reparent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            new_e2node_id: dest.node_id,
-            writeup_ids: [writeup.node_id]
-          })
+        const result = await api.post('/api/writeup_reparent/reparent', {
+          new_e2node_id: dest.node_id,
+          writeup_ids: [writeup.node_id]
         })
-
-        const result = await response.json()
 
         if (result.success && result.results && result.results[0]) {
           allResults.push({

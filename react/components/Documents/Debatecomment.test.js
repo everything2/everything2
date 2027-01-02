@@ -30,7 +30,7 @@ describe('Debatecomment, opened', () => {
 
   it('marks a discussion as read from its first page', () => {
     open({ is_root: 1 })
-    expect(global.fetch.mock.calls).toEqual([[`/api/debatecomments/${data.debatecomment.node_id}/action/read`, { method: 'POST', credentials: 'same-origin' }]])
+    expect(global.fetch.mock.calls).toEqual([[`/api/debatecomments/${data.debatecomment.node_id}/action/read`, expect.objectContaining({ method: 'POST' })]])
   })
 
   it.each([

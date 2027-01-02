@@ -535,7 +535,7 @@ describe('E2NodeToolsModal', () => {
     const node = { node_id: 77, title: 'Soup', firmlinks: [{ node_id: 5, title: 'Broth', note_text: 'see also' }] }
     const asked = () => screen.getByLabelText(/^(Remove Firmlink|Delete Softlinks)$/)
     const press = (box, name) => fireEvent.click(within(box).getByRole('button', { name }))
-    const sent = () => fetch.mock.calls.filter(([, o]) => o).map(([url, o]) => [o.method, url, ...(o.body ? [JSON.parse(o.body)] : [])])
+    const sent = () => fetch.mock.calls.filter(([, o]) => o.method !== 'GET').map(([url, o]) => [o.method, url, ...(o.body ? [JSON.parse(o.body)] : [])])
 
     it('removes a firmlink only once confirmed, and says why it could not', async () => {
       fetch.mockResolvedValueOnce({ json: async () => ({ success: 0, error: 'Link is gone' }) })
@@ -554,7 +554,7 @@ describe('E2NodeToolsModal', () => {
 
     it('deletes the picked softlinks only once confirmed', async () => {
       const links = [{ node_id: 8, title: 'Spoon', hits: 3 }, { node_id: 9, title: 'Ladle', hits: 1 }]
-      fetch.mockImplementation(async (_, o) => ({ json: async () => (o ? { success: 1, softlinks: [], message: 'Deleted 2' } : { success: 1, softlinks: links }) }))
+      fetch.mockImplementation(async (_, o) => ({ json: async () => (o.method === 'POST' ? { success: 1, softlinks: [], message: 'Deleted 2' } : { success: 1, softlinks: links }) }))
       render(<E2NodeToolsModal e2node={node} isOpen onClose={jest.fn()} user={editor} />)
       fireEvent.click(screen.getByText('Trim Softlinks'))
       fireEvent.click(await screen.findByText('Select All'))

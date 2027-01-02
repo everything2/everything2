@@ -242,7 +242,7 @@ describe('Messages Component', () => {
           '/api/messages/1/action/archive',
           expect.objectContaining({
             method: 'POST',
-            credentials: 'include'
+            credentials: 'same-origin'
           })
         )
       })
@@ -293,7 +293,7 @@ describe('Messages Component', () => {
           '/api/messages/1/action/delete',
           expect.objectContaining({
             method: 'POST',
-            credentials: 'include'
+            credentials: 'same-origin'
           })
         )
       })
@@ -336,7 +336,7 @@ describe('Messages Component', () => {
           '/api/messages/1/action/unarchive',
           expect.objectContaining({
             method: 'POST',
-            credentials: 'include'
+            credentials: 'same-origin'
           })
         )
       })
@@ -427,7 +427,7 @@ describe('Messages Component', () => {
         expect(global.fetch).toHaveBeenCalledWith(
           '/api/messages/?limit=10&archive=1',
           expect.objectContaining({
-            credentials: 'include'
+            credentials: 'same-origin'
           })
         )
       })
@@ -514,7 +514,7 @@ describe('Messages Component', () => {
         expect(global.fetch).toHaveBeenCalledWith(
           '/api/messages/?limit=10',
           expect.objectContaining({
-            credentials: 'include'
+            credentials: 'same-origin'
           })
         )
       })

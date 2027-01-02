@@ -6,10 +6,10 @@ import PublishAsPicker from '../PublishAsPicker'
 import { parseDraftTitle, isLogTitle, suggestWriteuptype } from '../../utils/publishDefaults'
 import { pressable } from '../../utils/pressable'
 import { useAutocompleteSearch } from '../../hooks/useAutocompleteSearch'
+import api from '../../utils/api'
 
 const searchE2nodes = async (title, { signal }) => {
-  const response = await fetch(`/api/node_search?q=${encodeURIComponent(title)}&scope=e2nodes&limit=5`, { signal })
-  const result = await response.json()
+  const result = await api.get(`/api/node_search?q=${encodeURIComponent(title)}&scope=e2nodes&limit=5`, {}, { signal })
   return result.success ? result.results : []
 }
 

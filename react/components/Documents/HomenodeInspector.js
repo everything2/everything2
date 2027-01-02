@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 // Copy for the API error states (#4526): the server ships { state }, React owns the words.
 const ERROR_COPY = {
@@ -41,8 +42,7 @@ const HomenodeInspector = ({ e2 }) => {
     if (initial.extlinks) params.set('extlinks', '1')
     if (initial.dotstoo) params.set('dotstoo', '1')
     let cancelled = false
-    fetch(`/api/homenode_inspector?${params}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    api.get(`/api/homenode_inspector?${params}`)
       .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
       .catch(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }

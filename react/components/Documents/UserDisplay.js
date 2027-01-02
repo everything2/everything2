@@ -7,6 +7,7 @@ import UserToolsModal from '../UserToolsModal'
 import TimeSince from '../TimeSince'
 import { useIsMobile } from '../../hooks/useMediaQuery'
 import { formatDate as formatUtcDate, isValidDate as isValidUtcDate } from '../../utils/dateFormat'
+import api from '../../utils/api'
 
 /**
  * UserDisplay - Display page for user nodes (homenodes)
@@ -48,11 +49,7 @@ const UserDisplay = ({ data, user: viewer }) => {
 
     try {
       const action = isFavorited ? 'unfavorite' : 'favorite'
-      const response = await fetch(`/api/favorites/${user.node_id}/action/${action}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-      const result = await response.json()
+      const result = await api.post(`/api/favorites/${user.node_id}/action/${action}`)
       if (result.success) {
         setIsFavorited(result.is_favorited)
       } else {
@@ -73,12 +70,7 @@ const UserDisplay = ({ data, user: viewer }) => {
     setCureMessage(null)
 
     try {
-      const response = await fetch('/api/user/cure', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: user.node_id })
-      })
-      const result = await response.json()
+      const result = await api.post('/api/user/cure', { user_id: user.node_id })
       if (result.success) {
         setIsInfected(false)
         setCureMessage('Infection cured successfully')

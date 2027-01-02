@@ -3,6 +3,7 @@ import LinkNode from './LinkNode'
 import Modal from './Modal'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../hooks/useClickOutside'
+import api from '../utils/api'
 
 /**
  * MessageModal - Modal dialog for composing messages
@@ -45,11 +46,7 @@ const MessageModal = ({
   // Autocomplete state — fetch lifecycle (debounce / abort / stale-guard)
   // lives in useAutocompleteSearch; visibility + selection live here.
   const searchRecipients = useCallback(async (query, { signal }) => {
-    const response = await fetch(
-      `/api/node_search?q=${encodeURIComponent(query)}&scope=message_recipients&limit=10`,
-      { signal }
-    )
-    const data = await response.json()
+    const data = await api.get(`/api/node_search?q=${encodeURIComponent(query)}&scope=message_recipients&limit=10`, {}, { signal })
     return data.success && data.results ? data.results : []
   }, [])
   const {

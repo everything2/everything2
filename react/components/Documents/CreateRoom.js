@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { usePageData } from '../../hooks/usePageData';
+import api from '../../utils/api';
 
 /**
  * CreateRoom - Allows users to create new chat rooms
@@ -38,18 +39,10 @@ const CreateRoom = () => {
     setResult(null);
 
     try {
-      const response = await fetch('/api/chatroom/create_room', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          room_title: roomName.trim(),
-          room_doctext: description.trim()
-        })
+      const json = await api.post('/api/chatroom/create_room', {
+        room_title: roomName.trim(),
+        room_doctext: description.trim()
       });
-
-      const json = await response.json();
       setResult(json);
 
       // Clear form on success

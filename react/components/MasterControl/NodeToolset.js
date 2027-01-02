@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import Modal from 'react-modal'
 import { FaExclamationTriangle, FaTrashAlt, FaEdit, FaBook, FaClone, FaEye, FaSave, FaSpinner } from 'react-icons/fa'
 import LinkNode from '../LinkNode'
+import api from '../../utils/api'
 
 // System node types that use the modal edit interface instead of legacy edit pages
 // Note: nodetype, nodelet, container, htmlcode, and maintenance are excluded - they use basicedit for full field editing
@@ -86,14 +87,9 @@ const NodeToolset = ({
     setIsLoadingEdit(true)
 
     try {
-      const response = await fetch(`/api/admin/node/${nodeId}`, {
-        method: 'GET',
-        credentials: 'include',
-      })
+      const data = await api.get(`/api/admin/node/${nodeId}`)
 
-      const data = await response.json()
-
-      if (response.ok) {
+      if (data.success !== 0) {
         setOriginalData(data)
         setEditTitle(data.title || '')
         setEditMaintainer(data.maintainedby_user?.title || '')
@@ -143,18 +139,9 @@ const NodeToolset = ({
         return
       }
 
-      const response = await fetch(`/api/admin/node/${nodeId}/edit`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify(updates),
-      })
+      const data = await api.post(`/api/admin/node/${nodeId}/edit`, updates)
 
-      const data = await response.json()
-
-      if (response.ok) {
+      if (data.success !== 0) {
         // Navigate to the new title - if title changed, reload would show "not found"
         const newTitle = data.title || editTitle
         window.location.href = `/title/${encodeURIComponent(newTitle)}`
@@ -173,18 +160,9 @@ const NodeToolset = ({
     setError(null)
 
     try {
-      const response = await fetch(`/api/nodes/${nodeId}/action/delete`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-      })
+      const data = await api.post(`/api/nodes/${nodeId}/action/delete`)
 
-      // A refusal can come back with no body
-      const data = await response.json().catch(() => ({}))
-
-      if (response.ok && !data.error) {
+      if (data.success !== 0 && !data.error) {
         // Navigate to the deleted node page which will show "not found"
         window.location.href = `/?node_id=${nodeId}`
       } else {
@@ -205,18 +183,9 @@ const NodeToolset = ({
     setError(null)
 
     try {
-      const response = await fetch(`/api/nodes/${nodeId}/action/clone`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ title: cloneTitle }),
-      })
+      const data = await api.post(`/api/nodes/${nodeId}/action/clone`, { title: cloneTitle })
 
-      const data = await response.json()
-
-      if (response.ok) {
+      if (data.success !== 0) {
         // Navigate to the newly cloned node
         window.location.href = `/?node_id=${data.cloned_node_id}`
       } else {

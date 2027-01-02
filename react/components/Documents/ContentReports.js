@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { urlParams } from '../../utils/urlParams';
+import api from '../../utils/api';
 
 // Display copy for each report driver, keyed on the driver id (#4511). The server ships only the
 // driver id + backend-derived data (counts, resolved nodes); React owns the labels/descriptions.
@@ -65,8 +66,7 @@ const ContentReports = () => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(url, { credentials: 'same-origin' });
-        const j = await res.json();
+        const j = await api.get(url);
         if (cancelled) return;
         if (j.success) setData(j);
         else setDenied(true);

@@ -3,6 +3,7 @@ import Modal from 'react-modal'
 import { FaUserCog, FaTimes, FaInfoCircle, FaGavel, FaLock, FaGift, FaBan } from 'react-icons/fa'
 import LinkNode from './LinkNode'
 import './UserToolsModal.css'
+import api from '../utils/api'
 
 /**
  * UserToolsModal - Admin tools modal for user management
@@ -486,12 +487,7 @@ const AccountLockPanel = ({ user, lockStatus, onLockStatusChange }) => {
     const action = lockStatus ? 'unlock' : 'lock'
 
     try {
-      const response = await fetch(`/api/admin/user/${user.node_id}/${action}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-
-      const data = await response.json()
+      const data = await api.post(`/api/admin/user/${user.node_id}/${action}`)
 
       if (data.success) {
         const newLockStatus = !lockStatus

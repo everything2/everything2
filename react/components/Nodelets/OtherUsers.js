@@ -3,6 +3,7 @@ import NodeletContainer from '../NodeletContainer'
 import LinkNode from '../LinkNode'
 import Modal from '../Modal'
 import { useOtherUsersPolling } from '../../hooks/useOtherUsersPolling'
+import api from '../../utils/api'
 
 const OtherUsers = (props) => {
   const [selectedRoom, setSelectedRoom] = React.useState(null)
@@ -80,20 +81,9 @@ const OtherUsers = (props) => {
     setError(null)
 
     try {
-      const response = await fetch('/api/chatroom/change_room', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          room_id: targetRoomId
-        }),
-        credentials: 'include'
-      })
+      const data = await api.post('/api/chatroom/change_room', { room_id: targetRoomId })
 
-      const data = await response.json()
-
-      if (!response.ok || data.error) {
+      if (data.error || data.success === 0) {
         throw new Error(data.error || 'Failed to change room')
       }
 
@@ -128,20 +118,9 @@ const OtherUsers = (props) => {
     setError(null)
 
     try {
-      const response = await fetch('/api/chatroom/set_cloaked', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          cloaked: checked ? 1 : 0
-        }),
-        credentials: 'include'
-      })
+      const data = await api.post('/api/chatroom/set_cloaked', { cloaked: checked ? 1 : 0 })
 
-      const data = await response.json()
-
-      if (!response.ok || data.error) {
+      if (data.error || data.success === 0) {
         throw new Error(data.error || 'Failed to toggle cloak')
       }
 
@@ -175,21 +154,12 @@ const OtherUsers = (props) => {
     setError(null)
 
     try {
-      const response = await fetch('/api/chatroom/create_room', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          room_title: newRoomTitle,
-          room_doctext: newRoomDescription
-        }),
-        credentials: 'include'
+      const data = await api.post('/api/chatroom/create_room', {
+        room_title: newRoomTitle,
+        room_doctext: newRoomDescription
       })
 
-      const data = await response.json()
-
-      if (!response.ok || data.error) {
+      if (data.error || data.success === 0) {
         throw new Error(data.error || 'Failed to create room')
       }
 

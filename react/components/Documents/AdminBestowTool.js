@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * TOOL_CONFIG - the flavor text + behavior for each bestow tool, keyed by document type.
@@ -188,17 +189,9 @@ const AdminBestowTool = ({ data, user }) => {
         }))
       }
 
-      const response = await fetch(api_endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      })
+      const responseData = await api.post(api_endpoint, payload)
 
-      const responseData = await response.json()
-
-      if (response.ok) {
+      if (responseData.success !== 0) {
         setResults(responseData.results || [])
         // Clear the form on success
         setRows(createEmptyRows())

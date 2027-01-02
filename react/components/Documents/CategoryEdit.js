@@ -26,9 +26,9 @@ import PreviewContent from '../Editor/PreviewContent'
 import LinkNode from '../LinkNode'
 import ConfirmActionModal from '../ConfirmActionModal'
 import { FaFolder, FaSave, FaTimes, FaGripVertical, FaTrash, FaCheck, FaSpinner, FaEye } from 'react-icons/fa'
-import { fetchWithErrorReporting } from '../../utils/reportClientError'
 import '../Editor/E2Editor.css'
 import { loadEditorContent, prepareEditorContent } from '../Editor/setEditorContent'
+import api from '../../utils/api'
 
 /**
  * CategoryEdit - Edit component for category nodes
@@ -201,12 +201,7 @@ const CategoryEditForm = ({ data }) => {
       // localStorage may not be available
     }
 
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err))
+    api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err))
   }, [editor, editorMode, htmlContent])
 
   // Get current content based on mode
@@ -229,17 +224,10 @@ const CategoryEditForm = ({ data }) => {
     setSaveStatus(null)
 
     try {
-      const response = await fetchWithErrorReporting('/api/category/update', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          node_id: node_id,
-          doctext: content
-        })
+      const result = await api.post('/api/category/update', {
+        node_id: node_id,
+        doctext: content
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setSaveStatus({ type: 'success', message: 'Saved successfully!' })
@@ -323,10 +311,7 @@ const CategoryEditForm = ({ data }) => {
     setOwnerValidation(prev => ({ ...prev, checking: true }))
 
     try {
-      const response = await fetch(`/api/category/lookup_owner?name=${encodeURIComponent(name)}`, {
-        credentials: 'same-origin'
-      })
-      const result = await response.json()
+      const result = await api.get(`/api/category/lookup_owner?name=${encodeURIComponent(name)}`)
 
       if (result.success && result.found) {
         setOwnerValidation({
@@ -373,14 +358,7 @@ const CategoryEditForm = ({ data }) => {
         payload.author_user = ownerValidation.node_id
       }
 
-      const response = await fetchWithErrorReporting('/api/category/update_meta', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      })
-
-      const result = await response.json()
+      const result = await api.post('/api/category/update_meta', payload)
 
       if (result.success) {
         setMetaSaveStatus({ type: 'success', message: 'Settings saved!' })
@@ -420,17 +398,10 @@ const CategoryEditForm = ({ data }) => {
 
   const handleRemoveMember = async (member) => {
     try {
-      const response = await fetchWithErrorReporting('/api/category/remove_member', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          node_id: node_id,
-          member_id: member.node_id
-        })
+      const result = await api.post('/api/category/remove_member', {
+        node_id: node_id,
+        member_id: member.node_id
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setMembers(prev => prev.filter(m => m.node_id !== member.node_id))
@@ -450,17 +421,10 @@ const CategoryEditForm = ({ data }) => {
     setMemberSaveStatus(null)
 
     try {
-      const response = await fetchWithErrorReporting('/api/category/reorder_members', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          node_id: node_id,
-          member_ids: members.map(m => m.node_id)
-        })
+      const result = await api.post('/api/category/reorder_members', {
+        node_id: node_id,
+        member_ids: members.map(m => m.node_id)
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setMemberSaveStatus({ type: 'success', message: 'Order saved!' })

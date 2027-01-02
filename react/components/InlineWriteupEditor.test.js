@@ -319,7 +319,7 @@ describe('InlineWriteupEditor', () => {
       render(<InlineWriteupEditor {...defaultProps} />)
 
       await waitFor(() => {
-        // Hook uses fetchWithErrorReporting which calls fetch(url, options)
+        // Hook uses utils/api, which calls fetch(url, options)
         expect(fetch).toHaveBeenCalledWith('/api/writeuptypes', expect.any(Object))
       })
     })

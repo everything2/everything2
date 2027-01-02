@@ -6,9 +6,9 @@ import LinkNode from '../LinkNode'
 import TimeDistance from '../TimeDistance'
 import NodeletContainer from '../NodeletContainer'
 import SourceMapModal from '../Developer/SourceMapModal'
-import { reportClientError } from '../../utils/reportClientError'
 
 import './Developer.css'
+import api from '../../utils/api'
 
 const githubUrl = "https://github.com/everything2/everything2"
 
@@ -26,24 +26,9 @@ const Developer = (props) => {
   }
 
   const getDevVars = () => {
-    fetch ('/api/developervars', {credentials: "same-origin", mode: "same-origin"})
-      .then(resp => {
-        if(resp.status === 200) {
-          return resp.json()
-        } else {
-          return Promise.reject("e2error")
-        }
-      })
-      .then(dataReceived => {
-        setDevVars(dataReceived)
-      })
-      .catch(err => {
-        if(err === "e2error") return
-        reportClientError('network_error', err.message, {
-          action: 'loading developer variables',
-          request_url: '/api/developervars'
-        }, err.stack)
-      })
+    api.get('/api/developervars')
+      .then((answer) => { if (answer.success !== 0) setDevVars(answer) })
+      .catch(() => {}) // the dialog keeps saying it's loading; what's worth reporting has been
   }
 
   const afterOpenModal = getDevVars

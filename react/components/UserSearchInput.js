@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useAutocompleteSearch } from '../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../hooks/useClickOutside'
+import api from '../utils/api'
 
 /**
  * UserSearchInput - Live search input for finding E2 users
@@ -36,11 +37,7 @@ const UserSearchInput = ({
 
   // Debounce / abort / stale-guard live in useAutocompleteSearch.
   const searchUsers = useCallback(async (query, { signal }) => {
-    const response = await fetch(
-      `/api/node_search?q=${encodeURIComponent(query)}&scope=${encodeURIComponent(scope)}&limit=10`,
-      { signal }
-    )
-    const data = await response.json()
+    const data = await api.get(`/api/node_search?q=${encodeURIComponent(query)}&scope=${encodeURIComponent(scope)}&limit=10`, {}, { signal })
     return data.success && data.results ? data.results : []
   }, [scope])
   const {

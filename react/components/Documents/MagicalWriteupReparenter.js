@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, pushParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * MagicalWriteupReparenter - Admin/Editor tool to move writeups between e2nodes.
@@ -59,15 +60,11 @@ const MagicalWriteupReparenter = ({ user }) => {
     setIsLoading(true)
     setLookupError(null)
     try {
-      const res = await fetch(`/api/writeup_reparent?${params.toString()}`, {
-        headers: { Accept: 'application/json' },
-        credentials: 'same-origin'
-      })
-      const json = res.ok ? await res.json() : null
-      if (json && json.success) {
+      const json = await api.get(`/api/writeup_reparent?${params.toString()}`)
+      if (json.success) {
         setResolved(json.data)
       } else {
-        setLookupError((json && json.error) || 'Lookup failed')
+        setLookupError(json.error || 'Lookup failed')
       }
     } catch (err) {
       setLookupError(`Network error: ${err.message}`)
@@ -147,17 +144,10 @@ const MagicalWriteupReparenter = ({ user }) => {
     setFeedback([])
 
     try {
-      const response = await fetch('/api/writeup_reparent/reparent', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          new_e2node_id: destE2node.node_id,
-          writeup_ids: writeupIds.map((id) => parseInt(id, 10))
-        })
+      const result = await api.post('/api/writeup_reparent/reparent', {
+        new_e2node_id: destE2node.node_id,
+        writeup_ids: writeupIds.map((id) => parseInt(id, 10))
       })
-
-      const result = await response.json()
 
       if (result.success) {
         const feedbackItems = []

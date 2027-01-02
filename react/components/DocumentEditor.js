@@ -9,6 +9,7 @@ import PreviewContent from './Editor/PreviewContent'
 import './Editor/E2Editor.css'
 import { loadEditorContent, prepareEditorContent } from './Editor/setEditorContent'
 import { storedEditorMode } from '../utils/editorMode'
+import api from '../utils/api'
 
 /**
  * DocumentEditor - Tiptap-based editor for documents. Document.js shows it with lazyEditor, so
@@ -65,12 +66,7 @@ const DocumentEditor = ({ title, initialContent, onSave, onCancel, saveStatus, e
     }
 
     // Save preference to server
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err))
+    api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err))
   }
 
   return (

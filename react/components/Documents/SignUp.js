@@ -3,6 +3,7 @@ import { useIsMobile } from '../../hooks/useMediaQuery'
 import LinkNode from '../LinkNode'
 import { usernameProblem, usernameProblemMessage } from '../../utils/usernameRules'
 import { MAX_EMAIL_LENGTH } from '../../utils/emailRules'
+import api from '../../utils/api'
 
 /**
  * SignUp - User registration form
@@ -127,8 +128,7 @@ const SignUp = ({ user, e2 }) => {
     setUsernameStatus('checking')
 
     try {
-      const response = await fetch(`/api/user/available/${encodeURIComponent(name)}`)
-      const result = await response.json()
+      const result = await api.get(`/api/user/available/${encodeURIComponent(name)}`)
 
       if (result.available) {
         setUsernameStatus('available')
@@ -276,20 +276,12 @@ const SignUp = ({ user, e2 }) => {
       }
 
       // Submit to API
-      const response = await fetch('/api/signup', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          username,
-          password,
-          email,
-          recaptcha_token: recaptchaToken
-        })
+      const result = await api.post('/api/signup', {
+        username,
+        password,
+        email,
+        recaptcha_token: recaptchaToken
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setSuccess(true)

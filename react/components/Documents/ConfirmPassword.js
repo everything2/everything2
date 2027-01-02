@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react'
 import { goToRandomNode } from '../../utils/randomNode'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * ConfirmPassword - account activation / password-reset confirmation.
@@ -66,20 +67,14 @@ const ConfirmPassword = () => {
     setLoading(true)
     setSubmitError(null)
     try {
-      const res = await fetch('/api/users/confirm', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          username,
-          passwd: password,
-          token,
-          action,
-          expiry,
-          ...(stayLoggedIn ? { expires: '+10y' } : {}),
-        }),
+      const d = await api.post('/api/users/confirm', {
+        username,
+        passwd: password,
+        token,
+        action,
+        expiry,
+        ...(stayLoggedIn ? { expires: '+10y' } : {}),
       })
-      const d = res.ok ? await res.json() : null
       if (d && (d.state === 'success_activate' || d.state === 'success_reset')) {
         // The user is now logged in, but the surrounding page chrome was rendered
         // server-side as a guest. Navigate so it reloads into the logged-in page
@@ -87,9 +82,9 @@ const ConfirmPassword = () => {
         window.location.href = d.profileUrl || '/'
         return
       }
-      if (d && d.state === 'login_required') {
+      if (d.state === 'login_required') {
         setSubmitError(STATE_COPY.login_required.error) // stay on the form, show the failure
-      } else if (d && d.state) {
+      } else if (d.state) {
         setAnswer(d) // token expired/user gone mid-flow
       } else {
         setSubmitError(GENERIC_ERROR)

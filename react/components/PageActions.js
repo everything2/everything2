@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { FaStar, FaRegStar, FaBookmark, FaRegBookmark } from 'react-icons/fa'
 import { AddToCategoryButton } from './AddToCategoryModal'
 import { AddToWeblogButton } from './AddToWeblogModal'
+import api from '../utils/api'
 
 /**
  * PageActions - Global action buttons for a page
@@ -113,8 +114,7 @@ const EditorCoolButton = ({ nodeId, onError }) => {
   useEffect(() => {
     const fetchState = async () => {
       try {
-        const response = await fetch(`/api/cool/edcool/${nodeId}/status`)
-        const data = await response.json()
+        const data = await api.get(`/api/cool/edcool/${nodeId}/status`)
         if (data.success) {
           applyState(data)
         }
@@ -133,12 +133,7 @@ const EditorCoolButton = ({ nodeId, onError }) => {
     onError(null)
 
     try {
-      const response = await fetch(`/api/cool/edcool/${nodeId}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-
-      const data = await response.json()
+      const data = await api.post(`/api/cool/edcool/${nodeId}`)
 
       if (!data.success) {
         throw new Error(data.error || 'Failed to toggle editor cool')
@@ -182,8 +177,7 @@ const BookmarkButton = ({ nodeId, onError }) => {
   useEffect(() => {
     const fetchState = async () => {
       try {
-        const response = await fetch(`/api/cool/bookmark/${nodeId}/status`)
-        const data = await response.json()
+        const data = await api.get(`/api/cool/bookmark/${nodeId}/status`)
         if (data.success) {
           setIsBookmarked(data.bookmarked)
         }
@@ -206,12 +200,7 @@ const BookmarkButton = ({ nodeId, onError }) => {
     onError(null)
 
     try {
-      const response = await fetch(`/api/cool/bookmark/${nodeId}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-
-      const data = await response.json()
+      const data = await api.post(`/api/cool/bookmark/${nodeId}`)
 
       if (!data.success) {
         throw new Error(data.error || 'Failed to toggle bookmark')

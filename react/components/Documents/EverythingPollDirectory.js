@@ -3,6 +3,7 @@ import Modal from 'react-modal'
 import { FaExclamationTriangle, FaTrashAlt } from 'react-icons/fa'
 import PollDisplay from '../Poll/PollDisplay'
 import ConfirmActionModal from '../ConfirmActionModal'
+import api from '../../utils/api'
 
 /**
  * EverythingPollDirectory - Browse and manage polls in the queue
@@ -38,8 +39,7 @@ const EverythingPollDirectory = ({ user }) => {
 
     try {
       const status = showOldPolls ? 'closed' : 'active'
-      const response = await fetch(`/api/polls/list?status=${status}&startat=${startat}&limit=${limit}`)
-      const result = await response.json()
+      const result = await api.get(`/api/polls/list?status=${status}&startat=${startat}&limit=${limit}`)
 
       if (result.success) {
         setPolls(result.polls)
@@ -63,13 +63,7 @@ const EverythingPollDirectory = ({ user }) => {
     setSetCurrentError(null)
 
     try {
-      const response = await fetch('/api/polls/set_current', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ poll_id: pollId })
-      })
-
-      const result = await response.json()
+      const result = await api.post('/api/polls/set_current', { poll_id: pollId })
 
       if (result.success) {
         // Refresh poll list
@@ -88,16 +82,10 @@ const EverythingPollDirectory = ({ user }) => {
     setError(null)
 
     try {
-      const response = await fetch('/api/poll/vote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          poll_id: pollId,
-          choice: choice
-        })
+      const result = await api.post('/api/poll/vote', {
+        poll_id: pollId,
+        choice: choice
       })
-
-      const result = await response.json()
 
       if (result.success && result.poll) {
         // Update the poll in the list with new data
@@ -124,16 +112,10 @@ const EverythingPollDirectory = ({ user }) => {
     setError(null)
 
     try {
-      const response = await fetch('/api/poll/delete_vote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          poll_id: pollId,
-          voter_user: userId
-        })
+      const result = await api.post('/api/poll/delete_vote', {
+        poll_id: pollId,
+        voter_user: userId
       })
-
-      const result = await response.json()
 
       if (result.success) {
         // Update the poll in the list with new vote counts
@@ -178,13 +160,7 @@ const EverythingPollDirectory = ({ user }) => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/polls/delete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ poll_id: pollToDelete.poll_id })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/polls/delete`, { poll_id: pollToDelete.poll_id })
 
       if (result.success) {
         // Remove the poll from the list

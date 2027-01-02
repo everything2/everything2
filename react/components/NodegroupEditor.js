@@ -4,6 +4,7 @@ import { GroupEditorModal } from './GroupEditorBase'
 import { getNodeTypeIcon, getNodeTypeIconStyle } from '../utils/nodeTypeIcons'
 import { inOrder } from '../utils/e2nodeWriteups'
 import { FaFolder } from 'react-icons/fa'
+import api from '../utils/api'
 
 /**
  * NodegroupEditor - Modal for managing nodegroup members
@@ -48,22 +49,13 @@ const NodegroupEditor = ({ isOpen, onClose, nodegroup, onUpdate }) => {
   // Search for any node type. The signal lets the editor cancel this fetch
   // when the user keeps typing — see useAutocompleteSearch.
   const handleSearch = async (query, { signal } = {}) => {
-    const response = await fetch(
-      `/api/node_search?q=${encodeURIComponent(query)}&scope=nodegroup_addable&group_id=${nodegroup.node_id}`,
-      { signal }
-    )
-    const data = await response.json()
+    const data = await api.get(`/api/node_search?q=${encodeURIComponent(query)}&scope=nodegroup_addable&group_id=${nodegroup.node_id}`, {}, { signal })
     return data.success ? data.results : []
   }
 
   // Add a member
   const handleAdd = async (item) => {
-    const response = await fetch(`/api/nodegroups/${nodegroup.node_id}/action/addnode`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ node_ids: [item.node_id] })
-    })
-    const data = await response.json()
+    const data = await api.post(`/api/nodegroups/${nodegroup.node_id}/action/addnode`, { node_ids: [item.node_id] })
 
     if (data.success && data.group) {
       showMembers(data.group)
@@ -75,12 +67,7 @@ const NodegroupEditor = ({ isOpen, onClose, nodegroup, onUpdate }) => {
 
   // Remove a member
   const handleRemove = async (member) => {
-    const response = await fetch(`/api/nodegroups/${nodegroup.node_id}/action/removenode`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ node_ids: [member.node_id] })
-    })
-    const data = await response.json()
+    const data = await api.post(`/api/nodegroups/${nodegroup.node_id}/action/removenode`, { node_ids: [member.node_id] })
 
     if (data.success && data.group) {
       showMembers(data.group)
@@ -92,12 +79,7 @@ const NodegroupEditor = ({ isOpen, onClose, nodegroup, onUpdate }) => {
 
   // Save reordering
   const handleSaveOrder = async (newOrder) => {
-    const response = await fetch(`/api/nodegroups/${nodegroup.node_id}/action/reorder`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newOrder)
-    })
-    const data = await response.json()
+    const data = await api.post(`/api/nodegroups/${nodegroup.node_id}/action/reorder`, newOrder)
 
     if (data.success) {
       if (onUpdate) onUpdate(data)

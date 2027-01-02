@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * TheCostumeShop - Halloween costume purchasing interface
@@ -25,14 +26,7 @@ const TheCostumeShop = ({ user }) => {
     setSuccess(null)
 
     try {
-      const response = await fetch('/api/costumes/buy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ costume: costume.trim() }),
-      })
-
-      const result = await response.json()
+      const result = await api.post('/api/costumes/buy', { costume: costume.trim() })
 
       if (result.success) {
         setSuccess(result.message)

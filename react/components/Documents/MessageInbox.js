@@ -10,6 +10,7 @@ import { formatMessageTimestamp, formatDateTime } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
 import { urlParams, replaceParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 // Sanitize legacy HTML messages - only allow <a> tags with href attribute
 // Legacy messages from sendPrivateMessage htmlcode contain pre-parsed HTML links
@@ -113,19 +114,8 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
 
       if (pageNum > 0) params.set('offset', (pageNum * pageSize).toString())
 
-      const response = await fetch(
-        `/api/messages/?${params.toString()}`,
-        {
-          credentials: 'include',
-          headers: { 'X-Ajax-Idle': '1' }
-        }
-      )
-
-      if (!response.ok) {
-        throw new Error('Failed to load messages')
-      }
-
-      const messageData = await response.json()
+      const messageData = await api.poll(`/api/messages/?${params.toString()}`)
+      if (messageData.success === 0) throw new Error(messageData.error || 'Failed to load messages')
       setMessages(messageData)
 
       // Always refresh BOTH tabs' counts so the inactive tab's badge
@@ -145,24 +135,12 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
       if (senderFilter) outboxParams.set('to_user', senderFilter.node_id.toString())
       if (ugFilter) outboxParams.set('for_usergroup', ugFilter.node_id.toString())
 
-      const [inboxResp, inboxArchivedResp, outboxResp] = await Promise.all([
-        fetch(`/api/messages/count?${inboxParams.toString()}`, { credentials: 'include' }),
-        fetch(`/api/messages/count?${inboxArchivedParams.toString()}`, { credentials: 'include' }),
-        fetch(`/api/messages/count?${outboxParams.toString()}`, { credentials: 'include' }),
-      ])
-
-      if (inboxResp.ok) {
-        const data = await inboxResp.json()
-        setTotalCount(data.count)
-      }
-      if (inboxArchivedResp.ok) {
-        const data = await inboxArchivedResp.json()
-        setArchivedCount(data.count)
-      }
-      if (outboxResp.ok) {
-        const data = await outboxResp.json()
-        setOutboxCount(data.count)
-      }
+      const [inbox, inboxArchived, outbox] = await Promise.all(
+        [inboxParams, inboxArchivedParams, outboxParams].map((asked) => api.get(`/api/messages/count?${asked}`))
+      )
+      if (inbox.success !== 0) setTotalCount(inbox.count)
+      if (inboxArchived.success !== 0) setArchivedCount(inboxArchived.count)
+      if (outbox.success !== 0) setOutboxCount(outbox.count)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -176,12 +154,9 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
       let sender = null
       if (asked.fromUser) {
         try {
-          const response = await fetch(
-            `/api/node_search?q=${encodeURIComponent(asked.fromUser)}&scope=users&limit=1`,
-            { credentials: 'include' }
-          )
+          const found = await api.get('/api/node_search', { q: asked.fromUser, scope: 'users', limit: 1 })
           // An exact match comes first; an unknown name filters nothing
-          const [match] = (await response.json()).results || []
+          const [match] = found.results || []
           if (match?.title.toLowerCase() === asked.fromUser.toLowerCase()) {
             sender = { node_id: match.node_id, title: match.title }
           }
@@ -286,12 +261,8 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
   // Archive a message (inbox)
   const handleArchive = async (messageId) => {
     try {
-      const response = await fetch(`/api/messages/${messageId}/action/archive`, {
-        method: 'POST',
-        credentials: 'include'
-      })
-
-      if (!response.ok) throw new Error('Failed to archive message')
+      const data = await api.post(`/api/messages/${messageId}/action/archive`)
+      if (data.success === 0) throw new Error(data.error || 'Failed to archive message')
 
       removeFromPage(messageId)
       setTotalCount(prev => Math.max(0, prev - 1))
@@ -304,12 +275,8 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
   // Unarchive a message (inbox)
   const handleUnarchive = async (messageId) => {
     try {
-      const response = await fetch(`/api/messages/${messageId}/action/unarchive`, {
-        method: 'POST',
-        credentials: 'include'
-      })
-
-      if (!response.ok) throw new Error('Failed to unarchive message')
+      const data = await api.post(`/api/messages/${messageId}/action/unarchive`)
+      if (data.success === 0) throw new Error(data.error || 'Failed to unarchive message')
 
       removeFromPage(messageId)
       setArchivedCount(prev => Math.max(0, prev - 1))
@@ -332,12 +299,8 @@ export const Mailbox = ({ defaultTab, data, currentUser }) => {
         ? `/api/messages/${messageToDelete}/action/delete_outbox`
         : `/api/messages/${messageToDelete}/action/delete`
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        credentials: 'include'
-      })
-
-      if (!response.ok) throw new Error('Failed to delete message')
+      const data = await api.post(endpoint)
+      if (data.success === 0) throw new Error(data.error || 'Failed to delete message')
 
       removeFromPage(messageToDelete)
       if (isOutboxDelete) {

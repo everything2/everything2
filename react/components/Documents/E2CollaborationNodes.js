@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import api from '../../utils/api'
 
 /**
  * E2CollaborationNodes - Collaboration node management
@@ -17,14 +18,8 @@ const E2CollaborationNodes = () => {
     e.preventDefault()
     if (!createNode.trim()) return
     try {
-      const res = await fetch('/api/node/create', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ type: 'collaboration', title: createNode }),
-      })
-      const data = res.ok ? await res.json() : null
-      if (data && data.success && data.node_id) {
+      const data = await api.post('/api/node/create', { type: 'collaboration', title: createNode })
+      if (data.success && data.node_id) {
         window.location.href = `/node/${data.node_id}`
       }
     } catch (err) {

@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import ConfirmActionModal from '../ConfirmActionModal'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * AltarOfSacrifice - Admin tool to remove writeups from a user.
@@ -184,12 +185,7 @@ const StepSelect = ({
       ? { author_id: authorId, reason: reason.trim() }
       : { writeup_ids: Array.from(selectedForRemoval), reason: reason.trim() }
     try {
-      const res = await fetch('/api/admin/remove_writeups', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      })
-      const data = await res.json()
+      const data = await api.post('/api/admin/remove_writeups', body)
       if (!data.success) throw new Error(data.error || 'Removal failed')
       if (data.skipped?.length) {
         const nameOf = (id) => listed.find((w) => w.node_id === id)?.title || `writeup ${id}`

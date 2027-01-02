@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import PollDisplay from '../Poll/PollDisplay'
 import { FaList, FaPoll, FaPlus, FaBook } from 'react-icons/fa'
+import api from '../../utils/api'
 
 /**
  * E2Poll - Display page for e2poll nodes (user polls)
@@ -22,17 +23,10 @@ const E2Poll = ({ data, user }) => {
     setError(null)
 
     try {
-      const response = await fetch('/api/poll/vote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          poll_id: pollId,
-          choice: choice
-        })
+      const result = await api.post('/api/poll/vote', {
+        poll_id: pollId,
+        choice: choice
       })
-
-      const result = await response.json()
 
       if (result.success && result.poll) {
         // Update local poll data with new results
@@ -55,17 +49,10 @@ const E2Poll = ({ data, user }) => {
     setError(null)
 
     try {
-      const response = await fetch('/api/poll/delete_vote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          poll_id: pollId,
-          voter_user: userId
-        })
+      const result = await api.post('/api/poll/delete_vote', {
+        poll_id: pollId,
+        voter_user: userId
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setPollData(prev => ({

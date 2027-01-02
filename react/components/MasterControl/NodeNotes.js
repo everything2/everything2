@@ -3,6 +3,7 @@ import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
 import { FaStickyNote, FaPlus, FaTrash, FaClock, FaSpinner } from 'react-icons/fa'
 import { formatDateTime } from '../../utils/dateFormat'
+import api from '../../utils/api'
 
 /**
  * NodeNotes - Node notes management in MasterControl
@@ -24,18 +25,9 @@ const NodeNotes = ({ nodeId, initialNotes }) => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/nodenotes/${nodeId}/create`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify({ notetext: noteText }),
-      })
+      const data = await api.post(`/api/nodenotes/${nodeId}/create`, { notetext: noteText })
 
-      const data = await response.json()
-
-      if (response.ok) {
+      if (data.success !== 0) {
         setNotes(data.notes)
         setNoteText('')
         setSelectedNotes(new Set())
@@ -62,13 +54,8 @@ const NodeNotes = ({ nodeId, initialNotes }) => {
       // Delete notes one by one
       // Each DELETE returns the updated state, so we use the last response
       for (const noteId of selectedNotes) {
-        const response = await fetch(`/api/nodenotes/${nodeId}/${noteId}/delete`, {
-          method: 'DELETE',
-          credentials: 'include',
-        })
-
-        const data = await response.json()
-        if (!response.ok || data.success === 0) {
+        const data = await api.delete(`/api/nodenotes/${nodeId}/${noteId}/delete`)
+        if (data.success === 0) {
           setError(data.error || 'Failed to delete note')
           break
         }

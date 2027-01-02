@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import LinkNode from '../LinkNode'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { FaComments, FaReply, FaEdit, FaUser, FaUsers, FaLock, FaChevronDown, FaChevronRight } from 'react-icons/fa'
+import api from '../../utils/api'
 
 /**
  * Debatecomment - Display page for usergroup discussion threads
@@ -99,7 +100,7 @@ const Debatecomment = ({ data, user }) => {
   const readId = data?.is_root && !data.permission_denied && !user?.guest ? data.debatecomment.node_id : null
   useEffect(() => {
     if (!readId) return
-    fetch(`/api/debatecomments/${readId}/action/read`, { method: 'POST', credentials: 'same-origin' }).catch(() => {})
+    api.post(`/api/debatecomments/${readId}/action/read`).catch(() => {})
   }, [readId])
 
   if (!data) return null

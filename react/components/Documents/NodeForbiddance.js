@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * NodeForbiddance - Admin tool to forbid/unforbid users from creating nodes.
@@ -24,21 +25,15 @@ const NodeForbiddance = () => {
     setBusy(true)
     setError(null)
     try {
-      const res = await fetch(`/api/nodeforbiddance/${route}`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(body),
-      })
-      const result = res.ok ? await res.json() : null
-      if (result && result.success) {
+      const result = await api.post(`/api/nodeforbiddance/${route}`, body)
+      if (result.success) {
         if (route === 'forbid') {
           setForbidUser('')
           setForbidReason('')
         }
         reload()
       } else {
-        setError((result && result.error) || 'Action failed')
+        setError(result.error || 'Action failed')
       }
     } catch (err) {
       setError(err.message || 'Action failed')

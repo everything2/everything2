@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import DateTimePicker from '../DateTimePicker'
 import { FaPodcast, FaSave, FaMicrophone, FaPlus, FaSpinner } from 'react-icons/fa'
+import api from '../../utils/api'
 
 /**
  * PodcastEdit - Edit podcast information
@@ -34,14 +35,7 @@ const PodcastEdit = ({ data }) => {
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/podcasts/${podcast.node_id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(formData)
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/podcasts/${podcast.node_id}`, formData)
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Podcast saved successfully!' })
@@ -62,17 +56,10 @@ const PodcastEdit = ({ data }) => {
     setCreatingRecording(true)
 
     try {
-      const response = await fetch('/api/recordings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          title: newRecordingTitle.trim(),
-          appears_in: podcast.node_id
-        })
+      const result = await api.post('/api/recordings', {
+        title: newRecordingTitle.trim(),
+        appears_in: podcast.node_id
       })
-
-      const result = await response.json()
 
       if (result.success && result.node_id) {
         // Redirect to the new recording's edit page

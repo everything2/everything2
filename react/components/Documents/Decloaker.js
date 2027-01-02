@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import LinkNode from '../LinkNode'
+import api from '../../utils/api'
 
 /**
  * Decloaker - Removes user's cloaked status
@@ -18,18 +19,9 @@ const Decloaker = () => {
   const setCloakStatus = async (cloaked) => {
     setIsLoading(true)
     try {
-      const response = await fetch('/api/chatroom/set_cloaked', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ cloaked: cloaked ? 1 : 0 }),
-        credentials: 'include'
-      })
+      const result = await api.post('/api/chatroom/set_cloaked', { cloaked: cloaked ? 1 : 0 })
 
-      const result = await response.json()
-
-      if (response.ok && !result.error) {
+      if (!result.error && result.success !== 0) {
         setIsCloaked(cloaked)
         setMessage(cloaked ? 'You have faded back into the shadows.' : '...like a new-born babe....')
 

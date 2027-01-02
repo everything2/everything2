@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * EditWeblogMenu - Configure weblog visibility and display options
@@ -39,17 +40,10 @@ const WeblogMenuForm = ({ weblogs, initialNameify }) => {
     setMessage(null)
 
     try {
-      const response = await fetch('/api/weblogmenu/update', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          nameifyWeblogs,
-          weblogs: weblogVisibility,
-        }),
+      const result = await api.post('/api/weblogmenu/update', {
+        nameifyWeblogs,
+        weblogs: weblogVisibility,
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setMessage({ type: 'success', text: 'Settings saved successfully!' })

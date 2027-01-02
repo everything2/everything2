@@ -38,7 +38,7 @@ describe('useHideWriteup', () => {
     open()
     press('Hide')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(global.fetch).toHaveBeenCalledWith('/api/hidewriteups/7/action/hide', { method: 'POST', credentials: 'same-origin' })
+    expect(global.fetch).toHaveBeenCalledWith('/api/hidewriteups/7/action/hide', expect.objectContaining({ method: 'POST' }))
     expect(onChanged.mock.calls).toEqual([[7, true]])
   })
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import api from '../utils/api'
 
 // The usergroups the viewer can post a writeup to (GET /api/weblog/available), fetched once per
 // page and shared by every writeup on it. Writeup Tools uses it to know whether a member has
@@ -8,9 +9,8 @@ let pending = null
 export const fetchWeblogGroups = () => {
   if (!pending) {
     pending = Promise.resolve()
-      .then(() => fetch('/api/weblog/available', { credentials: 'same-origin' }))
-      .then((res) => res.json())
-      .then((data) => (data && data.success && Array.isArray(data.groups) ? data.groups : []))
+      .then(() => api.get('/api/weblog/available'))
+      .then((data) => (data.success && Array.isArray(data.groups) ? data.groups : []))
       .catch(() => {
         pending = null // let a later writeup try again
         return []

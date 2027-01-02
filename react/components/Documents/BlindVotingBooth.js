@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { renderE2Content } from '../Editor/E2HtmlSanitizer';
 import usePageData from '../../hooks/usePageData';
+import api from '../../utils/api';
 
 /**
  * BlindVotingBooth - Anonymous writeup voting interface
@@ -106,15 +107,7 @@ const Booth = ({ data, onAnother }) => {
     setVoteError(null);
 
     try {
-      const response = await fetch(`/api/vote/writeup/${writeup.node_id}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ weight: parseInt(selectedVote, 10) })
-      });
-
-      const result = await response.json();
+      const result = await api.post(`/api/vote/writeup/${writeup.node_id}`, { weight: parseInt(selectedVote, 10) });
 
       if (result.success) {
         setHasVoted(true);

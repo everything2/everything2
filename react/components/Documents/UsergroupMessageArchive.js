@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * UsergroupMessageArchive - View archived messages sent to usergroups.
@@ -32,18 +33,17 @@ const UsergroupMessageArchive = ({ user, e2 }) => {
   const [loading, setLoading] = useState(true)
 
   const load = useCallback((params, { push } = {}) => {
-    const api = new URLSearchParams()
-    if (params.viewgroup) api.set('viewgroup', params.viewgroup)
-    if (params.max_show) api.set('max_show', params.max_show)
-    if (params.startnum !== undefined && params.startnum !== '') api.set('startnum', String(params.startnum))
+    const query = new URLSearchParams()
+    if (params.viewgroup) query.set('viewgroup', params.viewgroup)
+    if (params.max_show) query.set('max_show', params.max_show)
+    if (params.startnum !== undefined && params.startnum !== '') query.set('startnum', String(params.startnum))
 
     if (push) {
       pushParams({ viewgroup: params.viewgroup, max_show: params.max_show, startnum: params.startnum })
     }
 
     setLoading(true)
-    return fetch(`/api/usergroup_message_archive?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/usergroup_message_archive?${query}`)
       .then((j) => { setData(j); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])
@@ -131,18 +131,12 @@ const MessageDisplay = ({ selectedGroup, messages, totalMessages, showStart, max
     setLoading(true)
     setBanner('')
     try {
-      const res = await fetch('/api/usergroup_message_archive/copy', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ group: selectedGroup.title, message_ids: messageIds, reset_time: resetTime ? 1 : 0 })
-      })
-      const json = res.ok ? await res.json() : null
-      if (json && json.success) {
+      const json = await api.post('/api/usergroup_message_archive/copy', { group: selectedGroup.title, message_ids: messageIds, reset_time: resetTime ? 1 : 0 })
+      if (json.success) {
         setCopiedCount(json.copied_count)
         setChecked({})
       } else {
-        setBanner((json && json.error) || 'Copy failed.')
+        setBanner(json.error || 'Copy failed.')
       }
     } catch (err) {
       setBanner(err.message || 'Copy failed.')

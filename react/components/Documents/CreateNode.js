@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { urlParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * CreateNode - Form for creating new nodes of various types.
@@ -23,18 +24,12 @@ const CreateNode = () => {
     e.preventDefault()
     setError('')
     try {
-      const res = await fetch('/api/node/create', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ type: nodeType, title: nodeName }),
-      })
-      const data = res.ok ? await res.json() : null
-      if (data && data.success && data.node_id) {
+      const data = await api.post('/api/node/create', { type: nodeType, title: nodeName })
+      if (data.success && data.node_id) {
         window.location.href = `/node/${data.node_id}`
         return
       }
-      setError((data && data.error) || 'Could not create the node')
+      setError(data.error || 'Could not create the node')
     } catch (err) {
       setError('Network error: ' + err.message)
     }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import Modal from '../Modal'
 import { goToRandomNode } from '../../utils/randomNode'
+import api from '../../utils/api'
 
 /**
  * DiscoverMenu - Bottom sheet menu for content discovery
@@ -22,8 +23,7 @@ const DiscoverMenu = ({ onClose, onShowNodelets }) => {
   useEffect(() => {
     if (showNewWriteups && newWriteups.length === 0) {
       setLoading(true)
-      fetch('/api/newwriteups')
-        .then(res => res.json())
+      api.get('/api/newwriteups')
         .then(data => {
           if (Array.isArray(data)) {
             setNewWriteups(data.slice(0, 15)) // Show first 15

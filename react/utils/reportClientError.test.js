@@ -4,9 +4,10 @@
 
 import {
   reportClientError,
-  fetchWithErrorReporting,
   setupGlobalErrorHandlers
 } from './reportClientError';
+
+jest.unmock('./reportClientError'); // test-setup puts a stand-in there
 
 // Mock fetch globally
 global.fetch = jest.fn();
@@ -191,87 +192,6 @@ describe('reportClientError', () => {
       value: 'visible',
       configurable: true
     });
-  });
-});
-
-describe('fetchWithErrorReporting', () => {
-  let testCounter = 0;
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    fetch.mockResolvedValue({ ok: true }); // Default for error reporting calls
-    window.e2 = { user: { node_id: 1, guest: false } };
-    testCounter++;
-  });
-
-  afterEach(() => {
-    delete window.e2;
-  });
-
-  it('returns response for successful requests', async () => {
-    const mockResponse = {
-      ok: true,
-      status: 200,
-      json: () => Promise.resolve({ success: true })
-    };
-    fetch.mockResolvedValueOnce(mockResponse);
-
-    const response = await fetchWithErrorReporting('/api/test-success');
-
-    expect(response).toBe(mockResponse);
-  });
-
-  it('reports error for non-OK responses', async () => {
-    const uniqueUrl = `/api/protected-${testCounter}-${Date.now()}`;
-    const mockResponse = {
-      ok: false,
-      status: 403,
-      statusText: 'Forbidden',
-      clone: () => ({
-        text: () => Promise.resolve('Access denied')
-      })
-    };
-
-    // First call returns error response, subsequent calls return OK (for error reporting)
-    fetch.mockResolvedValueOnce(mockResponse);
-
-    await fetchWithErrorReporting(uniqueUrl, { method: 'GET' }, 'accessing protected resource');
-
-    // Wait for async error reporting to complete
-    await new Promise(resolve => setTimeout(resolve, 50));
-
-    // Should have called fetch twice: once for the request, once for error report
-    expect(fetch).toHaveBeenCalledTimes(2);
-    const errorCall = fetch.mock.calls[1];
-    const body = JSON.parse(errorCall[1].body);
-
-    expect(body.error_type).toBe('api_error');
-    expect(body.message).toContain('403');
-    expect(body.context.action).toBe('accessing protected resource');
-    expect(body.context.response_status).toBe(403);
-  });
-
-  it('reports network errors', async () => {
-    const uniqueUrl = `/api/network-${testCounter}-${Date.now()}`;
-    const networkError = new Error(`Network failure ${testCounter}`);
-
-    // First call rejects, subsequent calls resolve (for error reporting)
-    fetch.mockRejectedValueOnce(networkError);
-
-    await expect(
-      fetchWithErrorReporting(uniqueUrl, {}, 'testing network')
-    ).rejects.toThrow(`Network failure ${testCounter}`);
-
-    // Wait for async error reporting to complete
-    await new Promise(resolve => setTimeout(resolve, 50));
-
-    // Error should have been reported
-    expect(fetch).toHaveBeenCalledTimes(2);
-    const errorCall = fetch.mock.calls[1];
-    const body = JSON.parse(errorCall[1].body);
-
-    expect(body.error_type).toBe('network_error');
-    expect(body.message).toBe(`Network failure ${testCounter}`);
   });
 });
 

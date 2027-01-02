@@ -26,7 +26,7 @@ describe('EverythingsMostWanted (API-backed)', () => {
     expect(url).toBe('/api/bounties')
     expect(JSON.parse(options.body)).toEqual({ outlaw: 'Some Nodeshell', reward: '7', comment: '' })
     // the board is asked for again
-    await waitFor(() => expect(global.fetch.mock.calls.filter(([url, o]) => url === '/api/bounties' && !o?.method)).toHaveLength(2))
+    await waitFor(() => expect(global.fetch.mock.calls.filter(([url, o]) => url === '/api/bounties' && o.method === 'GET')).toHaveLength(2))
   })
 
   it('removes your own bounty', async () => {
@@ -55,7 +55,7 @@ describe('EverythingsMostWanted (API-backed)', () => {
     await show({ has_bounty: 1, current_bounty: { outlaw: '[x]', reward: 0 } }, accepted())
     const answer = global.fetch
     global.fetch = jest.fn((url, options) => {
-      if (!options?.method && ++asked) return Promise.reject(new Error('offline'))
+      if (options.method === 'GET' && ++asked) return Promise.reject(new Error('offline'))
       return answer(url, options)
     })
     fireEvent.click(screen.getByRole('button', { name: /Just remove it/ }))

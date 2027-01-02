@@ -6,6 +6,7 @@ import ConfirmActionModal from '../ConfirmActionModal'
 import LinkNode from '../LinkNode'
 import { FaEdit, FaTrash, FaPaperPlane, FaCheckCircle, FaSpinner } from 'react-icons/fa'
 import { lazyDialog } from '../../utils/lazyDialog'
+import api from '../../utils/api'
 
 const DraftAdminModal = lazyDialog({ load: () => import('../DraftAdminModal'), action: 'opening the draft tools' })
 
@@ -73,12 +74,7 @@ const Draft = ({ data, user }) => {
     setIsMarkingReviewed(true)
     setReviewError(null)
     try {
-      const response = await fetch(`/api/drafts/${draft.node_id}/mark_reviewed`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' }
-      })
-      const result = await response.json()
+      const result = await api.post(`/api/drafts/${draft.node_id}/mark_reviewed`)
       if (result.success) {
         // Hide the button locally; the server has already moved status to
         // 'private' and dropped the draft off the For Review nodelet.
@@ -99,12 +95,7 @@ const Draft = ({ data, user }) => {
     setDeleteError(null)
 
     try {
-      const response = await fetch(`/api/drafts/${draft.node_id}`, {
-        method: 'DELETE',
-        credentials: 'include'
-      })
-
-      const result = await response.json()
+      const result = await api.delete(`/api/drafts/${draft.node_id}`)
 
       if (result.success) {
         // Redirect to drafts list

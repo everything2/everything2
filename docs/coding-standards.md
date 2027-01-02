@@ -287,6 +287,26 @@ class MyComponent extends React.Component {
 }
 ```
 
+### Calling the API
+
+Always through `react/utils/api.js`, never `fetch` (`react/apiCalls.test.js` fails otherwise):
+
+```javascript
+import api from '../utils/api'
+
+const data = await api.post(`/api/drafts/${id}`, { title })
+if (data.success) setSaved(true)
+else setError(data.error || 'The draft could not be saved')
+```
+
+- The answer is the parsed body. A refusal is an answer: its `success` is 0 whatever HTTP status it came with
+  (then `status` is there too).
+- It throws only when there is no answer: the network or the server failed. Catch it where the member is waiting.
+- What's worth looking into is reported to `/api/client_errors` already.
+- `api.get(path, params)` leaves out empty parameters. `api.poll(path)` is for what the page asks by itself on a
+  timer: it doesn't count as the member being active, and skips the browser's cache.
+- A page whose data comes from one address can use `usePageData`, which keeps loading, error and reload.
+
 ### Dates
 
 Format timestamps with `react/utils/dateFormat.js` (`formatDate`, `formatShortDate`, `formatDateTime`, `formatTime`), never `toLocaleDateString` directly — server timestamps are UTC (see #4056).

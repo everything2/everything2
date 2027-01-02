@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react'
 import Modal from '../Modal'
 import { formatDateTime } from '../../utils/dateFormat'
+import api from '../../utils/api'
 
 const formatDate = (timestamp) => formatDateTime(timestamp) ?? 'unknown'
 
@@ -60,17 +61,10 @@ const WeblogViewer = ({
     setConfirmModal(null)
 
     try {
-      const response = await fetch('/api/usergrouppicks/unlink', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          weblog_id: viewWeblog,
-          node_id: nodeId,
-        }),
+      const result = await api.post('/api/usergrouppicks/unlink', {
+        weblog_id: viewWeblog,
+        node_id: nodeId,
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setRemovedNodes(prev => ({ ...prev, [nodeId]: true }))

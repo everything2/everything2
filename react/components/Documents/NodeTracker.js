@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * Node Tracker - Track writing statistics and changes
@@ -31,14 +32,8 @@ const NodeTracker = () => {
   const handleUpdate = async () => {
     setLoading(true)
     try {
-      const res = await fetch('/api/node_tracker/update', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: '{}',
-      })
-      const json = res.ok ? await res.json() : null
-      if (json && json.success) setUpdated(json)
+      const json = await api.post('/api/node_tracker/update', {})
+      if (json.success) setUpdated(json)
     } finally {
       setLoading(false)
     }

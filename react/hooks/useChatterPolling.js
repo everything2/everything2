@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { usePolling } from './usePolling'
 import { useLatestRequest } from './useLatestRequest'
+import api from '../utils/api'
 
 /**
  * Hook to poll the chatter API for new messages
@@ -61,25 +62,8 @@ export const useChatterPolling = (activeIntervalMs = 45000, idleIntervalMs = 120
         url += '?' + params.toString()
       }
 
-      const response = await fetch(url, {
-        headers: {
-          'X-Ajax-Idle': '1',
-          'Accept': 'application/json'
-        },
-        credentials: 'same-origin',
-        // Chromium aggressively caches GETs when the URL is identical
-        // across polls (e.g. when `since` hasn't advanced because no new
-        // messages arrived) — Firefox doesn't, which is why the bug only
-        // showed there (#4061). no-store keeps the response out of disk
-        // *and* memory cache; the server doesn't set Cache-Control.
-        cache: 'no-store'
-      })
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-      }
-
-      const data = await response.json()
+      const data = await api.poll(url)
+      if (data.success === 0) throw new Error(data.error || 'Failed to load chatter')
       if (!isLatest()) return
 
       if (full) {

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import api from '../utils/api'
 
 /**
  * A member's new email address waiting for confirmation (#4908). The link goes to the new
@@ -14,8 +15,7 @@ const PendingEmailNotice = ({ email, onCancelled }) => {
     setCancelling(true)
     setError(null)
     try {
-      const res = await fetch('/api/user/cancel_email_change', { method: 'POST', credentials: 'same-origin' })
-      const result = await res.json()
+      const result = await api.post('/api/user/cancel_email_change')
       if (!result.success) throw new Error(result.error || 'Could not cancel the change')
       if (onCancelled) onCancelled()
     } catch (err) {

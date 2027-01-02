@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import api from '../utils/api'
 
 const LOAD_ERROR = 'Could not load this page. Please try again.'
 
@@ -13,26 +14,21 @@ const LOAD_ERROR = 'Could not load this page. Please try again.'
  * asks for nothing. reload() asks again, after a change; the page keeps what it has until the answer.
  */
 export const usePageData = (path, params = {}) => {
-  const query = new URLSearchParams(
-    Object.entries(params).filter(([, value]) => value !== '' && value !== null && value !== undefined && value !== false)
-      .map(([name, value]) => [name, value === true ? '1' : String(value)])
-  ).toString()
-  const url = path && `${path}${query ? `?${query}` : ''}`
+  const asked = JSON.stringify(params)
   const [answer, setAnswer] = useState({ data: null, error: null })
-  const [asked, setAsked] = useState(0)
-  const reload = useCallback(() => setAsked((times) => times + 1), [])
+  const [times, setTimes] = useState(0)
+  const reload = useCallback(() => setTimes((n) => n + 1), [])
 
   useEffect(() => {
-    if (!url) return undefined
+    if (!path) return undefined
     let cancelled = false
     // no-store: reload() asks for the same address, and mustn't be answered with the last copy
-    fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
-      .then((response) => response.json())
+    api.get(path, JSON.parse(asked), { cache: 'no-store' })
       .then((data) => ({ data, error: data.success ? null : data.error || LOAD_ERROR }))
       .catch(() => ({ data: null, error: LOAD_ERROR }))
       .then((next) => { if (!cancelled) setAnswer(next) })
     return () => { cancelled = true }
-  }, [url, asked])
+  }, [path, asked, times])
 
   return { ...answer, reload }
 }

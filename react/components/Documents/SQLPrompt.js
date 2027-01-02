@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import usePageData from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 export default function SQLPrompt() {
   const { data, error } = usePageData('/api/sqlprompt')
@@ -31,12 +32,7 @@ function Prompt({ data }) {
     const value = e.target.value
     setFormatStyle(value)
     try {
-      await fetch('/api/preferences/set', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ sqlprompt_wrap: value }),
-      })
+      await api.post('/api/preferences/set', { sqlprompt_wrap: value })
     } catch (err) {
       /* non-fatal */
     }
@@ -49,17 +45,11 @@ function Prompt({ data }) {
     setRunning(true)
     setRunError(null)
     try {
-      const res = await fetch('/api/sqlprompt/query', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query, hide_results: hideResults ? 1 : 0 }),
-      })
-      const json = res.ok ? await res.json() : null
-      if (json && json.success) {
+      const json = await api.post('/api/sqlprompt/query', { query, hide_results: hideResults ? 1 : 0 })
+      if (json.success) {
         setResults(json.results)
       } else {
-        setRunError((json && json.error) || 'Query failed')
+        setRunError(json.error || 'Query failed')
         setResults(null)
       }
     } catch (err) {

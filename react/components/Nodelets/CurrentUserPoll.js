@@ -3,6 +3,7 @@ import NodeletContainer from '../NodeletContainer'
 import LinkNode from '../LinkNode'
 import ParseLinks from '../ParseLinks'
 import ConfirmActionModal from '../ConfirmActionModal'
+import api from '../../utils/api'
 
 const CurrentUserPoll = (props) => {
   const [selectedOption, setSelectedOption] = React.useState(null)
@@ -48,21 +49,12 @@ const CurrentUserPoll = (props) => {
     setVoteError(null)
 
     try {
-      const response = await fetch('/api/poll/vote', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          poll_id: poll.node_id,
-          choice: selectedOption
-        }),
-        credentials: 'include'
+      const data = await api.post('/api/poll/vote', {
+        poll_id: poll.node_id,
+        choice: selectedOption
       })
 
-      const data = await response.json()
-
-      if (!response.ok || !data.success) {
+      if (!data.success) {
         throw new Error(data.error || 'Failed to submit vote')
       }
 
@@ -85,21 +77,12 @@ const CurrentUserPoll = (props) => {
     setVoteError(null)
 
     try {
-      const response = await fetch('/api/poll/delete_vote', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          poll_id: poll.node_id,
-          voter_user: props.user.node_id
-        }),
-        credentials: 'include'
+      const data = await api.post('/api/poll/delete_vote', {
+        poll_id: poll.node_id,
+        voter_user: props.user.node_id
       })
 
-      const data = await response.json()
-
-      if (!response.ok || !data.success) {
+      if (!data.success) {
         throw new Error(data.error || 'Failed to delete vote')
       }
 

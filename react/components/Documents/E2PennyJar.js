@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { usePageData } from '../../hooks/usePageData';
+import api from '../../utils/api';
 
 export default function E2PennyJar({ user }) {
   const { data, error } = usePageData(user?.gpOptOut ? null : '/api/e2_penny_jar');
@@ -27,13 +28,7 @@ export default function E2PennyJar({ user }) {
   const handleAction = async (action) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/e2_penny_jar/${action}`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: '{}',
-      });
-      const json = res.ok ? await res.json() : null;
+      const json = await api.post(`/api/e2_penny_jar/${action}`, {});
       if (json) {
         setMessage(json.message || json.error || '');
         if (typeof json.pennies_in_jar === 'number') setPennies(json.pennies_in_jar);

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import LinkNode from '../LinkNode'
 import { formatDateTime } from '../../utils/dateFormat'
 import { urlParams, hrefWithParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * Recent Node Notes - Shows recent editor/admin notes on writeups
@@ -35,17 +36,16 @@ const RecentNodeNotes = () => {
   // reflect the params in the URL (pushState) so the view is shareable/bookmarkable
   // and the back button works -- without reloading the page.
   const load = useCallback((params, { push } = {}) => {
-    const api = new URLSearchParams({
+    const query = new URLSearchParams({
       hidesystemnotes: params.hidesystemnotes ? '1' : '0',
       page: String(params.page || 0)
     })
-    if (params.onlymynotes) api.set('onlymynotes', '1')
+    if (params.onlymynotes) query.set('onlymynotes', '1')
 
     if (push) pushParams(changesFor(params))
 
     setLoading(true)
-    return fetch(`/api/recent_node_notes?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/recent_node_notes?${query}`)
       .then((j) => { setData(j); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])

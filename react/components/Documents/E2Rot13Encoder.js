@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * E2 Rot13 Encoder/Decoder
@@ -14,9 +15,8 @@ const E2Rot13Encoder = () => {
   useEffect(() => {
     const id = urlParams().number('lastnode_id', 0, { min: 1 })
     if (!id) return
-    fetch(`/api/writeups/${id}`, { credentials: 'same-origin' })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((writeup) => { if (writeup?.doctext) setText((typed) => typed || writeup.doctext) })
+    api.get(`/api/writeups/${id}`)
+      .then((writeup) => { if (writeup.doctext) setText((typed) => typed || writeup.doctext) })
       .catch(() => {})
   }, [])
 

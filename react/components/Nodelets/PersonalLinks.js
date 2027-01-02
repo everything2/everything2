@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import NodeletContainer from '../NodeletContainer'
 import LinkNode from '../LinkNode'
+import api from '../../utils/api'
 
 const PersonalLinks = (props) => {
   // Local state for nodelet data
@@ -65,23 +66,8 @@ const PersonalLinks = (props) => {
     setError(null)
 
     try {
-      const response = await fetch('/api/personallinks/add', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          title: currentNodeTitle,
-        }),
-        credentials: 'include',
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to add link')
-      }
-
-      const data = await response.json()
+      const data = await api.post('/api/personallinks/add', { title: currentNodeTitle })
+      if (data.success === 0) throw new Error(data.error || 'Failed to add link')
       updateFromAPIResponse(data)
     } catch (err) {
       setError(err.message)
@@ -95,17 +81,8 @@ const PersonalLinks = (props) => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/personallinks/delete/${index}`, {
-        method: 'DELETE',
-        credentials: 'include',
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to delete link')
-      }
-
-      const data = await response.json()
+      const data = await api.delete(`/api/personallinks/delete/${index}`)
+      if (data.success === 0) throw new Error(data.error || 'Failed to delete link')
       updateFromAPIResponse(data)
     } catch (err) {
       setError(err.message)

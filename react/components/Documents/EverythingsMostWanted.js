@@ -4,6 +4,7 @@ import Modal from '../Modal'
 import ParseLinks from '../ParseLinks'
 import { renderE2Content } from '../Editor/E2HtmlSanitizer'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * Render a message that may contain [username] bracket notation as React elements.
@@ -67,13 +68,7 @@ const EverythingsMostWanted = () => {
     setError(null)
     setMessage(null)
     try {
-      const res = await fetch(`/api/bounties${path}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify(body || {})
-      })
-      const r = await res.json()
+      const r = await api.post(`/api/bounties${path}`, body || {})
       if (r.success) {
         setMessage(r.message)
         if (onDone) onDone()

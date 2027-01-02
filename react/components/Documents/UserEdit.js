@@ -29,6 +29,7 @@ import LinkNode from '../LinkNode'
 import CurrentPasswordModal, { describeCredentialChange } from '../CurrentPasswordModal'
 import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
+import api from '../../utils/api'
 
 // Homenode image uploads: keep in sync with Everything::HomenodeImage ($MAX_UPLOAD_BYTES and
 // the accepted formats). The server is the authority; these only give quick feedback.
@@ -375,13 +376,7 @@ const UserEditForm = ({ data, viewer }) => {
         uploadUrl += `?target_user_id=${targetUser.node_id}`
       }
 
-      const response = await fetch(uploadUrl, {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: formData
-      })
-
-      const result = await response.json()
+      const result = await api.post(uploadUrl, formData)
 
       if (result.success) {
         setUploadStatus({ type: 'success', message: result.message })
@@ -438,16 +433,7 @@ const UserEditForm = ({ data, viewer }) => {
       }
 
       // Submit via API
-      const response = await fetch('/api/user/edit', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(submitData)
-      })
-
-      const result = await response.json()
+      const result = await api.post('/api/user/edit', submitData)
 
       // A wrong (or missing) current password: keep the modal open and say so there.
       if (!result.success && currentPassword && /^current_password_/.test(result.code || '')) {

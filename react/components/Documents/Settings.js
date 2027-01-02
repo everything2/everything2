@@ -33,6 +33,7 @@ import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
 import { urlParams, replaceParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 // Maximum length for macros (from legacy system)
 const MAX_MACRO_LENGTH = 768
@@ -611,16 +612,10 @@ export function SettingsForm({ data, defaultTab, user }) {
       })
 
       if (Object.keys(prefsToSave).length > 0) {
-        const prefsResponse = await fetch('/api/preferences/set', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(prefsToSave)
-        })
-
-        const prefsResult = await prefsResponse.json()
+        const prefsResult = await api.post('/api/preferences/set', prefsToSave)
         // /api/preferences/set returns 200 with {success:0,error} on a validation reject
         // (and 401 via the guest around). Check both, not just the HTTP status.
-        if (!prefsResponse.ok || prefsResult.success === 0) {
+        if (prefsResult.success === 0) {
           throw new Error(prefsResult.error || prefsResult.message || 'Failed to save preferences')
         }
       }
@@ -630,13 +625,7 @@ export function SettingsForm({ data, defaultTab, user }) {
       const currentNodeletIds = nodelets.map(n => n.node_id)
 
       if (JSON.stringify(originalNodeletIds) !== JSON.stringify(currentNodeletIds)) {
-        const nodeletsResponse = await fetch('/api/nodelets', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nodelet_ids: currentNodeletIds })
-        })
-
-        const nodeletsResult = await nodeletsResponse.json()
+        const nodeletsResult = await api.post('/api/nodelets', { nodelet_ids: currentNodeletIds })
         if (!nodeletsResult.success) {
           throw new Error(nodeletsResult.message || 'Failed to save nodelet order')
         }
@@ -654,13 +643,7 @@ export function SettingsForm({ data, defaultTab, user }) {
           }
         })
 
-        const notifsResponse = await fetch('/api/preferences/notifications', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ notifications: notifsToSave })
-        })
-
-        const notifsResult = await notifsResponse.json()
+        const notifsResult = await api.post('/api/preferences/notifications', { notifications: notifsToSave })
         if (!notifsResult.success) {
           throw new Error(notifsResult.message || 'Failed to save notification preferences')
         }
@@ -677,14 +660,8 @@ export function SettingsForm({ data, defaultTab, user }) {
         })
 
         if (Object.keys(nodeletPrefsToSave).length > 0) {
-          const nodeletPrefsResponse = await fetch('/api/preferences/set', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(nodeletPrefsToSave)
-          })
-
-          const nodeletPrefsResult = await nodeletPrefsResponse.json()
-          if (!nodeletPrefsResponse.ok || nodeletPrefsResult.success === 0) {
+          const nodeletPrefsResult = await api.post('/api/preferences/set', nodeletPrefsToSave)
+          if (nodeletPrefsResult.success === 0) {
             throw new Error(nodeletPrefsResult.error || nodeletPrefsResult.message || 'Failed to save nodelet preferences')
           }
         }
@@ -719,13 +696,7 @@ export function SettingsForm({ data, defaultTab, user }) {
           }
         })
 
-        const adminResponse = await fetch('/api/preferences/admin', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(adminPayload)
-        })
-
-        const adminResult = await adminResponse.json()
+        const adminResult = await api.post('/api/preferences/admin', adminPayload)
         if (!adminResult.success) {
           throw new Error(adminResult.error || 'Failed to save admin settings')
         }
@@ -774,13 +745,7 @@ export function SettingsForm({ data, defaultTab, user }) {
           profilePayload.bookmark_remove = Array.from(selectedBookmarks)
         }
 
-        const profileResponse = await fetch('/api/user/edit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(profilePayload)
-        })
-
-        const profileResult = await profileResponse.json()
+        const profileResult = await api.post('/api/user/edit', profilePayload)
         // A wrong (or missing) current password: keep the modal open and say so there.
         if (!profileResult.success && currentPassword && /^current_password_/.test(profileResult.code || '')) {
           setPasswordModalError(profileResult.error || 'Your current password is incorrect.')
@@ -843,13 +808,7 @@ export function SettingsForm({ data, defaultTab, user }) {
     replaceParams({ confirm_email: null }, '#profile')
     ;(async () => {
       try {
-        const res = await fetch('/api/user/confirm_email', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token })
-        })
-        const result = await res.json()
+        const result = await api.post('/api/user/confirm_email', { token })
         if (result.success) {
           setProfileData(prev => ({ ...prev, email: result.email }))
           setSavedBaseline(prev => ({ ...prev, profile: { ...prev.profile, email: result.email } }))

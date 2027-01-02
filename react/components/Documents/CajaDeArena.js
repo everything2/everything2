@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 const ERROR_COPY = {
   admin: 'This page is restricted to administrators.'
@@ -36,8 +37,7 @@ const CajaDeArena = ({ e2 }) => {
     if (initial.published) params.set('published', '1')
     if (initial.extlinks) params.set('extlinks', '1')
     let cancelled = false
-    fetch(`/api/caja_de_arena?${params}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    api.get(`/api/caja_de_arena?${params}`)
       .then((j) => { if (!cancelled) { setData(j); setLoading(false) } })
       .catch(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }

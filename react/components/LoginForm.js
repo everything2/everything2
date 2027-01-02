@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from './LinkNode'
 import { returnPathFromLocation } from '../utils/returnPath'
 import { urlParams, hrefWithParams } from '../utils/urlParams'
+import api from '../utils/api'
 
 /**
  * LoginForm - Reusable user login form
@@ -59,14 +60,9 @@ const LoginForm = ({
         payload.expires = '+1y'
       }
 
-      const response = await fetch('/api/sessions/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify(payload)
-      })
+      const answer = await api.post('/api/sessions/create', payload)
 
-      if (response.ok) {
+      if (answer.success !== 0) {
         // Login successful
         if (onSuccess) {
           onSuccess({ username })
@@ -83,7 +79,7 @@ const LoginForm = ({
         } else {
           window.location.reload()
         }
-      } else if (response.status === 403) {
+      } else if (answer.status === 403) {
         const errorMsg = 'Invalid username or password'
         setError(errorMsg)
         if (onError) onError(errorMsg)
@@ -93,7 +89,7 @@ const LoginForm = ({
         if (onError) onError(errorMsg)
       }
     } catch (err) {
-      const errorMsg = 'Connection error. Please try again.'
+      const errorMsg = err.status ? 'Login failed. Please try again.' : 'Connection error. Please try again.'
       setError(errorMsg)
       if (onError) onError(errorMsg)
     } finally {

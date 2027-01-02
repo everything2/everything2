@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * SimpleUsergroupEditor - Editor for usergroup membership.
@@ -76,41 +77,23 @@ const UsergroupMembers = ({ data }) => {
       const addedNames = []
       const notFound = []
       for (const name of names) {
-        const res = await fetch(`/api/nodes/lookup/user/${encodeURIComponent(name)}`, {
-          credentials: 'same-origin',
-          headers: { Accept: 'application/json' },
-        })
-        if (res.ok) {
-          const n = await res.json()
-          if (n && n.node_id) {
-            addIds.push(n.node_id)
-            addedNames.push(n.title || name)
-            continue
-          }
+        const n = await api.get(`/api/nodes/lookup/user/${encodeURIComponent(name)}`)
+        if (n.node_id) {
+          addIds.push(n.node_id)
+          addedNames.push(n.title || name)
+        } else {
+          notFound.push(name)
         }
-        notFound.push(name)
       }
 
       if (removeArr.length) {
-        const r = await fetch(`/api/usergroups/${gid}/action/removeuser`, {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(removeArr),
-        })
-        const body = r.ok ? await r.json() : null
-        if (!body || body.success === 0) throw new Error((body && body.error) || 'Failed to remove members')
+        const body = await api.post(`/api/usergroups/${gid}/action/removeuser`, removeArr)
+        if (body.success === 0) throw new Error(body.error || 'Failed to remove members')
       }
 
       if (addIds.length) {
-        const r = await fetch(`/api/usergroups/${gid}/action/adduser`, {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(addIds),
-        })
-        const body = r.ok ? await r.json() : null
-        if (!body || body.success === 0) throw new Error((body && body.error) || 'Failed to add members')
+        const body = await api.post(`/api/usergroups/${gid}/action/adduser`, addIds)
+        if (body.success === 0) throw new Error(body.error || 'Failed to add members')
       }
 
       // Optimistically update the member list

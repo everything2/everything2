@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import api from '../../utils/api'
 
 /**
  * NodeParameterEditor - Edit node parameters
@@ -47,8 +48,7 @@ const NodeParameterEditor = ({ data }) => {
 
   const refreshParams = async () => {
     try {
-      const response = await fetch(`/api/node_parameter?node_id=${targetNode.node_id}`)
-      const result = await response.json()
+      const result = await api.get(`/api/node_parameter?node_id=${targetNode.node_id}`)
 
       if (result.success) {
         // Map API response to component state format
@@ -75,19 +75,11 @@ const NodeParameterEditor = ({ data }) => {
     setStatusMessage(null)
 
     try {
-      const response = await fetch('/api/node_parameter/set', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          node_id: targetNode.node_id,
-          param_name: paramName,
-          param_value: paramValue
-        })
+      const result = await api.post('/api/node_parameter/set', {
+        node_id: targetNode.node_id,
+        param_name: paramName,
+        param_value: paramValue
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setNewValues(prev => ({ ...prev, [paramName]: '' }))
@@ -111,18 +103,10 @@ const NodeParameterEditor = ({ data }) => {
     setStatusMessage(null)
 
     try {
-      const response = await fetch('/api/node_parameter/delete', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          node_id: targetNode.node_id,
-          param_name: paramName
-        })
+      const result = await api.post('/api/node_parameter/delete', {
+        node_id: targetNode.node_id,
+        param_name: paramName
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setStatusMessage({ type: 'success', text: `Parameter '${paramName}' deleted.` })

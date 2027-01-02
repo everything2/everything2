@@ -15,6 +15,7 @@
  */
 import { resolveAddress } from './address'
 import { normalizeIntKeys } from '../utils/normalizeE2'
+import api from '../utils/api'
 
 const here = () => window.location.pathname + window.location.search
 
@@ -41,10 +42,9 @@ const pageFor = (href) => {
   return page
 }
 
-const fetchPage = async (api, signal) => {
-  const response = await fetch(api, { signal, credentials: 'same-origin', headers: { Accept: 'application/json' } })
-  const page = await response.json()
-  if (!response.ok || !page.contentData?.type) throw new Error('No page here')
+const fetchPage = async (path, signal) => {
+  const page = await api.get(path, undefined, { signal })
+  if (page.success === 0 || !page.contentData?.type) throw new Error('No page here')
   // The site has been updated since this tab was opened
   if (page.lastCommit !== window.e2?.lastCommit) throw new Error('New version')
   return normalizeIntKeys(page)
@@ -77,12 +77,12 @@ export const createNavigator = ({ showPage, loadPage = loadPageFully }) => {
   }
 
   // arrive() updates the history entry once the data is here; giveUp() loads the page instead
-  const open = async ({ address, api }, visit, { arrive, giveUp, scroll }) => {
+  const open = async ({ address, api: path }, visit, { arrive, giveUp, scroll }) => {
     cancel()
     const mine = request = new AbortController()
     let page
     try {
-      page = await fetchPage(api, mine.signal)
+      page = await fetchPage(path, mine.signal)
     } catch (e) {
       if (request === mine) giveUp()
       return

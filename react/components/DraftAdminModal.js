@@ -4,6 +4,7 @@ import LinkNode from './LinkNode'
 import Modal from './Modal'
 import { useWriteuptypes } from '../hooks/usePublishDraft'
 import { parseDraftTitle } from '../utils/publishDefaults'
+import api from '../utils/api'
 
 /**
  * DraftAdminModal - Modal dialog for draft admin tools
@@ -89,18 +90,11 @@ const DraftAdminModal = ({ draft, user, isOpen, onClose }) => {
     setActionStatus(null)
 
     try {
-      const response = await fetch(`/api/drafts/${draft.node_id}/republish`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          e2node_title: e2nodeTitle.trim(),
-          e2node_id: draft?.parent_e2node?.node_id || null,
-          wrtype_writeuptype: selectedWriteuptypeId
-        })
+      const result = await api.post(`/api/drafts/${draft.node_id}/republish`, {
+        e2node_title: e2nodeTitle.trim(),
+        e2node_id: draft?.parent_e2node?.node_id || null,
+        wrtype_writeuptype: selectedWriteuptypeId
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setActionStatus({ type: 'success', message: 'Writeup republished successfully' })

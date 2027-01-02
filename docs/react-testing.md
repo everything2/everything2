@@ -405,14 +405,14 @@ describe('Counter', () => {
 ```javascript
 // components/UserData.js
 import { useState, useEffect } from 'react';
+import api from '../utils/api';
 
 export default function UserData({ userId }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`/api/user/${userId}`)
-      .then(res => res.json())
+    api.get(`/api/user/${userId}`)
       .then(data => {
         setUser(data);
         setLoading(false);
@@ -442,6 +442,10 @@ describe('UserData', () => {
   });
 });
 ```
+
+Tests answer `global.fetch`, which `utils/api.js` calls, so they see what is really sent: check the address, method
+and body, not the headers. `test-setup.js` has a stand-in for `reportClientError`, so the report a failure sends
+doesn't use up the next answer.
 
 ### Example 4: Testing for Different Viewers
 

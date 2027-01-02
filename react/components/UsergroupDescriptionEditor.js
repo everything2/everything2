@@ -8,6 +8,7 @@ import MenuBar from './Editor/MenuBar'
 import EditorModeToggle from './Editor/EditorModeToggle'
 import './Editor/E2Editor.css'
 import { loadEditorContent, prepareEditorContent } from './Editor/setEditorContent'
+import api from '../utils/api'
 
 /**
  * UsergroupDescriptionEditor - Inline editor for usergroup descriptions
@@ -82,11 +83,7 @@ const UsergroupDescriptionEditor = ({
     }
 
     // Persist to server
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err))
+    api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err))
   }, [editor, editorMode, htmlContent])
 
   // Get current content
@@ -115,13 +112,7 @@ const UsergroupDescriptionEditor = ({
     const content = getCurrentContent()
 
     try {
-      const response = await fetch(`/api/usergroups/${usergroupId}/action/description`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ doctext: content })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/usergroups/${usergroupId}/action/description`, { doctext: content })
 
       if (result.success) {
         setSaveStatus('saved')

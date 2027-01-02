@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 // Told to a member about themselves; an admin's look-up shows the API's shorter reason.
 const WHY_NOT = {
@@ -35,14 +36,7 @@ const RecalculateXp = ({ user }) => {
     setConfirmed(false) // agreed to for whoever was shown before
 
     try {
-      const response = await fetch('/api/xp/stats', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ username: targetUsername.trim() }),
-      })
-
-      const data = await response.json()
+      const data = await api.post('/api/xp/stats', { username: targetUsername.trim() })
 
       if (data.success) {
         setStats(data)
@@ -68,14 +62,7 @@ const RecalculateXp = ({ user }) => {
         body.username = stats.username
       }
 
-      const response = await fetch('/api/xp/recalculate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(body),
-      })
-
-      const data = await response.json()
+      const data = await api.post('/api/xp/recalculate', body)
 
       if (data.success) {
         setResult(data)

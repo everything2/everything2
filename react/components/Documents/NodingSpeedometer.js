@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * Noding Speedometer - a user's noding speed (days per node) + level-up projection.
@@ -44,14 +45,13 @@ const NodingSpeedometer = () => {
   const [clockNodes, setClockNodes] = useState(initial.clocknodes)
 
   const load = useCallback((params, { push } = {}) => {
-    const api = new URLSearchParams({ clocknodes: String(params.clocknodes || 50) })
-    if (params.speedyuser) api.set('speedyuser', params.speedyuser)
+    const query = new URLSearchParams({ clocknodes: String(params.clocknodes || 50) })
+    if (params.speedyuser) query.set('speedyuser', params.speedyuser)
 
     if (push) pushParams({ speedyuser: params.speedyuser, clocknodes: params.clocknodes || 50 })
 
     setLoading(true)
-    return fetch(`/api/noding_speedometer?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/noding_speedometer?${query}`)
       .then((j) => { setResult(j); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])

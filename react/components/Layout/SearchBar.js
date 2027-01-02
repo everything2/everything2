@@ -3,6 +3,7 @@ import { FaSearch } from 'react-icons/fa'
 import { useAutocompleteSearch } from '../../hooks/useAutocompleteSearch'
 import { useClickOutside } from '../../hooks/useClickOutside'
 import { setLastNodeCookie as setSoftlinkCookie } from '../../utils/softlinkCookie'
+import api from '../../utils/api'
 
 /**
  * SearchBar - Site search component with live autocomplete
@@ -31,11 +32,7 @@ const SearchBar = ({
 
   // Debounce / abort / stale-guard live in useAutocompleteSearch.
   const searchNodes = useCallback(async (query, { signal }) => {
-    const response = await fetch(
-      `/api/node_search?q=${encodeURIComponent(query)}&scope=all&limit=10`,
-      { signal }
-    )
-    const data = await response.json()
+    const data = await api.get(`/api/node_search?q=${encodeURIComponent(query)}&scope=all&limit=10`, {}, { signal })
     return data.success && data.results ? data.results : []
   }, [])
   const {

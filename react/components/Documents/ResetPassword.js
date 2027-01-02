@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import api from '../../utils/api'
 
 /**
  * ResetPassword - Password reset form
@@ -43,18 +44,11 @@ const ResetPassword = () => {
     }
 
     try {
-      const response = await fetch('/api/password/reset-request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          who: who.trim(),
-          password,
-          passwordConfirm,
-        }),
+      const result = await api.post('/api/password/reset-request', {
+        who: who.trim(),
+        password,
+        passwordConfirm,
       })
-
-      const result = await response.json()
 
       if (result.success) {
         setSuccess(result.message)

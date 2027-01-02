@@ -10,7 +10,9 @@ import traverse from '@babel/traverse'
 import routes from '../tests/fixtures/api-routes.json'
 
 const ANY = '\u0000' // a value only known when it runs
-const CALLS = ['fetch', 'fetchWithErrorReporting', 'sendBeacon']
+const METHODS = { get: 'GET', poll: 'GET', post: 'POST', put: 'PUT', delete: 'DELETE' } // of utils/api.js
+// The wrapper itself, and the error reporter it uses
+const MAY_FETCH = ['utils/api.js', 'utils/reportClientError.js']
 
 const sources = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
   const name = path.join(dir, entry.name)
@@ -54,17 +56,18 @@ const answers = (address) => {
 }
 
 const calls = []
+const raw = []
 const mentioned = []
 beforeAll(() => {
   for (const file of sources(__dirname)) {
     const where = (node) => `${path.relative(__dirname, file)}:${node.loc.start.line}`
     traverse(parse(fs.readFileSync(file, 'utf8'), { sourceType: 'module', plugins: ['jsx'] }), {
       CallExpression({ node, scope }) {
-        if (!CALLS.includes(node.callee.name || node.callee.property?.name)) return
-        const given = node.arguments[1]?.properties?.find((property) => property.key?.name === 'method')
-        const other = node.arguments[1] && node.arguments[1].type !== 'ObjectExpression'
-        const methods = node.callee.property?.name === 'sendBeacon' ? ['POST'] : given ? values(given.value, scope) : [other ? ANY : 'GET']
-        values(node.arguments[0], scope).forEach((address) => methods.forEach((method) => calls.push({ where: where(node), address, method: method.toUpperCase() })))
+        const { name, object, property } = node.callee
+        if (name === 'fetch') raw.push(path.relative(__dirname, file))
+        const method = object?.name === 'api' ? METHODS[property.name] : property?.name === 'sendBeacon' && 'POST'
+        if (!method) return
+        values(node.arguments[0], scope).forEach((address) => calls.push({ where: where(node), address, method }))
       },
       'StringLiteral|TemplateLiteral'({ node, scope }) {
         values(node, scope).filter((value) => /^\/api\/./.test(value)).forEach((address) => mentioned.push({ where: where(node), address }))
@@ -79,11 +82,15 @@ it('finds the calls', () => {
   expect(calls.filter(({ address }) => address.startsWith('/api/')).length).toBeGreaterThan(250)
 })
 
+it('goes through utils/api.js', () => {
+  expect([...new Set(raw)].sort()).toEqual(MAY_FETCH)
+})
+
 it('every address is one the server has', () => {
   expect(mentioned.filter(({ address }) => !answers(address).length).map(readable)).toEqual([])
 })
 
 it('every call uses a method that address answers', () => {
-  const wrong = calls.filter(({ address, method }) => /^\/api\//.test(address) && method !== ANY && answers(address).length && !answers(address).includes(method))
+  const wrong = calls.filter(({ address, method }) => /^\/api\//.test(address) && answers(address).length && !answers(address).includes(method))
   expect(wrong.map(readable)).toEqual([])
 })

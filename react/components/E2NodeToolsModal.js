@@ -20,6 +20,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import './E2NodeToolsModal.css'
 import { fetchAllWriteups, inOrder } from '../utils/e2nodeWriteups'
+import api from '../utils/api'
 
 /**
  * E2NodeToolsModal - Admin tools modal for e2node management
@@ -184,16 +185,10 @@ const FirmlinkPanel = ({ e2node, firmlinks, setFirmlinks, setMessage, isSubmitti
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/e2node/${e2node.node_id}/firmlink`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to_node: toNode,
-          note_text: noteText
-        })
+      const data = await api.post(`/api/e2node/${e2node.node_id}/firmlink`, {
+        to_node: toNode,
+        note_text: noteText
       })
-
-      const data = await response.json()
 
       if (data.success) {
         setMessage({ type: 'success', text: data.message || 'Firmlink created successfully' })
@@ -218,12 +213,7 @@ const FirmlinkPanel = ({ e2node, firmlinks, setFirmlinks, setMessage, isSubmitti
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/e2node/${e2node.node_id}/firmlink/${targetNodeId}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' }
-      })
-
-      const data = await response.json()
+      const data = await api.delete(`/api/e2node/${e2node.node_id}/firmlink/${targetNodeId}`)
 
       if (data.success) {
         setMessage({ type: 'success', text: data.message || 'Firmlink removed successfully' })
@@ -247,13 +237,7 @@ const FirmlinkPanel = ({ e2node, firmlinks, setFirmlinks, setMessage, isSubmitti
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/e2node/${e2node.node_id}/firmlink/${editing.node_id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ note_text: editing.note_text })
-      })
-
-      const data = await response.json()
+      const data = await api.put(`/api/e2node/${e2node.node_id}/firmlink/${editing.node_id}`, { note_text: editing.note_text })
 
       if (data.success) {
         setMessage({ type: 'success', text: data.message || 'Note saved' })
@@ -394,8 +378,7 @@ const SoftlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
   useEffect(() => {
     const fetchSoftlinks = async () => {
       try {
-        const response = await fetch(`/api/e2node/${e2node.node_id}/softlinks`)
-        const data = await response.json()
+        const data = await api.get(`/api/e2node/${e2node.node_id}/softlinks`)
 
         if (data.success) {
           setSoftlinks(data.softlinks || [])
@@ -442,15 +425,9 @@ const SoftlinkPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/e2node/${e2node.node_id}/softlinks`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          delete_ids: Array.from(selectedIds)
-        })
+      const data = await api.post(`/api/e2node/${e2node.node_id}/softlinks`, {
+        delete_ids: Array.from(selectedIds)
       })
-
-      const data = await response.json()
 
       if (data.success) {
         setMessage({ type: 'success', text: data.message || `Deleted ${data.deleted_count} softlink(s)` })
@@ -651,16 +628,10 @@ const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting, o
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/e2node/${e2node.node_id}/reorder`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          writeup_ids: writeups.map(w => w.node_id),
-          lock_order: isOrderLocked
-        })
+      const data = await api.post(`/api/e2node/${e2node.node_id}/reorder`, {
+        writeup_ids: writeups.map(w => w.node_id),
+        lock_order: isOrderLocked
       })
-
-      const data = await response.json()
 
       if (data.success) {
         setMessage({ type: 'success', text: data.message || 'Order saved successfully' })
@@ -681,16 +652,10 @@ const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting, o
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/e2node/${e2node.node_id}/reorder`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          reset_to_default: true,
-          lock_order: isOrderLocked
-        })
+      const data = await api.post(`/api/e2node/${e2node.node_id}/reorder`, {
+        reset_to_default: true,
+        lock_order: isOrderLocked
       })
-
-      const data = await response.json()
 
       if (data.success) {
         setMessage({ type: 'success', text: data.message || 'Order reset to default' })
@@ -711,12 +676,7 @@ const OrderRepairPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting, o
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/e2node/${e2node.node_id}/repair`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      })
-
-      const data = await response.json()
+      const data = await api.post(`/api/e2node/${e2node.node_id}/repair`)
 
       if (data.success) {
         setMessage({ type: 'success', text: data.message || 'Node repaired successfully' })
@@ -839,13 +799,7 @@ const TitleChangePanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting })
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/e2node/${e2node.node_id}/title`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ new_title: newTitle })
-      })
-
-      const data = await response.json()
+      const data = await api.post(`/api/e2node/${e2node.node_id}/title`, { new_title: newTitle })
 
       if (data.success) {
         setMessage({ type: 'success', text: data.message || 'Title changed successfully' })
@@ -908,8 +862,7 @@ const NodeLockPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
   React.useEffect(() => {
     const fetchLockStatus = async () => {
       try {
-        const response = await fetch(`/api/e2node/${e2node.node_id}/lock`)
-        const data = await response.json()
+        const data = await api.get(`/api/e2node/${e2node.node_id}/lock`)
 
         if (data.success && data.lock) {
           setIsLocked(true)
@@ -933,16 +886,10 @@ const NodeLockPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/e2node/${e2node.node_id}/lock`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'lock',
-          reason: lockReason
-        })
+      const data = await api.post(`/api/e2node/${e2node.node_id}/lock`, {
+        action: 'lock',
+        reason: lockReason
       })
-
-      const data = await response.json()
 
       if (data.success) {
         setMessage({ type: 'success', text: 'Node locked successfully' })
@@ -963,13 +910,7 @@ const NodeLockPanel = ({ e2node, setMessage, isSubmitting, setIsSubmitting }) =>
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/e2node/${e2node.node_id}/lock`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'unlock' })
-      })
-
-      const data = await response.json()
+      const data = await api.post(`/api/e2node/${e2node.node_id}/lock`, { action: 'unlock' })
 
       if (data.success) {
         setMessage({ type: 'success', text: 'Node unlocked successfully' })

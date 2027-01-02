@@ -12,6 +12,7 @@ import { useIsMobile } from '../../hooks/useMediaQuery'
 import usePageData from '../../hooks/usePageData'
 import '../Editor/E2Editor.css'
 import { loadEditorContent } from '../Editor/setEditorContent'
+import api from '../../utils/api'
 
 /**
  * Create Category - Form for creating new categories
@@ -104,12 +105,7 @@ const CategoryForm = ({ data, user }) => {
       // localStorage may not be available
     }
 
-    fetch('/api/preferences/set', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ tiptap_editor_raw: newMode === 'html' ? 1 : 0 })
-    }).catch(err => console.error('Failed to save editor mode preference:', err))
+    api.post('/api/preferences/set', { tiptap_editor_raw: newMode === 'html' ? 1 : 0 }).catch(err => console.error('Failed to save editor mode preference:', err))
   }, [editor, editorMode, htmlContent])
 
   // Get current content based on mode
@@ -160,18 +156,12 @@ const CategoryForm = ({ data, user }) => {
       // Create the category via the category API (was op=new). This applies the
       // chosen maintainer (author_user) + description at create time, restoring
       // the behavior the legacy category_create maintenance hook provided. #4340.
-      const res = await fetch('/api/category/create', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ title: categoryName, maintainer, doctext: description }),
-      })
-      const data = res.ok ? await res.json() : null
-      if (data && data.success && data.node_id) {
+      const data = await api.post('/api/category/create', { title: categoryName, maintainer, doctext: description })
+      if (data.success && data.node_id) {
         window.location.href = `/node/${data.node_id}`
         return
       }
-      setSubmitError((data && data.error) || 'Error creating category. Please try again.')
+      setSubmitError(data.error || 'Error creating category. Please try again.')
       setIsSubmitting(false)
     } catch (err) {
       setSubmitError('Error creating category. Please try again.')

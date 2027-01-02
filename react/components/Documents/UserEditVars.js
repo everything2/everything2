@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { FaPlus, FaTrash, FaSave, FaTimes, FaEdit, FaArrowLeft } from 'react-icons/fa'
 import LinkNode from '../LinkNode'
 import ConfirmActionModal from '../ConfirmActionModal'
+import api from '../../utils/api'
 
 /**
  * UserEditVars Component - Admin tool for editing user vars
@@ -46,14 +47,7 @@ export default function UserEditVars({ data }) {
     setSaveStatus({ type: 'saving', message: 'Adding...' })
 
     try {
-      const response = await fetch(`/api/nodevars/${target_user.node_id}/set`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ key: newKey, value: newValue })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/nodevars/${target_user.node_id}/set`, { key: newKey, value: newValue })
 
       if (result.success) {
         // Add to local state and sort
@@ -77,14 +71,7 @@ export default function UserEditVars({ data }) {
     setSaveStatus({ type: 'saving', message: 'Saving...' })
 
     try {
-      const response = await fetch(`/api/nodevars/${target_user.node_id}/set`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ key, value: editValue })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/nodevars/${target_user.node_id}/set`, { key, value: editValue })
 
       if (result.success) {
         // Update local state
@@ -106,14 +93,7 @@ export default function UserEditVars({ data }) {
     setSaveStatus({ type: 'saving', message: 'Deleting...' })
 
     try {
-      const response = await fetch(`/api/nodevars/${target_user.node_id}/delete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ key })
-      })
-
-      const result = await response.json()
+      const result = await api.post(`/api/nodevars/${target_user.node_id}/delete`, { key })
 
       if (result.success) {
         setVars(vars.filter(v => v.key !== key))

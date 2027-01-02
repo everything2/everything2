@@ -62,7 +62,7 @@ describe('EverythingUserPoll loading and voting', () => {
   it('loads the current poll', async () => {
     serve(listing([poll]))
     await show()
-    expect(global.fetch.mock.calls).toEqual([['/api/polls/list?status=current&limit=1']])
+    expect(global.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/polls/list?status=current&limit=1'])
     expect(screen.getByRole('heading', { name: 'Which hat?' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'hatter' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Past polls' })).toHaveAttribute('href', '/title/Everything%20Poll%20Archive')

@@ -6,6 +6,7 @@ import MessageModal from '../MessageModal'
 import { usePolling } from '../../hooks/usePolling'
 import { useLatestRequest } from '../../hooks/useLatestRequest'
 import { sendMessage } from '../../utils/sendMessage'
+import api from '../../utils/api'
 
 // Must match the .message-list-item--removing animation duration in CSS.
 // Bump both together if you change the timing.
@@ -37,22 +38,8 @@ const Messages = (props) => {
 
     try {
       const archiveParam = archived ? '&archive=1' : ''
-      const response = await fetch(`/api/messages/?limit=10${archiveParam}`, {
-        credentials: 'include',
-        headers: {
-          'X-Ajax-Idle': '1'
-        },
-        // See useChatterPolling for context (#4061) — same Chromium caching
-        // risk applies to any polled GET whose URL doesn't change between
-        // refreshes.
-        cache: 'no-store'
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to load messages')
-      }
-
-      const data = await response.json()
+      const data = await api.poll(`/api/messages/?limit=10${archiveParam}`)
+      if (data?.success === 0) throw new Error(data.error || 'Failed to load messages')
       if (!isLatest()) return
       setMessages(data)
       setShowArchived(archived)
@@ -93,13 +80,11 @@ const Messages = (props) => {
       return next
     })
     try {
-      const [response] = await Promise.all([
+      const [data] = await Promise.all([
         doApiCall(),
         new Promise(resolve => setTimeout(resolve, REMOVE_ANIMATION_MS))
       ])
-      if (!response.ok) {
-        throw new Error(errorLabel)
-      }
+      if (data.success === 0) throw new Error(data.error || errorLabel)
       await loadMessages(showArchived, true)
     } catch (err) {
       setError(err.message)
@@ -115,10 +100,7 @@ const Messages = (props) => {
 
   const handleArchive = (messageId) => {
     removeWithAnimation(messageId,
-      () => fetch(`/api/messages/${messageId}/action/archive`, {
-        method: 'POST',
-        credentials: 'include'
-      }),
+      () => api.post(`/api/messages/${messageId}/action/archive`),
       'Failed to archive message'
     )
   }
@@ -134,10 +116,7 @@ const Messages = (props) => {
     setMessageToDelete(null)
     if (id == null) return
     removeWithAnimation(id,
-      () => fetch(`/api/messages/${id}/action/delete`, {
-        method: 'POST',
-        credentials: 'include'
-      }),
+      () => api.post(`/api/messages/${id}/action/delete`),
       'Failed to delete message'
     )
   }
@@ -149,10 +128,7 @@ const Messages = (props) => {
 
   const handleUnarchive = (messageId) => {
     removeWithAnimation(messageId,
-      () => fetch(`/api/messages/${messageId}/action/unarchive`, {
-        method: 'POST',
-        credentials: 'include'
-      }),
+      () => api.post(`/api/messages/${messageId}/action/unarchive`),
       'Failed to unarchive message'
     )
   }

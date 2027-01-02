@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * NodetypeChanger - Admin tool to change a node's type.
@@ -30,13 +31,7 @@ const NodetypeChanger = () => {
   const selectedIsPermanent = !!(selectedNt && selectedNt.permanent_cache)
 
   const post = async (route, body) => {
-    const res = await fetch(`/api/nodetype_changer/${route}`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body),
-    })
-    return res.ok ? res.json() : null
+    return api.post(`/api/nodetype_changer/${route}`, body)
   }
 
   const handleLookup = async (e) => {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams } from '../../utils/urlParams'
+import api from '../../utils/api'
 
 /**
  * RenunciationChainsaw - Bulk transfer writeup ownership (editors).
@@ -28,8 +29,7 @@ const RenunciationChainsaw = ({ user }) => {
   useEffect(() => {
     const writeupId = urlParams().number('wu_id', 0, { min: 1 })
     if (!writeupId || !canUse) return
-    fetch(`/api/renunciation?wu_id=${writeupId}`, { credentials: 'same-origin' })
-      .then((res) => res.json())
+    api.get(`/api/renunciation?wu_id=${writeupId}`)
       .then((writeup) => {
         if (!writeup.success) return
         // Leave anything typed meanwhile alone
@@ -44,13 +44,7 @@ const RenunciationChainsaw = ({ user }) => {
   }
 
   const post = async (route, body) => {
-    const res = await fetch(`/api/renunciation/${route}`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body),
-    })
-    return res.ok ? res.json() : null
+    return api.post(`/api/renunciation/${route}`, body)
   }
 
   const handleGenerate = async (e) => {

@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import api from '../../utils/api'
 
 /**
  * CostumeRemover - Admin tool to remove user costumes
@@ -33,14 +34,7 @@ const CostumeRemover = () => {
 
     for (const username of usersToProcess) {
       try {
-        const response = await fetch('/api/costumes/remove', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ username: username.trim() }),
-        })
-
-        const result = await response.json()
+        const result = await api.post('/api/costumes/remove', { username: username.trim() })
 
         if (result.success) {
           newResults.push({

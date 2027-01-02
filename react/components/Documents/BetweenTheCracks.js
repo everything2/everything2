@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import api from '../../utils/api';
 
 /**
  * BetweenTheCracks - Find neglected writeups with few votes
@@ -26,8 +27,7 @@ const BetweenTheCracks = ({ data }) => {
         url += `&min_rep=${minRep}`;
       }
 
-      const response = await fetch(url);
-      const result = await response.json();
+      const result = await api.get(url);
 
       if (result.success) {
         setWriteups(result.data.writeups);

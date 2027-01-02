@@ -11,6 +11,7 @@ import MessageModal from '../MessageModal'
 import { formatMessageTimestamp } from '../../utils/dateFormat'
 import { sendMessage } from '../../utils/sendMessage'
 import { chatCommandResult } from '../../utils/chatCommandResult'
+import api from '../../utils/api'
 
 const Chatterbox = (props) => {
   const [message, setMessage] = React.useState('')
@@ -107,23 +108,8 @@ const Chatterbox = (props) => {
     const isLatest = beginMiniMessages()
 
     try {
-      const response = await fetch('/api/messages/?limit=5', {
-        credentials: 'include',
-        headers: {
-          'X-Ajax-Idle': '1'
-        },
-        // See useChatterPolling for context (#4061) — same Chromium caching
-        // risk applies to any polled GET whose URL doesn't change between
-        // refreshes.
-        cache: 'no-store'
-      })
-
-      if (!response.ok) {
-        console.error('Failed to load mini-messages')
-        return
-      }
-
-      const data = await response.json()
+      const data = await api.poll('/api/messages/?limit=5')
+      if (data.success === 0) throw new Error(data.error || 'Failed to load mini-messages')
       if (isLatest()) setMiniMessages(data)
     } catch (err) {
       console.error('Error loading mini-messages:', err)
@@ -169,13 +155,11 @@ const Chatterbox = (props) => {
       return next
     })
     try {
-      const [response] = await Promise.all([
+      const [data] = await Promise.all([
         doApiCall(),
         new Promise(resolve => setTimeout(resolve, REMOVE_ANIMATION_MS))
       ])
-      if (!response.ok) {
-        throw new Error(errorLabel)
-      }
+      if (data.success === 0) throw new Error(data.error || errorLabel)
       await loadMiniMessages()
     } catch (err) {
       console.error(errorLabel + ':', err)
@@ -191,20 +175,14 @@ const Chatterbox = (props) => {
 
   const handleArchive = (messageId) => {
     removeMiniWithAnimation(messageId,
-      () => fetch(`/api/messages/${messageId}/action/archive`, {
-        method: 'POST',
-        credentials: 'include'
-      }),
+      () => api.post(`/api/messages/${messageId}/action/archive`),
       'Archive error'
     )
   }
 
   const handleUnarchive = (messageId) => {
     removeMiniWithAnimation(messageId,
-      () => fetch(`/api/messages/${messageId}/action/unarchive`, {
-        method: 'POST',
-        credentials: 'include'
-      }),
+      () => api.post(`/api/messages/${messageId}/action/unarchive`),
       'Unarchive error'
     )
   }
@@ -220,10 +198,7 @@ const Chatterbox = (props) => {
     setMessageToDelete(null)
     if (id == null) return
     removeMiniWithAnimation(id,
-      () => fetch(`/api/messages/${id}/action/delete`, {
-        method: 'POST',
-        credentials: 'include'
-      }),
+      () => api.post(`/api/messages/${id}/action/delete`),
       'Delete error'
     )
   }
@@ -255,22 +230,9 @@ const Chatterbox = (props) => {
         '/clearchatter': 'all'
       }[message.trim()]
       if (flushScope) {
-        const response = await fetch('/api/chatter/clear', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          credentials: 'same-origin',
-          body: JSON.stringify({ scope: flushScope })
-        })
-
-        if (!response.ok) {
-          if (response.status === 403) {
-            console.warn('Chatter flush denied (insufficient privileges)')
-          } else {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-          }
+        const cleared = await api.post('/api/chatter/clear', { scope: flushScope })
+        if (cleared.success === 0) {
+          setMessageError(cleared.error || 'The chatter was not cleared')
         } else {
           setMessage('')
           refresh()
@@ -284,21 +246,7 @@ const Chatterbox = (props) => {
       }
 
       // Use chatter API for all messages (Everything::Chat handles the commands)
-      const response = await fetch('/api/chatter/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify({ message: message })
-      })
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-      }
-
-      const data = await response.json()
+      const data = await api.post('/api/chatter/create', { message: message })
 
       if (data.success) {
         if (data.public_chatter_off !== undefined) setPublicChatterOff(Boolean(data.public_chatter_off))

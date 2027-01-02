@@ -3,6 +3,7 @@ import { formatShortDate } from '../../utils/dateFormat'
 import LinkNode from '../LinkNode'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 const SORT_OPTIONS = [
   { value: '0', label: '(no sorting)' },
@@ -40,13 +41,8 @@ const StylesheetBrowser = ({ data }) => {
   const handleClearStyle = async (e) => {
     e.preventDefault()
     try {
-      const res = await fetch('/api/customstyle/clear', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json' },
-      })
-      const result = res.ok ? await res.json() : null
-      if (result && result.success) {
+      const result = await api.post('/api/customstyle/clear')
+      if (result.success) {
         window.location.reload()
       }
     } catch (err) {

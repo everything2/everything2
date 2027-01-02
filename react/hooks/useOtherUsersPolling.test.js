@@ -76,6 +76,6 @@ describe('useOtherUsersPolling', () => {
     global.fetch = jest.fn(async () => ({ ok: false, status: 500, statusText: 'Oops' }))
     const { result } = start()
     await wait(MINUTE)
-    expect(result.current).toMatchObject({ otherUsersData: room(0), error: 'HTTP 500: Oops' })
+    expect(result.current).toMatchObject({ otherUsersData: room(0), error: 'HTTP 500' })
   })
 })

@@ -1,5 +1,6 @@
 import React from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * ThemeNirvana - Popular stylesheets browser
@@ -17,13 +18,8 @@ const ThemeNirvana = ({ user }) => {
   const handleClearStyle = async (e) => {
     e.preventDefault()
     try {
-      const res = await fetch('/api/customstyle/clear', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { Accept: 'application/json' },
-      })
-      const result = res.ok ? await res.json() : null
-      if (result && result.success) {
+      const result = await api.post('/api/customstyle/clear')
+      if (result.success) {
         window.location.reload()
       }
     } catch (err) {

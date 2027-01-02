@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react'
 import UserSearchInput from '../UserSearchInput'
 import LinkNode from '../LinkNode'
 import ConfirmActionModal from '../ConfirmActionModal'
+import api from '../../utils/api'
 
 /**
  * FavoriteUsersManager - Component for managing favorite users (following)
@@ -43,10 +44,7 @@ const FavoriteUsersManager = ({ initialFavorites = [], currentUser }) => {
       // First, look up the user to get their node_id if we don't have it
       let userId = user.node_id
       if (!userId) {
-        const lookupResponse = await fetch(
-          `/api/node_search?q=${encodeURIComponent(username)}&scope=users&limit=1`
-        )
-        const lookupData = await lookupResponse.json()
+        const lookupData = await api.get(`/api/node_search?q=${encodeURIComponent(username)}&scope=users&limit=1`)
         if (lookupData.success && lookupData.results && lookupData.results.length > 0) {
           const foundUser = lookupData.results.find(
             u => u.title.toLowerCase() === username.toLowerCase()
@@ -63,26 +61,16 @@ const FavoriteUsersManager = ({ initialFavorites = [], currentUser }) => {
         return
       }
 
-      const response = await fetch(`/api/favorites/${userId}/action/favorite`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin'
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        if (data.success) {
-          // Add to local state
-          setFavoriteUsers(prev => [...prev, {
-            node_id: data.node_id,
-            title: data.title
-          }])
-          setSuccess(`Now following ${data.title}`)
-        } else {
-          setError(data.error || 'Failed to add favorite')
-        }
+      const data = await api.post(`/api/favorites/${userId}/action/favorite`)
+      if (data.success) {
+        // Add to local state
+        setFavoriteUsers(prev => [...prev, {
+          node_id: data.node_id,
+          title: data.title
+        }])
+        setSuccess(`Now following ${data.title}`)
       } else {
-        setError('Failed to add favorite')
+        setError(data.error || 'Failed to add favorite')
       }
     } catch (err) {
       setError('Network error: ' + err.message)
@@ -107,21 +95,12 @@ const FavoriteUsersManager = ({ initialFavorites = [], currentUser }) => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/favorites/${userId}/action/unfavorite`, {
-        method: 'POST',
-        credentials: 'same-origin'
-      })
-
-      if (response.ok) {
-        const data = await response.json()
-        if (data.success) {
-          setFavoriteUsers(prev => prev.filter(user => user.node_id !== userId))
-          setSuccess(`Stopped following ${username}`)
-        } else {
-          setError(data.error || 'Failed to remove favorite')
-        }
+      const data = await api.post(`/api/favorites/${userId}/action/unfavorite`)
+      if (data.success) {
+        setFavoriteUsers(prev => prev.filter(user => user.node_id !== userId))
+        setSuccess(`Stopped following ${username}`)
       } else {
-        setError('Failed to remove favorite')
+        setError(data.error || 'Failed to remove favorite')
       }
     } catch (err) {
       setError('Network error: ' + err.message)

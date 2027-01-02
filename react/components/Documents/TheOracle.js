@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import LinkNode from '../LinkNode'
 import { urlParams, hrefWithParams } from '../../utils/urlParams'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 // What each var an editor may see is
 const EDITOR_VAR_HELP = [
@@ -71,22 +72,16 @@ const TheOracle = ({ data, user, e2 }) => {
       setSaving(true)
       setSaveError(null)
       try {
-        const res = await fetch('/api/oracle/setvar', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            user: edit_mode.username,
-            var: edit_mode.var_name,
-            value: newValue,
-          }),
+        const result = await api.post('/api/oracle/setvar', {
+          user: edit_mode.username,
+          var: edit_mode.var_name,
+          value: newValue,
         })
-        const result = res.ok ? await res.json() : null
-        if (result && result.success) {
+        if (result.success) {
           window.location.href =
             hrefWithParams({ the_oracle_subject: edit_mode.username, userEdit: null, varEdit: null })
         } else {
-          setSaveError((result && result.error) || 'Failed to save')
+          setSaveError(result.error || 'Failed to save')
           setSaving(false)
         }
       } catch (err) {

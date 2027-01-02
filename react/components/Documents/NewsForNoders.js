@@ -4,6 +4,7 @@ import { renderE2Content } from '../Editor/E2HtmlSanitizer';
 import LinkNode from '../LinkNode';
 import Modal from '../Modal';
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
+import api from '../../utils/api';
 
 /**
  * News for Noders - Displays announcements from the News usergroup.
@@ -26,14 +27,13 @@ const NewsForNoders = () => {
   const [removeError, setRemoveError] = useState(null);
 
   const load = useCallback((params, { push } = {}) => {
-    const api = new URLSearchParams();
-    if (params.nextweblog) api.set('nextweblog', String(params.nextweblog));
+    const query = new URLSearchParams();
+    if (params.nextweblog) query.set('nextweblog', String(params.nextweblog));
 
     if (push) pushParams({ nextweblog: params.nextweblog });
 
     setLoading(true);
-    return fetch(`/api/news_for_noders?${api}`, { credentials: 'same-origin' })
-      .then((r) => r.json())
+    return api.get(`/api/news_for_noders?${query}`)
       .then((j) => { setData(j); setEntries(j.entries || []); setLoading(false); })
       .catch(() => setLoading(false));
   }, []);
@@ -50,11 +50,7 @@ const NewsForNoders = () => {
     setRemoving(true);
     setRemoveError(null);
     try {
-      const response = await fetch(`/api/weblog/${weblog_id}/${confirmModal.node_id}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      const result = await response.json();
+      const result = await api.delete(`/api/weblog/${weblog_id}/${confirmModal.node_id}`);
       if (result.success) {
         setEntries(entries.filter((e) => e.node_id !== confirmModal.node_id));
         setConfirmModal(null);

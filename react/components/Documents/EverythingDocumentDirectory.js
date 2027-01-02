@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { formatShortDate } from '../../utils/dateFormat';
 import { urlParams, pushParams, onUrlChange } from '../../utils/urlParams';
 import { usePageData } from '../../hooks/usePageData';
+import api from '../../utils/api';
 
 const FILTER_KEYS = ['filter_user', 'filter_nodetype', 'edd_limit'];
 
@@ -67,12 +68,7 @@ const EverythingDocumentDirectory = ({ e2, user }) => {
     // $VARS->{EDD_Sort}= side-effect in the controller, #4416), then refetch -- the API reads the
     // now-stored pref. No page POST: the list reloads in place.
     try {
-      await fetch('/api/preferences/set', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ EDD_Sort: sortOrder })
-      });
+      await api.post('/api/preferences/set', { EDD_Sort: sortOrder });
     } catch (err) {
       // best-effort: still show the requested view even if the pref didn't save
     }

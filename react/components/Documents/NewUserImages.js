@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import { usePageData } from '../../hooks/usePageData'
+import api from '../../utils/api'
 
 /**
  * NewUserImages - Admin tool to review user images
@@ -16,14 +17,7 @@ const ImageCard = ({ image, onApprove, onDelete }) => {
     setStatus(null)
 
     try {
-      const response = await fetch(`/api/userimages/${action}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ userId: image.userId }),
-      })
-
-      const data = await response.json()
+      const data = await api.post(`/api/userimages/${action}`, { userId: image.userId })
 
       if (data.success) {
         setStatus({ type: 'success', message: data.message })

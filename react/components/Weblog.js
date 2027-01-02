@@ -4,6 +4,7 @@ import ConfirmActionModal from './ConfirmActionModal'
 import { renderE2Content } from './Editor/E2HtmlSanitizer'
 import { FaTrash, FaChevronDown } from 'react-icons/fa'
 import { formatDate } from '../utils/dateFormat'
+import api from '../utils/api'
 
 /**
  * WeblogEntry - Displays a single weblog entry
@@ -38,12 +39,7 @@ const WeblogEntry = ({ entry, canRemove, onRemove, weblogId }) => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/weblog/${weblogId}/${to_node}`, {
-        method: 'DELETE',
-        credentials: 'same-origin'
-      })
-
-      const result = await response.json()
+      const result = await api.delete(`/api/weblog/${weblogId}/${to_node}`)
 
       if (result.success) {
         if (onRemove) onRemove(to_node)
@@ -185,11 +181,7 @@ const Weblog = ({ weblog, title }) => {
     setError(null)
 
     try {
-      const response = await fetch(`/api/weblog/${weblogId}?limit=5&offset=${offset}`, {
-        credentials: 'same-origin'
-      })
-
-      const result = await response.json()
+      const result = await api.get(`/api/weblog/${weblogId}?limit=5&offset=${offset}`)
 
       if (result.success) {
         setEntries([...entries, ...result.entries])

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import api from '../../utils/api'
 
 // Who decides which poll goes up next
 const POLL_GOD = 'mauler'
@@ -100,17 +101,11 @@ const EverythingPollCreator = () => {
       // Filter out empty options
       const filledOptions = options.filter(opt => opt.trim())
 
-      const response = await fetch('/api/poll_creator/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: title.trim(),
-          question: question.trim(),
-          options: filledOptions
-        })
+      const result = await api.post('/api/poll_creator/create', {
+        title: title.trim(),
+        question: question.trim(),
+        options: filledOptions
       })
-
-      const result = await response.json()
 
       if (result.success) {
         // Create success message with links
