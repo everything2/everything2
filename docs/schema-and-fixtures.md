@@ -68,6 +68,9 @@ lists what's waiting, before it builds and again when it's done. sqitch writes d
 The first time, `run-schema-change.sh baseline --apply` records the baseline as applied without running it, and checks that its
 tables are there. Then `drop_unused_tables` is waiting.
 
+sqitch's own records come with two triggers, which only an administrator may make in production (it keeps a binary log), so the job
+leaves them out. They check dependencies between changes, which ours don't have.
+
 What waited for this: #4225, #4173, #4180, #4184 (settings as JSON) and #4482.
 
 ### Why sqitch

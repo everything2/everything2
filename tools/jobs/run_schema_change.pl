@@ -33,6 +33,7 @@ binmode $tar;
 print {$tar} $packed;
 close $tar or die "[schema] no db/schema came with this: launch it with tools/aws/run-schema-change.sh\n";
 chdir "$dir/schema" or die "[schema] $dir/schema: $!\n";
+END { chdir '/' } # so that File::Temp can remove it, which it warns about otherwise
 
 # An ALTER that has to wait for a table holds up everybody who comes after it, so the mysql that sqitch runs gives
 # up after ten seconds instead. Then it can be tried again.
@@ -48,12 +49,34 @@ if (system 'command -v sqitch >/dev/null') {
     or do { system "tail -20 $dir/apt.log"; die "[schema] couldn't install sqitch\n" };
 }
 
+# sqitch's records come with two triggers that check what one change says it needs of another. Production's MySQL keeps a
+# binary log, and then only an administrator may make a trigger. sqitch marks them as what an old MySQL does without.
+my ($records) = glob '/usr/share/perl5/App/Sqitch/Engine/mysql.sql';
+if ($records && -w $records) {
+  open my $in, '<', $records or die "[schema] $records: $!\n";
+  my $sql = do { local $/ = undef; <$in> };
+  close $in;
+  $sql =~ s/^-- ## BEGIN 5[.]5\n.*?^-- ## END 5[.]5\n//ms or $sql !~ /CREATE TRIGGER/ or die "[schema] this sqitch makes its triggers another way\n";
+  open my $out, '>', $records or die "[schema] $records: $!\n";
+  print {$out} $sql;
+  close $out or die "[schema] $records: $!\n";
+}
+
 my $target = sprintf 'db:mysql://%s@%s:%d/%s', $conf->everyuser, $conf->everything_dbserv, $conf->everything_dbport || 3306, $ENV{E2_SCHEMA_DATABASE} || $conf->database;
 my $registry = $ENV{E2_SCHEMA_REGISTRY} || 'sqitch';
 sub sqitch { my ($command, @arguments) = @_; return system('sqitch', $command, '--target', $target, '--registry', $registry, @arguments) == 0 }
 
 my $dbh = $DB->getDatabaseHandle;
 my ($known) = $dbh->selectrow_array('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = ?', undef, $registry, 'changes');
+# sqitch notes its own version last, so without one its records were only half made. It can't go on from there; start again.
+if ($known && $do eq 'baseline' && !$dbh->selectrow_array("SELECT COUNT(*) FROM `$registry`.releases")) {
+  my @tables = @{ $dbh->selectcol_arrayref('SELECT table_name FROM information_schema.tables WHERE table_schema = ?', undef, $registry) };
+  my @used   = grep { $dbh->selectrow_array("SELECT COUNT(*) FROM `$registry`.`$_`") } @tables;
+  die "[schema] sqitch's records are half made, but these have rows: @used\n" if @used;
+  print "[schema] sqitch's records were left half made, and empty: making them again\n";
+  $dbh->do("DROP DATABASE `$registry`");
+  $known = 0;
+}
 my %applied = $known ? map { $_ => 1 } @{ $dbh->selectcol_arrayref("SELECT `change` FROM `$registry`.changes WHERE project = 'everything'") } : ();
 my @plan = do {
   open my $in, '<', 'sqitch.plan' or die "[schema] sqitch.plan: $!\n";
