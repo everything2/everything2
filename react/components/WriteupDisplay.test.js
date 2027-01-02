@@ -803,6 +803,18 @@ describe('WriteupDisplay Writeup Tools gear', () => {
     expect(gear()).toBeNull()
     expect(useWeblogGroups).toHaveBeenLastCalledWith(false)
   })
+
+  it('says so when the author returns it to drafts, in its place', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ success: 1, groups: [] }) })
+    render(<WriteupDisplay writeup={writeup} user={{ node_id: 456 }} />)
+    fireEvent.click(gear())
+    fireEvent.click(await screen.findByRole('button', { name: 'Return to drafts' }))
+    const said = await screen.findByText(/This writeup was removed/)
+    expect(said).toHaveTextContent('This writeup was removed, and is a draft again.')
+    expect(screen.getByText('a draft')).toBeInTheDocument()
+    expect(screen.queryByText('Text')).toBeNull()
+    expect(gear()).toBeNull()
+  })
 })
 
 describe('a double click', () => {

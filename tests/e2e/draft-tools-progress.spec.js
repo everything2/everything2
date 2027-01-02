@@ -92,18 +92,17 @@ test('draft and writeup tools show a wheel, then the result or the reason', asyn
     await tools.getByPlaceholder('Reason for removal').fill('A test')
     const remove = tools.locator('.modal-compact__action-btn--danger')
     await holdNext(/\/api\/admin\/writeup\/\d+\/remove$/)
-    // It says so for a second before the page reloads, so look on every frame, from the start
-    const said = page.waitForFunction(
-      () => document.querySelector('.modal-compact__status')?.textContent.trim() === 'Writeup removed', null, { timeout: 15000 })
     await remove.click()
     await expectBusy(remove)
-    await said
-    await expect(remove, 'busy until the page reloads').toBeDisabled()
-    await expect(page.locator(`#writeup_${made.writeup}`)).toHaveCount(0, { timeout: 15000 })
+    const removed = page.locator('.writeup-removed')
+    await expect(removed).toHaveText('This writeup was removed, and is a draft again.', { timeout: 10000 })
+    await expect(tools).toBeHidden()
+    await expect(page.locator(`#writeup_${made.writeup}`)).toHaveCount(0)
+    await demo.show(removed)
 
     // 2. Draft Tools
     await demo.step(page, 'opens the removed draft and republishes it from Draft Tools')
-    await page.goto(`/node/${made.writeup}`)
+    await demo.click(removed.getByRole('link', { name: 'a draft' }))
     await demo.click(page.getByTitle('Draft tools'))
     const republish = tools.locator('.modal-compact__action-btn', { hasText: /republish/i })
     await expect(republish).toBeEnabled({ timeout: 10000 })

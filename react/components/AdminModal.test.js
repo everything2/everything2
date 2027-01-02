@@ -59,9 +59,6 @@ describe('AdminModal', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     fetch.mockClear()
-    // Mock window.location.reload
-    delete window.location
-    window.location = { reload: jest.fn() }
     // Default mock for available groups API (called on modal open)
     fetch.mockImplementation((url) => {
       if (url === '/api/weblog/available') {
@@ -514,15 +511,18 @@ describe('AdminModal', () => {
       expect(screen.getByRole('button', { name: 'Insure writeup' })).toBeEnabled()
     })
 
-    it('stays busy after a removal, until the page reloads', async () => {
+    it('closes after a removal, and says so', async () => {
       const answer = holdRequest()
-      render(<AdminModal {...defaultProps} user={mockAuthorUser} />)
+      const onClose = jest.fn()
+      const onRemoved = jest.fn()
+      render(<AdminModal {...defaultProps} user={mockAuthorUser} onClose={onClose} onRemoved={onRemoved} />)
       fireEvent.click(screen.getByRole('button', { name: 'Return to drafts' }))
       expect(await screen.findByRole('button', { name: 'Returning...' })).toBeDisabled()
+      expect(onRemoved).not.toHaveBeenCalled()
 
-      answer.with({ success: true })
-      expect(await screen.findByText('Writeup removed')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Returning...' })).toBeDisabled()
+      answer.with({ success: 1 })
+      await waitFor(() => expect(onRemoved).toHaveBeenCalledTimes(1))
+      expect(onClose).toHaveBeenCalledTimes(1)
     })
   })
 

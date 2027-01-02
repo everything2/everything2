@@ -263,13 +263,6 @@ const Writeup = ({ data, user }) => {
             draftId={existing_draft?.node_id || null}
             isEditor={isEditor}
             isMaintenanceNode={!!parent_e2node.maintenance}
-            onPublish={() => {
-              // Redirect to the e2node to show all writeups
-              window.location.href = `/title/${encodeURIComponent(parent_e2node.title)}`
-            }}
-            onCancel={() => {
-              // Optional: could hide the editor, but for now do nothing
-            }}
           />
         </aside>
       )}

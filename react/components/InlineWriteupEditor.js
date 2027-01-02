@@ -41,9 +41,7 @@ import api from '../utils/api';
  * - isOwnWriteup: Optional boolean - true if current user owns this writeup
  * - draftAuthor: Optional author name when a collaborator edits someone else's draft (#4760).
  *   They can save it; publishing and deleting stay with the author, so those are hidden.
- * - onPublish: Callback after successful publication
  * - onSave: Callback after successful save (for edit mode)
- * - onCancel: Callback when editor is cancelled
  */
 
 const InlineWriteupEditor = ({
@@ -58,7 +56,6 @@ const InlineWriteupEditor = ({
   currentWriteuptype = null,
   isEditor = false,
   isMaintenanceNode = false,
-  onPublish = () => {},
   onSave = () => {}
 }) => {
   // An e2node's own title is used as it is. Without an e2node this is a draft's title, which may
@@ -482,11 +479,7 @@ const InlineWriteupEditor = ({
             // Clear any lingering error messages before redirect
             setErrorMessage(null);
 
-            // Handle both fresh publish and already-published (idempotent) responses
-            const writeupId = result.writeup_id;
-
-            onPublish(writeupId);
-            // Redirect to the e2node page
+            // Freshly published, or already (idempotent): on to the e2node's page
             window.location.href = `/title/${encodeURIComponent(e2nodeTitle)}`;
             return; // Success - exit retry loop
           } else {

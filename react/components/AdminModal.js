@@ -20,11 +20,12 @@ import api from '../utils/api'
  *     isOpen={boolean}
  *     onClose={() => setIsOpen(false)}
  *     onWriteupUpdate={(updatedWriteup) => {}} // Optional callback when writeup state changes
+ *     onRemoved={() => {}} // Optional callback when the writeup has gone back to drafts
  *     onEdit={() => {}} // Optional callback to trigger edit mode
  *     availableGroups={[{node_id, title}]} // Optional list of usergroups user can post to (fetched if not provided)
  *   />
  */
-const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, availableGroups: propGroups }) => {
+const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onRemoved, onEdit, availableGroups: propGroups }) => {
   const [removeReason, setRemoveReason] = useState('')
   const [actionStatus, setActionStatus] = useState(null)
   const [isInsured, setIsInsured] = useState(writeup?.insured || false)
@@ -126,9 +127,8 @@ const AdminModal = ({ writeup, user, isOpen, onClose, onWriteupUpdate, onEdit, a
         reason: removeReason
       })
       if (data.success) {
-        setActionStatus({ type: 'success', message: 'Writeup removed' })
-        // Stays busy until the page reloads
-        setTimeout(() => window.location.reload(), 1000)
+        onClose()
+        onRemoved?.()
       } else {
         setActionStatus({ type: 'error', message: data.error || 'Remove failed' })
         setBusyAction(null)
